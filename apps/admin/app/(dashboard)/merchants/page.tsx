@@ -1,5 +1,6 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import { MerchantsView } from "@/components/merchants/merchants-view";
+import { ShopWindowHost } from "@/components/merchants/shop-window/shop-window";
 import { AdminAuthError } from "@/lib/admin-auth-error";
 import { adminFromCookies } from "@/lib/api-auth";
 import { readMerchantsList } from "@/lib/merchants-list";
@@ -61,6 +62,8 @@ export default async function MerchantsPage() {
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <MerchantsView />
+      {/* One shop, opened over the list from any view; the shop page (/merchants/[id]) stays. */}
+      <ShopWindowHost />
     </HydrationBoundary>
   );
 }

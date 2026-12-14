@@ -77,6 +77,8 @@ const ok = (n: number) => ({ saved: n, failed: new Map<string, unknown>() });
 const backpackOpenBoxHeld = (held: number): StockTodayItem => ({
     key: "bag",
     productId: "bag",
+    variantId: null,
+    editable: true,
     name: "حقيبة ظهر جلد",
     shortName: "حقيبة ظهر جلد",
     variantName: null,

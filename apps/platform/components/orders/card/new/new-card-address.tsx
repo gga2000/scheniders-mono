@@ -123,7 +123,7 @@ export function NewCardAddress({ m, inline = false }: { m: OrderCardModel; inlin
 }
 
 /** One step of the route: its words, then its mark on the right with the dotted line on to the next step. */
-function RouteStep({ mark, last, children }: { mark: ReactNode; last: boolean; children: ReactNode }) {
+export function RouteStep({ mark, last, children }: { mark: ReactNode; last: boolean; children: ReactNode }) {
     return (
         <div className="flex max-w-full items-stretch gap-2">
             <div className={cn("flex min-w-0 flex-col items-end", !last && "pb-1.5")}>{children}</div>
@@ -136,7 +136,7 @@ function RouteStep({ mark, last, children }: { mark: ReactNode; last: boolean; c
 }
 
 /** The governorate's number, the same amber tile as the order window's governorate list. */
-function NumberTile({ n }: { n: number }) {
+export function NumberTile({ n }: { n: number }) {
     return (
         <span className="flex h-[22px] w-[22px] items-center justify-center rounded-[7px] bg-amber-100 font-mono text-[11.5px] font-bold tabular-nums text-amber-800 dark:bg-amber-400/15 dark:text-amber-200">
             {n}
@@ -144,7 +144,7 @@ function NumberTile({ n }: { n: number }) {
     );
 }
 
-function StepCircle({ tone, children }: { tone: "area" | "street" | "landmark"; children: ReactNode }) {
+export function StepCircle({ tone, children }: { tone: "area" | "street" | "landmark"; children: ReactNode }) {
     return (
         <span
             className={cn(

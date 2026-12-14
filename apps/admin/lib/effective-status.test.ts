@@ -104,6 +104,10 @@ const RAW_ON_PURPOSE: Record<string, { count: number; why: string }> = {
   "lib/merchants-list.ts": { count: 1, why: "the ?status= the page asked for, not a shop's status" },
   "lib/merchants-stats.ts": { count: 2, why: "the ?status= asked for, and the Pipeline's raw columns, which add up to the total" },
   "app/(dashboard)/merchants/[id]/page.tsx": { count: 1, why: "free days from the trial end only for a trial that is not paused" },
+  "components/merchants/shop-window/shop-window-forms.tsx": {
+    count: 1,
+    why: "the shop page's rule: free days from the trial end only for a trial that is not paused",
+  },
   "components/support/support-today.tsx": { count: 1, why: "shop_status comes from support_tasks_due, which reads tenant_effective_status" },
   "lib/needs-money.ts": {
     count: 1,

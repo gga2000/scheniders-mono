@@ -93,3 +93,17 @@ describe("buildStockToday short name", () => {
         expect(filterStockToday(items, "all", "both", "الفاخر")).toHaveLength(1);
     });
 });
+
+describe("buildStockToday quick edit", () => {
+    it("a product without sizes and each size can be edited; a sized product's own row cannot", () => {
+        const items = buildStockToday([
+            row({ product_id: "plain", on_hand: 3 }),
+            row({ product_id: "sized", on_hand: 0, reserved: 1 }),
+            row({ product_id: "sized", variant_id: "s1", variant_name: "50ml", on_hand: 4 }),
+        ]);
+        const by = (key: string) => items.find((i) => i.key === key);
+        expect(by("plain")).toMatchObject({ variantId: null, editable: true });
+        expect(by("sized")).toMatchObject({ variantId: null, editable: false });
+        expect(by("s1")).toMatchObject({ variantId: "s1", editable: true });
+    });
+});

@@ -1,10 +1,17 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Search, LayoutGrid, List, ChevronDown, X, Tag } from "lucide-react";
+import { Search, LayoutGrid, List, Rows3, ChevronDown, X, Tag } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { APP_HEADER_SLIDE } from "@/hooks/use-app-header-offset";
 import { cn } from "@/lib/utils";
+import type { CustomerViewMode } from "@/store/use-customer-store";
+
+const VIEW_BUTTONS = [
+    { mode: "grid", Icon: LayoutGrid, key: "customers.view.grid", shift: "translate-x-0" },
+    { mode: "list", Icon: List, key: "customers.view.list", shift: "translate-x-10" },
+    { mode: "cards", Icon: Rows3, key: "customers.view.cards", shift: "translate-x-20" },
+] as const;
 
 interface CustomerToolbarProps {
     search: string;
@@ -12,8 +19,8 @@ interface CustomerToolbarProps {
     sortBy: string;
     sortOrder: "asc" | "desc";
     onSort: (sortBy: string, order: "asc" | "desc") => void;
-    view: "grid" | "list";
-    onView: (v: "grid" | "list") => void;
+    view: CustomerViewMode;
+    onView: (v: CustomerViewMode) => void;
     tags: { id: string; name: string }[];
     tagId: string;
     onTag: (tagId: string) => void;
@@ -120,7 +127,7 @@ export function CustomerToolbar({ search, onSearch, sortBy, sortOrder, onSort, t
                         </div>
 
                         <div className="relative flex bg-background rounded-xl p-1 border border-(--card-border) h-10">
-                            {/* One thumb slid between two equal 40px buttons with a CSS transform. A shared-layout
+                            {/* One thumb slid between three equal 40px buttons with a CSS transform. A shared-layout
                                 (layoutId) thumb re-measured itself whenever the sticky toolbar moved with the app
                                 header and trailed 86px behind it for half a second on every scroll. */}
                             <span
@@ -128,18 +135,18 @@ export function CustomerToolbar({ search, onSearch, sortBy, sortOrder, onSort, t
                                 data-view-thumb
                                 className={cn(
                                     "absolute top-1 bottom-1 left-1 w-10 rounded-lg bg-foreground transition-transform duration-200 ease-out motion-reduce:transition-none",
-                                    view === "list" ? "translate-x-10" : "translate-x-0",
+                                    VIEW_BUTTONS.find((b) => b.mode === view)?.shift,
                                 )}
                             />
-                            {(["grid", "list"] as const).map((mode) => {
+                            {VIEW_BUTTONS.map(({ mode, Icon, key }) => {
                                 const isActive = view === mode;
-                                const Icon = mode === "grid" ? LayoutGrid : List;
                                 return (
                                     <button
                                         key={mode}
                                         onClick={() => onView(mode)}
                                         className="relative w-10 rounded-lg flex items-center justify-center"
-                                        aria-label={mode === "grid" ? t("customers.view.grid") : t("customers.view.list")}
+                                        aria-label={t(key)}
+                                        title={t(key)}
                                     >
                                         <Icon className={`relative w-4 h-4 ${isActive ? "text-background" : "text-muted-foreground"}`} />
                                     </button>

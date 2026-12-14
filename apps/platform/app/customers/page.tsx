@@ -22,6 +22,7 @@ import {
 import { CustomerToolbar } from "@/components/customers/list/customer-toolbar";
 import { CustomerGrid } from "@/components/customers/list/customer-grid";
 import { CustomerListTable } from "@/components/customers/list/customer-list-table";
+import { CustomerRowList } from "@/components/customers/list/customer-row-list";
 import { CustomerBulkBar } from "@/components/customers/list/customer-bulk-bar";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { CustomerDetailDialog } from "@/components/customers/customer-detail-dialog";
@@ -39,6 +40,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { useLoadFailureHint } from "@/hooks/use-load-failure-hint";
 import { useBorderBoxHeight } from "@/hooks/use-border-box-height";
 import { useAppHeaderOffset } from "@/hooks/use-app-header-offset";
+import { useNewCardRoom } from "@/hooks/use-card-look";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
 
 const PAGE_LIMIT = 24;
@@ -72,6 +74,8 @@ function CustomersPageContent() {
     const riskFilter: RiskFilter = !insights.allowed && chips.risk !== "blocked" ? "all" : chips.risk;
     const laneFilter: LaneSegment | null = !insights.allowed && chips.lane === "vipsQuiet" ? null : chips.lane;
     const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
+    // The wide cards' «طلب جديد»: opens that customer's drawer with the New order window on top.
+    const [newOrderFor, setNewOrderFor] = useState<string | null>(null);
 
     // Multi-select for bulk actions (WhatsApp, tag, export). The selected rows are
     // kept themselves, so the count, the campaign, the export and the tagging all
@@ -104,7 +108,10 @@ function CustomersPageContent() {
 
     const allCustomers = useMemo(() => data?.pages.flatMap((p) => p.customers) || [], [data]);
     const totalCount = data?.pages[0]?.totalCount || 0;
-    const effectiveView = state.view || viewMode;
+    // The wide cards need the Orders card's room (a computer screen); a tablet or phone gets the small cards instead.
+    const cardRoom = useNewCardRoom();
+    const pickedView = state.view || viewMode;
+    const effectiveView = pickedView === "cards" && !cardRoom ? "grid" : pickedView;
 
     // Everything (value/risk chips + action-lane cohorts) now filters server-side.
     const displayed = allCustomers;
@@ -115,6 +122,11 @@ function CustomersPageContent() {
     );
 
     const handleCustomerClick = useCallback((phone: string) => {
+        setNewOrderFor(null);
+        setSelectedPhone(phone);
+    }, []);
+    const handleNewOrder = useCallback((phone: string) => {
+        setNewOrderFor(phone);
         setSelectedPhone(phone);
     }, []);
 
@@ -305,7 +317,17 @@ function CustomersPageContent() {
                 {/* Saved views: the one place each count is shown. Until the counts
                     arrive an empty row of the same height (h-8 buttons) holds the
                     place, so the toolbar and the grid do not jump down (CLS 0.21). */}
-                {stats ? (
+                {stats && effectiveView === "cards" ? (
+                    // The wide cards' page reads like Orders: the views sit in one white panel as big tinted chips.
+                    <div className="rounded-3xl border border-(--card-border) bg-(--card-bg) p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                        <CustomerSegmentTabs
+                            look="orders"
+                            stats={stats}
+                            current={{ value: valueFilter, risk: riskFilter, lane: laneFilter }}
+                            onSelect={onSegmentSelect}
+                        />
+                    </div>
+                ) : stats ? (
                     <CustomerSegmentTabs
                         stats={stats}
                         current={{ value: valueFilter, risk: riskFilter, lane: laneFilter }}
@@ -347,7 +369,13 @@ function CustomersPageContent() {
                 {/* isPending, not isLoading: until the shop is known the query is
                     disabled, isLoading is false, and the page showed "no customers"
                     for about 1.5 s before 4,800 arrived. */}
-                {isPending ? (
+                {isPending && effectiveView === "cards" ? (
+                    <div className="flex flex-col gap-3">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                            <div key={i} className="bg-(--card-bg) rounded-[20px] border border-(--card-border) h-36 animate-pulse" />
+                        ))}
+                    </div>
+                ) : isPending ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                         {Array.from({ length: 8 }).map((_, i) => (
                             <div key={i} className="bg-(--card-bg) rounded-2xl border border-(--card-border) p-4 h-44 animate-pulse" />
@@ -411,6 +439,8 @@ function CustomersPageContent() {
                     <>
                         {effectiveView === "list" ? (
                             <CustomerListTable customers={displayed} onRowClick={handleCustomerClick} selectedPhones={selectedSet} onToggleSelect={toggleSelect} stickyTop={headerOffset + toolbarHeight} />
+                        ) : effectiveView === "cards" ? (
+                            <CustomerRowList customers={displayed} onCustomerClick={handleCustomerClick} onNewOrder={handleNewOrder} selectedPhones={selectedSet} onToggleSelect={toggleSelect} />
                         ) : (
                             <CustomerGrid customers={displayed} onCustomerClick={handleCustomerClick} selectedPhones={selectedSet} onToggleSelect={toggleSelect} />
                         )}
@@ -432,7 +462,11 @@ function CustomersPageContent() {
                 )}
             </div>
 
-            <CustomerDetailDialog customer={selectedCustomer} onClose={() => setSelectedPhone(null)} />
+            <CustomerDetailDialog
+                customer={selectedCustomer}
+                startWithNewOrder={!!selectedCustomer && newOrderFor === selectedCustomer.phone}
+                onClose={() => { setSelectedPhone(null); setNewOrderFor(null); }}
+            />
 
             {/* Bulk actions */}
             <CustomerBulkBar

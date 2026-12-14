@@ -187,11 +187,19 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         return { discount_amount: discount, price: Math.max(0, subtotal - discount) };
     };
 
+    /**
+     * A refund or replacement order's money is not its lines' value (a refund
+     * is below zero, a replacement is new items less the old ones' credit): it
+     * moves only through its own amount box, never with the lines.
+     */
+    const isAfterSale = Boolean(order?.is_return || order?.is_replacement);
+
     /** Replace the lines and bring the price (and a rule's discount) with them. */
     const setItems = (change: (items: OrderItem[]) => OrderItem[]) => {
         if (!order) return;
         setFormData((prev) => {
             const items = change([...((prev.items || order.items || []) as OrderItem[])]);
+            if (isAfterSale) return { ...prev, items };
             return { ...prev, items, ...moneyFor(items, Number(prev.discount_amount) || 0, discountRule) };
         });
     };
@@ -218,7 +226,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
 
     /** Choose how the discount is meant; it is worked out for the lines as they are now. */
     const applyDiscountRule = (rule: DiscountRule) => {
-        if (!order) return;
+        if (!order || isAfterSale) return;
         setDiscountRule(rule);
         setFormData((prev) => ({ ...prev, ...moneyFor((prev.items || order.items || []) as OrderItem[], 0, rule) }));
     };
@@ -228,7 +236,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
      * a discount; higher raises the product prices and drops any discount.
      */
     const setOrderTotal = (wanted: number, delivery: number) => {
-        if (!order) return;
+        if (!order || isAfterSale) return;
         const items = (formData.items || order.items || []) as OrderItem[];
         const subtotal = linesSubtotal(items);
         if (wanted - delivery > subtotal) {

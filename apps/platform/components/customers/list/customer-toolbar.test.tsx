@@ -48,6 +48,8 @@ describe("CustomerToolbar", () => {
         expect(thumb().className).toContain("translate-x-0");
         rerender(<CustomerToolbar {...base} tags={[]} view="list" />);
         expect(thumb().className).toContain("translate-x-10");
+        rerender(<CustomerToolbar {...base} tags={[]} view="cards" />);
+        expect(thumb().className).toContain("translate-x-20");
         expect(container.querySelectorAll("[data-view-thumb]")).toHaveLength(1);
     });
 

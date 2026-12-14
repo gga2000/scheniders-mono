@@ -67,6 +67,8 @@ export const COUNT_NOTE = {
     stockCount: "Stock count",
     /** The stock box on the product page. */
     productPage: "Product editor",
+    /** A tile tapped on the Orders page «مخزون اليوم» board; a size adds « · » and its name. */
+    stockToday: "Stock today",
 } as const;
 
 const SIZE_PART = " · ";
@@ -86,7 +88,17 @@ export function stockNoteLabel(notes: string, t: Translate): string {
         return t("products.ed.inv.note.stockCountSize", { size: notes.slice(sizePrefix.length) });
     }
     if (notes === COUNT_NOTE.productPage) return t("products.ed.inv.note.productPage");
+    if (notes === COUNT_NOTE.stockToday) return t("products.ed.inv.note.stockToday");
+    const todayPrefix = `${COUNT_NOTE.stockToday}${SIZE_PART}`;
+    if (notes.startsWith(todayPrefix) && notes.length > todayPrefix.length) {
+        return t("products.ed.inv.note.stockTodaySize", { size: notes.slice(todayPrefix.length) });
+    }
     return notes;
+}
+
+/** The note a quick edit on the «مخزون اليوم» board writes: with the size's name for a size. */
+export function stockTodayNote(sizeName: string | null): string {
+    return sizeName ? `${COUNT_NOTE.stockToday}${SIZE_PART}${sizeName}` : COUNT_NOTE.stockToday;
 }
 
 /** Stock that can't be right: below zero, below what confirmed orders hold, or open box oversold. */

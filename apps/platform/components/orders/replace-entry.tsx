@@ -37,6 +37,7 @@ export function ReplaceEntry({ order }: { order: Order }) {
                 outLines: request.outItems.map((i) => ({ productId: i.productId, variantId: i.variantId, qty: i.quantity })),
                 chargeFee: request.chargeFee,
                 notes: request.note || null,
+                amount: request.amount,
             },
             await freshAccessToken(),
         );

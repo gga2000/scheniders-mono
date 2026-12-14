@@ -12,9 +12,10 @@ import { reportOrderError } from "@/lib/order-telemetry";
 // =============================================
 
 /**
- * What the refund and replacement sheets send. Amounts are not part of it:
- * create_after_sale_order prices every line from the original order, so a
- * caller can choose what comes back, never what it is worth.
+ * What the refund and replacement sheets send. Line amounts are not part of
+ * it: create_after_sale_order prices every line from the original order. Staff
+ * may set the order's total by hand (`amount`), inside the bounds the database
+ * enforces: never more back than the customer paid.
  */
 const afterSaleInputSchema = z
     .object({
@@ -44,6 +45,13 @@ const afterSaleInputSchema = z
         reasonId: z.uuid().nullable().default(null),
         reason: z.string().trim().max(200).nullable().default(null),
         notes: z.string().trim().max(1000).nullable().default(null),
+        /**
+         * The amount staff set by hand, whole IQD; null keeps the worked-out
+         * one. A refund: what the customer gets back. A replacement: what the
+         * courier collects (below zero: hands to the customer). The database
+         * holds it to what the customer paid and what the new items cost.
+         */
+        amount: z.int().nullable().default(null),
     })
     .refine((v) => v.lines.every((l) => l.expectsBack) || !!v.notes, {
         message: "A note is required when the customer keeps the item",
@@ -141,6 +149,7 @@ export async function createAfterSaleOrder(actor: AfterSaleActor, input: AfterSa
         _reason: req.reason,
         _notes: notes,
         _changed_by_name: changedBy,
+        _set_amount: req.amount,
     });
     if (error) return { success: false, error: error.message };
 

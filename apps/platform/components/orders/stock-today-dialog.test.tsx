@@ -54,6 +54,22 @@ vi.mock("@/hooks/use-stock-pins", async () => {
     };
 });
 
+// Quick stock edit (tap a tile): who may edit, and the stock calls it makes.
+const stockEdit = vi.hoisted(() => ({
+    canEdit: true,
+    adjust: vi.fn(async () => 0),
+    count: vi.fn(async () => ({ saved: 1, failed: new Map() })),
+    invalidate: vi.fn(async () => undefined),
+}));
+vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => stockEdit.canEdit }) }));
+vi.mock("@/hooks/use-products-query", () => ({
+    productKeys: { all: ["products"] },
+    useAdjustStockMutation: () => ({ mutateAsync: stockEdit.adjust }),
+    useSetCountedStockMutation: () => ({ mutateAsync: stockEdit.count }),
+}));
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: stockEdit.invalidate }) }));
+vi.mock("@/hooks/use-toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
 import { StockTodayDialog } from "./stock-today-dialog";
 
 function row(i: number, over: Partial<StockTodayRow> = {}): StockTodayRow {
@@ -66,7 +82,7 @@ function row(i: number, over: Partial<StockTodayRow> = {}): StockTodayRow {
     };
 }
 
-afterEach(() => { cleanup(); rows = []; pinKeys = []; canEditPins = true; togglePin.mockClear(); window.localStorage.clear(); plan.allowed = true; plan.show.mockClear(); });
+afterEach(() => { cleanup(); stockEdit.canEdit = true; stockEdit.adjust.mockClear(); stockEdit.count.mockClear(); stockEdit.invalidate.mockClear(); rows = []; pinKeys = []; canEditPins = true; togglePin.mockClear(); window.localStorage.clear(); plan.allowed = true; plan.show.mockClear(); });
 
 describe("StockTodayDialog, simple view", () => {
     it("opens on the simple board: six cards, worst first, minus sign when oversold", () => {
@@ -196,5 +212,67 @@ describe("StockTodayDialog on Start (orders.pro locked)", () => {
         expect(togglePin).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole("button", { name: "orders.stockToday.pin.unpin" }));
         expect(togglePin).toHaveBeenCalledWith("p1");
+    });
+});
+
+describe("StockTodayDialog quick stock edit", () => {
+    const envoy = () => row(1, { name: "Envoy", on_hand: 3, reserved: 10, ob_left: 4 });
+
+    it("adds arrived units to the shelf from the tile, logged as received", async () => {
+        rows = [envoy()];
+        render(<StockTodayDialog open onOpenChange={vi.fn()} />);
+        const [newTile] = screen.getAllByRole("button", { name: /orders\.stockToday\.edit\.open Envoy/ });
+        fireEvent.click(newTile);
+        fireEvent.click(screen.getByRole("button", { name: "+10" }));
+        expect(screen.getByText("3")).toBeTruthy(); // left −7 becomes 3
+        fireEvent.click(screen.getByRole("button", { name: "orders.stockToday.edit.save" }));
+        await vi.waitFor(() => expect(stockEdit.adjust).toHaveBeenCalledWith({
+            productId: "p1", variantId: null, delta: 10, reason: "received", notes: "Stock today",
+        }));
+        expect(stockEdit.invalidate).toHaveBeenCalled();
+    });
+
+    it("counts the shelf instead of adding when asked", async () => {
+        rows = [envoy()];
+        render(<StockTodayDialog open onOpenChange={vi.fn()} />);
+        fireEvent.click(screen.getAllByRole("button", { name: /orders\.stockToday\.edit\.open Envoy/ })[0]);
+        fireEvent.click(screen.getByRole("button", { name: "orders.stockToday.edit.count" }));
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "13" } });
+        fireEvent.click(screen.getByRole("button", { name: "orders.stockToday.edit.save" }));
+        await vi.waitFor(() => expect(stockEdit.count).toHaveBeenCalledWith([
+            { productId: "p1", variantId: null, pile: "new", counted: 13, notes: "Stock today" },
+        ]));
+        expect(stockEdit.adjust).not.toHaveBeenCalled();
+    });
+
+    it("open box is counted only", async () => {
+        rows = [envoy()];
+        render(<StockTodayDialog open onOpenChange={vi.fn()} />);
+        const tiles = screen.getAllByRole("button", { name: /orders\.stockToday\.edit\.open Envoy/ });
+        expect(tiles).toHaveLength(2);
+        fireEvent.click(tiles[1]);
+        expect(screen.queryByRole("button", { name: "orders.stockToday.edit.add" })).toBeNull();
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "5" } });
+        fireEvent.click(screen.getByRole("button", { name: "orders.stockToday.edit.save" }));
+        await vi.waitFor(() => expect(stockEdit.count).toHaveBeenCalledWith([
+            { productId: "p1", variantId: null, pile: "open_box", counted: 5, notes: "Stock today" },
+        ]));
+    });
+
+    it("writes a size to its size, and never offers a sized product's own row", () => {
+        rows = [
+            row(2, { name: "Shirt", on_hand: 0, reserved: 1 }),
+            row(2, { name: "Shirt", variant_id: "s-m", variant_name: "M", on_hand: 4 }),
+        ];
+        render(<StockTodayDialog open onOpenChange={vi.fn()} />);
+        const tiles = screen.getAllByRole("button", { name: /orders\.stockToday\.edit\.open/ });
+        expect(tiles.map((b) => b.getAttribute("aria-label"))).toEqual(["orders.stockToday.edit.open Shirt · M"]);
+    });
+
+    it("a team member who may not edit products only reads the tiles", () => {
+        stockEdit.canEdit = false;
+        rows = [envoy()];
+        render(<StockTodayDialog open onOpenChange={vi.fn()} />);
+        expect(screen.queryByRole("button", { name: /orders\.stockToday\.edit\.open/ })).toBeNull();
     });
 });

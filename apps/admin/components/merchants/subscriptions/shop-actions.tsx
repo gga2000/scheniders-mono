@@ -6,9 +6,10 @@ import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
 import { reminderLink, type DeskShop } from "@/lib/subscription-desk";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, type ConsoleLang } from "@/lib/console-lang";
+import { useShopLink } from "@/components/merchants/shop-window/use-shop-link";
 
 /** What staff ask the owner for in this state: the word on the WhatsApp button. */
-const ASK: Partial<Record<DeskShop["state"], string>> = {
+export const ASK: Partial<Record<DeskShop["state"], string>> = {
   unpaid_locked: "Ask for payment",
   trial_unpaid: "Ask to subscribe",
   renew_short: "Remind to top up",
@@ -69,6 +70,7 @@ export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string 
   const lang = useConsoleLang();
   const ar = lang === "ar";
   const { whatsapp, number, ask } = ownerLinks(shop, lang);
+  const shopLink = useShopLink();
   // A shop that owes or is about to, and nobody rang: the line is a warning, not a note.
   const unrung = !shop.last_call && ask !== undefined;
   return (
@@ -76,6 +78,7 @@ export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string 
       <div className="flex items-center gap-1.5">
         <Link
           href={`/merchants/${shop.id}`}
+          onClick={shopLink(shop.id)}
           title={ar ? "افتح المتجر" : "Open shop"}
           aria-label={ar ? `افتح ${shop.name ?? shop.code}` : `Open ${shop.name ?? shop.code}`}
           className={cn(SQUARE, "border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-foreground/5")}

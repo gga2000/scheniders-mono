@@ -1,10 +1,15 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { ProductThumb } from "@/components/products/product-thumb";
 import { StockPinControls, type StockPinState } from "@/components/orders/stock-pin-controls";
+import { StockQuickEdit } from "@/components/orders/stock-quick-edit";
+import { usePermission } from "@/hooks/use-permission";
+import { PERMISSIONS } from "@/lib/permissions";
+import type { QuickPile } from "@/lib/orders/stock-quick-edit";
 import {
     laneState,
     OPEN_BOX_LOW_AT,
@@ -41,16 +46,20 @@ const TONE: Record<StockState, { box: string; num: string }> = {
  * The at-a-glance board: one card per product with the number free to sell,
  * new and open box side by side, coloured by how worried to be. The numbers
  * behind it (reserved, waiting, today) live in the detailed view.
+ *
+ * Someone who may edit products taps a tile to add units or set the shelf
+ * count right there (StockQuickEdit); everyone else reads it as before.
  */
 export function StockTodayGlance({ items, pins }: { items: readonly StockTodayItem[]; pins: StockPinState }) {
+    const canEdit = usePermission().can(PERMISSIONS.EDIT_PRODUCTS);
     return (
         <ul className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 gap-2.5 pt-3">
-            {items.map(item => <GlanceCard key={item.key} item={item} pins={pins} />)}
+            {items.map(item => <GlanceCard key={item.key} item={item} pins={pins} canEdit={canEdit} />)}
         </ul>
     );
 }
 
-function GlanceCard({ item, pins }: { item: StockTodayItem; pins: StockPinState }) {
+function GlanceCard({ item, pins, canEdit }: { item: StockTodayItem; pins: StockPinState; canEdit: boolean }) {
     const { t } = useLanguage();
     const today = item.fresh.today + (item.openBox?.today ?? 0);
     return (
@@ -72,9 +81,13 @@ function GlanceCard({ item, pins }: { item: StockTodayItem; pins: StockPinState 
                 <StockPinControls itemKey={item.key} pins={pins} />
             </div>
             <div className={cn("grid gap-2", item.openBox && "grid-cols-2")}>
-                <LeftCount lane={item.fresh} state={laneState(item.fresh, item.lowAt)} label={t("orders.stockToday.new", "New")} />
+                <Tile item={item} pile="new" lane={item.fresh} canEdit={canEdit}>
+                    <LeftCount lane={item.fresh} state={laneState(item.fresh, item.lowAt)} label={t("orders.stockToday.new", "New")} />
+                </Tile>
                 {item.openBox && (
-                    <LeftCount lane={item.openBox} state={laneState(item.openBox, OPEN_BOX_LOW_AT)} label={t("orders.stockToday.openBox", "Open box")} />
+                    <Tile item={item} pile="open_box" lane={item.openBox} canEdit={canEdit}>
+                        <LeftCount lane={item.openBox} state={laneState(item.openBox, OPEN_BOX_LOW_AT)} label={t("orders.stockToday.openBox", "Open box")} />
+                    </Tile>
                 )}
             </div>
             {today > 0 && (
@@ -84,6 +97,11 @@ function GlanceCard({ item, pins }: { item: StockTodayItem; pins: StockPinState 
             )}
         </li>
     );
+}
+
+function Tile({ item, pile, lane, canEdit, children }: { item: StockTodayItem; pile: QuickPile; lane: StockLane; canEdit: boolean; children: ReactNode }) {
+    if (!canEdit || !item.editable) return <>{children}</>;
+    return <StockQuickEdit item={item} pile={pile} lane={lane}>{children}</StockQuickEdit>;
 }
 
 function LeftCount({ lane, state, label }: { lane: StockLane; state: StockState; label: string }) {
