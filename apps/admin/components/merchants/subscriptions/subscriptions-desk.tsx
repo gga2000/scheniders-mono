@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BulkActionDialog } from "@/components/merchants/bulk-action-dialog";
 import { MerchantBulkBar } from "@/components/merchants/merchant-bulk-bar";
-import { MerchantsViewSwitch } from "@/components/merchants/merchants-view-switch";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { useSubscriptionDesk } from "@/hooks/use-subscription-desk";
@@ -20,11 +19,11 @@ import {
   type SubscriptionState,
 } from "@/lib/subscription-desk";
 import { useAdminStore } from "@/store/use-admin-store";
-import { PLAN_FILTER_OPTIONS } from "@/types/admin";
 import { cn } from "@/lib/utils";
 import { TONE } from "./state-pill";
 import { SubscriptionCard } from "./subscription-card";
 import { SubscriptionSheet } from "./subscription-sheet";
+import { SubscriptionsToolbar } from "./subscriptions-toolbar";
 
 /** The search box waits this long after the last key before it asks the server. */
 const SEARCH_WAIT_MS = 300;
@@ -158,54 +157,27 @@ export function SubscriptionsDesk() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 merchants-page">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-semibold text-foreground">Subscriptions</h1>
-          <p className="text-sm text-foreground/60">Every shop in one money state, most urgent first. The demo store and prospect stores are not counted.</p>
-        </div>
-        <MerchantsViewSwitch />
+      <div>
+        <h1 className="text-[22px] font-semibold text-foreground">Subscriptions</h1>
+        <p className="text-sm text-foreground/60">Every shop in one money state, most urgent first. The demo store and prospect stores are not counted.</p>
       </div>
 
       <NumbersBar bar={data?.bar} />
 
       <div className="rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/40 pointer-events-none" aria-hidden="true" />
-            <input
-              type="text"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              placeholder="Search by name, shop number, phone or email..."
-              aria-label="Search shops"
-              className="w-full pl-11 pr-10 py-3 text-sm rounded-2xl bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30 focus:ring-2 focus:ring-foreground/5 placeholder:text-foreground/40"
-            />
-            {typed && (
-              <button
-                type="button"
-                onClick={() => setTyped("")}
-                aria-label="Clear search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-foreground/50 hover:text-foreground"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-          <select
-            value={plan ?? ""}
-            onChange={(e) => {
-              setPlan(e.target.value || null);
-              setPage(1);
-            }}
-            aria-label="Plan"
-            className="py-3 px-3 text-sm rounded-2xl bg-[var(--background)] border border-[var(--card-border)] text-foreground"
-          >
-            <option value="">All plans</option>
-            {PLAN_FILTER_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
-        </div>
+        <SubscriptionsToolbar
+          typed={typed}
+          onTyped={setTyped}
+          plan={plan}
+          onPlan={(next) => {
+            setPlan(next);
+            setPage(1);
+          }}
+          shownIds={shops.map((shop) => shop.id)}
+          total={data?.total}
+          isFetching={isFetching}
+          onRefresh={() => refetch()}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <StateChip label="All" count={data?.all} tone="grey" picked={state === null} onPick={() => pick(null)} />

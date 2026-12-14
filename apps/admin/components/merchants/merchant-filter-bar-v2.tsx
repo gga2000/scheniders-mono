@@ -6,6 +6,7 @@ import { X, MapPin, ChevronDown, Search, CreditCard, Wallet, Activity, AlertCirc
 import { useAdminStore } from "@/store/use-admin-store";
 import { useMerchantsStats } from "@/hooks/use-merchants-stats";
 import { PartReadLine } from "@/components/shared/stale-line";
+import { MerchantSearchField } from "@/components/merchants/merchant-search-field";
 import { cn } from "@/lib/utils";
 import { SHOP_GOVERNORATES } from "@/lib/shop-city";
 import type { HealthBand } from "@/lib/merchant-health";
@@ -57,6 +58,13 @@ const STATUS_PILLS: Array<{
     inactiveColor: "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-slate-400/10 dark:text-slate-300/80 dark:border-slate-400/20 dark:hover:bg-slate-400/15",
   },
 ];
+
+/** The words of the status filter on screen ("On hold", "Needs attention"), or null when none is on. */
+export function statusFilterLabel(value: string | null): string | null {
+  if (!value) return null;
+  if (value === "attention") return "Needs attention";
+  return STATUS_PILLS.find((p) => p.value === value)?.label ?? value;
+}
 
 const PLAN_OPTIONS = [
   { value: "", label: "All Plans" },
@@ -239,15 +247,12 @@ function CityPicker({
 interface MerchantFilterBarV2Props {
   /** Kept for prop compatibility; counts now come from /api/merchants/stats. */
   merchants?: AdminTenant[];
-  /** Slot rendered to the right of the search input (tool icons). */
-  searchAccessory?: React.ReactNode;
-  /** Slot rendered to the right of the status pills row (e.g. view-mode toggle). */
-  pillsAccessory?: React.ReactNode;
+  /** Drawn in place of the search row: the page's toolbar groups, which carry the search themselves. */
+  toolbar?: React.ReactNode;
 }
 
 export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
-  searchAccessory,
-  pillsAccessory,
+  toolbar,
 }: MerchantFilterBarV2Props) {
   const {
     planFilter,
@@ -256,8 +261,6 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
     balanceFilter,
     healthFilter,
     dateRange,
-    searchQuery,
-    setSearchQuery,
     setPlanFilter,
     setStatusFilter,
     setCityFilter,
@@ -296,35 +299,10 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
 
   return (
     <div className="space-y-3">
-      {/* Search Row — search input + tool accessories on the right */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/40 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, email, slug, or ID..."
-            className="w-full pl-11 pr-10 py-3 text-sm rounded-2xl bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30 focus:ring-2 focus:ring-foreground/5 transition-all placeholder:text-foreground/40"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md hover:bg-foreground/[0.05] text-foreground/70 hover:text-foreground transition-colors"
-              aria-label="Clear search"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-        {searchAccessory && (
-          <div className="flex items-center gap-0.5 shrink-0 pl-1">
-            {searchAccessory}
-          </div>
-        )}
-      </div>
+      {/* The page's toolbar groups hold the search; without them the search has its own row. */}
+      {toolbar ?? <MerchantSearchField />}
 
-      {/* Status Pills + View Modes — primary filter row */}
+      {/* Status Pills — primary filter row */}
       <div className="flex items-center gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
           {STATUS_PILLS.map((pill) => {
@@ -402,11 +380,6 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
             </button>
           )}
         </div>
-        {pillsAccessory && (
-          <div className="shrink-0">
-            {pillsAccessory}
-          </div>
-        )}
       </div>
 
       {/* A failed refresh keeps the counts and says how old they are (round 25, R3-10): they were silently old. */}
