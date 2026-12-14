@@ -42,6 +42,9 @@ interface AdminFilterState {
   healthFilter: string | null;
   searchQuery: string;
   dateRange: { from: string | null; to: string | null };
+  /** Only my shops with a support call due today or late ("My calls due"); the server works out which. */
+  callsDueFilter: boolean;
+  setCallsDueFilter: (on: boolean) => void;
   setPlanFilter: (plan: string | null) => void;
   setStatusFilter: (status: string | null) => void;
   setCityFilter: (city: string | null) => void;
@@ -71,11 +74,16 @@ interface AdminPresetState {
 }
 
 interface AdminSavedViewState {
+  /**
+   * Views saved in this browser before saved views moved to the database
+   * (admin_saved_views). The bookmark menu uploads them once as the signed-in
+   * person's own views, then drops them here; nothing adds to this list.
+   */
   savedViews: SavedView[];
+  /** The saved view last put on the list, by its id (a database view's id). */
   activeViewId: string | null;
-  addSavedView: (view: SavedView) => void;
-  updateSavedView: (id: string, updates: Partial<SavedView>) => void;
-  removeSavedView: (id: string) => void;
+  /** Forget these browser-kept views: they are in the database now. */
+  dropLocalViews: (ids: readonly string[]) => void;
   setActiveView: (id: string | null) => void;
 }
 
@@ -134,37 +142,6 @@ const DEFAULT_COLUMN_ORDER: MerchantColumnId[] = [
   "health", "revenue", "lastActive", "tags", "sparkline", "actions",
 ];
 
-// ── Default saved views ────────────────────────────────────────────────
-const DEFAULT_SAVED_VIEWS: SavedView[] = [
-  {
-    id: "default-all",
-    name: "All Merchants",
-    filters: { planFilter: null, statusFilter: null, cityFilter: null, balanceFilter: null, healthFilter: null },
-    isDefault: true,
-  },
-  {
-    id: "default-at-risk",
-    name: "At Risk",
-    icon: "alert-triangle",
-    filters: { planFilter: null, statusFilter: null, cityFilter: null, balanceFilter: null, healthFilter: "at_risk" },
-    isDefault: true,
-  },
-  {
-    id: "default-new-trials",
-    name: "New Trials",
-    icon: "clock",
-    filters: { planFilter: null, statusFilter: "trial", cityFilter: null, balanceFilter: null, healthFilter: null },
-    isDefault: true,
-  },
-  {
-    id: "default-enterprise",
-    name: "Enterprise",
-    icon: "building-2",
-    filters: { planFilter: "enterprise", statusFilter: null, cityFilter: null, balanceFilter: null, healthFilter: null },
-    isDefault: true,
-  },
-];
-
 // ── Store ──────────────────────────────────────────────────────────────
 
 /**
@@ -180,9 +157,12 @@ const noTicks = () => ({ selectedMerchants: new Set<string>(), lastSelectedIndex
  * range was left out, so "Today" with no new shop said "No merchants yet".
  */
 export function merchantFiltersOn(
-  s: Pick<AdminFilterState, "planFilter" | "statusFilter" | "cityFilter" | "balanceFilter" | "healthFilter" | "dateRange">,
+  s: Pick<AdminFilterState, "planFilter" | "statusFilter" | "cityFilter" | "balanceFilter" | "healthFilter" | "dateRange" | "callsDueFilter">,
 ): boolean {
-  return !!(s.planFilter || s.statusFilter || s.cityFilter || s.balanceFilter || s.healthFilter || s.dateRange.from || s.dateRange.to);
+  return !!(
+    s.planFilter || s.statusFilter || s.cityFilter || s.balanceFilter || s.healthFilter ||
+    s.dateRange.from || s.dateRange.to || s.callsDueFilter
+  );
 }
 
 export const useAdminStore = create<AdminStore>()(
@@ -204,6 +184,8 @@ export const useAdminStore = create<AdminStore>()(
       healthFilter: null,
       searchQuery: "",
       dateRange: { from: null, to: null },
+      callsDueFilter: false,
+      setCallsDueFilter: (on) => set((s) => (s.callsDueFilter === on ? s : { callsDueFilter: on, ...noTicks() })),
       setPlanFilter: (plan) => set((s) => (s.planFilter === plan ? s : { planFilter: plan, ...noTicks() })),
       setStatusFilter: (status) => set((s) => (s.statusFilter === status ? s : { statusFilter: status, ...noTicks() })),
       setCityFilter: (city) => set((s) => (s.cityFilter === city ? s : { cityFilter: city, ...noTicks() })),
@@ -224,6 +206,7 @@ export const useAdminStore = create<AdminStore>()(
           healthFilter: null,
           searchQuery: "",
           dateRange: { from: null, to: null },
+          callsDueFilter: false,
         }),
 
       // ── Selection ──
@@ -260,20 +243,12 @@ export const useAdminStore = create<AdminStore>()(
         set((state) => ({ filterPresets: state.filterPresets.filter((p) => p.id !== id) })),
 
       // ── Saved Views ──
-      savedViews: DEFAULT_SAVED_VIEWS,
-      activeViewId: "default-all",
-      addSavedView: (view) =>
-        set((state) => ({ savedViews: [...state.savedViews, view] })),
-      updateSavedView: (id, updates) =>
+      savedViews: [],
+      activeViewId: null,
+      dropLocalViews: (ids) =>
         set((state) => ({
-          savedViews: state.savedViews.map((v) =>
-            v.id === id ? { ...v, ...updates } : v
-          ),
-        })),
-      removeSavedView: (id) =>
-        set((state) => ({
-          savedViews: state.savedViews.filter((v) => v.id !== id),
-          activeViewId: state.activeViewId === id ? "default-all" : state.activeViewId,
+          savedViews: state.savedViews.filter((v) => !ids.includes(v.id)),
+          activeViewId: state.activeViewId !== null && ids.includes(state.activeViewId) ? null : state.activeViewId,
         })),
       setActiveView: (id) => set({ activeViewId: id }),
 

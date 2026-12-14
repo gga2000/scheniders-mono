@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Bookmark, Check, Plus, X } from "lucide-react";
+import { Bookmark, Check, Plus, Users, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui";
 import { useAdminStore } from "@/store/use-admin-store";
 import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
+import { PartReadLine } from "@/components/shared/stale-line";
+import { useDeleteView, useSaveView, useSavedViews, useUploadLocalViews } from "@/hooks/use-saved-views";
+import { SAVED_VIEW_NAME_MAX, type TeamSavedView } from "@/lib/saved-views";
+import { useT, type Translate } from "@/lib/console-lang";
 import { cn } from "@/lib/utils";
 import type { SavedView } from "@/types/admin";
-import { useT } from "@/lib/console-lang";
-
-/** The built-in view that shows every shop. The menu's own "All merchants" row stands for it. */
-const ALL_VIEW_ID = "default-all";
 
 type ViewFilters = SavedView["filters"];
 type FilterState = Required<ViewFilters>;
@@ -19,7 +19,7 @@ type FilterState = Required<ViewFilters>;
  * Whether the list is still filtered as the view says. A view picked and then changed by hand
  * is no longer "on", so the bookmark does not claim a view the list has left.
  */
-export function viewMatchesFilters(view: SavedView, s: FilterState): boolean {
+export function viewMatchesFilters(view: { filters: ViewFilters }, s: FilterState): boolean {
   const f = view.filters;
   return (
     f.planFilter === s.planFilter &&
@@ -33,20 +33,30 @@ export function viewMatchesFilters(view: SavedView, s: FilterState): boolean {
   );
 }
 
+function errorWords(error: unknown, t: Translate): string {
+  return error instanceof Error ? error.message : t("Something went wrong.", "صار خلل.");
+}
+
 /**
- * The VIEW group's bookmark: saved sets of filters. Picking one puts its filters on the list;
- * "Save current filters" keeps the list's filters under a name; "All merchants" clears them.
- * Amber while a saved view is on, and its name is in the tooltip.
+ * The VIEW group's bookmark: saved sets of filters, kept in the database so every staff
+ * computer shows the same list. TEAM holds the views shared with everyone, each with its
+ * maker's name; ONLY ME the caller's own unshared ones. Picking one puts its filters on the
+ * list; Save keeps the list's filters under a name, for the team when "Share with team" is
+ * on; "All merchants" clears them. Delete shows only on views the caller may delete (their
+ * own, or any for a super admin). Amber while a saved view is on, its name in the tooltip.
  */
 export function SavedViewsMenu() {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [shared, setShared] = useState(false);
 
-  const savedViews = useAdminStore((s) => s.savedViews);
+  const viewsQuery = useSavedViews();
+  const saveView = useSaveView();
+  const deleteView = useDeleteView();
+  useUploadLocalViews(viewsQuery.data);
+
   const activeViewId = useAdminStore((s) => s.activeViewId);
-  const addSavedView = useAdminStore((s) => s.addSavedView);
-  const removeSavedView = useAdminStore((s) => s.removeSavedView);
   const setActiveView = useAdminStore((s) => s.setActiveView);
   const clearFilters = useAdminStore((s) => s.clearFilters);
   const setPlanFilter = useAdminStore((s) => s.setPlanFilter);
@@ -67,10 +77,12 @@ export function SavedViewsMenu() {
     dateRange: useAdminStore((s) => s.dateRange),
   };
 
-  const views = savedViews.filter((v) => v.id !== ALL_VIEW_ID);
+  const views = viewsQuery.data ?? [];
+  const teamViews = views.filter((v) => v.shared);
+  const myViews = views.filter((v) => !v.shared && v.mine);
   const activeView = views.find((v) => v.id === activeViewId && viewMatchesFilters(v, current)) ?? null;
 
-  function applyView(view: SavedView) {
+  function applyView(view: TeamSavedView) {
     const f = view.filters;
     setPlanFilter(f.planFilter);
     setStatusFilter(f.statusFilter);
@@ -92,16 +104,70 @@ export function SavedViewsMenu() {
   function saveCurrent(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const trimmed = name.trim();
-    if (!trimmed) return;
-    const view: SavedView = { id: `view-${crypto.randomUUID()}`, name: trimmed, filters: { ...current } };
-    addSavedView(view);
-    setActiveView(view.id);
-    setName("");
-    setOpen(false);
+    if (!trimmed || saveView.isPending) return;
+    saveView.mutate(
+      { name: trimmed, filters: { ...current }, shared },
+      {
+        onSuccess: ({ view }) => {
+          setActiveView(view.id);
+          setName("");
+          setShared(false);
+          setOpen(false);
+        },
+      },
+    );
+  }
+
+  function onOpenChange(next: boolean) {
+    setOpen(next);
+    if (!next) {
+      saveView.reset();
+      deleteView.reset();
+    }
+  }
+
+  const failure = saveView.error ?? deleteView.error;
+
+  function viewRow(view: TeamSavedView) {
+    const on = activeView?.id === view.id;
+    const by = view.mine ? t("you", "إنت") : (view.creator_name ?? t("a colleague", "واحد من الفريق"));
+    return (
+      <li key={view.id} className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => applyView(view)}
+          aria-pressed={on}
+          className={cn(
+            "flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md transition-colors text-left",
+            on ? "bg-amber-100 text-amber-800 font-semibold dark:bg-amber-500/20 dark:text-amber-200" : "text-foreground/80 hover:bg-foreground/[0.04]",
+          )}
+        >
+          <span className="flex-1 truncate" title={view.name}>{view.name}</span>
+          {view.shared && (
+            <span className="max-w-[40%] shrink-0 truncate text-xs font-medium text-foreground/70" title={t(`by ${by}`, `سوّاه ${by}`)}>
+              {t(`by ${by}`, `سوّاه ${by}`)}
+            </span>
+          )}
+          {on && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
+        </button>
+        {view.can_delete && (
+          <button
+            type="button"
+            onClick={() => deleteView.mutate(view.id)}
+            disabled={deleteView.isPending}
+            aria-label={t(`Delete view ${view.name}`, `احذف العرض ${view.name}`)}
+            title={t("Delete view", "احذف العرض")}
+            className="p-1 rounded-md text-foreground/70 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors disabled:opacity-40"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </li>
+    );
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <ToolbarIconButton
           icon={Bookmark}
@@ -111,7 +177,7 @@ export function SavedViewsMenu() {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-64 p-1 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-xl"
+        className="w-80 p-1 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-xl"
       >
         <button
           type="button"
@@ -125,39 +191,25 @@ export function SavedViewsMenu() {
           {!activeView && <Check className="w-3.5 h-3.5" aria-hidden />}
         </button>
 
-        {views.length > 0 && <div aria-hidden className="my-1 h-px bg-foreground/10" />}
-        <ul aria-label={t("Saved views", "العروض المحفوظة")}>
-          {views.map((view) => {
-            const on = activeView?.id === view.id;
-            return (
-              <li key={view.id} className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => applyView(view)}
-                  aria-pressed={on}
-                  className={cn(
-                    "flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md transition-colors text-left",
-                    on ? "bg-amber-100 text-amber-800 font-semibold dark:bg-amber-500/20 dark:text-amber-200" : "text-foreground/80 hover:bg-foreground/[0.04]",
-                  )}
-                >
-                  <span className="flex-1 truncate" title={view.name}>{view.name}</span>
-                  {on && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
-                </button>
-                {!view.isDefault && (
-                  <button
-                    type="button"
-                    onClick={() => removeSavedView(view.id)}
-                    aria-label={t(`Delete view ${view.name}`, `احذف العرض ${view.name}`)}
-                    title={t("Delete view", "احذف العرض")}
-                    className="p-1 rounded-md text-foreground/70 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        {viewsQuery.isPending && <p className="px-2.5 py-1.5 text-xs text-foreground/70">{t("Loading saved views…", "دا نحمّل العروض المحفوظة…")}</p>}
+        <PartReadLine read={viewsQuery} what={t("the saved views", "العروض المحفوظة")} kept="list" className="px-2.5 py-1.5 text-xs" />
+
+        {teamViews.length > 0 && (
+          <section aria-labelledby="saved-views-team" className="mt-1">
+            <h3 id="saved-views-team" className="px-2.5 pt-1.5 pb-0.5 text-xs font-semibold text-foreground/70">
+              {t("TEAM", "الفريق")} <span className="font-normal">{t("(everyone sees these)", "(الكل يشوفها)")}</span>
+            </h3>
+            <ul aria-label={t("Team views", "عروض الفريق")}>{teamViews.map(viewRow)}</ul>
+          </section>
+        )}
+        {myViews.length > 0 && (
+          <section aria-labelledby="saved-views-mine" className="mt-1">
+            <h3 id="saved-views-mine" className="px-2.5 pt-1.5 pb-0.5 text-xs font-semibold text-foreground/70">
+              {t("ONLY ME", "بس إلي")}
+            </h3>
+            <ul aria-label={t("My views", "عروضي")}>{myViews.map(viewRow)}</ul>
+          </section>
+        )}
 
         <div aria-hidden className="my-1 h-px bg-foreground/10" />
         <form onSubmit={saveCurrent} className="p-1.5 space-y-1.5">
@@ -171,18 +223,38 @@ export function SavedViewsMenu() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("View name", "اسم العرض")}
-              maxLength={40}
+              maxLength={SAVED_VIEW_NAME_MAX}
               className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30"
             />
             <button
+              type="button"
+              onClick={() => setShared((s) => !s)}
+              aria-pressed={shared}
+              title={shared ? t("Everyone on the team will see this view", "كل الفريق راح يشوف هذا العرض") : t("Only you will see this view", "بس إنت راح تشوف هذا العرض")}
+              className={cn(
+                "flex shrink-0 items-center gap-1 px-2 py-1.5 text-xs font-medium rounded-lg border transition-colors",
+                shared
+                  ? "border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-200"
+                  : "border-[var(--card-border)] text-foreground/70 hover:bg-foreground/[0.04]",
+              )}
+            >
+              <Users className="w-3.5 h-3.5" aria-hidden />
+              {t("Share with team", "شاركه ويا الفريق")}
+            </button>
+            <button
               type="submit"
-              disabled={!name.trim()}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] disabled:opacity-40 transition-opacity"
+              disabled={!name.trim() || saveView.isPending}
+              className="flex shrink-0 items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] disabled:opacity-40 transition-opacity"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden />
               {t("Save", "حفظ")}
             </button>
           </div>
+          {failure && (
+            <p role="alert" className="text-xs text-rose-600">
+              {errorWords(failure, t)}
+            </p>
+          )}
         </form>
       </PopoverContent>
     </Popover>

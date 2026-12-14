@@ -14,6 +14,7 @@ import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { ANSWER_LOST_SHOPS, AnswerLost } from "@/lib/answer-lost";
 import { failureOf, sendJson } from "@/lib/send-json";
 import { PanelFields, useStillDrawn, WillHappen } from "./detail/action-ui";
+import { AssignOwnerPicker } from "./assign-owner-picker";
 import { bulkTopupAmountSchema, STAFF_TOPUP_MIN_IQD, TOPUP_MAX_IQD } from "@/lib/topup-queue";
 
 // ---------------------------------------------------------------------------
@@ -274,6 +275,10 @@ export function BulkActionDialog({
   });
 
   if (!action) return null;
+  // Assign owner is one press in a small list above the bar, not a form.
+  if (action === "assign-owner") {
+    return <AssignOwnerPicker selectedIds={selectedIds} onClose={onClose} onSuccess={onSuccess} />;
+  }
 
   // Steps that change what shops pay or get wait for a reason; Confirm stays
   // grey until it has one, as every shop page form's button does (round 20).

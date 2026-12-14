@@ -4,7 +4,8 @@ import type { createAdminClient } from "@/lib/admin-supabase";
 import { PAGE_OUT_OF_DATE, staffRequestIdSchema } from "@/lib/staff-reason";
 
 /*
- * One saved row per ask for a lead's follow-ups and notes and a shop's notes
+ * One saved row per ask for a lead's follow-ups and notes, a shop's notes and
+ * a staff member's Merchants saved views
  * (staff console audit, N8). A save whose answer was lost (a 504, a dropped
  * connection) was saved again when staff pressed Save a second time. The
  * console now sends one id per ask, kept until it goes through; the row keeps
@@ -20,6 +21,7 @@ const KEPT = {
   lead_follow_ups: "lead_follow_ups_request_id_key",
   lead_activities: "lead_activities_request_id_key",
   admin_notes: "admin_notes_request_id_key",
+  admin_saved_views: "admin_saved_views_request_id_key",
 } as const;
 
 export type SavedOnceTable = keyof typeof KEPT;
@@ -44,7 +46,7 @@ export async function firstSaveAnswer(
   table: SavedOnceTable,
   key: string,
   requestId: string,
-  owner: { column: "lead_id" | "tenant_id"; id: string },
+  owner: { column: "lead_id" | "tenant_id" | "created_by"; id: string },
 ): Promise<NextResponse> {
   const { data, error } = await supabase
     .from(table)

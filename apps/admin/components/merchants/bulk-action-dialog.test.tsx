@@ -371,3 +371,54 @@ describe("the bulk dialog waits for what it sends", () => {
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+describe("bulk Assign owner", () => {
+  const NOOR = "bbbbbbbb-1111-4222-8333-444444444444";
+  const KARRAR = "cccccccc-1111-4222-8333-444444444444";
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  // The team list is cached for a minute: each test reads it anew.
+  afterEach(() => client.clear());
+  const TEAM = {
+    staff: [
+      { id: NOOR, name: "Noor", shops: 41 },
+      { id: KARRAR, name: "Karrar", shops: 22 },
+    ],
+  };
+
+  it("lists the team with their shop counts, and no No owner", async () => {
+    send.mockResolvedValueOnce(json(TEAM));
+    dialog(IDS, "assign-owner");
+
+    const noor = await screen.findByRole("button", { name: /Noor/ });
+    expect(noor.textContent).toBe("Noor- 41 shops");
+    expect(screen.getByTitle("Karrar")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "No owner" })).toBeNull();
+    expect(send.mock.calls[0][0]).toBe("/api/support/owner/bulk");
+  });
+
+  it("sets the picked owner for the ticked shops, says so and clears the ticks", async () => {
+    send.mockResolvedValueOnce(json(TEAM)).mockResolvedValueOnce(json({ success: true, affected: 2 }));
+    dialog(IDS, "assign-owner");
+
+    fireEvent.click(await screen.findByRole("button", { name: /Karrar/ }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Owner set for 2 shops"));
+    expect(send.mock.calls[1][0]).toBe("/api/support/owner/bulk");
+    expect(sentBody(1)).toEqual({ tenantIds: IDS, adminId: KARRAR });
+    expect(picksCleared).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the server's refusal and keeps the ticks", async () => {
+    send
+      .mockResolvedValueOnce(json(TEAM))
+      .mockResolvedValueOnce(json({ error: "1 picked shop no longer exists. Nothing was changed." }, 404));
+    dialog(IDS, "assign-owner");
+
+    fireEvent.click(await screen.findByRole("button", { name: /Noor/ }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Owner not set. 1 picked shop no longer exists. Nothing was changed."),
+    );
+    expect(picksCleared).not.toHaveBeenCalled();
+  });
+});

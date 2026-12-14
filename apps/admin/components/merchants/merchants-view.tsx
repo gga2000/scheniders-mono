@@ -28,6 +28,7 @@ import { MerchantsViewSwitch } from "@/components/merchants/merchants-view-switc
 import { MerchantsCollapsedBar } from "@/components/merchants/merchants-collapsed-bar";
 import { MerchantSearchField } from "@/components/merchants/merchant-search-field";
 import { MerchantSortMenu } from "@/components/merchants/merchant-sort-menu";
+import { MyCallsDueButton } from "@/components/merchants/my-calls-due-button";
 import { SavedViewsMenu } from "@/components/merchants/saved-views-menu";
 import { ToolbarGroup, ToolbarDivider } from "@/components/shared/toolbar/toolbar-group";
 import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
@@ -327,6 +328,7 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
                   onClick={() => setShowAdvancedFilters(true)}
                 />
                 <MerchantSortMenu />
+                <MyCallsDueButton />
               </ToolbarGroup>
 
               <ToolbarGroup label={t("Tools", "أدوات")}>

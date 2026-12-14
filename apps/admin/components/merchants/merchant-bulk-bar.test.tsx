@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { AdminAction } from "@/types/admin";
 
 /*
  * /api/bulk takes at most 100 shops. Staff ticked 150, opened Extend Trial,
@@ -9,14 +10,18 @@ import { cleanup, render, screen } from "@testing-library/react";
  * Export (up to 5,000) stays on.
  */
 
-vi.mock("@/hooks/use-admin-auth", () => ({ useCan: () => () => true }));
+const held: { can: (action: AdminAction) => boolean } = { can: () => true };
+vi.mock("@/hooks/use-admin-auth", () => ({ useCan: () => held.can }));
 
 const { MerchantBulkBar } = await import("./merchant-bulk-bar");
 const bar = (selectedCount: number) =>
   render(<MerchantBulkBar selectedCount={selectedCount} onClearSelection={() => {}} onBulkAction={() => {}} />);
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  held.can = () => true;
+});
 
 describe("MerchantBulkBar over 100 shops", () => {
   it("says the limit and keeps the bulk steps off, Export on", () => {
@@ -26,6 +31,7 @@ describe("MerchantBulkBar over 100 shops", () => {
     expect(button("Top Up").disabled).toBe(true);
     expect(button("Extend Trial").disabled).toBe(true);
     expect(button("Change Plan").disabled).toBe(true);
+    expect(button("Assign owner").disabled).toBe(true);
     expect(button("Export").disabled).toBe(false);
   });
 
@@ -33,6 +39,29 @@ describe("MerchantBulkBar over 100 shops", () => {
     bar(100);
 
     expect(screen.queryByRole("status")).toBeNull();
-    for (const name of ["Top Up", "Extend Trial", "Change Plan", "Export"]) expect(button(name).disabled).toBe(false);
+    for (const name of ["Assign owner", "Top Up", "Extend Trial", "Change Plan", "Export"]) expect(button(name).disabled).toBe(false);
+  });
+});
+
+describe("MerchantBulkBar Assign owner", () => {
+  it("comes first among the actions and sends its key", () => {
+    const onBulkAction = vi.fn();
+    render(<MerchantBulkBar selectedCount={3} onClearSelection={() => {}} onBulkAction={onBulkAction} compare={false} />);
+
+    const labels = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(labels.slice(1)).toEqual(["Assign owner", "Top Up", "Extend Trial", "Export", "Change Plan"]);
+    fireEvent.click(button("Assign owner"));
+    expect(onBulkAction).toHaveBeenCalledWith("assign-owner");
+  });
+
+  it("is left out without handle_support or bulk_action, as the server asks both", () => {
+    held.can = (action) => action !== "handle_support";
+    bar(3);
+    expect(screen.queryByRole("button", { name: "Assign owner" })).toBeNull();
+
+    cleanup();
+    held.can = (action) => action !== "bulk_action";
+    bar(3);
+    expect(screen.queryByRole("button", { name: "Assign owner" })).toBeNull();
   });
 });

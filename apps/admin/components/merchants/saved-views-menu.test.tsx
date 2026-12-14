@@ -1,92 +1,259 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useAdminStore } from "@/store/use-admin-store";
-import { SavedViewsMenu } from "./saved-views-menu";
+import { createElement, type ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { TeamSavedView } from "@/lib/saved-views";
 
 /*
- * The Merchants toolbar's bookmark: saved sets of filters. A pick puts every
- * filter of the view on the list (and takes off the ones it does not name),
- * "Save current filters" keeps the list's filters under a name, a view staff
- * made can be deleted, and the bookmark turns amber, naming the view, only
- * while the list is still filtered as the view says.
+ * The Merchants toolbar's bookmark: saved sets of filters kept in the
+ * database. TEAM lists the views shared with everyone, each naming its maker;
+ * ONLY ME the caller's own unshared ones. A pick puts every filter of the
+ * view on the list (and takes off the ones it does not name), Save keeps the
+ * list's filters under a name (shared only when "Share with team" is on),
+ * delete shows only on views the caller may delete, and the bookmark turns
+ * amber, naming the view, only while the list is still filtered as it says.
+ * Views this browser kept before are uploaded once as the caller's own.
  */
 
+const ME = "11111111-1111-4111-8111-111111111111";
+const ALI = "22222222-2222-4222-8222-222222222222";
+const NONE = { planFilter: null, statusFilter: null, cityFilter: null, balanceFilter: null, healthFilter: null };
+
+function view(over: Partial<TeamSavedView> & Pick<TeamSavedView, "id" | "name">): TeamSavedView {
+  return {
+    created_by: ME,
+    filters: NONE,
+    shared: false,
+    created_at: "2026-12-14T08:00:00Z",
+    creator_name: "Noor",
+    mine: true,
+    can_delete: true,
+    ...over,
+  };
+}
+
+const TRIALS = view({
+  id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  name: "Trials ending this week",
+  filters: { ...NONE, statusFilter: "trial" },
+  shared: true,
+  created_by: ALI,
+  creator_name: "Ali",
+  mine: false,
+  can_delete: false,
+});
+const BIG = view({
+  id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  name: "My big shops",
+  filters: { ...NONE, planFilter: "enterprise" },
+});
+
+let served: TeamSavedView[];
+type Sent = { url: string; method: string; body: unknown };
+const sent: Sent[] = [];
+let nextPostAnswer: { status: number; body: unknown } | null = null;
+let readStatus = 200;
+
+vi.mock("@/lib/admin-fetch", () => ({
+  adminFetch: vi.fn(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    if (method === "GET") {
+      const body = readStatus === 200 ? { views: served } : { error: "Failed to read the saved views" };
+      return new Response(JSON.stringify(body), { status: readStatus });
+    }
+    const body: unknown = init?.body ? JSON.parse(String(init.body)) : undefined;
+    sent.push({ url, method, body });
+    if (method === "POST") {
+      const answer = nextPostAnswer ?? {
+        status: 201,
+        body: { view: { ...BIG, id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", name: (body as { name: string }).name } },
+      };
+      return new Response(JSON.stringify(answer.body), { status: answer.status });
+    }
+    return new Response(JSON.stringify({ success: true }), { status: 200 });
+  }),
+  timedOut: () => false,
+}));
+
+const { useAdminStore } = await import("@/store/use-admin-store");
+const { SavedViewsMenu } = await import("./saved-views-menu");
+
 const store = () => useAdminStore.getState();
-const initial = useAdminStore.getState();
 
 beforeEach(() => {
-  useAdminStore.setState({ savedViews: initial.savedViews, activeViewId: initial.activeViewId });
+  served = [TRIALS, BIG];
+  sent.length = 0;
+  nextPostAnswer = null;
+  readStatus = 200;
+  useAdminStore.setState({ savedViews: [], activeViewId: null });
   store().clearFilters();
 });
 afterEach(cleanup);
 
-function openMenu() {
-  render(<SavedViewsMenu />);
+function renderMenu() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+  return render(<SavedViewsMenu />, { wrapper });
+}
+
+async function openMenu() {
+  renderMenu();
   fireEvent.click(screen.getByRole("button", { name: /^Saved views/ }));
+  await screen.findByRole("button", { name: /^Trials ending this week/ });
 }
 
 describe("the saved views menu", () => {
-  it("applies a view's filters and clears the rest", () => {
+  it("lists team views with their maker under TEAM and mine under ONLY ME", async () => {
+    await openMenu();
+    const team = screen.getByRole("list", { name: "Team views" });
+    expect(team.textContent).toContain("Trials ending this week");
+    expect(team.textContent).toContain("by Ali");
+    const mine = screen.getByRole("list", { name: "My views" });
+    expect(mine.textContent).toContain("My big shops");
+    expect(mine.textContent).not.toContain("by ");
+    // Built-in views are gone; the All merchants row stays.
+    expect(screen.getByRole("button", { name: "All merchants" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /At Risk/ })).toBeNull();
+  });
+
+  it("applies a view's filters and clears the rest", async () => {
     store().setPlanFilter("starter");
     store().setSearchQuery("kut");
-    openMenu();
-    fireEvent.click(screen.getByRole("button", { name: "At Risk" }));
+    await openMenu();
+    fireEvent.click(screen.getByRole("button", { name: /^Trials ending this week/ }));
 
     const s = store();
-    expect(s.healthFilter).toBe("at_risk");
+    expect(s.statusFilter).toBe("trial");
     expect(s.planFilter).toBeNull();
     expect(s.searchQuery).toBe("");
-    expect(s.activeViewId).toBe("default-at-risk");
-    const bookmark = screen.getByRole("button", { name: "Saved views · At Risk" });
+    expect(s.activeViewId).toBe(TRIALS.id);
+    const bookmark = screen.getByRole("button", { name: "Saved views · Trials ending this week" });
     expect(bookmark.className).toContain("amber");
   });
 
-  it("stops naming the view once a filter is changed by hand", () => {
-    openMenu();
-    fireEvent.click(screen.getByRole("button", { name: "New Trials" }));
-    expect(screen.getByRole("button", { name: "Saved views · New Trials" })).toBeTruthy();
+  it("stops naming the view once a filter is changed by hand", async () => {
+    await openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "My big shops" }));
+    expect(screen.getByRole("button", { name: "Saved views · My big shops" })).toBeTruthy();
     // A status pill picked by hand, outside the menu.
     act(() => store().setStatusFilter("active"));
     expect(screen.getByRole("button", { name: "Saved views" }).className).not.toContain("amber");
   });
 
-  it("saves the current filters under a name and turns it on", () => {
+  it("saves the current filters under a name, unshared by default, and turns it on", async () => {
     store().setCityFilter("basra");
     store().setBalanceFilter("critical");
-    openMenu();
+    await openMenu();
     const save = screen.getByRole("button", { name: "Save" });
     expect(save).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: /Share with team/ }).getAttribute("aria-pressed")).toBe("false");
     fireEvent.change(screen.getByLabelText("Save current filters"), { target: { value: "  Basra low wallets " } });
     fireEvent.click(save);
 
-    const made = store().savedViews.find((v) => v.name === "Basra low wallets");
-    expect(made?.filters).toMatchObject({ cityFilter: "basra", balanceFilter: "critical", planFilter: null, searchQuery: "" });
-    expect(made?.isDefault).toBeUndefined();
-    expect(store().activeViewId).toBe(made?.id);
-    expect(screen.getByRole("button", { name: "Saved views · Basra low wallets" })).toBeTruthy();
-  });
-
-  it("deletes a view staff made, and offers no delete for a built-in one", () => {
-    store().addSavedView({
-      id: "view-mine",
-      name: "Mine",
-      filters: { planFilter: "pro", statusFilter: null, cityFilter: null, balanceFilter: null, healthFilter: null },
+    await waitFor(() => expect(store().activeViewId).toBe("cccccccc-cccc-4ccc-8ccc-cccccccccccc"));
+    const post = sent.find((s) => s.method === "POST");
+    expect(post?.url).toBe("/api/merchants/saved-views");
+    expect(post?.body).toMatchObject({
+      name: "Basra low wallets",
+      shared: false,
+      filters: { cityFilter: "basra", balanceFilter: "critical", planFilter: null, searchQuery: "" },
     });
-    openMenu();
-    expect(screen.queryByRole("button", { name: "Delete view At Risk" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Delete view Mine" }));
-    expect(store().savedViews.some((v) => v.id === "view-mine")).toBe(false);
-    expect(screen.queryByRole("button", { name: "Mine" })).toBeNull();
+    expect((post?.body as { request_id: string }).request_id).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it("All merchants clears every filter and the active view", () => {
-    openMenu();
-    fireEvent.click(screen.getByRole("button", { name: "Enterprise" }));
-    fireEvent.click(screen.getByRole("button", { name: "Saved views · Enterprise" }));
+  it("shares a view with the team when the toggle is on", async () => {
+    await openMenu();
+    fireEvent.click(screen.getByRole("button", { name: /Share with team/ }));
+    expect(screen.getByRole("button", { name: /Share with team/ }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(screen.getByLabelText("Save current filters"), { target: { value: "Everyone" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent.some((s) => s.method === "POST")).toBe(true));
+    expect(sent.find((s) => s.method === "POST")?.body).toMatchObject({ name: "Everyone", shared: true });
+  });
+
+  it("shows the server's refusal and keeps the name", async () => {
+    nextPostAnswer = { status: 400, body: { error: "A view needs a name of 60 characters or fewer." } };
+    await openMenu();
+    fireEvent.change(screen.getByLabelText("Save current filters"), { target: { value: "Refused" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("A view needs a name of 60 characters or fewer.");
+    expect(screen.getByLabelText("Save current filters")).toHaveProperty("value", "Refused");
+    expect(store().activeViewId).toBeNull();
+  });
+
+  it("offers delete only on views the caller may delete", async () => {
+    await openMenu();
+    expect(screen.queryByRole("button", { name: "Delete view Trials ending this week" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Delete view My big shops" }));
+    await waitFor(() => expect(sent.some((s) => s.method === "DELETE")).toBe(true));
+    expect(sent.find((s) => s.method === "DELETE")?.url).toBe(`/api/merchants/saved-views/${BIG.id}`);
+  });
+
+  it("offers delete on a colleague's team view to a super admin", async () => {
+    served = [{ ...TRIALS, can_delete: true }];
+    await openMenu();
+    expect(screen.getByRole("button", { name: "Delete view Trials ending this week" })).toBeTruthy();
+  });
+
+  it("says the views did not load, and still offers All merchants", async () => {
+    readStatus = 500;
+    renderMenu();
+    fireEvent.click(screen.getByRole("button", { name: /^Saved views/ }));
+    expect((await screen.findByRole("alert")).textContent).toContain("the saved views");
+    expect(screen.getByRole("button", { name: "All merchants" })).toBeTruthy();
+  });
+
+  it("All merchants clears every filter and the active view", async () => {
+    await openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "My big shops" }));
+    fireEvent.click(screen.getByRole("button", { name: "Saved views · My big shops" }));
     fireEvent.click(screen.getByRole("button", { name: "All merchants" }));
     expect(store().planFilter).toBeNull();
     expect(store().activeViewId).toBeNull();
     expect(screen.getByRole("button", { name: "Saved views" }).className).not.toContain("amber");
+  });
+});
+
+describe("views this browser kept before", () => {
+  const LOCAL_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const local = {
+    id: `view-${LOCAL_ID}`,
+    name: "Old local view",
+    filters: { ...NONE, cityFilter: "erbil" },
+  };
+  const builtIn = { id: "default-at-risk", name: "At Risk", filters: { ...NONE, healthFilter: "at_risk" }, isDefault: true };
+
+  it("are uploaded once as my private views when the database has none of mine, then forgotten", async () => {
+    served = [TRIALS];
+    useAdminStore.setState({ savedViews: [builtIn, local] });
+    renderMenu();
+
+    await waitFor(() => expect(store().savedViews).toEqual([]));
+    const posts = sent.filter((s) => s.method === "POST");
+    expect(posts).toHaveLength(1);
+    expect(posts[0].body).toEqual({
+      name: "Old local view",
+      filters: local.filters,
+      shared: false,
+      request_id: LOCAL_ID,
+    });
+  });
+
+  it("stay in the browser when the upload fails, so the next visit tries again", async () => {
+    served = [TRIALS];
+    nextPostAnswer = { status: 400, body: { error: "Invalid input" } };
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    useAdminStore.setState({ savedViews: [builtIn, local] });
+    renderMenu();
+
+    await waitFor(() => expect(store().savedViews).toEqual([local]));
+  });
+
+  it("are not uploaded when the database already holds views of mine", async () => {
+    useAdminStore.setState({ savedViews: [local] });
+    await openMenu();
+    expect(sent.some((s) => s.method === "POST")).toBe(false);
+    expect(store().savedViews).toEqual([local]);
   });
 });
