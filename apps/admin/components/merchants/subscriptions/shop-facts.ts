@@ -1,5 +1,6 @@
 import { formatCount, formatDay, formatUntilDay, formatWhen } from "@/lib/format";
 import { coversNextCharge, type DeskShop } from "@/lib/subscription-desk";
+import { CALL_OUTCOME_LABELS } from "@/lib/support";
 
 type Tone = "red" | "amber" | "green" | "plain";
 
@@ -67,6 +68,53 @@ export function shopFacts(shop: DeskShop, now: Date = new Date()): ShopFacts {
   return { clock, charge, cover, share };
 }
 
+/** "today", "yesterday", "9 days ago": whole days, as staff say it on a call. */
+export function daysAgo(value: string, now: Date = new Date()): string {
+  const days = Math.floor((now.getTime() - new Date(value).getTime()) / 86_400_000);
+  return days <= 0 ? "today" : days === 1 ? "yesterday" : `${formatCount(days)} days ago`;
+}
+
+export type SignalKind = "products" | "orders" | "people" | "prime" | "store";
+export interface ShopSignal {
+  kind: SignalKind;
+  text: string;
+  tone: Tone;
+}
+
+const many = (n: number, one: string, more: string) => `${formatCount(n)} ${n === 1 ? one : more}`;
+
+/**
+ * How far the shop got with its setup and whether it sells: what tells a shop
+ * worth a call from one that never started. A gap is amber, so it stands out.
+ */
+export function shopSignals(shop: DeskShop): ShopSignal[] {
+  const signals: ShopSignal[] = [
+    shop.products > 0
+      ? { kind: "products", text: many(shop.products, "product", "products"), tone: "plain" }
+      : { kind: "products", text: "No products yet", tone: "amber" },
+    shop.orders_total > 0
+      ? { kind: "orders", text: `${many(shop.orders_total, "order", "orders")} ever`, tone: "plain" }
+      : { kind: "orders", text: "No order ever", tone: "amber" },
+    { kind: "people", text: many(shop.team_members, "person", "people"), tone: "plain" },
+  ];
+  if (shop.prime_linked) signals.push({ kind: "prime", text: "Prime linked", tone: "green" });
+  if (shop.lock_orders_left !== null) {
+    signals.push(
+      shop.lock_orders_left > 0
+        ? { kind: "store", text: `Store takes ${many(shop.lock_orders_left, "more order", "more orders")}`, tone: "amber" }
+        : { kind: "store", text: "Store stopped taking orders", tone: "red" },
+    );
+  }
+  return signals;
+}
+
+/** When anyone of the shop last signed in. A week away is amber, never is red. */
+export function lastSeen(shop: DeskShop, now: Date = new Date()): { text: string; tone: Tone } {
+  if (!shop.last_seen_at) return { text: "Never signed in", tone: "red" };
+  const quiet = now.getTime() - new Date(shop.last_seen_at).getTime() > 7 * 86_400_000;
+  return { text: `Signed in ${daysAgo(shop.last_seen_at, now)}`, tone: quiet ? "amber" : "plain" };
+}
+
 export const TEXT_TONE: Readonly<Record<Tone, string>> = {
   red: "text-red-700 dark:text-red-400",
   amber: "text-amber-700 dark:text-amber-400",
@@ -74,10 +122,19 @@ export const TEXT_TONE: Readonly<Record<Tone, string>> = {
   plain: "text-foreground",
 };
 
-/** "Noor · 2 h ago", "nobody yet". */
+/** How a call ended, in the support desk's own words. An outcome it does not know is said as stored. */
+function outcomeWords(outcome: string): string {
+  const known = (CALL_OUTCOME_LABELS as Readonly<Record<string, string | undefined>>)[outcome];
+  return (known ?? outcome.replaceAll("_", " ")).toLowerCase();
+}
+
+/** "Noor called 2 h ago · no answer", "Nobody called yet". */
 export function ownerLine(shop: DeskShop, now: Date = new Date()): { owner: string; call: string } {
+  const call = shop.last_call;
   return {
     owner: shop.owner_name ?? "No owner yet",
-    call: shop.last_call ? `${shop.last_call.by} called ${formatWhen(shop.last_call.at, now)}` : "Nobody called yet",
+    call: call
+      ? `${call.by} called ${formatWhen(call.at, now)} · ${outcomeWords(call.outcome)}`
+      : "Nobody called yet",
   };
 }

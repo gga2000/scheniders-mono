@@ -63,6 +63,8 @@ export const deskShopSchema = z.object({
   plan: z.string(),
   city: z.string().nullable(),
   phone: z.string().nullable(),
+  email: z.string().nullable(),
+  logo_url: z.string().nullable(),
   state: stateSchema,
   due_at: instant,
   trial_ends_at: instant,
@@ -80,6 +82,16 @@ export const deskShopSchema = z.object({
   fees_30d: z.number(),
   order_sparkline: z.array(z.number()),
   last_order_at: instant,
+  /** Every order the shop ever took. */
+  orders_total: z.number(),
+  /** Products not archived. */
+  products: z.number(),
+  team_members: z.number(),
+  prime_linked: z.boolean(),
+  /** Orders a locked shop's store may still take; null when the shop is not locked. */
+  lock_orders_left: z.number().nullable(),
+  /** The last sign-in of anyone in the shop; null when nobody ever signed in. */
+  last_seen_at: instant,
   owner_admin_id: z.string().nullable(),
   last_call: z.object({ at: z.string(), by: z.string(), outcome: z.string() }).nullable(),
 });
