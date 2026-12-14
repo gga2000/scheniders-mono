@@ -1,0 +1,38 @@
+"use client";
+
+import { Flag } from "lucide-react";
+import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
+import { useMyCallsDue } from "@/hooks/use-my-calls-due";
+import { useAdminStore } from "@/store/use-admin-store";
+
+/** The flag's tooltip and screen-reader name. */
+export function myCallsDueLabel(on: boolean, count: number | undefined, failed: boolean): string {
+  if (on) return "Show all shops";
+  if (failed) return "My calls due: could not load";
+  if (count === undefined) return "My calls due: loading";
+  return `My calls due: ${count} ${count === 1 ? "shop" : "shops"}`;
+}
+
+/**
+ * "My calls due" in the Merchants toolbar's Filter group: the badge counts my
+ * shops with a support call due today or late; a click lists only those
+ * shops (amber while on), a second click lists every shop again.
+ */
+export function MyCallsDueButton() {
+  const on = useAdminStore((s) => s.callsDueFilter);
+  const setOn = useAdminStore((s) => s.setCallsDueFilter);
+  const { data: count, isError } = useMyCallsDue();
+
+  return (
+    <ToolbarIconButton
+      icon={Flag}
+      label={myCallsDueLabel(on, count, isError)}
+      tone={on ? "amber" : "plain"}
+      pressed={on}
+      badge={count}
+      // Nothing to show yet: turning it on would only empty the list. Once on, it can always be turned off.
+      disabled={!on && !count}
+      onClick={() => setOn(!on)}
+    />
+  );
+}

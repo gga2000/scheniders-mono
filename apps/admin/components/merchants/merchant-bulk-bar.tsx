@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { X, Clock, Download, CreditCard, Wallet, Activity } from "lucide-react";
+import { X, Clock, Download, CreditCard, Wallet, Activity, UserCheck } from "lucide-react";
 import { useCan } from "@/hooks/use-admin-auth";
 import { tooManyShops } from "@/lib/bulk-not-done";
 import type { AdminAction } from "@/types/admin";
@@ -14,8 +14,10 @@ interface MerchantBulkBarProps {
   compare?: boolean;
 }
 
-/** Each action with what the server asks of the role (api/bulk, api/export). */
-const BULK_ACTIONS: { key: string; label: string; icon: typeof Wallet; needs: AdminAction[] }[] = [
+/** Each action with what the server asks of the role (api/bulk, api/export, api/support/owner/bulk). */
+const BULK_ACTIONS: { key: string; label: string; icon: typeof Wallet; needs: AdminAction[]; primary?: boolean }[] = [
+  // First, and the one filled pill: the support desk's owner for every ticked shop.
+  { key: "assign-owner", label: "Assign owner", icon: UserCheck, needs: ["bulk_action", "handle_support"], primary: true },
   { key: "top-up", label: "Top Up", icon: Wallet, needs: ["bulk_action", "top_up_wallet"] },
   { key: "extend-trial", label: "Extend Trial", icon: Clock, needs: ["bulk_action"] },
   { key: "export", label: "Export", icon: Download, needs: ["export_data"] },
@@ -86,12 +88,16 @@ export function MerchantBulkBar({
             )}
 
             {/* Actions */}
-            {actions.map(({ key, label, icon: Icon, needs }) => (
+            {actions.map(({ key, label, icon: Icon, needs, primary }) => (
               <button
                 key={key}
                 onClick={() => onBulkAction(key)}
                 disabled={tooMany !== null && needs.includes("bulk_action")}
-                className="px-3 py-1.5 rounded-full hover:bg-white/10 text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap text-white/90 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${
+                  primary
+                    ? "bg-white text-[#1E1E1E] hover:bg-white/90 disabled:hover:bg-white"
+                    : "hover:bg-white/10 text-white/90 hover:text-white disabled:hover:bg-transparent"
+                }`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {label}

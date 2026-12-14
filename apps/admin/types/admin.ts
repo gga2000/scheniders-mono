@@ -223,7 +223,8 @@ export type AdminAction =
   | "review_trials"
   | "import_products"
   | "review_whatsapp_templates"
-  | "delete_shops";
+  | "delete_shops"
+  | "delete_any_saved_view";
 
 // Merchant table column definitions
 export type MerchantColumnId =

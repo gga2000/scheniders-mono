@@ -48,6 +48,8 @@ const TEAM_WORDS: Record<string, string> = {
   remove_admin_access: "Took away a colleague's console access",
   update_commission_config: "Changed the commission rules",
   link_prime: "Linked a shop to Prime",
+  save_merchant_view: "Saved a Merchants view",
+  delete_merchant_view: "Deleted a Merchants view",
   support_view_end: "Stopped looking as the merchant",
 };
 

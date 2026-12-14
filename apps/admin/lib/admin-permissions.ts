@@ -104,6 +104,11 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         shop are never deleted. admin_delete_shop checks an
  *                         active super admin row in admin_users itself and
  *                         keeps a short record plus the staff log line.
+ *   delete_any_saved_view — delete a Merchants saved view another staff
+ *                         member made (admin_saved_views). Everyone deletes
+ *                         their own; a team view someone else made is only
+ *                         taken down by a super admin, so one login cannot
+ *                         empty the team's list.
  */
 const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
   super_admin: new Set([
@@ -133,6 +138,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "import_products",
     "review_whatsapp_templates",
     "delete_shops",
+    "delete_any_saved_view",
   ]),
   support_staff: new Set([
     "extend_trial",

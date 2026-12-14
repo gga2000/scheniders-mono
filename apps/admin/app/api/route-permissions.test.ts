@@ -1023,6 +1023,9 @@ describe("every role rule is proven from the source", () => {
     "leads/[id]/activities/route.ts POST": "sales work: log a call or message",
     "leads/[id]/follow-ups/route.ts POST": "sales work: plan a follow-up",
     "leads/[id]/follow-ups/[fid]/route.ts PATCH": "sales work: mark a follow-up done",
+    "merchants/saved-views/route.ts POST": "saves a set of Merchants filters every admin may read; no shop data changes",
+    "merchants/saved-views/[id]/route.ts DELETE":
+      "takes off the caller's own saved view; another person's needs delete_any_saved_view, checked in the handler",
   };
 
   const superOnly = handlers.filter(
