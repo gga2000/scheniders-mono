@@ -225,6 +225,12 @@ export function changeTitle(action: string, details: Record<string, unknown> | n
       return "Reached out to the shop";
     case "support_shop_taken":
       return "Took the shop for support";
+    case "support_shop_assigned": {
+      // The merchants bulk bar's "Assign owner" (api/support/owner/bulk).
+      if (!d.admin_id) return "Support owner removed";
+      const name = text(d.admin_name);
+      return name ? `Support owner set: ${name}` : "Support owner set";
+    }
     case "support_task_logged": {
       // A call staff logged, with or without a task (support_log_shop_call
       // writes task_id null), in the Support page's outcome words (round 19:

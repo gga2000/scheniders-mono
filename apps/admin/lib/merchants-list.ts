@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { readDayRange } from "@/lib/baghdad-day";
+import { readMyCallsDue } from "@/lib/my-calls-due";
 import { fetchMerchantListStats } from "@/lib/console-stats";
 import { ATTENTION, computedShopFilters } from "@/lib/merchant-filters";
 import { merchantSearchFilter } from "@/lib/merchant-search";
@@ -27,8 +28,12 @@ const shopIdsSchema = z.array(z.string().uuid()).min(1).max(50).optional();
  * (/api/merchants) answers with it, and the Merchants page reads its first
  * page on the server. Callers check the staff sign-in first. A query value
  * that cannot be read is answered with `badRequest`.
+ *
+ * `callsDue=1` keeps only the shops of `caller.staffId` with a support call
+ * due today or late (lib/my-calls-due): the caller passes the signed-in
+ * person's id, so the browser never names whose shops.
  */
-export async function readMerchantsList(searchParams: URLSearchParams) {
+export async function readMerchantsList(searchParams: URLSearchParams, caller: { staffId?: string } = {}) {
 
   const plan = searchParams.get("plan");
   const status = searchParams.get("status");
@@ -52,9 +57,17 @@ export async function readMerchantsList(searchParams: URLSearchParams) {
     return { badRequest: "ids must be shop ids, at most 50" };
   }
 
+  const callsDue = searchParams.get("callsDue");
+  if (callsDue !== null && callsDue !== "1") return { badRequest: "callsDue must be 1" };
+  if (callsDue && !caller.staffId) return { badRequest: "callsDue needs a signed-in staff member" };
+
   const offset = (page - 1) * limit;
 
   const supabase = createAdminClient();
+
+  const callsDueShops = callsDue && caller.staffId ? await readMyCallsDue(supabase, caller.staffId) : null;
+  // No call due: no shop to list, and an empty id list is not a filter PostgREST takes.
+  if (callsDueShops?.length === 0) return { merchants: [], total: 0, page, limit };
 
   // ── Main query ─────────────────────────────────────────────────────
   let query = supabase
@@ -69,6 +82,8 @@ export async function readMerchantsList(searchParams: URLSearchParams) {
     .match(CUSTOMER_SHOP);
 
   if (ids.data) query = query.in("id", ids.data);
+  // Both narrow the list when both are given: PostgREST joins its filters with AND.
+  if (callsDueShops) query = query.in("id", callsDueShops);
   if (plan) query = query.eq("plan", plan);
   // "attention" is not a value of the status column: it is one of the computed filters below.
   // "trial" lists a paused trial too, as Trials does (lib/effective-status).

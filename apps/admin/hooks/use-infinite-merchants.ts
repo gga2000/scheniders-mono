@@ -53,11 +53,12 @@ export function useInfiniteMerchants(limit = 50) {
     healthFilter,
     searchQuery,
     dateRange,
+    callsDueFilter,
     sortConfig,
     starredMerchants,
   } = useAdminStore();
 
-  const filters = { planFilter, statusFilter, cityFilter, balanceFilter, healthFilter, searchQuery, dateRange };
+  const filters = { planFilter, statusFilter, cityFilter, balanceFilter, healthFilter, searchQuery, dateRange, callsDueFilter };
   const sortParam = merchantSortParam(sortConfig);
 
   const query = useInfiniteQuery<MerchantsPage>({
