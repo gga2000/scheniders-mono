@@ -21,6 +21,10 @@ interface AddMoneyFormProps {
   /** Held by the page, so a reopened form sends the same top-up with the same id. */
   requestIds: RequestIds;
   onDone: () => void;
+  /** What the wallet lacks for the next charge: offered first, with its reason (the shop window). */
+  suggest?: { amount: number; label: string } | null;
+  /** The button also names the shop: in the shop window staff page from shop to shop. */
+  namesShop?: boolean;
 }
 
 /**
@@ -28,8 +32,10 @@ interface AddMoneyFormProps {
  * with no receipt. How it came is required, so the timeline can say it. The
  * button names the amount, and the line above it the wallet after.
  */
-export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone }: AddMoneyFormProps) {
-  const [preset, setPreset] = useState<number | null>(null);
+export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone, suggest = null, namesShop = false }: AddMoneyFormProps) {
+  // A suggested amount staff may not add (under the floor) is not offered.
+  const offered = suggest && staffTopUpOutOfRange(suggest.amount) === null ? suggest : null;
+  const [preset, setPreset] = useState<number | null>(offered?.amount ?? null);
   const [typed, setTyped] = useState("");
   const [how, setHow] = useState("");
 
@@ -64,6 +70,19 @@ export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone }: 
   return (
     <PanelFields busy={add.isPending}>
       <PanelTitle aside={`Wallet now ${formatIQD(balance)}`}>Add money</PanelTitle>
+      {offered && (
+        <Choice
+          selected={preset === offered.amount}
+          onClick={() => {
+            setPreset(offered.amount);
+            setTyped("");
+          }}
+          className="mb-1.5 flex w-full items-center justify-between gap-2"
+        >
+          <span>{formatCount(offered.amount)}</span>
+          <span className="font-medium">{offered.label}</span>
+        </Choice>
+      )}
       <div className="mb-2 grid grid-cols-4 gap-1.5">
         {PRESETS.map((value) => (
           <Choice
@@ -100,7 +119,19 @@ export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone }: 
       {amountOk && <WillHappen>Wallet after: {formatIQD(balance + amount)}.</WillHappen>}
       <ErrorLine error={add.error} />
       <ConfirmButton disabled={!ready || add.isPending} onClick={() => amount !== null && add.mutate(amount)}>
-        {add.isPending ? "Adding..." : amountOk ? `Add ${formatIQD(amount)}` : "Add money"}
+        {add.isPending ? (
+          "Adding..."
+        ) : amountOk ? (
+          namesShop ? (
+            <>
+              Add {formatIQD(amount)} to <bdi>{shopName}</bdi>
+            </>
+          ) : (
+            `Add ${formatIQD(amount)}`
+          )
+        ) : (
+          "Add money"
+        )}
       </ConfirmButton>
     </PanelFields>
   );

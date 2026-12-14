@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { ShopActions } from "./shop-actions";
 import { ownerLine, shopFacts, TEXT_TONE } from "./shop-facts";
 import { StatePill } from "./state-pill";
+import { useShopLink } from "@/components/merchants/shop-window/use-shop-link";
 
 interface Props {
   shops: DeskShop[];
@@ -20,6 +21,7 @@ const TD = "px-3 py-2.5 align-middle";
 
 /** The same shops as rows: one line each, for reading many at once. */
 export function SubscriptionSheet({ shops, selected, onToggle }: Props) {
+  const shopLink = useShopLink();
   return (
     <div className="overflow-x-auto rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)]">
       <table className="w-full text-sm">
@@ -52,7 +54,7 @@ export function SubscriptionSheet({ shops, selected, onToggle }: Props) {
                   />
                 </td>
                 <td className={cn(TD, "max-w-[220px]")}>
-                  <Link href={`/merchants/${shop.id}`} dir="auto" className="block font-semibold text-foreground truncate text-left hover:underline" title={shop.name ?? undefined}>
+                  <Link href={`/merchants/${shop.id}`} onClick={shopLink(shop.id)} dir="auto" className="block font-semibold text-foreground truncate text-left hover:underline" title={shop.name ?? undefined}>
                     {shop.name ?? "Unnamed shop"}
                   </Link>
                   <p className="text-xs text-foreground/60">#{shop.code} · {planLabel(shop.plan)}</p>

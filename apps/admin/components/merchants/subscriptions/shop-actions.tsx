@@ -1,11 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowUpRight, MessageCircle, Phone, PhoneCall, TriangleAlert } from "lucide-react";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
 import { reminderLink, type DeskShop } from "@/lib/subscription-desk";
 import { cn } from "@/lib/utils";
+import { useShopLink } from "@/components/merchants/shop-window/use-shop-link";
 
 /** What staff ask the owner for in this state: the word on the WhatsApp button. */
-const ASK: Partial<Record<DeskShop["state"], string>> = {
+export const ASK: Partial<Record<DeskShop["state"], string>> = {
   unpaid_locked: "Ask for payment",
   trial_unpaid: "Ask to subscribe",
   renew_short: "Remind to top up",
@@ -54,6 +57,7 @@ const SQUARE = "flex h-10 w-9 shrink-0 items-center justify-center rounded-xl tr
  */
 export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string }) {
   const { whatsapp, number, ask } = ownerLinks(shop);
+  const shopLink = useShopLink();
   // A shop that owes or is about to, and nobody rang: the line is a warning, not a note.
   const unrung = !shop.last_call && ask !== undefined;
   return (
@@ -61,6 +65,7 @@ export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string 
       <div className="flex items-center gap-1.5">
         <Link
           href={`/merchants/${shop.id}`}
+          onClick={shopLink(shop.id)}
           title="Open shop"
           aria-label={`Open ${shop.name ?? shop.code}`}
           className={cn(SQUARE, "border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-foreground/5")}
