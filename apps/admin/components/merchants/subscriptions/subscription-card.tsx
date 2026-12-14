@@ -7,6 +7,7 @@ import { formatCount, formatDay } from "@/lib/format";
 import { STATE_FACTS, type DeskShop } from "@/lib/subscription-desk";
 import { planLabel } from "@/types/admin";
 import { cn } from "@/lib/utils";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import { ShopTray } from "./shop-actions";
 import { lastSeen, orderLines, ownerLine, setupLine, shopFacts, storeLine, TEXT_TONE } from "./shop-facts";
 import { StatePill, TONE } from "./state-pill";
@@ -69,18 +70,21 @@ interface Props {
  * in a tray with the call line under them. Colour marks only what is wrong.
  */
 export function SubscriptionCard({ shop, selected, onToggle }: Props) {
-  const facts = shopFacts(shop);
-  const who = ownerLine(shop);
-  const seen = lastSeen(shop);
-  const setup = setupLine(shop);
-  const orders = orderLines(shop);
-  const store = storeLine(shop);
+  const t = useT();
+  const lang = useConsoleLang();
+  const now = new Date();
+  const facts = shopFacts(shop, now, lang);
+  const who = ownerLine(shop, now, lang);
+  const seen = lastSeen(shop, now, lang);
+  const setup = setupLine(shop, lang);
+  const orders = orderLines(shop, now, lang);
+  const store = storeLine(shop, lang);
   const tone = STATE_FACTS[shop.state].tone;
   const clock = `${facts.clock.label} ${facts.clock.value}`;
   const paid = shop.paying_since
-    ? `Paying since ${formatDay(shop.paying_since)}`
+    ? t(`Paying since ${formatDay(shop.paying_since)}`, `يدفع من ${formatDay(shop.paying_since, now, lang).split(" ").slice(1).join(" ")}`)
     : shop.fees_30d > 0
-      ? `Fees paid ${formatCount(Math.round(shop.fees_30d))} IQD`
+      ? t(`Fees paid ${formatCount(Math.round(shop.fees_30d))} IQD`, `دفع رسوم ${formatCount(Math.round(shop.fees_30d))} IQD`)
       : null;
   return (
     <article
@@ -95,7 +99,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
           type="checkbox"
           checked={selected}
           onChange={() => onToggle(shop.id)}
-          aria-label={`Select ${shop.name ?? shop.code}`}
+          aria-label={t(`Select ${shop.name ?? shop.code}`, `حدّد ${shop.name ?? shop.code}`)}
           className="h-4 w-4 shrink-0 accent-violet-600"
         />
       </div>
@@ -107,7 +111,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
             <ShopMark shop={shop} />
             <div className="min-w-0">
               <h3 dir="auto" className="truncate text-left text-[17px] font-bold leading-tight text-foreground" title={shop.name ?? undefined}>
-                {shop.name ?? "Unnamed shop"}
+                {shop.name ?? t("Unnamed shop", "متجر بلا اسم")}
               </h3>
               <div className="mt-1 flex items-center gap-1.5">
                 <span className={cn(TAG, "font-bold tabular-nums text-foreground")}>#{shop.code}</span>
@@ -122,7 +126,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
                 <Fact icon={Clock}>{clock}</Fact>
               </p>
             )}
-            <p className={cn(ROW, QUIET, "tabular-nums")}>Joined {formatDay(shop.created_at)}</p>
+            <p className={cn(ROW, QUIET, "tabular-nums")}>{t(`Joined ${formatDay(shop.created_at)}`, `انضم ${formatDay(shop.created_at, now, lang)}`)}</p>
           </div>
         </div>
 
@@ -135,7 +139,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
               {shop.phone ? (
                 <Fact icon={Phone} className="shrink-0 font-semibold tabular-nums">{shop.phone}</Fact>
               ) : (
-                <Fact icon={Phone} className="text-xs text-foreground/70">No phone</Fact>
+                <Fact icon={Phone} className="text-xs text-foreground/70">{t("No phone", "ماكو رقم")}</Fact>
               )}
               {shop.city && (
                 <Fact icon={MapPin}>
@@ -145,7 +149,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
             </p>
             <p className={cn(ROW, QUIET)}>
               <Fact icon={Mail}>
-                {shop.email ? <span className="truncate" title={shop.email}>{shop.email}</span> : "No email"}
+                {shop.email ? <span className="truncate" title={shop.email}>{shop.email}</span> : t("No email", "ماكو إيميل")}
               </Fact>
             </p>
           </div>
@@ -159,7 +163,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
             </p>
             {shop.prime_linked && (
               <p className={cn(ROW, "text-xs font-semibold text-foreground")}>
-                <Fact icon={Truck}>Prime linked</Fact>
+                <Fact icon={Truck}>{t("Prime linked", "مربوط ببرايم")}</Fact>
               </p>
             )}
           </div>
@@ -167,7 +171,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
 
         {/* Orders */}
         <div className="w-[108px] shrink-0">
-          <p className={cn(ROW, LABEL)}>Orders 30d</p>
+          <p className={cn(ROW, LABEL, lang === "ar" && "tracking-normal")}>{t("Orders 30d", "طلبات 30 يوم")}</p>
           <div className="flex h-8 items-center gap-2">
             <p className="text-xl font-bold tracking-tight tabular-nums text-foreground">{formatCount(shop.orders_30d)}</p>
             {/* A month with no order has no line to draw: flat, it reads as a rule under the 0. */}
@@ -182,7 +186,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
               <span className="truncate" title={orders.last}>{orders.last}</span>
             </p>
             <p className={cn(ROW, QUIET, "tabular-nums")}>
-              <span className="truncate" title={`${orders.ever} since the shop opened`}>{orders.ever}</span>
+              <span className="truncate" title={t(`${orders.ever} since the shop opened`, `${orders.ever}، من فتح المتجر`)}>{orders.ever}</span>
             </p>
             {store && (
               <p className={cn(ROW, "text-xs font-semibold", TEXT_TONE[store.tone])}>
@@ -194,11 +198,11 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
 
         {/* Money */}
         <div className="w-[152px] shrink-0 text-right">
-          <p className={cn(ROW, LABEL, "justify-end")}>{facts.charge.label}</p>
+          <p className={cn(ROW, LABEL, "justify-end", lang === "ar" && "tracking-normal")}>{facts.charge.label}</p>
           <p className="flex h-8 items-center justify-end text-xl font-bold tracking-tight tabular-nums text-foreground">{facts.charge.value}</p>
           <div className="mt-1 space-y-1">
             <p className={cn(ROW, "justify-end text-xs font-semibold tabular-nums text-foreground")}>
-              <Fact icon={Wallet}>Wallet {formatCount(Math.round(shop.wallet_iqd))}</Fact>
+              <Fact icon={Wallet}>{t("Wallet", "المحفظة")} {formatCount(Math.round(shop.wallet_iqd))}</Fact>
             </p>
             {facts.cover && (
               <p className={cn(ROW, "justify-end text-xs font-semibold", TEXT_TONE[facts.cover.tone])}>
@@ -218,7 +222,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
         {/* Whose shop it is on our side, and what to do */}
         <div className="flex w-[244px] shrink-0 flex-col items-end gap-2 @min-[1180px]:w-[272px]">
           <p className="flex max-w-full items-center gap-2">
-            <span className={LABEL}>Staff</span>
+            <span className={cn(LABEL, lang === "ar" && "tracking-normal")}>{t("Staff", "الموظف")}</span>
             <span
               className={cn(
                 "inline-flex min-w-0 items-center gap-1.5",

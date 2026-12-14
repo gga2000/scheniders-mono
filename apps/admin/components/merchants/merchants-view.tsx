@@ -210,7 +210,7 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
   });
 
   // The Subscriptions view is a page of its own: its numbers, chips, list and bulk bar.
-  if (viewMode === "subscriptions") return <SubscriptionsDesk />;
+  if (viewMode === "subscriptions") return <SubscriptionsDesk langSwitch={langSwitch} />;
 
   return (
     <div className="p-4 md:p-6 space-y-4 merchants-page">

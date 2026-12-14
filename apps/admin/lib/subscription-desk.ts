@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PLAN_KEYS } from "@scheniders/shared/plans";
 import { ownerWhatsAppNumber, whatsAppChatLink } from "@/lib/owner-whatsapp";
+import type { ConsoleLang } from "@/lib/console-lang";
 
 /**
  * Merchants > Subscriptions: where each customer shop stands with its money.
@@ -41,6 +42,27 @@ export const STATE_FACTS: Readonly<Record<SubscriptionState, { label: string; hi
   internal: { label: "Internal", hint: "Our own shop. Never billed.", tone: "grey" },
   left: { label: "Left us", hint: "Cancelled.", tone: "grey" },
 };
+
+/** STATE_FACTS' words in Arabic, for the Merchants page in Arabic. */
+const STATE_WORDS_AR: Readonly<Record<SubscriptionState, { label: string; hint: string }>> = {
+  unpaid_locked: { label: "ما دافع، مقفول", hint: "الشهر ما اندفع. المتجر مقفول." },
+  trial_unpaid: { label: "خلصت التجربة وما دفع", hint: "التجربة خلصت وما اندفع شي. المتجر مقفول." },
+  renew_short: { label: "يتجدد قريب، المحفظة ناقصة", hint: "يتجدد خلال 7 أيام والمحفظة أقل من سعر الباقة." },
+  trial_ending: { label: "التجربة تخلص قريب", hint: "بالتجربة، تخلص خلال 3 أيام." },
+  renewal_off: { label: "التجديد مطفي", hint: "التجديد مطفي: الشهر الجاي ما ينسحب." },
+  trial: { label: "بالتجربة", hint: "بالتجربة، باقي أكثر من 3 أيام." },
+  free: { label: "فعّال بلا دفع", hint: "فعّال بأيام محد دفعها: أيام مجانية، هدية أو تشغيل من الموظفين." },
+  paying: { label: "يدفع", hint: "اليوم مغطّى بشهر مدفوع." },
+  on_hold: { label: "موقوف", hint: "الموظفين وقّفوا المتجر." },
+  internal: { label: "داخلي", hint: "متجرنا. ما ينحسب عليه أبد." },
+  left: { label: "طلع", hint: "لغى اشتراكه." },
+};
+
+/** A state's facts in the page's language. */
+export function stateFacts(state: SubscriptionState, lang: ConsoleLang = "en"): { label: string; hint: string; tone: Tone } {
+  const facts = STATE_FACTS[state];
+  return lang === "ar" ? { ...facts, ...STATE_WORDS_AR[state] } : facts;
+}
 
 /** The chips that always show; the rest sit under "More" until one of them has shops. */
 export const MAIN_STATES: readonly SubscriptionState[] = [

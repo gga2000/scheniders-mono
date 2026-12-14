@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowUpRight, MessageCircle, Phone, PhoneCall, TriangleAlert } from "lucide-react";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
 import { reminderLink, type DeskShop } from "@/lib/subscription-desk";
 import { cn } from "@/lib/utils";
+import { useConsoleLang, type ConsoleLang } from "@/lib/console-lang";
 
 /** What staff ask the owner for in this state: the word on the WhatsApp button. */
 const ASK: Partial<Record<DeskShop["state"], string>> = {
@@ -13,26 +16,36 @@ const ASK: Partial<Record<DeskShop["state"], string>> = {
   renewal_off: "Ask about renewal",
 };
 
+const ASK_AR: Partial<Record<DeskShop["state"], string>> = {
+  unpaid_locked: "اطلب الدفع",
+  trial_unpaid: "اطلب يشترك",
+  renew_short: "ذكّره يشحن",
+  trial_ending: "اسأل عليه",
+  renewal_off: "اسأله عن التجديد",
+};
+
 /**
  * The owner on WhatsApp (from the staff member's own WhatsApp, the message
  * ready) and by phone. A number that is not an Iraqi mobile gives neither,
  * instead of a dead link.
  */
-function ownerLinks(shop: DeskShop) {
-  return { whatsapp: reminderLink(shop), number: ownerWhatsAppNumber(shop.phone), ask: ASK[shop.state] };
+function ownerLinks(shop: DeskShop, lang: ConsoleLang) {
+  return { whatsapp: reminderLink(shop), number: ownerWhatsAppNumber(shop.phone), ask: (lang === "ar" ? ASK_AR : ASK)[shop.state] };
 }
 
 /** The sheet row's one button: the state's WhatsApp message. */
 export function ShopActions({ shop }: { shop: DeskShop }) {
-  const { whatsapp, ask } = ownerLinks(shop);
+  const lang = useConsoleLang();
+  const { whatsapp, ask } = ownerLinks(shop, lang);
   if (!whatsapp) return null;
+  const label = lang === "ar" ? `${ask ?? "راسله"} بالواتساب` : `${ask ?? "Message"} on WhatsApp`;
   return (
     <a
       href={whatsapp}
       target="_blank"
       rel="noopener noreferrer"
-      title={`${ask ?? "Message"} on WhatsApp`}
-      aria-label={`${ask ?? "Message"} on WhatsApp`}
+      title={label}
+      aria-label={label}
       className={cn(
         "inline-flex items-center rounded-lg px-2.5 py-1.5 transition-colors",
         ask
@@ -53,7 +66,9 @@ const SQUARE = "flex h-10 w-9 shrink-0 items-center justify-center rounded-xl tr
  * under them saying where the calls stand.
  */
 export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string }) {
-  const { whatsapp, number, ask } = ownerLinks(shop);
+  const lang = useConsoleLang();
+  const ar = lang === "ar";
+  const { whatsapp, number, ask } = ownerLinks(shop, lang);
   // A shop that owes or is about to, and nobody rang: the line is a warning, not a note.
   const unrung = !shop.last_call && ask !== undefined;
   return (
@@ -61,8 +76,8 @@ export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string 
       <div className="flex items-center gap-1.5">
         <Link
           href={`/merchants/${shop.id}`}
-          title="Open shop"
-          aria-label={`Open ${shop.name ?? shop.code}`}
+          title={ar ? "افتح المتجر" : "Open shop"}
+          aria-label={ar ? `افتح ${shop.name ?? shop.code}` : `Open ${shop.name ?? shop.code}`}
           className={cn(SQUARE, "border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-foreground/5")}
         >
           <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -70,8 +85,8 @@ export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string 
         {number && (
           <a
             href={`tel:+${number}`}
-            title={`Call +${number}`}
-            aria-label={`Call ${shop.name ?? shop.code}`}
+            title={ar ? `اتصل بـ +${number}` : `Call +${number}`}
+            aria-label={ar ? `اتصل بـ ${shop.name ?? shop.code}` : `Call ${shop.name ?? shop.code}`}
             className={cn(SQUARE, "bg-sky-100 text-sky-800 hover:bg-sky-200 dark:bg-sky-400/15 dark:text-sky-300")}
           >
             <Phone className="w-4 h-4" aria-hidden="true" />
@@ -82,7 +97,7 @@ export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string 
             href={whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            title="Opens WhatsApp with the message written"
+            title={ar ? "يفتح الواتساب والرسالة مكتوبة" : "Opens WhatsApp with the message written"}
             className={cn(
               "flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition-colors",
               ask
@@ -91,11 +106,11 @@ export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string 
             )}
           >
             <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="truncate" title={ask ?? "WhatsApp"}>{ask ?? "WhatsApp"}</span>
+            <span className="truncate" title={ask ?? (ar ? "واتساب" : "WhatsApp")}>{ask ?? (ar ? "واتساب" : "WhatsApp")}</span>
           </a>
         ) : (
           <p className="flex h-10 flex-1 items-center justify-center rounded-xl border border-dashed border-[var(--card-border)] px-3 text-xs text-foreground/70">
-            No mobile number
+            {ar ? "ماكو رقم موبايل" : "No mobile number"}
           </p>
         )}
       </div>

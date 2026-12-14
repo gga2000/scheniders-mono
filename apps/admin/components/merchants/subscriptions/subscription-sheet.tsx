@@ -5,6 +5,7 @@ import { formatCount } from "@/lib/format";
 import type { DeskShop } from "@/lib/subscription-desk";
 import { planLabel } from "@/types/admin";
 import { cn } from "@/lib/utils";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import { ShopActions } from "./shop-actions";
 import { ownerLine, shopFacts, TEXT_TONE } from "./shop-facts";
 import { StatePill } from "./state-pill";
@@ -20,26 +21,29 @@ const TD = "px-3 py-2.5 align-middle";
 
 /** The same shops as rows: one line each, for reading many at once. */
 export function SubscriptionSheet({ shops, selected, onToggle }: Props) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const now = new Date();
   return (
     <div className="overflow-x-auto rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)]">
       <table className="w-full text-sm">
         <thead className="border-b border-[var(--card-border)]">
           <tr>
-            <th className={cn(TH, "w-8")}><span className="sr-only">Select</span></th>
-            <th className={TH}>Shop</th>
-            <th className={TH}>State</th>
-            <th className={TH}>When</th>
-            <th className={cn(TH, "text-right")}>Charge</th>
-            <th className={cn(TH, "text-right")}>Wallet</th>
-            <th className={cn(TH, "text-right")}>Orders 30d</th>
-            <th className={TH}>Owner / last call</th>
-            <th className={TH}><span className="sr-only">Message</span></th>
+            <th className={cn(TH, "w-8")}><span className="sr-only">{t("Select", "تحديد")}</span></th>
+            <th className={TH}>{t("Shop", "المتجر")}</th>
+            <th className={TH}>{t("State", "الحالة")}</th>
+            <th className={TH}>{t("When", "إيمتى")}</th>
+            <th className={cn(TH, "text-right")}>{t("Charge", "السحب")}</th>
+            <th className={cn(TH, "text-right")}>{t("Wallet", "المحفظة")}</th>
+            <th className={cn(TH, "text-right")}>{t("Orders 30d", "طلبات 30 يوم")}</th>
+            <th className={TH}>{t("Owner / last call", "المسؤول / آخر اتصال")}</th>
+            <th className={TH}><span className="sr-only">{t("Message", "رسالة")}</span></th>
           </tr>
         </thead>
         <tbody>
           {shops.map((shop) => {
-            const facts = shopFacts(shop);
-            const who = ownerLine(shop);
+            const facts = shopFacts(shop, now, lang);
+            const who = ownerLine(shop, now, lang);
             return (
               <tr key={shop.id} className={cn("border-b border-[var(--card-border)] last:border-0", selected.has(shop.id) && "bg-violet-500/5")}>
                 <td className={TD}>
@@ -47,13 +51,13 @@ export function SubscriptionSheet({ shops, selected, onToggle }: Props) {
                     type="checkbox"
                     checked={selected.has(shop.id)}
                     onChange={() => onToggle(shop.id)}
-                    aria-label={`Select ${shop.name ?? shop.code}`}
+                    aria-label={t(`Select ${shop.name ?? shop.code}`, `حدّد ${shop.name ?? shop.code}`)}
                     className="h-4 w-4 accent-violet-600"
                   />
                 </td>
                 <td className={cn(TD, "max-w-[220px]")}>
                   <Link href={`/merchants/${shop.id}`} dir="auto" className="block font-semibold text-foreground truncate text-left hover:underline" title={shop.name ?? undefined}>
-                    {shop.name ?? "Unnamed shop"}
+                    {shop.name ?? t("Unnamed shop", "متجر بلا اسم")}
                   </Link>
                   <p className="text-xs text-foreground/60">#{shop.code} · {planLabel(shop.plan)}</p>
                 </td>

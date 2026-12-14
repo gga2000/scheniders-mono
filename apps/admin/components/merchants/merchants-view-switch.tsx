@@ -4,19 +4,20 @@ import { Fragment } from "react";
 import { LayoutGrid, List, Sheet, MapPin, Kanban, CreditCard, Rows3 } from "lucide-react";
 import { useAdminStore } from "@/store/use-admin-store";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/console-lang";
 import { TOOLBAR_ICON_CLASS, toolbarToneClass } from "@/components/shared/toolbar/toolbar-icon-button";
 import type { ViewMode } from "@/types/admin";
 
 type SubscriptionsLook = "cards" | "sheet";
 
-const VIEW_MODES: Array<{ value: ViewMode; icon: typeof LayoutGrid; label: string; look?: SubscriptionsLook }> = [
-  { value: "cards", icon: LayoutGrid, label: "Cards" },
-  { value: "table", icon: List, label: "Table" },
-  { value: "sheet", icon: Sheet, label: "Sheet" },
-  { value: "map", icon: MapPin, label: "Map" },
-  { value: "kanban", icon: Kanban, label: "Pipeline" },
-  { value: "subscriptions", icon: CreditCard, label: "Subscription cards", look: "cards" },
-  { value: "subscriptions", icon: Rows3, label: "Subscription sheet", look: "sheet" },
+const VIEW_MODES: Array<{ value: ViewMode; icon: typeof LayoutGrid; label: string; labelAr: string; look?: SubscriptionsLook }> = [
+  { value: "cards", icon: LayoutGrid, label: "Cards", labelAr: "بطاقات" },
+  { value: "table", icon: List, label: "Table", labelAr: "جدول" },
+  { value: "sheet", icon: Sheet, label: "Sheet", labelAr: "شيت" },
+  { value: "map", icon: MapPin, label: "Map", labelAr: "خريطة" },
+  { value: "kanban", icon: Kanban, label: "Pipeline", labelAr: "لوحة" },
+  { value: "subscriptions", icon: CreditCard, label: "Subscription cards", labelAr: "بطاقات الاشتراكات", look: "cards" },
+  { value: "subscriptions", icon: Rows3, label: "Subscription sheet", labelAr: "شيت الاشتراكات", look: "sheet" },
 ];
 
 /**
@@ -25,6 +26,7 @@ const VIEW_MODES: Array<{ value: ViewMode; icon: typeof LayoutGrid; label: strin
  * `bare` drops its own box and uses toolbar-size buttons, for when it sits inside a toolbar group.
  */
 export function MerchantsViewSwitch({ bare = false }: { bare?: boolean }) {
+  const t = useT();
   const viewMode = useAdminStore((s) => s.viewMode);
   const setViewMode = useAdminStore((s) => s.setViewMode);
   const subscriptionsLook = useAdminStore((s) => s.subscriptionsLook);
@@ -52,8 +54,8 @@ export function MerchantsViewSwitch({ bare = false }: { bare?: boolean }) {
                     ? "bg-[var(--card-bg)] text-foreground shadow-sm dark:bg-primary dark:text-black"
                     : "text-foreground/70 hover:text-foreground",
               )}
-              title={mode.label}
-              aria-label={`${mode.label} view`}
+              title={t(mode.label, mode.labelAr)}
+              aria-label={t(`${mode.label} view`, `عرض ${mode.labelAr}`)}
             >
               <Icon className="w-4 h-4" />
             </button>
