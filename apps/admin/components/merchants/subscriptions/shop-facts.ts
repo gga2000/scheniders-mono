@@ -5,7 +5,7 @@ import { CALL_OUTCOME_LABELS } from "@/lib/support";
 type Tone = "red" | "amber" | "green" | "plain";
 
 export interface ShopFacts {
-  /** The state's clock: "Renews" / "in 19 days", "Locked" / "3 days ago". */
+  /** The state's clock: "Renews" / "in 19 days", "Locked for" / "3 days". */
   clock: { label: string; value: string; tone: Tone };
   /** What the next month costs, or what the shop owes. */
   charge: { label: string; value: string };
@@ -74,7 +74,7 @@ export function daysAgo(value: string, now: Date = new Date()): string {
   return days <= 0 ? "today" : days === 1 ? "yesterday" : `${formatCount(days)} days ago`;
 }
 
-export type SignalKind = "products" | "orders" | "people" | "prime" | "store";
+export type SignalKind = "products" | "people" | "prime";
 export interface ShopSignal {
   kind: SignalKind;
   text: string;
@@ -84,28 +84,37 @@ export interface ShopSignal {
 const many = (n: number, one: string, more: string) => `${formatCount(n)} ${n === 1 ? one : more}`;
 
 /**
- * How far the shop got with its setup and whether it sells: what tells a shop
- * worth a call from one that never started. A gap is amber, so it stands out.
+ * How far the shop got with its setup: what tells a shop worth a call from one
+ * that never started. A gap is amber, so it stands out.
  */
 export function shopSignals(shop: DeskShop): ShopSignal[] {
   const signals: ShopSignal[] = [
     shop.products > 0
       ? { kind: "products", text: many(shop.products, "product", "products"), tone: "plain" }
       : { kind: "products", text: "No products yet", tone: "amber" },
-    shop.orders_total > 0
-      ? { kind: "orders", text: `${many(shop.orders_total, "order", "orders")} ever`, tone: "plain" }
-      : { kind: "orders", text: "No order ever", tone: "amber" },
     { kind: "people", text: many(shop.team_members, "person", "people"), tone: "plain" },
   ];
   if (shop.prime_linked) signals.push({ kind: "prime", text: "Prime linked", tone: "green" });
-  if (shop.lock_orders_left !== null) {
-    signals.push(
-      shop.lock_orders_left > 0
-        ? { kind: "store", text: `Store takes ${many(shop.lock_orders_left, "more order", "more orders")}`, tone: "amber" }
-        : { kind: "store", text: "Store stopped taking orders", tone: "red" },
-    );
-  }
   return signals;
+}
+
+/** The orders column's two quiet lines: every order ever, and when the last one came. */
+export function orderLines(shop: DeskShop, now: Date = new Date()): { ever: string; last: { text: string; tone: Tone } } {
+  return {
+    ever: `${formatCount(shop.orders_total)} ever`,
+    last: shop.last_order_at ? { text: `Last ${daysAgo(shop.last_order_at, now)}`, tone: "plain" } : { text: "No order yet", tone: "amber" },
+  };
+}
+
+/**
+ * What a locked shop's store may still sell before it stops. Orders taken
+ * while locked mean customers are still coming: the shop to ring first.
+ */
+export function storeLine(shop: DeskShop): { text: string; tone: Tone } | null {
+  if (shop.lock_orders_left === null) return null;
+  return shop.lock_orders_left > 0
+    ? { text: `Store takes ${many(shop.lock_orders_left, "more order", "more orders")}`, tone: "amber" }
+    : { text: "Store stopped taking orders", tone: "red" };
 }
 
 /** When anyone of the shop last signed in. A week away is amber, never is red. */
@@ -128,13 +137,12 @@ function outcomeWords(outcome: string): string {
   return (known ?? outcome.replaceAll("_", " ")).toLowerCase();
 }
 
-/** "Noor called 2 h ago · no answer", "Nobody called yet". */
+/** "Called 2 h ago · no answer" by the shop's own staff member, "Karrar called ..." by anyone else, "Nobody called yet". */
 export function ownerLine(shop: DeskShop, now: Date = new Date()): { owner: string; call: string } {
   const call = shop.last_call;
+  const caller = call && call.by !== shop.owner_name ? `${call.by} called` : "Called";
   return {
     owner: shop.owner_name ?? "No owner yet",
-    call: call
-      ? `${call.by} called ${formatWhen(call.at, now)} · ${outcomeWords(call.outcome)}`
-      : "Nobody called yet",
+    call: call ? `${caller} ${formatWhen(call.at, now)} · ${outcomeWords(call.outcome)}` : "Nobody called yet",
   };
 }

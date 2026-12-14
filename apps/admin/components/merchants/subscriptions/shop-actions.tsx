@@ -45,7 +45,7 @@ export function ShopActions({ shop }: { shop: DeskShop }) {
   );
 }
 
-const SQUARE = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors";
+const SQUARE = "flex h-10 w-9 shrink-0 items-center justify-center rounded-xl transition-colors";
 
 /**
  * The card's button tray, shaped like the order card's in the merchant app:
@@ -84,7 +84,7 @@ export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string 
             rel="noopener noreferrer"
             title="Opens WhatsApp with the message written"
             className={cn(
-              "flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors",
+              "flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition-colors",
               ask
                 ? "bg-foreground text-background hover:bg-foreground/85"
                 : "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-400/15 dark:text-emerald-300",

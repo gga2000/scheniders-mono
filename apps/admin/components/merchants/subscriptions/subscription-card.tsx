@@ -1,13 +1,13 @@
 "use client";
 
-import { Clock, Eye, Mail, MapPin, Package, Phone, ShoppingBag, Store, Truck, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Clock, Eye, Mail, MapPin, Package, Phone, Store, Truck, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import { Sparkline } from "@/components/shared/sparkline";
 import { formatCount, formatDay } from "@/lib/format";
 import { STATE_FACTS, type DeskShop } from "@/lib/subscription-desk";
 import { planLabel } from "@/types/admin";
 import { cn } from "@/lib/utils";
 import { ShopTray } from "./shop-actions";
-import { daysAgo, lastSeen, ownerLine, shopFacts, shopSignals, TEXT_TONE, type SignalKind } from "./shop-facts";
+import { lastSeen, orderLines, ownerLine, shopFacts, shopSignals, storeLine, TEXT_TONE, type SignalKind } from "./shop-facts";
 import { StatePill, TONE } from "./state-pill";
 
 const LABEL = "text-xs uppercase tracking-wider text-foreground/60";
@@ -22,11 +22,12 @@ const CHIP_TONE = {
 
 const SIGNAL_ICON: Readonly<Record<SignalKind, LucideIcon>> = {
   products: Package,
-  orders: ShoppingBag,
   people: Users,
   prime: Truck,
-  store: Store,
 };
+
+/** States with no clock running: the day the shop joined already says all there is. */
+const NO_CLOCK: ReadonlySet<DeskShop["state"]> = new Set(["internal", "on_hold", "left"]);
 
 function Chip({ icon: Icon, tone, children }: { icon: LucideIcon; tone: keyof typeof CHIP_TONE; children: string }) {
   return (
@@ -77,12 +78,14 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
   const facts = shopFacts(shop);
   const who = ownerLine(shop);
   const seen = lastSeen(shop);
+  const orders = orderLines(shop);
+  const store = storeLine(shop);
   const tone = STATE_FACTS[shop.state].tone;
   const clockTone = facts.clock.tone;
   return (
     <article
       className={cn(
-        "flex items-stretch overflow-hidden rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
+        "@container flex items-stretch overflow-hidden rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
         selected && "ring-2 ring-violet-500",
       )}
     >
@@ -97,9 +100,9 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
         />
       </div>
 
-      <div className="flex min-w-0 flex-1 items-center gap-4 p-4">
+      <div className="flex min-w-0 flex-1 items-center gap-3 p-4 @min-[1180px]:gap-4">
         {/* Who */}
-        <div className="w-[236px] shrink-0 space-y-2">
+        <div className="w-[212px] shrink-0 space-y-2 @min-[1180px]:w-[240px]">
           <div className="flex items-center gap-2.5">
             <ShopMark shop={shop} />
             <div className="min-w-0">
@@ -108,23 +111,26 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
               </h3>
               <div className="mt-1 flex items-center gap-1.5">
                 <span className="rounded-md border border-[var(--card-border)] px-1.5 py-0.5 text-xs font-bold tabular-nums text-foreground">#{shop.code}</span>
-                <span className="rounded-md bg-foreground/[0.06] px-1.5 py-0.5 text-xs font-semibold text-foreground/80">{planLabel(shop.plan)}</span>
+                {shop.state !== "internal" && (
+                  <span className="rounded-md bg-foreground/[0.06] px-1.5 py-0.5 text-xs font-semibold text-foreground/80">{planLabel(shop.plan)}</span>
+                )}
               </div>
             </div>
           </div>
           <StatePill state={shop.state} />
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={cn(QUIET, "tabular-nums")}>Joined {formatDay(shop.created_at)}</span>
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
-                clockTone === "plain" ? "bg-foreground/[0.06] text-foreground/80" : CHIP_TONE[clockTone],
-                clockTone !== "plain" && "border",
-              )}
-            >
-              <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
-              {facts.clock.label} {facts.clock.value}
-            </span>
+            {!NO_CLOCK.has(shop.state) && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
+                  clockTone === "plain" ? "bg-foreground/[0.06] text-foreground/80" : cn("border", CHIP_TONE[clockTone]),
+                )}
+              >
+                <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                {facts.clock.label} {facts.clock.value}
+              </span>
+            )}
           </div>
         </div>
 
@@ -158,43 +164,51 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
               <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               {seen.text}
             </span>
-            {shop.email && (
-              <span className={cn(QUIET, "inline-flex min-w-0 items-center gap-1.5")}>
-                <Mail className="w-3.5 h-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
-                <span className="truncate" title={shop.email}>{shop.email}</span>
+            {store && (
+              <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", TEXT_TONE[store.tone])}>
+                <Store className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {store.text}
               </span>
             )}
           </div>
+          {shop.email && (
+            <p className={cn(QUIET, "flex min-w-0 items-center gap-1.5")}>
+              <Mail className="w-3.5 h-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
+              <span className="truncate" title={shop.email}>{shop.email}</span>
+            </p>
+          )}
         </div>
 
         {/* Orders */}
-        <div className="w-[112px] shrink-0">
+        <div className="w-[104px] shrink-0">
           <p className={LABEL}>Orders 30d</p>
           <p className="text-xl font-bold tabular-nums text-foreground">{formatCount(shop.orders_30d)}</p>
-          <Sparkline data={shop.order_sparkline} height={22} className="mt-0.5" />
-          <p className={cn(QUIET, "mt-0.5 truncate")} title={shop.last_order_at ? `Last order ${daysAgo(shop.last_order_at)}` : "No order yet"}>
-            {shop.last_order_at ? `Last ${daysAgo(shop.last_order_at)}` : "No order yet"}
-          </p>
+          <Sparkline data={shop.order_sparkline} height={20} />
+          <p className={cn("truncate text-xs font-semibold", TEXT_TONE[orders.last.tone])} title={orders.last.text}>{orders.last.text}</p>
+          <p className={cn(QUIET, "truncate tabular-nums")} title={`${orders.ever} since the shop opened`}>{orders.ever}</p>
         </div>
 
         {/* Money */}
-        <div className="min-w-[150px] shrink-0 text-right">
+        <div className="min-w-[132px] shrink-0 text-right">
           <p className={LABEL}>{facts.charge.label}</p>
           <p className="text-xl font-bold tracking-tight tabular-nums text-foreground">{facts.charge.value}</p>
           <div className="mt-1 flex justify-end">
             <Chip icon={Wallet} tone={facts.cover?.tone ?? "plain"}>
-              {facts.cover ? `${formatCount(Math.round(shop.wallet_iqd))} · ${facts.cover.text}` : `Wallet ${formatCount(Math.round(shop.wallet_iqd))}`}
+              {`Wallet ${formatCount(Math.round(shop.wallet_iqd))}`}
             </Chip>
           </div>
-          <p className={cn(QUIET, "mt-1 tabular-nums")}>
-            {shop.paying_since ? `Paying since ${formatDay(shop.paying_since)}` : `Paid us ${formatCount(Math.round(shop.fees_30d))} IQD`}
-          </p>
+          {facts.cover && <p className={cn("mt-1 text-xs font-semibold", TEXT_TONE[facts.cover.tone])}>{facts.cover.text}</p>}
+          {shop.paying_since ? (
+            <p className={cn(QUIET, "tabular-nums")}>Paying since {formatDay(shop.paying_since)}</p>
+          ) : (
+            shop.fees_30d > 0 && <p className={cn(QUIET, "tabular-nums")}>Fees paid {formatCount(Math.round(shop.fees_30d))} IQD</p>
+          )}
         </div>
 
         <Divider />
 
         {/* Whose shop it is, and what to do */}
-        <div className="flex w-[264px] shrink-0 flex-col items-end gap-2">
+        <div className="flex w-[244px] shrink-0 flex-col items-end gap-2 @min-[1180px]:w-[272px]">
           <span
             className={cn(
               "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
