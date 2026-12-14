@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeskShop } from "@/lib/subscription-desk";
-import { daysAgo, lastSeen, orderLines, ownerLine, shopSignals, storeLine } from "./shop-facts";
+import { daysAgo, lastSeen, orderLines, ownerLine, setupLine, storeLine } from "./shop-facts";
 
 /*
  * What the subscription card says of a shop beside its money: how far the
@@ -55,12 +55,9 @@ describe("what the subscription card says of a shop", () => {
     expect(daysAgo("2026-11-28T09:00:00Z", NOW)).toBe("16 days ago");
   });
 
-  it("marks a shop with no products, and names Prime only when it is linked", () => {
-    expect(shopSignals(shop())).toEqual([
-      { kind: "products", text: "No products yet", tone: "amber" },
-      { kind: "people", text: "1 person", tone: "plain" },
-    ]);
-    expect(shopSignals(shop({ products: 6, team_members: 3, prime_linked: true })).map((s) => s.text)).toEqual(["6 products", "3 people", "Prime linked"]);
+  it("marks a shop with no products, and counts its people", () => {
+    expect(setupLine(shop())).toEqual({ products: { text: "No products yet", tone: "amber" }, people: "1 person" });
+    expect(setupLine(shop({ products: 6, team_members: 3 }))).toEqual({ products: { text: "6 products", tone: "plain" }, people: "3 people" });
   });
 
   it("says never signed in, and turns amber after a week away", () => {
@@ -70,18 +67,19 @@ describe("what the subscription card says of a shop", () => {
   });
 
   it("says what a locked store may still sell, and nothing for a shop that is not locked", () => {
-    expect(storeLine(shop({ lock_orders_left: 38 }))).toEqual({ text: "Store takes 38 more orders", tone: "amber" });
-    expect(storeLine(shop({ lock_orders_left: 1 }))?.text).toBe("Store takes 1 more order");
-    expect(storeLine(shop({ lock_orders_left: 0 }))).toEqual({ text: "Store stopped taking orders", tone: "red" });
+    expect(storeLine(shop({ lock_orders_left: 38 }))).toEqual({
+      short: "Store: 38 left",
+      full: "The locked store takes 38 more orders, then stops",
+      tone: "plain",
+    });
+    expect(storeLine(shop({ lock_orders_left: 1 }))?.full).toBe("The locked store takes 1 more order, then stops");
+    expect(storeLine(shop({ lock_orders_left: 0 }))).toEqual({ short: "Store stopped", full: "The locked store stopped taking orders", tone: "red" });
     expect(storeLine(shop({ lock_orders_left: null }))).toBeNull();
   });
 
-  it("says no order yet in amber, else when the last one came", () => {
-    expect(orderLines(shop(), NOW)).toEqual({ ever: "0 ever", last: { text: "No order yet", tone: "amber" } });
-    expect(orderLines(shop({ orders_total: 5891, last_order_at: "2026-12-13T09:00:00Z" }), NOW)).toEqual({
-      ever: "5,891 ever",
-      last: { text: "Last yesterday", tone: "plain" },
-    });
+  it("says when the last order came and how many there ever were", () => {
+    expect(orderLines(shop(), NOW)).toEqual({ last: "No order yet", ever: "0 ever" });
+    expect(orderLines(shop({ orders_total: 5891, last_order_at: "2026-12-13T09:00:00Z" }), NOW)).toEqual({ last: "Last yesterday", ever: "5,891 ever" });
   });
 
   it("names the caller only when it is not the shop's own staff member", () => {

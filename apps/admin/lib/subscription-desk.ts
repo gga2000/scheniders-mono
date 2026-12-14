@@ -32,7 +32,7 @@ export const STATE_FACTS: Readonly<Record<SubscriptionState, { label: string; hi
   unpaid_locked: { label: "Unpaid, locked", hint: "The month was not paid. The shop is locked.", tone: "red" },
   trial_unpaid: { label: "Trial over, not paid", hint: "The trial ended and nothing was paid. The shop is locked.", tone: "red" },
   renew_short: { label: "Renews soon, wallet short", hint: "Renews within 7 days and the wallet is under the plan price.", tone: "amber" },
-  trial_ending: { label: "Trial ends in 3 days", hint: "On trial, ending within 3 days.", tone: "amber" },
+  trial_ending: { label: "Trial ending soon", hint: "On trial, ending within 3 days.", tone: "amber" },
   renewal_off: { label: "Renewal off", hint: "Renewal is switched off: the next month will not be charged.", tone: "violet" },
   trial: { label: "Trial running", hint: "On trial, more than 3 days left.", tone: "blue" },
   free: { label: "Active, not paid for", hint: "Active on days nobody paid for: free days, a gift or a staff switch.", tone: "grey" },

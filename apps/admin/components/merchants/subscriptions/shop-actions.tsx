@@ -101,7 +101,7 @@ export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string 
       </div>
       <p
         className={cn(
-          "mt-1.5 flex items-center gap-1.5 px-1.5 pb-0.5 text-xs",
+          "mt-1.5 flex items-center gap-1.5 pb-0.5 pl-[11px] pr-1.5 text-xs",
           unrung ? "font-semibold text-amber-700 dark:text-amber-400" : "text-foreground/70",
         )}
       >

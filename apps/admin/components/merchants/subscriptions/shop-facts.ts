@@ -74,47 +74,40 @@ export function daysAgo(value: string, now: Date = new Date()): string {
   return days <= 0 ? "today" : days === 1 ? "yesterday" : `${formatCount(days)} days ago`;
 }
 
-export type SignalKind = "products" | "people" | "prime";
-export interface ShopSignal {
-  kind: SignalKind;
-  text: string;
-  tone: Tone;
-}
-
 const many = (n: number, one: string, more: string) => `${formatCount(n)} ${n === 1 ? one : more}`;
 
 /**
  * How far the shop got with its setup: what tells a shop worth a call from one
- * that never started. A gap is amber, so it stands out.
+ * that never started. Only the gap, no products, is marked.
  */
-export function shopSignals(shop: DeskShop): ShopSignal[] {
-  const signals: ShopSignal[] = [
-    shop.products > 0
-      ? { kind: "products", text: many(shop.products, "product", "products"), tone: "plain" }
-      : { kind: "products", text: "No products yet", tone: "amber" },
-    { kind: "people", text: many(shop.team_members, "person", "people"), tone: "plain" },
-  ];
-  if (shop.prime_linked) signals.push({ kind: "prime", text: "Prime linked", tone: "green" });
-  return signals;
+export function setupLine(shop: DeskShop): { products: { text: string; tone: Tone }; people: string } {
+  return {
+    products: shop.products > 0 ? { text: many(shop.products, "product", "products"), tone: "plain" } : { text: "No products yet", tone: "amber" },
+    people: many(shop.team_members, "person", "people"),
+  };
 }
 
-/** The orders column's two quiet lines: every order ever, and when the last one came. */
-export function orderLines(shop: DeskShop, now: Date = new Date()): { ever: string; last: { text: string; tone: Tone } } {
+/** The orders column's two quiet lines: when the last order came, and every order ever. */
+export function orderLines(shop: DeskShop, now: Date = new Date()): { last: string; ever: string } {
   return {
+    last: shop.last_order_at ? `Last ${daysAgo(shop.last_order_at, now)}` : "No order yet",
     ever: `${formatCount(shop.orders_total)} ever`,
-    last: shop.last_order_at ? { text: `Last ${daysAgo(shop.last_order_at, now)}`, tone: "plain" } : { text: "No order yet", tone: "amber" },
   };
 }
 
 /**
- * What a locked shop's store may still sell before it stops. Orders taken
- * while locked mean customers are still coming: the shop to ring first.
+ * What a locked shop's store may still sell before it stops: short for the
+ * orders column, whole for its tooltip. Only a store that stopped is marked.
  */
-export function storeLine(shop: DeskShop): { text: string; tone: Tone } | null {
+export function storeLine(shop: DeskShop): { short: string; full: string; tone: Tone } | null {
   if (shop.lock_orders_left === null) return null;
   return shop.lock_orders_left > 0
-    ? { text: `Store takes ${many(shop.lock_orders_left, "more order", "more orders")}`, tone: "amber" }
-    : { text: "Store stopped taking orders", tone: "red" };
+    ? {
+        short: `Store: ${formatCount(shop.lock_orders_left)} left`,
+        full: `The locked store takes ${many(shop.lock_orders_left, "more order", "more orders")}, then stops`,
+        tone: "plain",
+      }
+    : { short: "Store stopped", full: "The locked store stopped taking orders", tone: "red" };
 }
 
 /** When anyone of the shop last signed in. A week away is amber, never is red. */
