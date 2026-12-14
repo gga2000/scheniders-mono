@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, LayoutGrid, Rows3, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { BulkActionDialog } from "@/components/merchants/bulk-action-dialog";
 import { MerchantBulkBar } from "@/components/merchants/merchant-bulk-bar";
 import { MerchantsViewSwitch } from "@/components/merchants/merchants-view-switch";
@@ -98,7 +98,7 @@ function StateChip({
 /**
  * Merchants > Subscriptions. Every customer shop sits in exactly one money
  * state, the chips count them and add up to All, and the list comes most
- * urgent first, so its top is the day's call list. Cards or one line a shop.
+ * urgent first, so its top is the day's call list. Cards or one line a shop, picked with the two Subscription buttons in the view switch.
  */
 export function SubscriptionsDesk() {
   const [state, setState] = useState<SubscriptionState | null>(null);
@@ -110,7 +110,6 @@ export function SubscriptionsDesk() {
   const [bulkAction, setBulkAction] = useState<string | null>(null);
 
   const look = useAdminStore((s) => s.subscriptionsLook);
-  const setLook = useAdminStore((s) => s.setSubscriptionsLook);
   const selected = useAdminStore((s) => s.selectedMerchants);
   const toggle = useAdminStore((s) => s.toggleMerchantSelection);
   const clearSelection = useAdminStore((s) => s.clearSelection);
@@ -206,26 +205,6 @@ export function SubscriptionsDesk() {
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>
-          <div className="flex items-center gap-0.5 bg-[var(--background)] rounded-xl p-1 border border-[var(--card-border)]">
-            {([
-              ["cards", LayoutGrid, "Cards"],
-              ["sheet", Rows3, "Sheet"],
-            ] as const).map(([value, Icon, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={look === value}
-                onClick={() => setLook(value)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all",
-                  look === value ? "bg-[var(--card-bg)] text-foreground shadow-sm dark:bg-primary dark:text-black" : "text-foreground/70 hover:text-foreground",
-                )}
-              >
-                <Icon className="w-4 h-4" aria-hidden="true" />
-                {label}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
