@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, X } from "lucide-react";
+import { Ban, CalendarPlus, Crown, Moon, ShieldAlert, Clock, Truck, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { FIRST_DELIVERY_DOT, valueTierKey, type ValueTier, type RiskLevel } from "@/lib/customer-reliability";
@@ -36,6 +36,18 @@ interface SegDef {
     state: SegmentState;
     count: (s: Stats) => number;
 }
+
+/** The Orders-page look of each view (the wide cards' «كروت» view): a tinted chip with its own icon. */
+const ORDERS_LOOK: Record<SegmentId, { Icon: React.ComponentType<{ className?: string }>; tone: string }> = {
+    all: { Icon: Users, tone: "bg-stone-100 text-stone-800 dark:bg-white/10 dark:text-white" },
+    vips: { Icon: Crown, tone: "bg-purple-100 text-purple-800 dark:bg-purple-500/15 dark:text-purple-200" },
+    dormantVips: { Icon: Moon, tone: "bg-indigo-100 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-200" },
+    highRisk: { Icon: ShieldAlert, tone: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-200" },
+    caution: { Icon: Clock, tone: "bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200" },
+    blocked: { Icon: Ban, tone: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300" },
+    newThisMonth: { Icon: CalendarPlus, tone: "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-200" },
+    firstDelivery: { Icon: Truck, tone: "bg-teal-100 text-teal-800 dark:bg-teal-500/15 dark:text-teal-200" },
+};
 
 const SEGMENTS: SegDef[] = [
     { id: "all", state: { value: "all", risk: "all", lane: null }, count: (s) => s.total_customers },
@@ -94,8 +106,10 @@ export function describeFilter(cur: SegmentState, t: Translate): string {
  * (a hand-edited or old link) shows as a removable pill that names the filter.
  */
 export function CustomerSegmentTabs({
-    stats, current, onSelect,
+    stats, current, onSelect, look = "classic",
 }: {
+    /** "orders": the bigger tinted chips of the Orders page status row, shown with the wide cards. */
+    look?: "classic" | "orders";
     stats: Stats;
     current: SegmentState;
     onSelect: (state: SegmentState, id: SegmentId) => void;
@@ -109,7 +123,7 @@ export function CustomerSegmentTabs({
     const all = SEGMENTS[0];
 
     return (
-        <nav data-guide="customer-groups" aria-label={t("customers.title")} className="flex items-center gap-1 flex-wrap">
+        <nav data-guide="customer-groups" data-look={look} aria-label={t("customers.title")} className={cn("flex items-center flex-wrap", look === "orders" ? "gap-2" : "gap-1")}>
             {SEGMENTS.map((seg, index) => {
                 const isActive = active === seg.id;
                 const count = seg.count(stats);
@@ -125,6 +139,16 @@ export function CustomerSegmentTabs({
                         content={<span dir="auto" className="block text-start">{t(`customers.segment.rule.${seg.id}`)}</span>}
                         contentClassName="w-max max-w-64 rounded-lg bg-foreground text-background text-xs font-medium leading-snug px-2.5 py-1.5 shadow-lg"
                     >
+                        {look === "orders" ? (
+                            <OrdersLookChip
+                                id={seg.id}
+                                label={label(seg.id)}
+                                count={count}
+                                active={isActive}
+                                locked={locked}
+                                onClick={() => (locked ? showUpgrade("customers.insights") : onSelect(seg.state, seg.id))}
+                            />
+                        ) : (
                         <button
                             onClick={() => (locked ? showUpgrade("customers.insights") : onSelect(seg.state, seg.id))}
                             aria-pressed={isActive}
@@ -144,6 +168,7 @@ export function CustomerSegmentTabs({
                             </span>
                             {locked && <PlanTabLock feature="customers.insights" />}
                         </button>
+                        )}
                     </Tooltip>
                 );
             })}
@@ -160,5 +185,35 @@ export function CustomerSegmentTabs({
                 </button>
             )}
         </nav>
+    );
+}
+
+/** One saved view in the Orders look: icon, name and a count bubble on the view's tint; the open view gets a dark ring. */
+function OrdersLookChip({ id, label, count, active, locked, onClick }: {
+    id: SegmentId;
+    label: string;
+    count: number;
+    active: boolean;
+    locked: boolean;
+    onClick: () => void;
+}) {
+    const { Icon, tone } = ORDERS_LOOK[id];
+    return (
+        <button
+            onClick={onClick}
+            aria-pressed={active}
+            className={cn(
+                "inline-flex h-11 items-center gap-2 rounded-2xl px-4 text-[14px] font-bold whitespace-nowrap transition-shadow",
+                tone,
+                active ? "ring-2 ring-foreground ring-offset-2 ring-offset-(--card-bg)" : "hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)]",
+            )}
+        >
+            <Icon className="h-4 w-4 shrink-0" aria-hidden />
+            {label}
+            <span className="rounded-full bg-white/70 px-2 py-px font-mono text-[12px] tabular-nums dark:bg-white/10">
+                {count.toLocaleString("en-US")}
+            </span>
+            {locked && <PlanTabLock feature="customers.insights" />}
+        </button>
     );
 }

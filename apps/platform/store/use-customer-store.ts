@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+/** The list page's three looks: small cards, a table, and wide Orders-style cards («كروت», Ali 2026-12-14). */
+export type CustomerViewMode = 'grid' | 'list' | 'cards';
+
 // ---------------------------------------------------------------------------
 // Store Type
 // ---------------------------------------------------------------------------
@@ -53,8 +56,8 @@ interface CustomerStore {
   setProfileFromList: (phone: string | null) => void;
 
   // View mode
-  viewMode: 'grid' | 'list';
-  setViewMode: (mode: 'grid' | 'list') => void;
+  viewMode: CustomerViewMode;
+  setViewMode: (mode: CustomerViewMode) => void;
 
   // View preferences (persisted)
   compactLevel: 0 | 1 | 2;
@@ -138,8 +141,8 @@ export const useCustomerStore = create<CustomerStore>()(
       profileFromList: null,
       setProfileFromList: (phone) => set({ profileFromList: phone }),
 
-      // View mode
-      viewMode: 'grid' as const,
+      // View mode: the wide Orders-style cards open by default (Ali, 2026-12-14).
+      viewMode: 'cards' as const,
       setViewMode: (mode) => set({ viewMode: mode }),
 
       // View preferences
@@ -168,6 +171,12 @@ export const useCustomerStore = create<CustomerStore>()(
     }),
     {
       name: "customers-ui-store",
+      // v1: every device opens the wide cards once, whatever look it had saved; a later pick sticks.
+      version: 1,
+      migrate: (persisted, version) => {
+        const saved = (persisted ?? {}) as { compactLevel?: number; viewMode?: CustomerViewMode };
+        return version < 1 ? { ...saved, viewMode: 'cards' as const } : saved;
+      },
       partialize: (state) => ({
         compactLevel: state.compactLevel,
         viewMode: state.viewMode,

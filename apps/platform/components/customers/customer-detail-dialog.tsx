@@ -266,7 +266,12 @@ function OrderCard({ order, defaultOpen, t, locale }: { order: DialogOrder; defa
     );
 }
 
-export function CustomerDetailDialog({ customer, onClose }: { customer: PaginatedCustomer | null; onClose: () => void }) {
+export function CustomerDetailDialog({ customer, onClose, startWithNewOrder = false }: {
+    customer: PaginatedCustomer | null;
+    onClose: () => void;
+    /** Open with the New order window already up (the wide cards' «طلب جديد» button). */
+    startWithNewOrder?: boolean;
+}) {
     const { t, language } = useLanguage();
     const { can } = usePermission();
     const router = useRouter();
@@ -295,8 +300,8 @@ export function CustomerDetailDialog({ customer, onClose }: { customer: Paginate
     const customerPhone = customer?.phone;
     useEffect(() => {
         setLimit(60);
-        setCreatingOrder(false);
-    }, [customerPhone]);
+        setCreatingOrder(startWithNewOrder);
+    }, [customerPhone, startWithNewOrder]);
 
     const loadedAll = !data.data?.hasMore;
     const canEdit = can(PERMISSIONS.EDIT_CUSTOMERS);
