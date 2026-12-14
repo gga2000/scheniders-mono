@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { adminFetch } from "@/lib/admin-fetch";
-import { ANSWER_LOST_SHOPS, AnswerLost } from "@/lib/answer-lost";
+import { ANSWER_LOST_SHOPS, ANSWER_LOST_SHOPS_AR, AnswerLost } from "@/lib/answer-lost";
+import { useConsoleLang } from "@/lib/console-lang";
 import { failureOf, sendJson } from "@/lib/send-json";
 import { tooManyShops } from "@/lib/bulk-not-done";
 import { ownedWords, ownerChoicesAnswerSchema, ownerDoneWords, type OwnerChoice } from "@/lib/support-owners";
@@ -33,6 +34,8 @@ async function readOwners(): Promise<OwnerChoice[]> {
  * One press sets the owner for every ticked shop (the support desk's owner).
  */
 export function AssignOwnerPicker({ selectedIds, onClose, onSuccess }: AssignOwnerPickerProps) {
+  const lang = useConsoleLang();
+  const ar = lang === "ar";
   const queryClient = useQueryClient();
   const owners = useQuery({ queryKey: OWNERS_KEY, queryFn: readOwners, staleTime: 60_000 });
 
@@ -46,7 +49,7 @@ export function AssignOwnerPicker({ selectedIds, onClose, onSuccess }: AssignOwn
       // Merchants and Subscriptions (both under ["admin", "merchants"]) show the owner; so does the support desk.
       queryClient.invalidateQueries({ queryKey: ["admin", "merchants"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "support"] });
-      toast.success(ownerDoneWords(count));
+      toast.success(ownerDoneWords(count, lang));
       onSuccess();
       onClose();
     },
@@ -55,14 +58,14 @@ export function AssignOwnerPicker({ selectedIds, onClose, onSuccess }: AssignOwn
       if (err instanceof AnswerLost) {
         queryClient.invalidateQueries({ queryKey: ["admin", "merchants"] });
         queryClient.invalidateQueries({ queryKey: ["admin", "support"] });
-        toast.error(`Assign owner: ${ANSWER_LOST_SHOPS}`);
+        toast.error(ar ? `عيّن المسؤول: ${ANSWER_LOST_SHOPS_AR}` : `Assign owner: ${ANSWER_LOST_SHOPS}`);
         return;
       }
-      toast.error(`Owner not set. ${err.message}`);
+      toast.error(ar ? `ما انعيّن المسؤول. ${err.message}` : `Owner not set. ${err.message}`);
     },
   });
 
-  const tooMany = tooManyShops(selectedIds.length);
+  const tooMany = tooManyShops(selectedIds.length, lang);
   const busy = mutation.isPending;
   const blocked = busy || tooMany !== null || selectedIds.length === 0;
 
@@ -76,17 +79,17 @@ export function AssignOwnerPicker({ selectedIds, onClose, onSuccess }: AssignOwn
       <div className="fixed inset-0 z-40" aria-hidden="true" onClick={close} />
       <div
         role="dialog"
-        aria-label="Assign owner"
+        aria-label={ar ? "عيّن المسؤول" : "Assign owner"}
         className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl p-2"
       >
         <div className="flex items-center justify-between px-2 pt-1 pb-2">
           <p className="text-xs font-semibold text-foreground/70">
-            Owner for {ownedWords(selectedIds.length)}
+            {ar ? `المسؤول عن ${ownedWords(selectedIds.length, lang)}` : `Owner for ${ownedWords(selectedIds.length)}`}
           </p>
           <button
             onClick={close}
             disabled={busy}
-            aria-label="Close"
+            aria-label={ar ? "سدّ" : "Close"}
             className="p-1 rounded-lg text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <X className="w-3.5 h-3.5" />
@@ -98,7 +101,7 @@ export function AssignOwnerPicker({ selectedIds, onClose, onSuccess }: AssignOwn
         {owners.isLoading && (
           <div className="flex items-center gap-2 px-2 py-3 text-xs text-foreground/70">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            Loading the team...
+            {ar ? "دا نحمّل الفريق…" : "Loading the team..."}
           </div>
         )}
 
@@ -109,7 +112,7 @@ export function AssignOwnerPicker({ selectedIds, onClose, onSuccess }: AssignOwn
               onClick={() => owners.refetch()}
               className="font-semibold underline underline-offset-2 hover:text-foreground"
             >
-              Try again
+              {ar ? "جرّب مرة ثانية" : "Try again"}
             </button>
           </div>
         )}
@@ -117,7 +120,7 @@ export function AssignOwnerPicker({ selectedIds, onClose, onSuccess }: AssignOwn
         {owners.data && (
           <ul className="space-y-0.5">
             {owners.data.length === 0 && (
-              <li className="px-2 py-2 text-xs text-foreground/70">No active support staff.</li>
+              <li className="px-2 py-2 text-xs text-foreground/70">{ar ? "ماكو موظفين دعم فعّالين." : "No active support staff."}</li>
             )}
             {owners.data.map((person) => (
               <li key={person.id}>
@@ -130,7 +133,7 @@ export function AssignOwnerPicker({ selectedIds, onClose, onSuccess }: AssignOwn
                     {person.name}
                   </span>
                   <span className="shrink-0 text-xs font-semibold text-foreground/70">
-                    - {ownedWords(person.shops)}
+                    - {ownedWords(person.shops, lang)}
                   </span>
                   {busy && mutation.variables === person.id && (
                     <Loader2 className="ml-auto w-3.5 h-3.5 shrink-0 animate-spin" />
@@ -142,7 +145,7 @@ export function AssignOwnerPicker({ selectedIds, onClose, onSuccess }: AssignOwn
         )}
 
         <p className="px-2 pt-2 pb-1 text-xs text-foreground/70">
-          Same owner as the support desk. Logged in Activity.
+          {ar ? "نفس المسؤول اللي بمكتب الدعم. ينسجل بالنشاطات." : "Same owner as the support desk. Logged in Activity."}
         </p>
       </div>
     </>

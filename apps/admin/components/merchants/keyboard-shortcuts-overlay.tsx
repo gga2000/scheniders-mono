@@ -3,6 +3,7 @@
 import { useEffect, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { EASE_CHROME } from "@/lib/animation-constants";
+import { useT } from "@/lib/console-lang";
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -14,10 +15,12 @@ interface KeyboardShortcutsOverlayProps {
 interface Shortcut {
   keys: string[];
   description: string;
+  descriptionAr: string;
 }
 
 interface ShortcutCategory {
   title: string;
+  titleAr: string;
   shortcuts: Shortcut[];
 }
 
@@ -26,30 +29,34 @@ interface ShortcutCategory {
 const SHORTCUT_CATEGORIES: ShortcutCategory[] = [
   {
     title: "Navigation",
+    titleAr: "التنقل",
     shortcuts: [
-      { keys: ["j", "↓"], description: "Move down" },
-      { keys: ["k", "↑"], description: "Move up" },
-      { keys: ["Enter"], description: "Open detail" },
-      { keys: ["/"], description: "Focus search" },
+      { keys: ["j", "↓"], description: "Move down", descriptionAr: "انزل" },
+      { keys: ["k", "↑"], description: "Move up", descriptionAr: "اصعد" },
+      { keys: ["Enter"], description: "Open detail", descriptionAr: "افتح التفاصيل" },
+      { keys: ["/"], description: "Focus search", descriptionAr: "روح للبحث" },
     ],
   },
   {
     title: "Selection",
+    titleAr: "التحديد",
     shortcuts: [
-      { keys: ["x"], description: "Toggle select" },
-      { keys: ["Shift", "Click"], description: "Range select" },
-      { keys: ["Escape"], description: "Deselect all" },
+      { keys: ["x"], description: "Toggle select", descriptionAr: "حدّد أو شيل التحديد" },
+      { keys: ["Shift", "Click"], description: "Range select", descriptionAr: "حدّد مجموعة" },
+      { keys: ["Escape"], description: "Deselect all", descriptionAr: "شيل كل التحديد" },
     ],
   },
   {
     title: "Actions",
+    titleAr: "الإجراءات",
     shortcuts: [
-      { keys: ["s"], description: "Toggle star" },
-      { keys: ["?"], description: "Show shortcuts" },
+      { keys: ["s"], description: "Toggle star", descriptionAr: "حط أو شيل النجمة" },
+      { keys: ["?"], description: "Show shortcuts", descriptionAr: "اعرض الاختصارات" },
     ],
   },
   {
     title: "Views",
+    titleAr: "العروض",
     shortcuts: [],
   },
 ];
@@ -70,6 +77,7 @@ export function KeyboardShortcutsOverlay({
   isOpen,
   onClose,
 }: KeyboardShortcutsOverlayProps) {
+  const t = useT();
   // Close on Escape key
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -126,11 +134,11 @@ export function KeyboardShortcutsOverlay({
               {/* Header */}
               <div className="mb-6 flex items-center justify-between">
                 <h2 id="shortcuts-dialog-title" className="text-lg font-semibold text-foreground">
-                  Keyboard Shortcuts
+                  {t("Keyboard Shortcuts", "اختصارات الكيبورد")}
                 </h2>
                 <button
                   onClick={onClose}
-                  aria-label="Close"
+                  aria-label={t("Close", "سدّ")}
                   className="rounded-lg p-1.5 text-foreground/70 transition-colors hover:bg-foreground/10 hover:text-foreground"
                 >
                   <svg
@@ -153,12 +161,12 @@ export function KeyboardShortcutsOverlay({
                 {SHORTCUT_CATEGORIES.map((category) => (
                   <div key={category.title}>
                     <h3 className="mb-3 text-xs font-semibold text-foreground/70">
-                      {category.title}
+                      {t(category.title, category.titleAr)}
                     </h3>
 
                     {category.shortcuts.length === 0 ? (
                       <p className="text-sm text-foreground/70 italic">
-                        No shortcuts yet
+                        {t("No shortcuts yet", "ماكو اختصارات بعد")}
                       </p>
                     ) : (
                       <ul className="space-y-2">
@@ -175,12 +183,12 @@ export function KeyboardShortcutsOverlay({
                                       /
                                     </span>
                                   )}
-                                  <KeyBadge>{key}</KeyBadge>
+                                  <KeyBadge>{key === "Click" ? t("Click", "كليك") : key}</KeyBadge>
                                 </span>
                               ))}
                             </span>
                             <span className="text-sm text-foreground/70">
-                              {shortcut.description}
+                              {t(shortcut.description, shortcut.descriptionAr)}
                             </span>
                           </li>
                         ))}
@@ -193,7 +201,7 @@ export function KeyboardShortcutsOverlay({
               {/* Footer */}
               <div className="mt-6 border-t border-[var(--card-border)] pt-4 text-center">
                 <p className="text-xs text-foreground/70">
-                  Press <KeyBadge>?</KeyBadge> to toggle this overlay
+                  {t("Press", "اضغط")} <KeyBadge>?</KeyBadge> {t("to toggle this overlay", "حتى تفتح أو تسدّ هاي القائمة")}
                 </p>
               </div>
             </motion.div>

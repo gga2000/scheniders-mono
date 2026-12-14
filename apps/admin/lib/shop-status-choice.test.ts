@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { TenantStatus, TrialPayment } from "@/types/admin";
 import {
   STATUS_REFUSALS,
+  STATUS_REFUSALS_AR,
+  statusRefusalText,
   isTrialUnpaid,
   stageMoveNote,
   statusLandedText,
@@ -144,5 +146,13 @@ describe("a trial that was never paid", () => {
     expect(statusLandedText("active", { status: "active" })).toBeNull();
     expect(statusLandedText("trial", { status: "trial" })).toBeNull();
     expect(statusLandedText("active", "not a shop")).toBeNull();
+  });
+});
+
+describe("status picks in Arabic", () => {
+  it("says the refusal and the Pipeline's note in Arabic when asked", () => {
+    expect(statusRefusalText("use_pause")).toBe(STATUS_REFUSALS.use_pause);
+    expect(statusRefusalText("use_pause", "ar")).toBe(STATUS_REFUSALS_AR.use_pause);
+    expect(stageMoveNote("active", "active", null, new Date("2026-11-17T12:00:00Z"), "ar")).toBe("حالة التاجر تتحدث هسه.");
   });
 });

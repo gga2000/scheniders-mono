@@ -1,3 +1,4 @@
+import type { ConsoleLang } from "./console-lang";
 import { z } from "zod";
 import { BULK_MAX_SHOPS } from "@/lib/bulk-not-done";
 
@@ -41,12 +42,20 @@ export function ownerName(row: { display_name: string | null; email: string | nu
 
 const shopsWord = (n: number) => (n === 1 ? "1 shop" : `${n} shops`);
 
+/** "متجر واحد"، "متجرين"، "3 متاجر"، "11 متجر"، "0 متجر". */
+export function shopsWordAr(n: number): string {
+  if (n === 1) return "متجر واحد";
+  if (n === 2) return "متجرين";
+  if (n >= 3 && n <= 10) return `${n} متاجر`;
+  return `${n} متجر`;
+}
+
 /** The toast after the step went through. */
-export function ownerDoneWords(count: number): string {
-  return `Owner set for ${shopsWord(count)}`;
+export function ownerDoneWords(count: number, lang: ConsoleLang = "en"): string {
+  return lang === "ar" ? `انعيّن المسؤول لـ ${shopsWordAr(count)}` : `Owner set for ${shopsWord(count)}`;
 }
 
 /** The count beside a name in the picker. */
-export function ownedWords(n: number): string {
-  return shopsWord(n);
+export function ownedWords(n: number, lang: ConsoleLang = "en"): string {
+  return lang === "ar" ? shopsWordAr(n) : shopsWord(n);
 }

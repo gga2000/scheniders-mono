@@ -31,6 +31,7 @@ import { formatCount, formatWhen } from "@/lib/format";
 import { useCan } from "@/hooks/use-admin-auth";
 import { freeDaysKind } from "@/lib/shop-actions";
 import { sendStep } from "@/lib/send-json";
+import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { useShopWindow } from "@/store/use-shop-window";
 
 interface MerchantCardProps {
@@ -46,13 +47,22 @@ interface MerchantCardProps {
 }
 
 /** When the shop was last active, coloured green within a day and amber within a week. */
-function lastActiveLine(dateStr: string): { text: string; color: string } {
+function lastActiveLine(dateStr: string, lang: ConsoleLang): { text: string; color: string } {
   const days = (Date.now() - new Date(dateStr).getTime()) / 86_400_000;
   const color =
     days < 1 ? "text-green-600 dark:text-green-400" : days < 7 ? "text-amber-600 dark:text-amber-400" : "text-foreground/70";
-  return { text: `Active ${formatWhen(dateStr)}`, color };
+  const when = formatWhen(dateStr, new Date(), lang);
+  return { text: lang === "ar" ? `آخر نشاط ${when}` : `Active ${when}`, color };
 }
 
+/** "1 order" / "طلب واحد", "3 طلبات", "11 طلب": Iraqi counting. */
+function ordersWords(n: number, lang: ConsoleLang): string {
+  if (lang !== "ar") return `${n} ${n === 1 ? "order" : "orders"}`;
+  if (n === 1) return "طلب واحد";
+  if (n === 2) return "طلبين";
+  if (n >= 3 && n <= 10) return `${n} طلبات`;
+  return `${n} طلب`;
+}
 
 export function MerchantCard({
   merchant,
@@ -66,6 +76,8 @@ export function MerchantCard({
   onToggleStar,
 }: MerchantCardProps) {
   const can = useCan();
+  const t = useT();
+  const lang = useConsoleLang();
   // The shop page's rule: a shop on trial gets trial days, a paying shop days on its month.
   const freeDays = freeDaysKind(
     {
@@ -84,7 +96,7 @@ export function MerchantCard({
   const logoBg = merchant.branding?.primary_color || "#1E1E1E";
   const healthScore = merchant.staff_health_score;
   const churnRisk = listChurnRisk(merchant);
-  const lastActive = merchant.last_active_at ? lastActiveLine(merchant.last_active_at) : null;
+  const lastActive = merchant.last_active_at ? lastActiveLine(merchant.last_active_at, lang) : null;
 
   const balance = merchant.wallet?.balance_iqd ?? 0;
   // Real orders and our fees over the same last 30 days.
@@ -96,7 +108,7 @@ export function MerchantCard({
   const queryClient = useQueryClient();
   const tagsMutation = useMutation({
     mutationFn: async (tags: string[]) => {
-      return sendStep<unknown>(`/api/merchants/${merchant.id}/tags`, { tags }, "PUT", undefined, "Tags were not saved");
+      return sendStep<unknown>(`/api/merchants/${merchant.id}/tags`, { tags }, "PUT", undefined, t("Tags were not saved", "ما كدرنا نحفظ الوسوم. جرّب مرة ثانية"));
     },
     onMutate: async (newTags) => {
       await queryClient.cancelQueries({ queryKey: ["admin", "merchants"] });
@@ -173,7 +185,7 @@ export function MerchantCard({
                     ? "text-amber-400 hover:text-amber-500"
                     : "text-foreground/70 hover:text-foreground/50"
                 )}
-                aria-label={isStarred ? "Unstar" : "Star"}
+                aria-label={isStarred ? t("Unstar", "شيل النجمة") : t("Star", "نجّم")}
               >
                 <Star className={cn("w-3.5 h-3.5", isStarred && "fill-current")} />
               </button>
@@ -217,7 +229,7 @@ export function MerchantCard({
               }
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-400 hover:bg-amber-200 dark:hover:bg-amber-400/25 transition-colors"
             >
-              PROSPECT
+              {t("PROSPECT", "تاجر محتمل")}
               <ArrowUpRight className="w-2.5 h-2.5" />
             </Link>
           </div>
@@ -279,7 +291,7 @@ export function MerchantCard({
           <div className="min-w-0 row-span-3 grid grid-rows-subgrid">
             <p className="text-xs text-foreground/70 font-black flex items-start gap-1">
               <span className="w-1 h-1 mt-[7px] rounded-full bg-emerald-500 shrink-0" />
-              Balance
+              {t("Balance", "الرصيد")}
             </p>
             <CardMoneyFigure value={balance} />
             <p className="text-xs text-foreground/70 font-medium mt-1 truncate" title={merchant.city || "—"}>
@@ -289,14 +301,14 @@ export function MerchantCard({
           <div className="min-w-0 row-span-3 grid grid-rows-subgrid border-l border-foreground/[0.08] pl-3">
             <p className="text-xs text-foreground/70 font-black flex items-start gap-1">
               <span className="w-1 h-1 mt-[7px] rounded-full bg-violet-500 shrink-0" />
-              Our fees, 30 days
+              {t("Our fees, 30 days", "رسومنا، 30 يوم")}
             </p>
             <CardMoneyFigure value={fees30d} />
             <p
               className="text-xs text-foreground/70 font-medium mt-1 tabular-nums truncate"
-              title={`${orders} ${orders === 1 ? "order" : "orders"}${lastActive ? ` · ${lastActive.text}` : ""}`}
+              title={`${ordersWords(orders, lang)}${lastActive ? ` · ${lastActive.text}` : ""}`}
             >
-              {orders} {orders === 1 ? "order" : "orders"}
+              {ordersWords(orders, lang)}
               {lastActive && (
                 <>
                   <span className="mx-1 text-foreground/70">·</span>
@@ -316,19 +328,19 @@ export function MerchantCard({
               "w-1.5 h-1.5 rounded-full",
               (dailyOrders > 0 || feesToday > 0) ? "bg-emerald-500 animate-pulse" : "bg-foreground/20"
             )} />
-            Today
+            {t("Today", "اليوم")}
           </span>
           <span className="text-xs font-black text-foreground tabular-nums whitespace-nowrap">
             {dailyOrders}
             <span className="text-xs font-bold text-foreground/70 ml-0.5">
-              {dailyOrders === 1 ? "order" : "orders"}
+              {lang === "ar" ? (dailyOrders >= 3 && dailyOrders <= 10 ? "طلبات" : "طلب") : dailyOrders === 1 ? "order" : "orders"}
             </span>
           </span>
-          <span className="flex items-center gap-2 whitespace-nowrap" title={`${formatCount(feesToday)} IQD fees today`}>
+          <span className="flex items-center gap-2 whitespace-nowrap" title={t(`${formatCount(feesToday)} IQD fees today`, `رسوم اليوم ${formatCount(feesToday)} IQD`)}>
             <span className="w-0.5 h-0.5 rounded-full bg-foreground/20" />
             <span className="text-xs font-black text-foreground tabular-nums">
               {formatCount(feesToday)}
-              <span className="text-xs font-bold text-foreground/70 ml-0.5">IQD fees</span>
+              <span className="text-xs font-bold text-foreground/70 ml-0.5">{t("IQD fees", "IQD رسوم")}</span>
             </span>
           </span>
         </div>
@@ -353,11 +365,11 @@ export function MerchantCard({
               type="button"
               onClick={() => useShopWindow.getState().open(merchant.id, "money")}
               className="flex-1 flex items-center justify-center gap-1 h-8 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-400/10 dark:hover:bg-emerald-400/20 dark:text-emerald-400 text-xs font-bold transition-colors"
-              title="Top up wallet"
-              aria-label="Top up wallet"
+              title={t("Top up wallet", "اشحن المحفظة")}
+              aria-label={t("Top up wallet", "اشحن المحفظة")}
             >
               <Wallet className="w-3.5 h-3.5" />
-              Top Up
+              {t("Top Up", "شحن")}
             </button>
           ) : (
             <span className="flex-1" />
@@ -367,8 +379,8 @@ export function MerchantCard({
             href={`/merchants/${merchant.id}`}
             onClick={(e) => e.stopPropagation()}
             className="w-8 h-8 flex items-center justify-center rounded-xl text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors"
-            title="Open merchant page"
-            aria-label="Open merchant page"
+            title={t("Open merchant page", "افتح صفحة المتجر")}
+            aria-label={t("Open merchant page", "افتح صفحة المتجر")}
           >
             <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>

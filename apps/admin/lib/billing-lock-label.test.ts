@@ -88,3 +88,18 @@ describe("what opens a lock that renewal off made", () => {
     expect(lockOpensWords(9000, false, false, true)).toBe("Paying 9,000 IQD from the wallet opens it again.");
   });
 });
+
+describe("the lock in Arabic", () => {
+  const now = new Date("2026-11-19T10:00:00Z");
+
+  it("says why and since which day", () => {
+    expect(lockSentence({ reason: "unpaid", since: "2026-11-10T03:00:00Z" }, now, "ar")).toBe(
+      "الشهر ما مدفوع. مقفول من الثلاثاء 10 تشرين الثاني.",
+    );
+    expect(lockedBecause("trial_ended", "", "ar")).toBe("مقفول: التجربة خلصت وما اندفعت");
+  });
+
+  it("says what opens it", () => {
+    expect(lockOpensWords(9000, false, false, false, "ar")).toBe("دفع 9,000 IQD من المحفظة يفتحه مرة ثانية.");
+  });
+});

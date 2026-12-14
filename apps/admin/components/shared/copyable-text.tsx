@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Copy, Check } from "lucide-react";
+import { useT } from "@/lib/console-lang";
 import { cn } from "@/lib/utils";
 
 interface CopyableTextProps {
@@ -17,6 +18,7 @@ export function CopyableText({
   className,
   iconClassName,
 }: CopyableTextProps) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
 
   async function handleCopy(e: React.MouseEvent) {
@@ -34,8 +36,8 @@ export function CopyableText({
     <button
       type="button"
       onClick={handleCopy}
-      title={copied ? "Copied!" : `Copy ${value}`}
-      aria-label={copied ? "Copied" : `Copy ${value}`}
+      title={copied ? t("Copied!", "انتسخ") : t(`Copy ${value}`, `انسخ ${value}`)}
+      aria-label={copied ? t("Copied", "انتسخ") : t(`Copy ${value}`, `انسخ ${value}`)}
       className={cn(
         "group/copy inline-flex items-center gap-1.5 transition-colors text-left",
         "hover:text-[var(--primary)] cursor-copy",

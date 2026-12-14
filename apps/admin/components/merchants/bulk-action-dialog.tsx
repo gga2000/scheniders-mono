@@ -9,7 +9,8 @@ import { isStaffReason } from "@/lib/billing-lock-tools";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { isBulkFailureList, notDoneLines, tooManyShops, type BulkFailure } from "@/lib/bulk-not-done";
 import { toast } from "sonner";
-import { formatIQD } from "@/lib/format";
+import { daysAr, formatIQD } from "@/lib/format";
+import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { ANSWER_LOST_SHOPS, AnswerLost } from "@/lib/answer-lost";
 import { failureOf, sendJson } from "@/lib/send-json";
 import { PanelFields, useStillDrawn, WillHappen } from "./detail/action-ui";
@@ -45,8 +46,23 @@ const PICKED = "border-foreground bg-foreground/5 text-foreground";
 
 const shops = (n: number) => (n === 1 ? "1 shop" : `${n} shops`);
 
+/** An Iraqi count: "متجر واحد"، "متجرين"، "3 متاجر"، "11 متجر". */
+function countAr(n: number, one: string, two: string, few: string, many: string): string {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  return n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+}
+const shopsAr = (n: number) => countAr(n, "متجر واحد", "متجرين", "متاجر", "متجر");
+const walletsAr = (n: number) => countAr(n, "محفظة وحدة", "محفظتين", "محافظ", "محفظة");
+const trialsAr = (n: number) => countAr(n, "تجربة وحدة", "تجربتين", "تجارب", "تجربة");
+
 /** Before the press: how many picked shops move, and that the ones already on the plan stay as they are. */
-export function planMoveWords(count: number, alreadyOn: number, label: string): string {
+export function planMoveWords(count: number, alreadyOn: number, label: string, lang: ConsoleLang = "en"): string {
+  if (lang === "ar") {
+    if (alreadyOn >= count) return `كل المتاجر المحددة على ${label} من قبل، فما يتغير شي.`;
+    const stayAr = alreadyOn === 0 ? "" : ` ${shopsAr(alreadyOn)} على ${label} من قبل ويبقى مثل ما هو.`;
+    return `${shopsAr(count - alreadyOn)} ينتقل لـ ${label} هسه.${stayAr} ما ينخصم شي وما يرجع شي.`;
+  }
   const unchanged = " Nothing is charged and nothing is refunded.";
   if (alreadyOn >= count) return `Every picked shop is on ${label} already, so nothing changes.`;
   const moving = count - alreadyOn;
@@ -65,8 +81,10 @@ export function bulkDoneWords(
   action: string,
   outcome: BulkOutcome,
   params: Record<string, unknown> | undefined,
+  lang: ConsoleLang = "en",
 ): string {
   const n = outcome.done;
+  if (lang === "ar") return bulkDoneWordsAr(action, outcome, params);
   switch (action) {
     case "change-plan": {
       const tier = PLAN_TIERS.find((t) => t === params?.plan);
@@ -94,6 +112,34 @@ export function bulkDoneWords(
   }
 }
 
+/** bulkDoneWords in Arabic: each sentence written whole, not in English word order. */
+function bulkDoneWordsAr(action: string, outcome: BulkOutcome, params: Record<string, unknown> | undefined): string {
+  const n = outcome.done;
+  switch (action) {
+    case "change-plan": {
+      const tier = PLAN_TIERS.find((t) => t === params?.plan);
+      const label = tier ? PLAN_LABELS[tier] : "الباقة الجديدة";
+      return `هسه ${shopsAr(n)} على ${label}.`;
+    }
+    case "extend-trial":
+      return `انضاف ${daysAr(Number(params?.days))} لـ ${trialsAr(n)}.`;
+    case "top-up": {
+      const amount = formatIQD(Number(params?.amount_iqd));
+      const credited = n - outcome.repeats;
+      if (credited === 0) return `كل المحافظ بيها ${amount} من قبل، فما انضاف شي مرة ثانية.`;
+      const again =
+        outcome.repeats === 0 ? "" : ` ${walletsAr(outcome.repeats)} كان بيها المبلغ من قبل وما انضافلها مرة ثانية.`;
+      return `انضاف ${amount} لـ ${walletsAr(credited)}.${again}`;
+    }
+    case "suspend":
+      return `انوقف ${shopsAr(n)}.`;
+    case "reactivate":
+      return `انفعّل ${shopsAr(n)} من جديد.`;
+    default:
+      return `انعملت لـ ${shopsAr(n)}.`;
+  }
+}
+
 /** How many shops the server says it did, and how many top-ups it had seen before. */
 function doneFrom(body: Record<string, unknown>, sent: number): Pick<BulkOutcome, "done" | "repeats"> {
   const succeeded = Array.isArray(body.succeeded) ? body.succeeded : null;
@@ -108,12 +154,12 @@ const PLAN_OPTIONS = PLAN_TIERS.map((value) => ({ value, label: PLAN_LABELS[valu
 const DAY_PRESETS = [3, 7, 14, 30];
 const TOPUP_PRESETS = [5_000, 10_000, 25_000, 50_000];
 
-const ACTION_TITLES: Record<string, string> = {
-  "change-plan": "Change Plan",
-  suspend: "Put Merchants on Hold",
-  reactivate: "Reactivate Merchants",
-  "extend-trial": "Extend Trial",
-  "top-up": "Top Up Wallets",
+const ACTION_TITLES: Record<string, { en: string; ar: string }> = {
+  "change-plan": { en: "Change Plan", ar: "غيّر الباقة" },
+  suspend: { en: "Put Merchants on Hold", ar: "وقّف المتاجر" },
+  reactivate: { en: "Reactivate Merchants", ar: "رجّع تفعيل المتاجر" },
+  "extend-trial": { en: "Extend Trial", ar: "مدّد التجربة" },
+  "top-up": { en: "Top Up Wallets", ar: "اشحن المحافظ" },
 };
 
 // Map the UI action keys (kebab-case) to the API action values (snake_case)
@@ -141,6 +187,8 @@ export function BulkActionDialog({
   onSuccess,
 }: BulkActionDialogProps) {
   const queryClient = useQueryClient();
+  const t = useT();
+  const lang = useConsoleLang();
 
   // Local form state
   const [selectedPlan, setSelectedPlan] = useState<PlanTier>("starter");
@@ -155,7 +203,8 @@ export function BulkActionDialog({
   const [partial, setPartial] = useState<BulkOutcome | null>(null);
   const [requestIds] = useState(() => keptRequestIds("bulk"));
   const stillDrawn = useStillDrawn();
-  const title = action ? (ACTION_TITLES[action] ?? action) : "";
+  const titleWords = action ? ACTION_TITLES[action] : undefined;
+  const title = action ? (titleWords ? t(titleWords.en, titleWords.ar) : action) : "";
 
   // Reset form state when switching actions
   useEffect(() => {
@@ -186,7 +235,7 @@ export function BulkActionDialog({
         if (Array.isArray(body.succeeded) && isBulkFailureList(body.failed)) {
           return { ...doneFrom(body, payload.tenant_ids.length), failed: body.failed } satisfies BulkOutcome;
         }
-        throw failureOf(answer.status, answer.data, "Failed to execute bulk action");
+        throw failureOf(answer.status, answer.data, t("Failed to execute bulk action", "ما كدرنا ننفذ العملية. جرّب مرة ثانية"));
       }
       return { ...doneFrom(body, payload.tenant_ids.length), failed: [] } satisfies BulkOutcome;
     },
@@ -198,16 +247,20 @@ export function BulkActionDialog({
         // up the shops already done (round 22).
         if (!stillDrawn()) {
           const total = outcome.done + outcome.failed.length;
-          toast.error(`${title}: done for ${outcome.done} of ${total} ${total === 1 ? "merchant" : "merchants"}.`, {
-            description: notDoneLines(outcome.failed).join(" "),
-          });
+          toast.error(
+            t(
+              `${title}: done for ${outcome.done} of ${total} ${total === 1 ? "merchant" : "merchants"}.`,
+              `${title}: انعملت لـ ${outcome.done} من ${shopsAr(total)}.`,
+            ),
+            { description: notDoneLines(outcome.failed, lang).join(" ") },
+          );
           onSuccess();
         }
         setPartial(outcome);
         return;
       }
       requestIds.done();
-      toast.success(bulkDoneWords(action ?? "", outcome, payload.params));
+      toast.success(bulkDoneWords(action ?? "", outcome, payload.params, lang));
       onSuccess();
       onClose();
     },
@@ -216,7 +269,7 @@ export function BulkActionDialog({
       // never call it "not done" (round 21).
       const lost = err instanceof AnswerLost;
       if (lost) queryClient.invalidateQueries({ queryKey: ["admin", "merchants"] });
-      if (!stillDrawn()) toast.error(lost ? `${title}: ${ANSWER_LOST_SHOPS}` : `${title} was not done. ${err.message}`);
+      if (!stillDrawn()) toast.error(lost ? `${title}: ${ANSWER_LOST_SHOPS}` : t(`${title} was not done. ${err.message}`, `${title}: ما انعملت. ${err.message}`));
       setError(lost ? ANSWER_LOST_SHOPS : err.message);
     },
   });
@@ -257,7 +310,7 @@ export function BulkActionDialog({
   function handleConfirm() {
     if (selectedIds.length === 0) return;
     setError(null);
-    const tooMany = tooManyShops(selectedIds.length);
+    const tooMany = tooManyShops(selectedIds.length, lang);
     if (tooMany) {
       setError(tooMany);
       return;
@@ -320,14 +373,14 @@ export function BulkActionDialog({
               {title}
             </h2>
             <p className="text-sm text-foreground/70 mt-0.5">
-              {selectedCount} selected merchant{selectedCount !== 1 ? "s" : ""}
+              {t(`${selectedCount} selected merchant${selectedCount !== 1 ? "s" : ""}`, `المحدد: ${shopsAr(selectedCount)}`)}
             </p>
           </div>
           {/* While the write runs, every way out waits, so its answer is seen. */}
           <button
             onClick={close}
             disabled={mutation.isPending}
-            aria-label="Close"
+            aria-label={t("Close", "سدّ")}
             className="p-1.5 rounded-lg text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <X className="w-4 h-4" />
@@ -341,7 +394,7 @@ export function BulkActionDialog({
             {action === "change-plan" && (
               <div className="space-y-3">
                 <label className="text-sm font-semibold text-foreground/70">
-                  New Plan
+                  {t("New Plan", "الباقة الجديدة")}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {PLAN_OPTIONS.map((opt) => (
@@ -360,14 +413,14 @@ export function BulkActionDialog({
                   ))}
                 </div>
                 <label className="block text-sm font-semibold text-foreground/70">
-                  Reason
+                  {t("Reason", "السبب")}
                 </label>
                 <StaffReasonInput
                   value={planReason}
                   onChange={setPlanReason}
-                  placeholder="Why? (each shop's timeline shows it)"
+                  placeholder={t("Why? (each shop's timeline shows it)", "ليش؟ (يطلع بسجل كل متجر)")}
                 />
-                <WillHappen>{planMoveWords(selectedCount, alreadyOn, PLAN_LABELS[selectedPlan])}</WillHappen>
+                <WillHappen>{planMoveWords(selectedCount, alreadyOn, PLAN_LABELS[selectedPlan], lang)}</WillHappen>
               </div>
             )}
 
@@ -376,7 +429,7 @@ export function BulkActionDialog({
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-foreground/70">
-                    Amount (IQD)
+                    {t("Amount (IQD)", "المبلغ (IQD)")}
                   </label>
                   <div className="flex items-center gap-2 flex-wrap">
                     {TOPUP_PRESETS.map((amt) => (
@@ -395,12 +448,12 @@ export function BulkActionDialog({
                     ))}
                   </div>
                   <div className="flex items-center gap-2 mt-2">
-                    <span className="text-xs text-foreground/70">Custom:</span>
+                    <span className="text-xs text-foreground/70">{t("Custom:", "مبلغ ثاني:")}</span>
                     <input
                       type="number"
                       value={topUpCustom}
                       onChange={(e) => setTopUpCustom(e.target.value)}
-                      placeholder="e.g. 100,000"
+                      placeholder={t("e.g. 100,000", "مثلاً 100,000")}
                       min={STAFF_TOPUP_MIN_IQD}
                       max={TOPUP_MAX_IQD}
                       className="flex-1 px-3 py-1.5 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:ring-2 focus:ring-[#1E1E1E]/20 transition-all"
@@ -409,22 +462,26 @@ export function BulkActionDialog({
                   </div>
                   {topUpCustom && !topUpOk && (
                     <p className="text-[13px] text-[var(--ink-red)]">
-                      A whole number from {formatIQD(STAFF_TOPUP_MIN_IQD)} to {formatIQD(TOPUP_MAX_IQD)}.
+                      {t(
+                        `A whole number from ${formatIQD(STAFF_TOPUP_MIN_IQD)} to ${formatIQD(TOPUP_MAX_IQD)}.`,
+                        `رقم صحيح من ${formatIQD(STAFF_TOPUP_MIN_IQD)} لـ ${formatIQD(TOPUP_MAX_IQD)}.`,
+                      )}
                     </p>
                   )}
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-foreground/70">
-                    Reason <span className="font-normal text-foreground/70">(saved in the log)</span>
+                    {t("Reason", "السبب")} <span className="font-normal text-foreground/70">{t("(saved in the log)", "(ينحفظ بالسجل)")}</span>
                   </label>
                   <StaffReasonInput
                     value={topUpDescription}
                     onChange={setTopUpDescription}
-                    placeholder="e.g. Monthly credit bonus"
+                    placeholder={t("e.g. Monthly credit bonus", "مثلاً مكافأة الشهر")}
                   />
                 </div>
                 <div className="px-3 py-2 rounded-xl bg-green-50 dark:bg-green-400/10 border border-green-200 dark:border-green-400/20 text-xs text-green-700 dark:text-green-400">
-                  Total: <strong>{new Intl.NumberFormat("en-IQ").format((Number.isFinite(topUpValue) ? topUpValue : 0) * selectedCount)} IQD</strong> across {selectedCount} merchant{selectedCount !== 1 ? "s" : ""}
+                  {t("Total:", "المجموع:")} <strong>{new Intl.NumberFormat("en-IQ").format((Number.isFinite(topUpValue) ? topUpValue : 0) * selectedCount)} IQD</strong>{" "}
+                  {t(`across ${selectedCount} merchant${selectedCount !== 1 ? "s" : ""}`, `على ${shopsAr(selectedCount)}`)}
                 </div>
               </div>
             )}
@@ -435,12 +492,13 @@ export function BulkActionDialog({
                 <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-red-800">
-                    Warning: On hold
+                    {t("Warning: On hold", "انتبه: إيقاف")}
                   </p>
                   <p className="text-sm text-red-700 mt-1">
-                    This will put {selectedCount} merchant
-                    {selectedCount !== 1 ? "s" : ""} on hold. They will lose access to
-                    their dashboard.
+                    {t(
+                      `This will put ${selectedCount} merchant${selectedCount !== 1 ? "s" : ""} on hold. They will lose access to their dashboard.`,
+                      `راح يتوقف ${shopsAr(selectedCount)}. ما راح يكدرون يفتحون لوحة التحكم مالتهم.`,
+                    )}
                   </p>
                 </div>
               </div>
@@ -452,11 +510,13 @@ export function BulkActionDialog({
                 <CheckCircle className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-green-800">
-                    Reactivation
+                    {t("Reactivation", "رجعة التفعيل")}
                   </p>
                   <p className="text-sm text-green-700 mt-1">
-                    This will reactivate {selectedCount} merchant
-                    {selectedCount !== 1 ? "s" : ""}.
+                    {t(
+                      `This will reactivate ${selectedCount} merchant${selectedCount !== 1 ? "s" : ""}.`,
+                      `راح يرجع ${shopsAr(selectedCount)} فعّال.`,
+                    )}
                   </p>
                 </div>
               </div>
@@ -466,7 +526,7 @@ export function BulkActionDialog({
             {action === "extend-trial" && (
               <div className="space-y-3">
                 <label className="text-sm font-semibold text-foreground/70">
-                  Extension Days
+                  {t("Extension Days", "أيام التمديد")}
                 </label>
                 <div className="flex items-center gap-2">
                   {DAY_PRESETS.map((d) => (
@@ -480,17 +540,17 @@ export function BulkActionDialog({
                           : "border-[var(--card-border)] bg-foreground/5 text-foreground/70 hover:bg-foreground/10 hover:text-foreground"
                       }`}
                     >
-                      +{d} days
+                      {t(`+${d} days`, `+${daysAr(d)}`)}
                     </button>
                   ))}
                 </div>
                 <label className="block text-sm font-semibold text-foreground/70">
-                  Reason
+                  {t("Reason", "السبب")}
                 </label>
                 <StaffReasonInput
                   value={extensionReason}
                   onChange={setExtensionReason}
-                  placeholder="Why? (saved in each store's log)"
+                  placeholder={t("Why? (saved in each store's log)", "ليش؟ (ينحفظ بسجل كل متجر)")}
                 />
               </div>
             )}
@@ -503,11 +563,13 @@ export function BulkActionDialog({
           <div className="mb-4 px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900 space-y-1.5">
             <p className="font-semibold flex items-center gap-1.5">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              Done for {partial.done} of {partial.done + partial.failed.length}{" "}
-              {partial.done + partial.failed.length === 1 ? "merchant" : "merchants"}
+              {t(
+                `Done for ${partial.done} of ${partial.done + partial.failed.length} ${partial.done + partial.failed.length === 1 ? "merchant" : "merchants"}`,
+                `انعملت لـ ${partial.done} من ${shopsAr(partial.done + partial.failed.length)}`,
+              )}
             </p>
             <ul className="list-disc pl-5 space-y-0.5">
-              {notDoneLines(partial.failed).map((line) => (
+              {notDoneLines(partial.failed, lang).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
@@ -528,7 +590,7 @@ export function BulkActionDialog({
             disabled={mutation.isPending}
             className="px-4 py-2 rounded-xl text-sm font-semibold text-foreground/70 hover:text-foreground border border-[var(--card-border)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {partial ? "Close" : "Cancel"}
+            {partial ? t("Close", "سدّ") : t("Cancel", "إلغاء")}
           </button>
           {/* After a partial result there is nothing left to confirm: a second
               press would run the action again for the shops already done. */}
@@ -541,7 +603,7 @@ export function BulkActionDialog({
               {mutation.isPending && (
                 <Loader2 className="w-4 h-4 animate-spin" />
               )}
-              Confirm
+              {t("Confirm", "أكّد")}
             </button>
           )}
         </div>

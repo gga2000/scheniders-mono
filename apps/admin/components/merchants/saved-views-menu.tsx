@@ -8,6 +8,7 @@ import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-butt
 import { PartReadLine } from "@/components/shared/stale-line";
 import { useDeleteView, useSaveView, useSavedViews, useUploadLocalViews } from "@/hooks/use-saved-views";
 import { SAVED_VIEW_NAME_MAX, type TeamSavedView } from "@/lib/saved-views";
+import { useT, type Translate } from "@/lib/console-lang";
 import { cn } from "@/lib/utils";
 import type { SavedView } from "@/types/admin";
 
@@ -32,8 +33,8 @@ export function viewMatchesFilters(view: { filters: ViewFilters }, s: FilterStat
   );
 }
 
-function errorWords(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong.";
+function errorWords(error: unknown, t: Translate): string {
+  return error instanceof Error ? error.message : t("Something went wrong.", "صار خلل.");
 }
 
 /**
@@ -45,6 +46,7 @@ function errorWords(error: unknown): string {
  * own, or any for a super admin). Amber while a saved view is on, its name in the tooltip.
  */
 export function SavedViewsMenu() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [shared, setShared] = useState(false);
@@ -128,7 +130,7 @@ export function SavedViewsMenu() {
 
   function viewRow(view: TeamSavedView) {
     const on = activeView?.id === view.id;
-    const by = view.mine ? "you" : (view.creator_name ?? "a colleague");
+    const by = view.mine ? t("you", "إنت") : (view.creator_name ?? t("a colleague", "واحد من الفريق"));
     return (
       <li key={view.id} className="flex items-center gap-1">
         <button
@@ -142,8 +144,8 @@ export function SavedViewsMenu() {
         >
           <span className="flex-1 truncate" title={view.name}>{view.name}</span>
           {view.shared && (
-            <span className="max-w-[40%] shrink-0 truncate text-xs font-medium text-foreground/70" title={`by ${by}`}>
-              by {by}
+            <span className="max-w-[40%] shrink-0 truncate text-xs font-medium text-foreground/70" title={t(`by ${by}`, `سوّاه ${by}`)}>
+              {t(`by ${by}`, `سوّاه ${by}`)}
             </span>
           )}
           {on && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
@@ -153,8 +155,8 @@ export function SavedViewsMenu() {
             type="button"
             onClick={() => deleteView.mutate(view.id)}
             disabled={deleteView.isPending}
-            aria-label={`Delete view ${view.name}`}
-            title="Delete view"
+            aria-label={t(`Delete view ${view.name}`, `احذف العرض ${view.name}`)}
+            title={t("Delete view", "احذف العرض")}
             className="p-1 rounded-md text-foreground/70 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors disabled:opacity-40"
           >
             <X className="w-3.5 h-3.5" />
@@ -169,7 +171,7 @@ export function SavedViewsMenu() {
       <PopoverTrigger asChild>
         <ToolbarIconButton
           icon={Bookmark}
-          label={activeView ? `Saved views · ${activeView.name}` : "Saved views"}
+          label={activeView ? `${t("Saved views", "العروض المحفوظة")} · ${activeView.name}` : t("Saved views", "العروض المحفوظة")}
           tone={activeView ? "amber" : open ? "on" : "plain"}
         />
       </PopoverTrigger>
@@ -185,34 +187,34 @@ export function SavedViewsMenu() {
             activeView ? "text-foreground/80 hover:bg-foreground/[0.04]" : "bg-foreground/[0.06] font-semibold text-foreground",
           )}
         >
-          <span className="flex-1">All merchants</span>
+          <span className="flex-1">{t("All merchants", "كل التجار")}</span>
           {!activeView && <Check className="w-3.5 h-3.5" aria-hidden />}
         </button>
 
-        {viewsQuery.isPending && <p className="px-2.5 py-1.5 text-xs text-foreground/70">Loading saved views…</p>}
-        <PartReadLine read={viewsQuery} what="the saved views" kept="list" className="px-2.5 py-1.5 text-xs" />
+        {viewsQuery.isPending && <p className="px-2.5 py-1.5 text-xs text-foreground/70">{t("Loading saved views…", "دا نحمّل العروض المحفوظة…")}</p>}
+        <PartReadLine read={viewsQuery} what={t("the saved views", "العروض المحفوظة")} kept="list" className="px-2.5 py-1.5 text-xs" />
 
         {teamViews.length > 0 && (
           <section aria-labelledby="saved-views-team" className="mt-1">
             <h3 id="saved-views-team" className="px-2.5 pt-1.5 pb-0.5 text-xs font-semibold text-foreground/70">
-              TEAM <span className="font-normal">(everyone sees these)</span>
+              {t("TEAM", "الفريق")} <span className="font-normal">{t("(everyone sees these)", "(الكل يشوفها)")}</span>
             </h3>
-            <ul aria-label="Team views">{teamViews.map(viewRow)}</ul>
+            <ul aria-label={t("Team views", "عروض الفريق")}>{teamViews.map(viewRow)}</ul>
           </section>
         )}
         {myViews.length > 0 && (
           <section aria-labelledby="saved-views-mine" className="mt-1">
             <h3 id="saved-views-mine" className="px-2.5 pt-1.5 pb-0.5 text-xs font-semibold text-foreground/70">
-              ONLY ME
+              {t("ONLY ME", "بس إلي")}
             </h3>
-            <ul aria-label="My views">{myViews.map(viewRow)}</ul>
+            <ul aria-label={t("My views", "عروضي")}>{myViews.map(viewRow)}</ul>
           </section>
         )}
 
         <div aria-hidden className="my-1 h-px bg-foreground/10" />
         <form onSubmit={saveCurrent} className="p-1.5 space-y-1.5">
           <label htmlFor="saved-view-name" className="block text-xs font-semibold text-foreground/70">
-            Save current filters
+            {t("Save current filters", "احفظ الفلاتر الحالية")}
           </label>
           <div className="flex items-center gap-1.5">
             <input
@@ -220,7 +222,7 @@ export function SavedViewsMenu() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="View name"
+              placeholder={t("View name", "اسم العرض")}
               maxLength={SAVED_VIEW_NAME_MAX}
               className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30"
             />
@@ -228,7 +230,7 @@ export function SavedViewsMenu() {
               type="button"
               onClick={() => setShared((s) => !s)}
               aria-pressed={shared}
-              title={shared ? "Everyone on the team will see this view" : "Only you will see this view"}
+              title={shared ? t("Everyone on the team will see this view", "كل الفريق راح يشوف هذا العرض") : t("Only you will see this view", "بس إنت راح تشوف هذا العرض")}
               className={cn(
                 "flex shrink-0 items-center gap-1 px-2 py-1.5 text-xs font-medium rounded-lg border transition-colors",
                 shared
@@ -237,7 +239,7 @@ export function SavedViewsMenu() {
               )}
             >
               <Users className="w-3.5 h-3.5" aria-hidden />
-              Share with team
+              {t("Share with team", "شاركه ويا الفريق")}
             </button>
             <button
               type="submit"
@@ -245,12 +247,12 @@ export function SavedViewsMenu() {
               className="flex shrink-0 items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] disabled:opacity-40 transition-opacity"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden />
-              Save
+              {t("Save", "حفظ")}
             </button>
           </div>
           {failure && (
             <p role="alert" className="text-xs text-rose-600">
-              {errorWords(failure)}
+              {errorWords(failure, t)}
             </p>
           )}
         </form>

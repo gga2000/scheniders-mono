@@ -14,6 +14,7 @@ import { useAdminStore } from "@/store/use-admin-store";
 import { useMerchantsStats } from "@/hooks/use-merchants-stats";
 import { merchantsDigest, type DigestReason } from "@/lib/merchants-digest";
 import { cn } from "@/lib/utils";
+import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
 
 const CARD_LOOK: Record<DigestReason, { icon: typeof AlertCircle; accent: string }> = {
@@ -23,6 +24,16 @@ const CARD_LOOK: Record<DigestReason, { icon: typeof AlertCircle; accent: string
   low_wallet: { icon: Wallet, accent: "from-fuchsia-500 to-pink-600 text-white shadow-fuchsia-500/40" },
 };
 
+/** "1 merchant needs your attention", in the page's language. */
+function needsYou(shops: number, lang: ConsoleLang): string {
+  if (lang === "ar") {
+    if (shops === 1) return "متجر واحد يحتاج انتباهك";
+    if (shops === 2) return "متجرين يحتاجون انتباهك";
+    return `${shops} ${shops <= 10 ? "متاجر" : "متجر"} يحتاجون انتباهك`;
+  }
+  return `${shops === 1 ? "1 merchant needs" : `${shops} merchants need`} your attention`;
+}
+
 /** The Daily Digest cards. Hidden until the Tools group's digest button opens them; the X closes them again. */
 export function MerchantsDigestBanner() {
   const setStatusFilter = useAdminStore((s) => s.setStatusFilter);
@@ -31,11 +42,13 @@ export function MerchantsDigestBanner() {
   // The same read as the status pills, whatever status is picked: the headline
   // is the "Needs attention" pill's number, and a tap on one card leaves the others.
   const { data } = useMerchantsStats({ ignoreStatusFilter: true });
+  const lang = useConsoleLang();
+  const t = useT();
 
-  const digest = data ? merchantsDigest(data.buckets) : null;
+  const digest = data ? merchantsDigest(data.buckets, lang) : null;
 
   if (!digest || digest.shops === 0 || !open) return null;
-  const headline = digest.shops === 1 ? "1 merchant needs" : `${digest.shops} merchants need`;
+  const headline = needsYou(digest.shops, lang);
 
   return (
     <AnimatePresence>
@@ -59,10 +72,10 @@ export function MerchantsDigestBanner() {
             </span>
             <div className="min-w-0">
               <p className="text-xs font-black text-foreground/70">
-                Daily Digest
+                {t("Daily Digest", "ملخص اليوم")}
               </p>
-              <p className="text-sm font-black text-foreground truncate" title={`${headline} your attention`}>
-                {headline} your attention
+              <p className="text-sm font-black text-foreground truncate" title={headline}>
+                {headline}
               </p>
             </div>
           </div>
@@ -70,8 +83,8 @@ export function MerchantsDigestBanner() {
             type="button"
             onClick={() => setOpen(false)}
             className="shrink-0 p-1.5 rounded-full text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors"
-            title="Hide the digest"
-            aria-label="Hide the digest"
+            title={t("Hide the digest", "خفّي الملخص")}
+            aria-label={t("Hide the digest", "خفّي الملخص")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -115,12 +128,14 @@ export function MerchantsDigestToggle() {
   const { data } = useMerchantsStats({ ignoreStatusFilter: true });
   const open = useAdminStore((s) => s.digestOpen);
   const setOpen = useAdminStore((s) => s.setDigestOpen);
-  const shops = data ? merchantsDigest(data.buckets).shops : 0;
+  const lang = useConsoleLang();
+  const t = useT();
+  const shops = data ? merchantsDigest(data.buckets, lang).shops : 0;
   const label = open
-    ? "Hide the daily digest"
+    ? t("Hide the daily digest", "خفّي ملخص اليوم")
     : shops > 0
-      ? `Daily digest: ${shops === 1 ? "1 merchant needs" : `${shops} merchants need`} your attention`
-      : "Daily digest: nothing needs you";
+      ? `${t("Daily digest", "ملخص اليوم")}: ${needsYou(shops, lang)}`
+      : t("Daily digest: nothing needs you", "ملخص اليوم: ماكو شي يحتاجك");
   return (
     <ToolbarIconButton
       icon={Sparkles}

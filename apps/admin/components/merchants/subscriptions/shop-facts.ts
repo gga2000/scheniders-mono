@@ -1,6 +1,7 @@
-import { formatCount, formatDay, formatUntilDay, formatWhen } from "@/lib/format";
+import { daysAr, formatCount, formatDay, formatUntilDay, formatWhen } from "@/lib/format";
 import { coversNextCharge, type DeskShop } from "@/lib/subscription-desk";
 import { CALL_OUTCOME_LABELS } from "@/lib/support";
+import type { ConsoleLang } from "@/lib/console-lang";
 
 type Tone = "red" | "amber" | "green" | "plain";
 
@@ -18,69 +19,93 @@ export interface ShopFacts {
 const iqd = (n: number) => `${formatCount(Math.round(n))} IQD`;
 
 /** How long a lock has held: "today", "1 day", "12 days". Whole days, as staff count them on a call. */
-function heldFor(since: string, now: Date): string {
+function heldFor(since: string, now: Date, ar: boolean): string {
   const days = Math.floor((now.getTime() - new Date(since).getTime()) / 86_400_000);
+  if (ar) return days <= 0 ? "اليوم" : daysAr(days);
   return days <= 0 ? "today" : days === 1 ? "1 day" : `${days} days`;
 }
 
 /** What the sheet row and the card both say of a shop, so the two looks cannot differ. */
-export function shopFacts(shop: DeskShop, now: Date = new Date()): ShopFacts {
+export function shopFacts(shop: DeskShop, now: Date = new Date(), lang: ConsoleLang = "en"): ShopFacts {
+  const ar = lang === "ar";
+  const w = (en: string, arabic: string) => (ar ? arabic : en);
   const locked = shop.state === "unpaid_locked" || shop.state === "trial_unpaid";
   const onTrial = shop.state === "trial" || shop.state === "trial_ending";
   const covers = coversNextCharge(shop);
 
   const clock: ShopFacts["clock"] = locked
-    ? { label: "Locked for", value: shop.lock_since ? heldFor(shop.lock_since, now) : "—", tone: "red" }
+    ? { label: w("Locked for", "مقفول من"), value: shop.lock_since ? heldFor(shop.lock_since, now, ar) : "—", tone: "red" }
     : onTrial
       ? {
-          label: "Trial ends",
-          value: shop.trial_ends_at ? formatUntilDay(shop.trial_ends_at, now) : "no end date",
+          label: w("Trial ends", "التجربة تخلص"),
+          value: shop.trial_ends_at ? formatUntilDay(shop.trial_ends_at, now, lang) : w("no end date", "بلا تاريخ نهاية"),
           tone: shop.state === "trial_ending" ? "amber" : "plain",
         }
       : shop.state === "renewal_off"
-        ? { label: "Month ends", value: shop.renews_at ? formatUntilDay(shop.renews_at, now) : "—", tone: "amber" }
+        ? { label: w("Month ends", "الشهر يخلص"), value: shop.renews_at ? formatUntilDay(shop.renews_at, now, lang) : "—", tone: "amber" }
         : shop.state === "left" || shop.state === "on_hold" || shop.state === "internal"
-          ? { label: "Since", value: formatDay(shop.created_at, now), tone: "plain" }
+          ? { label: w("Since", "من"), value: formatDay(shop.created_at, now, lang), tone: "plain" }
           : {
-              label: "Renews",
-              value: shop.renews_at ? formatUntilDay(shop.renews_at, now) : "—",
+              label: w("Renews", "يتجدد"),
+              value: shop.renews_at ? formatUntilDay(shop.renews_at, now, lang) : "—",
               tone: shop.state === "renew_short" ? "amber" : "plain",
             };
 
   const charge: ShopFacts["charge"] =
     shop.state === "internal" || shop.state === "left"
-      ? { label: "Plan price", value: "—" }
-      : { label: locked ? "Owes" : onTrial ? "First month" : "Next charge", value: iqd(shop.plan_price_iqd) };
+      ? { label: w("Plan price", "سعر الباقة"), value: "—" }
+      : {
+          label: locked ? w("Owes", "عليه") : onTrial ? w("First month", "أول شهر") : w("Next charge", "السحب الجاي"),
+          value: iqd(shop.plan_price_iqd),
+        };
 
   const cover: ShopFacts["cover"] = locked
     ? shop.short_iqd > 0
-      ? { text: `Short ${formatCount(Math.round(shop.short_iqd))}`, tone: "red" }
-      : { text: "Wallet has it, not paid yet", tone: "amber" }
+      ? { text: w(`Short ${formatCount(Math.round(shop.short_iqd))}`, `ناقص ${formatCount(Math.round(shop.short_iqd))}`), tone: "red" }
+      : { text: w("Wallet has it, not paid yet", "المحفظة بيها، بس بعده ما اندفع"), tone: "amber" }
     : covers === null
       ? shop.state === "renewal_off"
-        ? { text: "Will not be charged", tone: "amber" }
+        ? { text: w("Will not be charged", "ما راح ينسحب"), tone: "amber" }
         : null
       : covers
-        ? { text: "Covers next charge", tone: "green" }
-        : { text: `Short ${formatCount(Math.round(shop.short_iqd))}`, tone: shop.state === "renew_short" ? "red" : "amber" };
+        ? { text: w("Covers next charge", "تغطي السحب الجاي"), tone: "green" }
+        : { text: w(`Short ${formatCount(Math.round(shop.short_iqd))}`, `ناقص ${formatCount(Math.round(shop.short_iqd))}`), tone: shop.state === "renew_short" ? "red" : "amber" };
 
   const share = shop.plan_price_iqd > 0 ? Math.max(0, Math.min(1, shop.wallet_iqd / shop.plan_price_iqd)) : 1;
   return { clock, charge, cover, share };
 }
 
 /** "today", "yesterday", "9 days ago": whole days, as staff say it on a call. */
-export function daysAgo(value: string, now: Date = new Date()): string {
+export function daysAgo(value: string, now: Date = new Date(), lang: ConsoleLang = "en"): string {
   const days = Math.floor((now.getTime() - new Date(value).getTime()) / 86_400_000);
+  if (lang === "ar") return days <= 0 ? "اليوم" : days === 1 ? "البارحة" : `قبل ${daysAr(days)}`;
   return days <= 0 ? "today" : days === 1 ? "yesterday" : `${formatCount(days)} days ago`;
 }
 
 const many = (n: number, one: string, more: string) => `${formatCount(n)} ${n === 1 ? one : more}`;
 
+/** Iraqi counting: "منتج واحد"، "منتجين"، "3 منتجات"، "11 منتج". */
+function manyAr(n: number, word: { one: string; two: string; few: string }): string {
+  if (n === 1) return `${word.one} واحد`;
+  if (n === 2) return word.two;
+  if (n >= 3 && n <= 10) return `${formatCount(n)} ${word.few}`;
+  return `${formatCount(n)} ${word.one}`;
+}
+const PRODUCTS_AR = { one: "منتج", two: "منتجين", few: "منتجات" };
+const PEOPLE_AR = { one: "شخص", two: "شخصين", few: "أشخاص" };
+const ORDERS_AR = { one: "طلب", two: "طلبين", few: "طلبات" };
+
 /**
  * How far the shop got with its setup: what tells a shop worth a call from one
  * that never started. Only the gap, no products, is marked.
  */
-export function setupLine(shop: DeskShop): { products: { text: string; tone: Tone }; people: string } {
+export function setupLine(shop: DeskShop, lang: ConsoleLang = "en"): { products: { text: string; tone: Tone }; people: string } {
+  if (lang === "ar") {
+    return {
+      products: shop.products > 0 ? { text: manyAr(shop.products, PRODUCTS_AR), tone: "plain" } : { text: "ماكو منتجات بعد", tone: "amber" },
+      people: manyAr(shop.team_members, PEOPLE_AR),
+    };
+  }
   return {
     products: shop.products > 0 ? { text: many(shop.products, "product", "products"), tone: "plain" } : { text: "No products yet", tone: "amber" },
     people: many(shop.team_members, "person", "people"),
@@ -88,7 +113,13 @@ export function setupLine(shop: DeskShop): { products: { text: string; tone: Ton
 }
 
 /** The orders column's two quiet lines: when the last order came, and every order ever. */
-export function orderLines(shop: DeskShop, now: Date = new Date()): { last: string; ever: string } {
+export function orderLines(shop: DeskShop, now: Date = new Date(), lang: ConsoleLang = "en"): { last: string; ever: string } {
+  if (lang === "ar") {
+    return {
+      last: shop.last_order_at ? `آخر طلب ${daysAgo(shop.last_order_at, now, lang)}` : "ماكو طلب بعد",
+      ever: `${formatCount(shop.orders_total)} من البداية`,
+    };
+  }
   return {
     last: shop.last_order_at ? `Last ${daysAgo(shop.last_order_at, now)}` : "No order yet",
     ever: `${formatCount(shop.orders_total)} ever`,
@@ -99,8 +130,17 @@ export function orderLines(shop: DeskShop, now: Date = new Date()): { last: stri
  * What a locked shop's store may still sell before it stops: short for the
  * orders column, whole for its tooltip. Only a store that stopped is marked.
  */
-export function storeLine(shop: DeskShop): { short: string; full: string; tone: Tone } | null {
+export function storeLine(shop: DeskShop, lang: ConsoleLang = "en"): { short: string; full: string; tone: Tone } | null {
   if (shop.lock_orders_left === null) return null;
+  if (lang === "ar") {
+    return shop.lock_orders_left > 0
+      ? {
+          short: `المتجر: باقي ${formatCount(shop.lock_orders_left)}`,
+          full: `المتجر المقفول ياخذ ${manyAr(shop.lock_orders_left, ORDERS_AR)} بعد، وبعدين يوكف`,
+          tone: "plain",
+        }
+      : { short: "المتجر واكف", full: "المتجر المقفول وكف ياخذ طلبات", tone: "red" };
+  }
   return shop.lock_orders_left > 0
     ? {
         short: `Store: ${formatCount(shop.lock_orders_left)} left`,
@@ -111,10 +151,12 @@ export function storeLine(shop: DeskShop): { short: string; full: string; tone: 
 }
 
 /** When anyone of the shop last signed in. A week away is amber, never is red. */
-export function lastSeen(shop: DeskShop, now: Date = new Date()): { text: string; tone: Tone } {
-  if (!shop.last_seen_at) return { text: "Never signed in", tone: "red" };
+export function lastSeen(shop: DeskShop, now: Date = new Date(), lang: ConsoleLang = "en"): { text: string; tone: Tone } {
+  const ar = lang === "ar";
+  if (!shop.last_seen_at) return { text: ar ? "ما دخل أبد" : "Never signed in", tone: "red" };
   const quiet = now.getTime() - new Date(shop.last_seen_at).getTime() > 7 * 86_400_000;
-  return { text: `Signed in ${daysAgo(shop.last_seen_at, now)}`, tone: quiet ? "amber" : "plain" };
+  const when = daysAgo(shop.last_seen_at, now, lang);
+  return { text: ar ? `دخل ${when}` : `Signed in ${when}`, tone: quiet ? "amber" : "plain" };
 }
 
 export const TEXT_TONE: Readonly<Record<Tone, string>> = {
@@ -125,17 +167,27 @@ export const TEXT_TONE: Readonly<Record<Tone, string>> = {
 };
 
 /** How a call ended, in the support desk's own words. An outcome it does not know is said as stored. */
-function outcomeWords(outcome: string): string {
+const CALL_OUTCOME_AR: Readonly<Record<string, string | undefined>> = { done: "خلص", no_answer: "ما رد", later: "بعدين" };
+
+function outcomeWords(outcome: string, lang: ConsoleLang): string {
+  if (lang === "ar") return CALL_OUTCOME_AR[outcome] ?? outcome.replaceAll("_", " ");
   const known = (CALL_OUTCOME_LABELS as Readonly<Record<string, string | undefined>>)[outcome];
   return (known ?? outcome.replaceAll("_", " ")).toLowerCase();
 }
 
 /** "Called 2 h ago · no answer" by the shop's own staff member, "Karrar called ..." by anyone else, "Nobody called yet". */
-export function ownerLine(shop: DeskShop, now: Date = new Date()): { owner: string; call: string } {
+export function ownerLine(shop: DeskShop, now: Date = new Date(), lang: ConsoleLang = "en"): { owner: string; call: string } {
   const call = shop.last_call;
+  if (lang === "ar") {
+    const callerAr = call && call.by !== shop.owner_name ? `${call.by} اتصل` : "اتصلنا";
+    return {
+      owner: shop.owner_name ?? "ماكو مسؤول بعد",
+      call: call ? `${callerAr} ${formatWhen(call.at, now, lang)} · ${outcomeWords(call.outcome, lang)}` : "محد اتصل بعد",
+    };
+  }
   const caller = call && call.by !== shop.owner_name ? `${call.by} called` : "Called";
   return {
     owner: shop.owner_name ?? "No owner yet",
-    call: call ? `${caller} ${formatWhen(call.at, now)} · ${outcomeWords(call.outcome)}` : "Nobody called yet",
+    call: call ? `${caller} ${formatWhen(call.at, now)} · ${outcomeWords(call.outcome, lang)}` : "Nobody called yet",
   };
 }

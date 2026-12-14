@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AlertTriangle, Lock, LogIn, RotateCw, SearchX } from "lucide-react";
+import { useConsoleLang } from "@/lib/console-lang";
 import { loadFailureKind } from "@/lib/load-failure";
 
 interface LoadErrorProps {
@@ -33,6 +34,12 @@ const NOT_SHOWN: Readonly<Record<Shows, string>> = {
   page: "Nothing is shown until it can be read.",
 };
 
+const NOT_SHOWN_AR: Readonly<Record<Shows, string>> = {
+  numbers: "ما نطلّع أرقام، لأن ممكن تكون غلط.",
+  list: "ما نطلّع القائمة لحد ما نكدر نقراها.",
+  page: "ما نطلّع شي لحد ما نكدر نقراه.",
+};
+
 const BUTTON =
   "inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1E1E1E] text-white text-sm font-semibold hover:bg-[#2D2D2D] disabled:opacity-50 transition-all";
 
@@ -41,6 +48,7 @@ const BUTTON =
  * keeps its spinner, or draws zeros, tells staff nothing is wrong.
  */
 export function LoadError({ what, onRetry, retrying = false, error, compact = false, shows = "numbers" }: LoadErrorProps) {
+  const ar = useConsoleLang() === "ar";
   const kind = loadFailureKind(error);
   const refused = kind === "forbidden";
   const signedOut = kind === "signed_out";
@@ -71,33 +79,49 @@ export function LoadError({ what, onRetry, retrying = false, error, compact = fa
         </div>
         <div>
           <h2 className={`${compact ? "text-base" : "text-xl"} font-bold text-foreground`}>
-            {refused
-              ? `Your login cannot open ${what}`
-              : signedOut
-                ? "Your sign-in has ended"
-                : missing
-                  ? `Could not find ${what}`
-                  : `Could not load ${what}`}
+            {ar
+              ? refused
+                ? `حسابك ما يكدر يفتح ${what}`
+                : signedOut
+                  ? "خلص تسجيل دخولك"
+                  : missing
+                    ? `ما لكينا ${what}`
+                    : `ما كدرنا نحمّل ${what}`
+              : refused
+                ? `Your login cannot open ${what}`
+                : signedOut
+                  ? "Your sign-in has ended"
+                  : missing
+                    ? `Could not find ${what}`
+                    : `Could not load ${what}`}
           </h2>
           <p className="text-sm text-foreground-muted mt-2">
-            {refused
-              ? "Ask a super admin if you need something from it."
-              : signedOut
-                ? `Sign in again to see ${what}.`
-                : missing
-                  ? "It may have been removed, or the link is wrong."
-                  : `${NOT_SHOWN[shows]} Check your connection and try again.`}
+            {ar
+              ? refused
+                ? "اسأل السوبر أدمن إذا تحتاج شي منه."
+                : signedOut
+                  ? `سجّل دخول مرة ثانية حتى تشوف ${what}.`
+                  : missing
+                    ? "يمكن انحذف، أو الرابط غلط."
+                    : `${NOT_SHOWN_AR[shows]} شوف الإنترنت وجرّب مرة ثانية.`
+              : refused
+                ? "Ask a super admin if you need something from it."
+                : signedOut
+                  ? `Sign in again to see ${what}.`
+                  : missing
+                    ? "It may have been removed, or the link is wrong."
+                    : `${NOT_SHOWN[shows]} Check your connection and try again.`}
           </p>
         </div>
         {signedOut ? (
           <Link href="/login" className={BUTTON}>
             <LogIn className="w-4 h-4" />
-            Sign in
+            {ar ? "سجّل دخول" : "Sign in"}
           </Link>
         ) : refused || missing ? null : (
           <button type="button" onClick={onRetry} disabled={retrying} className={BUTTON}>
             <RotateCw className={`w-4 h-4 ${retrying ? "animate-spin" : ""}`} />
-            {retrying ? "Loading" : "Try again"}
+            {ar ? (retrying ? "دا نحمّل…" : "جرّب مرة ثانية") : retrying ? "Loading" : "Try again"}
           </button>
         )}
       </div>

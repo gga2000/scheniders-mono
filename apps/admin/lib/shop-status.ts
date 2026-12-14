@@ -10,7 +10,8 @@
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import { formatDay, formatDayTime, formatIQD } from "@/lib/format";
 import { isSubscriptionRunning } from "@/lib/shop-actions";
-import { LOCK_REASON_WORDS, lockOpensWords, renewalOffOpens } from "@/lib/billing-lock-label";
+import { LOCK_REASON_WORDS, LOCK_REASON_WORDS_AR, lockOpensWords, renewalOffOpens } from "@/lib/billing-lock-label";
+import type { ConsoleLang } from "@/lib/console-lang";
 
 export type ShopTone = "paying" | "trial" | "locked" | "paused" | "hold" | "ended" | "internal";
 
@@ -30,29 +31,45 @@ type Detail = Pick<MerchantDetail, "tenant" | "wallet" | "subscription" | "billi
   Partial<Pick<MerchantDetail, "canForceUnlock">>;
 
 /** "Wallet 4,000 IQD, short by 5,000 IQD." when the wallet cannot pay `price`. */
-function shortBy(balance: number, price: number): string {
-  return balance >= price ? "" : ` Wallet ${formatIQD(balance)}, short by ${formatIQD(price - balance)}.`;
+function shortBy(balance: number, price: number, ar: boolean): string {
+  if (balance >= price) return "";
+  return ar
+    ? ` المحفظة ${formatIQD(balance)}، ناقصها ${formatIQD(price - balance)}.`
+    : ` Wallet ${formatIQD(balance)}, short by ${formatIQD(price - balance)}.`;
 }
 
 /** The same, for a charge still to come: an unpaid trial end or renewal locks the shop. */
-function shortByThen(balance: number, price: number): string {
-  const short = shortBy(balance, price);
-  return short && `${short} It locks that day unless money is added.`;
+function shortByThen(balance: number, price: number, ar: boolean): string {
+  const short = shortBy(balance, price, ar);
+  return short && (ar ? `${short} ينقفل بذاك اليوم إذا ما انضافت فلوس.` : `${short} It locks that day unless money is added.`);
+}
+
+/** "First charge" or "Next charge", in the line's language. */
+function chargeWord(which: "First" | "Next", ar: boolean): string {
+  if (!ar) return `${which} charge`;
+  return which === "First" ? "أول سحب" : "السحب الجاي";
 }
 
 /** A charge the next renewal run takes, for a period that has already ended. */
-function chargeWithRenewal(which: "First" | "Next", balance: number, price: number): string {
-  const short = shortBy(balance, price);
+function chargeWithRenewal(which: "First" | "Next", balance: number, price: number, ar: boolean): string {
+  const short = shortBy(balance, price, ar);
+  if (ar) {
+    return `${chargeWord(which, ar)} ${formatIQD(price)} ويا التجديد اليومي الجاي.${short && `${short} ينقفل وقتها إذا ما انضافت فلوس.`}`;
+  }
   return `${which} charge ${formatIQD(price)} with the next daily renewal.${short && `${short} It locks then unless money is added.`}`;
 }
 
 /** A period that ends with renewal off: not charged, and the next daily renewal locks the shop. */
-function notRenewed(ends: string): string {
-  return `${ends} and is not charged: renewal is off, so the shop locks with the next daily renewal.`;
+function notRenewed(ends: string, ar: boolean): string {
+  return ar
+    ? `${ends} وما تنسحب فلوسه: التجديد مطفي، فالمتجر ينقفل ويا التجديد اليومي الجاي.`
+    : `${ends} and is not charged: renewal is off, so the shop locks with the next daily renewal.`;
 }
 
-export function shopStatusLine(detail: Detail, now: Date = new Date()): ShopStatusLine {
+export function shopStatusLine(detail: Detail, now: Date = new Date(), lang: ConsoleLang = "en"): ShopStatusLine {
   const { tenant, wallet, subscription, billingLock, stoppedBy, paidPlan } = detail;
+  const ar = lang === "ar";
+  const day = (value: string) => formatDay(value, now, lang);
   const balance = wallet?.balance_iqd ?? 0;
   // What the trial's end or the next renewal takes: the plan the shop moves to,
   // with its add-ons. billing_lock_snapshot adds it up as renew_subscription_core
@@ -60,21 +77,39 @@ export function shopStatusLine(detail: Detail, now: Date = new Date()): ShopStat
   const price = billingLock?.price_iqd ?? 0;
 
   if (billingLock?.locked) {
-    const reason = billingLock.reason ? LOCK_REASON_WORDS[billingLock.reason] : "Locked";
-    const since = billingLock.since ? ` Locked since ${formatDay(billingLock.since, now)}.` : "";
+    const reason = billingLock.reason
+      ? (ar ? LOCK_REASON_WORDS_AR : LOCK_REASON_WORDS)[billingLock.reason]
+      : ar
+        ? "مقفول"
+        : "Locked";
+    const since = billingLock.since
+      ? ar
+        ? ` مقفول من ${day(billingLock.since)}.`
+        : ` Locked since ${day(billingLock.since)}.`
+      : "";
     return {
       tone: "locked",
-      label: "Locked",
+      label: ar ? "مقفول" : "Locked",
       sentence: `${reason}.${since}`,
       // A paused shop, or one whose renewal is off, does not open with money
       // alone; the shop pressing Pay still needs the month in its wallet.
-      next: `${lockOpensWords(billingLock.price_iqd, tenant.status === "limited", billingLock.renewal_off, detail.canForceUnlock)}${shortBy(balance, billingLock.price_iqd)}`,
+      next: `${lockOpensWords(billingLock.price_iqd, tenant.status === "limited", billingLock.renewal_off, detail.canForceUnlock, lang)}${shortBy(balance, billingLock.price_iqd, ar)}`,
     };
   }
 
   if (tenant.status === "limited") {
     const until = tenant.restrictions?.paused_until;
-    const why = tenant.restrictions?.reason ? ` Reason: ${tenant.restrictions.reason}.` : "";
+    const reasonText = tenant.restrictions?.reason;
+    if (ar) {
+      const why = reasonText ? ` السبب: ${reasonText}.` : "";
+      return {
+        tone: "paused",
+        label: "متوقف مؤقتاً",
+        sentence: `وقّفه ${stoppedBy?.who ?? "الموظفين"} مؤقتاً${until ? ` لحد ${formatDayTime(until, now, lang)}` : ""}.${why}`,
+        next: null,
+      };
+    }
+    const why = reasonText ? ` Reason: ${reasonText}.` : "";
     return {
       tone: "paused",
       label: "Paused",
@@ -85,21 +120,31 @@ export function shopStatusLine(detail: Detail, now: Date = new Date()): ShopStat
 
   if (tenant.status === "suspended") {
     // Board m9: who stopped it and since when, so a colleague knows whom to ask.
-    const by = stoppedBy ? ` since ${formatDay(stoppedBy.at, now)}, by ${stoppedBy.who}` : "";
+    if (ar) {
+      const by = stoppedBy ? ` من ${day(stoppedBy.at)}، وقّفه ${stoppedBy.who}` : "";
+      return { tone: "hold", label: "موقوف", sentence: `موقوف${by}. ماكو رسوم شهرية وهو موقوف.`, next: null };
+    }
+    const by = stoppedBy ? ` since ${day(stoppedBy.at)}, by ${stoppedBy.who}` : "";
     return { tone: "hold", label: "On hold", sentence: `On hold${by}. No monthly fee while on hold.`, next: null };
   }
 
   if (tenant.status === "cancelled") {
-    return { tone: "ended", label: "Cancelled", sentence: "Cancelled. Nothing is charged.", next: null };
+    return ar
+      ? { tone: "ended", label: "طلع", sentence: "طلع. ما تنسحب أي فلوس.", next: null }
+      : { tone: "ended", label: "Cancelled", sentence: "Cancelled. Nothing is charged.", next: null };
   }
 
   if (tenant.plan === "internal") {
-    return { tone: "internal", label: "Internal", sentence: "Our own shop. It is never billed.", next: null };
+    return ar
+      ? { tone: "internal", label: "داخلي", sentence: "متجرنا إحنا. ما تنسحب منه فلوس أبداً.", next: null }
+      : { tone: "internal", label: "Internal", sentence: "Our own shop. It is never billed.", next: null };
   }
 
   // The demo store (Fermi B13): its month renews at no charge (renew_subscription_core).
   if (tenant.is_demo) {
-    return { tone: "internal", label: "Demo", sentence: "The demo store. It is never charged.", next: null };
+    return ar
+      ? { tone: "internal", label: "متجر العرض", sentence: "متجر العرض. ما تنسحب منه فلوس أبداً.", next: null }
+      : { tone: "internal", label: "Demo", sentence: "The demo store. It is never charged.", next: null };
   }
 
   // Renewal off (staff): the period's end is not charged and the shop locks,
@@ -110,23 +155,41 @@ export function shopStatusLine(detail: Detail, now: Date = new Date()): ShopStat
     const ends = tenant.trial_ends_at;
     const next =
       ends && renewalOff
-        ? `The trial ends on ${formatDay(ends, now)} and is not charged: renewal is off, so the shop locks then.`
+        ? ar
+          ? `التجربة تخلص يوم ${day(ends)} وما تنسحب فلوسها: التجديد مطفي، فالمتجر ينقفل وقتها.`
+          : `The trial ends on ${day(ends)} and is not charged: renewal is off, so the shop locks then.`
         : ends && price > 0
-          ? `First charge ${formatIQD(price)} on ${formatDay(ends, now)}.${shortByThen(balance, price)}`
+          ? ar
+            ? `أول سحب ${formatIQD(price)} يوم ${day(ends)}.${shortByThen(balance, price, ar)}`
+            : `First charge ${formatIQD(price)} on ${day(ends)}.${shortByThen(balance, price, ar)}`
           : null;
-    return { tone: "trial", label: "Trial", sentence: ends ? `Trial until ${formatDayTime(ends, now)}.` : "On trial.", next };
+    const sentence = ar
+      ? ends
+        ? `تجربة لحد ${formatDayTime(ends, now, lang)}.`
+        : "بالتجربة."
+      : ends
+        ? `Trial until ${formatDayTime(ends, now)}.`
+        : "On trial.";
+    return { tone: "trial", label: ar ? "تجربة" : "Trial", sentence, next };
   }
 
   // Active: the subscription says whether and when the next month is charged.
   if (!subscription || !isSubscriptionRunning(subscription.status)) {
     return {
       tone: "ended",
-      label: "Active",
-      sentence: "Active, but its subscription has ended, so it is not billed.",
+      label: ar ? "فعّال" : "Active",
+      sentence: ar
+        ? "فعّال، بس اشتراكه خلص، فما تنسحب منه فلوس."
+        : "Active, but its subscription has ended, so it is not billed.",
       next: null,
     };
   }
   const end = subscription.current_period_end;
+  /** "Next charge 9,000 IQD on Thu 19 Nov." with what the wallet lacks. */
+  const chargeOn = (which: "First" | "Next") =>
+    ar
+      ? `${chargeWord(which, ar)} ${formatIQD(price)} يوم ${day(end)}.${shortByThen(balance, price, ar)}`
+      : `${which} charge ${formatIQD(price)} on ${day(end)}.${shortByThen(balance, price, ar)}`;
 
   // A running month with no charge behind it is free time: a converted lead,
   // free days, a free unlock. The Paying page leaves such a shop out, and the
@@ -134,20 +197,22 @@ export function shopStatusLine(detail: Detail, now: Date = new Date()): ShopStat
   // the wallet may have paid order fees, never a plan month.
   const charged = paidPlan.month_end !== null && Date.parse(paidPlan.month_end) > now.getTime();
   if (!charged && subscription.status !== "past_due" && Date.parse(end) > now.getTime()) {
+    const start = day(subscription.current_period_start);
     const sentence =
       paidPlan.month_end === null
-        ? `No plan charge yet. Free time from ${formatDay(subscription.current_period_start, now)} to ${formatDay(end, now)}.`
-        : `Not charged for this time: its last paid month ended on ${formatDay(paidPlan.month_end, now)}. Free until ${formatDay(end, now)}.`;
+        ? ar
+          ? `ما انسحب سعر باقة لحد هسه. وقت مجاني من ${start} لـ ${day(end)}.`
+          : `No plan charge yet. Free time from ${start} to ${day(end)}.`
+        : ar
+          ? `ما انسحبت فلوس على هاي المدة: آخر شهر مدفوع خلص يوم ${day(paidPlan.month_end)}. مجاني لحد ${day(end)}.`
+          : `Not charged for this time: its last paid month ended on ${day(paidPlan.month_end)}. Free until ${day(end)}.`;
+    const label = ar ? "وقت مجاني" : "Free time";
     if (renewalOff) {
-      return { tone: "paying", label: "Free time", sentence, next: notRenewed(`The free time ends on ${formatDay(end, now)}`) };
+      const ends = ar ? `الوقت المجاني يخلص يوم ${day(end)}` : `The free time ends on ${day(end)}`;
+      return { tone: "paying", label, sentence, next: notRenewed(ends, ar) };
     }
     const first = paidPlan.first_paid_at === null ? "First" : "Next";
-    return {
-      tone: "paying",
-      label: "Free time",
-      sentence,
-      next: price > 0 ? `${first} charge ${formatIQD(price)} on ${formatDay(end, now)}.${shortByThen(balance, price)}` : null,
-    };
+    return { tone: "paying", label, sentence, next: price > 0 ? chargeOn(first) : null };
   }
 
   // A period that has ended and waits for the renewal run. It was paid only
@@ -159,21 +224,29 @@ export function shopStatusLine(detail: Detail, now: Date = new Date()): ShopStat
   // Renewal off and the period over: the next daily renewal does not charge
   // it and locks the shop, paid month or free time alike.
   if (ended && renewalOff && subscription.status !== "past_due") {
-    return {
-      tone: "ended",
-      label: "Not renewed",
-      sentence: `${periodCharged ? "This month" : "Free time"} ended on ${formatDay(end, now)}. Renewal is off, so it is not charged.`,
-      next: `The shop locks with the next daily renewal, until ${renewalOffOpens(price > 0 ? price : null)}.`,
-    };
+    const opens = renewalOffOpens(price > 0 ? price : null, lang);
+    return ar
+      ? {
+          tone: "ended",
+          label: "ما تجدد",
+          sentence: `${periodCharged ? "هذا الشهر" : "الوقت المجاني"} خلص يوم ${day(end)}. التجديد مطفي، فما تنسحب فلوسه.`,
+          next: `المتجر ينقفل ويا التجديد اليومي الجاي، لحد ما ${opens}.`,
+        }
+      : {
+          tone: "ended",
+          label: "Not renewed",
+          sentence: `${periodCharged ? "This month" : "Free time"} ended on ${day(end)}. Renewal is off, so it is not charged.`,
+          next: `The shop locks with the next daily renewal, until ${opens}.`,
+        };
   }
   if (ended && !periodCharged && subscription.status !== "past_due") {
-    const endedOn = `Free time ended on ${formatDay(end, now)}.`;
+    const endedOn = ar ? `الوقت المجاني خلص يوم ${day(end)}.` : `Free time ended on ${day(end)}.`;
     const which = paidPlan.first_paid_at === null ? "First" : "Next";
     return {
       tone: "trial",
-      label: "Due",
+      label: ar ? "مستحق" : "Due",
       sentence: endedOn,
-      next: price > 0 ? chargeWithRenewal(which, balance, price) : null,
+      next: price > 0 ? chargeWithRenewal(which, balance, price, ar) : null,
     };
   }
 
@@ -185,22 +258,31 @@ export function shopStatusLine(detail: Detail, now: Date = new Date()): ShopStat
   const paidUntil =
     paidPlan.month_end !== null && Date.parse(end) - Date.parse(paidPlan.month_end) >= HOUR_MS ? paidPlan.month_end : null;
   const runs = paidUntil
-    ? `Paid until ${formatDay(paidUntil, now)}, then free days to ${formatDay(end, now)}.`
-    : `This month runs from ${formatDay(subscription.current_period_start, now)} to ${formatDay(end, now)}.`;
+    ? ar
+      ? `مدفوع لحد ${day(paidUntil)}، بعدين أيام مجانية لـ ${day(end)}.`
+      : `Paid until ${day(paidUntil)}, then free days to ${day(end)}.`
+    : ar
+      ? `هذا الشهر من ${day(subscription.current_period_start)} لـ ${day(end)}.`
+      : `This month runs from ${day(subscription.current_period_start)} to ${day(end)}.`;
+  const paying = ar ? "يدفع" : "Paying";
   if (renewalOff) {
+    const off = ar ? "يدفع. التجديد مطفي." : "Paying. Renewal is off.";
+    const ends = ar
+      ? `${paidUntil ? "هاي المدة تخلص" : "الشهر يخلص"} يوم ${day(end)}`
+      : `${paidUntil ? "This period" : "The month"} ends on ${day(end)}`;
     return {
       tone: "paying",
-      label: "Paying",
-      sentence: paidUntil ? `Paying. Renewal is off. ${runs}` : "Paying. Renewal is off.",
-      next: notRenewed(`${paidUntil ? "This period" : "The month"} ends on ${formatDay(end, now)}`),
+      label: paying,
+      sentence: paidUntil ? `${off} ${runs}` : off,
+      next: notRenewed(ends, ar),
     };
   }
   if (subscription.status === "past_due") {
     return {
       tone: "paying",
-      label: "Behind",
-      sentence: "The last month is not paid yet.",
-      next: price > 0 ? `Next charge ${formatIQD(price)} on ${formatDay(end, now)}.${shortByThen(balance, price)}` : null,
+      label: ar ? "متأخر" : "Behind",
+      sentence: ar ? "الشهر اللي فات ما مدفوع لحد هسه." : "The last month is not paid yet.",
+      next: price > 0 ? chargeOn("Next") : null,
     };
   }
   // A paid month that has ended and waits for the renewal run: the charge
@@ -208,15 +290,15 @@ export function shopStatusLine(detail: Detail, now: Date = new Date()): ShopStat
   if (ended) {
     return {
       tone: "paying",
-      label: "Paying",
-      sentence: `Paying. This month ended on ${formatDay(end, now)}.`,
-      next: price > 0 ? chargeWithRenewal("Next", balance, price) : null,
+      label: paying,
+      sentence: ar ? `يدفع. هذا الشهر خلص يوم ${day(end)}.` : `Paying. This month ended on ${day(end)}.`,
+      next: price > 0 ? chargeWithRenewal("Next", balance, price, ar) : null,
     };
   }
   return {
     tone: "paying",
-    label: "Paying",
-    sentence: `Paying. ${runs}`,
-    next: price > 0 ? `Next charge ${formatIQD(price)} on ${formatDay(end, now)}.${shortByThen(balance, price)}` : null,
+    label: paying,
+    sentence: `${paying}. ${runs}`,
+    next: price > 0 ? chargeOn("Next") : null,
   };
 }

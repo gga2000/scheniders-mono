@@ -12,52 +12,71 @@ import {
   type FilterGroup,
   type AdvancedFilters,
 } from "@/types/admin";
+import { useT } from "@/lib/console-lang";
 
 /** Every status, in the card's words ("Paused" was missing and the keys were shown raw). */
-const STATUS_OPTIONS = Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }));
+const STATUS_LABELS_AR: Readonly<Record<keyof typeof STATUS_LABELS, string>> = {
+  trial: "تجربة",
+  active: "فعّال",
+  limited: "متوقف مؤقتاً",
+  suspended: "موقوف",
+  cancelled: "طلع",
+};
+const STATUS_OPTIONS = (Object.keys(STATUS_LABELS) as (keyof typeof STATUS_LABELS)[]).map((value) => ({
+  value,
+  label: STATUS_LABELS[value],
+  labelAr: STATUS_LABELS_AR[value],
+}));
 
 // ── Field definitions ──────────────────────────────────────────────────
 const FIELDS = [
-  { id: "status", label: "Status", type: "enum", options: STATUS_OPTIONS },
-  { id: "plan", label: "Plan", type: "enum", options: PLAN_FILTER_OPTIONS },
-  { id: "city", label: "City", type: "string" },
-  { id: "balance", label: "Balance (IQD)", type: "number" },
-  { id: "orders", label: "Orders", type: "number" },
-  { id: "health", label: "Health Score", type: "number" },
-  { id: "revenue", label: "Revenue/mo", type: "number" },
-  { id: "last_active_at", label: "Last Active", type: "date" },
-  { id: "created_at", label: "Created Date", type: "date" },
-  { id: "tags", label: "Tags", type: "array" },
+  { id: "status", label: "Status", labelAr: "الحالة", type: "enum", options: STATUS_OPTIONS },
+  // Plan names read the same in both languages.
+  {
+    id: "plan",
+    label: "Plan",
+    labelAr: "الباقة",
+    type: "enum",
+    options: PLAN_FILTER_OPTIONS.map((o) => ({ ...o, labelAr: o.label })),
+  },
+  { id: "city", label: "City", labelAr: "المدينة", type: "string" },
+  { id: "balance", label: "Balance (IQD)", labelAr: "الرصيد (IQD)", type: "number" },
+  { id: "orders", label: "Orders", labelAr: "الطلبات", type: "number" },
+  { id: "health", label: "Health Score", labelAr: "درجة الصحة", type: "number" },
+  { id: "revenue", label: "Revenue/mo", labelAr: "الإيراد/شهر", type: "number" },
+  { id: "last_active_at", label: "Last Active", labelAr: "آخر نشاط", type: "date" },
+  { id: "created_at", label: "Created Date", labelAr: "تاريخ الانضمام", type: "date" },
+  { id: "tags", label: "Tags", labelAr: "الوسوم", type: "array" },
 ] as const;
 
-const OPERATORS: Record<string, Array<{ id: string; label: string }>> = {
+const OPERATORS: Record<string, Array<{ id: string; label: string; labelAr: string }>> = {
   enum: [
-    { id: "equals", label: "is" },
-    { id: "not_equals", label: "is not" },
-    { id: "in", label: "is any of" },
+    { id: "equals", label: "is", labelAr: "هو" },
+    { id: "not_equals", label: "is not", labelAr: "مو" },
+    { id: "in", label: "is any of", labelAr: "أي وحدة من" },
   ],
   string: [
-    { id: "equals", label: "equals" },
-    { id: "not_equals", label: "not equals" },
-    { id: "contains", label: "contains" },
+    { id: "equals", label: "equals", labelAr: "يساوي" },
+    { id: "not_equals", label: "not equals", labelAr: "ما يساوي" },
+    { id: "contains", label: "contains", labelAr: "بيه" },
   ],
   number: [
-    { id: "equals", label: "=" },
-    { id: "gt", label: ">" },
-    { id: "gte", label: ">=" },
-    { id: "lt", label: "<" },
-    { id: "lte", label: "<=" },
-    { id: "between", label: "between" },
+    { id: "equals", label: "=", labelAr: "=" },
+    { id: "gt", label: ">", labelAr: ">" },
+    { id: "gte", label: ">=", labelAr: ">=" },
+    { id: "lt", label: "<", labelAr: "<" },
+    { id: "lte", label: "<=", labelAr: "<=" },
+    { id: "between", label: "between", labelAr: "بين" },
   ],
   date: [
-    { id: "before", label: "before" },
-    { id: "after", label: "after" },
-    { id: "between", label: "between" },
-    { id: "within_last", label: "within last (days)" },
+    { id: "before", label: "before", labelAr: "قبل" },
+    { id: "after", label: "after", labelAr: "بعد" },
+    { id: "between", label: "between", labelAr: "بين" },
+    { id: "within_last", label: "within last (days)", labelAr: "خلال آخر (أيام)" },
   ],
   array: [
-    { id: "contains", label: "contains" },
-    { id: "not_contains", label: "does not contain" },
+    { id: "contains", label: "contains", labelAr: "بيه" },
+    { id: "not_contains", label: "does not contain", labelAr: "ما بيه" },
   ],
 };
 
@@ -78,6 +97,7 @@ function createGroup(): FilterGroup {
 }
 
 export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilterBuilderProps) {
+  const t = useT();
   const [filters, setFilters] = useState<AdvancedFilters>({
     logic: "and",
     groups: [createGroup()],
@@ -179,7 +199,7 @@ export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilt
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--card-border)]">
               <div className="flex items-center gap-2">
                 <Filter className="w-4 h-4 text-foreground/50" />
-                <h2 className="text-sm font-bold text-foreground">Advanced Filters</h2>
+                <h2 className="text-sm font-bold text-foreground">{t("Advanced Filters", "فلاتر متقدمة")}</h2>
               </div>
               <button onClick={onClose} className="p-1 rounded-lg hover:bg-foreground/5 transition-colors">
                 <X className="w-4 h-4 text-foreground/50" />
@@ -190,9 +210,9 @@ export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilt
             <div className="p-5 max-h-[60vh] overflow-y-auto space-y-4">
               {/* Top-level logic */}
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-foreground/70">Match</span>
+                <span className="text-foreground/70">{t("Match", "طابق")}</span>
                 <LogicToggle value={filters.logic} onChange={(l) => setFilters((f) => ({ ...f, logic: l }))} />
-                <span className="text-foreground/70">of the following groups</span>
+                <span className="text-foreground/70">{t("of the following groups", "من هاي المجموعات")}</span>
               </div>
 
               {/* Groups */}
@@ -204,18 +224,18 @@ export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilt
                   {/* Group header */}
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="text-foreground/70">Where</span>
+                      <span className="text-foreground/70">{t("Where", "إذا")}</span>
                       <LogicToggle
                         value={group.logic}
                         onChange={(l) => updateGroupLogic(groupIdx, l)}
                       />
-                      <span className="text-foreground/70">conditions match</span>
+                      <span className="text-foreground/70">{t("conditions match", "الشروط تنطبق")}</span>
                     </div>
                     {filters.groups.length > 1 && (
                       <button
                         onClick={() => removeGroup(groupIdx)}
                         className="p-1 text-foreground/70 hover:text-red-500 transition-colors"
-                        aria-label="Remove group"
+                        aria-label={t("Remove group", "شيل المجموعة")}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -239,7 +259,7 @@ export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilt
                     className="text-xs text-foreground/70 hover:text-foreground/70 transition-colors flex items-center gap-1"
                   >
                     <Plus className="w-3 h-3" />
-                    Add condition
+                    {t("Add condition", "ضيف شرط")}
                   </button>
                 </div>
               ))}
@@ -250,7 +270,7 @@ export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilt
                 className="text-xs text-foreground/70 hover:text-foreground/70 transition-colors flex items-center gap-1 px-1"
               >
                 <Plus className="w-3 h-3" />
-                Add group
+                {t("Add group", "ضيف مجموعة")}
               </button>
             </div>
 
@@ -260,20 +280,20 @@ export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilt
                 onClick={handleClear}
                 className="text-xs text-foreground/70 hover:text-foreground transition-colors"
               >
-                Clear all
+                {t("Clear all", "شيل الكل")}
               </button>
               <div className="flex items-center gap-2">
                 <button
                   onClick={onClose}
                   className="px-4 py-2 text-xs font-medium rounded-xl border border-[var(--card-border)] hover:border-foreground/30 transition-all"
                 >
-                  Cancel
+                  {t("Cancel", "إلغاء")}
                 </button>
                 <button
                   onClick={handleApply}
                   className="px-4 py-2 text-xs font-bold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-all"
                 >
-                  Apply Filters
+                  {t("Apply Filters", "طبّق الفلاتر")}
                 </button>
               </div>
             </div>
@@ -287,6 +307,7 @@ export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilt
 // ── Sub-components ─────────────────────────────────────────────────────
 
 function LogicToggle({ value, onChange }: { value: "and" | "or"; onChange: (v: "and" | "or") => void }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-0.5 bg-foreground/[0.05] rounded-lg p-0.5">
       {(["and", "or"] as const).map((opt) => (
@@ -300,7 +321,7 @@ function LogicToggle({ value, onChange }: { value: "and" | "or"; onChange: (v: "
               : "text-foreground/70 hover:text-foreground/60"
           )}
         >
-          {opt}
+          {opt === "and" ? t("and", "و") : t("or", "أو")}
         </button>
       ))}
     </div>
@@ -318,6 +339,7 @@ function ConditionRow({
   onRemove: () => void;
   canRemove: boolean;
 }) {
+  const t = useT();
   const field = FIELDS.find((f) => f.id === condition.field);
   const fieldType = field?.type ?? "string";
   const operators = OPERATORS[fieldType] ?? OPERATORS.string;
@@ -331,7 +353,7 @@ function ConditionRow({
         className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground min-w-[120px]"
       >
         {FIELDS.map((f) => (
-          <option key={f.id} value={f.id}>{f.label}</option>
+          <option key={f.id} value={f.id}>{t(f.label, f.labelAr)}</option>
         ))}
       </select>
 
@@ -342,7 +364,7 @@ function ConditionRow({
         className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground"
       >
         {operators.map((op) => (
-          <option key={op.id} value={op.id}>{op.label}</option>
+          <option key={op.id} value={op.id}>{t(op.label, op.labelAr)}</option>
         ))}
       </select>
 
@@ -353,9 +375,9 @@ function ConditionRow({
           onChange={(e) => onChange({ value: e.target.value })}
           className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground min-w-[120px]"
         >
-          <option value="">Select...</option>
+          <option value="">{t("Select...", "اختار...")}</option>
           {field.options.map((opt) => (
-            <option key={opt.value} value={opt.value}>{opt.label}</option>
+            <option key={opt.value} value={opt.value}>{t(opt.label, opt.labelAr)}</option>
           ))}
         </select>
       ) : condition.operator === "between" ? (
@@ -365,15 +387,15 @@ function ConditionRow({
             value={String(condition.value ?? "")}
             onChange={(e) => onChange({ value: e.target.value })}
             className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground w-24"
-            placeholder="From"
+            placeholder={t("From", "من")}
           />
-          <span className="text-xs text-foreground/70">to</span>
+          <span className="text-xs text-foreground/70">{t("to", "إلى")}</span>
           <input
             type={fieldType === "date" ? "date" : "number"}
             value={String(condition.secondValue ?? "")}
             onChange={(e) => onChange({ secondValue: e.target.value })}
             className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground w-24"
-            placeholder="To"
+            placeholder={t("To", "إلى")}
           />
         </div>
       ) : (
@@ -383,7 +405,7 @@ function ConditionRow({
           onChange={(e) => onChange({ value: e.target.value })}
           className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground min-w-[120px]"
           placeholder={
-            condition.operator === "within_last" ? "Number of days" : "Value..."
+            condition.operator === "within_last" ? t("Number of days", "عدد الأيام") : t("Value...", "القيمة...")
           }
         />
       )}
@@ -393,7 +415,7 @@ function ConditionRow({
         <button
           onClick={onRemove}
           className="p-1 text-foreground/70 hover:text-red-500 transition-colors"
-          aria-label="Remove condition"
+          aria-label={t("Remove condition", "شيل الشرط")}
         >
           <X className="w-3.5 h-3.5" />
         </button>

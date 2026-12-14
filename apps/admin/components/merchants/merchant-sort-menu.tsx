@@ -8,6 +8,7 @@ import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-butt
 import { cn } from "@/lib/utils";
 import type { MerchantSortColumn } from "@/lib/merchant-sort";
 import type { SortConfig } from "@/types/admin";
+import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 
 type Direction = SortConfig["direction"];
 
@@ -15,24 +16,32 @@ type Direction = SortConfig["direction"];
 export const MERCHANT_SORT_OPTIONS: ReadonlyArray<{
   column: MerchantSortColumn;
   label: string;
+  labelAr: string;
   /** Listed first: the way staff most often want it. */
-  ways: ReadonlyArray<{ direction: Direction; label: string }>;
+  ways: ReadonlyArray<{ direction: Direction; label: string; labelAr: string }>;
 }> = [
-  { column: "business", label: "Business name", ways: [{ direction: "asc", label: "A to Z" }, { direction: "desc", label: "Z to A" }] },
-  { column: "created", label: "Date joined", ways: [{ direction: "desc", label: "Newest first" }, { direction: "asc", label: "Oldest first" }] },
-  { column: "balance", label: "Wallet balance", ways: [{ direction: "desc", label: "Highest first" }, { direction: "asc", label: "Lowest first" }] },
-  { column: "health", label: "Health", ways: [{ direction: "asc", label: "Weakest first" }, { direction: "desc", label: "Strongest first" }] },
-  { column: "plan", label: "Plan", ways: [{ direction: "asc", label: "A to Z" }, { direction: "desc", label: "Z to A" }] },
-  { column: "status", label: "Status", ways: [{ direction: "asc", label: "A to Z" }, { direction: "desc", label: "Z to A" }] },
+  { column: "business", label: "Business name", labelAr: "اسم المتجر", ways: [{ direction: "asc", label: "A to Z", labelAr: "من أ للي" }, { direction: "desc", label: "Z to A", labelAr: "من ي للأ" }] },
+  { column: "created", label: "Date joined", labelAr: "تاريخ الانضمام", ways: [{ direction: "desc", label: "Newest first", labelAr: "الأجدد أول" }, { direction: "asc", label: "Oldest first", labelAr: "الأقدم أول" }] },
+  { column: "balance", label: "Wallet balance", labelAr: "رصيد المحفظة", ways: [{ direction: "desc", label: "Highest first", labelAr: "الأعلى أول" }, { direction: "asc", label: "Lowest first", labelAr: "الأقل أول" }] },
+  { column: "health", label: "Health", labelAr: "الصحة", ways: [{ direction: "asc", label: "Weakest first", labelAr: "الأضعف أول" }, { direction: "desc", label: "Strongest first", labelAr: "الأقوى أول" }] },
+  { column: "plan", label: "Plan", labelAr: "الباقة", ways: [{ direction: "asc", label: "A to Z", labelAr: "من أ للي" }, { direction: "desc", label: "Z to A", labelAr: "من ي للأ" }] },
+  { column: "status", label: "Status", labelAr: "الحالة", ways: [{ direction: "asc", label: "A to Z", labelAr: "من أ للي" }, { direction: "desc", label: "Z to A", labelAr: "من ي للأ" }] },
 ];
 
 /** "Wallet balance, highest first" for the sort the list has, or null when it has the default order. */
-export function sortDescription(sortConfig: readonly SortConfig[]): string | null {
+export function sortDescription(sortConfig: readonly SortConfig[], lang: ConsoleLang = "en"): string | null {
   const first = sortConfig[0];
   if (!first) return null;
   const option = MERCHANT_SORT_OPTIONS.find((o) => o.column === first.column);
   const way = option?.ways.find((w) => w.direction === first.direction);
-  const text = option && way ? `${option.label}, ${way.label.toLowerCase()}` : `${first.column}, ${first.direction === "asc" ? "ascending" : "descending"}`;
+  const text =
+    lang === "ar"
+      ? option && way
+        ? `${option.labelAr}، ${way.labelAr}`
+        : `${first.column}، ${first.direction === "asc" ? "تصاعدي" : "تنازلي"}`
+      : option && way
+        ? `${option.label}, ${way.label.toLowerCase()}`
+        : `${first.column}, ${first.direction === "asc" ? "ascending" : "descending"}`;
   return sortConfig.length > 1 ? `${text} +${sortConfig.length - 1}` : text;
 }
 
@@ -41,12 +50,14 @@ export function sortDescription(sortConfig: readonly SortConfig[]): string | nul
  * sheet's headers share the same order). Raised while the list is not in its default order.
  */
 export function MerchantSortMenu() {
+  const t = useT();
+  const lang = useConsoleLang();
   const [open, setOpen] = useState(false);
   const sortConfig = useAdminStore((s) => s.sortConfig);
   const setSort = useAdminStore((s) => s.setSort);
   const clearSort = useAdminStore((s) => s.clearSort);
 
-  const described = sortDescription(sortConfig);
+  const described = sortDescription(sortConfig, lang);
   const only = sortConfig.length === 1 ? sortConfig[0] : undefined;
 
   return (
@@ -54,7 +65,7 @@ export function MerchantSortMenu() {
       <PopoverTrigger asChild>
         <ToolbarIconButton
           icon={ArrowUpDown}
-          label={described ? `Sort · ${described}` : "Sort"}
+          label={described ? `${t("Sort", "رتّب")} · ${described}` : t("Sort", "رتّب")}
           tone={described || open ? "on" : "plain"}
         />
       </PopoverTrigger>
@@ -73,15 +84,15 @@ export function MerchantSortMenu() {
             described ? "text-foreground/80 hover:bg-foreground/[0.04]" : "bg-foreground/[0.06] font-semibold text-foreground",
           )}
         >
-          <span className="flex-1">Default order</span>
-          <span className="text-foreground/70 font-normal">Newest first</span>
+          <span className="flex-1">{t("Default order", "الترتيب الأصلي")}</span>
+          <span className="text-foreground/70 font-normal">{t("Newest first", "الأجدد أول")}</span>
           {!described && <Check className="w-3.5 h-3.5" aria-hidden />}
         </button>
         <div aria-hidden className="my-1 h-px bg-foreground/10" />
         <ul>
           {MERCHANT_SORT_OPTIONS.map((option) => (
             <li key={option.column} className="flex items-center gap-1 px-2.5 py-1">
-              <span className="flex-1 text-xs text-foreground/80">{option.label}</span>
+              <span className="flex-1 text-xs text-foreground/80">{t(option.label, option.labelAr)}</span>
               {option.ways.map((way) => {
                 const on = only?.column === option.column && only.direction === way.direction;
                 return (
@@ -89,7 +100,7 @@ export function MerchantSortMenu() {
                     key={way.direction}
                     type="button"
                     aria-pressed={on}
-                    aria-label={`${option.label}, ${way.label.toLowerCase()}`}
+                    aria-label={t(`${option.label}, ${way.label.toLowerCase()}`, `${option.labelAr}، ${way.labelAr}`)}
                     onClick={() => {
                       setSort(option.column, way.direction);
                       setOpen(false);
@@ -101,7 +112,7 @@ export function MerchantSortMenu() {
                         : "border-[var(--card-border)] text-foreground/70 hover:text-foreground hover:border-foreground/30",
                     )}
                   >
-                    {way.label}
+                    {t(way.label, way.labelAr)}
                   </button>
                 );
               })}

@@ -13,6 +13,7 @@ import { isStaffReason } from "@/lib/billing-lock-tools";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { postJson } from "@/lib/send-json";
 import { ConfirmButton, ErrorLine, WillHappen } from "./detail/action-ui";
+import { useT } from "@/lib/console-lang";
 
 const PLAN_OPTIONS: Array<{
   value: PlanTier;
@@ -67,6 +68,7 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
   const [why, setWhy] = useState("");
   const queryClient = useQueryClient();
   const can = useCan();
+  const t = useT();
   // The menu says a refusal while it is drawn. Once the card is gone (staff
   // left the page during "Moving..."), a toast says it instead: the refusal
   // was said nowhere, while a success still showed its toast (round 18).
@@ -91,13 +93,25 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
       postJson(`/api/merchants/${shopId}`, { plan: newPlan, reason: why.trim() }, "PATCH"),
     onSuccess: (_data, { plan: newPlan }) => {
       patchMerchantInCache(queryClient, merchantId, { plan: newPlan });
-      toast.success(`${shopName ?? "The shop"} moved to ${PLAN_LABELS[newPlan]}.`);
+      toast.success(
+        t(
+          `${shopName ?? "The shop"} moved to ${PLAN_LABELS[newPlan]}.`,
+          `${shopName ?? "المتجر"} انتقل إلى ${PLAN_LABELS[newPlan]}.`,
+        ),
+      );
       close();
       queryClient.invalidateQueries({ queryKey: ["admin", "merchants"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "merchant", merchantId] });
     },
     onError: (error, { plan: newPlan }) => {
-      if (!drawn.current) toast.error(`${shopName ?? "The shop"} was not moved to ${PLAN_LABELS[newPlan]}. ${error.message}`);
+      if (!drawn.current) {
+        toast.error(
+          t(
+            `${shopName ?? "The shop"} was not moved to ${PLAN_LABELS[newPlan]}. ${error.message}`,
+            `ما كدرنا ننقل ${shopName ?? "المتجر"} إلى ${PLAN_LABELS[newPlan]}. ${error.message}`,
+          ),
+        );
+      }
     },
   });
   // The shops whose move runs now. A card drawn again while its own move runs
@@ -112,9 +126,9 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
   // Another card's move is running: this chip waits, so two menus are never open at once.
   const anotherMoveRuns = moving.some((shopId) => shopId !== merchantId);
   const waitTitle = ownMoveRuns
-    ? "This shop's plan move is running"
+    ? t("This shop's plan move is running", "دا ننقل باقة هذا المتجر")
     : anotherMoveRuns
-      ? "Another shop's plan move is running"
+      ? t("Another shop's plan move is running", "دا ننقل باقة متجر ثاني")
       : undefined;
 
   const handleSelect = (newPlan: PlanTier) => {
@@ -168,7 +182,7 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
 
       <PopoverContent
         align="end"
-        aria-label={next ? `Move to ${PLAN_LABELS[next]}` : "Plan"}
+        aria-label={next ? t(`Move to ${PLAN_LABELS[next]}`, `انقل إلى ${PLAN_LABELS[next]}`) : t("Plan", "الباقة")}
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "rounded-xl border-[var(--card-border)] bg-[var(--card-bg)] shadow-xl",
@@ -178,10 +192,12 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
         {next ? (
           <>
             <WillHappen>
-              {shopName ?? "This shop"} moves from {planLabel(plan)} to {PLAN_LABELS[next]} now. Nothing is
-              charged and nothing is refunded.
+              {t(
+                `${shopName ?? "This shop"} moves from ${planLabel(plan)} to ${PLAN_LABELS[next]} now. Nothing is charged and nothing is refunded.`,
+                `${shopName ?? "هذا المتجر"} ينتقل من ${planLabel(plan)} إلى ${PLAN_LABELS[next]} هسه. ما ننطي فلوس وما نرجّع فلوس.`,
+              )}
             </WillHappen>
-            <StaffReasonInput value={why} onChange={setWhy} placeholder="Why? (the shop's timeline shows it)" className="mb-3" />
+            <StaffReasonInput value={why} onChange={setWhy} placeholder={t("Why? (the shop's timeline shows it)", "ليش؟ (يطلع بسجل المتجر)")} className="mb-3" />
             <ErrorLine error={mutation.error} />
             <div className="flex gap-2">
               <button
@@ -190,14 +206,16 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
                 disabled={mutation.isPending}
                 className="rounded-lg px-3 py-2.5 text-[13px] font-semibold text-foreground/70 hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Cancel
+                {t("Cancel", "إلغاء")}
               </button>
               <ConfirmButton
                 className="flex-1"
                 disabled={!isStaffReason(why) || mutation.isPending}
                 onClick={() => mutation.mutate({ shopId: merchantId, plan: next })}
               >
-                {mutation.isPending ? "Moving..." : `Move to ${PLAN_LABELS[next]}`}
+                {mutation.isPending
+                  ? t("Moving...", "دا ننقل…")
+                  : t(`Move to ${PLAN_LABELS[next]}`, `انقل إلى ${PLAN_LABELS[next]}`)}
               </ConfirmButton>
             </div>
           </>

@@ -5,6 +5,7 @@ import { Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AdminTenant } from "@/types/admin";
 import { healthChipClass, healthDotClass } from "@/lib/merchant-health";
+import { useT, type Translate } from "@/lib/console-lang";
 
 interface HealthScoreTooltipProps {
   /** A list row or the shop record: only the parts of the score are read. */
@@ -21,19 +22,20 @@ interface ScoreComponent {
 }
 
 /** The three bars: what the database says each part adds to, or takes from, 50. */
-function getHealthBreakdown(merchant: Pick<AdminTenant, "staff_health_parts">): ScoreComponent[] {
+function getHealthBreakdown(merchant: Pick<AdminTenant, "staff_health_parts">, t: Translate): ScoreComponent[] {
   const { status, wallet, orders } = merchant.staff_health_parts;
   const tone = (value: number) => (value > 0 ? "bg-green-500" : value < 0 ? "bg-red-500" : "bg-gray-300");
 
   return [
-    { label: "Status", value: status, color: tone(status), maxBar: 20 },
-    { label: "Wallet", value: wallet, color: tone(wallet), maxBar: 15 },
-    { label: "Orders", value: orders, color: orders > 0 ? "bg-blue-500" : "bg-gray-300", maxBar: 15 },
+    { label: t("Status", "الحالة"), value: status, color: tone(status), maxBar: 20 },
+    { label: t("Wallet", "المحفظة"), value: wallet, color: tone(wallet), maxBar: 15 },
+    { label: t("Orders", "الطلبات"), value: orders, color: orders > 0 ? "bg-blue-500" : "bg-gray-300", maxBar: 15 },
   ];
 }
 
 export function HealthScoreTooltip({ merchant, score, isChurnRisk }: HealthScoreTooltipProps) {
   const [open, setOpen] = useState(false);
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -46,7 +48,7 @@ export function HealthScoreTooltip({ merchant, score, isChurnRisk }: HealthScore
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const breakdown = getHealthBreakdown(merchant);
+  const breakdown = getHealthBreakdown(merchant, t);
 
   const handleMouseEnter = () => {
     timerRef.current = setTimeout(() => setOpen(true), 300);
@@ -73,7 +75,7 @@ export function HealthScoreTooltip({ merchant, score, isChurnRisk }: HealthScore
           "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-bold cursor-pointer transition-all",
           healthChipClass(score)
         )}
-        title={`Health score: ${score}/100`}
+        title={t(`Health score: ${score}/100`, `صحة المتجر: ${score}/100`)}
       >
         <span
           className={cn(
@@ -93,7 +95,7 @@ export function HealthScoreTooltip({ merchant, score, isChurnRisk }: HealthScore
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-foreground/70">
-              Health Breakdown
+              {t("Health Breakdown", "تفاصيل الصحة")}
             </span>
             <span className={cn(
               "px-2 py-0.5 rounded-full text-xs font-bold",
@@ -126,14 +128,14 @@ export function HealthScoreTooltip({ merchant, score, isChurnRisk }: HealthScore
           </div>
 
           <div className="mt-2.5 pt-2 border-t border-[var(--card-border)] flex items-center justify-between">
-            <span className="text-xs text-foreground/70">Base score</span>
+            <span className="text-xs text-foreground/70">{t("Base score", "الأساس")}</span>
             <span className="text-xs font-bold text-foreground/70">50</span>
           </div>
 
           {isChurnRisk && (
             <div className="mt-2 px-2 py-1.5 rounded-lg bg-red-50 dark:bg-red-400/10 text-xs text-red-600 dark:text-red-400 font-semibold flex items-center gap-1">
               <Flame className="w-3 h-3" />
-              At risk of churning
+              {t("At risk of churning", "بخطر يطلع")}
             </div>
           )}
         </div>

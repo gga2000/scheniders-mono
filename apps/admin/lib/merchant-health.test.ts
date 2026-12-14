@@ -118,3 +118,14 @@ describe("shopsAtRiskLine", () => {
     );
   });
 });
+
+describe("shopsAtRiskLine in Arabic", () => {
+  it("counts shops and wallets the Iraqi way", () => {
+    expect(shopsAtRiskLine([{ tenant_id: "a" }], [{ tenant_id: "a" }], "ar")).toBe(
+      "متجر واحد يحتاج نظرة: 1 بخطر، محفظة وحدة تحت حد التنبيه",
+    );
+    expect(shopsAtRiskLine([{ tenant_id: "a" }, { tenant_id: "b" }], [{ tenant_id: "b" }, { tenant_id: "c" }], "ar")).toBe(
+      "3 متاجر تحتاج نظرة: 2 بخطر، محفظتين تحت حد التنبيه",
+    );
+  });
+});

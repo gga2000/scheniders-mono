@@ -4,6 +4,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { LastActor } from "@/hooks/use-last-actors";
 import { formatWhen } from "@/lib/format";
+import { useConsoleLang } from "@/lib/console-lang";
 
 const ACTION_LABELS: Record<string, string> = {
   topup: "topped up",
@@ -23,6 +24,25 @@ const ACTION_LABELS: Record<string, string> = {
   bulk_action: "ran bulk action",
 };
 
+/** The same verbs in Arabic: "شحن"، "غيّر الحالة". */
+const ACTION_LABELS_AR: Record<string, string> = {
+  topup: "شحن المحفظة",
+  top_up_wallet: "شحن المحفظة",
+  status_change: "غيّر الحالة",
+  plan_change: "غيّر الباقة",
+  pause_tenant: "وقّفه مؤقتاً",
+  unpause_tenant: "رجّع شغّله",
+  suspend_tenant: "وقّفه",
+  reactivate_tenant: "رجّع فعّله",
+  extend_trial: "مدّد التجربة",
+  extend_subscription: "مدّد الاشتراك",
+  add_note: "ضاف ملاحظة",
+  mention_in_note: "انذكر بملاحظة",
+  impersonate: "دخل بحساب المتجر",
+  auto_renew_toggle: "غيّر التجديد التلقائي",
+  bulk_action: "سوّى إجراء جماعي",
+};
+
 interface LastActorBadgeProps {
   actor: LastActor | null | undefined;
   size?: "xs" | "sm";
@@ -31,13 +51,14 @@ interface LastActorBadgeProps {
 
 export function LastActorBadge({ actor, size = "xs", showLabel = false }: LastActorBadgeProps) {
   const [open, setOpen] = useState(false);
+  const lang = useConsoleLang();
 
   if (!actor) return null;
 
   const dimensions = size === "xs" ? "w-5 h-5" : "w-6 h-6";
   const text = size === "xs" ? "text-xs" : "text-xs";
   const initials = actor.display_name.charAt(0).toUpperCase();
-  const verb = ACTION_LABELS[actor.action] ?? actor.action.replace(/_/g, " ");
+  const verb = (lang === "ar" ? ACTION_LABELS_AR : ACTION_LABELS)[actor.action] ?? actor.action.replace(/_/g, " ");
 
   return (
     <div
@@ -101,7 +122,7 @@ export function LastActorBadge({ actor, size = "xs", showLabel = false }: LastAc
           </div>
           <p className="text-xs text-foreground/70 mt-1.5 leading-snug">
             <span className="font-semibold text-foreground/80">{verb}</span>
-            <span className="text-foreground/70"> · {formatWhen(actor.when)}</span>
+            <span className="text-foreground/70"> · {formatWhen(actor.when, new Date(), lang)}</span>
           </p>
         </div>
       )}

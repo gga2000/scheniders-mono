@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, X, Tag } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
 const TAG_COLORS: Record<string, string> = {
   VIP: "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/30",
@@ -15,6 +16,16 @@ const TAG_COLORS: Record<string, string> = {
 
 const SUGGESTED_TAGS = Object.keys(TAG_COLORS);
 
+/** The suggested tags in Arabic, for display only: the saved tag stays as written. */
+const TAG_AR: Record<string, string> = {
+  VIP: "VIP",
+  "At Risk": "بخطر",
+  New: "جديد",
+  "High Value": "قيمة عالية",
+  Churned: "طلع",
+  "Top Performer": "الأفضل أداءً",
+};
+
 interface MerchantTagsProps {
   tags: string[];
   onAddTag: (tag: string) => void;
@@ -25,6 +36,9 @@ interface MerchantTagsProps {
 export function MerchantTags({ tags, onAddTag, onRemoveTag, compact }: MerchantTagsProps) {
   const [showAdd, setShowAdd] = useState(false);
   const [custom, setCustom] = useState("");
+  const t = useT();
+  const lang = useConsoleLang();
+  const tagLabel = (tag: string) => (lang === "ar" ? (TAG_AR[tag] ?? tag) : tag);
 
   const availableTags = SUGGESTED_TAGS.filter((t) => !tags.includes(t));
 
@@ -45,7 +59,7 @@ export function MerchantTags({ tags, onAddTag, onRemoveTag, compact }: MerchantT
               TAG_COLORS[tag] || "bg-foreground/5 text-foreground/70 border-foreground/10",
             )}
           >
-            {tag}
+            {tagLabel(tag)}
           </span>
         ))}
       </div>
@@ -63,7 +77,7 @@ export function MerchantTags({ tags, onAddTag, onRemoveTag, compact }: MerchantT
           )}
         >
           <Tag className="w-2.5 h-2.5" />
-          {tag}
+          {tagLabel(tag)}
           <button
             onClick={() => onRemoveTag(tag)}
             className="opacity-0 group-hover:opacity-100 transition-opacity"
@@ -79,7 +93,7 @@ export function MerchantTags({ tags, onAddTag, onRemoveTag, compact }: MerchantT
           className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs font-medium text-foreground/70 border border-dashed border-foreground/15 hover:text-foreground/60 hover:border-foreground/30 transition-colors"
         >
           <Plus className="w-2.5 h-2.5" />
-          Tag
+          {t("Tag", "وسم")}
         </button>
       ) : (
         <div className="flex items-center gap-1 flex-wrap">
@@ -92,7 +106,7 @@ export function MerchantTags({ tags, onAddTag, onRemoveTag, compact }: MerchantT
                 TAG_COLORS[tag] || "bg-foreground/5 text-foreground/70 border-foreground/10",
               )}
             >
-              + {tag}
+              + {tagLabel(tag)}
             </button>
           ))}
           <input
@@ -103,7 +117,7 @@ export function MerchantTags({ tags, onAddTag, onRemoveTag, compact }: MerchantT
               if (e.key === "Enter" && custom.trim()) handleAdd(custom.trim());
               if (e.key === "Escape") setShowAdd(false);
             }}
-            placeholder="Custom..."
+            placeholder={t("Custom...", "غيره...")}
             className="h-5 w-20 px-1.5 text-xs rounded border border-[var(--card-border)] bg-transparent text-foreground placeholder:text-foreground/30 focus:outline-none"
             autoFocus
           />

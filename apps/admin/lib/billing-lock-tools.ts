@@ -31,6 +31,9 @@ export const REQUEST_REUSED = {
  */
 export const SHOP_PAUSED = { status: 409, error: "This shop is paused. Lift the pause first" } as const;
 
+/** SHOP_PAUSED's sentence in Arabic, for a page that says it before asking the server. */
+export const SHOP_PAUSED_AR = "هذا المتجر متوقف مؤقتاً. شيل الإيقاف أول";
+
 /**
  * The shop left its trial after the page was loaded, so the database refuses
  * a trial step. One answer for extending a trial (shop page, Trials, bulk),
@@ -41,6 +44,7 @@ export const NOT_TRIAL = { status: 409, error: "This shop is no longer on trial.
 
 /** What a staff member is told when a reason is too short: one sentence, said only from here. */
 export const STAFF_REASON_TOO_SHORT = `Write a reason with at least ${STAFF_REASON_MIN} letters.`;
+export const STAFF_REASON_TOO_SHORT_AR = `اكتب سبب بيه ${STAFF_REASON_MIN} حروف على الأقل.`;
 
 /**
  * The letters in a reason, in any script. "..." has none, so it is no

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { useInfiniteMerchants } from "@/hooks/use-infinite-merchants";
@@ -49,8 +49,28 @@ import {
 import { useShopWindow } from "@/store/use-shop-window";
 import { Building2, Loader2, SlidersHorizontal, CheckSquare, Columns3, RefreshCw, Minimize2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT } from "@/lib/console-lang";
+import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 
+/**
+ * The Merchants page in Arabic by default (Ali, 14 Dec 2026), or in English
+ * once a person picks it on the page. Everything inside, shared parts too,
+ * reads the language from the provider. Left to right in both: lang only.
+ */
 export function MerchantsView() {
+  const [lang, setLang] = useMerchantsLang();
+  return (
+    <ConsoleLangProvider lang={lang}>
+      <div lang={lang}>
+        <MerchantsPage langSwitch={<MerchantsLangSwitch lang={lang} onChange={setLang} />} />
+      </div>
+    </ConsoleLangProvider>
+  );
+}
+
+function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
+  const t = useT();
+  const lang = useConsoleLang();
   const [bulkAction, setBulkAction] = useState<string | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -148,7 +168,7 @@ export function MerchantsView() {
   function handleBulkAction(action: string) {
     if (action === "export") {
       // Only the ticked shops: the whole list has its own Export button.
-      downloadSelectedShops([...selectedMerchants]).catch(() => toast.error("The export failed. Try again."));
+      downloadSelectedShops([...selectedMerchants]).catch(() => toast.error(t("The export failed. Try again.", "ما كدرنا نصدّر. جرّب مرة ثانية.")));
       return;
     }
     if (action === "compare") {
@@ -196,12 +216,12 @@ export function MerchantsView() {
   });
 
   // The Subscriptions view is a page of its own: its numbers, chips, list and bulk bar.
-  if (viewMode === "subscriptions") return <SubscriptionsDesk />;
+  if (viewMode === "subscriptions") return <SubscriptionsDesk langSwitch={langSwitch} />;
 
   return (
     <div className="p-4 md:p-6 space-y-4 merchants-page">
       {/* The page's name for screen readers; the count pill below says it on screen. */}
-      <h1 className="sr-only">Merchants</h1>
+      <h1 className="sr-only">{t("Merchants", "التجار")}</h1>
       {/* ── Title Row — minimal: count + view modes ───────────────────── */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
@@ -215,7 +235,7 @@ export function MerchantsView() {
                   ? "border-transparent text-white"
                   : "border-foreground/30 hover:border-violet-500/50"
               )}
-              title={allSelected ? "Deselect all" : "Select all"}
+              title={allSelected ? t("Deselect all", "شيل التحديد") : t("Select all", "حدّد الكل")}
             >
               {allSelected && (
                 <div className="absolute inset-0 bg-linear-to-br from-violet-500 to-purple-600 opacity-100" />
@@ -240,7 +260,7 @@ export function MerchantsView() {
                   {data ? total : "—"}
                 </span>
                 <span className="text-xs font-semibold text-foreground-muted">
-                  {total === 1 ? "Merchant" : "Merchants"}
+                  {lang === "ar" ? merchantsWordAr(total) : total === 1 ? "Merchant" : "Merchants"}
                 </span>
               </div>
             </div>
@@ -256,12 +276,13 @@ export function MerchantsView() {
                 className="flex items-center gap-2 px-4 py-2 rounded-full bg-violet-500 text-white shadow-lg shadow-violet-500/25"
               >
                 <span className="text-sm font-bold">{selectedMerchants.size}</span>
-                <span className="text-xs font-medium opacity-80">selected</span>
+                <span className="text-xs font-medium opacity-80">{t("selected", "محدد")}</span>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
+        {langSwitch}
       </div>
 
       {/* ── Daily Digest Banner (dismissable per session) ─────────── */}
@@ -284,7 +305,7 @@ export function MerchantsView() {
         <MerchantFilterBarV2
           toolbar={
             <div className="flex items-stretch gap-3 flex-wrap" data-merchants-toolbar>
-              <ToolbarGroup label="View">
+              <ToolbarGroup label={t("View", "العرض")}>
                 <SavedViewsMenu />
                 <ToolbarDivider />
                 <MerchantsViewSwitch bare />
@@ -304,11 +325,11 @@ export function MerchantsView() {
                 )}
               </ToolbarGroup>
 
-              <ToolbarGroup label="Filter" className="flex-1 min-w-[22rem]">
-                <MerchantSearchField size="compact" placeholder="Name, email, slug, or ID" className="flex-1 min-w-0" />
+              <ToolbarGroup label={t("Filter", "الفلتر")} className="flex-1 min-w-[22rem]">
+                <MerchantSearchField size="compact" placeholder={t("Name, email, slug, or ID", "الاسم، الإيميل، الرابط أو الرقم")} className="flex-1 min-w-0" />
                 <ToolbarIconButton
                   icon={SlidersHorizontal}
-                  label="Advanced filters"
+                  label={t("Advanced filters", "فلاتر متقدمة")}
                   tone={showAdvancedFilters ? "on" : "plain"}
                   onClick={() => setShowAdvancedFilters(true)}
                 />
@@ -316,35 +337,35 @@ export function MerchantsView() {
                 <MyCallsDueButton />
               </ToolbarGroup>
 
-              <ToolbarGroup label="Tools">
+              <ToolbarGroup label={t("Tools", "أدوات")}>
                 <MerchantsDigestToggle />
                 <SmartAlertRules merchants={merchants} total={total} bare />
                 {canCompare && (
                   <ToolbarIconButton
                     icon={Columns3}
-                    label={`Compare ${selectedMerchants.size} shops`}
+                    label={t(`Compare ${selectedMerchants.size} shops`, `قارن ${selectedMerchants.size} متاجر`)}
                     onClick={() => setCompareOpen(true)}
                   />
                 )}
                 <ToolbarIconButton
                   icon={RefreshCw}
-                  label={isFetching ? "Refreshing" : "Refresh"}
+                  label={isFetching ? t("Refreshing", "دا نحدّث") : t("Refresh", "حدّث")}
                   onClick={() => refetch()}
                   aria-busy={isFetching}
                   className={cn(isFetching && "[&>svg]:animate-spin")}
                 />
                 <ToolbarIconButton
                   icon={Minimize2}
-                  label="Collapse toolbar"
+                  label={t("Collapse toolbar", "صغّر الشريط")}
                   onClick={() => setToolbarCollapsed(true)}
                 />
               </ToolbarGroup>
 
-              <ToolbarGroup label="Export">
+              <ToolbarGroup label={t("Export", "تصدير")}>
                 <ExportButton type="merchants" iconOnly />
               </ToolbarGroup>
 
-              <ToolbarGroup label="Select">
+              <ToolbarGroup label={t("Select", "تحديد")}>
                 <button
                   type="button"
                   onClick={handleSelectAll}
@@ -353,7 +374,7 @@ export function MerchantsView() {
                   className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity disabled:opacity-40"
                 >
                   {allSelected ? <X className="w-4 h-4" aria-hidden /> : <CheckSquare className="w-4 h-4" aria-hidden />}
-                  {allSelected ? "Clear" : "Select page"}
+                  {allSelected ? t("Clear", "شيل التحديد") : t("Select page", "حدّد الصفحة")}
                 </button>
               </ToolbarGroup>
             </div>
@@ -362,11 +383,11 @@ export function MerchantsView() {
       </div>
       )}
 
-      <StaleLine read={pageRead} what="the merchants" kept="list" />
+      <StaleLine read={pageRead} what={t("the merchants", "التجار")} kept="list" />
 
       {lastActors.failed && viewMode === "cards" && merchants.length > 0 && (
         <LoadFailedLine
-          what="who last acted on some shops"
+          what={t("who last acted on some shops", "منو آخر واحد اشتغل على بعض المتاجر")}
           error={lastActors.error}
           onRetry={lastActors.retry}
           retrying={lastActors.retrying}
@@ -374,7 +395,7 @@ export function MerchantsView() {
       )}
 
       {/* ── Content ─────────────────────────────────────────────────── */}
-      <ErrorBoundary name="Merchant List">
+      <ErrorBoundary name="Merchant List" nameAr="قائمة التجار" lang={lang}>
       <AnimatePresence mode="wait">
         {isLoading ? (
           <motion.div
@@ -387,7 +408,7 @@ export function MerchantsView() {
             <MerchantCardGridSkeleton count={8} />
           </motion.div>
         ) : isError && !data ? (
-          <LoadError what="the merchants" shows="list" error={error} onRetry={() => refetch()} retrying={isFetching} />
+          <LoadError what={t("the merchants", "التجار")} shows="list" error={error} onRetry={() => refetch()} retrying={isFetching} />
         ) : merchants.length === 0 ? (
           <MerchantEmptyState
             hasFilters={hasActiveFilters}
@@ -505,12 +526,12 @@ export function MerchantsView() {
       {/* ── Infinite scroll sentinel ────────────────────────────────── */}
       <div ref={sentinelRef} className="h-4" />
       {isFetchNextPageError && viewMode !== "map" && (
-        <LoadError compact what="more merchants" shows="list" onRetry={() => fetchNextPage()} retrying={isFetchingNextPage} />
+        <LoadError compact what={t("more merchants", "تجار بعد")} shows="list" onRetry={() => fetchNextPage()} retrying={isFetchingNextPage} />
       )}
       {isFetchingNextPage && (
         <div className="flex items-center justify-center py-4">
           <Loader2 className="w-5 h-5 animate-spin text-foreground/30" />
-          <span className="text-xs text-foreground/70 ml-2">Loading more...</span>
+          <span className="text-xs text-foreground/70 ml-2">{t("Loading more...", "دا نحمّل بعد…")}</span>
         </div>
       )}
 
@@ -554,4 +575,12 @@ export function MerchantsView() {
       />
     </div>
   );
+}
+
+/** "تاجر واحد"، "تاجرين"، "3 تجار"، "11 تاجر": the count pill's word beside its number. */
+function merchantsWordAr(n: number): string {
+  if (n === 1) return "تاجر";
+  if (n === 2) return "تاجرين";
+  if (n >= 3 && n <= 10) return "تجار";
+  return "تاجر";
 }

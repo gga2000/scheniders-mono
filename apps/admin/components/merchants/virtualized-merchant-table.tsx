@@ -20,6 +20,30 @@ import { CopyableText } from "@/components/shared/copyable-text";
 import { LockedChip } from "./locked-chip";
 import { healthChipClass, listChurnRisk } from "@/lib/merchant-health";
 import { formatCount, formatWhen } from "@/lib/format";
+import { useConsoleLang, useT, type ConsoleLang, type Translate } from "@/lib/console-lang";
+import { MERCHANT_COLUMN_LABEL_AR } from "./merchant-column-visibility";
+
+/** The Arabic twin of STATUS_LABELS, for the Merchants views. */
+export const STATUS_LABELS_AR: Record<string, string> = {
+  trial: "تجربة",
+  active: "فعّال",
+  limited: "متوقف",
+  suspended: "موقوف",
+  cancelled: "طلع",
+};
+
+/** The plan's name: plan names stay as they are, only "(no billing)" is said in Arabic. */
+export function planText(plan: string, lang: ConsoleLang): string {
+  return lang === "ar" && plan === "internal" ? "Internal (بلا رسوم)" : planLabel(plan);
+}
+
+/** "متجر واحد"، "متجرين"، "3 متاجر"، "11 متجر": Iraqi counting, no tanween past ten. */
+export function shopsAr(n: number): string {
+  if (n === 1) return "متجر واحد";
+  if (n === 2) return "متجرين";
+  if (n >= 3 && n <= 10) return `${formatCount(n)} متاجر`;
+  return `${formatCount(n)} متجر`;
+}
 
 const DENSITY_CONFIG: Record<TableDensity, { rowHeight: number; cellPy: string; fontSize: string }> = {
   compact: { rowHeight: 52, cellPy: "py-1.5", fontSize: "text-xs" },
@@ -87,6 +111,8 @@ export function VirtualizedMerchantTable({
   onOpenDetail,
   onSelectWithShift,
 }: VirtualizedMerchantTableProps) {
+  const lang = useConsoleLang();
+  const t = useT();
   const listRef = useRef<HTMLDivElement>(null);
   const cfg = DENSITY_CONFIG[density];
   const hiddenSet = new Set(hiddenColumns);
@@ -134,7 +160,7 @@ export function VirtualizedMerchantTable({
             if (!isSortableMerchantColumn(colId)) {
               return (
                 <div key={colId} className={headerClass}>
-                  <span>{colDef.label}</span>
+                  <span>{lang === "ar" ? (MERCHANT_COLUMN_LABEL_AR[colDef.id] ?? colDef.label) : colDef.label}</span>
                 </div>
               );
             }
@@ -146,7 +172,7 @@ export function VirtualizedMerchantTable({
                 onClick={(e) => handleHeaderClick(colId, e)}
                 className={cn(headerClass, "group cursor-pointer hover:text-foreground/80 transition-colors")}
               >
-                <span>{colDef.label}</span>
+                <span>{lang === "ar" ? (MERCHANT_COLUMN_LABEL_AR[colDef.id] ?? colDef.label) : colDef.label}</span>
                 {sortInfo ? (
                   <span className="flex items-center gap-0.5">
                     {sortInfo.direction === "asc" ? (
@@ -216,7 +242,7 @@ export function VirtualizedMerchantTable({
                 <button
                   onClick={() => onToggleStar(m.id)}
                   className="p-0.5 rounded transition-colors"
-                  aria-label={isStarred ? "Unstar" : "Star"}
+                  aria-label={isStarred ? t("Unstar", "شيل النجمة") : t("Star", "حط نجمة")}
                 >
                   <Star
                     className={cn(
@@ -243,7 +269,7 @@ export function VirtualizedMerchantTable({
                       colId === "tags" && "flex-[1.5]",
                     )}
                   >
-                    {renderCell(colId, m, healthScore, churn, onOpenDetail)}
+                    {renderCell(colId, m, healthScore, churn, onOpenDetail, lang, t)}
                   </div>
                 );
               })}
@@ -261,6 +287,8 @@ function renderCell(
   healthScore: number,
   churn: boolean,
   onOpenDetail: (id: string) => void,
+  lang: ConsoleLang,
+  t: Translate,
 ): React.ReactNode {
   switch (colId) {
     case "business": {
@@ -300,7 +328,7 @@ function renderCell(
             PLAN_PILL[m.plan],
           )}
         >
-          {planLabel(m.plan)}
+          {planText(m.plan, lang)}
         </span>
       );
 
@@ -314,7 +342,7 @@ function renderCell(
           )}
         >
           <span className={cn("w-1.5 h-1.5 rounded-full", STATUS_DOT[m.status])} />
-          {STATUS_LABELS[m.status]}
+          {lang === "ar" ? STATUS_LABELS_AR[m.status] : STATUS_LABELS[m.status]}
         </span>
       );
 
@@ -337,7 +365,7 @@ function renderCell(
       return (
         <div className="flex flex-col items-end leading-tight">
           <span className="text-xs font-black text-foreground/70">
-            Balance
+            {t("Balance", "الرصيد")}
           </span>
           <span className="font-black tabular-nums text-foreground text-[13px]">
             {formatCount(balance)}
@@ -353,7 +381,7 @@ function renderCell(
       return (
         <div className="flex flex-col items-end leading-tight">
           <span className="text-xs font-black text-foreground/70">
-            Orders
+            {t("Orders", "الطلبات")}
           </span>
           <span className="font-black tabular-nums text-foreground text-[13px]">
             {orders}
@@ -382,7 +410,7 @@ function renderCell(
       return (
         <div className="flex flex-col items-end leading-tight">
           <span className="text-xs font-black text-foreground/70">
-            Our fees
+            {t("Our fees", "رسومنا")}
           </span>
           <span className="font-black tabular-nums text-foreground/85 text-[13px]">
             {formatCount(m.fees_30d)}
@@ -395,7 +423,7 @@ function renderCell(
     case "lastActive":
       return (
         <span className="text-foreground/70 text-xs font-medium">
-          {m.last_active_at ? formatWhen(m.last_active_at) : <span className="text-foreground/70">—</span>}
+          {m.last_active_at ? formatWhen(m.last_active_at, undefined, lang) : <span className="text-foreground/70">—</span>}
         </span>
       );
 
@@ -428,7 +456,7 @@ function renderCell(
         <button
           onClick={() => onOpenDetail(m.id)}
           className="p-1.5 rounded-lg text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors"
-          aria-label="View details"
+          aria-label={t("View details", "شوف التفاصيل")}
         >
           <ExternalLink className="w-3.5 h-3.5" />
         </button>

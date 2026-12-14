@@ -1,5 +1,8 @@
+"use client";
+
 import { BadgeCheck, Building2, CirclePause, DoorOpen, Gift, Hourglass, Lock, RefreshCwOff, Wallet, type LucideIcon } from "lucide-react";
-import { STATE_FACTS, type SubscriptionState } from "@/lib/subscription-desk";
+import { stateFacts, type SubscriptionState } from "@/lib/subscription-desk";
+import { useConsoleLang } from "@/lib/console-lang";
 import { cn } from "@/lib/utils";
 
 /** One colour per tone, light and dark, shared by the chips, the pills and the card's strip. */
@@ -28,7 +31,7 @@ const STATE_ICON: Readonly<Record<SubscriptionState, LucideIcon>> = {
 };
 
 export function StatePill({ state, className }: { state: SubscriptionState; className?: string }) {
-  const facts = STATE_FACTS[state];
+  const facts = stateFacts(state, useConsoleLang());
   const Icon = STATE_ICON[state];
   return (
     <span

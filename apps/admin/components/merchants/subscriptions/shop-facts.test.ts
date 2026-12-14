@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeskShop } from "@/lib/subscription-desk";
-import { daysAgo, lastSeen, orderLines, ownerLine, setupLine, storeLine } from "./shop-facts";
+import { daysAgo, lastSeen, orderLines, ownerLine, setupLine, shopFacts, storeLine } from "./shop-facts";
 
 /*
  * What the subscription card says of a shop beside its money: how far the
@@ -87,5 +87,19 @@ describe("what the subscription card says of a shop", () => {
     expect(ownerLine(shop(), NOW)).toEqual({ owner: "No owner yet", call: "Nobody called yet" });
     expect(ownerLine(shop({ owner_name: "Noor", last_call: call }), NOW).call).toBe("Called 2 h ago · no answer");
     expect(ownerLine(shop({ owner_name: "Mohammed", last_call: call }), NOW).call).toBe("Noor called 2 h ago · no answer");
+  });
+});
+
+describe("in Arabic (Merchants page in Arabic)", () => {
+  it("says the setup, the clock and the calls in Iraqi words", () => {
+    expect(setupLine(shop({ products: 0, team_members: 2 }), "ar")).toEqual({
+      products: { text: "ماكو منتجات بعد", tone: "amber" },
+      people: "شخصين",
+    });
+    expect(setupLine(shop({ products: 3, team_members: 1 }), "ar").products.text).toBe("3 منتجات");
+    expect(shopFacts(shop(), NOW, "ar").clock).toEqual({ label: "مقفول من", value: "4 أيام", tone: "red" });
+    expect(daysAgo("2026-12-13T12:00:00Z", NOW, "ar")).toBe("البارحة");
+    expect(lastSeen(shop({ last_seen_at: null }), NOW, "ar").text).toBe("ما دخل أبد");
+    expect(ownerLine(shop({ owner_name: null, last_call: null }), NOW, "ar")).toEqual({ owner: "ماكو مسؤول بعد", call: "محد اتصل بعد" });
   });
 });
