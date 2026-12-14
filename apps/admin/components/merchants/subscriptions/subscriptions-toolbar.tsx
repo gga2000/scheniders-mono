@@ -120,18 +120,18 @@ export function SubscriptionsToolbar({
   }
 
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-stretch gap-3 flex-wrap">
       <ToolbarGroup label="View">
         <MerchantsViewSwitch bare />
       </ToolbarGroup>
 
-      <ToolbarGroup label="Filter" className="flex-1 min-w-0">
-        <SearchBox typed={typed} onTyped={onTyped} className="flex-1 min-w-48" />
+      <ToolbarGroup label="Filter" className="flex-1 min-w-[22rem]">
+        <SearchBox typed={typed} onTyped={onTyped} className="flex-1 min-w-0" />
         <select
           value={plan ?? ""}
           onChange={(e) => onPlan(e.target.value || null)}
           aria-label="Plan"
-          className="py-2.5 px-3 text-sm rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-foreground"
+          className="shrink-0 py-2.5 px-3 text-sm rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-foreground"
         >
           <option value="">All plans</option>
           {PLAN_FILTER_OPTIONS.map((o) => (
