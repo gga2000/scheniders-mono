@@ -19,7 +19,7 @@ import { MerchantDensityToggle } from "@/components/merchants/merchant-density-t
 import { MerchantColumnVisibility } from "@/components/merchants/merchant-column-visibility";
 import { AdvancedFilterBuilder } from "@/components/merchants/advanced-filter-builder";
 import { SmartAlertRules } from "@/components/merchants/smart-alert-rules";
-import { MerchantsDigestBanner } from "@/components/merchants/merchants-digest-banner";
+import { MerchantsDigestBanner, MerchantsDigestToggle } from "@/components/merchants/merchants-digest-banner";
 import { MerchantsRollupStrip } from "@/components/merchants/merchants-rollup-strip";
 import { MerchantsMapView } from "@/components/merchants/merchants-map-view";
 import { MerchantsCompareDialog } from "@/components/merchants/merchants-compare-dialog";
@@ -309,6 +309,7 @@ export function MerchantsView() {
               </ToolbarGroup>
 
               <ToolbarGroup label="Tools">
+                <MerchantsDigestToggle />
                 <SmartAlertRules merchants={merchants} total={total} bare />
                 {canCompare && (
                   <ToolbarIconButton

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertCircle,
@@ -15,8 +14,7 @@ import { useAdminStore } from "@/store/use-admin-store";
 import { useMerchantsStats } from "@/hooks/use-merchants-stats";
 import { merchantsDigest, type DigestReason } from "@/lib/merchants-digest";
 import { cn } from "@/lib/utils";
-
-const STORAGE_KEY = "merchants-digest-dismissed";
+import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
 
 const CARD_LOOK: Record<DigestReason, { icon: typeof AlertCircle; accent: string }> = {
   trials_expired: { icon: AlertCircle, accent: "from-rose-500 to-red-600 text-white shadow-rose-500/40" },
@@ -25,34 +23,18 @@ const CARD_LOOK: Record<DigestReason, { icon: typeof AlertCircle; accent: string
   low_wallet: { icon: Wallet, accent: "from-fuchsia-500 to-pink-600 text-white shadow-fuchsia-500/40" },
 };
 
+/** The Daily Digest cards. Hidden until the Tools group's digest button opens them; the X closes them again. */
 export function MerchantsDigestBanner() {
-  const { setStatusFilter } = useAdminStore();
+  const setStatusFilter = useAdminStore((s) => s.setStatusFilter);
+  const open = useAdminStore((s) => s.digestOpen);
+  const setOpen = useAdminStore((s) => s.setDigestOpen);
   // The same read as the status pills, whatever status is picked: the headline
   // is the "Needs attention" pill's number, and a tap on one card leaves the others.
   const { data } = useMerchantsStats({ ignoreStatusFilter: true });
-  const [dismissed, setDismissed] = useState<boolean>(false);
-
-  useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved === "1") setDismissed(true);
-    } catch {
-      /* sessionStorage may be unavailable */
-    }
-  }, []);
 
   const digest = data ? merchantsDigest(data.buckets) : null;
 
-  function handleDismiss() {
-    setDismissed(true);
-    try {
-      sessionStorage.setItem(STORAGE_KEY, "1");
-    } catch {
-      /* ignore */
-    }
-  }
-
-  if (!digest || digest.shops === 0 || dismissed) return null;
+  if (!digest || digest.shops === 0 || !open) return null;
   const headline = digest.shops === 1 ? "1 merchant needs" : `${digest.shops} merchants need`;
 
   return (
@@ -86,10 +68,10 @@ export function MerchantsDigestBanner() {
           </div>
           <button
             type="button"
-            onClick={handleDismiss}
+            onClick={() => setOpen(false)}
             className="shrink-0 p-1.5 rounded-full text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors"
-            title="Hide for this session"
-            aria-label="Dismiss digest banner"
+            title="Hide the digest"
+            aria-label="Hide the digest"
           >
             <X className="w-4 h-4" />
           </button>
@@ -125,5 +107,29 @@ export function MerchantsDigestBanner() {
         </div>
       </motion.div>
     </AnimatePresence>
+  );
+}
+
+/** The Tools button that opens and closes the Daily Digest, with how many shops it names. */
+export function MerchantsDigestToggle() {
+  const { data } = useMerchantsStats({ ignoreStatusFilter: true });
+  const open = useAdminStore((s) => s.digestOpen);
+  const setOpen = useAdminStore((s) => s.setDigestOpen);
+  const shops = data ? merchantsDigest(data.buckets).shops : 0;
+  const label = open
+    ? "Hide the daily digest"
+    : shops > 0
+      ? `Daily digest: ${shops === 1 ? "1 merchant needs" : `${shops} merchants need`} your attention`
+      : "Daily digest: nothing needs you";
+  return (
+    <ToolbarIconButton
+      icon={Sparkles}
+      label={label}
+      tone={open ? "on" : "plain"}
+      pressed={open}
+      badge={open ? undefined : shops}
+      disabled={shops === 0}
+      onClick={() => setOpen(!open)}
+    />
   );
 }
