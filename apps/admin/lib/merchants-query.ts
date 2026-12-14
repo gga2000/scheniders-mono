@@ -13,7 +13,16 @@ export interface MerchantFilters {
   healthFilter: string | null;
   searchQuery: string;
   dateRange: { from: string | null; to: string | null };
+  /**
+   * Only the signed-in person's shops with a support call due today or late.
+   * The list sends `callsDue=1`; the server works out which shops those are
+   * for whoever is signed in. The numbers (stats) do not narrow by it.
+   */
+  callsDueFilter: boolean;
 }
+
+/** What the numbers count by: every filter but "My calls due". */
+export type MerchantStatsFilters = Omit<MerchantFilters, "callsDueFilter">;
 
 /** What Merchants opens with: no filter, the default order (store/use-admin-store). */
 export const NO_MERCHANT_FILTERS: MerchantFilters = {
@@ -24,12 +33,13 @@ export const NO_MERCHANT_FILTERS: MerchantFilters = {
   healthFilter: null,
   searchQuery: "",
   dateRange: { from: null, to: null },
+  callsDueFilter: false,
 };
 
 export const MERCHANTS_PAGE_SIZE = 50;
 
 /** The filter part of both reads' query values. */
-function filterParams(f: MerchantFilters): URLSearchParams {
+function filterParams(f: MerchantStatsFilters): URLSearchParams {
   const params = new URLSearchParams();
   if (f.planFilter) params.set("plan", f.planFilter);
   // "attention" is resolved server-side via id allowlist (see API route)
@@ -49,26 +59,28 @@ export function merchantSortParam(sortConfig: readonly { column: string; directi
   return sortConfig.length > 0 ? sortConfig.map((s) => `${s.column}:${s.direction}`).join(",") : DEFAULT_MERCHANT_SORT;
 }
 
-function pick(f: MerchantFilters): MerchantFilters {
+function pick(f: MerchantStatsFilters): MerchantStatsFilters {
   const { planFilter, statusFilter, cityFilter, balanceFilter, healthFilter, searchQuery, dateRange } = f;
   return { planFilter, statusFilter, cityFilter, balanceFilter, healthFilter, searchQuery, dateRange };
 }
 
 export function merchantsListKey(f: MerchantFilters, limit: number, sortParam: string) {
-  return ["admin", "merchants", "infinite", { limit, ...pick(f), sortParam }] as const;
+  return ["admin", "merchants", "infinite", { limit, ...pick(f), callsDueFilter: f.callsDueFilter, sortParam }] as const;
 }
 
 export function merchantsListParams(f: MerchantFilters, page: number, limit: number, sortParam: string): URLSearchParams {
   const params = new URLSearchParams({ page: String(page), limit: String(limit), sort: sortParam, include_sparkline: "true" });
   for (const [name, value] of filterParams(f)) params.set(name, value);
+  // Never an admin id: the server reads whose shops from the sign-in.
+  if (f.callsDueFilter) params.set("callsDue", "1");
   return params;
 }
 
 /** `f.statusFilter` here is the one the numbers count by (null when they ignore it). */
-export function merchantsStatsKey(f: MerchantFilters) {
+export function merchantsStatsKey(f: MerchantStatsFilters) {
   return ["admin", "merchants", "stats", pick(f)] as const;
 }
 
-export function merchantsStatsParams(f: MerchantFilters): URLSearchParams {
+export function merchantsStatsParams(f: MerchantStatsFilters): URLSearchParams {
   return filterParams(f);
 }

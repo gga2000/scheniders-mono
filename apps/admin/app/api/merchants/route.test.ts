@@ -12,7 +12,7 @@ import { SHOP_IDENTITY_PATHS } from "@/lib/shop-columns";
  */
 
 vi.mock("@/lib/api-auth", () => ({
-  requireAdminFromRequest: async () => ({ user: { id: "a", email: "a@b.co" }, role: "super_admin" }),
+  requireAdminFromRequest: async () => ({ user: { id: "ffffffff-ffff-4fff-8fff-ffffffffffff", email: "a@b.co" }, role: "super_admin" }),
 }));
 
 let stub: ReturnType<typeof supabaseStub>;
@@ -475,5 +475,63 @@ describe("GET /api/merchants city filter", () => {
 
     expect(res.status).toBe(400);
     expect(stub.tablesRead()).toEqual([]);
+  });
+});
+
+describe("GET /api/merchants?callsDue=1", () => {
+  const SHOP_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const SHOP_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const SHOP_C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const OTHER = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const ME = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+  /** A task of support_tasks_due(), as the support desk reads it. */
+  const task = (n: number, tenantId: string, ownerId: string | null) => ({
+    id: `eeeeeeee-eeee-4eee-8eee-${String(n).padStart(12, "0")}`,
+    kind: "welcome_call", topic: null, due_at: "2026-12-14T06:00:00+00:00", attempts: 0,
+    phone: null, requested_by: null, tenant_id: tenantId, business_name: "Shop", display_id: n,
+    trial_ends_at: null, shop_status: "trial", orders: 0, owner_id: ownerId, owner_name: null, calls: [],
+  });
+
+  beforeEach(() => {
+    stub.state.tables.tenants = [shop(1, { id: SHOP_A }), shop(2, { id: SHOP_B }), shop(3, { id: SHOP_C })];
+  });
+
+  it("lists only the signed-in person's shops with a call due, from the support desk's own read", async () => {
+    // ME is the signed-in staff member (the auth mock); B is someone else's, C has no call due.
+    stub.state.functions.support_tasks_due = () => ({
+      data: [task(1, SHOP_A, ME), task(2, SHOP_B, OTHER), task(3, SHOP_A, ME)],
+      error: null,
+    });
+
+    const res = await call("callsDue=1");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.merchants.map((m: { id: string }) => m.id)).toEqual([SHOP_A]);
+    expect(body.total).toBe(1);
+    expect(stub.state.rpcCalls.map((c) => c.fn)).toContain("support_tasks_due");
+  });
+
+  it("lists no shop when none of mine has a call due, without reading the shops", async () => {
+    stub.state.functions.support_tasks_due = () => ({ data: [task(1, SHOP_B, OTHER)], error: null });
+
+    const body = await (await call("callsDue=1")).json();
+    expect(body).toMatchObject({ merchants: [], total: 0 });
+    expect(stub.tablesRead()).not.toContain("tenants");
+  });
+
+  it("does not read the support tasks when the filter is off", async () => {
+    await call();
+    expect(stub.state.rpcCalls.map((c) => c.fn)).not.toContain("support_tasks_due");
+  });
+
+  it("refuses a value other than 1", async () => {
+    const res = await call("callsDue=a");
+    expect(res.status).toBe(400);
+  });
+
+  it("answers with an error when the tasks cannot be read, not with every shop", async () => {
+    stub.state.functions.support_tasks_due = () => ({ data: null, error: { message: "connection lost" } });
+    const res = await call("callsDue=1");
+    expect(res.status).toBe(500);
   });
 });

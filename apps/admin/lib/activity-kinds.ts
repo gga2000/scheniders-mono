@@ -56,6 +56,7 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
       "grant_admin_access", "remove_admin_access", "update_settings", "update_commission_config",
       "update_signup_whatsapp", "link_prime", "export_data",
       "create_demo_store", "reset_demo_store", "open_demo_store",
+      "save_merchant_view", "delete_merchant_view",
     ],
     prefixes: [],
   },
