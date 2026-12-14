@@ -16,6 +16,7 @@ import { useOrderReasons } from "@/hooks/use-order-reasons";
 import { isFallbackReason, type OrderReason } from "@/lib/order-reasons";
 import { previewRefund, type RefundableLine, type RefundSelection } from "@/lib/refunds/refund-math";
 import { cn, formatIQD } from "@/lib/utils";
+import { AfterSaleAmount } from "./after-sale-amount";
 
 export interface RefundRequest {
     lines: RefundSelection[];
@@ -25,6 +26,8 @@ export interface RefundRequest {
     /** false when the customer keeps the item (money back, no pickup). */
     expectsBack: boolean;
     pickupFeeKept: number;
+    /** What the customer gets back, set by hand; null keeps the worked-out amount. */
+    amount: number | null;
 }
 
 interface RefundSheetProps {
@@ -68,6 +71,8 @@ export function RefundSheet({
     const [note, setNote] = useState("");
     const [expectsBack, setExpectsBack] = useState(true);
     const [keepPickupFee, setKeepPickupFee] = useState(true);
+    /** The amount typed by hand; null = the worked-out one. Any change to what comes back drops it. */
+    const [amount, setAmount] = useState<number | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -79,6 +84,7 @@ export function RefundSheet({
         setNote("");
         setExpectsBack(true);
         setKeepPickupFee(defaultPickupFee > 0);
+        setAmount(null);
         setError(null);
     }, [open, lines, defaultPickupFee]);
 
@@ -86,14 +92,17 @@ export function RefundSheet({
     // No pickup, no pickup fee.
     const deductions = expectsBack && keepPickupFee ? defaultPickupFee : 0;
     const preview = previewRefund(lines, selection, deductions);
+    const receives = amount ?? preview.customerReceives;
 
     const reason: OrderReason | undefined = reasons.find((r) => r.id === reasonId);
     const reasonLabel = (r: OrderReason) => (language === "en" && r.label_en) || r.label_ar;
     const noteRequired = Boolean(reason?.requires_note) || !expectsBack;
     const canSubmit = preview.lines.length > 0 && !!reason && (!noteRequired || note.trim().length > 0) && !submitting;
 
-    const setQuantity = (line: RefundableLine, next: number) =>
+    const setQuantity = (line: RefundableLine, next: number) => {
+        setAmount(null);
         setQuantities((q) => ({ ...q, [line.index]: Math.min(line.remainingQuantity, Math.max(0, next)) }));
+    };
 
     async function handleSubmit() {
         if (!reason) return;
@@ -106,6 +115,7 @@ export function RefundSheet({
             note: note.trim(),
             expectsBack,
             pickupFeeKept: preview.deductions,
+            amount: receives === preview.customerReceives ? null : receives,
         });
         setSubmitting(false);
         if (result.success) onClose();
@@ -212,13 +222,13 @@ export function RefundSheet({
                         <div className="grid grid-cols-2 gap-2">
                             <PickupOption
                                 selected={expectsBack}
-                                onSelect={() => setExpectsBack(true)}
+                                onSelect={() => { setAmount(null); setExpectsBack(true); }}
                                 icon={<Truck className="h-4 w-4" aria-hidden="true" />}
                                 label={t("refund.courierPicksUp")}
                             />
                             <PickupOption
                                 selected={!expectsBack}
-                                onSelect={() => setExpectsBack(false)}
+                                onSelect={() => { setAmount(null); setExpectsBack(false); }}
                                 disabled={!canRefundWithoutPickup}
                                 icon={<Hand className="h-4 w-4" aria-hidden="true" />}
                                 label={t("refund.customerKeeps")}
@@ -232,7 +242,7 @@ export function RefundSheet({
                                 <input
                                     type="checkbox"
                                     checked={keepPickupFee}
-                                    onChange={(e) => setKeepPickupFee(e.target.checked)}
+                                    onChange={(e) => { setAmount(null); setKeepPickupFee(e.target.checked); }}
                                     className="h-5 w-5 rounded"
                                 />
                                 {t("refund.keepPickupFee", { amount: formatIQD(defaultPickupFee) })}
@@ -261,10 +271,30 @@ export function RefundSheet({
                                     <dd>{formatIQD(-preview.deductions)}</dd>
                                 </div>
                             )}
-                            <div className="flex items-baseline justify-between pt-1 font-semibold text-foreground">
+                            <div className="flex items-center justify-between gap-3 pt-1 font-semibold text-foreground">
                                 <dt>{t("refund.customerReceives")}</dt>
-                                <dd className="text-lg">{formatIQD(preview.customerReceives)}</dd>
+                                <dd>
+                                    {/* Staff may pay back less (or the full price), never more than was paid for these items. */}
+                                    <AfterSaleAmount
+                                        tone="refund"
+                                        value={receives}
+                                        min={0}
+                                        max={preview.customerReceives}
+                                        onChange={setAmount}
+                                    />
+                                </dd>
                             </div>
+                            {receives !== preview.customerReceives && (
+                                <div className="flex justify-between text-rose-700 dark:text-rose-300" data-refund-amount-changed>
+                                    <dt className="flex items-center gap-2">
+                                        {t("afterSaleAmount.changed")}
+                                        <button type="button" onClick={() => setAmount(null)} className="text-xs font-semibold underline underline-offset-2">
+                                            {t("afterSaleAmount.reset")}
+                                        </button>
+                                    </dt>
+                                    <dd>{formatIQD(receives - preview.customerReceives)}</dd>
+                                </div>
+                            )}
                         </dl>
                         {error && <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
                         <button
@@ -276,7 +306,7 @@ export function RefundSheet({
                             {submitting
                                 ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                                 : <Undo2 className="h-4 w-4" aria-hidden="true" />}
-                            {t("refund.create", { amount: formatIQD(preview.customerReceives) })}
+                            {t("refund.create", { amount: formatIQD(receives) })}
                         </button>
                     </div>
                 </div>

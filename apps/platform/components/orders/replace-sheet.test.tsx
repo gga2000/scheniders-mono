@@ -53,7 +53,40 @@ describe("ReplaceSheet", () => {
             outItems: [{ productId: "p-new", variantId: null, variantName: null, name: "New perfume", price: 20000, quantity: 1 }],
             chargeFee: true,
             note: "",
+            amount: null,
         }));
+    });
+
+    it("sends an amount set by hand, kept inside what the swap allows", async () => {
+        const onSubmit = vi.fn(async () => ({ success: true }));
+        render(
+            <ReplaceSheet
+                open
+                onClose={() => {}}
+                orderNumber="3951"
+                lines={refundableLines([item("Old perfume", 15000, 1)], 15000, [])}
+                defaultFee={5000}
+                onSubmit={onSubmit}
+            />,
+        );
+        fireEvent.click(screen.getByText(/add the new item|ضيف المنتج الجديد/i));
+        fireEvent.click(await screen.findByText("pick-new"));
+        await waitFor(() => expect(screen.getByText("New perfume")).toBeTruthy());
+
+        // Worked out 10,000; the courier may collect at most 20,000 new + 5,000 fee.
+        fireEvent.click(document.querySelector("[data-after-sale-amount]") as HTMLElement);
+        const input = document.querySelector("[data-after-sale-amount-input]") as HTMLInputElement;
+        fireEvent.change(input, { target: { value: "99,000" } });
+        fireEvent.keyDown(input, { key: "Enter" });
+        await waitFor(() => expect(document.querySelector("[data-replace-amount-changed]")).toBeTruthy());
+
+        fireEvent.click(document.querySelector("[data-after-sale-amount]") as HTMLElement);
+        const again = document.querySelector("[data-after-sale-amount-input]") as HTMLInputElement;
+        fireEvent.change(again, { target: { value: "-2000" } });
+        fireEvent.keyDown(again, { key: "Enter" });
+
+        fireEvent.click(screen.getByRole("button", { name: /create replacement|إنشاء الاستبدال/i }));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount: -2000 })));
     });
 
     it("shows a payout when the store absorbs the fee on a cheaper swap", async () => {
