@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { CheckSquare, Download, LayoutGrid, Maximize2, Minimize2, RefreshCw, Rows3, Search, X } from "lucide-react";
+import { CheckSquare, Download, Maximize2, Minimize2, RefreshCw, Search, X } from "lucide-react";
 import { MerchantsViewSwitch } from "@/components/merchants/merchants-view-switch";
-import { ToolbarDivider, ToolbarGroup } from "@/components/shared/toolbar/toolbar-group";
+import { ToolbarGroup } from "@/components/shared/toolbar/toolbar-group";
 import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
 import { downloadSelectedShops } from "@/lib/download-export";
 import { formatCount } from "@/lib/format";
@@ -32,11 +32,6 @@ function writeCollapsed(next: boolean) {
   window.localStorage.setItem(TOOLBAR_COLLAPSED_KEY, String(next));
   collapsedListeners.forEach((listener) => listener());
 }
-
-const LOOKS = [
-  { value: "cards", icon: LayoutGrid, label: "Cards" },
-  { value: "sheet", icon: Rows3, label: "Sheet" },
-] as const;
 
 function SearchBox({ typed, onTyped, className }: { typed: string; onTyped: (value: string) => void; className?: string }) {
   return (
@@ -66,7 +61,7 @@ function SearchBox({ typed, onTyped, className }: { typed: string; onTyped: (val
 
 /**
  * The Subscriptions view's toolbar, grouped like the merchant app's Orders page:
- * VIEW (views, Cards/Sheet look), FILTER (search, plan), TOOLS (refresh, collapse),
+ * VIEW (views; Subscriptions has a Cards and a Sheet button there), FILTER (search, plan), TOOLS (refresh, collapse),
  * EXPORT (the shops on screen) and SELECT (tick the shops on screen).
  * Folded, it is one slim line: the shop count, the search and Expand.
  */
@@ -91,8 +86,6 @@ export function SubscriptionsToolbar({
   isFetching: boolean;
   onRefresh: () => void;
 }) {
-  const look = useAdminStore((s) => s.subscriptionsLook);
-  const setLook = useAdminStore((s) => s.setSubscriptionsLook);
   const selected = useAdminStore((s) => s.selectedMerchants);
   const selectAll = useAdminStore((s) => s.selectAllMerchants);
   const clearSelection = useAdminStore((s) => s.clearSelection);
@@ -130,18 +123,6 @@ export function SubscriptionsToolbar({
     <div className="flex items-stretch gap-3 flex-wrap">
       <ToolbarGroup label="View">
         <MerchantsViewSwitch bare />
-        <ToolbarDivider />
-        <span className="text-sm font-semibold text-foreground/60 px-1">Look</span>
-        {LOOKS.map((option) => (
-          <ToolbarIconButton
-            key={option.value}
-            icon={option.icon}
-            label={option.label}
-            tone={look === option.value ? "on" : "plain"}
-            pressed={look === option.value}
-            onClick={() => setLook(option.value)}
-          />
-        ))}
       </ToolbarGroup>
 
       <ToolbarGroup label="Filter" className="flex-1 min-w-[22rem]">
