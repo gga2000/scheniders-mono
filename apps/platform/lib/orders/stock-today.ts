@@ -27,6 +27,13 @@ export type StockState = "oversold" | "short" | "out" | "low" | "ok";
 export interface StockTodayItem {
     key: string;
     productId: string;
+    /** The size this line is, for a product sold in sizes; null for a product without sizes. */
+    variantId: string | null;
+    /**
+     * Stock can be set from this line. False for a sized product's own row:
+     * its stock lives on its sizes (Fermi B10), nothing sells from the row.
+     */
+    editable: boolean;
     name: string;
     /** What the team calls it ("انفوي"); the full catalogue name is only the fallback. */
     shortName: string;
@@ -121,6 +128,8 @@ export function buildStockToday(rows: readonly StockTodayRow[]): StockTodayItem[
         items.push({
             key: r.variant_id ?? r.product_id,
             productId: r.product_id,
+            variantId: r.variant_id ?? null,
+            editable: Boolean(r.variant_id) || !withVariants.has(r.product_id),
             name: r.name,
             shortName: r.short_name?.trim() || r.name,
             variantName: r.variant_name,

@@ -365,6 +365,8 @@ export function useRecomputeInventoryMutation() {
 
 interface AdjustStockArgs {
     productId: string;
+    /** The size to change, for a product sold in sizes. */
+    variantId?: string | null;
     /** Units to add (positive) or remove (negative). */
     delta: number;
     reason: string;
@@ -376,14 +378,17 @@ export function useAdjustStockMutation() {
     const queryClient = useQueryClient();
     const { tenantId } = useAuth();
     return useMutation({
-        mutationFn: ({ productId, delta, reason, notes }: AdjustStockArgs) =>
-            productRepository.adjustStock({ productId, delta, reason, notes }),
-        onMutate: async ({ productId, delta }) => {
+        mutationFn: ({ productId, variantId, delta, reason, notes }: AdjustStockArgs) =>
+            productRepository.adjustStock({ productId, variantId, delta, reason, notes }),
+        onMutate: async ({ productId, variantId, delta }) => {
             await queryClient.cancelQueries({ queryKey: productKeys.lists() });
             const previousProducts = queryClient.getQueryData<Product[]>(productKeys.list(tenantId));
-            queryClient.setQueryData<Product[]>(productKeys.list(tenantId), (old) =>
-                old?.map((p) => (p.id === productId ? { ...p, stock_quantity: (p.stock_quantity ?? 0) + delta } : p))
-            );
+            // A size's units are not on the product row; the refresh after the write brings them.
+            if (!variantId) {
+                queryClient.setQueryData<Product[]>(productKeys.list(tenantId), (old) =>
+                    old?.map((p) => (p.id === productId ? { ...p, stock_quantity: (p.stock_quantity ?? 0) + delta } : p))
+                );
+            }
             return { previousProducts };
         },
         onError: (_err, _vars, context) => {

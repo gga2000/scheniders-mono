@@ -21,6 +21,8 @@ const lane = (left: number): StockLane => ({ onHand: left, reserved: 0, left, to
 const item = (shortName: string, left: number, openBox: StockLane | null = null): StockTodayItem => ({
     key: shortName,
     productId: shortName,
+    variantId: null,
+    editable: true,
     name: shortName,
     shortName,
     variantName: null,
