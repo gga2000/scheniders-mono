@@ -12,6 +12,7 @@ import {
     needsCount,
     stockCountNote,
     stockNoteLabel,
+    stockTodayNote,
     usesOpenBox,
 } from "./stock-count";
 
@@ -252,6 +253,13 @@ describe("the note a count leaves on the product's history", () => {
         const t = tFor("en");
         expect(stockNoteLabel("Stock count · XL", t)).toBe("Stock count · XL");
         expect(stockNoteLabel(COUNT_NOTE.productPage, t)).toBe("Product page");
+    });
+
+    it("names a change made from the Orders stock-today board, with the size", () => {
+        expect(stockTodayNote(null)).toBe("Stock today");
+        expect(stockNoteLabel(stockTodayNote(null), tFor("ar"))).toBe("مخزون اليوم");
+        expect(stockNoteLabel(stockTodayNote("50ml"), tFor("ar"))).toBe("مخزون اليوم · 50ml");
+        expect(stockNoteLabel(stockTodayNote("50ml"), tFor("en"))).toBe("Stock today · 50ml");
     });
 
     it("shows a note someone typed as they typed it", () => {

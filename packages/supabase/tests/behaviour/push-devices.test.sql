@@ -58,9 +58,13 @@ INSERT INTO public.notification_prefs (user_id, tenant_id, category, push) VALUE
 SELECT pg_temp.check(NOT pg_temp.on(3, 'new_orders', 'computer') AND pg_temp.on(3, 'new_orders', 'phone'), 'master switch: computer only');
 DELETE FROM public.notification_prefs WHERE category = '*';
 
--- Quiet hours all day for Ali: computer silent; phone rings only for new orders.
-INSERT INTO public.notification_settings (user_id, tenant_id, quiet_hours_enabled, quiet_start, quiet_end)
-VALUES ('22000000-0000-4000-8000-000000000001', '21000000-0000-4000-8000-000000000001', true, 0, 1439);
+-- Quiet hours for Ali right now: computer silent; phone rings only for new orders.
+-- The window starts this minute and runs an hour (wrapping past midnight):
+-- quiet_end is exclusive, so a fixed 0-1439 window misses 23:59 and fails then.
+INSERT INTO public.notification_settings (user_id, tenant_id, quiet_hours_enabled, quiet_start, quiet_end, time_zone)
+SELECT '22000000-0000-4000-8000-000000000001', '21000000-0000-4000-8000-000000000001', true, m, (m + 60) % 1440, 'Asia/Baghdad'
+FROM (SELECT (EXTRACT(HOUR FROM now() AT TIME ZONE 'Asia/Baghdad') * 60
+            + EXTRACT(MINUTE FROM now() AT TIME ZONE 'Asia/Baghdad'))::smallint AS m) t;
 SELECT pg_temp.check(NOT pg_temp.on(1, 'new_orders', 'computer'), 'quiet: computer silent');
 SELECT pg_temp.check(pg_temp.on(1, 'new_orders', 'phone'), 'quiet: phone still rings for a new order');
 SELECT pg_temp.check(NOT pg_temp.on(1, 'attention', 'phone') AND NOT pg_temp.on(1, 'changes', 'phone'), 'quiet: the rest waits');
