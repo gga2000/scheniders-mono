@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { parseCustomerSort, type PaginatedCustomerFilters } from "@/hooks/use-paginated-customers";
+import type { CustomerViewMode } from "@/store/use-customer-store";
 
 // A hand-edited ?tagId= that is not a uuid would make the list RPC error.
 const SEARCH_DEBOUNCE_MS = 300;
@@ -10,6 +11,8 @@ const SEARCH_DEBOUNCE_MS = 300;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const VALUE_TIERS = ["vip", "good", "newcomer"] as const;
+/** The looks a link can pick; the wide cards are the default and never written to the URL. */
+const VIEW_MODES = ["grid", "list"] as const;
 const RISK_LEVELS = ["clean", "caution", "high", "blocked"] as const;
 const LANES = ["vipsQuiet", "new", "firstDelivery"] as const;
 export type UrlValueFilter = (typeof VALUE_TIERS)[number] | "all";
@@ -29,7 +32,7 @@ export interface CustomerChipFilters {
 
 /** Only what the list page can set; anything else in the URL is ignored. */
 interface CustomerUrlState extends Pick<PaginatedCustomerFilters, "search" | "sortBy" | "sortOrder" | "tagId"> {
-    view?: "grid" | "list";
+    view?: CustomerViewMode;
 }
 
 /**
@@ -49,7 +52,7 @@ export function useCustomerUrlState() {
         sortBy: parseCustomerSort(searchParams.get("sortBy")) ?? "total_orders",
         sortOrder: searchParams.get("sortOrder") === "asc" ? "asc" : "desc",
         tagId: UUID.test(searchParams.get("tagId") ?? "") ? (searchParams.get("tagId") as string) : undefined,
-        view: searchParams.get("view") === "list" ? "list" : undefined,
+        view: pick(searchParams.get("view"), VIEW_MODES),
     };
 
     const chips: CustomerChipFilters = {
@@ -139,7 +142,7 @@ export function useCustomerUrlState() {
         const qs = params.toString();
         router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
     };
-    const setView = (view: "grid" | "list") => pushStateToUrl("view", view === "grid" ? null : view);
+    const setView = (view: CustomerViewMode) => pushStateToUrl("view", view === "cards" ? null : view);
 
     return {
         state,
