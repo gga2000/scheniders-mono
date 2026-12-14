@@ -1,13 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { MessageCircle, Phone, ArrowUpRight } from "lucide-react";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
 import { reminderLink, type DeskShop } from "@/lib/subscription-desk";
 import { cn } from "@/lib/utils";
+import { useShopLink } from "@/components/merchants/shop-window/use-shop-link";
 
 const BTN = "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors";
 
 /** What staff ask the owner for in this state: the word on the WhatsApp button. */
-const ASK: Partial<Record<DeskShop["state"], string>> = {
+export const ASK: Partial<Record<DeskShop["state"], string>> = {
   unpaid_locked: "Ask for payment",
   trial_unpaid: "Ask to subscribe",
   renew_short: "Remind to top up",
@@ -21,6 +24,7 @@ const ASK: Partial<Record<DeskShop["state"], string>> = {
  * number that is not an Iraqi mobile shows neither, instead of a dead link.
  */
 export function ShopActions({ shop, compact = false }: { shop: DeskShop; compact?: boolean }) {
+  const shopLink = useShopLink();
   const whatsapp = reminderLink(shop);
   const number = ownerWhatsAppNumber(shop.phone);
   const ask = ASK[shop.state];
@@ -52,6 +56,7 @@ export function ShopActions({ shop, compact = false }: { shop: DeskShop; compact
       )}
       {!compact && <Link
         href={`/merchants/${shop.id}`}
+        onClick={shopLink(shop.id)}
         className={cn(BTN, "border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-foreground/5")}
       >
         Open shop

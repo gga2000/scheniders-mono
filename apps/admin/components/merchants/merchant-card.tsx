@@ -31,6 +31,7 @@ import { formatCount, formatWhen } from "@/lib/format";
 import { useCan } from "@/hooks/use-admin-auth";
 import { freeDaysKind } from "@/lib/shop-actions";
 import { sendStep } from "@/lib/send-json";
+import { useShopWindow } from "@/store/use-shop-window";
 
 interface MerchantCardProps {
   merchant: AdminTenant;
@@ -350,7 +351,7 @@ export function MerchantCard({
           {can("top_up_wallet") ? (
             <button
               type="button"
-              onClick={() => onOpenDetail?.(merchant.id)}
+              onClick={() => useShopWindow.getState().open(merchant.id, "money")}
               className="flex-1 flex items-center justify-center gap-1 h-8 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-400/10 dark:hover:bg-emerald-400/20 dark:text-emerald-400 text-xs font-bold transition-colors"
               title="Top up wallet"
               aria-label="Top up wallet"

@@ -19,6 +19,7 @@ import {
   type SubscriptionState,
 } from "@/lib/subscription-desk";
 import { useAdminStore } from "@/store/use-admin-store";
+import { useShopWindow } from "@/store/use-shop-window";
 import { cn } from "@/lib/utils";
 import { TONE } from "./state-pill";
 import { SubscriptionCard } from "./subscription-card";
@@ -154,6 +155,12 @@ export function SubscriptionsDesk() {
   const moreCount = counts ? moreStates.reduce((sum, s) => sum + (counts[s] ?? 0), 0) : undefined;
   const pages = data ? Math.max(1, Math.ceil(data.total / DESK_PAGE_SIZE)) : 1;
   const shops = data?.shops ?? [];
+  // The shop window pages through this page of shops, in its order.
+  const setShopQueue = useShopWindow((s) => s.setQueue);
+  const queueKey = shops.map((shop) => shop.id).join(",");
+  useEffect(() => {
+    setShopQueue(queueKey ? queueKey.split(",") : []);
+  }, [queueKey, setShopQueue]);
 
   return (
     <div className="p-4 md:p-6 space-y-4 merchants-page">

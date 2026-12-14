@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { useInfiniteMerchants } from "@/hooks/use-infinite-merchants";
@@ -47,6 +46,7 @@ import {
   STAGGER_CHILDREN,
   DELAY_CHILDREN,
 } from "@/lib/animation-constants";
+import { useShopWindow } from "@/store/use-shop-window";
 import { Building2, Loader2, SlidersHorizontal, CheckSquare, Columns3, RefreshCw, Minimize2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -173,9 +173,15 @@ export function MerchantsView() {
     [lastSelectedIndex, merchantIds, selectRange, toggleMerchantSelection, setLastSelectedIndex]
   );
 
-  // ── Open a shop: every view lands on the one shop page ───────────────
-  const router = useRouter();
-  const handleOpenDetail = useCallback((id: string) => router.push(`/merchants/${id}`), [router]);
+  // ── Open a shop: every view opens the one shop window ────────────────
+  // The shop window opens over the list and pages through it in the list's order.
+  const openShopWindow = useShopWindow((s) => s.open);
+  const setShopQueue = useShopWindow((s) => s.setQueue);
+  const handleOpenDetail = useCallback((id: string) => openShopWindow(id), [openShopWindow]);
+  const queueKey = merchantIds.join(",");
+  useEffect(() => {
+    if (viewMode !== "subscriptions") setShopQueue(queueKey ? queueKey.split(",") : []);
+  }, [queueKey, viewMode, setShopQueue]);
 
   const handleToggleShortcuts = useCallback(() => {
     setShowShortcuts((v) => !v);
