@@ -25,6 +25,12 @@ import { MerchantsMapView } from "@/components/merchants/merchants-map-view";
 import { MerchantsCompareDialog } from "@/components/merchants/merchants-compare-dialog";
 import { MerchantsKanbanView } from "@/components/merchants/merchants-kanban-view";
 import { MerchantsViewSwitch } from "@/components/merchants/merchants-view-switch";
+import { MerchantsCollapsedBar } from "@/components/merchants/merchants-collapsed-bar";
+import { MerchantSearchField } from "@/components/merchants/merchant-search-field";
+import { MerchantSortMenu } from "@/components/merchants/merchant-sort-menu";
+import { SavedViewsMenu } from "@/components/merchants/saved-views-menu";
+import { ToolbarGroup, ToolbarDivider } from "@/components/shared/toolbar/toolbar-group";
+import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
 import { SubscriptionsDesk } from "@/components/merchants/subscriptions/subscriptions-desk";
 import { MerchantEmptyState } from "@/components/merchants/merchant-empty-state";
 import { MerchantCardGridSkeleton } from "@/components/merchants/merchant-card-skeleton";
@@ -40,7 +46,7 @@ import {
   STAGGER_CHILDREN,
   DELAY_CHILDREN,
 } from "@/lib/animation-constants";
-import { Building2, Loader2, SlidersHorizontal, CheckSquare } from "lucide-react";
+import { Building2, Loader2, SlidersHorizontal, CheckSquare, Columns3, RefreshCw, Minimize2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function MerchantsView() {
@@ -91,6 +97,8 @@ export function MerchantsView() {
     searchQuery,
     clearFilters,
     setSearchQuery,
+    toolbarCollapsed,
+    setToolbarCollapsed,
   } = useAdminStore();
 
 
@@ -123,6 +131,9 @@ export function MerchantsView() {
   const allSelected =
     merchants.length > 0 &&
     merchants.every((m) => selectedMerchants.has(m.id));
+
+  // The compare dialog sets two to four shops side by side.
+  const canCompare = selectedMerchants.size >= 2 && selectedMerchants.size <= 4;
 
   function handleSelectAll() {
     if (allSelected) {
@@ -252,39 +263,95 @@ export function MerchantsView() {
       {/* ── Rollup Strip (Wallet · Plan prices · Our fees · Active) ── */}
       <MerchantsRollupStrip />
 
-      {/* ── White Filter Card (orders-style) ───────────────────────── */}
+      {/* ── White Filter Card (orders-style): toolbar groups over the status pills,
+             or the slim bar alone while the toolbar is collapsed ──────────── */}
+      {toolbarCollapsed ? (
+        <MerchantsCollapsedBar
+          count={data ? total : null}
+          allSelected={allSelected}
+          canSelect={merchants.length > 0}
+          onSelectAll={handleSelectAll}
+        />
+      ) : (
       <div className="sticky top-2 z-20 rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-[0_8px_32px_-12px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_-12px_rgba(0,0,0,0.4)] p-5 merchants-toolbar-group">
         <MerchantFilterBarV2
-          searchAccessory={
-            <>
-              {viewMode !== "cards" && (
-                <MerchantDensityToggle density={density} onChange={setDensity} />
-              )}
-              {viewMode === "table" && (
-                <MerchantColumnVisibility
-                  hiddenColumns={hiddenColumns}
-                  onToggle={toggleColumn}
-                  onReset={resetColumns}
+          toolbar={
+            <div className="flex items-stretch gap-3 flex-wrap" data-merchants-toolbar>
+              <ToolbarGroup label="View">
+                <SavedViewsMenu />
+                <ToolbarDivider />
+                <MerchantsViewSwitch bare />
+                {viewMode !== "cards" && (
+                  <>
+                    <ToolbarDivider />
+                    <MerchantDensityToggle density={density} onChange={setDensity} bare />
+                  </>
+                )}
+                {viewMode === "table" && (
+                  <MerchantColumnVisibility
+                    hiddenColumns={hiddenColumns}
+                    onToggle={toggleColumn}
+                    onReset={resetColumns}
+                    bare
+                  />
+                )}
+              </ToolbarGroup>
+
+              <ToolbarGroup label="Filter" className="flex-1 min-w-[22rem]">
+                <MerchantSearchField size="compact" placeholder="Name, email, slug, or ID" className="flex-1 min-w-0" />
+                <ToolbarIconButton
+                  icon={SlidersHorizontal}
+                  label="Advanced filters"
+                  tone={showAdvancedFilters ? "on" : "plain"}
+                  onClick={() => setShowAdvancedFilters(true)}
                 />
-              )}
-              <button
-                onClick={() => setShowAdvancedFilters(true)}
-                className="p-2 rounded-lg text-foreground/70 hover:bg-foreground/5 hover:text-foreground transition-all"
-                title="Advanced filters"
-                aria-label="Open advanced filters"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-              </button>
-              <SmartAlertRules merchants={merchants} total={total} />
-              <div className="w-px h-5 bg-foreground/10 mx-1" />
-              <ExportButton type="merchants" />
-            </>
-          }
-          pillsAccessory={
-            <MerchantsViewSwitch />
+                <MerchantSortMenu />
+              </ToolbarGroup>
+
+              <ToolbarGroup label="Tools">
+                <SmartAlertRules merchants={merchants} total={total} bare />
+                {canCompare && (
+                  <ToolbarIconButton
+                    icon={Columns3}
+                    label={`Compare ${selectedMerchants.size} shops`}
+                    onClick={() => setCompareOpen(true)}
+                  />
+                )}
+                <ToolbarIconButton
+                  icon={RefreshCw}
+                  label={isFetching ? "Refreshing" : "Refresh"}
+                  onClick={() => refetch()}
+                  aria-busy={isFetching}
+                  className={cn(isFetching && "[&>svg]:animate-spin")}
+                />
+                <ToolbarIconButton
+                  icon={Minimize2}
+                  label="Collapse toolbar"
+                  onClick={() => setToolbarCollapsed(true)}
+                />
+              </ToolbarGroup>
+
+              <ToolbarGroup label="Export">
+                <ExportButton type="merchants" iconOnly />
+              </ToolbarGroup>
+
+              <ToolbarGroup label="Select">
+                <button
+                  type="button"
+                  onClick={handleSelectAll}
+                  disabled={merchants.length === 0}
+                  aria-pressed={allSelected}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity disabled:opacity-40"
+                >
+                  {allSelected ? <X className="w-4 h-4" aria-hidden /> : <CheckSquare className="w-4 h-4" aria-hidden />}
+                  {allSelected ? "Clear" : "Select page"}
+                </button>
+              </ToolbarGroup>
+            </div>
           }
         />
       </div>
+      )}
 
       <StaleLine read={pageRead} what="the merchants" kept="list" />
 
