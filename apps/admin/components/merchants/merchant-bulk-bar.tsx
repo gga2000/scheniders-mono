@@ -10,6 +10,8 @@ interface MerchantBulkBarProps {
   selectedCount: number;
   onClearSelection: () => void;
   onBulkAction: (action: string) => void;
+  /** Whether "Compare" is offered. The Subscriptions view has no compare window, so it turns it off. */
+  compare?: boolean;
 }
 
 /** Each action with what the server asks of the role (api/bulk, api/export). */
@@ -24,6 +26,7 @@ export function MerchantBulkBar({
   selectedCount,
   onClearSelection,
   onBulkAction,
+  compare = true,
 }: MerchantBulkBarProps) {
   const can = useCan();
   const actions = BULK_ACTIONS.filter((a) => a.needs.every(can));
@@ -63,7 +66,7 @@ export function MerchantBulkBar({
             <div className="w-px h-5 bg-white/15" />
 
             {/* Compare — only when 2-4 selected */}
-            {selectedCount >= 2 && selectedCount <= 4 && (
+            {compare && selectedCount >= 2 && selectedCount <= 4 && (
               <>
                 <button
                   onClick={() => onBulkAction("compare")}

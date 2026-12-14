@@ -72,7 +72,7 @@ export interface TenantRestrictions {
 }
 
 export type TableDensity = "compact" | "comfortable" | "spacious";
-export type ViewMode = "cards" | "table" | "sheet" | "map" | "kanban";
+export type ViewMode = "cards" | "table" | "sheet" | "map" | "kanban" | "subscriptions";
 
 export interface SortConfig {
   column: string;

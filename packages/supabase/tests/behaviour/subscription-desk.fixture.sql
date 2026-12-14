@@ -1,0 +1,55 @@
+-- =============================================================================
+-- Fixture for subscription-desk.test.sql: the staff-list-filters fixture
+-- (shops, subscriptions, wallet, orders, wallet lines) plus what the
+-- Subscriptions view reads on top: renewal switch, waiting plan, plan prices,
+-- the shop's named staff member and their calls.
+-- =============================================================================
+--
+-- NEVER run this against Supabase: it creates roles and tables. run.sh loads
+-- it into a fresh database, then the migrations and the test.
+--
+-- Column names, types and nullability are copied from the live project
+-- (information_schema, 2026-12-13). Tables carry only the columns the
+-- functions and the test use.
+-- =============================================================================
+
+\ir staff-list-filters.fixture.sql
+
+
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS city text;
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS contact_phone text;
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS contact_email text;
+
+ALTER TABLE public.subscriptions ADD COLUMN auto_renew boolean NOT NULL DEFAULT true;
+ALTER TABLE public.subscriptions ADD COLUMN pending_plan public.plan_tier;
+
+CREATE TABLE public.plan_limits (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    plan public.plan_tier NOT NULL UNIQUE,
+    base_price_iqd integer NOT NULL
+);
+INSERT INTO public.plan_limits (plan, base_price_iqd) VALUES
+    ('starter', 9000), ('growth', 25000), ('professional', 89000), ('enterprise', 100000), ('internal', 0);
+
+CREATE TABLE public.support_shop_owners (
+    tenant_id uuid PRIMARY KEY REFERENCES public.tenants (id) ON DELETE CASCADE,
+    admin_id uuid NOT NULL,
+    assigned_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.support_calls (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
+    admin_id uuid NOT NULL,
+    admin_name text NOT NULL,
+    outcome text NOT NULL,
+    note text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Stand-in so the migration's functions can be created; run.sh puts the real
+-- definition (named in subscription-desk.functions) on top before the test.
+CREATE FUNCTION public.tenant_effective_status(_status public.tenant_status, _restrictions jsonb)
+RETURNS public.tenant_status
+LANGUAGE sql IMMUTABLE
+AS $$ SELECT _status $$;
