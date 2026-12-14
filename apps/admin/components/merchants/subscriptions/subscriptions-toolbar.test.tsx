@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 /*
- * The Subscriptions toolbar holds the Cards/Sheet look, ticks the shops on
+ * The Subscriptions toolbar leads to the Cards and the Sheet look, ticks the shops on
  * screen (and clears them again), and exports only the shops on screen, so
  * with none on screen there is nothing to export.
  */
@@ -30,21 +30,22 @@ const toolbar = (shownIds: readonly string[]) =>
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 
 beforeEach(() => {
-  useAdminStore.setState({ subscriptionsLook: "cards", selectedMerchants: new Set() });
+  useAdminStore.setState({ viewMode: "subscriptions", subscriptionsLook: "cards", selectedMerchants: new Set() });
   download.mockClear();
 });
 afterEach(cleanup);
 
 describe("SubscriptionsToolbar", () => {
-  it("switches the look between Cards and Sheet", () => {
+  it("opens the Cards and the Sheet look from the view buttons, with no second switch", () => {
     toolbar(["a"]);
-    expect(button("Cards").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Subscription cards view").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: "Cards" })).toBeNull();
 
-    fireEvent.click(button("Sheet"));
+    fireEvent.click(button("Subscription sheet view"));
 
     expect(useAdminStore.getState().subscriptionsLook).toBe("sheet");
-    expect(button("Sheet").getAttribute("aria-pressed")).toBe("true");
-    expect(button("Cards").getAttribute("aria-pressed")).toBe("false");
+    expect(button("Subscription sheet view").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Subscription cards view").getAttribute("aria-pressed")).toBe("false");
   });
 
   it("ticks the shops on screen, then clears them", () => {

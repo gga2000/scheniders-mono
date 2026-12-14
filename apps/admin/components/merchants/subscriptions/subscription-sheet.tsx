@@ -72,7 +72,7 @@ export function SubscriptionSheet({ shops, selected, onToggle }: Props) {
                   <p className="text-xs font-semibold text-foreground/80 truncate" title={who.owner}>{who.owner}</p>
                   <p className="text-xs text-foreground/60 truncate" title={who.call}>{who.call}</p>
                 </td>
-                <td className={TD}><ShopActions shop={shop} compact /></td>
+                <td className={TD}><ShopActions shop={shop} /></td>
               </tr>
             );
           })}

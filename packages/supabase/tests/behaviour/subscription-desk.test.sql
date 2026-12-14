@@ -121,6 +121,22 @@ SELECT id, '00000000-0000-0000-0000-00000000000a', v.who, v.outcome, v.at
   FROM tt_shops, (VALUES ('Noor', 'no_answer', now() - interval '3 days'), ('Karrar', 'reached', now() - interval '1 hour')) v (who, outcome, at)
  WHERE name = 'month unpaid';
 
+-- The shop facts the cards show: 'month unpaid' sells 1 product (1 more archived),
+-- has Prime linked, a logo, and two people who signed in, the later one 2 hours ago.
+INSERT INTO public.products (tenant_id, is_archived)
+SELECT id, v.archived FROM tt_shops, (VALUES (false), (true)) v (archived) WHERE name = 'month unpaid';
+INSERT INTO public.prime_connections (tenant_id, is_active)
+SELECT id, true FROM tt_shops WHERE name = 'month unpaid';
+UPDATE public.tenants SET branding = '{"logo_url": "https://example.test/logo.png"}', contact_email = 'owner@example.test'
+ WHERE business_name = 'month unpaid';
+INSERT INTO auth.users (id, last_sign_in_at) VALUES
+    ('00000000-0000-0000-0000-0000000000b1', now() - interval '5 days'),
+    ('00000000-0000-0000-0000-0000000000b2', now() - interval '2 hours');
+INSERT INTO public.tenant_members (tenant_id, user_id)
+SELECT id, v.who::uuid FROM tt_shops, (VALUES ('00000000-0000-0000-0000-0000000000b1'), ('00000000-0000-0000-0000-0000000000b2')) v (who)
+ WHERE name = 'month unpaid';
+UPDATE public.tenants SET lock_orders_left = 38 WHERE business_name = 'trial over';
+
 -- States -----------------------------------------------------------------------
 DO $$
 DECLARE
@@ -167,6 +183,17 @@ BEGIN
     PERFORM pg_temp.check('shop: named staff member', _first ->> 'owner_admin_id' = '00000000-0000-0000-0000-00000000000a');
     PERFORM pg_temp.check('shop: the latest call', _first -> 'last_call' ->> 'by' = 'Karrar' AND _first -> 'last_call' ->> 'outcome' = 'reached');
     PERFORM pg_temp.check('shop: no call is null', jsonb_typeof(_desk -> 'shops' -> 1 -> 'last_call') = 'null');
+    PERFORM pg_temp.check('shop: products on sale, archived left out', (_first ->> 'products')::int = 1);
+    PERFORM pg_temp.check('shop: Prime linked', (_first ->> 'prime_linked')::boolean AND NOT (_desk -> 'shops' -> 1 ->> 'prime_linked')::boolean);
+    PERFORM pg_temp.check('shop: logo and email', _first ->> 'logo_url' = 'https://example.test/logo.png' AND _first ->> 'email' = 'owner@example.test');
+    PERFORM pg_temp.check('shop: last sign-in is the latest of its people',
+        (_first ->> 'last_seen_at')::timestamptz BETWEEN now() - interval '3 hours' AND now() - interval '1 hour');
+    PERFORM pg_temp.check('shop: nobody signed in is null', jsonb_typeof(_desk -> 'shops' -> 1 -> 'last_seen_at') = 'null');
+    PERFORM pg_temp.check('shop: a locked shop with no store order yet has the plan''s allowance', (_first ->> 'lock_orders_left')::int = 50);
+    PERFORM pg_temp.check('shop: a locked shop that took orders has what is left', (_desk -> 'shops' -> 1 ->> 'lock_orders_left')::int = 38);
+    PERFORM pg_temp.check('shop: not locked has no allowance', jsonb_typeof(_desk -> 'shops' -> 14 -> 'lock_orders_left') = 'null');
+    PERFORM pg_temp.check('shop: orders ever and team size are numbers',
+        jsonb_typeof(_first -> 'orders_total') = 'number' AND jsonb_typeof(_first -> 'team_members') = 'number');
 
     _desk := public.admin_subscription_desk(_state => 'paying');
     PERFORM pg_temp.check('filter: paying lists 3 and counts stay whole',
