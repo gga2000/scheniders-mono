@@ -98,7 +98,7 @@ function StateChip({
 /**
  * Merchants > Subscriptions. Every customer shop sits in exactly one money
  * state, the chips count them and add up to All, and the list comes most
- * urgent first, so its top is the day's call list. Cards or one line a shop.
+ * urgent first, so its top is the day's call list. Cards or one line a shop, picked with the two Subscription buttons in the view switch.
  */
 export function SubscriptionsDesk() {
   const [state, setState] = useState<SubscriptionState | null>(null);

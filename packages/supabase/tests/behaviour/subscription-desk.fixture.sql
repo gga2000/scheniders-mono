@@ -31,6 +31,29 @@ CREATE TABLE public.plan_limits (
 INSERT INTO public.plan_limits (plan, base_price_iqd) VALUES
     ('starter', 9000), ('growth', 25000), ('professional', 89000), ('enterprise', 100000), ('internal', 0);
 
+-- What the cards say of each shop on top (20261214195339): logo, lock allowance,
+-- products, Prime link and the last sign-in of anyone in the shop.
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS branding jsonb DEFAULT '{}'::jsonb;
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS lock_orders_left integer;
+ALTER TABLE public.plan_limits ADD COLUMN lock_order_allowance integer NOT NULL DEFAULT 50;
+
+CREATE TABLE public.products (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
+    is_archived boolean DEFAULT false
+);
+
+CREATE TABLE public.prime_connections (
+    tenant_id uuid PRIMARY KEY REFERENCES public.tenants (id) ON DELETE CASCADE,
+    is_active boolean NOT NULL DEFAULT true
+);
+
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE TABLE IF NOT EXISTS auth.users (
+    id uuid PRIMARY KEY,
+    last_sign_in_at timestamptz
+);
+
 CREATE TABLE public.support_shop_owners (
     tenant_id uuid PRIMARY KEY REFERENCES public.tenants (id) ON DELETE CASCADE,
     admin_id uuid NOT NULL,
