@@ -80,13 +80,46 @@ describe("stars", () => {
     useAdminStore.setState({ starredMerchants: [] });
     memory.set(
       "admin-ui-store",
-      JSON.stringify({ state: { viewMode: "table", starredMerchants: ["last-persons-shop"] }, version: 0 }),
+      JSON.stringify({ state: { viewMode: "table", starredMerchants: ["last-persons-shop"] }, version: 1 }),
     );
 
     await useAdminStore.persist.rehydrate();
 
     expect(store().starredMerchants).toEqual([]);
     expect(store().viewMode).toBe("table");
+  });
+});
+
+/*
+ * Ali, 16 Dec: "make this card view the default". Merchants opens on the
+ * Subscription cards. A browser that saved another view before this moves to
+ * the cards once; a view picked after that is kept.
+ */
+describe("the view Merchants opens on", () => {
+  it("is the Subscription cards on a new browser", () => {
+    expect(useAdminStore.getInitialState().viewMode).toBe("subscriptions");
+    expect(useAdminStore.getInitialState().subscriptionsLook).toBe("cards");
+  });
+
+  it("moves a browser with an older saved view to the cards once, and keeps its other settings", async () => {
+    memory.set(
+      "admin-ui-store",
+      JSON.stringify({ state: { viewMode: "table", subscriptionsLook: "sheet", density: "compact" }, version: 0 }),
+    );
+
+    await useAdminStore.persist.rehydrate();
+
+    expect(store().viewMode).toBe("subscriptions");
+    expect(store().subscriptionsLook).toBe("cards");
+    expect(store().density).toBe("compact");
+  });
+
+  it("keeps a view picked after the move", async () => {
+    memory.set("admin-ui-store", JSON.stringify({ state: { viewMode: "sheet" }, version: 1 }));
+
+    await useAdminStore.persist.rehydrate();
+
+    expect(store().viewMode).toBe("sheet");
   });
 });
 

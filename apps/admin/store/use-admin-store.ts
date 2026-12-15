@@ -169,7 +169,8 @@ export const useAdminStore = create<AdminStore>()(
   persist(
     (set, get) => ({
       // ── View ──
-      viewMode: "cards",
+      // Merchants opens on the Subscription cards (Ali, 16 Dec).
+      viewMode: "subscriptions",
       setViewMode: (mode) => set({ viewMode: mode }),
       density: "comfortable",
       setDensity: (d) => set({ density: d }),
@@ -317,6 +318,13 @@ export const useAdminStore = create<AdminStore>()(
     {
       name: "admin-ui-store",
       storage: createJSONStorage(() => localStorage),
+      // 1: the Subscription cards became the view Merchants opens on. A browser
+      // that saved an earlier view moves to it once; a view picked after that stays.
+      version: 1,
+      migrate: (persisted, version) =>
+        version < 1
+          ? { ...(persisted as Partial<AdminStore>), viewMode: "subscriptions", subscriptionsLook: "cards" }
+          : (persisted as Partial<AdminStore>),
       partialize: (state) => ({
         viewMode: state.viewMode,
         density: state.density,
