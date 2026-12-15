@@ -5,6 +5,7 @@
 -- WHAT THIS PROVES (migration admin_subscription_desk)
 --   Access:
 --     * anon and authenticated can run neither; the service role can.
+--     * the service role reads the desk although it may not read auth.users.
 --   One state per shop, the first rule that fits:
 --     * cancelled = left, on hold = on_hold, our own shop = internal (even
 --       with a trial date long gone);
@@ -50,7 +51,8 @@ DECLARE
 BEGIN
     FOREACH _fn IN ARRAY ARRAY[
         'public.admin_subscription_states(timestamptz)',
-        'public.admin_subscription_desk(text, text, text, integer, integer, timestamptz)'
+        'public.admin_subscription_desk(text, text, text, integer, integer, timestamptz)',
+        'public.admin_shop_last_seen(uuid)'
     ] LOOP
         PERFORM pg_temp.check('access: anon can run ' || _fn, NOT has_function_privilege('anon', _fn, 'EXECUTE'));
         PERFORM pg_temp.check('access: authenticated can run ' || _fn, NOT has_function_privilege('authenticated', _fn, 'EXECUTE'));
@@ -213,6 +215,19 @@ BEGIN
     PERFORM pg_temp.check('search: the demo store is never found', (_desk ->> 'all')::int = 0);
     _desk := public.admin_subscription_desk(_plan => 'starter');
     PERFORM pg_temp.check('plan filter: one Start shop', (_desk ->> 'all')::int = 1);
+
+    -- The service role, as the console calls it ----------------------------------
+    -- It may not read auth.users itself (16 Dec: the list could not load).
+    SET LOCAL ROLE service_role;
+    BEGIN
+        _desk := public.admin_subscription_desk();
+    EXCEPTION WHEN insufficient_privilege THEN
+        _desk := NULL;
+    END;
+    RESET ROLE;
+    PERFORM pg_temp.check('service role: reads the desk, sign-in times included',
+        (_desk ->> 'all')::int = 15
+        AND (_desk -> 'shops' -> 0 ->> 'last_seen_at')::timestamptz BETWEEN now() - interval '3 hours' AND now() - interval '1 hour');
 END $$;
 
 DO $$

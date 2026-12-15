@@ -12,3 +12,4 @@
 20261129230128_merchant_list_last_active_skips_gift_rows.sql
 20261213193249_admin_subscription_desk.sql
 20261214195339_admin_subscription_desk_shop_facts.sql
+20261215230152_admin_subscription_desk_service_role.sql
