@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminTenant } from "@/types/admin";
+import { useAdminStore } from "@/store/use-admin-store";
 
 /*
  * Round 23 (UX new 2): Merchants reads its list again when staff come back to
@@ -75,6 +76,10 @@ const loaded = {
   refetch: () => {},
   fetchNextPage: () => {},
 };
+
+// These tests read the shop cards, not the Subscription cards the page opens on.
+// A server render draws the store's opening state, so that is what is set here.
+Object.assign(useAdminStore.getInitialState(), { viewMode: "cards" });
 
 const render = () =>
   renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(MerchantsPage)));
