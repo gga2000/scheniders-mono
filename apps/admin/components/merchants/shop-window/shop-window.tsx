@@ -27,6 +27,7 @@ import { DeleteShopDialog } from "@/components/merchants/detail/delete-shop-dial
 import { useRereadShop } from "@/components/merchants/detail/action-ui";
 import { OnboardingChecklist } from "@/components/merchants/onboarding-checklist";
 import { cn } from "@/lib/utils";
+import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT } from "@/lib/console-lang";
 import { ShopWindowHeader } from "./shop-window-header";
 import { ShopWindowVerdict } from "./shop-window-verdict";
 import { ShopWindowOverview } from "./shop-window-overview";
@@ -39,6 +40,14 @@ import { SW_CARD } from "./ui";
 
 const TABS = ["Overview", "Orders", "Timeline", "Usage", "Team", "Setup"] as const;
 type Tab = (typeof TABS)[number];
+const TAB_AR: Readonly<Record<Tab, string>> = {
+  Overview: "نظرة عامة",
+  Orders: "الطلبات",
+  Timeline: "السجل",
+  Usage: "الاستخدام",
+  Team: "الفريق",
+  Setup: "التجهيز",
+};
 
 /** The window hangs from the top and never moves when a tab changes; full screen fills the page. */
 const FRAME =
@@ -59,12 +68,15 @@ export function ShopWindowHost() {
   const shopId = useShopWindow((s) => s.shopId);
   const close = useShopWindow((s) => s.close);
   const [full, setFull] = useState(false);
+  // The Merchants page's own language (Arabic by default): the window opens in a portal, outside the page's wrapper.
+  const [lang] = useMerchantsLang();
   // A form with typed words, or a write on its way: a click outside does not close the window.
   const [busy, setBusy] = useState(false);
   // Leaving Merchants closes the window with it.
   useEffect(() => close, [close]);
 
   return (
+    <ConsoleLangProvider lang={lang}>
     <Dialog
       open={shopId !== null}
       onOpenChange={(next) => {
@@ -77,6 +89,7 @@ export function ShopWindowHost() {
           className={full ? FRAME_FULL : FRAME}
           data-testid="shop-window"
           data-full={full}
+          lang={lang}
           onInteractOutside={(event) => busy && event.preventDefault()}
           onEscapeKeyDown={(event) => busy && event.preventDefault()}
         >
@@ -85,6 +98,7 @@ export function ShopWindowHost() {
         </DialogWindowContent>
       )}
     </Dialog>
+    </ConsoleLangProvider>
   );
 }
 
@@ -102,21 +116,22 @@ function ShopWindowBody({
   const read = useMerchantDetail(shopId);
   const { data, isLoading, isError, error, refetch, isFetching } = read;
   const close = useShopWindow((s) => s.close);
+  const t = useT();
 
   if (isLoading || (!data && !isError)) {
     return (
-      <WindowMessage onClose={close} title="Opening the shop">
+      <WindowMessage onClose={close} title={t("Opening the shop", "دا نفتح المتجر…")}>
         <Loader2 className="h-8 w-8 animate-spin text-foreground/70" aria-hidden />
       </WindowMessage>
     );
   }
   if (!data) {
     return (
-      <WindowMessage onClose={close} title="This shop">
+      <WindowMessage onClose={close} title={t("This shop", "هذا المتجر")}>
         {loadFailureKind(error) === "missing" ? (
-          <p className="text-[15px] font-semibold text-foreground">Merchant not found</p>
+          <p className="text-[15px] font-semibold text-foreground">{t("Merchant not found", "ما لكينا هذا المتجر")}</p>
         ) : (
-          <LoadError what="this shop" shows="page" error={error} onRetry={() => refetch()} retrying={isFetching} />
+          <LoadError what={t("this shop", "هذا المتجر")} shows="page" error={error} onRetry={() => refetch()} retrying={isFetching} />
         )}
       </WindowMessage>
     );
@@ -125,16 +140,17 @@ function ShopWindowBody({
 }
 
 function WindowMessage({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const t = useT();
   return (
     <div className="flex h-full min-h-[320px] flex-col">
       <div className="flex items-center justify-between px-6 py-4">
         <DialogTitle className="text-[15px] font-semibold text-foreground">{title}</DialogTitle>
-        <DialogDescription className="sr-only">One shop, over the Merchants list.</DialogDescription>
+        <DialogDescription className="sr-only">{t("One shop, over the Merchants list.", "متجر واحد، فوق قائمة التجار.")}</DialogDescription>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
-          title="Close"
+          aria-label={t("Close", "سدّ")}
+          title={t("Close", "سدّ")}
           className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--background)] text-foreground hover:bg-foreground/10"
         >
           <X className="h-4 w-4" aria-hidden />
@@ -168,6 +184,8 @@ function ShopWindowLoaded({
   const close = useShopWindow((s) => s.close);
   const rereadShop = useRereadShop(shopId);
   const desk = useDeskShop(shopId, getMerchantCode(tenant)).data ?? null;
+  const t = useT();
+  const lang = useConsoleLang();
 
   const [tab, setTab] = useState<Tab>("Overview");
   const [focusNote, setFocusNote] = useState(false);
@@ -196,7 +214,7 @@ function ShopWindowLoaded({
   };
   const daysKind = freeDaysKind(facts, can);
   const more = moreActions(facts, can);
-  const line = shopStatusLine(data);
+  const line = shopStatusLine(data, new Date(), lang);
   const pager = queuePlace(queue, shopId);
   const activeTeam = team.filter((member) => member.status === "active").length;
 
@@ -236,7 +254,11 @@ function ShopWindowLoaded({
   return (
     <>
       <DialogDescription className="sr-only">
-        {tenant.business_name}: where the shop stands, its money, orders and team, and the steps staff can take.
+        {tenant.business_name}
+        {t(
+          ": where the shop stands, its money, orders and team, and the steps staff can take.",
+          ": وين واصل المتجر، فلوسه وطلباته وفريقه، والخطوات اللي يكدر ياخذها الموظفين.",
+        )}
       </DialogDescription>
       <ShopWindowHeader
         tenant={tenant}
@@ -270,8 +292,13 @@ function ShopWindowLoaded({
       >
         {/* Left: the shop's cards, under tabs. */}
         <div className="flex min-h-0 flex-col gap-3 min-[1140px]:overflow-y-auto min-[1140px]:pr-1" data-testid="shop-window-main">
-          <StaleLine read={read} what="this shop" kept="page" gone="This shop is no longer there." />
-          <div className="flex w-fit max-w-full gap-1 rounded-[14px] bg-foreground/[0.05] p-1" role="tablist" aria-label="Shop sections">
+          <StaleLine
+            read={read}
+            what={t("this shop", "هذا المتجر")}
+            kept="page"
+            gone={t("This shop is no longer there.", "هذا المتجر ما بقى موجود.")}
+          />
+          <div className="flex w-fit max-w-full gap-1 rounded-[14px] bg-foreground/[0.05] p-1" role="tablist" aria-label={t("Shop sections", "أقسام المتجر")}>
             {tabs.map((name) => (
               <button
                 key={name}
@@ -287,7 +314,7 @@ function ShopWindowLoaded({
                   shown === name ? "bg-[var(--card-bg)] text-foreground shadow-sm" : "text-foreground/70 hover:text-foreground",
                 )}
               >
-                {name}
+                {t(name, TAB_AR[name])}
                 {count[name] && <span className="font-medium tabular-nums text-foreground/70">{count[name]}</span>}
               </button>
             ))}
@@ -349,11 +376,11 @@ function ShopWindowLoaded({
         {/* Full screen, wide: the whole timeline beside the facts, to read while on a call. */}
         {full && (
           <section
-            aria-label="Timeline"
+            aria-label={t("Timeline", "السجل")}
             data-testid="shop-window-timeline"
             className={cn(SW_CARD, "hidden min-h-0 flex-col px-[18px] py-3.5 min-[1500px]:flex min-[1500px]:overflow-y-auto")}
           >
-            <SectionTitle icon={History} tint="timeline">Timeline</SectionTitle>
+            <SectionTitle icon={History} tint="timeline">{t("Timeline", "السجل")}</SectionTitle>
             <TimelineTab merchantId={shopId} focusNote={focusNote} />
           </section>
         )}

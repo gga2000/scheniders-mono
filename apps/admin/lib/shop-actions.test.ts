@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { RENEWAL_STOP_WORDS } from "./billing-lock-label";
+import { RENEWAL_STOP_WORDS, RENEWAL_STOP_WORDS_AR } from "./billing-lock-label";
 import { hasPermission } from "@/lib/admin-permissions";
 import {
+  CONVERT_ACTION,
+  convertAction,
   endAfterDays,
   freeDaysKind,
   isSubscriptionRunning,
+  moreActionLabel,
   moreActions,
   reactivateComeback,
   reactivateWords,
@@ -380,5 +383,42 @@ describe("links that open a shop page form", () => {
   it("open nothing for no action or a word it does not know", () => {
     expect(shopFormFrom(null)).toBeNull();
     expect(shopFormFrom("delete-shop")).toBeNull();
+  });
+});
+
+// The shop window in Arabic (Ali, 15 Dec 2026): the same words, English by default.
+describe("the shop action words in Arabic", () => {
+  const now = new Date("2026-11-22T12:00:00Z");
+  const facts = {
+    demo: false,
+    status: "active",
+    onTrial: false,
+    periodEnd: "2026-12-01T00:00:00Z",
+    lock: null,
+    walletIqd: 0,
+  };
+
+  it("keep English unless Arabic is asked for", () => {
+    expect(convertAction()).toBe(CONVERT_ACTION);
+    expect(moreActionLabel("hold")).toBe("Put on hold");
+    expect(renewalWords(true, false, "active", null, "en")).toBe("On: charges the wallet each month");
+  });
+
+  it("say the More menu, the renewal line and reactivate in Arabic", () => {
+    expect(moreActionLabel("hold", "ar")).toBe("حطّه موقوف");
+    expect(moreActionLabel("convert", "ar")).toBe(convertAction("ar"));
+    expect(renewalWords(true, false, "active", null, "ar")).toBe("شغّال: يسحب من المحفظة كل شهر");
+    expect(renewalWords(false, false, "limited", null, "ar")).toContain("متوقف مؤقتاً");
+    expect(reactivateWords("active", null, now, "ar")).toBe("المتجر يرجع فعّال هسه، واشتراكه الشهري ينسحب مثل العادة.");
+  });
+
+  it("say the renewal switch in Arabic, off starting where on does", () => {
+    expect(renewalOffWords(facts, now, "ar")).toBe(RENEWAL_STOP_WORDS_AR);
+    expect(renewalOnWords({ ...facts, lock: { price_iqd: 9000 }, walletIqd: 9000 }, now, "ar")).toMatch(/^التجديد التلقائي يشتغل\. خلال ساعة/);
+    for (const status of ["limited", "suspended"]) {
+      const on = renewalOnWords({ ...facts, status }, now, "ar").replace("التجديد التلقائي يشتغل. ", "");
+      expect(renewalOffWords({ ...facts, status }, now, "ar").startsWith(on)).toBe(true);
+    }
+    expect(renewalOffWords(facts, now, "ar")).not.toMatch(/[A-Za-z]/);
   });
 });

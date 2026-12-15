@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AUTOMATIC,
   changeTitle,
+  entryWords,
   groupOrderFees,
   timelineCutoff,
   toTimelineEntries,
@@ -326,5 +327,31 @@ describe("groupOrderFees", () => {
       ["Order fees", "2 orders", -110, 945],
       ["Money added", "Top-up by Qi card", 1000, 1055],
     ]);
+  });
+});
+
+describe("Arabic words (shop window)", () => {
+  it("words each entry in Arabic beside the English, and keeps the English as it was", () => {
+    const entries = toTimelineEntries({
+      wallet: [wallet({ id: "w1", created_at: "2026-11-15T10:00:00Z" })],
+      logs: [log({ id: "l1", action: "extend_trial", admin_user_id: ALI, details: { days: 7, reason: "Asked" }, created_at: "2026-11-16T09:00:00Z" })],
+      notes: [{ id: "n1", admin_user_id: null, admin_label: null, content: "Cash.", created_at: "2026-11-14T08:00:00Z" }],
+      names,
+    });
+    expect(entries.map((e) => entryWords(e).title)).toEqual(["Gave 7 free trial days", "Order fee", "Note"]);
+    expect(entries.map((e) => [entryWords(e, "ar").title, entryWords(e, "ar").detail, entryWords(e, "ar").who])).toEqual([
+      ["انطى 7 أيام تجربة مجانية", "Asked", "Ali"],
+      ["رسم طلب", null, "تلقائي"],
+      ["ملاحظة", "Cash.", "موظف"],
+    ]);
+    const [fees] = groupOrderFees(entries.filter((e) => e.orderFee));
+    expect(entryWords(fees, "ar")).toMatchObject({ title: "رسوم الطلبات", detail: "طلب" });
+  });
+
+  it("says a step in Arabic with Iraqi counting", () => {
+    expect(changeTitle("extend_subscription", { days: 2 }, "ar")).toBe("انطى يومين مجانية هالشهر");
+    expect(changeTitle("add_lock_orders", { orders: 25 }, "ar")).toBe("انطى 25 طلب زيادة للمتجر");
+    expect(changeTitle("plan_change", { plan: "growth" }, "ar")).toBe("انتقل إلى باقة Team");
+    expect(changeTitle("support_view_end", {}, "ar")).toBeNull();
   });
 });

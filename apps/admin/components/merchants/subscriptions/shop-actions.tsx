@@ -17,7 +17,7 @@ export const ASK: Partial<Record<DeskShop["state"], string>> = {
   renewal_off: "Ask about renewal",
 };
 
-const ASK_AR: Partial<Record<DeskShop["state"], string>> = {
+export const ASK_AR: Partial<Record<DeskShop["state"], string>> = {
   unpaid_locked: "اطلب الدفع",
   trial_unpaid: "اطلب يشترك",
   renew_short: "ذكّره يشحن",

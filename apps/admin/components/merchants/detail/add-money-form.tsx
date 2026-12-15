@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { formatCount, formatIQD } from "@/lib/format";
 import { requestKey, shopKey, type RequestIds } from "@/lib/request-ids";
 import { shopActionKey, typedAmount } from "@/lib/shop-actions";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import { isStaffReason } from "@/lib/billing-lock-tools";
 import { staffTopUpOutOfRange } from "@/lib/quick-top-up";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
@@ -33,6 +34,8 @@ interface AddMoneyFormProps {
  * button names the amount, and the line above it the wallet after.
  */
 export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone, suggest = null, namesShop = false }: AddMoneyFormProps) {
+  const t = useT();
+  const lang = useConsoleLang();
   // A suggested amount staff may not add (under the floor) is not offered.
   const offered = suggest && staffTopUpOutOfRange(suggest.amount) === null ? suggest : null;
   const [preset, setPreset] = useState<number | null>(offered?.amount ?? null);
@@ -40,11 +43,11 @@ export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone, su
   const [how, setHow] = useState("");
 
   const amount = preset ?? typedAmount(typed);
-  const outOfRange = amount === null ? null : staffTopUpOutOfRange(amount);
+  const outOfRange = amount === null ? null : staffTopUpOutOfRange(amount, lang);
   const amountOk = amount !== null && outOfRange === null;
   const ready = amountOk && isStaffReason(how);
 
-  const failed = useWriteFailed(shopId, `No money was added to ${shopName}.`);
+  const failed = useWriteFailed(shopId, t(`No money was added to ${shopName}.`, `ما انضافت فلوس لـ ${shopName}.`));
 
   const add = useMutation({
     mutationKey: shopActionKey(shopId),
@@ -60,7 +63,12 @@ export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone, su
     onSuccess: (answer, value) => {
       requestIds.done();
       if (wasAlreadyDone(answer)) {
-        toast.success(`${formatIQD(value)} was already added to ${shopName}, so it was not added again.`);
+        toast.success(
+          t(
+            `${formatIQD(value)} was already added to ${shopName}, so it was not added again.`,
+            `${formatIQD(value)} انضافت قبل لـ ${shopName}، فما انضافت مرة ثانية.`,
+          ),
+        );
       }
       onDone();
     },
@@ -69,7 +77,7 @@ export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone, su
 
   return (
     <PanelFields busy={add.isPending}>
-      <PanelTitle aside={`Wallet now ${formatIQD(balance)}`}>Add money</PanelTitle>
+      <PanelTitle aside={t(`Wallet now ${formatIQD(balance)}`, `المحفظة هسه ${formatIQD(balance)}`)}>{t("Add money", "ضيف فلوس")}</PanelTitle>
       {offered && (
         <Choice
           selected={preset === offered.amount}
@@ -99,8 +107,8 @@ export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone, su
       </div>
       <FieldInput
         inputMode="numeric"
-        aria-label="Other amount in IQD"
-        placeholder="Other amount, IQD"
+        aria-label={t("Other amount in IQD", "مبلغ ثاني بالـ IQD")}
+        placeholder={t("Other amount, IQD", "مبلغ ثاني، IQD")}
         value={typed}
         onChange={(e) => {
           setTyped(e.target.value);
@@ -111,26 +119,26 @@ export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone, su
       <StaffReasonInput
         value={how}
         onChange={setHow}
-        placeholder="How did it come? Cash at the office, transfer..."
+        placeholder={t("How did it come? Cash at the office, transfer...", "شلون وصلت؟ كاش بالمكتب، تحويل...")}
         className="mb-3"
       />
       {outOfRange !== null && <p className="mb-2 text-[13px] text-[var(--ink-red)]">{outOfRange}</p>}
       {/* Said once the amount is chosen; only the button waits for how it came (round 20). */}
-      {amountOk && <WillHappen>Wallet after: {formatIQD(balance + amount)}.</WillHappen>}
+      {amountOk && <WillHappen>{t("Wallet after:", "المحفظة بعدها:")} {formatIQD(balance + amount)}.</WillHappen>}
       <ErrorLine error={add.error} />
       <ConfirmButton disabled={!ready || add.isPending} onClick={() => amount !== null && add.mutate(amount)}>
         {add.isPending ? (
-          "Adding..."
+          t("Adding...", "دا نضيف…")
         ) : amountOk ? (
           namesShop ? (
             <>
-              Add {formatIQD(amount)} to <bdi>{shopName}</bdi>
+              {t(`Add ${formatIQD(amount)} to`, `ضيف ${formatIQD(amount)} لـ`)} <bdi>{shopName}</bdi>
             </>
           ) : (
-            `Add ${formatIQD(amount)}`
+            t(`Add ${formatIQD(amount)}`, `ضيف ${formatIQD(amount)}`)
           )
         ) : (
-          "Add money"
+          t("Add money", "ضيف فلوس")
         )}
       </ConfirmButton>
     </PanelFields>

@@ -4,8 +4,9 @@ import { AlertTriangle, CheckCircle2, CircleSlash, Lock, MessageCircle, Phone, W
 import type { ShopStatusLine } from "@/lib/shop-status";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
 import { reminderLink, type DeskShop } from "@/lib/subscription-desk";
-import { ASK } from "@/components/merchants/subscriptions/shop-actions";
+import { ASK, ASK_AR } from "@/components/merchants/subscriptions/shop-actions";
 import { cn } from "@/lib/utils";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import { SW_BTN, SW_PRIMARY } from "./ui";
 import { VERDICT_BAND, type VerdictTone } from "./shop-verdict";
 
@@ -33,14 +34,16 @@ export function ShopWindowVerdict({ line, tone, desk, phone, shopName, canAddMon
   const look = VERDICT_BAND[tone];
   const Icon = ICON[tone];
   const number = ownerWhatsAppNumber(phone);
-  const ask = desk ? ASK[desk.state] : undefined;
+  const t = useT();
+  const lang = useConsoleLang();
+  const ask = desk ? (lang === "ar" ? ASK_AR : ASK)[desk.state] : undefined;
   const whatsapp = desk ? reminderLink(desk) : number ? `https://wa.me/${number}` : null;
   // The headline is what happens next when something is due; else what the shop is.
   const headline = line.next ?? line.sentence;
   const under = line.next ? line.sentence : null;
   return (
     <section
-      aria-label="Where this shop stands"
+      aria-label={t("Where this shop stands", "وين واصل هذا المتجر")}
       data-testid="shop-window-verdict"
       data-tone={tone}
       className={cn("flex items-center gap-4 border-y px-6 py-3", look.band)}
@@ -58,11 +61,14 @@ export function ShopWindowVerdict({ line, tone, desk, phone, shopName, canAddMon
             href={whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`${ask ?? "WhatsApp"}: message the owner of ${shopName} on WhatsApp`}
+            aria-label={t(
+              `${ask ?? "WhatsApp"}: message the owner of ${shopName} on WhatsApp`,
+              `${ask ?? "واتساب"}: راسل صاحب ${shopName} بالواتساب`,
+            )}
             className={ask ? SW_PRIMARY : SW_BTN}
           >
             <MessageCircle className="h-4 w-4" aria-hidden />
-            {ask ?? "WhatsApp"}
+            {ask ?? t("WhatsApp", "واتساب")}
           </a>
         )}
         {canAddMoney && (
@@ -74,13 +80,13 @@ export function ShopWindowVerdict({ line, tone, desk, phone, shopName, canAddMon
             className={cn(SW_BTN, moneyOpen && "border-foreground ring-1 ring-foreground")}
           >
             <Wallet className="h-4 w-4" aria-hidden />
-            Add money
+            {t("Add money", "ضيف فلوس")}
           </button>
         )}
         {number && (
           <a href={`tel:+${number}`} className={SW_BTN}>
             <Phone className="h-4 w-4" aria-hidden />
-            Call
+            {t("Call", "اتصل")}
           </a>
         )}
       </div>

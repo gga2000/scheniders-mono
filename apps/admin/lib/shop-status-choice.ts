@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { TenantStatus, TrialPayment } from "@/types/admin";
-import { CONVERT_ACTION, reactivateWords } from "./shop-actions";
+import { CONVERT_ACTION, CONVERT_ACTION_AR, reactivateWords } from "./shop-actions";
 import { SHOP_PAUSED, SHOP_PAUSED_AR } from "./billing-lock-tools";
 import type { ConsoleLang } from "./console-lang";
 
@@ -27,7 +27,7 @@ export type StatusRefusal = keyof typeof STATUS_REFUSALS;
 export const STATUS_REFUSALS_AR: Readonly<Record<StatusRefusal, string>> = {
   use_pause: "استخدم الإيقاف المؤقت حتى تقيّد متجر: هو يحدد شنو ينمنع ولشكد.",
   paused: `${SHOP_PAUSED_AR} (من صفحته).`,
-  still_trial: `هذا المتجر بالتجربة. افتح صفحته واستخدم "${CONVERT_ACTION}" حتى تخلص تجربته.`,
+  still_trial: `هذا المتجر بالتجربة. افتح صفحته واستخدم "${CONVERT_ACTION_AR}" حتى تخلص تجربته.`,
   not_trialing: "اشتراك هذا المتجر ما بقى تجربة ما مدفوعة، فما يكدر يرجع للتجربة.",
 };
 

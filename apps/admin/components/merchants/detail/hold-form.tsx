@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { isStaffReason } from "@/lib/billing-lock-tools";
 import { reactivateWords, shopActionKey, type Comeback } from "@/lib/shop-actions";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { ConfirmButton, ErrorLine, PanelFields, PanelTitle, useWriteFailed, WillHappen } from "./action-ui";
 import { postJson } from "@/lib/send-json";
@@ -26,10 +27,17 @@ interface HoldFormProps {
  * changes a shop does; it goes on the staff log row and the shop's timeline.
  */
 export function HoldForm({ shopId, shopName, mode, comeback, trialEndsAt, onDone }: HoldFormProps) {
+  const t = useT();
+  const lang = useConsoleLang();
   const [why, setWhy] = useState("");
   const now = new Date(useLiveTick(60_000));
   const ready = mode === "reactivate" || isStaffReason(why);
-  const failed = useWriteFailed(shopId, mode === "hold" ? `${shopName} was not put on hold.` : `${shopName} was not reactivated.`);
+  const failed = useWriteFailed(
+    shopId,
+    mode === "hold"
+      ? t(`${shopName} was not put on hold.`, `${shopName} ما انحط موقوف.`)
+      : t(`${shopName} was not reactivated.`, `${shopName} ما رجع فعّال.`),
+  );
   const change = useMutation({
     mutationKey: shopActionKey(shopId),
     mutationFn: () =>
@@ -44,14 +52,17 @@ export function HoldForm({ shopId, shopName, mode, comeback, trialEndsAt, onDone
 
   return (
     <PanelFields busy={change.isPending}>
-      <PanelTitle>{mode === "hold" ? "Put on hold" : "Reactivate"}</PanelTitle>
+      <PanelTitle>{mode === "hold" ? t("Put on hold", "حطّه موقوف") : t("Reactivate", "رجّعه فعّال")}</PanelTitle>
       {mode === "hold" && (
-        <StaffReasonInput value={why} onChange={setWhy} placeholder="Why? (the shop's timeline shows it)" className="mb-3" />
+        <StaffReasonInput value={why} onChange={setWhy} placeholder={t("Why? (the shop's timeline shows it)", "ليش؟ (يطلع بسجل المتجر)")} className="mb-3" />
       )}
       <WillHappen>
         {mode === "hold"
-          ? "The shop goes on hold now. No monthly fee is charged while it is on hold."
-          : reactivateWords(comeback, trialEndsAt, now)}
+          ? t(
+              "The shop goes on hold now. No monthly fee is charged while it is on hold.",
+              "المتجر يصير موقوف هسه. ما ينسحب اشتراك شهري وهو موقوف.",
+            )
+          : reactivateWords(comeback, trialEndsAt, now, lang)}
       </WillHappen>
       <ErrorLine error={change.error} />
       <ConfirmButton
@@ -59,7 +70,11 @@ export function HoldForm({ shopId, shopName, mode, comeback, trialEndsAt, onDone
         disabled={!ready || change.isPending}
         onClick={() => change.mutate()}
       >
-        {change.isPending ? "Saving..." : mode === "hold" ? "Put on hold" : "Reactivate"}
+        {change.isPending
+          ? t("Saving...", "دا نحفظ…")
+          : mode === "hold"
+            ? t("Put on hold", "حطّه موقوف")
+            : t("Reactivate", "رجّعه فعّال")}
       </ConfirmButton>
     </PanelFields>
   );

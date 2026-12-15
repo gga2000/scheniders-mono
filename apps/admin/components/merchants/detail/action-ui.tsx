@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AnswerLost } from "@/lib/answer-lost";
+import { ANSWER_LOST, ANSWER_LOST_AR, AnswerLost } from "@/lib/answer-lost";
+import { useConsoleLang } from "@/lib/console-lang";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
@@ -110,12 +111,14 @@ export function useWriteFailed(shopId: string, notDone: string): (error: Error) 
   const queryClient = useQueryClient();
   const rereadShop = useRereadShop(shopId);
   const stillDrawn = useStillDrawn();
+  const lang = useConsoleLang();
   return (error) => {
     rereadShop();
     if (stillDrawn()) return;
     if (error instanceof AnswerLost) {
       const shop = queryClient.getQueryData<MerchantDetail>(["admin", "merchant", shopId])?.tenant.business_name;
-      toast.error(shop ? `${shop}: ${error.message}` : error.message);
+      const message = lang === "ar" && error.message === ANSWER_LOST ? ANSWER_LOST_AR : error.message;
+      toast.error(shop ? `${shop}: ${message}` : message);
     } else {
       toast.error(`${notDone} ${error.message}`);
     }
@@ -136,10 +139,11 @@ export function PanelFields({ busy, children }: { busy: boolean; children: React
 }
 
 export function ErrorLine({ error }: { error: Error | null }) {
+  const lang = useConsoleLang();
   if (!error) return null;
   return (
     <p role="alert" className="mb-2 text-[13px] font-medium text-[var(--ink-red)]">
-      {error.message}
+      {lang === "ar" && error.message === ANSWER_LOST ? ANSWER_LOST_AR : error.message}
     </p>
   );
 }

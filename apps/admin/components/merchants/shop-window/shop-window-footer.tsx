@@ -4,21 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarPlus, ChevronUp, FileSpreadsheet, MoreHorizontal, StickyNote, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui";
-import { CONVERT_ACTION, type MoreAction } from "@/lib/shop-actions";
+import { moreActionLabel, type MoreAction } from "@/lib/shop-actions";
 import { cn } from "@/lib/utils";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import type { Pager } from "./shop-window-header";
 import { SW_BTN } from "./ui";
-
-const MORE_LABEL: Record<MoreAction, string> = {
-  orders: "Give more store orders",
-  plan: "Change plan",
-  pause: "Pause for some days",
-  hold: "Put on hold",
-  reactivate: "Reactivate",
-  convert: CONVERT_ACTION,
-  note: "Add a note",
-  delete: "Delete shop for good",
-};
 
 const ITEM = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-medium text-foreground hover:bg-foreground/[0.05]";
 
@@ -58,6 +48,9 @@ export function ShopWindowFooter({
   onGo,
 }: ShopWindowFooterProps) {
   const [menu, setMenu] = useState(false);
+  const t = useT();
+  const lang = useConsoleLang();
+  const label = (action: MoreAction) => moreActionLabel(action, lang);
   // "Add a note" has its own button beside More.
   const listed = more.filter((action) => action !== "note");
   const pick = (action: MoreAction) => {
@@ -70,18 +63,18 @@ export function ShopWindowFooter({
         <PopoverTrigger asChild>
           <button type="button" disabled={waiting} className={cn(SW_BTN, "h-[42px] px-3.5")}>
             <MoreHorizontal className="h-4 w-4" aria-hidden />
-            More
+            {t("More", "المزيد")}
             <ChevronUp className="h-4 w-4" aria-hidden />
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" side="top" className="w-72 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1.5 shadow-xl">
+        <PopoverContent lang={lang} align="start" side="top" className="w-72 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1.5 shadow-xl">
           <ul>
             {listed
               .filter((action) => action !== "delete")
               .map((action) => (
                 <li key={action}>
                   <button type="button" onClick={() => pick(action)} className={ITEM}>
-                    {MORE_LABEL[action]}
+                    {label(action)}
                   </button>
                 </li>
               ))}
@@ -89,14 +82,14 @@ export function ShopWindowFooter({
               <li>
                 <Link href={`/merchants/${shopId}/import`} className={ITEM}>
                   <FileSpreadsheet className="h-4 w-4 text-foreground/70" aria-hidden />
-                  Import products
+                  {t("Import products", "استورد منتجات")}
                 </Link>
               </li>
             )}
             <li>
               <Link href={`/merchants/${shopId}`} className={ITEM}>
                 <ArrowUpRight className="h-4 w-4 text-foreground/70" aria-hidden />
-                Open the shop page
+                {t("Open the shop page", "افتح صفحة المتجر")}
               </Link>
             </li>
             {listed.includes("delete") && (
@@ -108,7 +101,7 @@ export function ShopWindowFooter({
                   className="flex w-full items-center gap-2 rounded-lg bg-rose-50 px-3 py-2 text-left text-[13px] font-semibold text-rose-800 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden />
-                  {MORE_LABEL.delete}
+                  {label("delete")}
                 </button>
               </li>
             )}
@@ -118,20 +111,23 @@ export function ShopWindowFooter({
       {canAddNote && (
         <button type="button" onClick={onAddNote} disabled={waiting} className={cn(SW_BTN, "h-[42px] px-3.5")}>
           <StickyNote className="h-4 w-4" aria-hidden />
-          Add a note
+          {t("Add a note", "ضيف ملاحظة")}
         </button>
       )}
       {canGiveDays && (
         <button type="button" onClick={onGiveDays} disabled={waiting} className={cn(SW_BTN, "h-[42px] px-3.5")}>
           <CalendarPlus className="h-4 w-4" aria-hidden />
-          Give free days
+          {t("Give free days", "انطي أيام مجانية")}
         </button>
       )}
 
       {pager && pager.next && (
         <div className="ml-auto flex items-center gap-3">
           <span className="text-[13px] text-foreground/70 tabular-nums">
-            Next in the list: <span className="font-semibold text-foreground">{pager.at + 2} of {pager.of}</span>
+            {t("Next in the list:", "الجاي بالقائمة:")}{" "}
+            <span className="font-semibold text-foreground">
+              {pager.at + 2} {t("of", "من")} {pager.of}
+            </span>
           </span>
           <button
             type="button"
@@ -139,7 +135,7 @@ export function ShopWindowFooter({
             onClick={() => pager.next && onGo(pager.next)}
             className={cn(SW_BTN, "h-[42px] px-4 text-[14px]")}
           >
-            Next shop
+            {t("Next shop", "المتجر اللي بعده")}
             <ArrowRight className="h-4 w-4" aria-hidden />
           </button>
         </div>

@@ -6,7 +6,8 @@
  * table is still complete; the page groups order fees into one line per day.
  */
 
-import { formatCount, formatDay } from "@/lib/format";
+import { daysAr, formatCount, formatDay } from "@/lib/format";
+import type { ConsoleLang } from "@/lib/console-lang";
 import { dayOf } from "@/lib/baghdad-day";
 import { giftTitle, type GiftKind } from "@/lib/gift-words";
 import { NEEDS_MONEY_REASONS, REMINDER_REASON_WORDS } from "@/lib/needs-money";
@@ -71,10 +72,28 @@ export interface TimelineEntry {
   walletAfter: number | null;
   /** A 55 IQD fee for one order; the page adds a day's fees into one line. */
   orderFee?: boolean;
+  /**
+   * The title and detail in Arabic, for the shop window (entryWords). The
+   * server words each entry once in both languages, so the page can show
+   * either without asking again; an entry without them reads in English.
+   */
+  ar?: { title: string; detail: string | null };
+}
+
+/** The title, detail and who of an entry in the page's language. */
+export function entryWords(entry: TimelineEntry, lang: ConsoleLang = "en"): { title: string; detail: string | null; who: string } {
+  if (lang !== "ar") return { title: entry.title, detail: entry.detail, who: entry.who };
+  return {
+    title: entry.ar?.title ?? entry.title,
+    detail: entry.ar ? entry.ar.detail : entry.detail,
+    who: entry.who === AUTOMATIC ? "تلقائي" : entry.who === STAFF ? "موظف" : entry.who,
+  };
 }
 
 /** Who did it when no person did: renewals, order fees, the lock. */
 export const AUTOMATIC = "Automatic";
+/** Who wrote a note when neither a name nor a label was kept. */
+const STAFF = "Staff";
 
 const CREDIT = new Set(["topup", "top_up", "deposit", "refund"]);
 const DEBIT = new Set(["charge", "debit"]);
@@ -92,6 +111,12 @@ const STATUS_WORDS: Record<string, string> = {
   trial: "Back on trial",
   limited: "Limited",
 };
+const STATUS_WORDS_AR: Record<string, string> = {
+  suspended: "انوقف",
+  cancelled: "انلغى",
+  trial: "رجع للتجربة",
+  limited: "صار محدود",
+};
 
 function num(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -105,13 +130,49 @@ function nDays(n: number): string {
   return `${formatCount(n)} ${n === 1 ? "day" : "days"}`;
 }
 
+/** "طلب"، "طلبين"، "3 طلبات"، "12 طلب": Iraqi counting, as daysAr counts days. */
+function ordersAr(n: number): string {
+  if (n === 1) return "طلب";
+  if (n === 2) return "طلبين";
+  if (n >= 3 && n <= 10) return `${formatCount(n)} طلبات`;
+  return `${formatCount(n)} طلب`;
+}
+
+/** A plan in an Arabic line: the plan's name stays as the console writes it. */
+function planAr(plan: string): string {
+  return plan === "internal" ? "Internal (بلا رسوم)" : `باقة ${planLabel(plan)}`;
+}
+
+const REMINDER_REASON_AR: Record<string, string> = {
+  locked: "المتجر مقفول",
+  debt: "المحفظة تحت الصفر",
+  renewing_short: "الفلوس ما تكفي للتجديد",
+  running_low: "المحفظة راح تخلص",
+};
+const RECEIPT_TOPIC_AR: Record<string, string> = {
+  wrong_amount: "المبلغ غلط",
+  unclear_photo: "الصورة مو واضحة",
+  not_found: "الحوالة ما موجودة",
+};
+const CALL_OUTCOME_AR: Record<CallOutcome, string> = {
+  done: "خلص",
+  no_answer: "ما رد",
+  later: "بعدين",
+};
+const CUSTOM_PURPOSE_AR: Record<string, string> = {
+  confirmation: "التأكيد",
+  reminder: "التذكير",
+  discount: "الخصم",
+};
+
 function capitalise(value: string): string {
   return value ? value[0].toUpperCase() + value.slice(1) : value;
 }
 
 /** What a logged staff action did, in plain words; null leaves it out. */
-export function changeTitle(action: string, details: Record<string, unknown> | null): string | null {
+export function changeTitle(action: string, details: Record<string, unknown> | null, lang: ConsoleLang = "en"): string | null {
   if (SKIP_ACTIONS.has(action)) return null;
+  if (lang === "ar") return changeTitleAr(action, details);
   const d = details ?? {};
   const n = num(d.days);
   switch (action) {
@@ -252,10 +313,140 @@ export function changeTitle(action: string, details: Record<string, unknown> | n
   }
 }
 
-function changeDetail(action: string, details: Record<string, unknown> | null): string | null {
+/** changeTitle in Arabic: the same steps, in the shop window's words. */
+function changeTitleAr(action: string, details: Record<string, unknown> | null): string {
+  const d = details ?? {};
+  const n = num(d.days);
+  switch (action) {
+    case "extend_trial":
+      return n === null ? "انطى أيام تجربة مجانية" : `انطى ${daysAr(n)} تجربة مجانية`;
+    case "extend_subscription":
+      return n === null ? "انطى أيام مجانية هالشهر" : `انطى ${daysAr(n)} مجانية هالشهر`;
+    case "convert_trial": {
+      const period = num(d.duration_days) ?? n;
+      const started = period === null ? "بدا فترة مجانية" : `بدا فترة مجانية ${daysAr(period)}`;
+      const plan = text(d.plan);
+      const renewal = d.auto_renew_turned_on === true ? "، ورجع التجديد التلقائي يشتغل" : "";
+      return plan ? `${started} على ${planAr(plan)}، بلا فلوس${renewal}` : `${started}، بلا فلوس${renewal}`;
+    }
+    case "add_lock_orders": {
+      const orders = num(d.orders);
+      return orders === null ? "انطى طلبات متجر زيادة" : `انطى ${ordersAr(orders)} زيادة للمتجر`;
+    }
+    case "force_unlock":
+      return n === null ? "انفتح، بلا فلوس" : `انفتح لمدة ${daysAr(n)}، بلا فلوس`;
+    case "status_change": {
+      const status = text(d.status);
+      if (status === "active") return text(d.previous_status) === "suspended" ? "رجع فعّال" : "صار فعّال";
+      return (status && STATUS_WORDS_AR[status]) ?? "تغيّرت الحالة";
+    }
+    case "plan_change":
+    case "change_plan": {
+      const plan = text(d.plan);
+      return plan ? `انتقل إلى ${planAr(plan)}` : "تغيّرت الباقة";
+    }
+    case "auto_renew_toggle":
+      return d.auto_renew === false ? "انطفى التجديد التلقائي" : "اشتغل التجديد التلقائي";
+    case "pause_tenant": {
+      const length = num(d.duration_days);
+      return length === null ? "توقف مؤقتاً، بلا تاريخ نهاية" : `توقف مؤقتاً لمدة ${daysAr(length)}`;
+    }
+    case "unpause_tenant":
+      return d.ended === true ? "خلص التوقف بتاريخ نهايته" : "انشال التوقف";
+    case "suspend":
+    case "bulk_suspend":
+      return "انوقف";
+    case "reactivate":
+      return "رجع فعّال";
+    case "top_up_wallet":
+    case "top_up":
+    case "bulk_top_up":
+      return "انضافت فلوس";
+    case "claim_topup_request":
+      return "بدا يدقق وصل دفع";
+    case "take_over_topup_request": {
+      const from = text(d.previous_name);
+      return from ? `استلم تدقيق وصل دفع من ${from}` : "استلم تدقيق وصل دفع";
+    }
+    case "set_transfer_number": {
+      const number = text(d.transfer_no);
+      return number ? `كتب رقم الحوالة ${number} على وصل الدفع` : "مسح رقم الحوالة من وصل الدفع";
+    }
+    case "money_reminder": {
+      const reason = NEEDS_MONEY_REASONS.find((r) => r === d.reason);
+      return reason ? `دز تذكير دفع على واتساب: ${REMINDER_REASON_AR[reason]}` : "دز تذكير دفع على واتساب";
+    }
+    case "receipt_question": {
+      const topic = RECEIPT_QUESTION_TOPICS.find((t) => t === d.topic);
+      return topic ? `سأل المتجر على واتساب عن الوصل: ${RECEIPT_TOPIC_AR[topic]}` : "سأل المتجر على واتساب عن الوصل";
+    }
+    case "pause_whatsapp":
+      return "رسائل واتساب توقفت";
+    case "resume_whatsapp":
+      return "رسائل واتساب رجعت";
+    case "custom_wa_step": {
+      const purpose = text(d.purpose);
+      const message = `رسالة ${purpose ? (CUSTOM_PURPOSE_AR[purpose] ?? purpose) : "واتساب"} المخصصة`;
+      switch (text(d.step)) {
+        case "at_meta":
+          return `${message} اندزت لـ Meta`;
+        case "live":
+          return `${message} انقبلت${text(d.category) ? ` (${text(d.category)})` : ""}`;
+        case "rejected":
+          return `${message} رفضتها Meta، ورجعت الفلوس`;
+        case "declined":
+          return `${message} رفضناها إحنا، ورجعت الفلوس`;
+        case "withdrawn":
+          return `${message} انشالت${d.refunded_iqd == null ? "، والفلوس ما رجعت" : "، ورجعت الفلوس"}`;
+        default:
+          return `${message} تغيّرت`;
+      }
+    }
+    case "update_tags":
+      return "تغيّرت التاغات";
+    case "impersonate":
+      return "فتح صفحة المتجر";
+    case "support_view":
+      return "شاف المتجر مثل ما يشوفه التاجر";
+    case "support_case_solved":
+      return "انحل سؤال دعم";
+    case "support_case_assigned":
+      return "استلم سؤال دعم";
+    case "support_case_handed_over":
+      return "انسلّم سؤال دعم لزميل";
+    case "support_reached_out":
+      return "تواصل ويا المتجر";
+    case "support_shop_taken":
+      return "استلم المتجر للدعم";
+    case "support_shop_assigned": {
+      if (!d.admin_id) return "انشال مسؤول الدعم";
+      const name = text(d.admin_name);
+      return name ? `صار مسؤول الدعم: ${name}` : "انحدد مسؤول الدعم";
+    }
+    case "support_task_logged": {
+      const outcome = callOutcomeOf(d.outcome);
+      if (!outcome) return "انسجلت مهمة دعم";
+      return `${d.task_id ? "اتصل بالمتجر لمهمة دعم" : "اتصل بالمتجر"}: ${CALL_OUTCOME_AR[outcome]}`;
+    }
+    case "trial_withheld":
+      return "ما انطينا تجربة مجانية";
+    case "create_demo_store":
+      return "انسوى متجر العرض";
+    case "reset_demo_store":
+      return "متجر العرض رجع من جديد";
+    case "open_demo_store":
+      return "انفتح متجر العرض";
+    default:
+      // A step the console has no words for yet keeps its own name.
+      return capitalise(action.replace(/_/g, " "));
+  }
+}
+
+function changeDetail(action: string, details: Record<string, unknown> | null, lang: ConsoleLang = "en"): string | null {
   const d = details ?? {};
   if (action === "update_tags" && Array.isArray(d.tags)) {
     const tags = d.tags.filter((t): t is string => typeof t === "string");
+    if (lang === "ar") return tags.length ? tags.join("، ") : "ماكو تاغات";
     return tags.length ? tags.join(", ") : "No tags";
   }
   if (REASON_IS_TOPIC.test(action) || REASON_IN_TITLE.has(action)) return null;
@@ -267,22 +458,50 @@ function changeDetail(action: string, details: Record<string, unknown> | null): 
 const MONTHLY_CHARGE = /^Monthly subscription - (\w+) plan$/;
 const PLAN_UPGRADE = /^Plan upgrade to (\w+) plan \(rest of this month\)$/;
 
-function walletDetail(description: string | null): string | null {
+function walletDetail(description: string | null, lang: ConsoleLang = "en"): string | null {
   const said = text(description);
   if (said === null || said === "Order charge") return null;
+  const ar = lang === "ar";
   const monthly = MONTHLY_CHARGE.exec(said);
-  if (monthly) return `Monthly plan: ${planLabel(monthly[1])}`;
+  if (monthly) return ar ? `الباقة الشهرية: ${planLabel(monthly[1])}` : `Monthly plan: ${planLabel(monthly[1])}`;
   const upgrade = PLAN_UPGRADE.exec(said);
-  if (upgrade) return `Upgrade to ${planLabel(upgrade[1])}, rest of this month`;
+  if (upgrade) return ar ? `ترقية إلى ${planLabel(upgrade[1])}، لباقي هالشهر` : `Upgrade to ${planLabel(upgrade[1])}, rest of this month`;
   return said;
 }
 
-function moneyTitle(row: WalletRow): string {
+/** giftWhat in Arabic: what a gift gave. */
+function giftWhatAr(kind: GiftKind, n: number): string {
+  switch (kind) {
+    case "trial_days":
+      return `${daysAr(n)} تجربة مجانية`;
+    case "month_days":
+      return `${daysAr(n)} مجانية هالشهر`;
+    case "free_unlock":
+      return `فتح مجاني لمدة ${daysAr(n)}`;
+    case "paid_month":
+      return `التجربة صارت ${daysAr(n)} مدفوعة مجاناً`;
+  }
+}
+
+function moneyTitle(row: WalletRow, lang: ConsoleLang = "en"): string {
   const type = row.type.toLowerCase();
+  if (lang === "ar") {
+    if (type === "gift") {
+      return row.gift ? `هدية: ${giftWhatAr(row.gift.kind, row.gift.days)}، قيمتها ${formatCount(row.gift.worth_iqd)}` : "هدية أيام مجانية";
+    }
+    if (CREDIT.has(type)) return type === "refund" ? "استرجاع" : "انضافت فلوس";
+    if (DEBIT.has(type)) return row.description === "Order charge" ? "رسم طلب" : "سحب";
+    return type === "adjustment" ? "انصلحت المحفظة" : capitalise(type);
+  }
   if (type === "gift") return row.gift ? giftTitle(row.gift.kind, row.gift.days, row.gift.worth_iqd) : "Gift of free days";
   if (CREDIT.has(type)) return type === "refund" ? "Refund" : "Money added";
   if (DEBIT.has(type)) return row.description === "Order charge" ? "Order fee" : "Charge";
   return type === "adjustment" ? "Wallet corrected" : capitalise(type);
+}
+
+/** Parts joined with " · ", or null when there are none. */
+function joined(parts: ReadonlyArray<string | null>): string | null {
+  return parts.filter((part): part is string => part !== null).join(" · ") || null;
 }
 
 function signed(row: WalletRow): number {
@@ -323,13 +542,16 @@ export function toTimelineEntries(input: {
       const step = row.reference_id ? stepOfGift.get(row.reference_id) : undefined;
       if (step) giftSteps.add(step.id);
       const until = row.gift ? `Until ${formatDay(row.gift.until)}` : null;
+      const untilAr = row.gift ? `لغاية ${formatDay(row.gift.until, new Date(), "ar")}` : null;
       const reason = step ? changeDetail(step.action, step.details) : null;
+      const reasonAr = step ? changeDetail(step.action, step.details, "ar") : null;
       return {
         id: `wallet-${row.id}`,
         kind: "money",
         at: row.created_at,
         title: moneyTitle(row),
-        detail: [until, reason].filter((part): part is string => part !== null).join(" · ") || null,
+        detail: joined([until, reason]),
+        ar: { title: moneyTitle(row, "ar"), detail: joined([untilAr, reasonAr]) },
         who: step ? logActor(step, names) : (row.created_by && names.get(row.created_by)) || AUTOMATIC,
         // Free days are time, not money: no amount, and no wallet line.
         amount: null,
@@ -342,6 +564,7 @@ export function toTimelineEntries(input: {
       at: row.created_at,
       title: moneyTitle(row),
       detail: walletDetail(row.description),
+      ar: { title: moneyTitle(row, "ar"), detail: walletDetail(row.description, "ar") },
       who: (row.created_by && names.get(row.created_by)) || AUTOMATIC,
       amount: signed(row),
       walletAfter: row.balance_after_iqd,
@@ -377,6 +600,7 @@ export function toTimelineEntries(input: {
       at: row.created_at,
       title,
       detail: changeDetail(row.action, row.details),
+      ar: { title: changeTitle(row.action, row.details, "ar") ?? title, detail: changeDetail(row.action, row.details, "ar") },
       who: logActor(row, names),
       amount,
       walletAfter: num(row.details?.new_balance_iqd),
@@ -389,7 +613,8 @@ export function toTimelineEntries(input: {
     at: row.created_at,
     title: "Note",
     detail: row.content,
-    who: (row.admin_user_id && names.get(row.admin_user_id)) || row.admin_label || "Staff",
+    ar: { title: "ملاحظة", detail: row.content },
+    who: (row.admin_user_id && names.get(row.admin_user_id)) || row.admin_label || STAFF,
     amount: null,
     walletAfter: null,
   }));
@@ -448,6 +673,7 @@ export function groupOrderFees(entries: readonly TimelineEntry[]): TimelineEntry
       at: newest.at,
       title: "Order fees",
       detail: `${formatCount(fees.length)} ${fees.length === 1 ? "order" : "orders"}`,
+      ar: { title: "رسوم الطلبات", detail: ordersAr(fees.length) },
       who: AUTOMATIC,
       amount: fees.reduce((sum, fee) => sum + (fee.amount ?? 0), 0),
       walletAfter: newest.walletAfter,

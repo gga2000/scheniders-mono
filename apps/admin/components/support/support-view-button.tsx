@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { formatTime } from "@/lib/format";
 import { useSupportViewEnd, useSupportViewStart } from "@/hooks/use-support-cases";
+import { useT } from "@/lib/console-lang";
 
 /**
  * "View as merchant": the merchant's own app, look only, for 30 minutes.
@@ -15,6 +16,7 @@ import { useSupportViewEnd, useSupportViewStart } from "@/hooks/use-support-case
 export function SupportViewButton({ tenantId }: { tenantId: string }) {
   const start = useSupportViewStart();
   const end = useSupportViewEnd();
+  const t = useT();
   const [opened, setLink] = useState<{ url: string; expiresAt: string } | null>(null);
   // A look runs out on its own after 30 minutes: then there is nothing to
   // open, copy or end, and support_view_end would close nothing.
@@ -31,9 +33,9 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link.url);
-      toast.success("Link copied. Paste it in a private window.");
+      toast.success(t("Link copied. Paste it in a private window.", "انّسخ الرابط. الصقه بنافذة خاصة."));
     } catch {
-      toast.error("Could not copy. Use Open instead.");
+      toast.error(t("Could not copy. Use Open instead.", "ما كدرنا ننسخ. استعمل افتح بداله."));
     }
   };
 
@@ -41,7 +43,7 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
     end.mutate(undefined, {
       onSuccess: () => {
         setLink(null);
-        toast.success("Merchant view ended");
+        toast.success(t("Merchant view ended", "انتهت المشاهدة كتاجر"));
       },
       onError: (error) => toast.error(error.message),
     });
@@ -55,7 +57,7 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
         className="inline-flex items-center gap-1.5 rounded-full border border-red-200 px-3 py-1.5 text-xs font-semibold text-[var(--ink-red)] transition-colors hover:bg-red-50 disabled:opacity-50"
       >
         {start.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
-        View as merchant
+        {t("View as merchant", "شوف كتاجر")}
       </button>
     );
   }
@@ -64,8 +66,10 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
   return (
     <div className="space-y-2 rounded-xl border border-red-200 bg-red-500/5 p-3 text-xs text-[var(--ink-red)]">
       <p>
-        Look only, until {until}. Nothing can be changed, and the merchant sees this visit. Use a private window if you
-        are signed in to a shop in this browser.
+        {t(
+          `Look only, until ${until}. Nothing can be changed, and the merchant sees this visit. Use a private window if you are signed in to a shop in this browser.`,
+          `مشاهدة بس، لحد ${until}. ما تكدر تغيّر شي، والتاجر يشوف هاي الزيارة. استعمل نافذة خاصة إذا انت داخل لمتجر بهذا المتصفح.`,
+        )}
       </p>
       <div className="flex flex-wrap gap-2">
         <button
@@ -74,7 +78,7 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
           className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3 py-1.5 font-semibold text-white"
         >
           <Eye className="h-3.5 w-3.5" />
-          Open
+          {t("Open", "افتح")}
         </button>
         <button
           type="button"
@@ -82,7 +86,7 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
           className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-3 py-1.5 font-semibold"
         >
           <Copy className="h-3.5 w-3.5" />
-          Copy link
+          {t("Copy link", "انسخ الرابط")}
         </button>
         <button
           type="button"
@@ -91,7 +95,7 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
           className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-3 py-1.5 font-semibold disabled:opacity-50"
         >
           <Square className="h-3.5 w-3.5" />
-          End now
+          {t("End now", "انهيها هسه")}
         </button>
       </div>
     </div>
