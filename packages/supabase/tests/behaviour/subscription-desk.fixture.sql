@@ -76,3 +76,10 @@ CREATE FUNCTION public.tenant_effective_status(_status public.tenant_status, _re
 RETURNS public.tenant_status
 LANGUAGE sql IMMUTABLE
 AS $$ SELECT _status $$;
+
+-- The console calls as the service role. As on the live project it may read
+-- every table and view in public and may enter the auth schema, but it has no
+-- right on auth.users: a function that reads it directly fails for the console.
+GRANT USAGE ON SCHEMA public, auth TO service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
