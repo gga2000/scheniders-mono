@@ -10,7 +10,8 @@ import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { hasPermission } from "@/lib/admin-permissions";
 import { formatCount, formatDay, formatTime } from "@/lib/format";
 import { dayOf } from "@/lib/baghdad-day";
-import { groupOrderFees, type TimelineEntry, type TimelineKind } from "@/lib/shop-timeline";
+import { entryWords, groupOrderFees, type TimelineEntry, type TimelineKind } from "@/lib/shop-timeline";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import { Choice, ErrorLine } from "./action-ui";
 import { SAVED_ONCE_UNSURE } from "@/lib/answer-lost";
 import { useSaveOnce } from "@/hooks/use-ask-ids";
@@ -25,11 +26,11 @@ interface TimelinePage extends ReadAt {
   nextBefore: string | null;
 }
 
-const FILTERS: Array<{ value: TimelineKind | "all"; label: string }> = [
-  { value: "all", label: "All" },
-  { value: "money", label: "Money" },
-  { value: "change", label: "Changes" },
-  { value: "note", label: "Notes" },
+const FILTERS: Array<{ value: TimelineKind | "all"; label: string; ar: string }> = [
+  { value: "all", label: "All", ar: "الكل" },
+  { value: "money", label: "Money", ar: "الفلوس" },
+  { value: "change", label: "Changes", ar: "التغييرات" },
+  { value: "note", label: "Notes", ar: "الملاحظات" },
 ];
 
 const KIND_ICON: Record<TimelineKind, typeof Wallet> = { money: Wallet, change: Pencil, note: StickyNote };
@@ -40,6 +41,8 @@ const KIND_ICON: Record<TimelineKind, typeof Wallet> = { money: Wallet, change: 
  */
 export function TimelineTab({ merchantId, focusNote = false }: { merchantId: string; focusNote?: boolean }) {
   const queryClient = useQueryClient();
+  const lang = useConsoleLang();
+  const t = useT();
   // A note carries its ask's id: Save pressed again after a lost answer saves it once.
   const saveOnce = useSaveOnce();
   const { role } = useAdminAuth();
@@ -63,7 +66,7 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
 
   const addNote = useMutation({
     mutationFn: (content: string) =>
-      saveOnce(`/api/merchants/${merchantId}/notes`, { content }, SAVED_ONCE_UNSURE, "Could not save the note."),
+      saveOnce(`/api/merchants/${merchantId}/notes`, { content }, SAVED_ONCE_UNSURE, t("Could not save the note.", "ما كدرنا نحفظ الملاحظة، جرّب مرة ثانية.")),
     onSuccess: () => {
       setNote("");
       queryClient.invalidateQueries({ queryKey: ["admin", "merchant", merchantId] });
@@ -91,11 +94,11 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
   }, [timeline.data, filter]);
 
   return (
-    <section className="pastel-card p-5" aria-label="Timeline">
+    <section className="pastel-card p-5" aria-label={t("Timeline", "السجل")}>
       {canNote && (
         <div className="mb-5 border-b border-[var(--card-border)] pb-5">
           <label htmlFor="shop-note" className="text-[13px] font-semibold text-foreground">
-            Add a note
+            {t("Add a note", "ضيف ملاحظة")}
           </label>
           <div className="mt-2">
             <MentionTextarea
@@ -104,44 +107,52 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
               onSubmit={submit}
               autoFocus={focusNote}
               rows={2}
-              placeholder="What should colleagues know before they call? Use @ to name someone."
+              placeholder={t(
+                "What should colleagues know before they call? Use @ to name someone.",
+                "شنو لازم يعرفون زملائك قبل ما يتصلون؟ اكتب @ حتى تذكر أحد.",
+              )}
               className="bg-transparent px-3 py-2.5 text-[15px] placeholder:text-foreground/45 focus:border-foreground/40 focus:ring-0"
             />
           </div>
           <div className="mt-2 flex items-center justify-between gap-3">
-            <p className="text-[13px] text-foreground/70">Staff only. Enter adds it; Shift and Enter start a new line.</p>
+            <p className="text-[13px] text-foreground/70">
+              {t(
+                "Staff only. Enter adds it; Shift and Enter start a new line.",
+                "للموظفين بس. Enter يضيفها، وShift ويا Enter يبدي سطر جديد.",
+              )}
+            </p>
             <button
               type="button"
               onClick={submit}
               disabled={!note.trim() || addNote.isPending}
               className="shrink-0 rounded-lg bg-emerald-700 px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50"
             >
-              {addNote.isPending ? "Adding..." : "Add note"}
+              {addNote.isPending ? t("Adding...", "دا نضيف…") : t("Add note", "ضيف الملاحظة")}
             </button>
           </div>
           <ErrorLine error={addNote.error} />
         </div>
       )}
 
-      <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Show">
+      <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label={t("Show", "اعرض")}>
         {FILTERS.map((option) => (
           <Choice key={option.value} selected={filter === option.value} onClick={() => setFilter(option.value)}>
-            {option.label}
+            {t(option.label, option.ar)}
           </Choice>
         ))}
       </div>
 
-      <StaleLine read={timelineRead} what="the timeline" kept="list" className="mb-3" />
+      <StaleLine read={timelineRead} what={t("the timeline", "السجل")} kept="list" className="mb-3" />
 
       {timeline.isLoading ? (
         <p className="flex items-center gap-2 py-6 text-[13px] text-foreground/70">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          Loading the timeline...
+          {t("Loading the timeline...", "دا نحمّل السجل…")}
         </p>
       ) : timeline.isError && !timeline.data ? (
         <LoadFailedLine
           className="py-6"
-          what="the timeline"
+          what={t("the timeline", "السجل")}
           error={timeline.error}
           onRetry={() => void timeline.refetch()}
           retrying={timeline.isFetching}
@@ -149,14 +160,20 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
       ) : days.length === 0 ? (
         <p className="py-6 text-[13px] text-foreground/70">
           {filter === "all"
-            ? "Nothing yet. Money, changes and notes show here as they happen."
-            : "Nothing of this kind in the loaded part of the timeline."}
+            ? t(
+                "Nothing yet. Money, changes and notes show here as they happen.",
+                "ماكو شي بعد. الفلوس والتغييرات والملاحظات تطلع هنا أول ما تصير.",
+              )
+            : t(
+                "Nothing of this kind in the loaded part of the timeline.",
+                "ماكو شي من هالنوع بالجزء اللي انحمّل من السجل.",
+              )}
         </p>
       ) : (
         <ol className="space-y-5">
           {days.map((entries) => (
             <li key={dayOf(entries[0].at)}>
-              <h3 className="mb-1 text-[13px] font-semibold text-foreground/70">{formatDay(entries[0].at)}</h3>
+              <h3 className="mb-1 text-[13px] font-semibold text-foreground/70">{formatDay(entries[0].at, new Date(), lang)}</h3>
               <ul className="divide-y divide-[var(--card-border)]">
                 {entries.map((entry) => (
                   <Row key={entry.id} entry={entry} />
@@ -170,7 +187,7 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
       {timeline.isFetchNextPageError && (
         <LoadFailedLine
           className="mt-4"
-          what="older entries"
+          what={t("older entries", "السجلات الأقدم")}
           onRetry={() => void timeline.fetchNextPage()}
           retrying={timeline.isFetchingNextPage}
         />
@@ -182,7 +199,7 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
           disabled={timeline.isFetchingNextPage}
           className="mt-4 rounded-lg border border-[var(--card-border)] px-3.5 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05] disabled:opacity-50"
         >
-          {timeline.isFetchingNextPage ? "Loading..." : "Show older"}
+          {timeline.isFetchingNextPage ? t("Loading...", "دا نحمّل…") : t("Show older", "اعرض الأقدم")}
         </button>
       )}
     </section>
@@ -191,28 +208,31 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
 
 function Row({ entry }: { entry: TimelineEntry }) {
   const Icon = KIND_ICON[entry.kind];
+  const lang = useConsoleLang();
+  const t = useT();
+  const { title, detail, who } = entryWords(entry, lang);
   return (
     <li className="grid grid-cols-[3rem_1.25rem_1fr_auto] items-start gap-x-3 py-3">
       <span className="pt-0.5 text-[13px] tabular-nums text-foreground/70">{formatTime(entry.at)}</span>
       <Icon className="mt-1 h-4 w-4 text-foreground/70" aria-hidden />
       <div className="min-w-0">
         <p className="text-[15px] text-foreground">
-          <span className="font-semibold">{entry.title}</span>
-          <span className="text-[13px] text-foreground/70"> · {entry.who}</span>
+          <span className="font-semibold">{title}</span>
+          <span className="text-[13px] text-foreground/70"> · {who}</span>
         </p>
-        {entry.detail && (
+        {detail && (
           <p
             className={cn(
               "mt-0.5 break-words text-[13px] text-foreground/70",
               entry.kind === "note" && "whitespace-pre-wrap text-[15px] text-foreground/85",
             )}
           >
-            {entry.detail}
+            {detail}
           </p>
         )}
       </div>
       {entry.amount === 0 ? (
-        <p className="text-right text-[13px] text-foreground/70">No fee</p>
+        <p className="text-right text-[13px] text-foreground/70">{t("No fee", "بلا رسم")}</p>
       ) : entry.amount !== null ? (
         <div className="text-right">
           <p
@@ -225,7 +245,9 @@ function Row({ entry }: { entry: TimelineEntry }) {
             {formatCount(Math.abs(entry.amount))} IQD
           </p>
           {entry.walletAfter !== null && (
-            <p className="text-[13px] tabular-nums text-foreground/70">wallet {formatCount(entry.walletAfter)}</p>
+            <p className="text-[13px] tabular-nums text-foreground/70">
+              {t("wallet", "المحفظة")} {formatCount(entry.walletAfter)}
+            </p>
           )}
         </div>
       ) : (

@@ -13,6 +13,7 @@ import type { ShopStatusLine } from "@/lib/shop-status";
 import type { SubscriptionState } from "@/lib/subscription-desk";
 import { inkOn } from "@/lib/ink-on";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/console-lang";
 import { planLabel } from "@/types/admin";
 import { SW_BTN, SW_ICON_BTN } from "./ui";
 
@@ -52,6 +53,9 @@ export function ShopWindowHeader({
 }: ShopWindowHeaderProps) {
   const colour = tenant.branding?.primary_color || "#1E1E1E";
   const code = `#${getMerchantCode(tenant)}`;
+  const t = useT();
+  // The plan names stay as the product writes them; only the internal plan's aside is in the page's language, as on the list.
+  const plan = tenant.plan === "internal" ? t(planLabel(tenant.plan), "Internal (بلا رسوم)") : planLabel(tenant.plan);
   return (
     <header className="flex items-center gap-3 px-6 py-4">
       <div
@@ -68,7 +72,7 @@ export function ShopWindowHeader({
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <CopyableText value={code} display={code} className="font-mono text-[13px] font-semibold tabular-nums text-foreground/70" />
           <span className="rounded-full border border-[var(--card-border)] px-2.5 py-0.5 text-[13px] font-semibold text-foreground">
-            {planLabel(tenant.plan)}
+            {plan}
           </span>
           {state ? (
             <StatePill state={state} />
@@ -86,8 +90,8 @@ export function ShopWindowHeader({
           <div className="flex items-center gap-1 rounded-[14px] bg-foreground/[0.05] p-1" data-testid="shop-window-pager">
             <button
               type="button"
-              aria-label="Previous shop"
-              title="Previous shop"
+              aria-label={t("Previous shop", "المتجر اللي قبله")}
+              title={t("Previous shop", "المتجر اللي قبله")}
               disabled={!pager.previous || pagerWaits}
               onClick={() => pager.previous && onGo(pager.previous)}
               className={SW_ICON_BTN}
@@ -95,12 +99,12 @@ export function ShopWindowHeader({
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
             <span className="px-2 text-[13px] font-semibold tabular-nums text-foreground">
-              {pager.at + 1} of {pager.of}
+              {pager.at + 1} {t("of", "من")} {pager.of}
             </span>
             <button
               type="button"
-              aria-label="Next shop"
-              title="Next shop"
+              aria-label={t("Next shop", "المتجر اللي بعده")}
+              title={t("Next shop", "المتجر اللي بعده")}
               disabled={!pager.next || pagerWaits}
               onClick={() => pager.next && onGo(pager.next)}
               className={SW_ICON_BTN}
@@ -113,13 +117,13 @@ export function ShopWindowHeader({
         {canViewAsMerchant && <SupportViewButton tenantId={tenant.id} />}
         <a href={`https://${storeAddress(tenant.slug)}`} target="_blank" rel="noopener noreferrer" className={SW_BTN}>
           <ExternalLink className="h-4 w-4" aria-hidden />
-          Open store
+          {t("Open store", "افتح المتجر")}
         </a>
         <button
           type="button"
           onClick={onToggleFull}
-          aria-label={full ? "Back to window size" : "Full screen"}
-          title={full ? "Back to window size" : "Full screen"}
+          aria-label={full ? t("Back to window size", "رجّع لحجم النافذة") : t("Full screen", "ملء الشاشة")}
+          title={full ? t("Back to window size", "رجّع لحجم النافذة") : t("Full screen", "ملء الشاشة")}
           aria-pressed={full}
           className={SW_ICON_BTN}
         >
@@ -128,8 +132,8 @@ export function ShopWindowHeader({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
-          title="Close"
+          aria-label={t("Close", "سدّ")}
+          title={t("Close", "سدّ")}
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--background)] text-foreground transition-colors hover:bg-foreground/10"
         >
           <X className="h-4 w-4" aria-hidden />

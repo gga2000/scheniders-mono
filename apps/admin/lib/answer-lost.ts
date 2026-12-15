@@ -15,6 +15,8 @@ export const answerLostWords = (where: string) =>
  * "Something went wrong." would invite a second one (round 20).
  */
 export const ANSWER_LOST = answerLostWords("the shop");
+/** ANSWER_LOST in Arabic, for the pages that offer it. */
+export const ANSWER_LOST_AR = "ما رجع جواب، فيمكن انسوّت. شوف المتجر قبل ما تعيد.";
 /** The same, for a step on many shops at once. */
 export const ANSWER_LOST_SHOPS = answerLostWords("the shops");
 /** ANSWER_LOST_SHOPS on the Merchants page in Arabic. */

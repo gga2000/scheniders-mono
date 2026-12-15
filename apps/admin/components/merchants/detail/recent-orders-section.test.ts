@@ -124,4 +124,10 @@ describe("a shop's latest orders", () => {
       expect(orderStatus({ status, is_return: true }).word).toBe(word);
     }
   });
+
+  it("says the merchant app's Arabic status words when asked in Arabic", () => {
+    expect(orderStatus({ status: "delivered", is_return: false }, "ar").word).toBe("تم التوصيل");
+    expect(orderStatus({ status: "in_transit", is_return: true }, "ar").word).toBe(REFUND_ORDER_WORDS.ar.in_transit);
+    expect(Object.keys(STATUS_TO_STAGE).filter((status) => !ORDER_STATUS[status]?.ar)).toEqual([]);
+  });
 });

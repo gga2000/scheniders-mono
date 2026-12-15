@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { formatDayTime } from "@/lib/format";
+import { daysAr, formatDayTime } from "@/lib/format";
+import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { endAfterDays, shopActionKey, type FreeDaysKind } from "@/lib/shop-actions";
 import { isStaffReason } from "@/lib/billing-lock-tools";
-import { RENEWAL_OFF_THEN_LOCKS } from "@/lib/billing-lock-label";
+import { RENEWAL_OFF_THEN_LOCKS, RENEWAL_OFF_THEN_LOCKS_AR } from "@/lib/billing-lock-label";
 import { requestKey, shopKey, type RequestIds } from "@/lib/request-ids";
 import { MAX_TRIAL_EXTENSION_DAYS } from "@/lib/trial-extension";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
@@ -35,6 +36,8 @@ interface FreeDaysFormProps {
  * the database counts it (from the end, or from now when the end has passed).
  */
 export function FreeDaysForm({ shopId, shopName, kind, endsAt, locked, renewalOff, requestIds, onDone }: FreeDaysFormProps) {
+  const t = useT();
+  const lang = useConsoleLang();
   const [preset, setPreset] = useState<number | null>(PRESETS[kind][1] ?? null);
   const [typed, setTyped] = useState("");
   const [why, setWhy] = useState("");
@@ -45,7 +48,7 @@ export function FreeDaysForm({ shopId, shopName, kind, endsAt, locked, renewalOf
   // Both kinds ask why: it goes on the staff log row and the timeline (round 20).
   const ready = daysOk && isStaffReason(why);
 
-  const failed = useWriteFailed(shopId, `${shopName} was not given free days.`);
+  const failed = useWriteFailed(shopId, t(`${shopName} was not given free days.`, `ما انطت أيام مجانية لـ ${shopName}.`));
 
   const give = useMutation({
     mutationKey: shopActionKey(shopId),
@@ -64,11 +67,16 @@ export function FreeDaysForm({ shopId, shopName, kind, endsAt, locked, renewalOf
   });
 
   const what = kind === "trial" ? "The trial" : "This month";
+  const endsWords = (end: Date) =>
+    t(
+      `${what} then ends ${formatDayTime(end)}.`,
+      kind === "trial" ? `التجربة بعدها تخلص ${formatDayTime(end, undefined, "ar")}.` : `هذا الشهر بعدها يخلص ${formatDayTime(end, undefined, "ar")}.`,
+    );
 
   return (
     <PanelFields busy={give.isPending}>
-      <PanelTitle aside={endsAt ? `ends ${formatDayTime(endsAt)}` : undefined}>
-        {kind === "trial" ? "Give free trial days" : "Give free days this month"}
+      <PanelTitle aside={endsAt ? t(`ends ${formatDayTime(endsAt)}`, `يخلص ${formatDayTime(endsAt, undefined, "ar")}`) : undefined}>
+        {kind === "trial" ? t("Give free trial days", "انطي أيام تجربة مجانية") : t("Give free days this month", "انطي أيام مجانية لهذا الشهر")}
       </PanelTitle>
       <div className="mb-2 flex flex-wrap gap-1.5">
         {PRESETS[kind].map((value) => (
@@ -80,13 +88,13 @@ export function FreeDaysForm({ shopId, shopName, kind, endsAt, locked, renewalOf
               setTyped("");
             }}
           >
-            {value} days
+            {t(`${value} days`, daysAr(value))}
           </Choice>
         ))}
         <FieldInput
           inputMode="numeric"
-          aria-label="Other number of days"
-          placeholder="Other"
+          aria-label={t("Other number of days", "عدد أيام ثاني")}
+          placeholder={t("Other", "غيره")}
           value={typed}
           onChange={(e) => {
             setTyped(e.target.value);
@@ -95,23 +103,29 @@ export function FreeDaysForm({ shopId, shopName, kind, endsAt, locked, renewalOf
           className="w-24 tabular-nums"
         />
       </div>
-      <StaffReasonInput value={why} onChange={setWhy} placeholder="Why? (saved in the log)" className="mb-3" />
+      <StaffReasonInput value={why} onChange={setWhy} placeholder={t("Why? (saved in the log)", "ليش؟ (ينحفظ بالسجل)")} className="mb-3" />
       {days !== null && !daysOk && (
-        <p className="mb-2 text-[13px] text-[var(--ink-red)]">From 1 to {MAX_DAYS[kind]} days.</p>
+        <p className="mb-2 text-[13px] text-[var(--ink-red)]">
+          {t(`From 1 to ${MAX_DAYS[kind]} days.`, `من 1 لـ ${MAX_DAYS[kind]} يوم.`)}
+        </p>
       )}
       {daysOk && (
         <WillHappen>
-          {what} then ends {formatDayTime(endAfterDays(endsAt, days))}.{" "}
+          {endsWords(endAfterDays(endsAt, days))}{" "}
           {kind === "trial"
             ? locked
-              ? "The shop opens again and stays on trial."
-              : "The shop stays on trial."
-            : monthWords(locked, renewalOff)}
+              ? t("The shop opens again and stays on trial.", "المتجر ينفتح مرة ثانية ويبقى بالتجربة.")
+              : t("The shop stays on trial.", "المتجر يبقى بالتجربة.")
+            : monthWords(locked, renewalOff, lang)}
         </WillHappen>
       )}
       <ErrorLine error={give.error} />
       <ConfirmButton disabled={!ready || give.isPending} onClick={() => daysOk && give.mutate(days)}>
-        {give.isPending ? "Giving..." : daysOk ? `Give ${days} free days` : "Give free days"}
+        {give.isPending
+          ? t("Giving...", "دا نعطي…")
+          : daysOk
+            ? t(`Give ${days} free days`, `انطي أيام مجانية: ${daysAr(days)}`)
+            : t("Give free days", "انطي أيام مجانية")}
       </ConfirmButton>
     </PanelFields>
   );
@@ -123,7 +137,11 @@ export function FreeDaysForm({ shopId, shopName, kind, endsAt, locked, renewalOf
  * With renewal off no charge comes at the new end: the daily renewal after it
  * locks the shop again (round 21, data new 1).
  */
-function monthWords(locked: boolean, renewalOff: boolean): string {
+function monthWords(locked: boolean, renewalOff: boolean, lang: ConsoleLang = "en"): string {
+  if (lang === "ar") {
+    const nowAr = locked ? "المتجر ينفتح هسه، بلا فلوس" : "ما تنسحب فلوس";
+    return renewalOff ? `${nowAr}. ${RENEWAL_OFF_THEN_LOCKS_AR}` : `${nowAr}؛ السحب الجاي ينتقل لذاك اليوم.`;
+  }
   const now = locked ? "The shop opens again now, with no charge" : "Nothing is charged";
   return renewalOff ? `${now}. ${RENEWAL_OFF_THEN_LOCKS}` : `${now}; the next charge moves to that day.`;
 }

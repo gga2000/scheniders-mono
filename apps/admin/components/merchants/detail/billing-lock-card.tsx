@@ -12,8 +12,9 @@ import {
 } from "@/lib/billing-lock-tools";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { keptRequestIds, requestKey, shopKey } from "@/lib/request-ids";
-import { formatDay } from "@/lib/format";
-import { LOCK_REASON_WORDS, lockOpensWords, RENEWAL_OFF_THEN_LOCKS } from "@/lib/billing-lock-label";
+import { daysAr, formatDay } from "@/lib/format";
+import { useConsoleLang, useT } from "@/lib/console-lang";
+import { lockOpensWords, lockReasonWords, RENEWAL_OFF_THEN_LOCKS, RENEWAL_OFF_THEN_LOCKS_AR } from "@/lib/billing-lock-label";
 import { shopActionKey } from "@/lib/shop-actions";
 import { PanelFields, useRereadShop, useWriteFailed } from "./action-ui";
 import { postJson } from "@/lib/send-json";
@@ -47,8 +48,10 @@ type Action = { kind: "orders"; orders: number } | { kind: "unlock"; days: numbe
  * are under Give free days at the top of the page.
  */
 export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }: BillingLockCardProps) {
+  const t = useT();
+  const lang = useConsoleLang();
   const rereadShop = useRereadShop(merchantId);
-  const failed = useWriteFailed(merchantId, "The store lock was not changed.");
+  const failed = useWriteFailed(merchantId, t("The store lock was not changed.", "قفل المتجر ما تغيّر."));
   const [reason, setReason] = useState("");
   const [customOrders, setCustomOrders] = useState("");
   const [unlockDays, setUnlockDays] = useState(30);
@@ -104,25 +107,25 @@ export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }
     );
 
   return (
-    <section className="pastel-card border-l-4 border-l-rose-600 p-5" data-testid="billing-lock-card" aria-label="Store locked">
+    <section className="pastel-card border-l-4 border-l-rose-600 p-5" data-testid="billing-lock-card" aria-label={t("Store locked", "المتجر مقفول")}>
       <div className="mb-4 flex items-start justify-between gap-6">
         <div>
           <p className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-red)]">
             <Lock className="h-4 w-4" aria-hidden />
-            Store locked
+            {t("Store locked", "المتجر مقفول")}
           </p>
           <p className="mt-1 text-[22px] font-semibold text-foreground">
-            {lock.reason ? LOCK_REASON_WORDS[lock.reason] : "Locked"}
+            {lock.reason ? lockReasonWords(lock.reason, lang) : t("Locked", "مقفول")}
           </p>
           <p className="mt-1 text-[13px] text-foreground/70">
-            {lock.since && <>Since {formatDay(lock.since)} · </>}
-            {lockOpensWords(lock.price_iqd, shopPaused, lock.renewal_off, canForceUnlock)}
+            {lock.since && (lang === "ar" ? <>من {formatDay(lock.since, undefined, "ar")} · </> : <>Since {formatDay(lock.since)} · </>)}
+            {lockOpensWords(lock.price_iqd, shopPaused, lock.renewal_off, canForceUnlock, lang)}
           </p>
         </div>
         <div className="shrink-0 text-right">
           <p className="flex items-center justify-end gap-1.5 text-[13px] text-foreground/70">
             <ShoppingBag className="h-4 w-4" aria-hidden />
-            Store orders left
+            {t("Store orders left", "طلبات المتجر الباقية")}
           </p>
           <p
             className={cn(
@@ -134,13 +137,16 @@ export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }
             <span className="ml-1 text-[15px] font-medium text-foreground/70">/ {lock.allowance}</span>
           </p>
           <p className="mt-1 text-[13px] text-foreground/70">
-            {paused ? "Storefront paused" : "Then the storefront pauses"}
+            {paused ? t("Storefront paused", "واجهة المتجر متوقفة") : t("Then the storefront pauses", "بعدين واجهة المتجر تتوقف")}
           </p>
         </div>
       </div>
 
       <p className="mb-4 text-[13px] text-foreground/70">
-        Orders, shipping, labels, export and paying stay open for the merchant. Everything else shows the lock screen.
+        {t(
+          "Orders, shipping, labels, export and paying stay open for the merchant. Everything else shows the lock screen.",
+          "الطلبات والشحن والملصقات والتصدير والدفع تبقى مفتوحة للتاجر. كل شي ثاني تطلع بيه شاشة القفل.",
+        )}
       </p>
 
       {canGiveOrders ? (
@@ -148,13 +154,13 @@ export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }
           <StaffReasonInput
             value={reason}
             onChange={setReason}
-            placeholder="Why? (needed for both tools, saved in the log)"
+            placeholder={t("Why? (needed for both tools, saved in the log)", "ليش؟ (لازم للأداتين، ينحفظ بالسجل)")}
             className="mb-4"
           />
 
           <div className="space-y-4">
             <div>
-              <p className="mb-2 text-[13px] font-medium text-foreground">Give more store orders</p>
+              <p className="mb-2 text-[13px] font-medium text-foreground">{t("Give more store orders", "ضيف طلبات للمتجر")}</p>
               <div className="flex flex-wrap items-center gap-1.5">
                 {ORDER_PRESETS.map((n) => (
                   <button
@@ -174,30 +180,30 @@ export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }
                   value={customOrders}
                   onChange={(e) => setCustomOrders(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && customOrdersOk && run({ kind: "orders", orders: customOrdersN })}
-                  placeholder="Other"
-                  aria-label="Number of store orders"
+                  placeholder={t("Other", "غيره")}
+                  aria-label={t("Number of store orders", "عدد طلبات المتجر")}
                   className="w-24 rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-1.5 text-[13px] tabular-nums outline-none focus:border-foreground/40"
                 />
                 <button
                   type="button"
-                  aria-label="Give these store orders"
+                  aria-label={t("Give these store orders", "انطي هاي الطلبات")}
                   onClick={() => run({ kind: "orders", orders: customOrdersN })}
                   disabled={disabled || !customOrdersOk}
                   className={chip(false)}
                 >
-                  Give {customOrdersOk ? customOrdersN : ""}
+                  {t("Give", "انطي")} {customOrdersOk ? customOrdersN : ""}
                 </button>
               </div>
             </div>
 
             {canForceUnlock && shopPaused && (
               <p className="text-[13px] text-foreground/70" data-testid="billing-lock-paused">
-                Unlock free works once the pause lifts.
+                {t("Unlock free works once the pause lifts.", "الفتح المجاني يشتغل أول ما ينشال الإيقاف.")}
               </p>
             )}
             {canForceUnlock && !shopPaused && (
               <div>
-                <p className="mb-2 text-[13px] font-medium text-foreground">Unlock free (no charge)</p>
+                <p className="mb-2 text-[13px] font-medium text-foreground">{t("Unlock free (no charge)", "افتح مجاناً (بلا فلوس)")}</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {UNLOCK_PRESETS.map((d) => (
                     <button
@@ -207,7 +213,7 @@ export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }
                       aria-pressed={unlockDays === d}
                       className={chip(unlockDays === d)}
                     >
-                      {d} days
+                      {t(`${d} days`, daysAr(d))}
                     </button>
                   ))}
                   <button
@@ -217,12 +223,14 @@ export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }
                     className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Unlock className="h-4 w-4" aria-hidden />
-                    Unlock for {unlockDays} days
+                    {t(`Unlock for ${unlockDays} days`, `افتح لمدة ${daysAr(unlockDays)}`)}
                   </button>
                 </div>
                 <p className="mt-1.5 text-[13px] text-foreground/70">
-                  Opens free time with no wallet charge.{" "}
-                  {lock.renewal_off ? RENEWAL_OFF_THEN_LOCKS : "When it ends, renewal charges the wallet as usual."}
+                  {t("Opens free time with no wallet charge.", "يفتح وقت مجاني بلا سحب من المحفظة.")}{" "}
+                  {lock.renewal_off
+                    ? t(RENEWAL_OFF_THEN_LOCKS, RENEWAL_OFF_THEN_LOCKS_AR)
+                    : t("When it ends, renewal charges the wallet as usual.", "من يخلص، التجديد يسحب من المحفظة مثل العادة.")}
                 </p>
               </div>
             )}
@@ -230,7 +238,10 @@ export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }
         </PanelFields>
       ) : (
         <p className="text-[13px] font-medium text-[var(--ink-red)]" data-testid="billing-lock-super-admin-only">
-          A store locked for an unpaid month gets more orders or a free unlock from a super admin.
+          {t(
+            "A store locked for an unpaid month gets more orders or a free unlock from a super admin.",
+            "المتجر المقفول على شهر ما مدفوع ياخذ طلبات زيادة أو فتح مجاني من السوبر أدمن بس.",
+          )}
         </p>
       )}
 

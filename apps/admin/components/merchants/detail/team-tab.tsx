@@ -3,6 +3,7 @@
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import { CopyableText } from "@/components/shared/copyable-text";
 import { formatCount, formatDay } from "@/lib/format";
+import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 
 interface TeamTabProps {
   team: MerchantDetail["team"];
@@ -18,13 +19,35 @@ const ROLE_WORD: Record<string, string> = {
   employee: "Staff",
   member: "Staff",
 };
+const ROLE_WORD_AR: Record<string, string> = {
+  owner: "صاحب المتجر",
+  admin: "مدير",
+  manager: "مسؤول",
+  staff: "موظف",
+  employee: "موظف",
+  member: "موظف",
+};
 const STATUS_WORD: Record<string, string> = { invited: "Invited", inactive: "Removed", removed: "Removed", suspended: "Blocked" };
+const STATUS_WORD_AR: Record<string, string> = { invited: "مدعو", inactive: "انشال", removed: "انشال", suspended: "محظور" };
 
 /** When the member joined; for one who has not signed in to the shop yet, when they were added. */
-function since(member: TeamTabProps["team"][number]): string {
+function since(member: TeamTabProps["team"][number], lang: ConsoleLang = "en"): string {
+  if (lang === "ar") {
+    if (member.joined_at) return `انضم ${formatDay(member.joined_at, new Date(), "ar")}`;
+    if (member.invited_at) return `انضاف ${formatDay(member.invited_at, new Date(), "ar")}، بعده ما دخل`;
+    return "بعده ما دخل";
+  }
   if (member.joined_at) return `Joined ${formatDay(member.joined_at)}`;
   if (member.invited_at) return `Added ${formatDay(member.invited_at)}, not signed in yet`;
   return "Not signed in yet";
+}
+
+/** "عضو فعّال واحد"، "عضوين فعّالين"، "3 أعضاء فعّالين"، "12 عضو فعّال". */
+function activeAr(n: number): string {
+  if (n === 1) return "عضو فعّال واحد";
+  if (n === 2) return "عضوين فعّالين";
+  if (n >= 3 && n <= 10) return `${formatCount(n)} أعضاء فعّالين`;
+  return `${formatCount(n)} عضو فعّال`;
 }
 
 function initials(name: string): string {
@@ -35,11 +58,18 @@ function initials(name: string): string {
 
 /** The shop's people, owner first: name, email, role and since when, in words. */
 export function TeamTab({ team }: TeamTabProps) {
+  const lang = useConsoleLang();
+  const t = useT();
   if (team.length === 0) {
     return (
-      <section className="pastel-card p-5" aria-label="Team">
-        <p className="text-[15px] font-semibold text-foreground">This shop has no members</p>
-        <p className="mt-1 text-[13px] text-foreground/70">Every shop should have at least its owner. Nobody can sign in to this one.</p>
+      <section className="pastel-card p-5" aria-label={t("Team", "الفريق")}>
+        <p className="text-[15px] font-semibold text-foreground">{t("This shop has no members", "هذا المتجر ما بيه أعضاء")}</p>
+        <p className="mt-1 text-[13px] text-foreground/70">
+          {t(
+            "Every shop should have at least its owner. Nobody can sign in to this one.",
+            "كل متجر لازم يكون بيه صاحبه على الأقل. محد يكدر يدخل لهذا المتجر.",
+          )}
+        </p>
       </section>
     );
   }
@@ -52,17 +82,18 @@ export function TeamTab({ team }: TeamTabProps) {
   const active = team.filter((member) => member.status === "active").length;
 
   return (
-    <section className="pastel-card p-5" aria-label="Team">
+    <section className="pastel-card p-5" aria-label={t("Team", "الفريق")}>
       <h2 className="mb-2 text-[13px] font-semibold text-foreground/70">
-        {formatCount(active)} active {active === 1 ? "member" : "members"}
-        {team.length > active && ` of ${formatCount(team.length)}`}
+        {lang === "ar" ? activeAr(active) : `${formatCount(active)} active ${active === 1 ? "member" : "members"}`}
+        {team.length > active && t(` of ${formatCount(team.length)}`, ` من ${formatCount(team.length)}`)}
       </h2>
       <ul className="divide-y divide-[var(--card-border)]">
         {sorted.map((member) => {
           const profile = member.user_profiles;
           const email = profile?.email ?? null;
-          const name = profile?.display_name?.trim() || email?.split("@")[0] || "No name";
-          const role = ROLE_WORD[member.role.toLowerCase()] ?? member.role;
+          const name = profile?.display_name?.trim() || email?.split("@")[0] || t("No name", "بلا اسم");
+          const role = (lang === "ar" ? ROLE_WORD_AR : ROLE_WORD)[member.role.toLowerCase()] ?? member.role;
+          const status = (lang === "ar" ? STATUS_WORD_AR : STATUS_WORD)[member.status] ?? member.status;
           const inactive = member.status !== "active";
           return (
             <li key={member.id} className={inactive ? "flex items-center gap-3 py-3 opacity-60" : "flex items-center gap-3 py-3"}>
@@ -79,22 +110,22 @@ export function TeamTab({ team }: TeamTabProps) {
               <div className="min-w-0 flex-1">
                 <p
                   className="truncate text-[15px] font-semibold text-foreground"
-                  title={inactive ? `${name} · ${STATUS_WORD[member.status] ?? member.status}` : name}
+                  title={inactive ? `${name} · ${status}` : name}
                 >
                   {name}
                   {inactive && (
-                    <span className="text-[13px] font-normal text-foreground/70"> · {STATUS_WORD[member.status] ?? member.status}</span>
+                    <span className="text-[13px] font-normal text-foreground/70"> · {status}</span>
                   )}
                 </p>
                 {email ? (
                   <CopyableText value={email} className="text-[13px] text-foreground/70" />
                 ) : (
-                  <p className="text-[13px] text-foreground/70">No email</p>
+                  <p className="text-[13px] text-foreground/70">{t("No email", "ماكو إيميل")}</p>
                 )}
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-[13px] font-semibold text-foreground">{role}</p>
-                <p className="text-[13px] tabular-nums text-foreground/70">{since(member)}</p>
+                <p className="text-[13px] tabular-nums text-foreground/70">{since(member, lang)}</p>
               </div>
             </li>
           );

@@ -1,5 +1,6 @@
 import { isStaffReason, STAFF_REASON_TOO_SHORT } from "./billing-lock-tools";
 import { formatIQD } from "./format";
+import type { ConsoleLang } from "./console-lang";
 import { STAFF_TOPUP_MIN_IQD, TOPUP_MAX_IQD } from "./topup-queue";
 
 export interface TopUpShop {
@@ -18,9 +19,10 @@ export type QuickTopUpPlan =
  * from STAFF_TOPUP_MIN_IQD to TOPUP_MAX_IQD at once. Quick Top-Up and Add
  * money on a shop's page say the same words the server answers.
  */
-export function staffTopUpOutOfRange(amount: number): string | null {
-  if (amount < STAFF_TOPUP_MIN_IQD) return `At least ${formatIQD(STAFF_TOPUP_MIN_IQD)} at once.`;
-  if (amount > TOPUP_MAX_IQD) return `At most ${formatIQD(TOPUP_MAX_IQD)} at once.`;
+export function staffTopUpOutOfRange(amount: number, lang: ConsoleLang = "en"): string | null {
+  const ar = lang === "ar";
+  if (amount < STAFF_TOPUP_MIN_IQD) return ar ? `على الأقل ${formatIQD(STAFF_TOPUP_MIN_IQD)} بالمرة.` : `At least ${formatIQD(STAFF_TOPUP_MIN_IQD)} at once.`;
+  if (amount > TOPUP_MAX_IQD) return ar ? `أكثر شي ${formatIQD(TOPUP_MAX_IQD)} بالمرة.` : `At most ${formatIQD(TOPUP_MAX_IQD)} at once.`;
   return null;
 }
 

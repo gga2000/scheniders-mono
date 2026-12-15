@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback, type KeyboardEvent } from "react";
 import { useAdminUsers, type AdminUser } from "@/hooks/use-admin-users";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/console-lang";
 
 interface MentionTextareaProps {
   value: string;
@@ -18,11 +19,12 @@ export function MentionTextarea({
   value,
   onChange,
   onSubmit,
-  placeholder = "Write a note... Use @ to mention",
+  placeholder,
   rows = 2,
   className,
   autoFocus,
 }: MentionTextareaProps) {
+  const t = useT();
   const { data: users } = useAdminUsers();
   const [showDropdown, setShowDropdown] = useState(false);
   const [mentionQuery, setMentionQuery] = useState("");
@@ -142,7 +144,7 @@ export function MentionTextarea({
         onKeyDown={handleKeyDown}
         // Read by a pop-up around it: Escape then closes this list, not the pop-up.
         data-mention-list={showDropdown && filteredUsers.length > 0 ? "open" : undefined}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("Write a note... Use @ to mention", "اكتب ملاحظة… اكتب @ حتى تذكر أحد")}
         rows={rows}
         autoFocus={autoFocus}
         className={cn(
@@ -156,7 +158,9 @@ export function MentionTextarea({
           ref={dropdownRef}
           className="absolute left-0 bottom-full mb-1 w-56 max-h-40 overflow-y-auto bg-[var(--card-bg)] rounded-xl shadow-xl border border-[var(--card-border)] z-50 py-1 animate-in fade-in slide-in-from-bottom-2 duration-100"
         >
-          {filteredUsers.map((user, idx) => (
+          {filteredUsers.map((user, idx) => {
+            const role = user.role === "super_admin" ? t("Admin", "مدير") : t("Support", "دعم");
+            return (
             <button
               key={user.id}
               onClick={() => insertMention(user)}
@@ -174,12 +178,13 @@ export function MentionTextarea({
                 <p className="text-xs font-medium text-foreground truncate" title={user.display_name}>
                   {user.display_name}
                 </p>
-                <p className="text-xs text-foreground/70 truncate" title={user.role === "super_admin" ? "Admin" : "Support"}>
-                  {user.role === "super_admin" ? "Admin" : "Support"}
+                <p className="text-xs text-foreground/70 truncate" title={role}>
+                  {role}
                 </p>
               </div>
             </button>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

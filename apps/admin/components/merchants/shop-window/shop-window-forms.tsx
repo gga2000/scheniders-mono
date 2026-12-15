@@ -13,6 +13,7 @@ import { HoldForm } from "@/components/merchants/detail/hold-form";
 import { ConvertTrialForm } from "@/components/merchants/detail/convert-trial-form";
 import { SubscriptionCard } from "@/components/merchants/detail/subscription-card";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/console-lang";
 import { shortFor } from "./shop-verdict";
 import { SW_CARD } from "./ui";
 
@@ -56,10 +57,11 @@ export function ShopWindowForm({ form, data, daysKind, requestIds, writing, onDo
   );
   const charged = tenant.plan !== "internal" && !tenant.is_demo && tenant.status !== "suspended" && tenant.status !== "cancelled";
   const short = charged ? shortFor(balance, billingLock?.price_iqd ?? 0) : 0;
+  const t = useT();
 
   return (
     <section
-      aria-label="Open form"
+      aria-label={t("Open form", "الاستمارة المفتوحة")}
       data-testid="shop-window-form"
       data-form={form}
       className={cn(SW_CARD, "relative border-emerald-600/50 px-[18px] py-4 ring-4 ring-emerald-600/10")}
@@ -68,8 +70,8 @@ export function ShopWindowForm({ form, data, daysKind, requestIds, writing, onDo
         type="button"
         onClick={onClose}
         disabled={writing}
-        aria-label="Close this form"
-        title="Close this form"
+        aria-label={t("Close this form", "سدّ هذي الاستمارة")}
+        title={t("Close this form", "سدّ هذي الاستمارة")}
         className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-lg text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground disabled:cursor-wait disabled:opacity-50"
       >
         <X className="h-4 w-4" aria-hidden />
@@ -83,7 +85,14 @@ export function ShopWindowForm({ form, data, daysKind, requestIds, writing, onDo
             requestIds={requestIds.money}
             onDone={onDone}
             namesShop
-            suggest={short > 0 ? { amount: short, label: locked ? "pays what it owes" : "covers the next charge" } : null}
+            suggest={
+              short > 0
+                ? {
+                    amount: short,
+                    label: locked ? t("pays what it owes", "يسدّ اللي عليه") : t("covers the next charge", "تكفي للسحب الجاي"),
+                  }
+                : null
+            }
           />
         )}
         {form === "days" && daysKind && (
@@ -107,7 +116,7 @@ export function ShopWindowForm({ form, data, daysKind, requestIds, writing, onDo
         )}
         {form === "renewal" && (
           <div className="[&>section]:border-0 [&>section]:bg-transparent [&>section]:p-0 [&>section]:shadow-none [&_dl]:grid-cols-1 [&_dl]:gap-y-2.5">
-            <p className="mb-3 pr-9 text-[15px] font-semibold text-foreground">Trial, month and renewal</p>
+            <p className="mb-3 pr-9 text-[15px] font-semibold text-foreground">{t("Trial, month and renewal", "التجربة والشهر والتجديد التلقائي")}</p>
             <SubscriptionCard
               merchantId={tenant.id}
               tenant={tenant}
