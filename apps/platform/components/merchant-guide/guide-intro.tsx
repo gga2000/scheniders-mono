@@ -1,7 +1,7 @@
 "use client";
 
 import "@/components/first-run/first-run.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -177,7 +177,7 @@ export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersB
                     ) : (
                         <div className="flex h-full flex-col items-center justify-end gap-7 px-10 pb-32">
                             {chapter.id === "magic" && (
-                                <div className="flex flex-1 items-center justify-center pt-20">{revealed && <RisingApp />}</div>
+                                <FitBox className="min-h-0 w-full flex-1 pt-20">{revealed && <RisingApp />}</FitBox>
                             )}
                             {chapter.id === "shop" && (
                                 <div className="flex w-full flex-1 items-start justify-end pr-[6vw] pt-28">
@@ -334,6 +334,43 @@ function ChapterFilm({ id, ms, active }: { id: IntroChapter; ms: number; active:
     return (
         <div ref={ref} className="h-full w-full scale-[1.03]">
             <FilmClip name={id} active={active} still={active ? "end" : "first"} />
+        </div>
+    );
+}
+
+/**
+ * Shrinks what it holds to the room it is given, never grows it. On a
+ * laptop screen the Orders page rising in chapter 2 was taller than the room
+ * above the title and covered the top bar (Ali, 16 Dec).
+ */
+function FitBox({ className, children }: { className?: string; children: ReactNode }) {
+    const room = useRef<HTMLDivElement>(null);
+    const inner = useRef<HTMLDivElement>(null);
+    const [scale, setScale] = useState(1);
+    useLayoutEffect(() => {
+        const outer = room.current;
+        const box = inner.current;
+        if (!outer || !box || typeof ResizeObserver === "undefined") return;
+        const fit = (): void => {
+            // offsetWidth/Height leave the scale out, so this never feeds on itself.
+            const h = box.offsetHeight;
+            const w = box.offsetWidth;
+            if (!h || !w) return;
+            const style = getComputedStyle(outer);
+            const roomH = outer.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+            setScale(Math.min(1, roomH / h, outer.clientWidth / w));
+        };
+        fit();
+        const watch = new ResizeObserver(fit);
+        watch.observe(outer);
+        watch.observe(box);
+        return () => watch.disconnect();
+    }, []);
+    return (
+        <div ref={room} className={cn("flex items-center justify-center", className)}>
+            <div ref={inner} style={{ transform: scale < 1 ? `scale(${scale})` : undefined }}>
+                {children}
+            </div>
         </div>
     );
 }

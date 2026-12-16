@@ -8,11 +8,11 @@ import { cn } from "@/lib/utils";
  * clips under public/onboarding/). A clip plays muted and inline; until it
  * can play, and wherever the browser refuses to play it (power saving,
  * reduced motion), its still frame stands in, so the picture is never black.
+ * A clip plays once and stays on its last frame: nothing loops (Ali, 16 Dec).
  */
 export function FilmClip({
     name,
     active,
-    loop = false,
     still,
     className,
     onEnded,
@@ -21,7 +21,6 @@ export function FilmClip({
     name: string;
     /** Plays from the start when it becomes active; pauses when it stops being so. */
     active: boolean;
-    loop?: boolean;
     /** The frame to show when motion is off: "first" (default) or "end" (<name>-end.jpg). */
     still?: "first" | "end";
     className?: string;
@@ -56,7 +55,6 @@ export function FilmClip({
             poster={`/onboarding/${name}.jpg`}
             muted
             playsInline
-            loop={loop}
             preload="auto"
             onEnded={onEnded}
             aria-hidden="true"

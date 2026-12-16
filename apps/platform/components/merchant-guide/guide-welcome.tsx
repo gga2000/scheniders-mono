@@ -200,8 +200,9 @@ export function GuideWelcome({
                         ))}
                         {/* The rest of «دليلك», numbered like the others and lighter: it waits until the merchant wants it. */}
                         <li className="grid content-start justify-items-center gap-1 px-1 text-center" data-testid="merchant-guide-path-more">
+                            {/* Raised like the other circles, so the dashed line ends under it, not across its number (Ali, 16 Dec). */}
                             <span
-                                className="grid h-8 w-8 place-items-center rounded-full border-2 border-neutral-300 bg-[var(--card-bg)] text-[13px] font-extrabold tabular-nums text-muted-foreground"
+                                className="relative grid h-8 w-8 place-items-center rounded-full border-2 border-neutral-300 bg-[var(--card-bg)] text-[13px] font-extrabold tabular-nums text-muted-foreground"
                                 aria-hidden="true"
                             >
                                 {columns}

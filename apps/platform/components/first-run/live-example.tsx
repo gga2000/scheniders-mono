@@ -30,7 +30,7 @@ export function LiveExample({
     children,
 }: {
     prefix: string;
-    /** The page's loop, public/onboarding/page-<film>.mp4. */
+    /** The page's clip, public/onboarding/page-<film>.mp4: plays once, then holds its last frame. */
     film: "orders" | "customers" | "products" | "finances";
     testId: string;
     /** The one next step: a click on this page, or a link to another. Left out for a member who may not take it. */
@@ -56,7 +56,7 @@ export function LiveExample({
         <div className={cn(balooArabic.variable, "grid gap-6 px-2 pb-10 pt-4")} data-testid={testId}>
             <section className="relative isolate h-[300px] overflow-hidden rounded-[32px] bg-[#0b0907] text-[#F4EFE9] shadow-[0_40px_80px_-40px_rgba(0,0,0,0.65)]">
                 <div className="absolute inset-0 scale-[1.04]">
-                    <FilmClip name={`page-${film}`} active loop />
+                    <FilmClip name={`page-${film}`} active />
                 </div>
                 <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,9,7,0.88)_0%,rgba(11,9,7,0.6)_38%,rgba(11,9,7,0.1)_75%)]" />
                 <FilmFinish />

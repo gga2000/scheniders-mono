@@ -68,7 +68,7 @@ function renderPractice(page: ReactNode, record: GuideTourRecord | undefined, on
 const caption = (): string => screen.getByTestId("merchant-guide-card").querySelector("p")?.textContent?.trim() ?? "";
 const line = (id: keyof typeof GUIDE_LINES): string => GUIDE_LINES[id].en;
 
-describe("GuideFindProduct: back to the first product, alone", () => {
+describe("GuideFindProduct: from Orders to a second product, alone", () => {
     it("starts by taking the merchant to Orders", () => {
         const { onRecord } = renderPractice(null, undefined);
         expect(caption()).toBe(line("practice.intro"));
@@ -87,20 +87,42 @@ describe("GuideFindProduct: back to the first product, alone", () => {
         expect(caption()).toBe(line("route.products"));
     });
 
-    it("ticks back on the products page, and Next finishes the practice", () => {
+    it("doesn't end on the products list: there it waits for «إضافة منتج», with its own line (Ali, 16 Dec)", async () => {
+        nav.pathname = "/products";
+        renderPractice(<button type="button" data-guide="products-add" />, { started_at: "2026-11-28T10:00:00Z" });
+        expect(caption()).toBe(line("practice.find"));
+        expect(screen.queryByTestId("merchant-guide-step-done")).toBeNull();
+        expect(screen.queryByTestId("merchant-guide-next")).toBeNull();
+        await waitFor(() => expect(caption()).toBe(line("practice.add")));
+    });
+
+    it("ticks on the new product's page, stays done after the save, and Next finishes", () => {
         nav.pathname = "/orders";
         const started = { started_at: "2026-11-28T10:00:00Z" };
         const { onRecord, rerender } = renderPractice(null, started);
-        nav.pathname = "/products";
+        nav.pathname = "/products/new";
         rerender(started);
         expect(caption()).toBe(line("practice.found"));
         expect(screen.getByTestId("merchant-guide-step-done")).toBeTruthy();
+        // Saved once, so a reload on the way keeps it.
+        expect(onRecord).toHaveBeenCalledTimes(1);
+        expect(onRecord).toHaveBeenCalledWith({ ...started, seen: ["add-product"] });
+        // The editor moves on after the save: still done.
+        nav.pathname = "/products";
+        rerender(started);
+        expect(caption()).toBe(line("practice.found"));
         fireEvent.click(screen.getByTestId("merchant-guide-next"));
-        expect(onRecord).toHaveBeenCalledWith({ started_at: started.started_at, done_at: expect.any(String) });
+        expect(onRecord).toHaveBeenLastCalledWith({ started_at: started.started_at, done_at: expect.any(String) });
     });
 
-    it("doesn't tick the products page it starts from while Orders is still opening", () => {
-        nav.pathname = "/products";
+    it("keeps a saved arrival after a reload", () => {
+        nav.pathname = "/orders";
+        renderPractice(null, { started_at: "2026-11-28T10:00:00Z", seen: ["add-product"] });
+        expect(caption()).toBe(line("practice.found"));
+    });
+
+    it("doesn't tick the new product's page it starts from while Orders is still opening", () => {
+        nav.pathname = "/products/new";
         const { rerender } = renderPractice(null, undefined);
         fireEvent.click(screen.getByTestId("merchant-guide-next"));
         expect(nav.push).toHaveBeenCalledWith("/orders");
@@ -111,18 +133,64 @@ describe("GuideFindProduct: back to the first product, alone", () => {
         nav.pathname = "/orders";
         rerender(started);
         expect(caption()).toBe(line("practice.find"));
-        nav.pathname = "/products";
+        nav.pathname = "/products/new";
         rerender(started);
         expect(caption()).toBe(line("practice.found"));
     });
 
-    it("counts the products page after the guide starts over on the way (Ali, 28 Nov: it sent him back to Orders)", () => {
+    it("counts the new product's page after the guide starts over on the way (Ali, 28 Nov: it sent him back to Orders)", () => {
         // The guide waits while Orders loads its list, so it can start over
         // there, or the page reloads: what it knew in between is gone.
-        nav.pathname = "/products";
+        nav.pathname = "/products/new";
         renderPractice(null, { started_at: "2026-11-28T10:00:00Z" });
         expect(caption()).toBe(line("practice.found"));
         expect(screen.getByTestId("merchant-guide-step-done")).toBeTruthy();
         expect(nav.push).not.toHaveBeenCalled();
+    });
+
+    it("opened again after it was done, starts from its first card and doesn't save a new start", () => {
+        nav.pathname = "/products";
+        const done = { started_at: "2026-11-28T10:00:00Z", done_at: "2026-11-28T10:01:00Z", seen: ["add-product"] };
+        const onStartAgain = vi.fn();
+        const onRecord = vi.fn();
+        render(
+            <GuideFindProduct
+                record={done}
+                status={STATUS}
+                locale="en"
+                soundOn={false}
+                onToggleSound={() => {}}
+                pillLeft={16}
+                saving={false}
+                onRecord={onRecord}
+                onStartAgain={onStartAgain}
+                onBack={() => {}}
+            />,
+        );
+        expect(caption()).toBe(line("practice.intro"));
+        fireEvent.click(screen.getByTestId("merchant-guide-next"));
+        expect(onStartAgain).toHaveBeenCalled();
+        expect(onRecord).not.toHaveBeenCalled();
+        expect(nav.push).toHaveBeenCalledWith("/orders");
+    });
+
+    it("a practice started over survives its card mounting again on Orders", () => {
+        nav.pathname = "/orders";
+        const done = { started_at: "2026-11-28T10:00:00Z", done_at: "2026-11-28T10:01:00Z", seen: ["add-product"] };
+        render(
+            <GuideFindProduct
+                record={done}
+                status={STATUS}
+                locale="en"
+                soundOn={false}
+                onToggleSound={() => {}}
+                pillLeft={16}
+                saving={false}
+                onRecord={() => {}}
+                startedAgain
+                onBack={() => {}}
+            />,
+        );
+        expect(caption()).toBe(line("practice.find"));
     });
 });

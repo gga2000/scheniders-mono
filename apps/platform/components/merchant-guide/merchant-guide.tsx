@@ -117,6 +117,10 @@ export function MerchantGuide() {
     // A finished basics step the merchant went back to with the back arrow.
     // Only steps before the one they stopped at count; it lives for this visit.
     const [viewing, setViewing] = useState<FoundationStep | null>(null);
+    // The practice after the first product, opened again with «رجوع» once it was
+    // done (Ali, 16 Dec), and whether it was started over. Held here: the card
+    // itself unmounts while Orders loads.
+    const [practiceAgain, setPracticeAgain] = useState<"no" | "shown" | "started">("no");
     // «بعدين» on the logo, before the saved record comes back.
     const [logoLaterNow, setLogoLaterNow] = useState(false);
     // «رجوع» from the first step: the welcome questions again, answers kept.
@@ -320,6 +324,7 @@ export function MerchantGuide() {
     // Moving to another card drops a pending «نشر» from the editor: nothing was published.
     const showStep = (step: FoundationStep): void => {
         setOpenRequest(null);
+        setPracticeAgain("no");
         setViewing(step === next ? null : step);
     };
     // «رجوع» on every card: the way back the merchant came (cardBefore).
@@ -328,7 +333,10 @@ export function MerchantGuide() {
         (): void => {
             const before = cardBefore(card, { logoLater, practiceDone });
             if (before === "welcome") setAskAgain(true);
-            else if (before === "practice") setViewing(null);
+            else if (before === "practice") {
+                setViewing(null);
+                setPracticeAgain(practiceDone ? "shown" : "no");
+            }
             else showStep(before);
         };
     // The three steps across the card's top; a finished one opens on a tap.
@@ -339,7 +347,9 @@ export function MerchantGuide() {
             label: t(FOUNDATION_LABELS[step].labelKey),
             state: step === shown ? "now" : status[step] ? "done" : "todo",
             onOpen:
-                step !== shown && (canRevisit(step, next, status) || (step === next && viewing !== null)) ? () => showStep(step) : undefined,
+                step !== shown && (canRevisit(step, next, status) || (step === next && (viewing !== null || practiceAgain !== "no")))
+                    ? () => showStep(step)
+                    : undefined,
         })),
     });
 
@@ -362,8 +372,8 @@ export function MerchantGuide() {
         );
     }
 
-    // The first product is in: a short practice, from Orders back to it.
-    if (viewing === null && status.product && !practiceDone) {
+    // The first product is in: a short practice, from Orders to adding the second one.
+    if (viewing === null && status.product && (!practiceDone || practiceAgain !== "no")) {
         return (
             <GuideFindProduct
                 record={phases.find_product}
@@ -373,7 +383,13 @@ export function MerchantGuide() {
                 onToggleSound={toggleSound}
                 pillLeft={pillLeft}
                 saving={saving}
-                onRecord={(find_product) => persist({ phases: { ...phases, find_product } })}
+                startedAgain={practiceAgain === "started"}
+                onStartAgain={() => setPracticeAgain("started")}
+                onRecord={(find_product) => {
+                    // Next on a practice opened again goes on to where the merchant stopped.
+                    if (practiceAgain !== "no" && find_product.done_at !== phases.find_product?.done_at) setPracticeAgain("no");
+                    persist({ phases: { ...phases, find_product } });
+                }}
                 onBack={backFrom("practice")}
                 track={track(null)}
             />
