@@ -200,6 +200,7 @@ export function GuideShopStep({
                 soundOn={soundOn}
                 onToggleSound={onToggleSound}
                 checkText={t(FOUNDATION_LABELS.shop.checkKey)}
+                gain={t("guide.gain.shop")}
                 box={null}
                 dockLeft={pillLeft}
                 onBack={onBack}

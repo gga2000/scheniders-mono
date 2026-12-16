@@ -9,6 +9,7 @@
 
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useTrialOrderCount } from "@/hooks/use-billing";
 import { useLanguage } from "@/hooks/use-language";
 import { useMetaAdsConnection } from "@/hooks/use-meta-ads";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
@@ -31,6 +32,7 @@ import { GuideFirstOrder } from "./guide-first-order";
 import { GuideList, type GuideListItem } from "./guide-list";
 import { GuideNote } from "./guide-note";
 import { GuideTourSteps } from "./guide-tour";
+import { GuideValueMeter } from "./guide-value-meter";
 import type { GuideAnswers, GuidePhases } from "./use-merchant-guide-data";
 
 const FIRST_ORDER = { id: "first_order", labelKey: "guide.phase.firstOrder", minutes: 4 } as const;
@@ -62,6 +64,8 @@ export function GuideAfterBasics({
     const { t } = useLanguage();
     const prime = usePrimeConnection();
     const ads = useMetaAdsConnection();
+    // Real orders so far (practice orders are never billable), for the meter in «دليلك».
+    const ordersQ = useTrialOrderCount(true);
     const [now] = useState(() => Date.now());
     const facts: GuideShopFacts = {
         staff: answers.staff === true,
@@ -167,5 +171,13 @@ export function GuideAfterBasics({
         setTour(phase.id, { started_at: now_iso(), seen: [] });
         if (first) router.push(first.href);
     };
-    return <GuideList items={items} left={pillLeft} onPick={pick} onHide={() => onPhases({ ...phases, list_hidden_at: now_iso() })} />;
+    return (
+        <GuideList
+            items={items}
+            left={pillLeft}
+            onPick={pick}
+            onHide={() => onPhases({ ...phases, list_hidden_at: now_iso() })}
+            header={<GuideValueMeter orders={ordersQ.data ?? 0} band={answers.orders} />}
+        />
+    );
 }

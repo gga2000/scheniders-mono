@@ -84,6 +84,8 @@ export interface OrderItem {
     offer?: OfferLineMark;
     /** Older mark on a line appended after the order. */
     added_after_order?: string;
+    /** The shop's word on this one line («الأسود مو الأزرق»), for the packer. */
+    note?: string;
 }
 
 /** One line the picker hands back: a product, or one size or colour of it. */

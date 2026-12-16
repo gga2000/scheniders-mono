@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, fireEvent } from "@testing-library/react";
 
 const auth = vi.hoisted(() => ({
     current: {
@@ -46,6 +46,7 @@ vi.stubGlobal("ResizeObserver", FakeResizeObserver);
 
 afterEach(() => {
     cleanup();
+    window.localStorage.clear();
 });
 
 function navLinks(container: HTMLElement): string[] {
@@ -92,5 +93,42 @@ describe("Sidebar brand", () => {
             expect(container.textContent).not.toMatch(/Scheniders/);
             cleanup();
         }
+    });
+});
+
+describe("Sidebar folded page stacks", () => {
+    it("puts an arrow only on places with several pages, and opens their pages under the icon", () => {
+        auth.current = { ...auth.current, role: "super_admin", profileLoaded: true };
+        const { getByRole, queryByRole, container } = render(<Sidebar collapsed={true} setCollapsed={() => {}} />);
+        const arrows = Array.from(container.querySelectorAll("[data-rail-stack-toggle]")).map((b) => b.getAttribute("aria-label"));
+        expect(arrows).toEqual([
+            "Show the pages under nav.products",
+            "Show the pages under nav.finances",
+            "Show the pages under nav.till",
+        ]);
+        // On /orders no stack is open, so no page link shows.
+        expect(navLinks(container)).not.toContain("/finances?tab=expenses");
+
+        fireEvent.click(getByRole("button", { name: "Show the pages under nav.finances" }));
+        const stack = getByRole("group", { name: "nav.finances" });
+        expect(Array.from(stack.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual([
+            "/finances",
+            "/finances?tab=expenses",
+            "/finances?tab=salaries",
+            "/finances?tab=returns",
+            "/finances/advanced",
+        ]);
+        // Remembered on this computer.
+        expect(JSON.parse(window.localStorage.getItem("sidebar-stacks") ?? "{}")).toEqual({ "/finances": true });
+
+        fireEvent.click(getByRole("button", { name: "Hide the pages under nav.finances" }));
+        expect(queryByRole("group", { name: "nav.finances" })).toBeNull();
+    });
+
+    it("leaves the open sidebar without arrows or stacks", () => {
+        auth.current = { ...auth.current, role: "super_admin", profileLoaded: true };
+        const { container } = render(<Sidebar collapsed={false} setCollapsed={() => {}} />);
+        expect(container.querySelectorAll("[data-rail-stack-toggle]").length).toBe(0);
+        expect(container.querySelectorAll('[role="group"]').length).toBe(0);
     });
 });

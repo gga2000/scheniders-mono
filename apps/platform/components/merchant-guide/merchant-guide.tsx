@@ -33,7 +33,7 @@
 // work on the Orders page and the dispatch desk.
 // =====================================================================
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
@@ -51,6 +51,7 @@ import {
     type FoundationStep,
 } from "@/lib/merchant-guide/foundation";
 import { FOUNDATION_LABELS, STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
+import type { OrdersBand } from "@/lib/merchant-guide/value";
 import { ownerNameGuess } from "@/lib/merchant-guide/welcome-path";
 import { GuideDone } from "./guide-done";
 import { GuideAfterBasics } from "./guide-after-basics";
@@ -59,6 +60,9 @@ import { GuideFoundationStep } from "./guide-foundation-step";
 import { GuideOpenShop } from "./guide-open-shop";
 import { GuideShopStep } from "./guide-shop-step";
 import { GuideStaffTour } from "./guide-staff-tour";
+import { GuideIntro } from "./guide-intro";
+import { useGuideEventLog } from "./use-guide-event-log";
+import { reachedGuideEvents } from "@/lib/merchant-guide/events";
 import { GuideWelcome } from "./guide-welcome";
 import { useGuideSetup } from "./guide-setup-store";
 import type { GuideTrackStep } from "./guide-track";
@@ -118,6 +122,10 @@ export function MerchantGuide() {
     // «رجوع» from the first step: the welcome questions again, answers kept.
     const [askAgain, setAskAgain] = useState(false);
     const [savingName, setSavingName] = useState(false);
+    // «كم طلب يجيك باليوم؟», answered (or left) on the intro that opens the first visit.
+    const [ordersBand, setOrdersBand] = useState<OrdersBand | null>(null);
+    // The moving intro was watched to its end (or skipped to it) in this visit.
+    const [introDone, setIntroDone] = useState(false);
 
     const persist = useCallback(
         (patch: GuidePatch) => {
@@ -181,6 +189,23 @@ export function MerchantGuide() {
         }
     }, [welcomed, status, next, finished, persist]);
 
+    // The quiet record of how far this person got (owners and managers only:
+    // a staff tour has no basics).
+    const storyShowing = showing && isAdmin && !welcomed && !askAgain && !introDone && !!status && !(!progress && next === null);
+    const reached = useMemo(
+        () =>
+            reachedGuideEvents({
+                storyShowing,
+                storyAnswered: introDone || !!progress?.answers.orders,
+                welcomed,
+                status,
+                finished,
+                doneSeen: !!progress?.done_seen_at,
+            }),
+        [storyShowing, introDone, progress?.answers.orders, welcomed, status, finished, progress?.done_seen_at],
+    );
+    useGuideEventLog(tenantId, userId, enabled && isAdmin && progressQ.isSuccess, reached);
+
     if (!enabled || !progressQ.isSuccess || !tenantId || !userId) return null;
 
     const soundOn = progress?.sound_on ?? true;
@@ -231,6 +256,11 @@ export function MerchantGuide() {
                 soundOn={soundOn}
                 onToggleSound={toggleSound}
                 onClose={() => persist({ done_seen_at: new Date().toISOString() })}
+                onFirstOrder={() => {
+                    // The practice orders are offered on Orders once this card is behind them.
+                    persist({ done_seen_at: new Date().toISOString() });
+                    router.push("/orders");
+                }}
             />
         );
     }
@@ -256,9 +286,20 @@ export function MerchantGuide() {
                 }
                 void refreshProfile();
             }
-            persist({ answers });
+            persist({ answers: { ...answers, orders: ordersBand ?? progress?.answers.orders } });
             setAskAgain(false);
         };
+        // First visit: the moving intro, then the questions.
+        if (!welcomed && !introDone) {
+            return (
+                <GuideIntro
+                    onContinue={(band) => {
+                        setOrdersBand(band);
+                        setIntroDone(true);
+                    }}
+                />
+            );
+        }
         return (
             <GuideWelcome
                 key={askAgain ? "again" : "first"}
