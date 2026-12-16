@@ -59,6 +59,8 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
       "create_demo_store", "reset_demo_store", "open_demo_store",
       "save_merchant_view", "delete_merchant_view",
       "status_part_off", "status_part_on", "status_test_alert",
+      // Build plan package 5: a customer's full number shown, two customers joined or split.
+      "reveal_customer_phone", "customer_same_person", "customer_same_person_undone",
     ],
     prefixes: [],
   },

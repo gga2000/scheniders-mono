@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AllCustomersSample, AllOrdersSample, CustomerWindowSample } from "@/components/all-stores/all-stores-sample";
 import { KitSample } from "./kit-sample";
 import { Package3Sample } from "./package-3-sample";
 import { StatusSample } from "./status-sample";
@@ -40,5 +41,26 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     pkg: "Package 3",
     note: "The new parts of the shop window with an invented shop: the four facts in each state, the take-back ring, the owner's login steps and the call form. Arabic first; EN on the switch.",
     render: () => <Package3Sample />,
+  },
+  {
+    key: "all-orders",
+    title: "All orders",
+    pkg: "Package 5",
+    note: "Every shop's orders as they come in: today in the dark band, status chips, the stream with the shop on each card, busiest shops and the map. Press the chips and the map.",
+    render: () => <AllOrdersSample />,
+  },
+  {
+    key: "all-customers",
+    title: "All customers",
+    pkg: "Package 5",
+    note: "Every shop's customers as people: the band, who buys from 2+ shops, and each person's shops, delivered share and spend. Sort by a column head.",
+    render: () => <AllCustomersSample />,
+  },
+  {
+    key: "customer-window",
+    title: "Customer window",
+    pkg: "Package 5",
+    note: "One person across every shop: every order as a square, spend per shop, numbers with Show number, Same person and Undo. Type two letters in Same person.",
+    render: () => <CustomerWindowSample />,
   },
 ];

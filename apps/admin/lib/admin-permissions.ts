@@ -118,6 +118,14 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         from the shop window (package 3, idea 26). Super
  *                         admins only (Ali); admin_change_owner_contact checks
  *                         the same and logs the old and new value.
+ *   view_all_stores     — the All orders and All customers pages (build plan
+ *                         package 5): every shop's orders and customers in
+ *                         one place, phones half hidden, "Show number" and
+ *                         "Same person" logged. Super admins only (Ali, 16
+ *                         Dec): shops never see each other's customers, and
+ *                         neither does a support login. The database
+ *                         functions check an active super admin again for
+ *                         every write.
  */
 const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
   super_admin: new Set([
@@ -150,6 +158,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "delete_any_saved_view",
     "take_back_money",
     "change_owner_login",
+    "view_all_stores",
   ]),
   support_staff: new Set([
     "extend_trial",

@@ -51,6 +51,9 @@ const LOGGED_IN_SQL: Record<string, string> = {
   "merchants/[id]/window/calls/[callId]/route.ts PATCH": "admin_shop_window_edit_call",
   "merchants/[id]/window/take-back/route.ts POST": "admin_take_back_topup",
   "merchants/[id]/window/owner-contact/route.ts POST": "admin_change_owner_contact",
+  "all-stores/reveal/route.ts POST": "admin_customer_reveal",
+  "all-stores/customers/same-person/route.ts POST": "admin_customer_same_person",
+  "all-stores/customers/links/[id]/route.ts DELETE": "admin_customer_same_person_undo",
 };
 
 /** Handlers that write no staff log row, each with why. */
