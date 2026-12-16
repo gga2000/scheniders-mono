@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { TRIAL_FILTERS, TRIAL_FILTER_LABEL, type TrialFilter } from "@/lib/trial-pipeline";
+import { TRIAL_FILTERS, TRIAL_FILTER_LABEL, TRIAL_FILTER_LABEL_AR, type TrialFilter } from "@/lib/trial-pipeline";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
 interface TrialFilterChipsProps {
   value: TrialFilter;
@@ -16,8 +17,10 @@ interface TrialFilterChipsProps {
  * which it is (console audit round 23).
  */
 export function TrialFilterChips({ value, counts, onChange }: TrialFilterChipsProps) {
+  const t = useT();
+  const ar = useConsoleLang() === "ar";
   return (
-    <div role="group" aria-label="Show shops" className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={t("Show shops", "اعرض المتاجر")} className="flex flex-wrap gap-1.5">
       {TRIAL_FILTERS.map((filter) => {
         const selected = filter === value;
         const empty = counts[filter] === 0 && filter !== "all" && !selected;
@@ -36,7 +39,7 @@ export function TrialFilterChips({ value, counts, onChange }: TrialFilterChipsPr
               empty && "cursor-default opacity-50 hover:bg-transparent hover:text-foreground/80",
             )}
           >
-            {TRIAL_FILTER_LABEL[filter]}
+            {(ar ? TRIAL_FILTER_LABEL_AR : TRIAL_FILTER_LABEL)[filter]}
             <span className={cn("tabular-nums", selected ? "text-background/70" : "text-foreground/70")}>{counts[filter]}</span>
           </button>
         );

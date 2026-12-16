@@ -401,16 +401,19 @@ SELECT pg_temp.shop_order('20000000-0000-4000-8000-000000000010', 'X2');
 SELECT pg_temp.check(pg_temp.left_('20000000-0000-4000-8000-000000000010') = 1, 'X used 2 of 3');
 SELECT pg_temp.check(
   (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 5, 'customer asked',
-     '20000000-0000-4000-8000-0000000000fe', 'forged@example.test'))->>'orders_left' = '6',
+     '20000000-0000-4000-8000-0000000000ff', 'forged@example.test'))->>'orders_left' = '6',
   'adding 5 to 1 left gives 6');
 SELECT pg_temp.check(pg_temp.left_('20000000-0000-4000-8000-000000000010') = 6, 'the counter holds 6');
 SELECT pg_temp.check(
   (SELECT details->>'reason' = 'customer asked' AND (details->>'orders_left_before')::int = 1
-      AND admin_user_id = '20000000-0000-4000-8000-0000000000fe' AND actor_email = 'support@example.test' AND admin_label IS NULL
+      AND admin_user_id = '20000000-0000-4000-8000-0000000000ff' AND actor_email = 'staff@example.test' AND admin_label IS NULL
      FROM public.admin_activity_logs WHERE tenant_id = '20000000-0000-4000-8000-000000000010' AND action = 'add_lock_orders'),
   'add_lock_orders is logged with its reason, the counter before and the email in admin_users, not the one sent');
--- Only an active staff member in admin_users adds them: no staff id, an
--- unknown one or a super admin who left is refused, and nothing moves.
+-- Only an active super admin in admin_users adds them (Ali, 16 Dec: only he
+-- gives extra store orders): support staff, no staff id, an unknown one or a
+-- super admin who left is refused, and nothing moves.
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 5, 'customer asked',
+  '20000000-0000-4000-8000-0000000000fe')$$) = 'not an active staff member allowed to do this', 'support staff give no extra orders');
 SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 5, 'customer asked')$$)
   = 'not an active staff member allowed to do this', 'lock orders need a staff member');
 SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders('20000000-0000-4000-8000-000000000010', 5, 'customer asked',
@@ -420,20 +423,8 @@ SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders('20000
   'a super admin who left is refused');
 SELECT pg_temp.check(pg_temp.left_('20000000-0000-4000-8000-000000000010') = 6
   AND pg_temp.logs('20000000-0000-4000-8000-000000000010', 'add_lock_orders') = 1, 'a refused staff member moves nothing');
--- Y did not pay its month: support staff are refused and nothing moves, even
--- when the flag is sent; a super admin (the console sets the flag) may grant.
--- The flag counts only with a super admin in admin_users (B-02).
-SELECT pg_temp.check(
-  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000011', 1000, 'keeps selling', '20000000-0000-4000-8000-0000000000fe'))->>'error' = 'unpaid_lock'
-  AND pg_temp.left_('20000000-0000-4000-8000-000000000011') IS NULL
-  AND pg_temp.logs('20000000-0000-4000-8000-000000000011', 'add_lock_orders') = 0,
-  'an unpaid month gets no orders without a super admin, and nothing is logged');
-SELECT pg_temp.check(
-  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000011', 1000, 'keeps selling', '20000000-0000-4000-8000-0000000000fe',
-     _may_grant_unpaid => true))->>'error' = 'unpaid_lock'
-  AND pg_temp.left_('20000000-0000-4000-8000-000000000011') IS NULL
-  AND pg_temp.logs('20000000-0000-4000-8000-000000000011', 'add_lock_orders') = 0,
-  'the flag sent for a support login grants nothing');
+-- Y did not pay its month: a super admin (the console sets the flag) may
+-- grant; without the flag nothing moves (B-02).
 SELECT pg_temp.check(
   (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000011', 1000, 'keeps selling', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'unpaid_lock'
   AND pg_temp.left_('20000000-0000-4000-8000-000000000011') IS NULL,
@@ -447,12 +438,12 @@ SELECT pg_temp.check(
     WHERE tenant_id = '20000000-0000-4000-8000-000000000011' AND action = 'add_lock_orders') = 'unpaid',
   'the grant log names the lock it was given on');
 SELECT pg_temp.check(
-  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000012', 5, 'customer asked', '20000000-0000-4000-8000-0000000000fe'))->>'error' = 'not_locked'
+  (public.admin_add_lock_orders('20000000-0000-4000-8000-000000000012', 5, 'customer asked', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'not_locked'
   AND pg_temp.left_('20000000-0000-4000-8000-000000000012') IS NULL
   AND pg_temp.logs('20000000-0000-4000-8000-000000000012', 'add_lock_orders') = 0,
   'a store that is not locked gets nothing');
 SELECT pg_temp.check(
-  (public.admin_add_lock_orders(gen_random_uuid(), 5, 'customer asked', '20000000-0000-4000-8000-0000000000fe'))->>'error' = 'not_found', 'unknown store');
+  (public.admin_add_lock_orders(gen_random_uuid(), 5, 'customer asked', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'not_found', 'unknown store');
 
 -- 15c. Extending an ended trial lifts the lock and revives the past_due
 --      subscription; it still refuses a shop that is not on trial.
@@ -1414,8 +1405,8 @@ SELECT pg_temp.check(current_setting('tt.b01_other') = 'false', 'another login w
 SELECT set_config('test.role', '', false);
 
 -- 20. Who does it comes from admin_users (security audit round 4, MD-01).
---     A free unlock is for super admins; extending a trial is for super
---     admins and support staff. No staff member, an unknown one, one removed
+--     A free unlock and extending a trial are for super admins only (Ali,
+--     16 Dec: only he gives trial days). No staff member, an unknown one, one removed
 --     since (fd) and the wrong role are refused before anything is read or
 --     written, and the log carries the email on file, never the one sent.
 DO $$
@@ -1445,11 +1436,32 @@ BEGIN
     LIKE '%not an active staff member%', 'unlock: support staff is refused, free paid days are for super admins');
   PERFORM pg_temp.check((SELECT count(*) FROM public.admin_activity_logs) = _logs, 'refused steps wrote no log');
 
-  _r := public.admin_extend_trial(_t, 1, 'customer asked', _fe, 'forged@example.test', 'single');
-  PERFORM pg_temp.check((_r->>'success')::boolean, 'extend: support staff may extend a trial');
+  PERFORM pg_temp.check(pg_temp.raises(format('SELECT public.admin_extend_trial(%L, 3, %L, %L)', _t, 'customer asked', _fe))
+    LIKE '%not an active staff member%', 'extend: support staff is refused, trial days are for super admins');
+  PERFORM pg_temp.check((SELECT count(*) FROM public.admin_activity_logs) = _logs, 'refused extend wrote no log');
+
+  _r := public.admin_extend_trial(_t, 1, 'customer asked', _ff, 'forged@example.test', 'single');
+  PERFORM pg_temp.check((_r->>'success')::boolean, 'extend: a super admin may extend a trial');
   PERFORM pg_temp.check(
-    (SELECT actor_email = 'support@example.test' AND admin_user_id = _fe AND admin_label IS NULL
+    (SELECT actor_email = 'staff@example.test' AND admin_user_id = _ff AND admin_label IS NULL
        FROM public.admin_activity_logs
       WHERE tenant_id = _t AND action = 'extend_trial' ORDER BY created_at DESC, id DESC LIMIT 1),
     'extend: the log has the email in admin_users, not the one sent');
 END $$;
+
+-- 23. With the admin app's own rights (build plan base rule): the database
+--     role service_role can call the trial-days and lock-orders steps, and
+--     support staff are still refused there (Ali, 16 Dec).
+BEGIN;
+SELECT set_config('test.role', 'service_role', true);
+SET LOCAL ROLE service_role;
+SELECT pg_temp.check(current_user = 'service_role', 'running as service_role');
+SELECT pg_temp.check(
+  (public.admin_extend_trial(gen_random_uuid(), 3, 'customer asked', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'not_found',
+  'service_role: a super admin reaches the extend step');
+SELECT pg_temp.check(
+  (public.admin_add_lock_orders(gen_random_uuid(), 5, 'customer asked', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'not_found',
+  'service_role: a super admin reaches the lock orders step');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders(gen_random_uuid(), 5, 'customer asked', '20000000-0000-4000-8000-0000000000fe')$$)
+  LIKE '%not an active staff member%', 'service_role: support staff cannot add lock orders');
+ROLLBACK;

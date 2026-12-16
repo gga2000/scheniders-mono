@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2, MessageSquareText } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -18,35 +18,50 @@ import { SupportTabCount } from "@/components/support/support-tab-count";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { waitingOnUsLine, type ScoreboardDays } from "@/lib/support";
+import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT } from "@/lib/console-lang";
+import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 
 type View = "open" | "solved" | "needs" | "today" | "scoreboard";
 
-const VIEWS: { id: View; label: string }[] = [
-  { id: "open", label: "Open" },
-  { id: "solved", label: "Solved" },
-  { id: "needs", label: "Needs us" },
-  { id: "today", label: "Today" },
-  { id: "scoreboard", label: "Scoreboard" },
+const VIEWS: { id: View; label: string; labelAr: string }[] = [
+  { id: "open", label: "Open", labelAr: "مفتوحة" },
+  { id: "solved", label: "Solved", labelAr: "انحلت" },
+  { id: "needs", label: "Needs us", labelAr: "يحتاجونا" },
+  { id: "today", label: "Today", labelAr: "اليوم" },
+  { id: "scoreboard", label: "Scoreboard", labelAr: "النتائج" },
 ];
 
 const PANE = "min-h-0 overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)]";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * Support in Arabic by default (Ali, 16 Dec 2026), with the Merchants page's
+ * switch and the same kept choice. Left to right in both: lang only.
+ */
 export default function SupportPage() {
+  const [lang, setLang] = useMerchantsLang();
   return (
-    <Suspense>
-      <SupportInbox />
-    </Suspense>
+    <ConsoleLangProvider lang={lang}>
+      <div lang={lang}>
+        <Suspense>
+          <SupportInbox langSwitch={<MerchantsLangSwitch lang={lang} onChange={setLang} />} />
+        </Suspense>
+      </div>
+    </ConsoleLangProvider>
   );
 }
 
-function SupportInbox() {
+function SupportInbox({ langSwitch }: { langSwitch: ReactNode }) {
+  const t = useT();
+  const lang = useConsoleLang();
   // An alert links to /support?case=<id>: open that conversation first.
   // The weekly report links to /support?view=scoreboard.
   const params = useSearchParams();
   const linkedCase = params.get("case");
-  const [view, setView] = useState<View>(params.get("view") === "scoreboard" ? "scoreboard" : "open");
+  // My work links its lists to /support?view=today and ?view=needs.
+  const linkedView = VIEWS.find((v) => v.id === params.get("view"))?.id;
+  const [view, setView] = useState<View>(linkedView ?? "open");
   const [selectedId, setSelectedId] = useState<string | null>(
     linkedCase && UUID_RE.test(linkedCase) ? linkedCase : null,
   );
@@ -62,29 +77,44 @@ function SupportInbox() {
   // reads as nothing waiting. A failed re-read keeps the last count, as the
   // list under it keeps its rows (round 25 structure new 2).
   const needsUsRead = useSupportNeedsUs();
-  const needsUs = waitingBadge(
+  const needsUsBadge = waitingBadge(
     { data: needsUsRead.data?.length, isError: needsUsRead.isError && needsUsRead.data === undefined },
     "to look at",
     "the shops that need us",
   );
+  const needsUs = {
+    ...needsUsBadge,
+    label: t(
+      needsUsBadge.label,
+      needsUsBadge.count === null ? "ما كدرنا نشوف المتاجر اللي تحتاجنا" : `${needsUsBadge.count} لازم تنشاف`,
+    ),
+  };
   const tasks = useSupportTasks();
-  const myCalls = waitingBadge(
-    { data: tasks.data?.tasks.filter((t) => t.owner_id === tasks.data?.me).length, isError: tasks.isError && tasks.data === undefined },
+  const myCallsBadge = waitingBadge(
+    { data: tasks.data?.tasks.filter((task) => task.owner_id === tasks.data?.me).length, isError: tasks.isError && tasks.data === undefined },
     "to call today",
     "today's calls",
   );
+  const myCalls = {
+    ...myCallsBadge,
+    label: t(
+      myCallsBadge.label,
+      myCallsBadge.count === null ? "ما كدرنا نشوف اتصالات اليوم" : `${myCallsBadge.count} لازم تتصل بيهم اليوم`,
+    ),
+  };
 
   return (
     <div className="space-y-4 p-4 md:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-foreground">Support</h1>
+          <h1 className="text-[22px] font-semibold text-foreground">{t("Support", "الدعم")}</h1>
           <p className="text-[13px] text-foreground/70">
-            {waitingOnUsLine({ count: list.data?.waitingOnUs, isError: list.isError && list.data === undefined })}
+            {waitingOnUsLine({ count: list.data?.waitingOnUs, isError: list.isError && list.data === undefined }, lang)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <SupportAlertsToggle />
+          {langSwitch}
           <div className="inline-flex rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] p-1">
             {VIEWS.map((v) => (
               <button
@@ -99,7 +129,7 @@ function SupportInbox() {
                   view === v.id ? "bg-foreground text-background" : "text-foreground-muted hover:text-foreground",
                 )}
               >
-                {v.label}
+                {t(v.label, v.labelAr)}
                 {v.id === "needs" && <SupportTabCount badge={needsUs} tone="bg-amber-500/15 text-[var(--ink-amber)]" />}
                 {v.id === "today" && <SupportTabCount badge={myCalls} tone="bg-sky-500/15 text-[var(--ink-blue)]" />}
               </button>
@@ -123,7 +153,7 @@ function SupportInbox() {
         />
       ) : list.isError && !list.data ? (
         <div className={PANE}>
-          <LoadError what="the conversations" shows="list" onRetry={() => void list.refetch()} retrying={list.isFetching} error={list.error} />
+          <LoadError what={t("the conversations", "المحادثات")} shows="list" onRetry={() => void list.refetch()} retrying={list.isFetching} error={list.error} />
         </div>
       ) : (
         <div className="grid h-[calc(100vh-16.5rem)] min-h-[520px] grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)_300px]">
@@ -131,7 +161,7 @@ function SupportInbox() {
             {/* A failed 10 s re-read keeps the list it had and says how old it is. */}
             <StaleLine
               read={list}
-              what="the conversations"
+              what={t("the conversations", "المحادثات")}
               kept="list"
               className="border-b border-[var(--card-border)] px-4 py-2"
             />
@@ -140,7 +170,7 @@ function SupportInbox() {
               selectedId={activeId}
               onSelect={setSelectedId}
               isLoading={list.isLoading}
-              emptyLabel={view === "open" ? "Inbox is clear." : "No solved conversations yet."}
+              emptyLabel={view === "open" ? t("Inbox is clear.", "ماكو شي ينتظر.") : t("No solved conversations yet.", "ماكو محادثات انحلت بعد.")}
             />
           </div>
 
@@ -149,12 +179,15 @@ function SupportInbox() {
               <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-foreground/70">
                 <MessageSquareText className="h-10 w-10" />
                 <p className="text-sm font-medium">
-                  When a merchant presses Help in their app, the conversation shows up here.
+                  {t(
+                    "When a merchant presses Help in their app, the conversation shows up here.",
+                    "من يدوس التاجر مساعدة بالتطبيق مالته، المحادثة تطلع هنا.",
+                  )}
                 </p>
               </div>
             ) : detail.isError && !detail.data ? (
               <LoadError
-                what="this conversation"
+                what={t("this conversation", "هاي المحادثة")}
                 shows="page"
                 onRetry={() => void detail.refetch()}
                 retrying={detail.isFetching}
@@ -167,9 +200,9 @@ function SupportInbox() {
               <div className="flex h-full flex-col">
                 <StaleLine
                   read={detail}
-                  what="this conversation"
+                  what={t("this conversation", "هاي المحادثة")}
                   kept="page"
-                  gone="This conversation is no longer there."
+                  gone={t("This conversation is no longer there.", "هاي المحادثة ما بقت موجودة.")}
                   className="border-b border-[var(--card-border)] px-4 py-2"
                 />
                 <div className="min-h-0 flex-1">
@@ -193,7 +226,7 @@ function SupportInbox() {
               <SupportShopCard shop={detail.data.shop} caseId={detail.data.case.id} />
             ) : (
               <div className="flex h-full items-center justify-center p-6 text-center text-sm text-foreground/70">
-                The shop&apos;s plan, wallet and orders show here.
+                {t("The shop's plan, wallet and orders show here.", "خطة المتجر ومحفظته وطلباته تطلع هنا.")}
               </div>
             )}
           </div>

@@ -28,6 +28,7 @@ export interface SupportSpike {
 interface Topic {
   key: string;
   label: string;
+  labelAr: string;
   words: string[];
   notice: string;
 }
@@ -40,30 +41,44 @@ const TOPICS: Topic[] = [
   {
     key: "delivery",
     label: "delivery",
+    labelAr: "التوصيل",
     words: ["برايم", "prime", "توصيل", "مندوب", "الوسيط", "waseet", "شركه التوصيل", "ما وصل", "ماوصل"],
     notice: "شركة التوصيل متأخرة هسه. الطلبات تطلع بس ممكن توصل متأخرة شوية، ونتابع وياهم.",
   },
   {
     key: "wallet",
     label: "the wallet and payments",
+    labelAr: "المحفظة والدفع",
     words: ["محفظه", "رصيد", "شحن المحفظه", "شحن رصيد", "كي كارد", "qi card", "الدفع", "دفعت"],
     notice: "شحن المحفظة والدفع بيهم مشكلة هسه. نشتغل عليها وراح نبلغكم من تنحل.",
   },
   {
     key: "whatsapp",
     label: "WhatsApp messages",
+    labelAr: "رسائل الواتساب",
     words: ["واتساب", "واتس", "whatsapp", "رسائل الزبائن"],
     notice: "رسائل الواتساب للزبائن متأخرة هسه. نشتغل عليها وراح نبلغكم من تنحل.",
   },
   {
     key: "login",
     label: "signing in",
+    labelAr: "الدخول",
     words: ["تسجيل الدخول", "ما يفتح", "مايفتح", "كلمه السر", "الرمز", "otp", "ما اكدر ادخل", "ماكدر ادخل"],
     notice: "بعض المتاجر عدهم مشكلة بالدخول هسه. نشتغل عليها وراح نبلغكم من تنحل.",
   },
 ];
 
 const ERROR_NOTICE = "بعض الصفحات بيها خلل هسه. نشتغل عليه وراح نبلغكم من ينحل.";
+
+/**
+ * A spike's line in Arabic, for the pages that offer it: the route sends the
+ * English `label`, and the topic and shop count say the same thing again.
+ */
+export function spikeLabelAr(spike: Pick<SupportSpike, "topic" | "shops">): string {
+  const topic = TOPICS.find((t) => t.key === spike.topic);
+  const what = topic ? topic.labelAr : `نفس الخطأ (${spike.topic.slice("error:".length)})`;
+  return `${spike.shops} متاجر كتبوا عن ${what} بآخر ${SPIKE_WINDOW_MINUTES} دقيقة`;
+}
 
 /** Arabic spellings merchants mix: alef forms, taa marbuta, alef maqsura, tashkeel, tatweel; Latin to lower case. */
 export function fold(text: string): string {

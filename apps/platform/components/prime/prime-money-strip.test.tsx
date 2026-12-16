@@ -1,7 +1,7 @@
 // While Prime refuses our reads, the page must not pass off unread money as 0.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { translations } from "@/lib/i18n";
 import { PrimeReadError } from "@/lib/prime/read-error";
 
@@ -17,6 +17,8 @@ vi.mock("@/hooks/use-prime-statements", () => ({
     usePrimeStatement: () => ({ data: undefined, isPending: false }),
     usePrimeStatementAction: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
+const home = vi.hoisted(() => ({ owed: 0 }));
+vi.mock("@/hooks/use-prime-home", () => ({ usePrimeHome: () => ({ summary: { owed: { cash: home.owed } } }) }));
 vi.mock("./use-action-problem", () => ({ useActionProblem: () => () => null }));
 
 import { PrimeMoneyStrip } from "./prime-money-strip";
@@ -30,6 +32,7 @@ const failWith = (reason: string) => {
 afterEach(() => {
     cleanup();
     Object.assign(statements, { data: undefined, isPending: false, isError: false, error: null });
+    home.owed = 0;
 });
 
 describe("PrimeMoneyStrip", () => {
@@ -37,11 +40,39 @@ describe("PrimeMoneyStrip", () => {
         failWith("prime_rejected");
         const { container } = render(<PrimeMoneyStrip onRoad={967000} admin />);
         const waiting = container.querySelector("[data-prime-money='waiting']");
-        const diff = container.querySelector("[data-prime-money='diff']");
-        expect(waiting?.textContent).toBe(`${t("prime.page.moneyWaiting")}—${t("prime.page.moneyUnread")}`);
-        expect(diff?.textContent).toBe(`${t("prime.page.moneyDiff")}—`);
+        expect(waiting?.textContent).toContain(t("prime.page.moneyUnread"));
+        expect(waiting?.querySelector("b")?.textContent).toBe("—");
+        // The total is unknown too; no difference line is guessed.
+        expect(container.querySelector("[data-prime-money-bar] > div b")?.textContent).toBe("—");
+        expect(container.querySelector("[data-prime-money='diff']")).toBeNull();
         // The parcels' cash is our own record, still shown.
         expect(container.querySelector("[data-prime-money='on_road']")?.textContent).toContain("967,000");
+    });
+
+    it("adds the parts into one total, with a button to review the waiting statements", () => {
+        statements.data = {
+            success: true,
+            connected: true,
+            statements: [
+                { id: 7, amount: 250000, at: null, confirmed: true, remarks: null, check: null, approval: null },
+                { id: 6, amount: 100000, at: null, confirmed: true, remarks: null, check: null, approval: null },
+            ],
+            latest: null,
+        };
+        home.owed = 20000;
+        const review = vi.fn();
+        const { container } = render(<PrimeMoneyStrip onRoad={50000} admin onReview={review} />);
+        // Waiting statements + delivered but not paid + cash on the road.
+        expect(container.querySelector("[data-prime-money-bar] > div b")?.textContent).toBe(`420,000${t("common.iqd")}`);
+        expect(container.querySelector("[data-prime-money='owed']")?.textContent).toContain("20,000");
+        fireEvent.click(container.querySelector("[data-prime-review]") as HTMLElement);
+        expect(review).toHaveBeenCalled();
+    });
+
+    it("shows a member only the cash on the road", () => {
+        const { container } = render(<PrimeMoneyStrip onRoad={50000} admin={false} />);
+        expect(container.querySelector("[data-prime-money='waiting']")).toBeNull();
+        expect(container.querySelector("[data-prime-money='on_road']")?.textContent).toContain("50,000");
     });
 
     it("keeps the amounts read before when a later read fails", () => {

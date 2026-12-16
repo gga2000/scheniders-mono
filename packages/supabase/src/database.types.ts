@@ -9128,6 +9128,8 @@ export type Database = {
           prospect_lead_id: string | null
           restrictions: Json
           settings: Json
+          signup_detail: string | null
+          signup_source: string | null
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
           store_config: Json | null
@@ -9159,6 +9161,8 @@ export type Database = {
           prospect_lead_id?: string | null
           restrictions?: Json
           settings?: Json
+          signup_detail?: string | null
+          signup_source?: string | null
           slug: string
           status?: Database["public"]["Enums"]["tenant_status"]
           store_config?: Json | null
@@ -9190,6 +9194,8 @@ export type Database = {
           prospect_lead_id?: string | null
           restrictions?: Json
           settings?: Json
+          signup_detail?: string | null
+          signup_source?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["tenant_status"]
           store_config?: Json | null
@@ -11563,6 +11569,16 @@ export type Database = {
         Args: { p_block: string; p_tenant_id: string }
         Returns: boolean
       }
+      tenant_has_feature: {
+        Args: { p_key: string; p_tenant_id: string }
+        Returns: boolean
+      }
+      tenant_offers_allowed: { Args: { p_tenant_id: string }; Returns: boolean }
+      tenants_with_feature: {
+        Args: { p_key: string; p_tenant_ids: string[] }
+        Returns: string[]
+      }
+      my_plan_switches: { Args: { p_tenant_id: string }; Returns: Json }
       toggle_seed_automation: { Args: { _active: boolean }; Returns: Json }
       topup_alert_recipients: { Args: never; Returns: string[] }
       topup_alert_waiting: { Args: { p_now?: string }; Returns: number }

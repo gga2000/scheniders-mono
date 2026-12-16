@@ -1,10 +1,18 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import {
+    FIRST_TOUCH_COOKIE,
+    FIRST_TOUCH_MAX_AGE,
+    readFirstTouch,
+    serializeFirstTouch,
+} from '@scheniders/shared/signup-door';
 import { DASHBOARD_HOSTS, dashboardRedirectUrl } from '@/lib/dashboard-host';
 
 /**
- * Next.js Middleware — Supabase session refresh (@supabase/ssr), and the move
- * of dashboard pages from an old address to the new one (lib/dashboard-host).
+ * Next.js Middleware — Supabase session refresh (@supabase/ssr), the move
+ * of dashboard pages from an old address to the new one (lib/dashboard-host),
+ * and the first tagged link a visitor came in on (FIRST_TOUCH_COOKIE), which
+ * the signup route turns into the new shop's door.
  *
  * After the cookie migration the session lives in cookies, so the server can
  * refresh it. Calling supabase.auth.getClaims() here rotates the access-token
@@ -53,6 +61,20 @@ export async function middleware(request: NextRequest) {
     // every page and in-app click: p50 170 ms in Sentry (audit R1 speed #3).
     // (Do not gate or branch on the result here — refresh is the only job.)
     await supabase.auth.getClaims();
+
+    // The first tagged link only: a later visit never overwrites it.
+    if (!request.cookies.has(FIRST_TOUCH_COOKIE)) {
+        const first = readFirstTouch(request.nextUrl.searchParams);
+        if (first) {
+            response.cookies.set(FIRST_TOUCH_COOKIE, serializeFirstTouch(first), {
+                maxAge: FIRST_TOUCH_MAX_AGE,
+                httpOnly: true,
+                secure: true,
+                sameSite: 'lax',
+                path: '/',
+            });
+        }
+    }
 
     return response;
 }

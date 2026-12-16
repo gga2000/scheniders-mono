@@ -9,7 +9,15 @@ import { SupportCallList } from "@/components/support/support-call-list";
 import { SupportViewButton } from "@/components/support/support-view-button";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { useSupportTakeShop } from "@/hooks/use-support-cases";
-import { SUPPORT_REASON_LABELS, SUPPORT_STATUS_LABELS, type SupportShopCard as ShopCard } from "@/lib/support";
+import {
+  SUPPORT_REASON_LABELS,
+  SUPPORT_REASON_LABELS_AR,
+  SUPPORT_STATUS_LABELS,
+  SUPPORT_STATUS_LABELS_AR,
+  type SupportShopCard as ShopCard,
+} from "@/lib/support";
+import { useConsoleLang, useT } from "@/lib/console-lang";
+import { planText, STATUS_LABELS_AR } from "@/components/merchants/virtualized-merchant-table";
 import { effectiveStatus } from "@/lib/effective-status";
 import { formatDay, formatIQD } from "@/lib/format";
 
@@ -36,30 +44,46 @@ const SHOP_OPEN = new Set(["trial", "active"]);
  * ended has no month.
  */
 function MonthEndRow({ shop, now }: { shop: ShopCard; now: number }) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const day = (at: string) => formatDay(at, new Date(now), lang);
   const sub = shop.subscription;
   const end = sub?.current_period_end;
   if (!sub || !end || sub.plan === "internal" || shop.tenant.plan === "internal") return null;
   const running = RUNNING.has(sub.status);
   if (!running && sub.status !== "past_due") return null;
   // The demo store renews each month at no charge, whatever the switch says (B13).
-  if (running && shop.tenant.is_demo) return <Row label="Renews" value={`${formatDay(end)}, never charged (demo store)`} />;
+  if (running && shop.tenant.is_demo) {
+    return (
+      <Row
+        label={t("Renews", "يتجدد")}
+        value={t(`${day(end)}, never charged (demo store)`, `${day(end)}، ما تنسحب فلوس أبد (متجر ديمو)`)}
+      />
+    );
+  }
   const ended = Date.parse(end) <= now;
   const stopped = !SHOP_OPEN.has(shop.tenant.status);
-  if (running && sub.auto_renew && !stopped) return <Row label="Renews" value={formatDay(end)} />;
-  if (running && sub.auto_renew && !ended) return <Row label="Ends" value={formatDay(end)} />;
+  if (running && sub.auto_renew && !stopped) return <Row label={t("Renews", "يتجدد")} value={day(end)} />;
+  if (running && sub.auto_renew && !ended) return <Row label={t("Ends", "ينتهي")} value={day(end)} />;
+  const status = shop.tenant.status;
   const why =
     sub.status === "past_due"
-      ? "unpaid"
+      ? t("unpaid", "ما مدفوع")
       : !sub.auto_renew
-        ? "not renewed (renewal off)"
-        : `not charged while ${statusLabel(shop.tenant.status).toLowerCase()}`;
-  return <Row label={ended ? "Ended" : "Ends"} value={`${formatDay(end)}, ${why}`} />;
+        ? t("not renewed (renewal off)", "ما تجدد (التجديد مطفي)")
+        : t(`not charged while ${statusLabel(status).toLowerCase()}`, `ما تنسحب فلوس وهو ${STATUS_LABELS_AR[status] ?? status}`);
+  return <Row label={ended ? t("Ended", "انتهى") : t("Ends", "ينتهي")} value={`${day(end)}${t(",", "،")} ${why}`} />;
 }
 
 /** Who is writing to us: the facts staff need before they answer. */
 export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: string }) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const ar = lang === "ar";
+  const heading = ar ? "tracking-normal" : "uppercase tracking-wider";
   const { tenant } = shop;
   const now = useLiveTick(60_000);
+  const day = (at: string) => formatDay(at, new Date(now), lang);
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
@@ -68,7 +92,7 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
           {tenant.business_name}
         </p>
         <p className="mt-0.5 text-xs text-foreground-muted">
-          {tenant.display_id ? `Shop #${tenant.display_id}` : "Shop"}
+          {tenant.display_id ? t(`Shop #${tenant.display_id}`, `متجر #${tenant.display_id}`) : t("Shop", "متجر")}
           {tenant.city ? ` · ${tenant.city}` : ""}
         </p>
         <Link
@@ -76,7 +100,7 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
           className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/5"
         >
           <ExternalLink className="h-3.5 w-3.5" />
-          Open merchant page
+          {t("Open merchant page", "افتح صفحة التاجر")}
         </Link>
         <div className="mt-2">
           <SupportViewButton tenantId={tenant.id} />
@@ -90,30 +114,30 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
       </div>
 
       <dl className="divide-y divide-[var(--card-border)] px-4">
-        <Row label="Plan" value={planLabel(tenant.plan)} />
+        <Row label={t("Plan", "الخطة")} value={ar ? planText(tenant.plan, lang) : planLabel(tenant.plan)} />
         {/* The Merchants page's word for each status: "Paused" for a pause. */}
-        <Row label="Status" value={statusLabel(tenant.status)} />
+        <Row label={t("Status", "الحالة")} value={ar ? (STATUS_LABELS_AR[tenant.status] ?? tenant.status) : statusLabel(tenant.status)} />
         {/* A paused trial still ends, and "Needs us" lists it as "Trial ends soon". */}
         {effectiveStatus(tenant.status, tenant.restrictions) === "trial" && tenant.trial_ends_at && (
-          <Row label="Trial ends" value={formatDay(tenant.trial_ends_at)} />
+          <Row label={t("Trial ends", "تنتهي التجربة")} value={day(tenant.trial_ends_at)} />
         )}
         <MonthEndRow shop={shop} now={now} />
         <Row
-          label="Wallet"
-          value={shop.walletBalanceIqd === null ? "No wallet" : formatIQD(shop.walletBalanceIqd)}
+          label={t("Wallet", "المحفظة")}
+          value={shop.walletBalanceIqd === null ? t("No wallet", "ماكو محفظة") : formatIQD(shop.walletBalanceIqd)}
         />
-        <Row label="Orders, last 7 days" value={shop.ordersLast7Days.toLocaleString("en-US")} />
-        <Row label="Orders, all time" value={shop.ordersTotal.toLocaleString("en-US")} />
-        <Row label="Team" value={shop.teamSize.toLocaleString("en-US")} />
-        <Row label="Joined" value={formatDay(tenant.created_at)} />
-        {tenant.contact_phone && <Row label="Phone" value={<span dir="ltr">{tenant.contact_phone}</span>} />}
+        <Row label={t("Orders, last 7 days", "الطلبات، آخر 7 أيام")} value={shop.ordersLast7Days.toLocaleString("en-US")} />
+        <Row label={t("Orders, all time", "الطلبات، كل الوقت")} value={shop.ordersTotal.toLocaleString("en-US")} />
+        <Row label={t("Team", "الفريق")} value={shop.teamSize.toLocaleString("en-US")} />
+        <Row label={t("Joined", "انضم")} value={day(tenant.created_at)} />
+        {tenant.contact_phone && <Row label={t("Phone", "الموبايل")} value={<span dir="ltr">{tenant.contact_phone}</span>} />}
       </dl>
 
       {shop.pinnedNotes.length > 0 && (
         <div className="border-t border-[var(--card-border)] p-4">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-foreground/70">
+          <p className={`mb-2 flex items-center gap-1.5 text-xs font-semibold ${heading} text-foreground/70`}>
             <Pin className="h-3.5 w-3.5" />
-            Pinned notes
+            {t("Pinned notes", "ملاحظات مثبّتة")}
           </p>
           <ul className="space-y-2">
             {shop.pinnedNotes.map((note) => (
@@ -127,28 +151,30 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
 
       {shop.calls.length > 0 && (
         <div className="border-t border-[var(--card-border)] p-4">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-foreground/70">
+          <p className={`mb-2 flex items-center gap-1.5 text-xs font-semibold ${heading} text-foreground/70`}>
             <Phone className="h-3.5 w-3.5" />
-            Last calls
+            {t("Last calls", "آخر الاتصالات")}
           </p>
           <SupportCallList calls={shop.calls} now={now} />
         </div>
       )}
 
       <div className="border-t border-[var(--card-border)] p-4">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-foreground/70">
-          Earlier conversations
+        <p className={`mb-2 text-xs font-semibold ${heading} text-foreground/70`}>
+          {t("Earlier conversations", "محادثات قبل")}
         </p>
         {shop.earlierCases.length === 0 ? (
-          <p className="text-[13px] text-foreground-muted">First time this shop writes to us.</p>
+          <p className="text-[13px] text-foreground-muted">{t("First time this shop writes to us.", "أول مرة هذا المتجر يكتبلنا.")}</p>
         ) : (
           <ul className="space-y-1.5">
             {shop.earlierCases.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-2 text-[13px]">
                 <span className="text-foreground">
-                  {c.reason ? SUPPORT_REASON_LABELS[c.reason] : SUPPORT_STATUS_LABELS[c.status]}
+                  {c.reason
+                    ? (ar ? SUPPORT_REASON_LABELS_AR : SUPPORT_REASON_LABELS)[c.reason]
+                    : (ar ? SUPPORT_STATUS_LABELS_AR : SUPPORT_STATUS_LABELS)[c.status]}
                 </span>
-                <span className="text-xs text-foreground-muted">{formatDay(c.created_at)}</span>
+                <span className="text-xs text-foreground-muted">{day(c.created_at)}</span>
               </li>
             ))}
           </ul>
@@ -160,15 +186,16 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
 
 /** The shop's named support person, the one its Help chat shows. */
 function ShopOwner({ tenantId, owner }: { tenantId: string; owner: ShopCard["owner"] }) {
+  const t = useT();
   const take = useSupportTakeShop();
 
   return (
     <div className="flex items-center justify-between gap-3 border-b border-[var(--card-border)] px-4 py-3">
       <div className="min-w-0">
-        <p className="text-xs text-foreground-muted">Support person</p>
+        <p className="text-xs text-foreground-muted">{t("Support person", "مسؤول الدعم")}</p>
         <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
           <UserRound className="h-3.5 w-3.5 shrink-0" />
-          {owner === null ? "Nobody yet" : owner.isMe ? "You" : <span dir="auto">{owner.name}</span>}
+          {owner === null ? t("Nobody yet", "محد بعد") : owner.isMe ? t("You", "إنت") : <span dir="auto">{owner.name}</span>}
         </p>
       </div>
       {!owner?.isMe && (
@@ -177,14 +204,15 @@ function ShopOwner({ tenantId, owner }: { tenantId: string; owner: ShopCard["own
           disabled={take.isPending}
           onClick={() =>
             take.mutate(tenantId, {
-              onSuccess: () => toast.success("This shop is yours now. Its Help chat shows your name."),
+              onSuccess: () =>
+                toast.success(t("This shop is yours now. Its Help chat shows your name.", "هذا المتجر صار إلك. محادثة المساعدة مالته تطلّع اسمك.")),
               onError: (error) => toast.error(error.message),
             })
           }
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-50"
         >
           {take.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          Take this shop
+          {t("Take this shop", "خذ هذا المتجر")}
         </button>
       )}
     </div>

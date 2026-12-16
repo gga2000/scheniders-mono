@@ -195,3 +195,14 @@ CREATE TABLE shield.holds (
     status text NOT NULL DEFAULT 'held',
     PRIMARY KEY (tenant_id, day)
 );
+
+-- Tools switched on for one shop (20261216060100_plan_control): read first by tenant_has_feature.
+CREATE TABLE public.shop_feature_overrides (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL,
+    feature_key text NOT NULL,
+    is_on boolean NOT NULL DEFAULT true,
+    starts_at timestamptz NOT NULL DEFAULT now(),
+    ends_at timestamptz NOT NULL,
+    closed_at timestamptz
+);

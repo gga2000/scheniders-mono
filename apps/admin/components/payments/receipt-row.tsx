@@ -11,6 +11,7 @@ import { ReceiptClaim } from "@/components/payments/receipt-claim";
 import { ReceiptNotes } from "@/components/payments/receipt-notes";
 import { ReceiptTransferNumber } from "@/components/payments/receipt-transfer-number";
 import { ReceiptAskShop } from "@/components/payments/receipt-ask-shop";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
 const METHOD_LABEL: Record<TopupQueueItem["method"], string> = { zain_cash: "Zain Cash", qi_card: "Qi Card" };
 
@@ -28,8 +29,10 @@ interface ReceiptRowProps {
 
 /** One receipt to check: the file, the shop and its billing, who is checking it, the team's notes and the decision. */
 export function ReceiptRow({ row, canDecide, canAddMore, myId, now }: ReceiptRowProps) {
-  const locked = lockedChip(row);
-  const warnings = topupWarnings(row);
+  const t = useT();
+  const lang = useConsoleLang();
+  const locked = lockedChip(row, lang);
+  const warnings = topupWarnings(row, lang);
   return (
     <div className="pastel-card space-y-3 p-4" data-testid="payment-row">
       <div className="flex flex-wrap items-start gap-4">
@@ -37,7 +40,7 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now }: ReceiptRow
         <div className="min-w-[16rem] flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <Link href={`/merchants/${row.tenant_id}`} dir="auto" className="text-sm font-semibold text-foreground hover:underline">
-              {row.business_name ?? "Shop"}
+              {row.business_name ?? t("Shop", "متجر")}
             </Link>
             {row.display_id && <span className="text-xs text-foreground/70 tabular-nums">#{row.display_id}</span>}
             <ReceiptWaitChip createdAt={row.created_at} now={now} />
@@ -46,10 +49,10 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now }: ReceiptRow
             <span className="font-bold tabular-nums">{formatIQD(row.amount_iqd)}</span>
             <span className="text-foreground/70">
               {" "}
-              by {METHOD_LABEL[row.method]} · sent {formatWhen(row.created_at, new Date(now))}
+              {t("by", "عن طريق")} {METHOD_LABEL[row.method]} · {t("sent", "انرسل")} {formatWhen(row.created_at, new Date(now), lang)}
             </span>
           </p>
-          <p className="text-xs text-foreground/70">{billingLine(row)}</p>
+          <p className="text-xs text-foreground/70">{billingLine(row, lang)}</p>
           {locked && (
             <p className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-[var(--ink-amber)]">
               <Lock className="w-3 h-3" />

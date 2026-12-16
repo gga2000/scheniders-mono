@@ -3,7 +3,7 @@ import { requireCronAuth } from "@/lib/cron-auth";
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from '@/lib/env';
 import { autoBackupFoldersToPrune } from '@/lib/vault-retention';
-import { hasFeature } from '@scheniders/shared/plan-features';
+import { shopsWithFeature } from '@/lib/plan-gate';
 import { generateBackupCsv, type CsvRow } from '@/lib/backup-csv';
 import { CRON_MONITORS, withCronMonitor } from "@/lib/job-monitor";
 
@@ -131,11 +131,12 @@ async function runScheduled(request: Request) {
             { file: 'customer_notes.csv', source: 'customer_notes', orderBy: 'id' },
         ] as const;
 
-        const { data: shops, error: tenantsError } = await supabase.from('tenants').select('id, plan, status, is_demo');
+        const { data: shops, error: tenantsError } = await supabase.from('tenants').select('id');
         if (tenantsError) throw tenantsError;
         // The nightly cloud copy is a Team tool (vault.cloud); a shop on Start
         // keeps its older copies and backs up by hand from Settings.
-        const tenants = (shops ?? []).filter((shop) => hasFeature(shop, 'vault.cloud'));
+        const cloud = await shopsWithFeature(supabase, (shops ?? []).map((shop) => shop.id), 'vault.cloud');
+        const tenants = (shops ?? []).filter((shop) => cloud.has(shop.id));
 
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
         const saved: Record<string, number> = {};

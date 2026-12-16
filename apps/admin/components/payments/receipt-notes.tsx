@@ -5,7 +5,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, StickyNote } from "lucide-react";
 import { z } from "zod";
 import { formatWhen } from "@/lib/format";
-import { SAVED_ONCE_UNSURE } from "@/lib/answer-lost";
+import { SAVED_ONCE_UNSURE, SAVED_ONCE_UNSURE_AR } from "@/lib/answer-lost";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import { TOPUP_NOTE_MAX, TOPUP_QUEUE_KEY, topupNoteSchema, type TopupQueueItem } from "@/lib/topup-queue";
 import { useSaveOnce } from "@/hooks/use-ask-ids";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
@@ -19,6 +20,9 @@ const noteAnswerSchema = z.object({ note: topupNoteSchema });
  * pressed again after a lost answer saves it once.
  */
 export function ReceiptNotes({ row, canWrite, now }: { row: TopupQueueItem; canWrite: boolean; now: number }) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const ar = lang === "ar";
   const queryClient = useQueryClient();
   const patchRow = useTopupRowPatch();
   const saveOnce = useSaveOnce();
@@ -28,7 +32,11 @@ export function ReceiptNotes({ row, canWrite, now }: { row: TopupQueueItem; canW
   const add = useMutation({
     mutationFn: async (body: string) =>
       noteAnswerSchema.parse(
-        await saveOnce<unknown>(`/api/wallet-topup-requests/${row.id}/notes`, { body }, SAVED_ONCE_UNSURE, "Could not save the note."),
+        await saveOnce<unknown>(`/api/wallet-topup-requests/${row.id}/notes`,
+          { body },
+          t(SAVED_ONCE_UNSURE, SAVED_ONCE_UNSURE_AR),
+          t("Could not save the note.", "ما كدرنا نحفظ الملاحظة."),
+        ),
       ).note,
     onSuccess: (note) => {
       setText("");
@@ -46,19 +54,19 @@ export function ReceiptNotes({ row, canWrite, now }: { row: TopupQueueItem; canW
   };
 
   return (
-    <section className="space-y-2" aria-label="Team notes" data-testid="receipt-notes">
-      <h3 className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-foreground/70">
+    <section className="space-y-2" aria-label={t("Team notes", "ملاحظات الفريق")} data-testid="receipt-notes">
+      <h3 className={`flex items-center gap-1 text-xs font-semibold text-foreground/70 ${ar ? "tracking-normal" : "uppercase tracking-wide"}`}>
         <StickyNote className="h-3 w-3" />
-        Team notes
+        {t("Team notes", "ملاحظات الفريق")}
       </h3>
       {row.notes.length === 0 ? (
-        <p className="text-xs text-foreground/70">No notes yet. The shop never sees them.</p>
+        <p className="text-xs text-foreground/70">{t("No notes yet. The shop never sees them.", "ماكو ملاحظات بعد. المتجر ما يشوفها أبد.")}</p>
       ) : (
         <ul className="space-y-1.5">
           {row.notes.map((note) => (
             <li key={note.id}>
               <p className="text-xs text-foreground/70">
-                <bdi className="font-semibold text-foreground">{note.admin_name}</bdi> · {formatWhen(note.created_at, new Date(now))}
+                <bdi className="font-semibold text-foreground">{note.admin_name}</bdi> · {formatWhen(note.created_at, new Date(now), lang)}
               </p>
               <p dir="auto" className="whitespace-pre-wrap break-words text-sm text-foreground">
                 {note.body}
@@ -75,8 +83,8 @@ export function ReceiptNotes({ row, canWrite, now }: { row: TopupQueueItem; canW
             rows={2}
             maxLength={TOPUP_NOTE_MAX}
             dir="auto"
-            placeholder="Add a note for the team"
-            aria-label="Add a note for the team"
+            placeholder={t("Add a note for the team", "اكتب ملاحظة للفريق")}
+            aria-label={t("Add a note for the team", "اكتب ملاحظة للفريق")}
             className="min-w-0 flex-1 resize-none rounded-xl bg-white/80 px-3 py-1.5 text-sm ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
           />
           <button
@@ -86,7 +94,7 @@ export function ReceiptNotes({ row, canWrite, now }: { row: TopupQueueItem; canW
             className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-background disabled:opacity-40"
           >
             {add.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
-            Add note
+            {t("Add note", "ضيف ملاحظة")}
           </button>
         </div>
       )}

@@ -23,6 +23,7 @@ const LOGGED_READS = new Set(["export/route.ts GET"]);
 
 /** Handlers whose database function writes the row, with that function's name. */
 const LOGGED_IN_SQL: Record<string, string> = {
+  "system-status/parts/route.ts PUT": "system_set_part_off",
   "merchants/[id]/extend-trial/route.ts POST": "admin_extend_trial",
   "trials/extend/route.ts POST": "admin_extend_trial",
   "trial-checks/[id]/route.ts POST": "admin_trial_check_decide",
@@ -46,10 +47,21 @@ const LOGGED_IN_SQL: Record<string, string> = {
   "merchants/[id]/product-import/route.ts POST": "admin_import_products",
   "merchants/[id]/product-import/images/route.ts POST": "admin_attach_product_images",
   "merchants/[id]/delete/route.ts POST": "admin_delete_shop",
+  "trials/exit-reason/route.ts POST": "admin_set_exit_reason",
+  "staff-texts/route.ts PUT": "admin_save_staff_text",
+  "trials/reminders/route.ts PUT": "admin_set_trial_reminder",
+  "merchants/[id]/window/calls/route.ts POST": "admin_shop_window_log_call",
+  "merchants/[id]/window/calls/[callId]/route.ts PATCH": "admin_shop_window_edit_call",
+  "merchants/[id]/window/take-back/route.ts POST": "admin_take_back_topup",
+  "merchants/[id]/window/owner-contact/route.ts POST": "admin_change_owner_contact",
+  "all-stores/reveal/route.ts POST": "admin_customer_reveal",
+  "all-stores/customers/same-person/route.ts POST": "admin_customer_same_person",
+  "all-stores/customers/links/[id]/route.ts DELETE": "admin_customer_same_person_undo",
 };
 
 /** Handlers that write no staff log row, each with why. */
 const NO_STAFF_LOG: Record<string, string> = {
+  "page-opens/route.ts POST": "counts the caller's own page open; no shop data, the count row is the record",
   "admin/last-actors/route.ts POST": "reads the log; POST only carries the list of shop ids",
   "admin/leads-table-layout/route.ts PUT": "the column layout of the leads table: no shop, money or access changes",
   "admin/watchlist/route.ts POST": "a person's own watch list",

@@ -1,0 +1,14 @@
+import type { ReactNode } from "react";
+
+/** A page's title line: the name, one quiet sentence, and its controls at the right. */
+export function PageHead({ title, note, children }: { title: string; note?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h1 className="text-[26px] font-bold tracking-tight text-foreground">{title}</h1>
+        {note && <p className="text-[13px] text-foreground/70">{note}</p>}
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </div>
+  );
+}

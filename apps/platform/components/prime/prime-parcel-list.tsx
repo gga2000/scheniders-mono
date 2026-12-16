@@ -48,7 +48,7 @@ export function PrimeParcelList({
         setOpen((now) => (now?.orderId === orderId && now.focus === focus ? null : { orderId, focus }));
 
     return (
-        <section className="flex min-w-0 flex-col gap-2 rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] p-5">
+        <section className="flex min-w-0 flex-col gap-2 rounded-[22px] bg-[var(--card-bg)] shadow-[var(--card-shadow)] p-5">
             <div className="flex items-center justify-between gap-3">
                 <h2 className="text-[17px] font-bold text-foreground">
                     {t(`prime.page.list.${list}`)} <span className="text-muted tabular-nums">· {ids.length}</span>

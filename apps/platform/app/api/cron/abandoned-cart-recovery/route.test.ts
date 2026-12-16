@@ -16,6 +16,7 @@ vi.mock("@/lib/interakt", () => ({ sharedSenderAllows: (id: string) => id !== "t
 const limiter = vi.hoisted(() => ({ consumeRateLimit: vi.fn() }));
 vi.mock("@/lib/rate-limit", () => limiter);
 
+import { hasFeature, type PlanFeature, type PlanSubject } from "@scheniders/shared/plan-features";
 import { GET } from "./route";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { sendCartRecoveryMessage } from "@/lib/abandoned-cart-sender";
@@ -36,7 +37,17 @@ function makeClient(
     tenants: unknown[],
     sweptCheckouts: Array<{ tenant_id: string; outcome: string; removed: number }> = [],
 ) {
-    const rpc = vi.fn(() => Promise.resolve({ data: sweptCheckouts, error: null }));
+    // tenants_with_feature answers as the database would with the starting
+    // plans; every other call is the cart sweep.
+    const rpc = vi.fn((fn: string, args?: { p_tenant_ids?: string[]; p_key?: string }) => {
+        if (fn === "tenants_with_feature") {
+            const open = (tenants as Array<PlanSubject & { id: string }>)
+                .filter((t) => args?.p_tenant_ids?.includes(t.id) && hasFeature(t, args.p_key as PlanFeature))
+                .map((t) => t.id);
+            return Promise.resolve({ data: open, error: null });
+        }
+        return Promise.resolve({ data: sweptCheckouts, error: null });
+    });
     // update().eq() is the claim release; update().eq().is().select() the claim,
     // which lands only while the cart is still unclaimed.
     const claimed = new Set<string>();

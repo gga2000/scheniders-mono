@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
@@ -13,6 +13,8 @@ import { GiveTab } from "@/components/payments/give-tab";
 import { TodayTab } from "@/components/payments/today-tab";
 import { useNeedsMoney } from "@/hooks/use-needs-money";
 import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
+import { ConsoleLangProvider, useMerchantsLang, useT } from "@/lib/console-lang";
+import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 
 /**
  * The money desk (Ali's yes 29 Nov): the Payments page grows four tabs,
@@ -21,6 +23,18 @@ import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
  * device gets new receipts and new support chats.
  */
 export function PaymentsDesk() {
+  const [lang, setLang] = useMerchantsLang();
+  return (
+    <ConsoleLangProvider lang={lang}>
+      <div lang={lang}>
+        <PaymentsDeskPage langSwitch={<MerchantsLangSwitch lang={lang} onChange={setLang} />} />
+      </div>
+    </ConsoleLangProvider>
+  );
+}
+
+function PaymentsDeskPage({ langSwitch }: { langSwitch: ReactNode }) {
+  const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   // The address decides the tab: a bell row or the menu's "Payments to check"
@@ -57,17 +71,25 @@ export function PaymentsDesk() {
     <div className="p-4 md:p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-foreground">Payments</h1>
+          <h1 className="text-[22px] font-semibold text-foreground">{t("Payments", "الدفعات")}</h1>
           <p className="text-[13px] text-foreground/70 max-w-2xl">
-            Receipts to check, shops that need money, free days and today&apos;s money.
+            {t(
+              "Receipts to check, shops that need money, free days and today's money.",
+              "وصولات لازم تنشاف، متاجر تحتاج فلوس، أيام مجانية وفلوس اليوم.",
+            )}
           </p>
         </div>
-        {canHaveAlerts && (
-          <div className="flex flex-col items-end gap-1" data-testid="payments-alerts">
-            <SupportAlertsToggle />
-            <p className="text-xs text-foreground/70">Phone alerts for new receipts and support chats</p>
-          </div>
-        )}
+        <div className="flex flex-wrap items-start gap-3">
+          {canHaveAlerts && (
+            <div className="flex flex-col items-end gap-1" data-testid="payments-alerts">
+              <SupportAlertsToggle />
+              <p className="text-xs text-foreground/70">
+                {t("Phone alerts for new receipts and support chats", "تنبيهات بالموبايل للوصولات الجديدة ومحادثات الدعم")}
+              </p>
+            </div>
+          )}
+          {langSwitch}
+        </div>
       </div>
 
       <div className="flex gap-1 border-b border-[var(--card-border)]">
@@ -82,7 +104,7 @@ export function PaymentsDesk() {
               activeTab === tab.id ? "text-foreground border-b-2 border-foreground" : "text-foreground/70 hover:text-foreground",
             )}
           >
-            {tab.label}
+            {t(tab.label, tab.labelAr)}
             {(counts[tab.id] ?? 0) > 0 && (
               <>
                 {" "}
