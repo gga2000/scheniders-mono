@@ -27,6 +27,9 @@
 --   Owner phone and email (admin_change_owner_contact): super admins only;
 --   a phone is checked against every other shop and needs a yes to share;
 --   the email copies follow only a login that already moved.
+--   Onboarding job (support_onboard_shops, 20261216032000): its ON CONFLICT
+--   matches the widened one-kind index, and a staff promised call does not
+--   stop a new shop's first week.
 --
 -- Runs in CI through run.sh. DO NOT RUN AGAINST PRODUCTION.
 -- RESULT: one row, 'ALL ASSERTIONS PASSED', or an error that lists every
@@ -398,6 +401,36 @@ BEGIN
     PERFORM pg_temp.check('owner: the email change is not logged',
         EXISTS (SELECT 1 FROM public.admin_activity_logs l WHERE l.action = 'owner_email_changed'
                    AND l.details ->> 'from' = 'owner@shop.iq' AND l.details ->> 'to' = 'new@shop.iq'));
+END $$;
+
+-- ── The onboarding job after the call kinds changed (20261216032000) ────────
+-- 20261216030500 widened support_tasks_one_kind to skip both call kinds; the
+-- job's ON CONFLICT must name the same predicate or every run fails. A call
+-- staff promised a brand new shop must not stop its first week either.
+DO $$
+DECLARE
+    _new constant uuid := '11111111-0000-4000-8000-000000000099';
+    _res jsonb;
+    _again jsonb;
+BEGIN
+    INSERT INTO public.tenants (id, display_id, business_name, created_at)
+    VALUES (_new, 100199, 'New shop', now() - interval '1 hour');
+    INSERT INTO public.support_tasks (tenant_id, kind, due_at)
+    VALUES (_new, 'staff_call_back', now() + interval '1 day');
+
+    SET LOCAL ROLE service_role;
+    _res := public.support_onboard_shops(now());
+    _again := public.support_onboard_shops(now());
+    RESET ROLE;
+
+    PERFORM pg_temp.check('onboard: the new shop got its four first-week tasks, got '
+            || (SELECT count(*) FROM public.support_tasks t WHERE t.tenant_id = _new AND t.kind <> 'staff_call_back')::text,
+        (SELECT count(*) FROM public.support_tasks t WHERE t.tenant_id = _new
+            AND t.kind = ANY (ARRAY['welcome_call', 'store_check', 'first_order', 'trial_end'])) = 4);
+    PERFORM pg_temp.check('onboard: the promised call stays', EXISTS (
+        SELECT 1 FROM public.support_tasks t WHERE t.tenant_id = _new AND t.kind = 'staff_call_back'));
+    PERFORM pg_temp.check('onboard: a second run adds nothing, got ' || coalesce(_again ->> 'tasks', 'null'),
+        (_again ->> 'tasks')::int = 0);
 END $$;
 
 DO $$

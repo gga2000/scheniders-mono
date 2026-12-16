@@ -40,6 +40,9 @@ CREATE TABLE public.tenants (
     contact_phone text,
     contact_email text,
     contact_phone_verified_at timestamptz,
+    is_demo boolean NOT NULL DEFAULT false,
+    is_prospect boolean NOT NULL DEFAULT false,
+    trial_ends_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -64,7 +67,8 @@ CREATE TABLE public.admin_users (
     admin_role text NOT NULL,
     is_active boolean NOT NULL DEFAULT true,
     display_name text,
-    email text
+    email text,
+    created_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE public.support_viewer_users (
