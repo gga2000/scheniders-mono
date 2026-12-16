@@ -28,6 +28,7 @@ import { AdCampaignFilter } from "@/components/orders/ad-campaign-filter";
 import { LeadQualityStrip } from "@/components/orders/lead-quality-strip";
 import { StuckTransitChip } from "@/components/orders/stuck-transit-chip";
 import { ScheduledLaterChip } from "@/components/orders/scheduled-later-chip";
+import { BigOrderChip } from "@/components/orders/big-order-chip";
 import { AfterSaleChip } from "@/components/orders/after-sale-chip";
 import { usePersistedToggle } from "@/hooks/use-persisted-toggle";
 import { isAfterSaleView } from "@/lib/orders/after-sale-count";
@@ -128,6 +129,7 @@ export function OrdersFilterBar({
         availableProducts,
         availableProductsInView,
         afterSaleCounts,
+        bigOrderCount,
         adChannelSummary,
         adCampaignSummary,
         adCampaignQuality,
@@ -235,6 +237,7 @@ export function OrdersFilterBar({
                                         counted={countAfterSale}
                                         toggleCounted={toggleCountAfterSale}
                                     />
+                                    <BigOrderChip count={bigOrderCount} countHidden={countsHidden} />
                                 </>}
                                 showProductRowEnd
                                 queueChips={<><StuckTransitChip filters={filters} setFilters={setFilters} /><PaymentUncheckedChip filters={filters} setFilters={setFilters} /><LockTimeChip filters={filters} setFilters={setFilters} /><WhatsAppUnsentChip filters={filters} setFilters={setFilters} /></>}

@@ -18,6 +18,7 @@ import { leadQuality } from "@/lib/lead-quality";
 import { filterOrders } from "@/lib/orders/filter-orders";
 import { countOrderChips, type OrderChipCounts } from "@/lib/orders/order-chips";
 import { countProductsInView } from "@/lib/orders/product-match";
+import { isBigOrder } from "@/lib/orders/big-order";
 import { isAfterSaleOrder } from "@/lib/orders/after-sale-count";
 import { ORDER_CHIP_PREDICATES } from "@/lib/orders/order-chips";
 import { listCovers } from "@/lib/orders/coverage-key";
@@ -366,6 +367,10 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
         };
     }, [countView, filteredOrders, productViewOrders]);
 
+    // The «طلب كبير» chip's number: big orders in the list on screen
+    // (lib/orders/big-order.ts).
+    const bigOrderCount = useMemo(() => filteredOrders.filter(isBigOrder).length, [filteredOrders]);
+
     // Orders per ad channel over the CURRENT view minus the channel filter itself,
     // so picking Instagram does not collapse the row to a single chip. Its
     // `total` is the list the "all channels" chip opens.
@@ -492,6 +497,7 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
         availableProducts,
         availableProductsInView,
         afterSaleCounts,
+        bigOrderCount,
         adChannelSummary,
         adCampaignSummary,
         adCampaignQuality,

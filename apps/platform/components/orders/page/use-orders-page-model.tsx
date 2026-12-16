@@ -2,6 +2,7 @@
 
 import { usePersistedToggle } from "@/hooks/use-persisted-toggle";
 import { isAfterSaleOrder } from "@/lib/orders/after-sale-count";
+import { isBigOrder } from "@/lib/orders/big-order";
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useOrderStore } from "@/store/use-order-store";
@@ -541,6 +542,8 @@ export function useOrdersPageModel() {
     const defFilterScheduledLater = React.useDeferredValue(filterScheduledLater);
     const filterAfterSale = useOrderStore(s => s.filterAfterSale);
     const defFilterAfterSale = React.useDeferredValue(filterAfterSale);
+    const filterBigOrders = useOrderStore(s => s.filterBigOrders);
+    const defFilterBigOrders = React.useDeferredValue(filterBigOrders);
     const scheduledLater = useScheduledLater();
     const scheduledLaterSet = useMemo(() => new Set(scheduledLater?.ids ?? []), [scheduledLater]);
     const { stuckIds } = useStuckInTransit();
@@ -630,6 +633,11 @@ export function useOrdersPageModel() {
             result = result.filter(isAfterSaleOrder);
         }
 
+        // 1.7d. Big orders only (lib/orders/big-order.ts).
+        if (defFilterBigOrders) {
+            result = result.filter(isBigOrder);
+        }
+
         // 1.8. Payment-not-checked queue (lib/orders/payment-check.ts).
         if (defFilterPaymentUnchecked) {
             result = result.filter(o => paymentUncheckedSet.has(o.id));
@@ -652,7 +660,7 @@ export function useOrdersPageModel() {
         }
 
         return result;
-    }, [hookFilteredOrders, defColumnFilters, defFilterDuplicatesOnly, defFilterDueToday, defFilterStuckTransit, stuckIdSet, defFilterScheduledLater, scheduledLaterSet, defFilterAfterSale, defFilterPaymentUnchecked, paymentUncheckedSet, defFilterLockTime, lockTimeSet, defFilterWhatsAppUnsent, whatsappUnsentSet, defFilterPrimeBucket, primeRowSets, getCustomerOrderCount, defRiskLevel]);
+    }, [hookFilteredOrders, defColumnFilters, defFilterDuplicatesOnly, defFilterDueToday, defFilterStuckTransit, stuckIdSet, defFilterScheduledLater, scheduledLaterSet, defFilterAfterSale, defFilterBigOrders, defFilterPaymentUnchecked, paymentUncheckedSet, defFilterLockTime, lockTimeSet, defFilterWhatsAppUnsent, whatsappUnsentSet, defFilterPrimeBucket, primeRowSets, getCustomerOrderCount, defRiskLevel]);
 
     const filteredOrders = useMemo(() => {
         // A copy: sortDesktopList sorts in place, and preDangerOrders is memoized.

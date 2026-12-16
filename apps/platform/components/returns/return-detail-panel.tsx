@@ -10,6 +10,8 @@ import { useOrderReasons } from "@/hooks/use-order-reasons";
 import { RiskBadge } from "@/components/orders/risk-badge";
 import type { RiskLevel } from "@/lib/fraud-detector";
 import { cn } from "@/lib/utils";
+import { totalPieces } from "@/lib/orders/fold-lines";
+import { backCount, missingPieces, returnDestinations } from "@/lib/returns/piece-count";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { useAuth } from "@/components/auth/auth-provider";
 import { toast } from "@/hooks/use-toast";
@@ -76,13 +78,17 @@ export function ReturnDetailPanel({
     }, [qrMode, order.order_id, order.phone]);
 
     const destFor = (idx: number): ReturnDestination => perItem[idx] ?? orderDest;
+    // Many-item board, idea 15: a parcel of 2+ pieces is counted line by line.
+    // Every piece counts as back until the desk lowers it (lib/returns/piece-count.ts).
+    const [backCounts, setBackCounts] = useState<Record<number, number>>({});
+    const countPieces = totalPieces(items) > 1;
+    const missing = missingPieces(items, backCounts);
+    const setBack = (idx: number, next: number) =>
+        setBackCounts((c) => ({ ...c, [idx]: backCount(items[idx], next) }));
 
     const handleConfirm = () => {
         if (!reasonLabel) return;
-        const destinations: ReturnItemDestination[] = items
-            .map((it, idx) => ({ it, idx }))
-            .filter(({ it }) => !!it.product_id)
-            .map(({ it, idx }) => ({ product_id: it.product_id as string, quantity: it.quantity, dest: destFor(idx) }));
+        const destinations: ReturnItemDestination[] = returnDestinations(items, backCounts, destFor);
         onConfirm(reasonLabel, destinations);
     };
 
@@ -165,16 +171,41 @@ export function ReturnDetailPanel({
 
                     {/* Per-item override */}
                     <div className="flex flex-col gap-1.5">
-                        {items.map((it, idx) => (
-                            <div key={idx} className="flex items-center justify-between border border-[var(--card-border)] rounded-xl px-3 py-1.5">
-                                <span className="text-sm truncate">{it.name} ×{it.quantity}{!it.product_id && <span className="text-rose-500 text-xs"> {t("intake.detail.notTracked")}</span>}</span>
+                        {items.map((it, idx) => {
+                            const back = backCount(it, backCounts[idx]);
+                            const short = Math.max(0, Math.round(it.quantity)) - back;
+                            return (
+                            <div key={idx} data-testid="return-line" className={cn("flex items-center justify-between gap-2 border rounded-xl px-3 py-1.5", short > 0 ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/40 dark:bg-rose-500/10" : "border-[var(--card-border)]")}>
+                                <span className="text-sm truncate min-w-0 flex-1">
+                                    {it.name}{it.variant_name ? ` · ${it.variant_name}` : ""} ×{it.quantity}
+                                    {!it.product_id && <span className="text-rose-500 text-xs"> {t("intake.detail.notTracked")}</span>}
+                                    {short > 0 && <span data-testid="return-line-missing" className="ms-2 rounded-md bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold text-white">{t("intake.pieces.missing", { count: short })}</span>}
+                                </span>
+                                {countPieces && (
+                                    <span className="flex items-center gap-1 shrink-0" data-testid="return-line-count">
+                                        <span className="text-[11px] font-semibold text-muted">{t("intake.pieces.back")}</span>
+                                        <button type="button" onClick={() => setBack(idx, back - 1)} disabled={back === 0}
+                                            aria-label={t("intake.pieces.less", { name: it.name })}
+                                            className="h-6 w-6 rounded-md border border-[var(--card-border)] text-sm font-bold leading-none disabled:opacity-30">−</button>
+                                        <span className="min-w-[2.75rem] text-center text-xs font-extrabold tabular-nums">{t("intake.pieces.of", { back, all: it.quantity })}</span>
+                                        <button type="button" onClick={() => setBack(idx, back + 1)} disabled={short === 0}
+                                            aria-label={t("intake.pieces.more", { name: it.name })}
+                                            className="h-6 w-6 rounded-md border border-[var(--card-border)] text-sm font-bold leading-none disabled:opacity-30">+</button>
+                                    </span>
+                                )}
                                 <select value={destFor(idx)} disabled={!it.product_id}
                                     onChange={(e) => setPerItem((p) => ({ ...p, [idx]: e.target.value as ReturnDestination }))}
                                     className="text-xs border border-[var(--card-border)] rounded-lg px-2 py-1 bg-white disabled:opacity-50 shrink-0 ml-2">
                                     {DESTS.map((d) => <option key={d.key} value={d.key}>{t(d.label)}</option>)}
                                 </select>
                             </div>
-                        ))}
+                            );
+                        })}
+                        {missing > 0 && (
+                            <div data-testid="return-missing-total" className="rounded-xl bg-rose-600 px-3 py-2 text-xs font-bold text-white">
+                                {t("intake.pieces.missingTotal", { count: missing })}
+                            </div>
+                        )}
                     </div>
 
                     {/* Reason chips (required) */}

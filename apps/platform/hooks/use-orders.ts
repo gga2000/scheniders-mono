@@ -334,6 +334,7 @@ export function useOrders() {
         availableProductsInView: filterHook.availableProductsInView,
         /** Desktop «مؤكد» / product numbers without returns and replacements, and how many are in the list. */
         afterSaleCounts: filterHook.afterSaleCounts,
+        bigOrderCount: filterHook.bigOrderCount,
         adChannelSummary: filterHook.adChannelSummary,
         adCampaignSummary: filterHook.adCampaignSummary,
         adCampaignQuality: filterHook.adCampaignQuality,

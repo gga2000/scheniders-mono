@@ -4,11 +4,12 @@ import { CodRiskChip } from "@/components/orders/cod-risk-chip";
 import { Fragment, type CSSProperties } from "react";
 import { GeminiBadge } from "@/components/orders/gemini-badge";
 import { cn } from "@/lib/utils";
-import { Package, AlertTriangle, Gift, Sparkles, StickyNote } from "lucide-react";
+import { Package, AlertTriangle, Boxes, Gift, Sparkles, StickyNote } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { WhatsAppUnsentFlag } from "./whatsapp-unsent-flag";
 import { boxSummary } from "@scheniders/shared";
 import { foldOrderLines, foldedSizesText, totalPieces } from "@/lib/orders/fold-lines";
+import { BIG_ORDER_PIECES } from "@/lib/orders/big-order";
 import { CardProductsPeek } from "./card-products-peek";
 import { useShortLines } from "@/hooks/use-short-lines";
 import { stockLineKey } from "@/lib/orders/short-lines";
@@ -42,6 +43,9 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
     const openStatus = ['new', 'contacted', 'confirmed'].includes(order.status);
     // A partial delivery on an order of two pieces or more opens the split as «شنو استلم الزبون؟».
     const partialAtDoor = attention.includes('delivery_partial_delivery') && totalPieces(lines) > 1 && !order.is_return && !order.is_replacement;
+    // Many-item board, idea 4: an open order of BIG_ORDER_PIECES+ pieces says so,
+    // so it gets a call and a careful pack before it ships.
+    const big = openStatus && !order.is_return && !order.is_replacement && pieces >= BIG_ORDER_PIECES;
     const riskReview = (riskLevel === 'high' || riskLevel === 'blocked') && openStatus;
     // One line (new card): the flags keep their words on one line and never shrink
     // (the product names give way), and say nothing twice: the duplicate banner
@@ -222,6 +226,12 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                 </span>
                             )}
                             </div>
+                            {big && (
+                                <span data-testid="big-order-mark" title={t("manyItems.big.tip", { count: BIG_ORDER_PIECES })} className={flag("bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:border-violet-500/25")}>
+                                    <Boxes className={oneLine ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden="true" />
+                                    {t("manyItems.big.mark")}
+                                </span>
+                            )}
                             {/* Review Required Tag - Next to items */}
                             {riskReview && (
                                 <span className={flag("bg-red-100 text-red-700 animate-pulse border-red-200 dark:bg-red-500/10 dark:text-rose-400 dark:border-red-500/20")}>
