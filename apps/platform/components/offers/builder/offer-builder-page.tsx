@@ -4,13 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Lock, Plus, Trash2, Truck, Percent } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
-import { offersAllowed } from "@scheniders/shared";
 import { governorateFees, feesAtAGlance, useStoreShipping } from "@/components/settings/delivery-fees-summary";
 import { usePlanLimitsList } from "@/hooks/use-billing";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useBuilderOffers, useDeleteBuilderOffer, useProductGroups, useSaveBuilderOffer, useSetBuilderOfferActive } from "@/hooks/use-offer-builder";
 import { useOfferStats } from "@/hooks/use-offers";
 import { usePermission } from "@/hooks/use-permission";
+import { usePlanFeatureKnown } from "@/hooks/use-plan-feature";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useTenant } from "@/hooks/use-tenant";
 import { toast } from "@/hooks/use-toast";
@@ -55,7 +55,9 @@ export function OfferBuilderPage() {
     const { can } = usePermission();
     const canEdit = can(PERMISSIONS.EDIT_PRODUCTS);
     const tenant = useTenant();
-    const allowed = tenant.isSuccess && !!tenant.data && offersAllowed(tenant.data);
+    // Same gate as the Offers page: read only on a known "yes", lock only on a known "no".
+    const offersOn = usePlanFeatureKnown("offers");
+    const allowed = offersOn === true;
     const offers = useBuilderOffers({ enabled: allowed });
     const groupsQuery = useProductGroups({ enabled: allowed });
     const { products } = useProductsCrud();
@@ -188,7 +190,7 @@ export function OfferBuilderPage() {
             },
         );
 
-    if (tenant.isSuccess && !allowed) {
+    if (offersOn === false) {
         return (
             <div className="mx-auto flex max-w-xl flex-col items-center gap-4 p-10 text-center" data-testid="ob-locked">
                 <Lock className="h-8 w-8 text-muted" aria-hidden="true" />
