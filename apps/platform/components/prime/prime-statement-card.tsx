@@ -84,11 +84,15 @@ export function PrimeStatementCard({ onOpen }: { onOpen: (id: number) => void })
                 </p>
             ) : (
                 <>
-                    <div className="flex items-baseline justify-between gap-3">
-                        <span dir={dir} className="text-[13px] text-muted">
+                    {/* Amount first on its own line, then the payment line: the side column is narrow (round 1). */}
+                    <div className="flex flex-col gap-1">
+                        <b dir={dir} data-statement-amount className="whitespace-nowrap text-left text-[28px] leading-tight tabular-nums text-foreground">
+                            {amount.format(entry.amount)}
+                            <span className="ms-1 text-xs font-semibold text-muted">{t("common.iqd")}</span>
+                        </b>
+                        <span dir={dir} className="text-left text-[13px] text-muted">
                             {t("prime.page.statementLine", { id: entry.id, parcels: latest.summary.parcels })}
                         </span>
-                        <b className="text-[26px] tabular-nums text-foreground">{amount.format(entry.amount)}</b>
                     </div>
                     <p dir={dir} className="text-left text-[13px] leading-relaxed text-foreground/80">
                         {latest.summary.diff === 0

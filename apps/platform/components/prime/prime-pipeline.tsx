@@ -5,17 +5,9 @@ import { primeAgeTone, type PrimeAgeTone, type PrimeBoard, type PrimeBoardList }
 import { cn, formatIQD } from "@/lib/utils";
 
 
-/** One palette: white cards, one Prime blue, and a small dot that says where the stage stands. */
-const STAGE_DOT = {
-    gray: "bg-[#B8B3AA]",
-    blue: "bg-[#315EA8]",
-    ink: "bg-[#315EA8]",
-    green: "bg-[#1F7A4D]",
-} as const;
 const SIDE_TONE = {
     amber: "border-[#F1DDBF] bg-[#FFFAF2] text-[#8A4B00] dark:border-amber-400/25 dark:bg-amber-400/[0.06] dark:text-amber-200",
     red: "border-[#F0C9C4] bg-[#FFF6F5] text-[#8F1D13] dark:border-rose-400/25 dark:bg-rose-500/[0.06] dark:text-rose-200",
-    violet: "border-[#DED3FA] bg-[#F5F1FE] text-[#4B2FA8] dark:border-violet-400/25 dark:bg-violet-400/[0.06] dark:text-violet-200",
 } as const;
 
 const AGE_TONE: Record<PrimeAgeTone, string> = {
@@ -25,23 +17,21 @@ const AGE_TONE: Record<PrimeAgeTone, string> = {
 };
 
 /**
- * «مسار طرودك الآن»: one thin line. Handed to Prime today → at the branch →
- * on the road and with the driver → delivered today, each with how long its
- * oldest parcel has waited (amber past 3 days, red past 6). Postponed, coming
- * back and needs-a-decision show only while they hold a parcel. Every number
- * opens its parcels in the list below.
+ * «مسار طرودك هسه» as one thin line (round 1, idea v3): handed to Prime
+ * today → at the branch → with the driver → delivered today. A stage with no
+ * parcel is small grey text; one that holds parcels stands out with its
+ * count, its cash and how long its oldest parcel has waited (amber past 3
+ * days, red past 6). Postponed and coming back sit at the end of the line.
+ * Every part opens its parcels in the list below.
  */
 export function PrimePipeline({
     board,
-    needs,
     branchName,
     selected,
     onSelect,
     ages,
 }: {
     board: PrimeBoard;
-    /** Parcels waiting on a decision: the Orders page's «معالجة» queue (handled ones and returns left out). */
-    needs: number;
     branchName: string | null;
     selected: PrimeBoardList;
     onSelect: (list: PrimeBoardList) => void;
@@ -52,72 +42,65 @@ export function PrimePipeline({
     const dir = useTextDir();
     const { lists, cash } = board;
 
-    const stage = (list: PrimeBoardList, tone: keyof typeof STAGE_DOT, label: string, foot: string) => {
+    const stage = (list: PrimeBoardList, label: string, money: number | null) => {
+        const count = lists[list].length;
         const age = ages[list] ?? null;
+        const busy = count > 0;
         return (
             <button
                 type="button"
                 onClick={() => onSelect(list)}
                 aria-pressed={selected === list}
                 data-prime-stage={list}
+                data-stage-busy={busy}
                 className={cn(
-                    "flex min-w-0 flex-col gap-0.5 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-3 text-left text-foreground transition-shadow hover:shadow-[0_0_0_2px_rgba(49,94,168,0.25)]",
-                    selected === list && "shadow-[0_0_0_2px_#315EA8]",
+                    "inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[13px] transition-colors",
+                    busy ? "border-[1.5px] border-[var(--ink)] font-semibold text-foreground dark:border-white" : "text-muted hover:text-foreground",
+                    selected === list && "bg-[var(--ink)] text-white dark:bg-white dark:text-[var(--ink)]",
                 )}
             >
-                <span dir={dir} className="flex items-center gap-2 text-left text-xs text-muted">
-                    <span aria-hidden="true" data-stage-dot={tone} className={cn("h-2 w-2 shrink-0 rounded-full", STAGE_DOT[tone])} />
-                    {label}
-                </span>
-                <span className="flex items-baseline justify-between gap-2">
-                    <span className="text-[28px] font-bold leading-tight tabular-nums">{lists[list].length}</span>
-                    {age !== null && age > 0 && lists[list].length > 0 && (
-                        <span data-prime-age={primeAgeTone(age)} className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", AGE_TONE[primeAgeTone(age)])}>
-                            {t("prime.page.oldestAge", { count: age })}
-                        </span>
-                    )}
-                </span>
-                {foot && (
-                    <span dir={dir} className="truncate text-left text-xs tabular-nums text-muted">
-                        {foot}
+                <span dir={dir}>{label}</span>
+                <b className="tabular-nums">{count}</b>
+                {busy && money !== null && money > 0 && <span className="text-xs font-medium tabular-nums opacity-70">· {formatIQD(money)}</span>}
+                {busy && age !== null && age > 0 && (
+                    <span data-prime-age={primeAgeTone(age)} className={cn("rounded-full px-1.5 py-px text-[11px] font-semibold", AGE_TONE[primeAgeTone(age)])}>
+                        {t("prime.page.oldestAge", { count: age })}
                     </span>
                 )}
             </button>
         );
     };
-    const line = (green = false) => (
-        <span aria-hidden="true" className="flex items-center justify-center">
-            <span className={cn("h-1 w-5 rounded-full opacity-60", green ? "bg-[#1F7A4D]" : "bg-[#315EA8]")} />
-        </span>
-    );
-    const side = (list: PrimeBoardList, tone: keyof typeof SIDE_TONE, label: string, count = lists[list].length) =>
-        count === 0 ? null : (
+    const line = <span aria-hidden="true" className="h-0.5 min-w-3 flex-1 rounded-full bg-[#E4DED2] dark:bg-white/10" />;
+    const side = (list: PrimeBoardList, tone: keyof typeof SIDE_TONE, label: string) =>
+        lists[list].length === 0 ? null : (
             <button
                 key={list}
                 type="button"
                 onClick={() => onSelect(list)}
                 aria-pressed={selected === list}
                 data-prime-stage={list}
-                className={cn("inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-shadow", SIDE_TONE[tone], selected === list && "shadow-[0_0_0_2px_currentColor]")}
+                className={cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-shadow", SIDE_TONE[tone], selected === list && "shadow-[0_0_0_2px_currentColor]")}
             >
                 {label}
-                <b className="tabular-nums">{count}</b>
+                <b className="tabular-nums">{lists[list].length}</b>
             </button>
         );
-    const sides = [side("postponed", "amber", t("orders.prime.row.postponed")), side("returning", "red", t("orders.prime.row.returning")), side("needs", "violet", t("prime.page.needsDecision"), needs)].filter(Boolean);
 
     return (
-        <section aria-label={t("prime.page.pipelineTitle")} className="flex flex-col gap-3 rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
-            <div className="grid grid-cols-[minmax(0,1fr)_28px_minmax(0,1fr)_28px_minmax(0,1.2fr)_28px_minmax(0,1fr)] items-stretch">
-                {stage("handed_today", "gray", t("prime.page.handedToday"), formatIQD(cash.handed_today))}
-                {line()}
-                {stage("at_branch", "blue", t("prime.page.atBranch", { branch: branchName ?? t("orders.prime.stop.branch") }), t("prime.page.waitingOut"))}
-                {line()}
-                {stage("on_road", "ink", t("prime.page.onRoad"), "")}
-                {line(true)}
-                {stage("delivered_today", "green", t("prime.page.deliveredToday"), formatIQD(cash.delivered_today))}
+        <section aria-label={t("prime.page.pipelineTitle")} className="flex flex-wrap items-center gap-x-2 gap-y-2 rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2">
+            <div className="flex min-w-0 flex-[1_1_560px] items-center gap-1.5">
+                {stage("handed_today", t("prime.page.handedToday"), cash.handed_today)}
+                {line}
+                {stage("at_branch", t("prime.page.atBranch", { branch: branchName ?? t("orders.prime.stop.branch") }), null)}
+                {line}
+                {stage("on_road", t("prime.page.onRoad"), null)}
+                {line}
+                {stage("delivered_today", t("prime.page.deliveredToday"), cash.delivered_today)}
             </div>
-            {sides.length > 0 && <div className="flex flex-wrap gap-2">{sides}</div>}
+            <div className="flex shrink-0 items-center gap-2">
+                {side("postponed", "amber", t("orders.prime.row.postponed"))}
+                {side("returning", "red", t("orders.prime.row.returning"))}
+            </div>
         </section>
     );
 }

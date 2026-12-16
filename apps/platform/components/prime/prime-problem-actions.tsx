@@ -12,18 +12,18 @@ import type { PrimeProblem, PrimeProblemKind } from "@/lib/prime/problems";
 import { cn } from "@/lib/utils";
 import { PrimeWarningButton } from "./prime-warning-button";
 
-/** The problem's kind chip, shared by the Prime page's problems tab and the orders page's «معالجة» strip. */
+/** The problem's kind chip on the Prime page's work list. Three tones only: red when the parcel may be lost, amber while it waits, grey for the rest. */
 export const PRIME_PROBLEM_CHIP: Record<PrimeProblemKind, string> = {
     failed: "bg-[#FBEAE8] text-[#8F1D13] dark:bg-rose-500/15 dark:text-rose-200",
-    confirm: "bg-[#F5F1FE] text-[#4B2FA8] dark:bg-violet-400/15 dark:text-violet-200",
+    confirm: "bg-[#FEF3E2] text-[#8A4B00] dark:bg-amber-400/15 dark:text-amber-200",
     returning: "bg-[#FBEAE8] text-[#8F1D13] dark:bg-rose-500/15 dark:text-rose-200",
     cancelled_by_prime: "bg-[#F1EFEA] text-[#4A4A4A] dark:bg-white/10 dark:text-white/70",
-    postponed: "bg-[#E6F7F6] text-[#0F5E5B] dark:bg-teal-400/15 dark:text-teal-200",
+    postponed: "bg-[#FEF3E2] text-[#8A4B00] dark:bg-amber-400/15 dark:text-amber-200",
     stuck: "bg-[#FEF3E2] text-[#8A4B00] dark:bg-amber-400/15 dark:text-amber-200",
 };
 
 /** What the WhatsApp button says to the customer, per problem. */
-const WHATSAPP_TEXT: Record<PrimeProblemKind, string> = {
+export const PRIME_WHATSAPP_TEXT: Record<PrimeProblemKind, string> = {
     failed: "prime.problems.wa.failed",
     confirm: "prime.problems.wa.generic",
     returning: "prime.problems.wa.failed",
@@ -57,7 +57,7 @@ export function PrimeProblemActions({
     onAskPrime: () => void;
 }) {
     const { t } = useLanguage();
-    const whatsapp = () => openWhatsAppChat(order.phone, t(WHATSAPP_TEXT[problem.kind], { name: order.customer_name, order: order.order_id }), t);
+    const whatsapp = () => openWhatsAppChat(order.phone, t(PRIME_WHATSAPP_TEXT[problem.kind], { name: order.customer_name, order: order.order_id }), t);
     return (
         <div className="flex flex-wrap items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
             {order.phone && (
@@ -99,28 +99,23 @@ const CALL_RESULTS = ["answered", "noAnswer", "tomorrow"] as const;
 /** "Handled" with an optional note (who called, what the customer said); on a handled row, takes the mark off. */
 function HandledButton({ orderId, handled }: { orderId: string; handled: boolean }) {
     const { t } = useLanguage();
-    const dir = useTextDir();
     const mark = usePrimeProblemMark();
     const [open, setOpen] = useState(false);
-    const [note, setNote] = useState("");
     const [busy, setBusy] = useState(false);
 
-    const send = async (body: Parameters<typeof mark>[0]) => {
-        setBusy(true);
-        try {
-            if (!(await mark(body))) throw new Error("not saved");
-            setOpen(false);
-            setNote("");
-        } catch {
-            toast.error(t("prime.problems.saveFailed"));
-        } finally {
-            setBusy(false);
-        }
-    };
-
     if (handled) {
+        const reopen = async () => {
+            setBusy(true);
+            try {
+                if (!(await mark({ action: "reopen", orderId }))) throw new Error("not saved");
+            } catch {
+                toast.error(t("prime.problems.saveFailed"));
+            } finally {
+                setBusy(false);
+            }
+        };
         return (
-            <button type="button" disabled={busy} onClick={() => void send({ action: "reopen", orderId })} className={primeActionButton}>
+            <button type="button" disabled={busy} onClick={() => void reopen()} className={primeActionButton}>
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("prime.problems.reopen")}
             </button>
@@ -134,50 +129,78 @@ function HandledButton({ orderId, handled }: { orderId: string; handled: boolean
                     {t("prime.problems.handled")}
                 </button>
             </PopoverTrigger>
-            <PopoverContent align="end" sideOffset={8} collisionPadding={16} className="z-[9999] w-[320px] rounded-xl border-(--card-border) bg-[var(--card)] p-4 shadow-xl dark:bg-gray-900">
-                <form
-                    className="flex flex-col gap-3"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        void send({ action: "handled", orderId, note: note.trim() || undefined });
-                    }}
-                >
-                    <div className="flex flex-col gap-1.5">
-                        <span dir={dir} className="text-left text-xs font-semibold text-foreground">
-                            {t("prime.problems.afterCall")}
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                            {CALL_RESULTS.map((key) => (
-                                <button
-                                    key={key}
-                                    type="button"
-                                    data-call-result={key}
-                                    disabled={busy}
-                                    onClick={() => void send({ action: "handled", orderId, note: t(`prime.problems.result.${key}`) })}
-                                    className="inline-flex h-8 items-center rounded-full border border-[#E7E5E4] px-3 text-xs font-semibold text-foreground transition-colors hover:bg-[#F5F3EF] disabled:opacity-60 dark:border-white/10 dark:hover:bg-white/10"
-                                >
-                                    {t(`prime.problems.result.${key}`)}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                    <label dir={dir} className="flex flex-col gap-1.5 text-left text-xs font-semibold text-foreground">
-                        {t("prime.problems.noteLabel")}
-                        <textarea
-                            dir="auto"
-                            value={note}
-                            maxLength={300}
-                            rows={3}
-                            onChange={(e) => setNote(e.target.value)}
-                            placeholder={t("prime.problems.notePlaceholder")}
-                            className="resize-none rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm font-normal text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
-                        />
-                    </label>
-                    <button type="submit" disabled={busy} className="h-10 rounded-lg bg-foreground text-[13px] font-bold text-background transition-opacity hover:opacity-90 disabled:opacity-60">
-                        {t("prime.problems.saveHandled")}
-                    </button>
-                </form>
+            <PopoverContent align="end" sideOffset={8} collisionPadding={16} className={primeHandledPopover}>
+                <PrimeHandledForm orderId={orderId} onDone={() => setOpen(false)} />
             </PopoverContent>
         </Popover>
+    );
+}
+
+export const primeHandledPopover = "z-[9999] w-[320px] rounded-xl border-(--card-border) bg-[var(--card)] p-4 shadow-xl dark:bg-gray-900";
+
+/** The «انحلّت» form: one tap on what the customer said, or a note of what happened. */
+export function PrimeHandledForm({ orderId, onDone }: { orderId: string; onDone: () => void }) {
+    const { t } = useLanguage();
+    const dir = useTextDir();
+    const mark = usePrimeProblemMark();
+    const [note, setNote] = useState("");
+    const [busy, setBusy] = useState(false);
+
+    const send = async (body: Parameters<typeof mark>[0]) => {
+        setBusy(true);
+        try {
+            if (!(await mark(body))) throw new Error("not saved");
+            setNote("");
+            onDone();
+        } catch {
+            toast.error(t("prime.problems.saveFailed"));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <form
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+                e.preventDefault();
+                void send({ action: "handled", orderId, note: note.trim() || undefined });
+            }}
+        >
+            <div className="flex flex-col gap-1.5">
+                <span dir={dir} className="text-left text-xs font-semibold text-foreground">
+                    {t("prime.problems.afterCall")}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                    {CALL_RESULTS.map((key) => (
+                        <button
+                            key={key}
+                            type="button"
+                            data-call-result={key}
+                            disabled={busy}
+                            onClick={() => void send({ action: "handled", orderId, note: t(`prime.problems.result.${key}`) })}
+                            className="inline-flex h-8 items-center rounded-full border border-[#E7E5E4] px-3 text-xs font-semibold text-foreground transition-colors hover:bg-[#F5F3EF] disabled:opacity-60 dark:border-white/10 dark:hover:bg-white/10"
+                        >
+                            {t(`prime.problems.result.${key}`)}
+                        </button>
+                    ))}
+                </div>
+            </div>
+            <label dir={dir} className="flex flex-col gap-1.5 text-left text-xs font-semibold text-foreground">
+                {t("prime.problems.noteLabel")}
+                <textarea
+                    dir="auto"
+                    value={note}
+                    maxLength={300}
+                    rows={3}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder={t("prime.problems.notePlaceholder")}
+                    className="resize-none rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm font-normal text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                />
+            </label>
+            <button type="submit" disabled={busy} className="h-10 rounded-lg bg-foreground text-[13px] font-bold text-background transition-opacity hover:opacity-90 disabled:opacity-60">
+                {t("prime.problems.saveHandled")}
+            </button>
+        </form>
     );
 }

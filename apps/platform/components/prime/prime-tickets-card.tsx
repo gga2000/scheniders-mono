@@ -20,8 +20,8 @@ export function PrimeTicketsCard({ tickets, onOpen }: { tickets: readonly PrimeT
             {tickets === null ? (
                 <div className="h-14 animate-pulse rounded-xl bg-black/[0.03] dark:bg-white/5" aria-busy="true" />
             ) : latest ? (
-                <button type="button" onClick={onOpen} className="flex items-start gap-3 rounded-2xl bg-[#F1F5FB] p-3 text-left transition-colors hover:bg-[#E8EEF8] dark:bg-sky-400/[0.06]">
-                    <span aria-hidden="true" className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-[#315EA8]" />
+                <button type="button" onClick={onOpen} className="flex items-start gap-3 rounded-2xl bg-[#F5F3EF] p-3 text-left transition-colors hover:bg-[#EFECE6] dark:bg-white/[0.06]">
+                    <span aria-hidden="true" className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-[#D97706]" />
                     <span dir={dir} className="min-w-0 text-left text-sm leading-relaxed">
                         <b className="block truncate text-foreground">
                             {latest.customerName || latest.orderNumber} · {latest.subject ?? t("prime.page.ticket")}
