@@ -7,12 +7,13 @@ import { TeamLeaderboard } from "@/components/team/team-leaderboard";
 import { TeamCommissionDashboard } from "@/components/team/team-commission-dashboard";
 import { TeamAchievementWall } from "@/components/team/team-achievement-wall";
 import { AddEmployeeDialog } from "@/components/team/add-employee-dialog";
+import { WhoCanDoWhat } from "@/components/team/who-can-do-what";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { cn } from "@/lib/utils";
 import { Loader2, UserPlus } from "lucide-react";
 
-const tabs = ["Leaderboard", "Commissions", "Achievements"] as const;
+const tabs = ["Leaderboard", "Commissions", "Achievements", "Who can do what"] as const;
 type Tab = (typeof tabs)[number];
 
 export default function TeamPage() {
@@ -85,6 +86,7 @@ export default function TeamPage() {
       {activeTab === "Achievements" && (
         <TeamAchievementWall employees={team} />
       )}
+      {activeTab === "Who can do what" && <WhoCanDoWhat />}
 
       <AddEmployeeDialog isOpen={addOpen} onClose={() => setAddOpen(false)} />
     </div>

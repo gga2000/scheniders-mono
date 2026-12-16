@@ -9,6 +9,7 @@ import { failureOf, sendJson } from "@/lib/send-json";
 import { TOPUP_QUEUE_KEY, type TopupQueueItem } from "@/lib/topup-queue";
 import { useTopupRowPatch } from "@/hooks/use-topup-row-patch";
 import { useAskIds } from "@/hooks/use-ask-ids";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
 const claimAnswerSchema = z.object({
   claimed_by: z.string().uuid(),
@@ -18,6 +19,7 @@ const claimAnswerSchema = z.object({
 
 /** Claiming again changes nothing, so a lost answer may just be pressed again. */
 const CLAIM_UNSURE = "No answer came back, so this receipt may be yours now. Pressing again is safe.";
+const CLAIM_UNSURE_AR = "ما رجع جواب، فممكن هذا الوصل صار عندك. تكدر تدوس مرة ثانية بأمان.";
 
 /**
  * Who is checking a receipt (money desk q1): "I'll check it", or the
@@ -36,6 +38,9 @@ export function ReceiptClaim({
   canClaim: boolean;
   now: number;
 }) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const unsure = t(CLAIM_UNSURE, CLAIM_UNSURE_AR);
   const queryClient = useQueryClient();
   const patchRow = useTopupRowPatch();
   const [confirming, setConfirming] = useState(false);
@@ -48,9 +53,9 @@ export function ReceiptClaim({
         `/api/wallet-topup-requests/${row.id}/claim`,
         { take_over: takeOver, request_id: id },
         "POST",
-        CLAIM_UNSURE,
+        unsure,
       );
-      if (!answer.ok) throw failureOf(answer.status, answer.data, "Could not claim the receipt.", CLAIM_UNSURE);
+      if (!answer.ok) throw failureOf(answer.status, answer.data, t("Could not claim the receipt.", "ما كدرنا ناخذ الوصل."), unsure);
       pressIds.done(key);
       return claimAnswerSchema.parse(answer.data);
     },
@@ -66,15 +71,15 @@ export function ReceiptClaim({
   // A claim whose staff login was removed (claimed_by cleared) holds nobody: it can be claimed again.
   const claimed = row.claimed_by !== null;
   const mine = claimed && row.claimed_by === myId;
-  const holder = row.claimed_name ?? "A colleague";
-  const since = row.claimed_at ? ` · ${formatWhen(row.claimed_at, new Date(now))}` : "";
+  const holder = row.claimed_name ?? t("A colleague", "زميل");
+  const since = row.claimed_at ? ` · ${formatWhen(row.claimed_at, new Date(now), lang)}` : "";
   const failed = claim.isError && <p className="text-xs text-[var(--ink-red)]">{claim.error.message}</p>;
 
   if (mine) {
     return (
       <p className="inline-flex items-center gap-1 rounded-full bg-emerald-600/10 px-2 py-0.5 text-xs font-semibold text-[var(--ink-green)]" data-testid="receipt-claim">
         <UserCheck className="h-3 w-3" />
-        You are checking this{since}
+        {t("You are checking this", "إنت دتشوف هذا")}{since}
       </p>
     );
   }
@@ -85,7 +90,7 @@ export function ReceiptClaim({
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-xs font-semibold text-[var(--ink-blue)]">
             <UserCheck className="h-3 w-3" />
-            <bdi>{holder}</bdi> is checking{since}
+            <bdi>{holder}</bdi> {t("is checking", "ديشوفه")}{since}
           </span>
           {canClaim && !confirming && (
             <button
@@ -93,17 +98,18 @@ export function ReceiptClaim({
               onClick={() => setConfirming(true)}
               className="rounded-lg border border-[var(--card-border)] px-2.5 py-1 text-xs font-semibold hover:bg-foreground/5"
             >
-              Take over
+              {t("Take over", "استلمه")}
             </button>
           )}
         </div>
         {confirming && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-semibold text-foreground">
-              Take over from <bdi>{holder}</bdi>?
+              {t("Take over from", "تستلمه من")} <bdi>{holder}</bdi>
+              {t("?", "؟")}
             </span>
             <button type="button" onClick={() => setConfirming(false)} className="rounded-lg border border-[var(--card-border)] px-2.5 py-1 text-xs">
-              Back
+              {t("Back", "رجوع")}
             </button>
             <button
               type="button"
@@ -112,7 +118,7 @@ export function ReceiptClaim({
               className="inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1 text-xs font-semibold text-background disabled:opacity-50"
             >
               {claim.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
-              Yes, take over
+              {t("Yes, take over", "إي، استلمه")}
             </button>
           </div>
         )}
@@ -131,7 +137,7 @@ export function ReceiptClaim({
         className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1 text-xs font-semibold hover:bg-foreground/5 disabled:opacity-50"
       >
         {claim.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Hand className="h-3 w-3" />}
-        I&apos;ll check it
+        {t("I'll check it", "آني أشوفه")}
       </button>
       {failed}
     </div>

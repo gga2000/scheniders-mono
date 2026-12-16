@@ -9,6 +9,7 @@ import type { SupportSavedReply } from "@/lib/support";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
 interface Draft {
   id: string | null;
@@ -24,6 +25,8 @@ const input =
 
 /** The whole team shares one list. Anyone who answers support can change it. */
 export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useT();
+  const lang = useConsoleLang();
   const replies = useSavedReplies();
   const add = useAddSavedReply();
   const change = useChangeSavedReply();
@@ -57,7 +60,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
     const done = {
       onSuccess: () => {
         setDraft(null);
-        toast.success("Saved reply kept");
+        toast.success(t("Saved reply kept", "الرد انحفظ"));
       },
       onError: (error: Error) => toast.error(error.message),
     };
@@ -74,7 +77,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
       onSuccess: () => {
         setConfirmDelete(null);
         if (draft?.id === reply.id) setDraft(null);
-        toast.success(`"${reply.title}" removed`);
+        toast.success(t(`"${reply.title}" removed`, `«${reply.title}» انشال`));
       },
       onError: (error) => toast.error(error.message),
     });
@@ -97,16 +100,20 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[88vh] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--background)] shadow-2xl">
+        {/* A portal leaves the page's wrapper, so the pop-up carries its language itself. */}
+        <Dialog.Content lang={lang} className="fixed left-1/2 top-1/2 z-50 flex max-h-[88vh] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--background)] shadow-2xl">
           <div className="flex items-start justify-between gap-3 border-b border-[var(--card-border)] px-5 py-4">
             <div>
-              <Dialog.Title className="text-base font-bold text-foreground">Saved replies</Dialog.Title>
+              <Dialog.Title className="text-base font-bold text-foreground">{t("Saved replies", "الردود المحفوظة")}</Dialog.Title>
               <Dialog.Description className="mt-0.5 text-xs text-foreground-muted">
-                One list for the whole team. {"{name}"}, {"{shop}"} and {"{order}"} fill in from the conversation.
+                {t(
+                  "One list for the whole team. {name}, {shop} and {order} fill in from the conversation.",
+                  "قائمة وحدة لكل الفريق. {name} و {shop} و {order} تنملي من المحادثة.",
+                )}
               </Dialog.Description>
             </div>
             <Dialog.Close
-              aria-label="Close"
+              aria-label={t("Close", "سكّر")}
               className="rounded-lg p-1.5 text-foreground/70 transition-colors hover:bg-foreground/5 hover:text-foreground"
             >
               <X className="h-4 w-4" />
@@ -120,7 +127,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
               </div>
             ) : replies.isError && !replies.data ? (
               <LoadError
-                what="the saved replies"
+                what={t("the saved replies", "الردود المحفوظة")}
                 shows="list"
                 onRetry={() => void replies.refetch()}
                 retrying={replies.isFetching}
@@ -129,7 +136,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
               />
             ) : (
               <>
-              <StaleLine read={replies} what="the saved replies" kept="list" className="mb-2" />
+              <StaleLine read={replies} what={t("the saved replies", "الردود المحفوظة")} kept="list" className="mb-2" />
               <ul className="space-y-2">
                 {(replies.data ?? []).map((reply) => (
                   <li
@@ -139,7 +146,9 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-foreground">
                         {reply.title}
-                        <span className="ml-2 text-xs font-medium text-foreground/70">order {reply.position}</span>
+                        <span className="ml-2 text-xs font-medium text-foreground/70">
+                          {t("order", "الترتيب")} {reply.position}
+                        </span>
                       </p>
                       <p dir="auto" className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground/70">
                         {reply.body}
@@ -149,7 +158,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                       <button
                         type="button"
                         onClick={() => edit(reply)}
-                        aria-label={`Edit ${reply.title}`}
+                        aria-label={t(`Edit ${reply.title}`, `عدّل ${reply.title}`)}
                         className="rounded-lg p-1.5 text-foreground/70 transition-colors hover:bg-foreground/5 hover:text-foreground"
                       >
                         <Pencil className="h-4 w-4" />
@@ -159,7 +168,9 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                         onClick={() => drop(reply)}
                         disabled={remove.isPending}
                         aria-label={
-                          confirmDelete === reply.id ? `Confirm remove ${reply.title}` : `Remove ${reply.title}`
+                          confirmDelete === reply.id
+                            ? t(`Confirm remove ${reply.title}`, `أكّد شيل ${reply.title}`)
+                            : t(`Remove ${reply.title}`, `شيل ${reply.title}`)
                         }
                         className={
                           confirmDelete === reply.id
@@ -168,7 +179,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                         }
                       >
                         <Trash2 className="h-4 w-4" />
-                        {confirmDelete === reply.id && "Remove"}
+                        {confirmDelete === reply.id && t("Remove", "شيل")}
                       </button>
                     </div>
                   </li>
@@ -176,7 +187,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                 {replies.data?.length === 0 && (
                   <li className="flex flex-col items-center gap-2 py-6 text-sm text-foreground-muted">
                     <MessageSquareText className="h-5 w-5" />
-                    No saved replies yet.
+                    {t("No saved replies yet.", "ماكو ردود محفوظة بعد.")}
                   </li>
                 )}
               </ul>
@@ -192,17 +203,17 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                     value={draft.title}
                     onChange={(event) => setDraft({ ...draft, title: event.target.value })}
                     maxLength={40}
-                    placeholder="Button name, e.g. Ask order number"
-                    aria-label="Button name"
+                    placeholder={t("Button name, e.g. Ask order number", "اسم الزر، مثلاً اسأل رقم الطلب")}
+                    aria-label={t("Button name", "اسم الزر")}
                     className={input}
                   />
                   <input
                     value={draft.position}
                     onChange={(event) => setDraft({ ...draft, position: event.target.value })}
                     inputMode="numeric"
-                    placeholder="Order"
-                    aria-label="Order in the list (smaller shows first)"
-                    title="Smaller shows first"
+                    placeholder={t("Order", "الترتيب")}
+                    aria-label={t("Order in the list (smaller shows first)", "الترتيب بالقائمة (الأصغر يطلع أول)")}
+                    title={t("Smaller shows first", "الأصغر يطلع أول")}
                     className={`${input} w-24 shrink-0`}
                   />
                 </div>
@@ -212,8 +223,8 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                   onChange={(event) => setDraft({ ...draft, body: event.target.value })}
                   rows={3}
                   maxLength={2000}
-                  placeholder="The text the merchant gets, in Arabic"
-                  aria-label="Reply text"
+                  placeholder={t("The text the merchant gets, in Arabic", "النص اللي يوصل للتاجر، بالعربي")}
+                  aria-label={t("Reply text", "نص الرد")}
                   className={`${input} resize-none`}
                 />
                 <div className="flex items-center justify-end gap-2">
@@ -222,7 +233,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                     onClick={() => setDraft(null)}
                     className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-foreground/70 transition-colors hover:bg-foreground/5"
                   >
-                    Cancel
+                    {t("Cancel", "إلغاء")}
                   </button>
                   <button
                     type="button"
@@ -231,7 +242,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                     className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--primary-fg)] transition-opacity disabled:opacity-40"
                   >
                     {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    {draft.id ? "Save changes" : "Add reply"}
+                    {draft.id ? t("Save changes", "احفظ التغييرات") : t("Add reply", "ضيف رد")}
                   </button>
                 </div>
               </div>
@@ -245,7 +256,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                 className="inline-flex items-center gap-1.5 rounded-full border border-[var(--card-border)] px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/5"
               >
                 <Plus className="h-3.5 w-3.5" />
-                New saved reply
+                {t("New saved reply", "رد محفوظ جديد")}
               </button>
             )}
           </div>

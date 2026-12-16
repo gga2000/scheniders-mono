@@ -25,7 +25,7 @@ let resetError: { message: string; status?: number } | null;
 let upserts: string[];
 let resets: string[];
 /** The login's admin_users row: present for staff, null for a login that is not staff yet. */
-let staffRow: { user_id: string } | null;
+let staffRow: { user_id: string; is_active?: boolean } | null;
 /** The email's user_profiles row; null for a login whose profile was never saved. */
 let profileRow: { id: string; display_name: string } | null;
 let profileLookupError: { message: string } | null;
@@ -33,8 +33,10 @@ let listUsersError: { message: string } | null;
 let created: string[];
 /** A failed read of the admin_users row. */
 let staffReadError: { message: string } | null;
-/** admin_users rows deleted. */
+/** admin_users rows deleted. Remove access never deletes: it switches the row off. */
 let deleted: number;
+/** admin_users updates (Remove access). */
+let switchedOff: unknown[];
 /** What happened, in order: "sweep" and "allow" (an auth_password_writes row), "reset", "withdraw". */
 let steps: string[];
 let allowError: { message: string } | null;
@@ -56,6 +58,10 @@ function from(table: string) {
       table === "user_profiles"
         ? { data: profileLookupError ? null : profileRow, error: profileLookupError }
         : { data: staffReadError ? null : staffRow, error: staffReadError },
+    update: (row: unknown) => {
+      switchedOff.push(row);
+      return { eq: async () => ({ error: null }) };
+    },
     upsert: async () => {
       upserts.push(table);
       return { error: null };
@@ -142,6 +148,7 @@ beforeEach(() => {
   created = [];
   staffReadError = null;
   deleted = 0;
+  switchedOff = [];
   steps = [];
   allowError = null;
   withdrawError = null;
@@ -389,12 +396,23 @@ describe("DELETE /api/admin-users", () => {
   const remove = (userId = STAFF_ID) =>
     DELETE(new NextRequest(`http://admin.test/api/admin-users?userId=${encodeURIComponent(userId)}`, { method: "DELETE" }));
 
-  it("removes a staff member's access and logs it", async () => {
+  it("switches a staff member's login off, keeps their row and history, and logs it", async () => {
     const res = await remove();
 
     expect(res.status).toBe(200);
-    expect(deleted).toBe(1);
+    expect(switchedOff).toEqual([{ is_active: false }]);
+    expect(deleted).toBe(0);
     expect(logged.map((entry) => entry.action)).toEqual(["remove_admin_access"]);
+  });
+
+  it("does nothing more, and logs nothing, for a login already switched off", async () => {
+    staffRow = { user_id: STAFF_ID, is_active: false };
+
+    const res = await remove();
+
+    expect(res.status).toBe(200);
+    expect(switchedOff).toEqual([]);
+    expect(logged).toEqual([]);
   });
 
   // Round 13: an id that is not a uuid reached the database, which refused to
@@ -418,6 +436,7 @@ describe("DELETE /api/admin-users", () => {
     expect(res.status).toBe(500);
     expect((await res.json()).error).toBe("Could not read this admin. Try again.");
     expect(deleted).toBe(0);
+    expect(switchedOff).toEqual([]);
     expect(logged).toEqual([]);
   });
 

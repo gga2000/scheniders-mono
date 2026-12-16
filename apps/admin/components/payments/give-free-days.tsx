@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
-import { formatDay, formatIQD } from "@/lib/format";
+import { daysAr, formatDay, formatIQD } from "@/lib/format";
 import { isStaffReason } from "@/lib/billing-lock-tools";
-import { RENEWAL_OFF_THEN_LOCKS } from "@/lib/billing-lock-label";
+import { RENEWAL_OFF_THEN_LOCKS, RENEWAL_OFF_THEN_LOCKS_AR } from "@/lib/billing-lock-label";
+import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { keptRequestIds, requestKey, shopKey } from "@/lib/request-ids";
 import { shopActionKey } from "@/lib/shop-actions";
 import { postJson } from "@/lib/send-json";
@@ -38,8 +39,15 @@ interface GiveFreeDaysProps {
 }
 
 /** What else the days do, by the step and the shop's state. */
-function whatElse(step: GiveStep, shop: GiftShop): string {
+function whatElse(step: GiveStep, shop: GiftShop, lang: ConsoleLang): string {
   const renewalOff = shop.auto_renew === false;
+  if (lang === "ar") {
+    if (step === "trial") return shop.lock_reason ? "المتجر ينفتح مرة ثانية ويبقى تجربة." : "المتجر يبقى تجربة.";
+    if (step === "unlock") {
+      return `المتجر ينفتح هسه، بلا فلوس. ${renewalOff ? RENEWAL_OFF_THEN_LOCKS_AR : "الدفعة الجاية بذاك اليوم."}`;
+    }
+    return renewalOff ? `ما تنسحب فلوس. ${RENEWAL_OFF_THEN_LOCKS_AR}` : "ما تنسحب فلوس؛ الدفعة الجاية تتأجل لذاك اليوم.";
+  }
   if (step === "trial") return shop.lock_reason ? "The shop opens again and stays on trial." : "The shop stays on trial.";
   if (step === "unlock") {
     return `The shop opens now, with no charge. ${renewalOff ? RENEWAL_OFF_THEN_LOCKS : "Its next charge comes that day."}`;
@@ -56,6 +64,9 @@ function whatElse(step: GiveStep, shop: GiftShop): string {
  * so a retry from either screen gives the days once.
  */
 export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const ar = lang === "ar";
   const rule = GIVE_STEPS[step];
   const shopName = shop.business_name ?? `#${shop.display_id ?? ""}`;
   const [preset, setPreset] = useState<number | null>(7);
@@ -70,7 +81,7 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
   const days = preset ?? typedDays;
   const daysOk = days !== null && days >= 1 && days <= rule.maxDays;
   const ready = allowed && daysOk && isStaffReason(why);
-  const failed = useWriteFailed(shop.tenant_id, `${shopName} was not given free days.`);
+  const failed = useWriteFailed(shop.tenant_id, t(`${shopName} was not given free days.`, `${shopName} ما انطى أيام مجانية.`));
 
   const give = useMutation({
     mutationKey: shopActionKey(shop.tenant_id),
@@ -88,8 +99,11 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
       setWhy("");
       setGiven(
         repeat
-          ? `These ${value} days were already given to ${shopName}, so they were not given again.`
-          : `Gave ${shopName} ${value} free ${value === 1 ? "day" : "days"}.`,
+          ? t(
+              `These ${value} days were already given to ${shopName}, so they were not given again.`,
+              `هاي الـ ${value} أيام انطت لـ ${shopName} من قبل، فما انطت مرة ثانية.`,
+            )
+          : t(`Gave ${shopName} ${value} free ${value === 1 ? "day" : "days"}.`, `انطينا ${shopName} ${daysAr(value)} مجانية.`),
       );
       reread();
     },
@@ -104,9 +118,9 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
   const worth = daysOk ? giftWorth(shop, step, days) : 0;
 
   return (
-    <section className="pastel-card p-4" aria-label="Free days" data-testid="give-free-days">
+    <section className="pastel-card p-4" aria-label={t("Free days", "أيام مجانية")} data-testid="give-free-days">
       <PanelFields busy={give.isPending || !allowed}>
-        <PanelTitle>{rule.title}</PanelTitle>
+        <PanelTitle>{ar ? rule.titleAr : rule.title}</PanelTitle>
         <div className="mb-2 flex flex-wrap gap-1.5">
           {PRESETS.filter((value) => value <= rule.maxDays).map((value) => (
             <Choice
@@ -118,13 +132,13 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
                 setGiven(null);
               }}
             >
-              {value} days
+              {ar ? daysAr(value) : `${value} days`}
             </Choice>
           ))}
           <FieldInput
             inputMode="numeric"
-            aria-label="Other number of days"
-            placeholder="Other"
+            aria-label={t("Other number of days", "عدد أيام ثاني")}
+            placeholder={t("Other", "غيره")}
             value={typed}
             onChange={(e) => {
               setTyped(e.target.value);
@@ -134,18 +148,21 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
             className="w-24 tabular-nums"
           />
         </div>
-        <StaffReasonInput value={why} onChange={setWhy} placeholder="Why? (saved in the log, never shown to the shop)" className="mb-3" />
+        <StaffReasonInput value={why} onChange={setWhy} placeholder={t("Why? (saved in the log, never shown to the shop)", "ليش؟ (ينحفظ بالسجل، المتجر ما يشوفه أبد)")} className="mb-3" />
         {days !== null && !daysOk && (
-          <p className="mb-2 text-[13px] text-[var(--ink-red)]">From 1 to {rule.maxDays} days.</p>
+          <p className="mb-2 text-[13px] text-[var(--ink-red)]">{t(`From 1 to ${rule.maxDays} days.`, `من 1 لـ ${rule.maxDays} يوم.`)}</p>
         )}
         {daysOk && until && (
           <div data-testid="give-free-days-preview">
             <WillHappen>
-              Worth about {formatIQD(worth)}: {days} {days === 1 ? "day" : "days"} of a {formatIQD(price)} month. Ends{" "}
-              {formatDay(until)}. {whatElse(step, shop)}
+              {t(
+                `Worth about ${formatIQD(worth)}: ${days} ${days === 1 ? "day" : "days"} of a ${formatIQD(price)} month. Ends ${formatDay(until)}.`,
+                `تسوى تقريباً ${formatIQD(worth)}: ${daysAr(days)} من شهر بـ ${formatIQD(price)}. تخلص ${formatDay(until, new Date(), "ar")}.`,
+              )}{" "}
+              {whatElse(step, shop, lang)}
             </WillHappen>
             <p className="mb-3 text-[13px] text-foreground/75">
-              The shop will read:{" "}
+              {t("The shop will read:", "المتجر راح يقرا:")}{" "}
               <span dir="rtl" lang="ar" className="font-medium text-foreground">
                 {giftShopLine(days, until, worth)}
               </span>
@@ -154,7 +171,10 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
         )}
         {!allowed && (
           <p className="mb-3 text-[13px] text-foreground/70" data-testid="give-needs-super-admin">
-            Needs a super admin. Your login can see this shop&apos;s gifts but cannot give these days.
+            {t(
+              "Needs a super admin. Your login can see this shop's gifts but cannot give these days.",
+              "يحتاج سوبر أدمن. حسابك يشوف هدايا هذا المتجر بس ما يكدر ينطي هاي الأيام.",
+            )}
           </p>
         )}
         <ErrorLine error={give.error} />
@@ -165,12 +185,12 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
         )}
         <ConfirmButton disabled={!ready || give.isPending} onClick={() => daysOk && give.mutate(days)}>
           {give.isPending
-            ? "Giving..."
+            ? t("Giving...", "دا ننطي...")
             : !daysOk
-              ? "Give free days"
+              ? t("Give free days", "انطي أيام مجانية")
               : step === "unlock"
-                ? `Unlock free for ${days} ${days === 1 ? "day" : "days"}`
-                : `Give ${days} free ${days === 1 ? "day" : "days"}`}
+                ? t(`Unlock free for ${days} ${days === 1 ? "day" : "days"}`, `افتح ببلاش لمدة ${daysAr(days)}`)
+                : t(`Give ${days} free ${days === 1 ? "day" : "days"}`, `انطي ${daysAr(days)} مجانية`)}
         </ConfirmButton>
       </PanelFields>
     </section>

@@ -108,6 +108,33 @@ type Case = {
 /** Mutations support_staff must NOT be able to perform. */
 const SUPER_ADMIN_ONLY: Case[] = [
   {
+    name: "POST /api/merchants/[id]/extend-trial (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./merchants/[id]/extend-trial/route");
+      return POST(
+        req(`/api/merchants/${TENANT}/extend-trial`, "POST", t, { days: 7, reason: "customer asked", request_id: REQ }),
+        idParams,
+      );
+    },
+  },
+  {
+    name: "POST /api/trials/extend (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./trials/extend/route");
+      return POST(req("/api/trials/extend", "POST", t, { tenant_id: TENANT, days: 7, reason: "customer asked", request_id: REQ }));
+    },
+  },
+  {
+    name: "POST /api/merchants/[id]/lock-orders (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./merchants/[id]/lock-orders/route");
+      return POST(
+        req(`/api/merchants/${TENANT}/lock-orders`, "POST", t, { orders: 10, reason: "courier delay", request_id: REQ }),
+        idParams,
+      );
+    },
+  },
+  {
     name: "GET /api/export?type=transactions (adjust_balance)",
     call: async (t) => {
       const { GET } = await import("./export/route");
@@ -585,13 +612,32 @@ describe("actor attribution", () => {
 });
 
 /**
- * `extend_trial` is a support_staff permission. It must only move the trial
+ * `extend_trial` (super admins only since 16 Dec) must only move the trial
  * clock of a tenant that is on trial, never write `status`, or a support agent
  * could lift a pause (`limited`) or suspension that needs `reactivate_tenant`.
  * The check and the write live in the `admin_extend_trial` SQL function (its
  * behaviour is proven in packages/supabase/tests/behaviour/billing-lock.test.sql,
  * sections 15 and 18); the routes must go through it and nothing else.
  */
+describe("giving trial days back from the one-trial check", () => {
+  it("is super admins only, like any trial days (Ali, 16 Dec); support staff may still mark a check", async () => {
+    const { POST } = await import("./trial-checks/[id]/route");
+    const res = await POST(
+      req(`/api/trial-checks/${TENANT}`, "POST", "support", {
+        decision: "allow_trial",
+        days: 7,
+        reason: "same owner, new brand",
+        request_id: REQ,
+        seen_decided_at: null,
+      }),
+      idParams,
+    );
+    expect(res.status).toBe(403);
+    expect((await res.json()).permission).toBe("extend_trial");
+    expect(createAdminClient).not.toHaveBeenCalled();
+  });
+});
+
 describe("trial extension goes through admin_extend_trial only", () => {
   const ROUTES: Case[] = [
     {
@@ -618,7 +664,7 @@ describe("trial extension goes through admin_extend_trial only", () => {
     dbCalls.filter((c) => ["from", "update", "insert", "upsert", "delete"].includes(c.method));
 
   it.each(ROUTES)(
-    "$name: support_staff gets 409 with the shared words when the shop left its trial",
+    "$name: gets 409 with the shared words when the shop left its trial",
     async ({ call }) => {
       dbResult = { data: { success: false, error: "not_trial" }, error: null };
       const res = await call("super");

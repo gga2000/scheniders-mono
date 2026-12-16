@@ -225,6 +225,8 @@ export type AdminAction =
   | "review_whatsapp_templates"
   | "delete_shops"
   | "delete_any_saved_view"
+  | "open_anyones_work"
+  | "see_full_phones"
   | "edit_staff_texts"
   | "manage_trial_reminders"
   | "take_back_money"

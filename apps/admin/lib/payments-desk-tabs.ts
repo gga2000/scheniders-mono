@@ -4,10 +4,10 @@
  * when the address names no tab.
  */
 export const PAYMENTS_DESK_TABS = [
-  { id: "receipts", label: "Receipts" },
-  { id: "needs-money", label: "Needs money" },
-  { id: "give", label: "Give" },
-  { id: "today", label: "Today" },
+  { id: "receipts", label: "Receipts", labelAr: "الوصولات" },
+  { id: "needs-money", label: "Needs money", labelAr: "تحتاج فلوس" },
+  { id: "give", label: "Give", labelAr: "انطي" },
+  { id: "today", label: "Today", labelAr: "اليوم" },
 ] as const;
 
 export type PaymentsDeskTab = (typeof PAYMENTS_DESK_TABS)[number]["id"];

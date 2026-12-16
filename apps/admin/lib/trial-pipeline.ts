@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TRIAL_ENDING_DAYS } from "./baghdad-day";
 import { formatCount } from "./format";
+import type { ConsoleLang } from "./console-lang";
 
 /**
  * Trial follow-up (Fermi B12 item 1): what the team needs to know to call a
@@ -99,6 +100,17 @@ export const TRIAL_FILTER_LABEL: Record<TrialFilter, string> = {
   not_called: "Not called",
 };
 
+/** The same chips in Arabic, for the pages that offer it. */
+export const TRIAL_FILTER_LABEL_AR: Record<TrialFilter, string> = {
+  all: "الكل",
+  day_1: "اليوم 1",
+  day_3: "اليوم 3",
+  last_day: "تخلص اليوم أو باجر",
+  locked: "مقفول",
+  paused: "متوقف مؤقتاً",
+  not_called: "محد اتصل بيه",
+};
+
 /**
  * Whether a shop shows under a chip. "Not called" is a shop nobody has
  * logged a call on yet. A shop whose facts are not read yet (it started its
@@ -132,6 +144,51 @@ const OUTCOME_WORDS: Record<NonNullable<TrialFollowUp["last_call"]>["outcome"], 
   later: ", call later",
 };
 
+const CHECK_WORDS_AR: Record<NonNullable<TrialFollowUp["trial_check_decision"]>, string> = {
+  allow_trial: "رجعتله التجربة",
+  end_trial: "الموظفين خلّصوا التجربة",
+  checked: "انشاف",
+};
+
+const OUTCOME_WORDS_AR: Record<NonNullable<TrialFollowUp["last_call"]>["outcome"], string> = {
+  done: "",
+  no_answer: "، ما رد",
+  later: "، اتصل بعدين",
+};
+
+/** The follow-up line in Arabic: the same facts, in the same order. */
+function trialFactsAr(row: TrialFollowUpRow, ago: (at: string) => string): TrialFact[] {
+  const f = row.follow_up;
+  const day: TrialFact = {
+    label: "اليوم",
+    value: `${row.trial_day}${row.is_expired ? "، التجربة خلصت" : row.days_remaining === 0 ? "، آخر يوم" : ""}`,
+  };
+  if (!f) return [day];
+  const check =
+    f.trial_check === null
+      ? "ماكو شي"
+      : f.trial_check_decision
+        ? CHECK_WORDS_AR[f.trial_check_decision]
+        : f.trial_check === "no_trial"
+          ? "يطابق متجر"
+          : "يحتاج مراجعة";
+  return [
+    day,
+    {
+      label: "الطلبات",
+      value: f.orders === 0 ? "ماكو بعد" : `${formatCount(f.orders)}، ${formatCount(f.delivered)} وصلت`,
+    },
+    { label: "شحن", value: f.shipped ? "إي" : "لا" },
+    { label: "واتساب", value: `${formatCount(f.whatsapp_sent)}/${formatCount(f.whatsapp_cap)}` },
+    { label: "Prime", value: f.prime_linked ? "مربوط" : "لا" },
+    { label: "فحص التجربة الوحدة", value: check },
+    {
+      label: "آخر اتصال",
+      value: f.last_call ? `${f.last_call.by}، ${ago(f.last_call.at)}${OUTCOME_WORDS_AR[f.last_call.outcome]}` : "ماكو",
+    },
+  ];
+}
+
 /** One fact on a shop's follow-up line: a plain label and its value, shown bold. */
 export interface TrialFact {
   label: string;
@@ -145,7 +202,8 @@ export interface TrialFact {
  * on signup); the row above it already says when the trial ends, so the day
  * has no moving "of 8" (audit round 22), and "last day" is the end day only.
  */
-export function trialFacts(row: TrialFollowUpRow, ago: (at: string) => string): TrialFact[] {
+export function trialFacts(row: TrialFollowUpRow, ago: (at: string) => string, lang: ConsoleLang = "en"): TrialFact[] {
+  if (lang === "ar") return trialFactsAr(row, ago);
   const f = row.follow_up;
   const day: TrialFact = {
     label: "Day",

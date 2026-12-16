@@ -19,6 +19,13 @@ export const RECEIPT_QUESTION_LABELS: Record<ReceiptQuestionTopic, string> = {
   not_found: "Transfer not found",
 };
 
+/** The same buttons in Arabic, for the pages that offer it. */
+export const RECEIPT_QUESTION_LABELS_AR: Record<ReceiptQuestionTopic, string> = {
+  wrong_amount: "المبلغ غلط",
+  unclear_photo: "الصورة مو واضحة",
+  not_found: "التحويل ما موجود",
+};
+
 /** What the log route takes: which question staff opened WhatsApp with, and the press's id. */
 export const receiptQuestionSchema = z.object({ topic: z.enum(RECEIPT_QUESTION_TOPICS), request_id: staffRequestIdSchema });
 

@@ -25,9 +25,12 @@ import { SavedRepliesDialog } from "@/components/support/saved-replies-dialog";
 import {
   NOTE_MAX_LENGTH,
   SUPPORT_NO_REASON_LABELS,
+  SUPPORT_NO_REASON_LABELS_AR,
   SUPPORT_REASONS,
   SUPPORT_REASON_LABELS,
+  SUPPORT_REASON_LABELS_AR,
   SUPPORT_STATUS_LABELS,
+  SUPPORT_STATUS_LABELS_AR,
   fillSavedReply,
   latestOrderNumber,
   supportTimeline,
@@ -37,28 +40,30 @@ import {
   type SupportReason,
 } from "@/lib/support";
 import { formatDayTime } from "@/lib/format";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
 /** What the merchant was looking at, shown under their message. */
 function ContextChips({ message }: { message: SupportMessageRow }) {
+  const t = useT();
   const { kind, path, orderNumber, errorCode, errorMessage, sentryEventId } = message.context;
   if (!kind && !path && !orderNumber && !errorCode && !errorMessage) return null;
   const chip = "inline-flex max-w-full items-center gap-1 rounded-full bg-foreground/5 px-2 py-0.5 text-xs font-medium text-foreground/70";
   return (
     <div className="mt-1.5 flex flex-wrap gap-1.5">
       {kind === "change_request" && (
-        <span className={cn(chip, "bg-amber-500/15 text-[var(--ink-amber)]")} title="Sent from Need a change? (promised within 24 hours)">
+        <span className={cn(chip, "bg-amber-500/15 text-[var(--ink-amber)]")} title={t("Sent from Need a change? (promised within 24 hours)", "انرسل من تحتاج تغيير؟ (وعدنا خلال 24 ساعة)")}>
           <Lightbulb className="h-3 w-3 shrink-0" />
-          Change request
+          {t("Change request", "طلب تغيير")}
         </span>
       )}
       {path && (
-        <span className={chip} title="Page the merchant was on">
+        <span className={chip} title={t("Page the merchant was on", "الصفحة اللي كان بيها التاجر")}>
           <FileText className="h-3 w-3 shrink-0" />
           <span className="truncate">{path}</span>
         </span>
       )}
       {orderNumber && (
-        <span className={chip} title="Order open on their screen">
+        <span className={chip} title={t("Order open on their screen", "الطلب المفتوح على شاشته")}>
           <Package className="h-3 w-3 shrink-0" />
           <span className="truncate">#{orderNumber}</span>
         </span>
@@ -66,7 +71,7 @@ function ContextChips({ message }: { message: SupportMessageRow }) {
       {(errorCode || errorMessage) && (
         <span
           className={cn(chip, "bg-red-500/15 text-[var(--ink-red)]")}
-          title={sentryEventId ? `Sentry event ${sentryEventId}` : "Error they saw"}
+          title={sentryEventId ? `Sentry event ${sentryEventId}` : t("Error they saw", "الخطأ اللي شافه")}
         >
           <AlertTriangle className="h-3 w-3 shrink-0" />
           <span dir="auto" className="truncate">
@@ -90,14 +95,15 @@ function useKeptLink(url: string): [string, () => void] {
 }
 
 function ScreenPicture({ url }: { url: string }) {
+  const t = useT();
   const [src, takeNewest] = useKeptLink(url);
   return (
-    <a href={url} target="_blank" rel="noreferrer" className="mb-2 block" title="Open the picture full size">
+    <a href={url} target="_blank" rel="noreferrer" className="mb-2 block" title={t("Open the picture full size", "افتح الصورة بالحجم الكامل")}>
       {/* eslint-disable-next-line @next/next/no-img-element -- signed storage URL, not a static asset */}
       <img
         src={src}
         onError={takeNewest}
-        alt="Picture of the merchant's screen"
+        alt={t("Picture of the merchant's screen", "صورة شاشة التاجر")}
         className="max-h-64 w-full rounded-lg border border-[var(--card-border)] object-cover object-top"
       />
     </a>
@@ -105,6 +111,7 @@ function ScreenPicture({ url }: { url: string }) {
 }
 
 function VoiceNote({ url }: { url: string }) {
+  const t = useT();
   const [src, takeNewest] = useKeptLink(url);
   return (
     <audio
@@ -112,22 +119,28 @@ function VoiceNote({ url }: { url: string }) {
       preload="none"
       src={src}
       onError={takeNewest}
-      aria-label="Voice note from the merchant"
+      aria-label={t("Voice note from the merchant", "فويس من التاجر")}
       className="mb-2 h-9 w-64 max-w-full"
     />
   );
 }
 
 function MessageLine({ message }: { message: SupportMessageRow }) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const at = formatDayTime(message.created_at, new Date(), lang);
   if (message.sender_kind === "system") {
     const solved = message.body === "solved";
     return (
       <div className="flex items-center justify-center gap-1.5 py-1 text-xs font-medium text-foreground/70">
         {solved ? <CheckCircle2 className="h-3.5 w-3.5" /> : <RotateCcw className="h-3.5 w-3.5" />}
         {solved
-          ? `Marked solved${message.sender_name ? ` by ${message.sender_name}` : ""}`
-          : "Merchant said it is not solved. Reopened."}
-        <span className="text-foreground/70">· {formatDayTime(message.created_at)}</span>
+          ? t(
+              `Marked solved${message.sender_name ? ` by ${message.sender_name}` : ""}`,
+              `انعلّمت انحلت${message.sender_name ? ` من ${message.sender_name}` : ""}`,
+            )
+          : t("Merchant said it is not solved. Reopened.", "التاجر كال ما انحلت. انفتحت مرة ثانية.")}
+        <span className="text-foreground/70">· {at}</span>
       </div>
     );
   }
@@ -143,11 +156,11 @@ function MessageLine({ message }: { message: SupportMessageRow }) {
       >
         {message.screenshot_url && <ScreenPicture url={message.screenshot_url} />}
         {message.context.screenshot && !message.screenshot_url && (
-          <p className="mb-1 text-xs text-foreground/70">The picture of the screen is no longer stored.</p>
+          <p className="mb-1 text-xs text-foreground/70">{t("The picture of the screen is no longer stored.", "صورة الشاشة ما بقت محفوظة.")}</p>
         )}
         {message.voice_url && <VoiceNote url={message.voice_url} />}
         {message.context.voice && !message.voice_url && (
-          <p className="mb-1 text-xs text-foreground/70">The voice note is no longer stored.</p>
+          <p className="mb-1 text-xs text-foreground/70">{t("The voice note is no longer stored.", "الفويس ما بقى محفوظ.")}</p>
         )}
         <p dir="auto" className="whitespace-pre-wrap break-words text-sm leading-relaxed">
           {message.body}
@@ -156,7 +169,7 @@ function MessageLine({ message }: { message: SupportMessageRow }) {
       {!fromStaff && <ContextChips message={message} />}
       <span className="mt-1 text-xs text-foreground/70">
         {message.sender_name ? `${message.sender_name} · ` : ""}
-        {formatDayTime(message.created_at)}
+        {at}
       </span>
     </div>
   );
@@ -164,13 +177,16 @@ function MessageLine({ message }: { message: SupportMessageRow }) {
 
 /** A line only staff see: a note, or a hand-over to a teammate. */
 function NoteLine({ note }: { note: SupportCaseNote }) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const at = formatDayTime(note.created_at, new Date(), lang);
   if (note.kind === "handover") {
     return (
       <div className="flex flex-col items-center gap-1 py-1">
         <div className="flex items-center gap-1.5 text-xs font-medium text-foreground/70">
           <UserRoundCog className="h-3.5 w-3.5" />
-          {note.admin_name} handed this to {note.to_name}
-          <span>· {formatDayTime(note.created_at)}</span>
+          <bdi>{note.admin_name}</bdi> {t("handed this to", "حوّلها لـ")} <bdi>{note.to_name}</bdi>
+          <span>· {at}</span>
         </div>
         {note.body && (
           <p
@@ -188,13 +204,13 @@ function NoteLine({ note }: { note: SupportCaseNote }) {
     <div className="rounded-xl border border-dashed border-amber-400/70 bg-amber-500/5 px-3.5 py-2.5 dark:border-amber-500/40 dark:bg-amber-500/10">
       <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-amber)]">
         <StickyNote className="h-3.5 w-3.5" />
-        Staff note · the merchant does not see this
+        {t("Staff note · the merchant does not see this", "ملاحظة موظفين · التاجر ما يشوفها")}
       </p>
       <p dir="auto" className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
         {note.body}
       </p>
       <p className="mt-1 text-xs text-foreground/70">
-        {note.admin_name} · {formatDayTime(note.created_at)}
+        <bdi>{note.admin_name}</bdi> · {at}
       </p>
     </div>
   );
@@ -208,6 +224,7 @@ function HandOverPanel({
   supportCase: SupportCaseRow;
   onDone: () => void;
 }) {
+  const t = useT();
   const team = useSupportTeam();
   const action = useSupportCaseAction(supportCase.id);
   const [toAdminId, setToAdminId] = useState("");
@@ -222,7 +239,7 @@ function HandOverPanel({
       {
         onSuccess: () => {
           const mate = choices.find((m) => m.id === toAdminId);
-          toast.success(`Handed to ${mate?.name ?? "your teammate"}`);
+          toast.success(t(`Handed to ${mate?.name ?? "your teammate"}`, `انحوّلت لـ ${mate?.name ?? "زميلك"}`));
           onDone();
         },
         onError: (error) => toast.error(error.message),
@@ -234,7 +251,7 @@ function HandOverPanel({
     <div className="space-y-2 border-b border-[var(--card-border)] bg-foreground/[0.03] px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="support-hand-to" className="text-xs font-semibold text-foreground">
-          Hand to
+          {t("Hand to", "حوّلها لـ")}
         </label>
         <select
           id="support-hand-to"
@@ -243,10 +260,10 @@ function HandOverPanel({
           disabled={team.isLoading}
           className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2.5 py-1.5 text-sm text-foreground"
         >
-          <option value="">{team.isLoading ? "Loading the team" : "Pick a teammate"}</option>
+          <option value="">{team.isLoading ? t("Loading the team", "دا نحمّل الفريق") : t("Pick a teammate", "اختار زميل")}</option>
           {choices.map((mate) => (
             <option key={mate.id} value={mate.id}>
-              {mate.isMe ? `${mate.name} (me)` : mate.name}
+              {mate.isMe ? `${mate.name} ${t("(me)", "(آني)")}` : mate.name}
             </option>
           ))}
         </select>
@@ -258,8 +275,8 @@ function HandOverPanel({
         value={note}
         maxLength={NOTE_MAX_LENGTH}
         onChange={(event) => setNote(event.target.value)}
-        placeholder="What should they know? (only staff see this, optional)"
-        aria-label="Note for your teammate"
+        placeholder={t("What should they know? (only staff see this, optional)", "شنو لازم يعرف؟ (بس الموظفين يشوفوه، اختياري)")}
+        aria-label={t("Note for your teammate", "ملاحظة لزميلك")}
         className="w-full resize-none rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-foreground/20"
       />
       <div className="flex items-center gap-2">
@@ -270,16 +287,18 @@ function HandOverPanel({
           className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--primary-fg)] transition-opacity disabled:opacity-40"
         >
           {action.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserRoundCog className="h-3.5 w-3.5" />}
-          Hand over
+          {t("Hand over", "حوّلها")}
         </button>
         <button
           type="button"
           onClick={onDone}
           className="rounded-full px-3 py-1.5 text-xs font-medium text-foreground-muted hover:text-foreground"
         >
-          Cancel
+          {t("Cancel", "إلغاء")}
         </button>
-        <span className="text-xs text-foreground-muted">They become the owner. The merchant is not told.</span>
+        <span className="text-xs text-foreground-muted">
+          {t("They become the owner. The merchant is not told.", "هو يصير المسؤول. التاجر ما ينكاله.")}
+        </span>
       </div>
     </div>
   );
@@ -292,6 +311,8 @@ interface SupportConversationProps {
 }
 
 export function SupportConversation({ supportCase, messages, notes }: SupportConversationProps) {
+  const t = useT();
+  const ar = useConsoleLang() === "ar";
   const [draft, setDraft] = useState("");
   const [noteDraft, setNoteDraft] = useState("");
   // An unsent reply or note survives a sign-in that ends mid-sentence: leaving asks first.
@@ -384,12 +405,17 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
             </span>
           </p>
           <p className="text-xs text-foreground-muted">
-            {SUPPORT_STATUS_LABELS[supportCase.status]}
+            {(ar ? SUPPORT_STATUS_LABELS_AR : SUPPORT_STATUS_LABELS)[supportCase.status]}
             {" · "}
-            {supportCase.owner_name ? `Owner: ${supportCase.owner_name}` : "No owner yet"}
-            {supportCase.reopened_count > 0 ? ` · Reopened ${supportCase.reopened_count}x` : ""}
+            {supportCase.owner_name ? t(`Owner: ${supportCase.owner_name}`, `المسؤول: ${supportCase.owner_name}`) : t("No owner yet", "ماله مسؤول بعد")}
+            {supportCase.reopened_count > 0
+              ? t(` · Reopened ${supportCase.reopened_count}x`, ` · انفتحت مرة ثانية ${supportCase.reopened_count} مرات`)
+              : ""}
             {supportCase.rating === "no" && supportCase.no_reason ? (
-              <span className="text-[var(--ink-red)]"> · Said not solved: {SUPPORT_NO_REASON_LABELS[supportCase.no_reason]}</span>
+              <span className="text-[var(--ink-red)]">
+                {t(" · Said not solved: ", " · كال ما انحلت: ")}
+                {(ar ? SUPPORT_NO_REASON_LABELS_AR : SUPPORT_NO_REASON_LABELS)[supportCase.no_reason]}
+              </span>
             ) : null}
           </p>
         </div>
@@ -402,7 +428,7 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-50"
             >
               <UserCheck className="h-3.5 w-3.5" />
-              Take it
+              {t("Take it", "خذها")}
             </button>
             <button
               type="button"
@@ -414,7 +440,7 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/5"
             >
               <UserRoundCog className="h-3.5 w-3.5" />
-              Hand over
+              {t("Hand over", "حوّلها")}
             </button>
             <button
               type="button"
@@ -425,7 +451,7 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
               className="inline-flex items-center gap-1.5 rounded-full border border-green-600/40 px-3 py-1.5 text-xs font-semibold text-[var(--ink-green)] transition-colors hover:bg-green-100"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Mark solved
+              {t("Mark solved", "علّمها انحلت")}
             </button>
           </div>
         )}
@@ -438,7 +464,7 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
       {solving && !isSolved && (
         <div className="flex flex-wrap items-center gap-2 border-b border-[var(--card-border)] bg-foreground/[0.03] px-4 py-3">
           <label htmlFor="support-reason" className="text-xs font-semibold text-foreground">
-            What was it about?
+            {t("What was it about?", "شنو كان الموضوع؟")}
           </label>
           <select
             id="support-reason"
@@ -449,10 +475,10 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
             }}
             className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2.5 py-1.5 text-sm text-foreground"
           >
-            <option value="">Pick a reason</option>
+            <option value="">{t("Pick a reason", "اختار سبب")}</option>
             {SUPPORT_REASONS.map((r) => (
               <option key={r} value={r}>
-                {SUPPORT_REASON_LABELS[r]}
+                {(ar ? SUPPORT_REASON_LABELS_AR : SUPPORT_REASON_LABELS)[r]}
               </option>
             ))}
           </select>
@@ -462,9 +488,11 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
             disabled={!reason || action.isPending}
             className="rounded-full bg-green-700 px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity disabled:opacity-40"
           >
-            Confirm solved
+            {t("Confirm solved", "أكّد انحلت")}
           </button>
-          <span className="text-xs text-foreground-muted">The merchant is asked if it really is solved.</span>
+          <span className="text-xs text-foreground-muted">
+            {t("The merchant is asked if it really is solved.", "التاجر ينسأل إذا صدك انحلت.")}
+          </span>
         </div>
       )}
 
@@ -478,7 +506,9 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
         )}
         {isSolved && supportCase.rating && (
           <p className="py-1 text-center text-xs font-medium text-foreground/70">
-            {supportCase.rating === "yes" ? "Merchant confirmed: solved." : "Merchant said: not solved."}
+            {supportCase.rating === "yes"
+              ? t("Merchant confirmed: solved.", "التاجر أكّد: انحلت.")
+              : t("Merchant said: not solved.", "التاجر كال: ما انحلت.")}
           </p>
         )}
         <div ref={endRef} />
@@ -487,14 +517,17 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
       {isSolved && mode === "reply" ? (
         <div className="flex items-center gap-2 border-t border-[var(--card-border)] px-4 py-3 text-xs text-foreground-muted">
           <MessageSquareText className="h-4 w-4" />
-          Solved. If the merchant writes again, a new conversation opens in the inbox.
+          {t(
+            "Solved. If the merchant writes again, a new conversation opens in the inbox.",
+            "انحلت. إذا التاجر كتب مرة ثانية، تنفتح محادثة جديدة بالوارد.",
+          )}
           <button
             type="button"
             onClick={() => setMode("note")}
             className="ml-auto inline-flex items-center gap-1 rounded-full border border-[var(--card-border)] px-2.5 py-1 font-semibold text-foreground hover:bg-foreground/5"
           >
             <StickyNote className="h-3.5 w-3.5" />
-            Add a staff note
+            {t("Add a staff note", "ضيف ملاحظة موظفين")}
           </button>
         </div>
       ) : mode === "note" ? (
@@ -509,8 +542,11 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
               onChange={(event) => setNoteDraft(event.target.value)}
               rows={2}
               maxLength={NOTE_MAX_LENGTH}
-              placeholder="Only staff see this. What did you check, what are you waiting on?"
-              aria-label="Staff note"
+              placeholder={t(
+                "Only staff see this. What did you check, what are you waiting on?",
+                "بس الموظفين يشوفوها. شنو شفت، وشنو تنتظر؟",
+              )}
+              aria-label={t("Staff note", "ملاحظة موظفين")}
               className="min-h-[52px] flex-1 resize-none rounded-xl border border-dashed border-amber-400/70 bg-amber-500/5 px-3 py-2.5 text-sm text-foreground placeholder:text-foreground/50 focus:outline-none focus:ring-2 focus:ring-amber-500/30 dark:border-amber-500/40 dark:bg-amber-500/10"
             />
             <button
@@ -520,7 +556,7 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
               className="inline-flex h-[52px] items-center gap-2 rounded-xl border border-amber-500/50 px-4 text-sm font-semibold text-[var(--ink-amber)] transition-opacity hover:bg-amber-500/10 disabled:opacity-40"
             >
               {action.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <StickyNote className="h-4 w-4" />}
-              Save note
+              {t("Save note", "احفظ الملاحظة")}
             </button>
           </div>
         </div>
@@ -554,7 +590,7 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
               className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-foreground/70 transition-colors hover:bg-foreground/5 hover:text-foreground"
             >
               <Pencil className="h-3 w-3" />
-              Edit replies
+              {t("Edit replies", "عدّل الردود")}
             </button>
           </div>
           <SavedRepliesDialog open={editingReplies} onOpenChange={setEditingReplies} />
@@ -565,8 +601,8 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
               onChange={(event) => setDraft(event.target.value)}
               rows={2}
               maxLength={4000}
-              placeholder="Write a reply to the merchant"
-              aria-label="Reply to the merchant"
+              placeholder={t("Write a reply to the merchant", "اكتب رد للتاجر")}
+              aria-label={t("Reply to the merchant", "رد للتاجر")}
               className="min-h-[52px] flex-1 resize-none rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2.5 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-foreground/20"
             />
             <button
@@ -576,7 +612,7 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
               className="inline-flex h-[52px] items-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-fg)] transition-opacity disabled:opacity-40"
             >
               {action.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              Send
+              {t("Send", "دز")}
             </button>
           </div>
         </div>
@@ -595,20 +631,21 @@ function ComposerTabs({
   onChange: (mode: "reply" | "note") => void;
   solved: boolean;
 }) {
+  const t = useT();
   const tab = (active: boolean) =>
     cn(
       "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
       active ? "bg-foreground text-background" : "text-foreground/70 hover:bg-foreground/5 hover:text-foreground",
     );
   return (
-    <div className="inline-flex items-center gap-1" role="group" aria-label="Write a reply or a staff note">
+    <div className="inline-flex items-center gap-1" role="group" aria-label={t("Write a reply or a staff note", "اكتب رد أو ملاحظة موظفين")}>
       <button type="button" aria-pressed={mode === "reply"} onClick={() => onChange("reply")} className={tab(mode === "reply")}>
         <Send className="h-3 w-3" />
-        {solved ? "Back" : "Reply"}
+        {solved ? t("Back", "رجوع") : t("Reply", "رد")}
       </button>
       <button type="button" aria-pressed={mode === "note"} onClick={() => onChange("note")} className={tab(mode === "note")}>
         <StickyNote className="h-3 w-3" />
-        Staff note
+        {t("Staff note", "ملاحظة موظفين")}
       </button>
     </div>
   );

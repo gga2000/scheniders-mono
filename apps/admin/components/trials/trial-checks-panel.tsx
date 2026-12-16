@@ -10,8 +10,11 @@ import { toIntlIraqi } from "@/components/leads/lead-phone";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
+import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import {
   DECISION_LABEL,
+  DECISION_LABEL_AR,
+  storeStatusWord,
   TRIAL_CHECKS_KEY,
   matchLine,
   storeName,
@@ -32,21 +35,27 @@ const GIVE_BACK_DAYS = [3, 7];
 type DecisionAsk = { decision: "allow_trial"; days: number } | { decision: "end_trial" } | { decision: "checked" };
 
 /** Where the flagged store's trial stands now. */
-function trialState(check: TrialCheck): string {
+function trialState(check: TrialCheck, lang: ConsoleLang): string {
+  const ar = lang === "ar";
+  const day = (at: string) => formatDayTime(at, new Date(), lang);
   const store = check.store;
-  if (!store) return "Store deleted";
+  if (!store) return ar ? "المتجر انمسح" : "Store deleted";
   // The decisions wait for the pause to lift: the database gives days and ends
   // only a trial that is not paused.
   if (isPausedTrial(store.status, store.restrictions)) {
-    return store.trial_ends_at ? `Paused, trial until ${formatDayTime(store.trial_ends_at)}` : "Paused, on trial";
+    if (ar) return store.trial_ends_at ? `متوقف مؤقتاً، تجربة لحد ${day(store.trial_ends_at)}` : "متوقف مؤقتاً، تجربة";
+    return store.trial_ends_at ? `Paused, trial until ${day(store.trial_ends_at)}` : "Paused, on trial";
   }
-  if (store.status !== "trial") return `Now ${store.status === "limited" ? "paused" : store.status}`;
-  if (check.trial_withheld_at) return `Trial ended ${formatDayTime(check.trial_withheld_at)}`;
-  if (store.trial_ends_at) return `Trial until ${formatDayTime(store.trial_ends_at)}`;
-  return "On trial";
+  if (store.status !== "trial") return ar ? `هسه ${storeStatusWord(store.status, "ar")}` : `Now ${storeStatusWord(store.status)}`;
+  if (check.trial_withheld_at) {
+    return ar ? `التجربة خلصت ${day(check.trial_withheld_at)}` : `Trial ended ${day(check.trial_withheld_at)}`;
+  }
+  if (store.trial_ends_at) return ar ? `تجربة لحد ${day(store.trial_ends_at)}` : `Trial until ${day(store.trial_ends_at)}`;
+  return ar ? "تجربة" : "On trial";
 }
 
 function DecideActions({ check }: { check: TrialCheck }) {
+  const t = useT();
   const [reason, setReason] = useState("");
   const reasonOk = isStaffReason(reason);
   const queryClient = useQueryClient();
@@ -68,7 +77,7 @@ function DecideActions({ check }: { check: TrialCheck }) {
         seen_decided_at: check.decided_at,
       };
       const answer = await sendJson(`/api/trial-checks/${check.tenant_id}`, input);
-      if (!answer.ok) throw failureOf(answer.status, answer.data, "Failed to save the decision");
+      if (!answer.ok) throw failureOf(answer.status, answer.data, t("Failed to save the decision", "القرار ما انحفظ"));
       return answer.data;
     },
     onSuccess: () => {
@@ -87,7 +96,7 @@ function DecideActions({ check }: { check: TrialCheck }) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <StaffReasonInput value={reason} onChange={setReason} placeholder="Why? (saved in the log)" />
+      <StaffReasonInput value={reason} onChange={setReason} placeholder={t("Why? (saved in the log)", "ليش؟ (ينحفظ بالسجل)")} />
       <div className="flex items-center gap-1.5 flex-wrap">
         {onTrial &&
           canGiveDays &&
@@ -100,7 +109,7 @@ function DecideActions({ check }: { check: TrialCheck }) {
               className={button}
             >
               <Undo2 className="w-3.5 h-3.5" />
-              Give back {days} days
+              {t(`Give back ${days} days`, `رجّعله ${days} أيام`)}
             </button>
           ))}
         {onTrial && !check.trial_withheld_at && (
@@ -111,7 +120,7 @@ function DecideActions({ check }: { check: TrialCheck }) {
             className={button}
           >
             <Ban className="w-3.5 h-3.5" />
-            End trial
+            {t("End trial", "خلّص التجربة")}
           </button>
         )}
         <button
@@ -121,7 +130,7 @@ function DecideActions({ check }: { check: TrialCheck }) {
           className={button}
         >
           <Check className="w-3.5 h-3.5" />
-          Checked
+          {t("Checked", "انشاف")}
         </button>
         {mutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin text-foreground/70" />}
       </div>
@@ -131,6 +140,10 @@ function DecideActions({ check }: { check: TrialCheck }) {
 }
 
 function CheckRow({ check }: { check: TrialCheck }) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const ar = lang === "ar";
+  const chip = ar ? "tracking-normal" : "uppercase tracking-wider";
   const phone = check.store?.contact_phone ? toIntlIraqi(check.store.contact_phone) : null;
 
   return (
@@ -138,22 +151,22 @@ function CheckRow({ check }: { check: TrialCheck }) {
       <div className="md:w-1/4 min-w-0 space-y-1.5">
         <div className="flex items-center gap-2 flex-wrap">
           <span
-            className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+            className={`px-2 py-0.5 rounded-full text-xs font-bold ${chip} ${
               check.verdict === "no_trial" ? "bg-rose-600/15 text-[var(--ink-red)]" : "bg-amber-600/15 text-[var(--ink-amber)]"
             }`}
           >
-            {check.verdict === "no_trial" ? "No trial" : "Review"}
+            {check.verdict === "no_trial" ? t("No trial", "بلا تجربة") : t("Review", "راجعه")}
           </span>
           {check.needs_look && check.decided_at && (
-            <span className="px-2 py-0.5 rounded-full bg-foreground/10 text-foreground/70 text-xs font-bold uppercase tracking-wider">
-              New match
+            <span className={`px-2 py-0.5 rounded-full bg-foreground/10 text-foreground/70 text-xs font-bold ${chip}`}>
+              {t("New match", "تطابق جديد")}
             </span>
           )}
         </div>
-        <p dir="auto" className="font-semibold text-foreground truncate" title={storeName(check.store)}>
-          {storeName(check.store)}
+        <p dir="auto" className="font-semibold text-foreground truncate" title={storeName(check.store, lang)}>
+          {storeName(check.store, lang)}
         </p>
-        <p className="text-xs text-foreground/70">{trialState(check)}</p>
+        <p className="text-xs text-foreground/70">{trialState(check, lang)}</p>
         <div className="flex items-center gap-3">
           {check.store && (
             <Link
@@ -161,7 +174,7 @@ function CheckRow({ check }: { check: TrialCheck }) {
               className="inline-flex items-center gap-1 text-xs font-semibold text-foreground/70 hover:text-foreground"
             >
               <ExternalLink className="w-3 h-3" />
-              Merchant page
+              {t("Merchant page", "صفحة التاجر")}
             </Link>
           )}
           {phone && (
@@ -172,7 +185,7 @@ function CheckRow({ check }: { check: TrialCheck }) {
               className="inline-flex items-center gap-1 text-xs font-semibold text-foreground/70 hover:text-foreground"
             >
               <MessageCircle className="w-3 h-3" />
-              WhatsApp
+              {t("WhatsApp", "واتساب")}
             </a>
           )}
         </div>
@@ -187,17 +200,18 @@ function CheckRow({ check }: { check: TrialCheck }) {
           >
             {match.store ? (
               <Link href={`/merchants/${match.store.id}`} className="hover:underline">
-                {matchLine(match)}
+                {matchLine(match, lang)}
               </Link>
             ) : (
-              matchLine(match)
+              matchLine(match, lang)
             )}
           </p>
         ))}
         {check.staff_decision && check.decided_at && (
           <p className="text-xs text-foreground/70 pt-1">
-            {DECISION_LABEL[check.staff_decision]}
-            {check.decided_by_email ? ` by ${check.decided_by_email}` : ""}, {formatDayTime(check.decided_at)}
+            {(ar ? DECISION_LABEL_AR : DECISION_LABEL)[check.staff_decision]}
+            {check.decided_by_email ? ` ${t("by", "من")} ${check.decided_by_email}` : ""}
+            {t(",", "،")} {formatDayTime(check.decided_at, new Date(), lang)}
             {check.staff_reason ? `: ${check.staff_reason}` : ""}
           </p>
         )}
@@ -214,6 +228,7 @@ function CheckRow({ check }: { check: TrialCheck }) {
  * mark it checked, each with a reason in the log. The merchant never sees why.
  */
 export function TrialChecksPanel() {
+  const t = useT();
   const pageRead = useQuery<TrialChecksResponse>({
     queryKey: TRIAL_CHECKS_KEY,
     queryFn: async () => {
@@ -229,7 +244,7 @@ export function TrialChecksPanel() {
   if (isError && !data) {
     return (
       <section className="pastel-card">
-        <LoadError compact what="the one-trial checks" shows="list" error={error} onRetry={() => refetch()} retrying={isFetching} />
+        <LoadError compact what={t("the one-trial checks", "فحوصات التجربة الوحدة")} shows="list" error={error} onRetry={() => refetch()} retrying={isFetching} />
       </section>
     );
   }
@@ -243,16 +258,19 @@ export function TrialChecksPanel() {
       <div className="p-4 md:p-5 border-b border-[var(--card-border)]">
         <h2 className="text-base font-bold text-foreground flex items-center gap-2">
           <ShieldAlert className="w-5 h-5" />
-          One trial per merchant
+          {t("One trial per merchant", "تجربة وحدة لكل تاجر")}
         </h2>
         <p className="text-xs text-foreground-muted mt-1">
           {data.checks.length === 0
-            ? "No store flagged."
+            ? t("No store flagged.", "ماكو متجر متعلّم.")
             : summary.needs_look === 0
-              ? "Nothing new. Every flagged store has a decision."
-              : `${summary.needs_look} to look at: ${summary.no_trial} no trial, ${summary.review} to review`}
+              ? t("Nothing new. Every flagged store has a decision.", "ماكو شي جديد. كل متجر متعلّم إله قرار.")
+              : t(
+                  `${summary.needs_look} to look at: ${summary.no_trial} no trial, ${summary.review} to review`,
+                  `${summary.needs_look} لازم تنشاف: ${summary.no_trial} بلا تجربة، ${summary.review} للمراجعة`,
+                )}
         </p>
-        <StaleLine read={pageRead} what="the one-trial checks" kept="list" className="mt-2" />
+        <StaleLine read={pageRead} what={t("the one-trial checks", "فحوصات التجربة الوحدة")} kept="list" className="mt-2" />
       </div>
       <div className="divide-y divide-[var(--card-border)]">
         {data.checks.map((check) => (

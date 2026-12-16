@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { MENU, SETTINGS_SECTION, activeLink, activeSection, linksFor, menuPages, pageTitle, waitingBadge } from "./admin-menu";
+import { MENU, MY_WORK_SECTION, SETTINGS_SECTION, menuFor, activeLink, activeSection, linksFor, menuPages, pageTitle, waitingBadge } from "./admin-menu";
 
 /** Every page of the console, as a path ("/leads/analytics"); pages with an id are left out. */
 function consolePages(dir = join(__dirname, "..", "app", "(dashboard)"), base = ""): string[] {
@@ -23,13 +23,21 @@ describe("the console menu", () => {
     expect(SETTINGS_SECTION.label).toBe("Settings");
   });
 
+  it("puts My work first for support staff, after Dashboard for super admins", () => {
+    expect(menuFor("support_staff").map((s) => s.label)[0]).toBe("My work");
+    expect(menuFor("super_admin").map((s) => s.label).slice(0, 2)).toEqual(["Dashboard", "My work"]);
+    expect(menuFor(null).map((s) => s.label).slice(0, 2)).toEqual(["Dashboard", "My work"]);
+    expect(activeSection("/my-work")?.label).toBe("My work");
+    expect(pageTitle("/my-work")).toBe("My work");
+  });
+
   it("calls leads Leads, never Prospects", () => {
     const words = [...MENU, SETTINGS_SECTION].flatMap((s) => [s.label, ...s.links.map((l) => l.label)]);
     expect(words.join(" ")).not.toMatch(/prospect/i);
   });
 
   it("reaches every page of the console", () => {
-    const linked = new Set([...MENU, SETTINGS_SECTION].flatMap((s) => [s.href, ...s.links.map((l) => l.href)]));
+    const linked = new Set([...MENU, MY_WORK_SECTION, SETTINGS_SECTION].flatMap((s) => [s.href, ...s.links.map((l) => l.href)]));
     const missing = consolePages().filter((page) => !linked.has(page));
     expect(missing).toEqual([]);
   });

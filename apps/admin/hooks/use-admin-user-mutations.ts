@@ -22,7 +22,27 @@ export function useAddAdminUser() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-team"] });
-      qc.invalidateQueries({ queryKey: ["admin-users"] });
+      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+  });
+}
+
+/** Switch a person's login off: their next click lands on the login page. History stays. */
+export function useRemoveAdminAccess() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      return sendStep<unknown>(
+        `/api/admin-users?userId=${encodeURIComponent(userId)}`,
+        undefined,
+        "DELETE",
+        answerLostWords("the team list"),
+        "Could not remove this person's access.",
+      );
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["admin-team"] });
+      qc.invalidateQueries({ queryKey: ["admin", "users"] });
     },
   });
 }

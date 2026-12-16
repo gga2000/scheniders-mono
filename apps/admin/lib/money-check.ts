@@ -29,6 +29,27 @@ export const MONEY_PROBLEM_WORDS = {
 
 export type MoneyProblemKind = keyof typeof MONEY_PROBLEM_WORDS;
 
+/** The same problems in Arabic, for the pages that offer it (Payments' Today tab). */
+export const MONEY_PROBLEM_WORDS_AR: Readonly<Record<MoneyProblemKind, string>> = {
+  fee_missing: "طلبات واصلة بلا أجور",
+  fee_twice: "طلبات انسحبت أجورها مرتين",
+  fee_not_returned: "توصيلات انلغت وبعدها محسوبة",
+  fee_on_free_order: "طلبات مجانية انحسبت",
+  fee_wrong_amount: "أجور بسعر غلط",
+  month_unexplained: "أشهر مفتوحة محد دفعها أو انطاها",
+  month_from_lead: "أشهر مجانية من عميل محتمل تحوّل",
+  gift_without_step: "هدايا بلا خطوة من الموظفين",
+  gift_wrong_days: "هدايا ما تطابق خطوة الموظفين",
+  step_without_gift: "أيام مجانية بلا سطر هدية",
+  wallet_sum: "محافظ حسابها ما يطلع صح",
+  message_unpaid: "رسائل واتساب ما انحسبت",
+  trial_over_cap: "رسائل تجربة فاتت الحد",
+  transfer_not_credited: "تحويلات انقبلت وما انضافت",
+  transfer_rejected_credited: "تحويلات انرفضت وانضافت",
+  card_not_credited: "دفعات بطاقة ما انضافت",
+  card_credited_unpaid: "دفعات بطاقة ما مدفوعة وانضافت",
+};
+
 const kindSchema = z.enum(Object.keys(MONEY_PROBLEM_WORDS) as [MoneyProblemKind, ...MoneyProblemKind[]]);
 
 export const moneyIssueSchema = z.object({

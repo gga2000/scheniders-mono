@@ -24,6 +24,12 @@ vi.mock("@/hooks/use-admin-auth", () => ({
   useCan: () => (action: AdminAction) => hasPermission("super_admin", action),
 }));
 
+// The page opens in Arabic (Ali, 16 Dec 2026); these tests read it in English, as with the page's switch on EN.
+vi.mock("@/lib/console-lang", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/console-lang")>()),
+  useMerchantsLang: () => ["en", () => {}],
+}));
+
 const { default: TrialsPage } = await import("@/app/(dashboard)/trials/page");
 const { TrialChecksPanel } = await import("./trial-checks-panel");
 const { ANSWER_LOST } = await import("@/lib/answer-lost");

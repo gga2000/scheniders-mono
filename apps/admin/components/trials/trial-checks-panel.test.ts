@@ -22,6 +22,7 @@ let query: {
   refetch: () => void;
   dataUpdatedAt?: number;
 };
+vi.mock("@/hooks/use-admin-auth", () => ({ useCan: () => () => true }));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => query,
   useQueryClient: () => ({ invalidateQueries: () => {} }),

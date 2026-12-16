@@ -5,6 +5,8 @@ import { GrowSample } from "./grow-sample";
 import { Package3Sample } from "./package-3-sample";
 import { PlansSample } from "./plans-sample";
 import { StatusSample } from "./status-sample";
+import { MyWorkSample } from "@/components/my-work/my-work-sample";
+import { WhoCanDoWhatSample } from "@/components/team/who-can-do-what-sample";
 import { StaffTextsSample, TrialToolsSample } from "./trial-tools-sample";
 
 /**
@@ -37,6 +39,20 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     pkg: "Package 1",
     note: "Prime refusing our login for 90 minutes, WhatsApp off on purpose, everything else running. The buttons change nothing here.",
     render: () => <StatusSample />,
+  },
+  {
+    key: "my-work",
+    title: "My work",
+    pkg: "Package 4",
+    note: "Noor's Wednesday: one late call, two chats, three shops in trouble, a receipt, the day ring and the team.",
+    render: () => <MyWorkSample />,
+  },
+  {
+    key: "who-can-do-what",
+    title: "Who can do what",
+    pkg: "Package 4",
+    note: "Team page tab: actions down the side, people across, Remove access under each person but you.",
+    render: () => <WhoCanDoWhatSample />,
   },
   {
     key: "trial-track",

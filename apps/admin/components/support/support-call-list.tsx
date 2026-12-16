@@ -1,4 +1,7 @@
-import { CALL_OUTCOME_LABELS, formatAgo, type SupportCall } from "@/lib/support";
+"use client";
+
+import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, formatAgo, type SupportCall } from "@/lib/support";
+import { useConsoleLang } from "@/lib/console-lang";
 import { cn } from "@/lib/utils";
 
 const OUTCOME_TONE: Record<SupportCall["outcome"], string> = {
@@ -9,18 +12,19 @@ const OUTCOME_TONE: Record<SupportCall["outcome"], string> = {
 
 /** The last calls on a shop, so the next person knows what was said. */
 export function SupportCallList({ calls, now }: { calls: SupportCall[]; now: number }) {
+  const lang = useConsoleLang();
   return (
     <ul className="space-y-1.5">
       {calls.map((call) => (
         <li key={`${call.created_at}-${call.admin_name}`} className="text-[13px]">
           <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", OUTCOME_TONE[call.outcome])}>
-              {CALL_OUTCOME_LABELS[call.outcome]}
+              {(lang === "ar" ? CALL_OUTCOME_LABELS_AR : CALL_OUTCOME_LABELS)[call.outcome]}
             </span>
             <span dir="auto" className="font-medium text-foreground">
               {call.admin_name}
             </span>
-            <span className="text-xs text-foreground-muted">{formatAgo(call.created_at, now)}</span>
+            <span className="text-xs text-foreground-muted">{formatAgo(call.created_at, now, lang)}</span>
           </p>
           {call.note && (
             <p dir="auto" className="mt-0.5 text-foreground/80">

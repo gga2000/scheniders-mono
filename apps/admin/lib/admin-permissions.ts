@@ -6,6 +6,10 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  * middleware only checks "is an active admin", so any mutation that is not
  * open to every admin must name its action here.
  *
+ *   extend_trial        — give a shop more trial days, or more store orders
+ *                         while it is locked. Super admins only since 16 Dec
+ *                         2026 (Ali: only he gives trial days and extra store
+ *                         orders); support staff had it before.
  *   manage_subscription — extend a paid subscription / convert a trial to
  *                         paid (grants paid time without a payment).
  *   manage_tags         — overwrite a merchant's tags. Open to support_staff
@@ -122,6 +126,14 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         their own; a team view someone else made is only
  *                         taken down by a super admin, so one login cannot
  *                         empty the team's list.
+ *   open_anyones_work   — open another staff member's My work page (build
+ *                         plan, package 4: Ali has a person switch). Super
+ *                         admins only; everyone reads their own.
+ *   see_full_phones     — see customer phones in full, and their address, in
+ *                         the top search. Super admins only: support staff
+ *                         get them half hidden (0770 ••• 4412), hidden in the
+ *                         database so a full number never reaches their
+ *                         browser (build plan, packages 4 and 5).
  *   take_back_money     — take back money a staff member added by hand by
  *                         mistake (admin app package 3, idea 7): within 30
  *                         minutes, once, only while it is not spent. Super
@@ -169,6 +181,8 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "review_whatsapp_templates",
     "delete_shops",
     "delete_any_saved_view",
+    "open_anyones_work",
+    "see_full_phones",
     "edit_staff_texts",
     "manage_trial_reminders",
     "take_back_money",
