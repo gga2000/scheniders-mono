@@ -23,8 +23,6 @@ interface Props {
     products: readonly PhoneProduct[];
     /** The highest delivery fee the shop charges before the offer. */
     deliveryFee: number;
-    /** Shown on the dark stage: light title, a frame that stands off the ink. */
-    onStage?: boolean;
 }
 
 /**
@@ -33,39 +31,33 @@ interface Props {
  * a delivery offer shows the cart with its delivery line and the store's
  * free-delivery strip.
  */
-export function BuilderPhone({ draft, rule, groups, products, deliveryFee, onStage = false }: Props) {
+export function BuilderPhone({ draft, rule, groups, products, deliveryFee }: Props) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const now = new Date();
     const delivery = isDeliveryReward(draft.rewardKind);
     const cart = products.slice(0, 2).map((p) => ({ productId: p.id, unitPrice: p.price, quantity: 1 }));
-    const outcome = rule ? evaluateOffers([rule], groups, { lines: cart, baseDeliveryFee: deliveryFee, governorate: draft.governorates[0] ?? null, now }) : null;
+    const outcome = rule
+        ? evaluateOffers([rule], groups, { lines: cart, baseDeliveryFee: deliveryFee, governorate: draft.governorates[0] ?? null, now })
+        : null;
     const subtotal = cart.reduce((s, l, i) => s + (outcome?.lines[i]?.unitPrice ?? l.unitPrice), 0);
     const fee = outcome?.deliveryFee ?? deliveryFee;
     const conditionMet = !outcome?.skipped.some((x) => x.reason === "condition");
     const first = products[0];
     const firstPrice = outcome?.lines[0]?.unitPrice ?? first?.price ?? 0;
 
-    const banner =
-        draft.rewardKind === "free_delivery"
-            ? draft.minSubtotalIqd
-                ? t("ob.phone.banner", { amount: formatIQD(draft.minSubtotalIqd) })
-                : t("ob.phone.bannerAll")
-            : draft.rewardKind === "delivery_fee" && draft.rewardValue !== null
-              ? draft.minSubtotalIqd
-                  ? t("ob.phone.bannerFee", { fee: formatIQD(draft.rewardValue), amount: formatIQD(draft.minSubtotalIqd) })
-                  : t("ob.phone.bannerFeeAll", { fee: formatIQD(draft.rewardValue) })
-              : null;
+    const banner = draft.rewardKind === "free_delivery"
+        ? draft.minSubtotalIqd ? t("ob.phone.banner", { amount: formatIQD(draft.minSubtotalIqd) }) : t("ob.phone.bannerAll")
+        : draft.rewardKind === "delivery_fee" && draft.rewardValue !== null
+          ? draft.minSubtotalIqd
+              ? t("ob.phone.bannerFee", { fee: formatIQD(draft.rewardValue), amount: formatIQD(draft.minSubtotalIqd) })
+              : t("ob.phone.bannerFeeAll", { fee: formatIQD(draft.rewardValue) })
+          : null;
 
     return (
         <div className="flex flex-col items-center gap-3" data-testid="ob-phone">
-            <span className={cn("text-xs font-semibold uppercase tracking-[0.14em]", onStage ? "text-white/55" : "text-muted")}>{t("ob.phone.title")}</span>
-            <div
-                className={cn(
-                    "relative flex h-[520px] w-[262px] flex-col overflow-hidden rounded-[40px] border-[7px] bg-[#F6F5F1] text-[#121212]",
-                    onStage ? "border-[#2A2A2A] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.08)]" : "border-[#121212] shadow-[0_30px_60px_-30px_rgba(18,18,18,0.45)]",
-                )}
-            >
+            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("ob.phone.title")}</span>
+            <div className="relative flex h-[520px] w-[262px] flex-col overflow-hidden rounded-[40px] border-[7px] border-[#121212] bg-[#F6F5F1] text-[#121212] shadow-[0_30px_60px_-30px_rgba(18,18,18,0.45)]">
                 <div className="mx-auto mt-2 h-5 w-24 rounded-full bg-[#121212]" aria-hidden="true" />
                 {banner && (
                     <div

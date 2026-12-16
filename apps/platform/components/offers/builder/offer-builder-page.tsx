@@ -25,7 +25,7 @@ import { CARD, PRIMARY_BTN, Pill, QUIET_BTN } from "../offers-ui";
 import { BuilderPhone } from "./builder-phone";
 import { KeptLine } from "./kept-line";
 import { OfferComposer } from "./offer-composer";
-import { INK_DOTS, type HeroKpi } from "./offer-hero";
+import type { HeroKpi } from "./offer-ticket";
 
 /** A product the shop sells today (not archived, not a supply, live). */
 const sellable = (p: OfferProduct): boolean => !p.is_archived && !p.is_supply && p.status === "active";
@@ -281,11 +281,18 @@ export function OfferBuilderPage() {
                 </section>
 
                 <aside className="sticky top-24 flex flex-col items-center gap-4">
-                    <div className="relative flex w-full justify-center overflow-hidden rounded-[28px] bg-[#121212] px-6 pb-7 pt-5" data-testid="ob-stage">
-                        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={INK_DOTS} />
-                        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#EFFF00]/25 blur-[80px]" />
+                    <div
+                        className="relative flex w-full justify-center overflow-hidden rounded-[28px] border border-[var(--card-border)] bg-[var(--background-soft)] px-6 pb-7 pt-5"
+                        data-testid="ob-stage"
+                    >
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0"
+                            style={{ backgroundImage: "radial-gradient(rgba(30,30,30,0.08) 1px, transparent 1.2px)", backgroundSize: "18px 18px" }}
+                        />
+                        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#EFFF00]/60 blur-[80px]" />
                         <div className="relative">
-                            <BuilderPhone draft={draft} rule={rule} groups={engineGroups} products={phoneProducts} deliveryFee={deliveryFee} onStage />
+                            <BuilderPhone draft={draft} rule={rule} groups={engineGroups} products={phoneProducts} deliveryFee={deliveryFee} />
                         </div>
                     </div>
                     {problem && (

@@ -16,7 +16,7 @@ import { cn, formatIQD } from "@/lib/utils";
 import { FIELD, PRIMARY_BTN, ProductThumb, QUIET_BTN } from "../offers-ui";
 import { ProductSearch } from "../product-search";
 import { BasketPreview } from "./basket-preview";
-import { OfferHero, type HeroKpi, type OfferStep } from "./offer-hero";
+import { OfferTicket, type HeroKpi, type OfferStep, type TicketFact } from "./offer-ticket";
 import { ScopeMosaic } from "./scope-mosaic";
 import { WhenTimeline } from "./when-timeline";
 
@@ -115,6 +115,12 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
         setFlash(step);
     };
 
+    const facts: TicketFact[] = [
+        { step: "scope", icon: draft.scopeKind === "store" ? <Store /> : draft.scopeKind === "group" ? <Layers /> : <Package />, label: t("ob.f.scope"), value: scope },
+        { step: "cond", icon: <ShoppingCart />, label: t("ob.f.cond"), value: conds.length ? conds.join("، ") : t("ob.f.anyOrder"), muted: conds.length === 0 },
+        { step: "when", icon: <CalendarDays />, label: t("ob.f.when"), value: when },
+    ];
+
     const steps: Array<{
         id: Step;
         icon: ReactNode;
@@ -155,7 +161,7 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
 
     return (
         <div className="flex flex-col gap-5">
-            <OfferHero scope={scope} conds={conds} reward={reward} when={when} kpis={kpis} onJump={jump} />
+            <OfferTicket rewardIcon={delivery ? <Truck /> : <Percent />} reward={reward} rewardHint={t(`ob.hint.${draft.rewardKind}`)} facts={facts} kpis={kpis} onJump={jump} />
 
             <div className="grid grid-cols-2 gap-4">
                 {steps.map((s, idx) => (
@@ -253,7 +259,7 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
                             }
                             className={cn(
                                 "group relative flex min-h-[184px] flex-col items-start gap-3 overflow-hidden rounded-[20px] border p-4 text-left transition-[border-color,transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-28px_rgba(18,18,18,0.6)]",
-                                on ? "border-[#121212] bg-[#121212] text-white dark:border-[#EFFF00]" : "border-[var(--card-border)] hover:border-[var(--ink)]",
+                                on ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00]" : "border-[var(--card-border)] hover:border-[var(--ink)]",
                             )}
                         >
                             {on && <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-[#EFFF00]/25 blur-2xl" />}
