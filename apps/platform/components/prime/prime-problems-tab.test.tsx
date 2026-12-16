@@ -105,7 +105,7 @@ describe("PrimeProblemsTab", () => {
         // The name always shows, beside the number (round 1 fault: names squeezed out).
         expect(rows[0].querySelector("[data-prime-name]")?.textContent).toBe("حيدر");
         expect(within(rows[2] as HTMLElement).getByText(/Handled by Noor/).textContent).toContain("Home tomorrow");
-        expect(screen.getByText("Your work now").parentElement?.textContent).toContain("· 2");
+        expect(screen.getByText("Your work now").parentElement?.textContent).toMatch(/^Your work now2/);
     });
 
     it("leaves a parcel coming back to «راجع إليك», so the count is the Orders page's «معالجة» queue", () => {
@@ -118,7 +118,7 @@ describe("PrimeProblemsTab", () => {
         render(<PrimeProblemsTab data={d} onAskPrime={vi.fn()} />);
         const rows = [...document.querySelectorAll("[data-prime-problem]")].map((r) => r.getAttribute("data-prime-problem"));
         expect(rows).not.toContain("o5");
-        expect(screen.getByText("Your work now").parentElement?.textContent).toContain("· 2");
+        expect(screen.getByText("Your work now").parentElement?.textContent).toMatch(/^Your work now2/);
     });
 
     it("says all is clear, with the last check and the oldest parcel on the road, when nothing needs anyone", () => {

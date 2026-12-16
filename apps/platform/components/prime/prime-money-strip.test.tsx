@@ -17,6 +17,8 @@ vi.mock("@/hooks/use-prime-statements", () => ({
     usePrimeStatement: () => ({ data: undefined, isPending: false }),
     usePrimeStatementAction: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
+const home = vi.hoisted(() => ({ owed: 0 }));
+vi.mock("@/hooks/use-prime-home", () => ({ usePrimeHome: () => ({ summary: { owed: { cash: home.owed } } }) }));
 vi.mock("./use-action-problem", () => ({ useActionProblem: () => () => null }));
 
 import { PrimeMoneyStrip } from "./prime-money-strip";
@@ -30,6 +32,7 @@ const failWith = (reason: string) => {
 afterEach(() => {
     cleanup();
     Object.assign(statements, { data: undefined, isPending: false, isError: false, error: null });
+    home.owed = 0;
 });
 
 describe("PrimeMoneyStrip", () => {
@@ -56,9 +59,12 @@ describe("PrimeMoneyStrip", () => {
             ],
             latest: null,
         };
+        home.owed = 20000;
         const review = vi.fn();
         const { container } = render(<PrimeMoneyStrip onRoad={50000} admin onReview={review} />);
-        expect(container.querySelector("[data-prime-money-bar] > div b")?.textContent).toBe(`400,000${t("common.iqd")}`);
+        // Waiting statements + delivered but not paid + cash on the road.
+        expect(container.querySelector("[data-prime-money-bar] > div b")?.textContent).toBe(`420,000${t("common.iqd")}`);
+        expect(container.querySelector("[data-prime-money='owed']")?.textContent).toContain("20,000");
         fireEvent.click(container.querySelector("[data-prime-review]") as HTMLElement);
         expect(review).toHaveBeenCalled();
     });

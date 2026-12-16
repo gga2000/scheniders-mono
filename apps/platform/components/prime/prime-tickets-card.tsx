@@ -12,7 +12,7 @@ export function PrimeTicketsCard({ tickets, onOpen }: { tickets: readonly PrimeT
     const openCount = tickets?.filter((x) => x.open).length ?? 0;
 
     return (
-        <section className="flex flex-col gap-3.5 rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] p-5">
+        <section className="flex flex-col gap-3.5 rounded-[22px] bg-[var(--card-bg)] shadow-[var(--card-shadow)] p-5">
             <div className="flex items-center justify-between gap-3">
                 <h2 className="font-bold text-foreground">{t("prime.page.tabTickets")}</h2>
                 <span className="text-xs text-muted">{t("prime.page.openTickets", { count: openCount })}</span>

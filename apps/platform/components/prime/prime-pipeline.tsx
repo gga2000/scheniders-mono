@@ -87,7 +87,7 @@ export function PrimePipeline({
         );
 
     return (
-        <section aria-label={t("prime.page.pipelineTitle")} className="flex flex-wrap items-center gap-x-2 gap-y-2 rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2">
+        <section aria-label={t("prime.page.pipelineTitle")} className="flex flex-wrap items-center gap-x-2 gap-y-2 rounded-[22px] bg-[var(--card-bg)] shadow-[var(--card-shadow)] px-3 py-2">
             <div className="flex min-w-0 flex-[1_1_560px] items-center gap-1.5">
                 {stage("handed_today", t("prime.page.handedToday"), cash.handed_today)}
                 {line}

@@ -28,9 +28,9 @@ export function primeMainAction(problem: Pick<PrimeProblem, "kind">, view: Prime
 }
 
 const main =
-    "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--ink)] bg-white px-3.5 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-white dark:border-white dark:bg-transparent dark:text-white dark:hover:bg-white dark:hover:text-[var(--ink)]";
+    "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--ink)] px-4 text-[13px] font-semibold text-white shadow-sm transition-transform hover:scale-[1.02] active:scale-[0.98] dark:bg-white dark:text-[var(--ink)]";
 const more =
-    "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E7E5E4] bg-white text-[#1E1E1E] transition-colors hover:bg-[#F5F3EF] data-[state=open]:bg-[#F5F3EF] dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10";
+    "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E7E5E4] bg-white text-[#1E1E1E] transition-colors hover:bg-[#F5F3EF] data-[state=open]:bg-[#F5F3EF] dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10";
 const item =
     "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-semibold text-foreground transition-colors hover:bg-black/[0.05] disabled:opacity-60 dark:hover:bg-white/10";
 

@@ -56,7 +56,7 @@ export function PrimeStatementCard({ onOpen }: { onOpen: (id: number) => void })
 
     const off = latest ? latest.summary.different + latest.summary.unknown : 0;
     return (
-        <section className="flex flex-col gap-3.5 rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] p-5 text-foreground">
+        <section className="flex flex-col gap-3.5 rounded-[22px] bg-[var(--card-bg)] shadow-[var(--card-shadow)] p-5 text-foreground">
             <div className="flex items-center justify-between gap-3">
                 <h2 className="font-bold text-foreground">{t("prime.page.newStatement")}</h2>
                 {latest && (
