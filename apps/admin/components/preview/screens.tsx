@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { KitSample } from "./kit-sample";
+import { PlansSample } from "./plans-sample";
 import { StatusSample } from "./status-sample";
 
 /**
@@ -32,5 +33,12 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     pkg: "Package 1",
     note: "Prime refusing our login for 90 minutes, WhatsApp off on purpose, everything else running. The buttons change nothing here.",
     render: () => <StatusSample />,
+  },
+  {
+    key: "plans",
+    title: "Plans and prices",
+    pkg: "Package 6",
+    note: "The Team price going from 25,000 to 29,000: who it touches and when. Two shops trying Price tests. Nothing here is saved.",
+    render: () => <PlansSample />,
   },
 ];

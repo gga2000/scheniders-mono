@@ -58,6 +58,8 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
       "create_demo_store", "reset_demo_store", "open_demo_store",
       "save_merchant_view", "delete_merchant_view",
       "status_part_off", "status_part_on", "status_test_alert",
+      "plan_change_saved", "plan_change_undone", "tool_try_on", "tool_try_end",
+      "shop_message_try", "shop_message_sent", "paying_goal_set",
     ],
     prefixes: [],
   },
