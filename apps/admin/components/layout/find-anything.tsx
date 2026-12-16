@@ -183,6 +183,14 @@ function Group({ title, count, more, children }: { title: string; count: number;
 
 const ROW = "flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none";
 
+const COURIERS: Record<string, string> = { prime: "Prime", waseet: "Al-Waseet", alwaseet: "Al-Waseet" };
+
+/** The delivery company as people say it ("prime" is stored, "Prime" is read). */
+function courierName(courier: string | null): string | null {
+  if (!courier) return null;
+  return COURIERS[courier.toLowerCase()] ?? courier;
+}
+
 /** A shop result's second line: city, owner phone, demo; the address when there is nothing else. */
 function shopLine(shop: FoundShop): string {
   return [shop.city, shop.phone, shop.is_demo ? "Demo store" : null].filter(Boolean).join(" · ") || shop.slug || "";
@@ -190,7 +198,7 @@ function shopLine(shop: FoundShop): string {
 
 function ShopBadge({ name, number }: { name: string; number: number | null }) {
   return (
-    <span className="inline-flex max-w-[180px] items-center gap-1.5 rounded-lg bg-foreground/[0.05] px-2 py-0.5 text-[13px] text-foreground/80" title={name}>
+    <span className="inline-flex max-w-[260px] items-center gap-1.5 rounded-lg bg-foreground/[0.05] px-2 py-0.5 text-[13px] text-foreground/80" title={name}>
       <Store className="h-3.5 w-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
       <span className="truncate" title={name}>{name}</span>
       {number !== null && <span className="shrink-0 tabular-nums text-foreground/50">#{number}</span>}
@@ -289,7 +297,7 @@ function OrderCard({ order, onBack, onOpenShop }: { order: FoundOrder; onBack: (
   const items = itemsLine(order.items);
   const facts: { icon: typeof Phone; label: string; value: ReactNode }[] = [
     { icon: Phone, label: "Phone", value: [order.phone, order.secondary_phone].filter(Boolean).join(" · ") || "None" },
-    { icon: Truck, label: "Delivery", value: [order.city, order.address, order.courier].filter(Boolean).join(" · ") || "Not set" },
+    { icon: Truck, label: "Delivery", value: [order.city, order.address, courierName(order.courier)].filter(Boolean).join(" · ") || "Not set" },
     { icon: Package, label: "Items", value: items || "No items listed" },
   ];
   return (

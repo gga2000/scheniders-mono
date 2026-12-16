@@ -73,7 +73,7 @@ export function WhoCanDoWhatTable({
       <p className="text-[13px] text-foreground/70">
         What each person can do comes from their role. Only a super admin adds people, changes a role or removes access.
       </p>
-      <StaleLine read={read} what="who can do what" kept="list" />
+      {children}
 
       <div className="pastel-card overflow-x-auto p-0">
         <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[13px]">

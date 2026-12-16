@@ -67,8 +67,8 @@ export const SAMPLE_WORK: MyWork = {
     count: 4,
     items: [
       { action: "support_reply", tenant_id: uid(110), business_name: "Kufa Fashion", display_id: 100150, details: null, at: at(20) },
-      { action: "log_call", tenant_id: uid(111), business_name: "Hilla Phones", display_id: 100171, details: { outcome: "answered" }, at: at(55) },
-      { action: "approve_topup", tenant_id: uid(112), business_name: "Duhok Books", display_id: 100133, details: { amount_iqd: 9000 }, at: at(80) },
+      { action: "support_task_logged", tenant_id: uid(111), business_name: "Hilla Phones", display_id: 100171, details: { outcome: "answered" }, at: at(55) },
+      { action: "approve_topup_request", tenant_id: uid(112), business_name: "Duhok Books", display_id: 100133, details: { amount_iqd: 9000 }, at: at(80) },
       { action: "add_note", tenant_id: uid(113), business_name: "Amara Store", display_id: 100140, details: null, at: at(130) },
     ],
   },
