@@ -3,7 +3,7 @@
 // «دليلك» — the guide's home in the corner after the basics: the optional
 // phases with their minutes and ticks. Picking one starts it on its page.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronRight, Compass, EyeOff, X } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
@@ -24,11 +24,14 @@ export function GuideList({
     left,
     onPick,
     onHide,
+    header,
 }: {
     items: readonly GuideListItem[];
     left: number;
     onPick: (id: string) => void;
     onHide: () => void;
+    /** Sits above the phases: what Fermi has given back so far. */
+    header?: ReactNode;
 }) {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -67,6 +70,7 @@ export function GuideList({
                             <X className="h-4 w-4" aria-hidden="true" />
                         </button>
                     </div>
+                    {header}
                     {items.map((item) => (
                         <button
                             key={item.id}

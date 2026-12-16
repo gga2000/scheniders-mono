@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BAND_ORDERS, OLD_PER_ORDER, bandSaving, daySaving } from "./value";
+import { BAND_ORDERS, OLD_PER_ORDER, bandSaving, daySaving, hoursAndMinutes, ordersSavedMinutes } from "./value";
 
 describe("what Fermi gives back (Ali's minutes, 16 Dec)", () => {
     it("counts 14 minutes an order the old way, chat left out", () => {
@@ -19,6 +19,12 @@ describe("what Fermi gives back (Ali's minutes, 16 Dec)", () => {
         expect(day.savedMinutes).toBe(110);
         expect(day.savedHoursPerDay).toBe(1);
         expect(day.savedHoursPerMonth).toBe(50);
+    });
+
+    it("counts 13 minutes back for every order Fermi handled", () => {
+        expect(ordersSavedMinutes(0)).toBe(0);
+        expect(ordersSavedMinutes(1)).toBe(13);
+        expect(hoursAndMinutes(ordersSavedMinutes(10))).toEqual({ hours: 2, minutes: 10 });
     });
 
     it("reads each answer as a day of orders", () => {

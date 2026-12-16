@@ -62,3 +62,13 @@ export function daySaving(orders: number): DaySaving {
 export function bandSaving(band: OrdersBand): DaySaving {
     return daySaving(BAND_ORDERS[band]);
 }
+
+/** Minutes Fermi has given back for the orders it has handled so far (the money check is a daily cost, so it is left out here). */
+export function ordersSavedMinutes(orders: number): number {
+    return Math.max(0, orders) * (OLD_PER_ORDER - FERMI_MINUTES_PER_ORDER);
+}
+
+/** 135 minutes as 2 hours and 15 minutes. */
+export function hoursAndMinutes(minutes: number): { hours: number; minutes: number } {
+    return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
+}
