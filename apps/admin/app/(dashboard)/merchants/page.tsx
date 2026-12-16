@@ -1,6 +1,8 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import { MerchantsView } from "@/components/merchants/merchants-view";
+import { Suspense } from "react";
 import { ShopWindowHost } from "@/components/merchants/shop-window/shop-window";
+import { OpenShopFromAddress } from "@/components/merchants/shop-window/open-from-address";
 import { AdminAuthError } from "@/lib/admin-auth-error";
 import { adminFromCookies } from "@/lib/api-auth";
 import { readMerchantsList } from "@/lib/merchants-list";
@@ -64,6 +66,10 @@ export default async function MerchantsPage() {
       <MerchantsView />
       {/* One shop, opened over the list from any view; the shop page (/merchants/[id]) stays. */}
       <ShopWindowHost />
+      {/* A copied shop link (/merchants?shop=100184) opens that shop's window. */}
+      <Suspense fallback={null}>
+        <OpenShopFromAddress />
+      </Suspense>
     </HydrationBoundary>
   );
 }

@@ -3,8 +3,10 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest } from "@/lib/api-auth";
 import {
+  takeBackCandidates,
   timelineCutoff,
   toTimelineEntries,
+  withTakeBack,
   withinCutoff,
   type LogRow,
   type NoteRow,
@@ -120,8 +122,31 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "Could not load the timeline." }, { status: 500 });
   }
 
+  // Money added by hand in the last half hour may still be taken back (package 3, idea 7).
+  const candidates = takeBackCandidates(walletRows, new Date());
+  let takenBack = new Set<string>();
+  if (candidates.length > 0) {
+    const done = await supabase
+      .from("wallet_transactions")
+      .select("reference_id")
+      .eq("tenant_id", id)
+      .in(
+        "reference_id",
+        candidates.map((row) => `take_back:${row.id}`),
+      );
+    if (done.error) {
+      console.error("[merchants/timeline] take-back read failed:", id, done.error.message);
+      return NextResponse.json({ error: "Could not load the timeline." }, { status: 500 });
+    }
+    takenBack = new Set((done.data ?? []).map((row) => String(row.reference_id).slice("take_back:".length)));
+  }
+
   const cutoff = timelineCutoff([walletRows, logRows, noteRows], PAGE);
-  const entries = withinCutoff(toTimelineEntries({ wallet: walletRows, logs: logRows, notes: noteRows, names }), cutoff);
+  const entries = withTakeBack(
+    withinCutoff(toTimelineEntries({ wallet: walletRows, logs: logRows, notes: noteRows, names }), cutoff),
+    candidates,
+    takenBack,
+  );
 
   return NextResponse.json({ entries, nextBefore: cutoff });
 }

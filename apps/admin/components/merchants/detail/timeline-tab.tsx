@@ -20,6 +20,8 @@ import { okOrLoadFailure } from "@/lib/load-failure";
 import { oldestRead, stampRead, type ReadAt } from "@/lib/page-read-at";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 import { StaleLine } from "@/components/shared/stale-line";
+import { TakeBackStrip } from "@/components/merchants/shop-window/take-back";
+import { useNow } from "@/components/merchants/shop-window/shop-window-facts";
 
 interface TimelinePage extends ReadAt {
   entries: TimelineEntry[];
@@ -46,6 +48,7 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
   // A note carries its ask's id: Save pressed again after a lost answer saves it once.
   const saveOnce = useSaveOnce();
   const { role } = useAdminAuth();
+  const canTakeBack = role ? hasPermission(role, "take_back_money") : false;
   const [filter, setFilter] = useState<TimelineKind | "all">("all");
   const [note, setNote] = useState("");
 
@@ -176,7 +179,7 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
               <h3 className="mb-1 text-[13px] font-semibold text-foreground/70">{formatDay(entries[0].at, new Date(), lang)}</h3>
               <ul className="divide-y divide-[var(--card-border)]">
                 {entries.map((entry) => (
-                  <Row key={entry.id} entry={entry} />
+                  <Row key={entry.id} entry={entry} merchantId={merchantId} canTakeBack={canTakeBack} />
                 ))}
               </ul>
             </li>
@@ -206,7 +209,7 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
   );
 }
 
-function Row({ entry }: { entry: TimelineEntry }) {
+function Row({ entry, merchantId, canTakeBack }: { entry: TimelineEntry; merchantId: string; canTakeBack: boolean }) {
   const Icon = KIND_ICON[entry.kind];
   const lang = useConsoleLang();
   const t = useT();
@@ -229,6 +232,9 @@ function Row({ entry }: { entry: TimelineEntry }) {
           >
             {detail}
           </p>
+        )}
+        {entry.takeBack && entry.amount !== null && (
+          <TakeBackLater merchantId={merchantId} entry={entry} takeBack={entry.takeBack} canTakeBack={canTakeBack} />
         )}
       </div>
       {entry.amount === 0 ? (
@@ -254,5 +260,29 @@ function Row({ entry }: { entry: TimelineEntry }) {
         <span />
       )}
     </li>
+  );
+}
+
+/** Money added by hand in the last half hour: the ring and "Take it back" (package 3, idea 7). */
+function TakeBackLater({
+  merchantId,
+  entry,
+  takeBack,
+  canTakeBack,
+}: {
+  merchantId: string;
+  entry: TimelineEntry;
+  takeBack: NonNullable<TimelineEntry["takeBack"]>;
+  canTakeBack: boolean;
+}) {
+  const now = useNow(15_000);
+  return (
+    <TakeBackStrip
+      compact
+      shopId={merchantId}
+      now={now}
+      canTakeBack={canTakeBack}
+      line={{ txId: takeBack.txId, amount: entry.amount ?? 0, at: entry.at, by: entry.who }}
+    />
   );
 }
