@@ -223,7 +223,7 @@ function OwnerFact({ owner, now }: { owner: WindowFacts["owner"]; now: Date }) {
     );
   }
   const days = seenDays(owner.active_days);
-  const seen = owner.last_seen_at ? formatWhen(owner.last_seen_at, now, lang) : t("Never", "أبداً");
+  const seen = owner.last_seen_at ? seenAgo(owner.last_seen_at, now, lang) : t("Never", "أبداً");
   return (
     <Fact
       testId="fact-owner"
@@ -318,4 +318,12 @@ function ChatFact({ chat, now }: { chat: WindowFacts["chat"]; now: Date }) {
       hrefLabel={onUs ? t("Reply", "رد") : t("Open", "افتح")}
     />
   );
+}
+
+/** "12 min ago", "5 h ago", then "2 days ago": short enough for the tile at any age. */
+function seenAgo(at: string, now: Date, lang: "en" | "ar"): string {
+  const days = Math.floor((now.getTime() - Date.parse(at)) / 86_400_000);
+  if (days < 1) return formatWhen(at, now, lang);
+  if (lang === "ar") return `قبل ${daysAr(days)}`;
+  return days === 1 ? "1 day ago" : `${formatCount(days)} days ago`;
 }
