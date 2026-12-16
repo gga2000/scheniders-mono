@@ -421,6 +421,14 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
         },
         fix: { en: "Fill or hide it", ar: "عبّيه أو خفّيه", ku: "پڕی بکەوە یان بیشارەوە" },
     },
+    starter_photos_swapped: {
+        message: {
+            en: "Your store still shows the template's starter photos. Put your own photos in so shoppers see your shop.",
+            ar: "متجرك بعده بيه الصور الجاهزة مال القالب. حط صورك انت حتى الزبون يشوف محلك.",
+            ku: "فرۆشگاکەت هێشتا وێنە ئامادەکانی قاڵبەکە پیشان دەدات. وێنەکانی خۆت دابنێ.",
+        },
+        fix: { en: "Swap photo", ar: "بدّل الصورة", ku: "وێنەکە بگۆڕە" },
+    },
     no_lorem_ipsum: {
         message: {
             en: "Placeholder text is still visible somewhere on your store.",
@@ -549,6 +557,7 @@ export const CHECK_PASSED_COPY: Record<string, EditorString> = {
     contact_page_populated: { en: "Shoppers can reach you from your contact page.", ar: "الزبون يكدر يتواصل وياك من صفحة الاتصال.", ku: "کڕیار دەتوانێت لە پەڕەی پەیوەندییەوە پەیوەندیت پێوە بکات." },
     at_least_one_image_per_hero: { en: "Every cover section has an image.", ar: "كل أقسام الغلاف بيها صور.", ku: "هەموو بەشەکانی بەرگ وێنەیان هەیە." },
     every_section_enabled_has_content: { en: "Every visible section has content.", ar: "كل الأقسام الظاهرة بيها محتوى.", ku: "هەموو بەشە دیارەکان ناوەڕۆکیان هەیە." },
+    starter_photos_swapped: { en: "Every photo on your store is your own.", ar: "كل الصور بمتجرك صورك انت.", ku: "هەموو وێنەکانی فرۆشگاکەت هی خۆتن." },
     no_lorem_ipsum: { en: "No placeholder text left.", ar: "ماكو نص تجريبي باقي.", ku: "هیچ دەقی نموونەیی نەماوە." },
     home_section_count_reasonable: { en: "Home has a healthy number of sections.", ar: "عدد أقسام الرئيسية مناسب.", ku: "ژمارەی بەشەکانی پەڕەی سەرەکی گونجاوە." },
     font_count_reasonable: { en: "Font count is light.", ar: "عدد الخطوط مناسب.", ku: "ژمارەی فۆنتەکان گونجاوە." },

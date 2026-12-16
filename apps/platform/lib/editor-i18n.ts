@@ -1097,6 +1097,14 @@ export const STRINGS = {
     },
 
     /* ── First-run banner (canvas top) ────────────────────────── */
+    starter_photos: {
+        title: { en: "Starter photos", ar: "الصور الجاهزة", ku: "وێنە ئامادەکان" },
+        // tFormat: {count}
+        title_count: { en: "{count} starter photos to swap for your own", ar: "عندك {count} صور جاهزة، بدّلها بصورك", ku: "{count} وێنەی ئامادە، بە وێنەکانی خۆت بیانگۆڕە" },
+        body: { en: "Your store opened with our original store's photos. Put your own in so shoppers see your shop and your products.", ar: "متجرك فتح بصور متجرنا الأصلي. حط صورك انت حتى الزبون يشوف محلك ومنتجاتك.", ku: "فرۆشگاکەت بە وێنەکانی فرۆشگا ڕەسەنەکەمان کرایەوە. وێنەکانی خۆت دابنێ." },
+        swap: { en: "Swap", ar: "بدّلها", ku: "بیگۆڕە" },
+        later: { en: "Later", ar: "بعدين", ku: "دواتر" },
+    },
     first_run: {
         message_home: { en: "This is your homepage. Click any text to edit it, and hit Publish when you're ready.", ar: "هاي صفحتك الرئيسية. اضغط على أي نص حتى تعدّله، واضغط «نشر» لما تكون جاهز.", ku: "ئەمە پەڕەی سەرەکیتە. کلیک لە هەر دەقێک بکە بۆ دەستکاری، و «بڵاوکردنەوە» دابگرە کاتێک ئامادەبوویت." },
         // tFormat: {page}

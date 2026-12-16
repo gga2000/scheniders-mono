@@ -10,6 +10,7 @@ import {
     getStoreTemplate,
     storeTemplateSections,
 } from "./index";
+import { ORIGINAL_ID } from "./scheniders-original";
 
 const RADIUS = ["none", "soft", "round", "pill"];
 const BORDER = ["none", "thin", "thick", "chunky"];
@@ -20,7 +21,7 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly sixteen directions with unique ids", () => {
+    it("ships exactly seventeen directions with unique ids", () => {
         // Eighth: One Product (T1), the first of the "how the store sells"
         // templates. Ninth: Souq (T4), search-first for shops with many products.
         // Tenth: Beauty (T3), each product on its own colour.
@@ -30,7 +31,8 @@ describe("store templates", () => {
         // Fourteenth: Gifts (T8), a card written for someone else.
         // Fifteenth: Kids (T9), sizes picked by the child's age.
         // Sixteenth: Booking (T10), a time instead of a parcel.
-        expect(STORE_TEMPLATES).toHaveLength(16);
+        // Seventeenth (and first): the original store, the sign-up default.
+        expect(STORE_TEMPLATES).toHaveLength(17);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -100,10 +102,13 @@ describe("store templates", () => {
     });
 
     it("the directions are visually distinct on primary and surface", () => {
-        const primaries = STORE_TEMPLATES.map((t) => t.brand_kit.colors.primary);
-        const surfaces = STORE_TEMPLATES.map((t) => t.brand_kit.colors.surface);
-        expect(new Set(primaries).size).toBe(STORE_TEMPLATES.length);
-        expect(new Set(surfaces).size).toBe(STORE_TEMPLATES.length);
+        // The original is the Signature look as the original store runs it
+        // today, so it shares Signature's colours on purpose.
+        const distinct = STORE_TEMPLATES.filter((t) => t.id !== ORIGINAL_ID);
+        const primaries = distinct.map((t) => t.brand_kit.colors.primary);
+        const surfaces = distinct.map((t) => t.brand_kit.colors.surface);
+        expect(new Set(primaries).size).toBe(distinct.length);
+        expect(new Set(surfaces).size).toBe(distinct.length);
     });
 
     it("every direction covers home, product, and the four policy pages", () => {

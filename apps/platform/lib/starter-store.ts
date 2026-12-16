@@ -21,7 +21,7 @@ import type {
     StoreConfigV2,
 } from "@scheniders/shared";
 import { STORE_TEMPLATES, applyStoreTemplate, getStoreTemplate, packForTemplate } from "./store-templates";
-import { SOFT_LIGHT_ID } from "./store-templates/soft-light";
+import { ORIGINAL_ID } from "./store-templates/scheniders-original";
 import { SOUQ_ID } from "./store-templates/souq";
 import { BEAUTY_ID } from "./store-templates/beauty";
 import { BOUTIQUE_ID } from "./store-templates/boutique";
@@ -278,6 +278,7 @@ export function starterTaxonomy(packId: string | undefined): {
     return { pack, categories: packCategoryRows(pack), attribute_defs: pack.attributes };
 }
 
-/** The direction a brand-new store is published with at sign-up. */
-export const SIGNUP_TEMPLATE_ID = SOFT_LIGHT_ID;
+/** The direction a brand-new store is published with at sign-up: Scheniders
+ *  own store, starter photos and all (Ali, 16 Dec 2026). */
+export const SIGNUP_TEMPLATE_ID = ORIGINAL_ID;
 
