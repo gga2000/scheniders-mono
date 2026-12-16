@@ -49,7 +49,7 @@ const NUMBERS = new Set(["count", "waited_min", "amount_iqd", "opened", "solved"
 function sampleOf(body: string): Record<string, unknown> {
   const sample: Record<string, unknown> = {};
   for (const [, key] of body.matchAll(/'([a-z_]+)'\s*,/g)) {
-    if (key === "case_id" || key === "request_id") sample[key] = UUID;
+    if (key === "case_id" || key === "request_id" || key === "task_id") sample[key] = UUID;
     else if (key === "recipients") sample[key] = [STAFF];
     else if (NUMBERS.has(key)) sample[key] = 3;
     else sample[key] = "qi_card";
@@ -65,7 +65,7 @@ describe("every push the database sends, the edge function reads", () => {
 
   it("finds the senders: support messages, late replies, the weekly report, receipts and the system status", () => {
     expect(senders).toEqual(
-      expect.arrayContaining(["support_alert_late", "support_weekly_report", "system_status_push", "topup_alert_waiting", "topup_notify_staff"]),
+      expect.arrayContaining(["admin_staff_task_add", "support_alert_late", "support_weekly_report", "system_status_push", "topup_alert_waiting", "topup_notify_staff"]),
     );
   });
 
@@ -140,5 +140,25 @@ describe("a system status push", () => {
   it("drops a status push with no title and keeps a strange tag from naming the notification", () => {
     expect(parse({ ...status, title: "  " })).toBeNull();
     expect(parse({ ...status, tag: "<b>x</b>" })).toMatchObject({ tag: "status" });
+  });
+});
+
+describe("a task push (My work, tasks from Ali)", () => {
+  const task = { kind: "task", task_id: UUID, title: "Call Rose perfumes", from: "Ali", recipients: [STAFF] };
+
+  it("says who gave it and what it is, and opens My work, one notification per task", () => {
+    const read = parse(task);
+    expect(read && compose(read)).toEqual({
+      title: "New task from Ali",
+      body: "Call Rose perfumes",
+      url: "/my-work",
+      tag: `task:${UUID}`,
+    });
+    expect(read && deliveryOptions(read)).toEqual({ TTL: 3600, urgency: "high" });
+  });
+
+  it("drops a task push with no task id or no words", () => {
+    expect(parse({ ...task, task_id: "nope" })).toBeNull();
+    expect(parse({ ...task, title: " " })).toBeNull();
   });
 });

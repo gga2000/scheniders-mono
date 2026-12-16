@@ -121,6 +121,8 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *   manage_trial_reminders — switch an automatic trial reminder on or off.
  *                         Super admins only: one switch messages every
  *                         trial shop.
+ *   give_staff_tasks    — give a staff member a task on My work (and take
+ *                         it back). Super admins only (Ali, 16 Dec).
  *   delete_any_saved_view — delete a Merchants saved view another staff
  *                         member made (admin_saved_views). Everyone deletes
  *                         their own; a team view someone else made is only
@@ -188,6 +190,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "take_back_money",
     "change_owner_login",
     "view_all_stores",
+    "give_staff_tasks",
   ]),
   support_staff: new Set([
     "add_note",

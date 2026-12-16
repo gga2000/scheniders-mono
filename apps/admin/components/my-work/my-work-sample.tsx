@@ -2,13 +2,14 @@
 
 import { ConsoleLangProvider, useMerchantsLang } from "@/lib/console-lang";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
+import type { GoalAnswer } from "@/lib/grow";
 import type { MyWork } from "@/lib/my-work";
 import { MyWorkView } from "./my-work-view";
 
 /*
  * An invented Wednesday for the Previews page (build plan base): Noor's day
  * at 11 AM Baghdad with one late call, two chats, three shops in trouble and
- * a receipt. No real shop, phone or person.
+ * a receipt, two tasks from Ali (one late) and one ticked off. No real shop, phone or person.
  */
 
 const NOW = "2026-12-16T08:00:00.000Z";
@@ -77,7 +78,32 @@ export const SAMPLE_WORK: MyWork = {
     { id: uid(2), name: "Karrar", role: "support_staff", calls: 1, chats: 0, shops: 2, receipts: 3, done: 9 },
     { id: uid(3), name: "Mohammed", role: "support_staff", calls: 4, chats: 1, shops: 1, receipts: 0, done: 2 },
   ],
+  tasks: {
+    open: [
+      {
+        id: uid(301), title: "Call Lamsa Perfumes about renewing", note: "They asked twice about the Team plan",
+        from_id: uid(9), from_name: "Ali", tenant_id: uid(101), business_name: "Lamsa Perfumes", display_id: 100231,
+        due_at: at(30), created_at: at(180), done_at: null, late: true,
+      },
+      {
+        id: uid(302), title: "Check the new shops' first products", note: null,
+        from_id: uid(9), from_name: "Ali", tenant_id: null, business_name: null, display_id: null,
+        due_at: at(-240), created_at: at(60), done_at: null, late: false,
+      },
+    ],
+    done: [
+      {
+        id: uid(303), title: "Answer the chats from last night", note: null,
+        from_id: uid(9), from_name: "Ali", tenant_id: null, business_name: null, display_id: null,
+        due_at: null, created_at: at(300), done_at: at(90), late: false,
+      },
+    ],
+    team: { [NOOR]: 2, [uid(2)]: 1, [uid(3)]: 0 },
+  },
 };
+
+/** An invented goal: 6 of 20 paying shops by 1 Feb 2027. */
+export const SAMPLE_GOAL: GoalAnswer = { goal: { target: 20, by: "2027-02-01", hidden: false }, paying_now: 6, paying_4w_ago: 2 };
 
 export function MyWorkSample() {
   const [lang, setLang] = useMerchantsLang();
@@ -87,7 +113,7 @@ export function MyWorkSample() {
         <div className="flex justify-end">
           <MerchantsLangSwitch lang={lang} onChange={setLang} />
         </div>
-        <MyWorkView work={SAMPLE_WORK} now={new Date(NOW)} personId={NOOR} />
+        <MyWorkView work={SAMPLE_WORK} now={new Date(NOW)} personId={NOOR} goal={SAMPLE_GOAL} onGiveTask={() => undefined} />
       </div>
     </ConsoleLangProvider>
   );

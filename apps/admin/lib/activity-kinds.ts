@@ -63,6 +63,8 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
       "reveal_customer_phone", "customer_same_person", "customer_same_person_undone",
       "plan_change_saved", "plan_change_undone", "tool_try_on", "tool_try_end",
       "shop_message_try", "shop_message_sent", "paying_goal_set",
+      // My work round 2: tasks Ali gives staff.
+      "staff_task_given", "staff_task_done", "staff_task_reopened", "staff_task_cancelled",
     ],
     prefixes: [],
   },

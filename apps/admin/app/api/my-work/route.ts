@@ -5,12 +5,14 @@ import { requireAdminFromRequest } from "@/lib/api-auth";
 import { hasPermission } from "@/lib/admin-permissions";
 import { myWorkSchema } from "@/lib/my-work";
 
+
 export const dynamic = "force-dynamic";
 
 /**
  * GET /api/my-work[?person=<staff id>] — one staff member's work today
  * (admin_my_work): calls due, chats waiting, shops in trouble, receipts,
- * steps done, and the team's counts. Everyone reads their own page; only a
+ * steps done, the team's counts, and the tasks a super admin gave the
+ * person (admin_staff_tasks, My work round 2). Everyone reads their own page; only a
  * super admin may name another person (build plan, package 4: "Ali sees a
  * person switch to look at anyone's page"). The person is the signed-in
  * login unless a super admin names someone, never a value the browser can
@@ -32,12 +34,16 @@ export async function GET(request: NextRequest) {
     person = asked;
   }
 
-  const { data, error } = await createAdminClient().rpc("admin_my_work", { _admin: person });
-  if (error) {
-    console.error("My work API error:", error);
+  const supabase = createAdminClient();
+  const [{ data, error }, tasksRead] = await Promise.all([
+    supabase.rpc("admin_my_work", { _admin: person }),
+    supabase.rpc("admin_staff_tasks", { _person: person }),
+  ]);
+  if (error || tasksRead.error) {
+    console.error("My work API error:", error ?? tasksRead.error);
     return NextResponse.json({ error: "Failed to load the work list" }, { status: 500 });
   }
-  const parsed = myWorkSchema.safeParse(data);
+  const parsed = myWorkSchema.safeParse({ ...(data as object), tasks: tasksRead.data });
   if (!parsed.success) {
     console.error("My work API: unexpected answer", parsed.error.issues.slice(0, 3));
     return NextResponse.json({ error: "Failed to load the work list" }, { status: 500 });
