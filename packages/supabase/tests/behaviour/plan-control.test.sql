@@ -320,7 +320,16 @@ SELECT pg_temp.check((SELECT undone_by = 3 FROM public.plan_change_log WHERE id 
 SELECT pg_temp.check(public.admin_plan_undo('e0000000-0000-4000-8000-000000000001', 3, NULL, true) ->> 'error' = 'already_undone',
   'an undo is not undone again');
 
--- 9. Writing one change directly is what the save does --------------------------------
+-- 9. The apps' reads -------------------------------------------------------------------
+SELECT pg_temp.check((SELECT public.my_plan_switches('a1000000-0000-4000-8000-000000000004') -> 'needs' ->> 'offers') = 'growth',
+  'the merchant app reads the lowest plan that opens each tool');
+SELECT pg_temp.check(ARRAY(SELECT x FROM public.tenants_with_feature(ARRAY['a1000000-0000-4000-8000-000000000003',
+                                                                      'a1000000-0000-4000-8000-000000000004',
+                                                                      'a1000000-0000-4000-8000-000000000005']::uuid[], 'offers') x ORDER BY x)
+                     = ARRAY['a1000000-0000-4000-8000-000000000003', 'a1000000-0000-4000-8000-000000000005']::uuid[],
+  'a job asks which shops may run a tool: the trial and Business, not Start');
+
+-- 10. Writing one change directly is what the save does --------------------------------
 SELECT public.plan_control_write(public.plan_control_effect('{"kind":"limit","plan":"starter","field":"monthly_screenshot_reads","value":null}'), NULL);
 SELECT pg_temp.check((SELECT monthly_screenshot_reads IS NULL FROM public.plan_limits WHERE plan = 'starter'),
   'an allowance can be set to no limit');

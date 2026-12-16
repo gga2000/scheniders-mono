@@ -1,8 +1,9 @@
 // =====================================================================
 // Does this store show offers right now?
 // =====================================================================
-// Offers belong to Team and up, and to every trial (offersAllowed in
-// @scheniders/shared, public.tenant_offers_allowed in the database), and a
+// Offers belong to the plans Ali opens them on (Team and up, and every
+// trial, unless he moves them on the admin app's plans page) and to a shop
+// trying them; public.tenant_offers_allowed answers that. A
 // merchant can pause every offer at once from the Offers page
 // (offer_settings.offers_paused). The plan is the merchant's private data,
 // so it is read here with the service client and only the yes/no leaves.
@@ -11,25 +12,23 @@
 // =====================================================================
 
 import { cache } from "react";
-import { offersAllowed } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { cachedRead } from "@/lib/cached-read";
 
 type Svc = ReturnType<typeof createSupabaseServiceClient>;
 
-/** One read of the plan and the pause switch. */
+/** One read of the plan's answer and the pause switch. */
 export async function readStoreOffersOn(svc: Svc, tenantId: string): Promise<boolean> {
-  const { data, error } = await svc
-    .from("tenants")
-    .select("plan, status, is_demo, offer_settings(offers_paused)")
-    .eq("id", tenantId)
-    .maybeSingle();
-  if (error || !data) {
-    if (error) console.error("[offer-gate] read failed:", error.message);
+  const [allowed, settings] = await Promise.all([
+    svc.rpc("tenant_offers_allowed", { p_tenant_id: tenantId }),
+    svc.from("offer_settings").select("offers_paused").eq("tenant_id", tenantId).maybeSingle(),
+  ]);
+  const error = allowed.error ?? settings.error;
+  if (error) {
+    console.error("[offer-gate] read failed:", error.message);
     return false;
   }
-  const settings = Array.isArray(data.offer_settings) ? data.offer_settings[0] : data.offer_settings;
-  return offersAllowed(data) && settings?.offers_paused !== true;
+  return allowed.data === true && settings.data?.offers_paused !== true;
 }
 
 /** The same answer for pages: cached for a minute like the catalogue, and

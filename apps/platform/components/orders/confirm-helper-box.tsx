@@ -2,12 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { Copy, PhoneCall, Plus, X } from "lucide-react";
-import { offersAllowed } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
 import { useOfferBumps, useOfferDeals, useOfferSettings } from "@/hooks/use-offers";
+import { usePlanFeatureKnown } from "@/hooks/use-plan-feature";
 import { usePermission } from "@/hooks/use-permission";
 import { useProductsCrud } from "@/hooks/use-products-crud";
-import { useTenant } from "@/hooks/use-tenant";
 import { toast } from "@/hooks/use-toast";
 import { helperOrderOpen, helperRefusal, pickHelperOffer, type HelperOffer } from "@/lib/offers/confirm-helper";
 import type { OfferProduct } from "@/lib/offers/offers-view";
@@ -35,11 +34,11 @@ interface Props {
 export function ConfirmHelperBox({ order, onAdded }: Props) {
     const { t, language } = useLanguage();
     const { can } = usePermission();
-    const tenant = useTenant();
+    const offersOn = usePlanFeatureKnown("offers");
     const settings = useOfferSettings();
     const open = helperOrderOpen({ status: order.status, needs_attention: order.needs_attention, items: order.items });
     const on =
-        open && !!tenant.data && offersAllowed(tenant.data) && settings.data?.confirm_helper_enabled === true && settings.data.offers_paused !== true;
+        open && offersOn === true && settings.data?.confirm_helper_enabled === true && settings.data.offers_paused !== true;
     // Read only while the helper can show: most shops leave it off.
     const deals = useOfferDeals({ enabled: on });
     const bumps = useOfferBumps({ enabled: on });
