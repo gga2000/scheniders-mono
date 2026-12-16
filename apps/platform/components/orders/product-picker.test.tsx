@@ -291,8 +291,10 @@ describe("ProductPicker sizes and colours", () => {
         renderPicker();
         fireEvent.click(screen.getByText("قميص قطن"));
 
-        expect(screen.getByRole("button", { name: /M \/ أسود/ }).textContent).toContain("orders.productPicker.variantLeft");
-        expect(screen.getByRole("button", { name: /L \/ أسود/ }).textContent).toContain("orders.productPicker.variantSoldOut");
+        const cells = screen.getAllByTestId("picker-size-cell");
+        expect(cells[1].textContent).toContain("M / أسود");
+        expect(cells[1].textContent).toContain("orders.productPicker.variantLeft");
+        expect(cells[2].textContent).toContain("orders.productPicker.variantSoldOut");
         expect(screen.queryByText("XL / أسود")).toBeNull();
     });
 
@@ -300,10 +302,13 @@ describe("ProductPicker sizes and colours", () => {
         setProducts([SHIRT]);
         const { onSelect } = renderPicker();
         fireEvent.click(screen.getByText("قميص قطن"));
-        fireEvent.click(screen.getByRole("button", { name: /S \/ أسود/ }));
-        fireEvent.click(screen.getByRole("button", { name: /M \/ أسود/ }));
-        const mLine = screen.getAllByTestId("picker-variant-line")[1];
-        fireEvent.click(within(mLine).getAllByRole("button")[1]);
+        const size = (i: number) => screen.getAllByTestId("picker-size-cell")[i];
+        fireEvent.click(within(size(0)).getAllByRole("button")[0]);
+        fireEvent.click(within(size(1)).getAllByRole("button")[0]);
+        // The size grid: each size keeps its own number; the plus adds one more M.
+        const mCell = screen.getAllByTestId("picker-size-cell")[1];
+        fireEvent.click(within(mCell).getByRole("button", { name: /manyItems\.size\.more/ }));
+        expect(within(mCell).getByTestId("picker-size-qty").textContent).toBe("2");
         fireEvent.click(screen.getByRole("button", { name: /orders\.productPicker\.add/ }));
 
         expect(onSelect).toHaveBeenCalledTimes(2);
@@ -315,6 +320,17 @@ describe("ProductPicker sizes and colours", () => {
             product_id: "shirt", variant_id: "v-m", variant_name: "M / أسود", price: 27000, quantity: 2,
             image_url: "https://img/m.jpg",
         }));
+    });
+
+    it("takes a size back out when its number goes to zero", () => {
+        setProducts([SHIRT]);
+        renderPicker();
+        fireEvent.click(screen.getByText("قميص قطن"));
+        const sCell = screen.getAllByTestId("picker-size-cell")[0];
+        fireEvent.click(within(sCell).getAllByRole("button")[0]);
+        fireEvent.click(within(sCell).getByRole("button", { name: /manyItems\.size\.less/ }));
+        expect(within(sCell).getByTestId("picker-size-qty").textContent).toBe("0");
+        expect((screen.getByRole("button", { name: /orders\.productPicker\.add/ }) as HTMLButtonElement).disabled).toBe(true);
     });
 
     it("cannot add the product itself without a size", () => {

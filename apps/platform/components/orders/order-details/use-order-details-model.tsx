@@ -96,6 +96,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         displayValue,
         updateFormData,
         handleRemoveItem,
+        handleReplaceItem,
         handleUpdateItemQuantity,
         handleAddItem,
         handleProductSelect,
@@ -330,6 +331,33 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         setShowCreateOrderModal(true);
     };
 
+    /**
+     * «دز الباقي بعدين» (many-item board, idea 9): the short line leaves this
+     * order (the window goes into edit with it gone) and a New order opens for
+     * the same customer holding just that line. Nothing is saved until the
+     * merchant saves each one, so either can still be dropped.
+     */
+    const handleSendLineLater = (index: number) => {
+        if (!order) return;
+        const lines = (isEditing ? formData.items : order.items) ?? [];
+        const line = lines[index];
+        if (!line) return;
+        if (!isEditing) handleEdit();
+        handleRemoveItem(index);
+        setOrderInitialData({
+            customer_name: order.customer_name,
+            phone: formatPhoneForDisplay(order.phone),
+            secondary_phone: formatPhoneForDisplay(order.secondary_phone) || "",
+            city: order.city || "",
+            address_details: order.address_details || "",
+            items: [line],
+            internal_notes: t("manyItems.short.laterNote").replace("{id}", order.order_id),
+            payment_status: "cod" as const,
+            source: order.source || "whatsapp" as const,
+        });
+        setShowCreateOrderModal(true);
+    };
+
 
 
 
@@ -383,6 +411,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         displayValue,
         updateFormData,
         handleRemoveItem,
+        handleReplaceItem,
         handleUpdateItemQuantity,
         handleAddItem,
         handleProductSelect,
@@ -447,6 +476,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         setOrderInitialData,
         createOrder,
         handleReorder,
+        handleSendLineLater,
     };
 }
 

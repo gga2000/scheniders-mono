@@ -12,6 +12,7 @@ import { tillTranslations } from "@/lib/i18n-till";
 import { guideTranslations } from "@/lib/i18n-guide";
 import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
 import { androidAppTranslations } from "@/lib/i18n-android-app";
+import { manyItemsTranslations } from "@/lib/i18n-many-items";
 import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
 import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
 import { adsTranslations } from "@/lib/i18n-ads";
@@ -36,6 +37,7 @@ export const ar: Record<string, string> = {
     ...guideTranslations("ar"),
     ...computerSetupTranslations("ar"),
     ...androidAppTranslations("ar"),
+    ...manyItemsTranslations("ar"),
     ...financeSummaryTranslations("ar"),
     ...reportsSummaryTranslations("ar"),
     ...adsTranslations("ar"),

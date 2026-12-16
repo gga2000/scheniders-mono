@@ -19,6 +19,9 @@ import { OW_CARD, OW_CHIP_BTN } from "./ui";
 import { AfterSaleAmount } from "../after-sale-amount";
 import { useAfterSaleTotals } from "@/hooks/use-after-sale-totals";
 import { afterSaleAmountBounds } from "@/lib/after-sale/amount-bounds";
+import { useShortLines } from "@/hooks/use-short-lines";
+import { stockLineKey } from "@/lib/orders/short-lines";
+import { ShortLineMenu } from "./short-line-menu";
 
 /** A product photo opened large, so the piece can be checked against the shelf. */
 export interface ZoomedImage {
@@ -35,13 +38,20 @@ const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + 
  */
 export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (image: ZoomedImage) => void }) {
     const dir = useTextDir();
-    const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, discountRule, applyDiscountRule, setOrderTotal, t } = m;
+    const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, handleReplaceItem, handleSendLineLater, discountRule, applyDiscountRule, setOrderTotal, t } = m;
 
     /** The item list being edited, or the saved one when not editing. */
     const currentItems = (): OrderItem[] => formData.items ?? order.items ?? [];
     // While editing, the raw stored lines: every action addresses a line by its
     // index there. Read-only, lines stored once per unit show as one line × N.
     const items = isEditing ? currentItems() : mergeOrderItems(order.items);
+    // The short line of a many-line order, with its three ways out (ideas 8 and 9).
+    // Stock is read against the saved order; an edit in progress is not checked.
+    const { short, stock } = useShortLines(order.status, order.items);
+    const canFixShort = !order.is_return && !order.is_replacement;
+    /** The stored line's place, for the actions that address lines by index. */
+    const rawIndex = (line: OrderItem) => currentItems().findIndex((l) => stockLineKey(l) === stockLineKey(line));
+    const startEdit = () => { if (!isEditing) handleEdit(); };
 
     // `price` is the items after discount WITHOUT delivery (lib/order-money).
     const receipt = orderReceipt(order);
@@ -129,6 +139,17 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                                 <p className="truncate text-[15px] font-bold text-foreground">{orderItemLabel(item)}</p>
+                                {short.has(stockLineKey(item)) && (
+                                    <ShortLineMenu
+                                        line={item}
+                                        left={short.get(stockLineKey(item))?.left ?? 0}
+                                        stock={stock}
+                                        canAct={canFixShort}
+                                        onSwap={(next) => { const i = rawIndex(item); if (i < 0) return; startEdit(); handleReplaceItem(i, next); }}
+                                        onDrop={() => { const i = rawIndex(item); if (i < 0) return; startEdit(); handleRemoveItem(i); }}
+                                        onLater={() => { const i = rawIndex(item); if (i >= 0) handleSendLineLater(i); }}
+                                    />
+                                )}
                                 {!isEditing && item.is_open_box && (
                                     <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-400/15 dark:text-amber-200">
                                         {t("orderDetail.openBox")}
