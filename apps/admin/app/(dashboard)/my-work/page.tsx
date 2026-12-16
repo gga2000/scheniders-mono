@@ -10,6 +10,7 @@ import { ShopWindowHost } from "@/components/merchants/shop-window/shop-window";
 import { MyWorkView } from "@/components/my-work/my-work-view";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { useMyWork } from "@/hooks/use-my-work";
+import { hasPermission } from "@/lib/admin-permissions";
 import { ConsoleLangProvider, useMerchantsLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { formatDay } from "@/lib/format";
 import { useShopWindow } from "@/store/use-shop-window";
@@ -37,7 +38,7 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
   const [person, setPerson] = useState<string | null>(null);
   const read = useMyWork(person);
   const openShop = useShopWindow((s) => s.open);
-  const superAdmin = role === "super_admin";
+  const canOpenOthers = role !== null && hasPermission(role, "open_anyones_work");
 
   const work = read.data;
   const lookingAtOther = work?.person && user?.id && work.person.id !== user.id;
@@ -85,7 +86,7 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
           now={now}
           personId={work.person?.id ?? ""}
           onOpenShop={openShop}
-          onPickPerson={superAdmin ? (id) => setPerson(id === user?.id ? null : id) : undefined}
+          onPickPerson={canOpenOthers ? (id) => setPerson(id === user?.id ? null : id) : undefined}
         />
       )}
     </div>

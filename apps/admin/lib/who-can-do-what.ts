@@ -36,6 +36,8 @@ export const ACTION_WORDS: Record<AdminAction, { label: string; group: ActionGro
   manage_demo_store: { label: "Reset the demo store", group: "Team and settings" },
   export_data: { label: "Export data", group: "Team and settings" },
   delete_any_saved_view: { label: "Delete others' saved views", group: "Team and settings" },
+  open_anyones_work: { label: "Open anyone's My work", group: "Team and settings" },
+  see_full_phones: { label: "See full customer phones", group: "Sales and support" },
 };
 
 /** The table's rows: each group with its actions, in the order above. */

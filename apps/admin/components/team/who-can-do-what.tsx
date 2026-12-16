@@ -10,6 +10,7 @@ import { hasPermission } from "@/lib/admin-permissions";
 import { isAdminRole, roleLabel } from "@/lib/admin-access";
 import { ACTION_WORDS, actionRows } from "@/lib/who-can-do-what";
 import { LoadError } from "@/components/shared/load-error";
+import { StaleLine } from "@/components/shared/stale-line";
 import { EmptyState, ToneChip } from "@/components/shared/kit";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,7 @@ export function WhoCanDoWhat() {
       <p className="text-[13px] text-foreground/70">
         What each person can do comes from their role. Only a super admin adds people, changes a role or removes access.
       </p>
+      <StaleLine read={read} what="who can do what" kept="list" />
 
       <div className="pastel-card overflow-x-auto p-0">
         <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[13px]">
@@ -138,7 +140,7 @@ function PersonHead({ person, you }: { person: AdminUser; you: boolean }) {
       >
         {initial}
       </span>
-      <span className="max-w-[120px] truncate text-[13px] font-semibold text-foreground">
+      <span className="max-w-[120px] truncate text-[13px] font-semibold text-foreground" title={person.display_name}>
         {person.display_name}
         {you && <span className="font-normal text-foreground/60"> (you)</span>}
       </span>

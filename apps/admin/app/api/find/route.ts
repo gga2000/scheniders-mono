@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest } from "@/lib/api-auth";
+import { hasPermission } from "@/lib/admin-permissions";
 import { FIND_MAX_LENGTH, FIND_MIN_LENGTH, findSchema } from "@/lib/my-work";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await createAdminClient().rpc("admin_find", {
     _query: query,
-    _mask: admin.role !== "super_admin",
+    _mask: !hasPermission(admin.role, "see_full_phones"),
     _limit: 20,
   });
   if (error) {

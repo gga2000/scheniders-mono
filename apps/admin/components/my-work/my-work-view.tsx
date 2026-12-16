@@ -134,12 +134,15 @@ function WorkRow({
   shop,
   tone,
   line,
+  lineTitle,
   side,
   action,
 }: {
   shop: { name: string; number: number | null };
   tone: Tone;
   line: ReactNode;
+  /** The line in words, for its hover title when it is cut. */
+  lineTitle: string;
   side?: ReactNode;
   action: ReactNode;
 }) {
@@ -153,7 +156,9 @@ function WorkRow({
           </span>
           {shop.number !== null && <span className="shrink-0 text-[13px] tabular-nums text-foreground/50">#{shop.number}</span>}
         </p>
-        <div className="mt-0.5 truncate text-[13px] text-foreground/70">{line}</div>
+        <div className="mt-0.5 truncate text-[13px] text-foreground/70" title={lineTitle}>
+          {line}
+        </div>
       </div>
       {side && <div className="hidden shrink-0 items-center gap-2 sm:flex">{side}</div>}
       <div className="shrink-0">{action}</div>
@@ -282,6 +287,7 @@ function CallsCard({ calls, now, onOpenShop }: { calls: MyWork["calls"]; now: Da
             shop={{ name: call.business_name, number: call.display_id }}
             tone={call.late ? "red" : "amber"}
             line={callLine(call, now, lang)}
+            lineTitle={callLine(call, now, lang)}
             side={
               call.late ? (
                 <ToneChip tone="red">{lateWords(call.due_at, now, lang)}</ToneChip>
@@ -330,6 +336,7 @@ function ChatsCard({ chats, now }: { chats: MyWork["chats"]; now: Date }) {
             key={chat.id}
             shop={{ name: chat.business_name, number: chat.display_id }}
             tone="violet"
+            lineTitle={`“${chat.preview}” · ${formatWhen(chat.waiting_since, now, lang)}`}
             line={
               <>
                 <span className="text-foreground/80">“{chat.preview || t("(no text)", "(بلا نص)")}”</span>
@@ -386,6 +393,7 @@ function ShopsCard({ shops, onOpenShop }: { shops: MyWork["shops"]; onOpenShop?:
               key={shop.tenant_id}
               shop={{ name: shop.business_name, number: shop.display_id }}
               tone={red ? "red" : "amber"}
+              lineTitle={shop.problems.map((p) => problemWord(p.code, lang)).join(" · ")}
               line={
                 <span className="flex flex-wrap gap-1.5">
                   {shop.problems.map((p) => (
@@ -428,6 +436,7 @@ function ReceiptsCard({ receipts, now }: { receipts: MyWork["receipts"]; now: Da
             key={r.id}
             shop={{ name: r.business_name, number: r.display_id }}
             tone="green"
+            lineTitle={formatIQD(r.amount_iqd)}
             line={
               <>
                 <span className="font-semibold tabular-nums text-foreground">{formatIQD(r.amount_iqd)}</span>
@@ -607,8 +616,8 @@ function TeamToday({
                 {(Array.from(m.name.trim())[0] ?? "?").toUpperCase()}
               </span>
               <span className="min-w-0 flex-1 text-start">
-                <span className="block truncate text-[13px] font-semibold text-foreground">{m.name}</span>
-                <span className="block truncate text-[13px] text-foreground/60">{teamLine(m, lang)}</span>
+                <span className="block truncate text-[13px] font-semibold text-foreground" title={m.name}>{m.name}</span>
+                <span className="block truncate text-[13px] text-foreground/60" title={teamLine(m, lang)}>{teamLine(m, lang)}</span>
               </span>
               <span className="shrink-0 text-[13px] tabular-nums text-foreground/60" title={t("Done today", "خلصت اليوم")}>
                 <Headset className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />

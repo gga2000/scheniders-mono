@@ -113,6 +113,14 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         their own; a team view someone else made is only
  *                         taken down by a super admin, so one login cannot
  *                         empty the team's list.
+ *   open_anyones_work   — open another staff member's My work page (build
+ *                         plan, package 4: Ali has a person switch). Super
+ *                         admins only; everyone reads their own.
+ *   see_full_phones     — see customer phones in full, and their address, in
+ *                         the top search. Super admins only: support staff
+ *                         get them half hidden (0770 ••• 4412), hidden in the
+ *                         database so a full number never reaches their
+ *                         browser (build plan, packages 4 and 5).
  */
 const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
   super_admin: new Set([
@@ -143,6 +151,8 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "review_whatsapp_templates",
     "delete_shops",
     "delete_any_saved_view",
+    "open_anyones_work",
+    "see_full_phones",
   ]),
   support_staff: new Set([
     "add_note",

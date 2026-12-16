@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { KitSample } from "./kit-sample";
+import { MyWorkSample } from "@/components/my-work/my-work-sample";
 
 /**
  * A screen on the Previews page: drawn by its real view component with
@@ -24,5 +25,12 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     pkg: "Base",
     note: "Every shared part once: the dark band, cards with a strip, chips, bars and empty lists.",
     render: () => <KitSample />,
+  },
+  {
+    key: "my-work",
+    title: "My work",
+    pkg: "Package 4",
+    note: "Noor's Wednesday: one late call, two chats, three shops in trouble, a receipt, the day ring and the team.",
+    render: () => <MyWorkSample />,
   },
 ];

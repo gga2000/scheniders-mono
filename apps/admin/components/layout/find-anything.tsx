@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Package, Phone, Search, Store, Truck, UserRound } from "lucide-react";
 import { ToneChip, TONE, type Tone } from "@/components/shared/kit";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
+import { StaleLine } from "@/components/shared/stale-line";
 import { orderStatus } from "@/components/merchants/detail/recent-orders-section";
 import { useFind } from "@/hooks/use-my-work";
 import { formatCount, formatDayTime, formatIQD, formatWhen } from "@/lib/format";
@@ -128,6 +129,7 @@ export function FindAnything({ onOpenCommandPalette }: { onOpenCommandPalette?: 
             </Quiet>
           ) : (
             <div className="max-h-[min(70vh,620px)] overflow-y-auto py-1" aria-busy={read.isFetching}>
+              <StaleLine read={read} what="the search results" kept="list" className="mx-4 my-2" />
               {result.shops.length > 0 && (
                 <Group title="Shops" count={result.shops.length}>
                   {result.shops.map((shop) => (
@@ -181,11 +183,16 @@ function Group({ title, count, more, children }: { title: string; count: number;
 
 const ROW = "flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none";
 
+/** A shop result's second line: city, owner phone, demo; the address when there is nothing else. */
+function shopLine(shop: FoundShop): string {
+  return [shop.city, shop.phone, shop.is_demo ? "Demo store" : null].filter(Boolean).join(" · ") || shop.slug || "";
+}
+
 function ShopBadge({ name, number }: { name: string; number: number | null }) {
   return (
     <span className="inline-flex max-w-[180px] items-center gap-1.5 rounded-lg bg-foreground/[0.05] px-2 py-0.5 text-[13px] text-foreground/80" title={name}>
       <Store className="h-3.5 w-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
-      <span className="truncate">{name}</span>
+      <span className="truncate" title={name}>{name}</span>
       {number !== null && <span className="shrink-0 tabular-nums text-foreground/50">#{number}</span>}
     </span>
   );
@@ -203,8 +210,8 @@ function ShopRow({ shop, onPick }: { shop: FoundShop; onPick: () => void }) {
             <span className="truncate text-sm font-semibold text-foreground name-dir" title={shop.name}>{shop.name}</span>
             {shop.number !== null && <span className="shrink-0 text-[13px] tabular-nums text-foreground/50">#{shop.number}</span>}
           </span>
-          <span className="block truncate text-[13px] text-foreground/60">
-            {[shop.city, shop.phone, shop.is_demo ? "Demo store" : null].filter(Boolean).join(" · ") || shop.slug}
+          <span className="block truncate text-[13px] text-foreground/60" title={shopLine(shop)}>
+            {shopLine(shop)}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-1.5 text-[13px] capitalize text-foreground/70">
@@ -231,7 +238,9 @@ function OrderRow({ order, onPick }: { order: FoundOrder; onPick: () => void }) 
           </span>
           <span className="mt-0.5 flex items-center gap-2">
             <ShopBadge name={order.shop_name} number={order.shop_number} />
-            <span className="truncate text-[13px] tabular-nums text-foreground/60">{[order.phone, order.city].filter(Boolean).join(" · ")}</span>
+            <span className="truncate text-[13px] tabular-nums text-foreground/60" title={[order.phone, order.city].filter(Boolean).join(" · ")}>
+              {[order.phone, order.city].filter(Boolean).join(" · ")}
+            </span>
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
@@ -253,7 +262,9 @@ function CustomerRow({ customer }: { customer: FoundCustomer }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="truncate text-sm font-semibold text-foreground name-dir">{customer.name ?? "No name"}</span>
+          <span className="truncate text-sm font-semibold text-foreground name-dir" title={customer.name ?? undefined}>
+            {customer.name ?? "No name"}
+          </span>
           <span className="shrink-0 text-[13px] tabular-nums text-foreground/60">{customer.phone}</span>
         </span>
         <span className="mt-1 flex flex-wrap gap-1.5">

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest } from "@/lib/api-auth";
+import { hasPermission } from "@/lib/admin-permissions";
 import { myWorkSchema } from "@/lib/my-work";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
   const asked = new URL(request.url).searchParams.get("person");
   let person = admin.user.id;
   if (asked && asked !== admin.user.id) {
-    if (admin.role !== "super_admin") {
+    if (!hasPermission(admin.role, "open_anyones_work")) {
       return NextResponse.json({ error: "Only a super admin can open someone else's work." }, { status: 403 });
     }
     if (!z.uuid().safeParse(asked).success) {
