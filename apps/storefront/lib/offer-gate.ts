@@ -21,14 +21,16 @@ type Svc = ReturnType<typeof createSupabaseServiceClient>;
 export async function readStoreOffersOn(svc: Svc, tenantId: string): Promise<boolean> {
   const [allowed, settings] = await Promise.all([
     svc.rpc("tenant_offers_allowed", { p_tenant_id: tenantId }),
-    svc.from("offer_settings").select("offers_paused").eq("tenant_id", tenantId).maybeSingle(),
+    svc.from("tenants").select("offer_settings(offers_paused)").eq("id", tenantId).maybeSingle(),
   ]);
   const error = allowed.error ?? settings.error;
   if (error) {
     console.error("[offer-gate] read failed:", error.message);
     return false;
   }
-  return allowed.data === true && settings.data?.offers_paused !== true;
+  const embedded = settings.data?.offer_settings;
+  const paused = (Array.isArray(embedded) ? embedded[0] : embedded)?.offers_paused === true;
+  return allowed.data === true && paused === false;
 }
 
 /** The same answer for pages: cached for a minute like the catalogue, and
