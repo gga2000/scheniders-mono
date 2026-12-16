@@ -79,6 +79,8 @@ interface FilterUISlice {
   filterScheduledLater: boolean;
   /** Show only returns (RTN-) and replacements (RPL-) (lib/orders/after-sale-count.ts). Not persisted. */
   filterAfterSale: boolean;
+  /** «طلب كبير»: orders of BIG_ORDER_PIECES+ pieces only (lib/orders/big-order.ts). */
+  filterBigOrders: boolean;
   /** Show only delivered/completed orders of the last 30 days whose payment is not checked (lib/orders/payment-check.ts). */
   filterPaymentUnchecked: boolean;
   /** Show only orders that came in while the shop was billing-locked (lib/billing/lock-orders.ts). */
@@ -117,6 +119,7 @@ interface FilterUISlice {
   setFilterStuckTransit: (val: boolean) => void;
   setFilterScheduledLater: (val: boolean) => void;
   setFilterAfterSale: (val: boolean) => void;
+  setFilterBigOrders: (val: boolean) => void;
   setFilterPaymentUnchecked: (val: boolean) => void;
   setFilterLockTime: (val: boolean) => void;
   setFilterWhatsAppUnsent: (val: boolean) => void;
@@ -295,6 +298,7 @@ export const useOrderStore = create<OrderStore>()(
       filterStuckTransit: false,
       filterScheduledLater: false,
       filterAfterSale: false,
+      filterBigOrders: false,
       filterPaymentUnchecked: false,
       filterLockTime: false,
       filterWhatsAppUnsent: false,
@@ -321,6 +325,7 @@ export const useOrderStore = create<OrderStore>()(
       setFilterStuckTransit: (val) => set({ filterStuckTransit: val }),
       setFilterScheduledLater: (val) => set({ filterScheduledLater: val }),
       setFilterAfterSale: (val) => set({ filterAfterSale: val }),
+      setFilterBigOrders: (val) => set({ filterBigOrders: val }),
       setFilterPaymentUnchecked: (val) => set({ filterPaymentUnchecked: val }),
       setFilterLockTime: (val) => set({ filterLockTime: val }),
       setFilterWhatsAppUnsent: (val) => set({ filterWhatsAppUnsent: val }),

@@ -17,6 +17,7 @@ import { orderRepository } from "@/lib/repositories/order-repository";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import type { ReturnItemDestination, ReturnDestination } from "@/lib/returns/process-return";
+import { returnDestinations } from "@/lib/returns/piece-count";
 import { extractScannedOrderId } from "@/lib/scan-utils";
 import { useOrderReasons } from "@/hooks/use-order-reasons";
 import { formatIQD, cn } from "@/lib/utils";
@@ -89,7 +90,7 @@ export function ReturnsCockpitModal({
 
     const tally = (destinations: ReturnItemDestination[]) => {
         const d = { restock: 0, open_box: 0, write_off: 0 };
-        destinations.forEach((x) => { d[x.dest] += 1; });
+        destinations.forEach((x) => { d[x.dest] += x.quantity; });
         return d;
     };
 
@@ -202,9 +203,7 @@ export function ReturnsCockpitModal({
         const targets = session.items.filter((i) => i.result === "needs_action" && i.order);
         if (targets.length === 0) return;
         targets.forEach((target) => {
-            const destinations = (target.order!.items || [])
-                .filter((it) => it.product_id)
-                .map((it) => ({ product_id: it.product_id as string, quantity: it.quantity, dest: "restock" as ReturnDestination }));
+            const destinations = returnDestinations(target.order!.items || [], {}, (): ReturnDestination => "restock");
             processReturn.mutate(
                 { orderId: target.order!.id, tenantId, reasonLabel: defaultReason, changedByName, changedByAvatar, destinations },
                 {

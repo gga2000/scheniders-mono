@@ -4,8 +4,12 @@ export type ReturnDestination = "restock" | "open_box" | "write_off";
 
 export interface ReturnItemDestination {
     product_id: string;
+    /** The size or colour, when the line has one: its own stock moves. */
+    variant_id?: string;
     quantity: number;
     dest: ReturnDestination;
+    /** Did not come back in the parcel (lib/returns/piece-count.ts); always a write-off. */
+    missing?: boolean;
 }
 
 export interface ProcessReturnInput {
