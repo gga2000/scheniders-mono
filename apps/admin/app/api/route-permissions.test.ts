@@ -295,6 +295,50 @@ const SUPER_ADMIN_ONLY: Case[] = [
       return DELETE(req(`/api/industries/${TENANT}`, "DELETE", t), idParams);
     },
   },
+  // Trial days and extra store orders are for super admins only (Ali, 16 Dec).
+  {
+    name: "POST /api/trial-checks/[id] give the trial back (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./trial-checks/[id]/route");
+      return POST(
+        req(`/api/trial-checks/${TENANT}`, "POST", t, {
+          decision: "allow_trial",
+          days: 7,
+          reason: "same owner, new brand",
+          request_id: REQ,
+          seen_decided_at: null,
+        }),
+        idParams,
+      );
+    },
+  },
+  {
+    name: "POST /api/merchants/[id]/extend-trial (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./merchants/[id]/extend-trial/route");
+      return POST(
+        req(`/api/merchants/${TENANT}/extend-trial`, "POST", t, { days: 7, reason: "customer asked", request_id: REQ }),
+        idParams,
+      );
+    },
+  },
+  {
+    name: "POST /api/trials/extend (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./trials/extend/route");
+      return POST(req("/api/trials/extend", "POST", t, { tenant_id: TENANT, days: 7, reason: "customer asked", request_id: REQ }));
+    },
+  },
+  {
+    name: "POST /api/merchants/[id]/lock-orders (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./merchants/[id]/lock-orders/route");
+      return POST(
+        req(`/api/merchants/${TENANT}/lock-orders`, "POST", t, { orders: 10, reason: "courier delay", request_id: REQ }),
+        idParams,
+      );
+    },
+  },
 ];
 
 /** Handlers both roles may use (reads, and actions support_staff holds). */
@@ -416,7 +460,9 @@ const ANY_ADMIN: Case[] = [
       const { POST } = await import("./trial-checks/[id]/route");
       return POST(
         req(`/api/trial-checks/${TENANT}`, "POST", t, {
-          decision: "checked",
+          // Giving the trial back is extend_trial, a super admin's (16 Dec).
+          decision: "end_trial",
+          days: 7,
           reason: "same owner, new brand",
           request_id: REQ,
           seen_decided_at: null,
@@ -748,10 +794,10 @@ describe("billing lock staff tools", () => {
     expect(tableCalls()).toEqual([]);
   });
 
-  it("lets only a super admin give extra store orders at all (Ali, 16 Dec), unpaid month included", async () => {
-    const refused = await lockOrders("support", { orders: 10, reason: "courier delay", request_id: REQ });
+  it("lets only a super admin give orders, for an unpaid month too", async () => {
+    const refused = await lockOrders("support", { orders: 1000, reason: "keeps selling", request_id: REQ });
     expect(refused.status).toBe(403);
-    expect(createAdminClient).not.toHaveBeenCalled();
+    expect(rpcCalls()).toEqual([]);
 
     dbResult = { data: { success: true, tenant_id: TENANT, orders_left: 1010 }, error: null };
     expect((await lockOrders("super", { orders: 1000, reason: "paid in cash, bank slow", request_id: REQ })).status).toBe(200);

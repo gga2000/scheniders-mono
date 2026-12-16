@@ -1,5 +1,6 @@
 "use client";
 
+import { useStaffTexts } from "@/hooks/use-staff-texts";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
@@ -31,6 +32,7 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
   const [text, setText] = useState("");
   const number = ownerWhatsAppNumber(row.contact_phone);
   const saveOnce = useSaveOnce();
+  const { overrides } = useStaffTexts();
   const noted = useMutation({
     mutationFn: (asked: ReceiptQuestionTopic) =>
       saveOnce<unknown>(
@@ -42,7 +44,7 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
   });
   const pick = (next: ReceiptQuestionTopic) => {
     setTopic(next);
-    setText(receiptQuestionText(next, row.amount_iqd));
+    setText(receiptQuestionText(next, row.amount_iqd, overrides));
     noted.reset();
   };
   const message = text.trim();

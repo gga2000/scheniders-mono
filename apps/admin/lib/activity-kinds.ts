@@ -28,7 +28,7 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
       "extend_trial", "extend_subscription", "convert_trial", "trial_withheld",
       "add_lock_orders", "force_unlock", "pause_tenant", "unpause_tenant",
       "suspend", "bulk_suspend", "reactivate", "pause_whatsapp", "resume_whatsapp", "update_tags",
-      "import_products", "import_product_images", "custom_wa_step", "delete_shop",
+      "import_products", "import_product_images", "custom_wa_step", "delete_shop", "shop_exit_reason",
       "owner_phone_changed", "owner_email_changed", "owner_login_link_sent",
     ],
     prefixes: ["trial_check_"],
@@ -58,7 +58,7 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
       "update_signup_whatsapp", "link_prime", "export_data",
       "create_demo_store", "reset_demo_store", "open_demo_store",
       "save_merchant_view", "delete_merchant_view",
-      "status_part_off", "status_part_on", "status_test_alert",
+      "status_part_off", "status_part_on", "status_test_alert", "staff_text_change", "trial_reminder_switch",
       // Build plan package 5: a customer's full number shown, two customers joined or split.
       "reveal_customer_phone", "customer_same_person", "customer_same_person_undone",
     ],

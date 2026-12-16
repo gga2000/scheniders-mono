@@ -108,6 +108,19 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         shop are never deleted. admin_delete_shop checks an
  *                         active super admin row in admin_users itself and
  *                         keeps a short record plus the staff log line.
+ *   extend_trial        — give a shop trial days, or a locked store more
+ *                         storefront orders. Super admins only (Ali, 16 Dec
+ *                         2026: "only me"); until then support staff had it.
+ *                         admin_extend_trial and admin_add_lock_orders check
+ *                         an active super admin row themselves
+ *                         (20261216020100), and giving a flagged store its
+ *                         trial back (review_trials) goes through the same
+ *                         function, so the route asks for both.
+ *   edit_staff_texts    — change the wording of the WhatsApp texts every
+ *                         staff member sends owners. Super admins only.
+ *   manage_trial_reminders — switch an automatic trial reminder on or off.
+ *                         Super admins only: one switch messages every
+ *                         trial shop.
  *   delete_any_saved_view — delete a Merchants saved view another staff
  *                         member made (admin_saved_views). Everyone deletes
  *                         their own; a team view someone else made is only
@@ -170,6 +183,8 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "delete_any_saved_view",
     "open_anyones_work",
     "see_full_phones",
+    "edit_staff_texts",
+    "manage_trial_reminders",
     "take_back_money",
     "change_owner_login",
     "view_all_stores",

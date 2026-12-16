@@ -18,6 +18,8 @@ import { StaleLine } from "@/components/shared/stale-line";
 import { okOrLoadFailure } from "@/lib/load-failure";
 import { useCan } from "@/hooks/use-admin-auth";
 import { TrialChecksPanel } from "@/components/trials/trial-checks-panel";
+import { TrialToolsSection } from "@/components/trials/trial-tools-section";
+import { TrialsViewSwitch, useTrialsView } from "@/components/trials/trials-view-switch";
 import { TrialFilterChips } from "@/components/trials/trial-filter-chips";
 import { TrialFollowUpLine } from "@/components/trials/trial-follow-up-line";
 import { useLiveTick } from "@/hooks/use-live-tick";
@@ -246,8 +248,10 @@ function TrialsView({ langSwitch }: { langSwitch: ReactNode }) {
   // Only staff who may lift a pause are sent to the shop page to lift it.
   const canLift = can("reactivate_tenant");
   const canLogCall = can("handle_support");
+  // Build plan package 2: the 7-day track is the first view; the list stays as it was.
+  const [view, setView] = useTrialsView();
 
-  if (isError && !data) {
+  if (view === "list" && isError && !data) {
     return <LoadError what={t("the trials", "التجارب")} error={error} onRetry={() => refetch()} retrying={isFetching} />;
   }
 
@@ -275,11 +279,19 @@ function TrialsView({ langSwitch }: { langSwitch: ReactNode }) {
           </p>
           <StaleLine read={pageRead} what={t("the trials", "التجارب")} className="mt-2" />
         </div>
-        {langSwitch}
+        <div className="flex items-center gap-2">
+          {langSwitch}
+          <TrialsViewSwitch view={view} onChange={setView} />
+        </div>
       </div>
 
       {/* Stores that matched an earlier store (Fermi B5) */}
       <TrialChecksPanel />
+
+      {view === "track" ? (
+        <TrialToolsSection />
+      ) : (
+      <>
 
       {/* Headline numbers, each naming its window (board v6: one surface). */}
       <NumberStrip columns={3} label={t("Trial numbers", "أرقام التجارب")}>
@@ -391,9 +403,10 @@ function TrialsView({ langSwitch }: { langSwitch: ReactNode }) {
                       <span className="px-3 py-1.5 rounded-xl text-xs font-semibold text-foreground/70 border border-[var(--card-border)]">
                         {t("Paused: ask a super admin to lift it", "متوقف مؤقتاً: اطلب من سوبر أدمن يشيل الإيقاف")}
                       </span>
-                    ) : (
+                    ) : can("extend_trial") ? (
+                      // Trial days are for super admins only (Ali, 16 Dec).
                       <ExtendTrialButton tenantId={trial.id} />
-                    )}
+                    ) : null}
                   </div>
                 </div>
                 {row && (
@@ -405,6 +418,8 @@ function TrialsView({ langSwitch }: { langSwitch: ReactNode }) {
             );
           })}
         </div>
+      )}
+      </>
       )}
     </div>
   );

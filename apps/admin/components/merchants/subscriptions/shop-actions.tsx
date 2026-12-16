@@ -6,6 +6,8 @@ import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
 import { reminderLink, type DeskShop } from "@/lib/subscription-desk";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, type ConsoleLang } from "@/lib/console-lang";
+import { useStaffTexts } from "@/hooks/use-staff-texts";
+import type { StaffTextOverrides } from "@/lib/staff-texts";
 import { useShopLink } from "@/components/merchants/shop-window/use-shop-link";
 
 /** What staff ask the owner for in this state: the word on the WhatsApp button. */
@@ -30,14 +32,15 @@ export const ASK_AR: Partial<Record<DeskShop["state"], string>> = {
  * ready) and by phone. A number that is not an Iraqi mobile gives neither,
  * instead of a dead link.
  */
-function ownerLinks(shop: DeskShop, lang: ConsoleLang) {
-  return { whatsapp: reminderLink(shop), number: ownerWhatsAppNumber(shop.phone), ask: (lang === "ar" ? ASK_AR : ASK)[shop.state] };
+function ownerLinks(shop: DeskShop, lang: ConsoleLang, overrides: StaffTextOverrides) {
+  return { whatsapp: reminderLink(shop, overrides), number: ownerWhatsAppNumber(shop.phone), ask: (lang === "ar" ? ASK_AR : ASK)[shop.state] };
 }
 
 /** The sheet row's one button: the state's WhatsApp message. */
 export function ShopActions({ shop }: { shop: DeskShop }) {
   const lang = useConsoleLang();
-  const { whatsapp, ask } = ownerLinks(shop, lang);
+  const { overrides } = useStaffTexts();
+  const { whatsapp, ask } = ownerLinks(shop, lang, overrides);
   if (!whatsapp) return null;
   const label = lang === "ar" ? `${ask ?? "راسله"} بالواتساب` : `${ask ?? "Message"} on WhatsApp`;
   return (
@@ -69,7 +72,8 @@ const SQUARE = "flex h-10 w-9 shrink-0 items-center justify-center rounded-xl tr
 export function ShopTray({ shop, callLine }: { shop: DeskShop; callLine: string }) {
   const lang = useConsoleLang();
   const ar = lang === "ar";
-  const { whatsapp, number, ask } = ownerLinks(shop, lang);
+  const { overrides } = useStaffTexts();
+  const { whatsapp, number, ask } = ownerLinks(shop, lang, overrides);
   const shopLink = useShopLink();
   // A shop that owes or is about to, and nobody rang: the line is a warning, not a note.
   const unrung = !shop.last_call && ask !== undefined;

@@ -60,6 +60,8 @@ function DecideActions({ check }: { check: TrialCheck }) {
   const reasonOk = isStaffReason(reason);
   const queryClient = useQueryClient();
   const onTrial = check.store?.status === "trial";
+  // Giving a trial back gives trial days: super admins only (extend_trial).
+  const canGiveDays = useCan()("extend_trial");
   // One id per ask, kept in this browser: a retry after a lost answer, a
   // double click or a reload gives the days once (round 21, structure new 7).
   // The decision the row showed goes too: if someone decided it since, the server refuses.
@@ -89,8 +91,6 @@ function DecideActions({ check }: { check: TrialCheck }) {
   });
 
   const busy = mutation.isPending || !reasonOk;
-  // Giving days back is giving trial days: super admins only (Ali, 16 Dec).
-  const canGiveDays = useCan()("extend_trial");
   const button =
     "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-foreground/5 hover:bg-foreground/10 text-xs font-semibold text-foreground/70 hover:text-foreground transition-all border border-[var(--card-border)] disabled:opacity-50 disabled:cursor-not-allowed";
 

@@ -33,9 +33,9 @@ const shop = (facts: Partial<ShopFacts> = {}): ShopFacts => ({
 });
 
 describe("Give free days", () => {
-  it("lengthens a trial for super admins only (Ali, 16 Dec: only he gives trial days)", () => {
-    expect(freeDaysKind(shop({ status: "trial" }), as("support_staff"))).toBeNull();
+  it("lengthens a trial for super admins only (Ali, 16 Dec)", () => {
     expect(freeDaysKind(shop({ status: "trial" }), as("super_admin"))).toBe("trial");
+    expect(freeDaysKind(shop({ status: "trial" }), as("support_staff"))).toBeNull();
     expect(freeDaysKind(shop({ status: "trial", locked: true }), as("super_admin"))).toBe("trial");
   });
 

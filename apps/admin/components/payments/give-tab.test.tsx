@@ -129,17 +129,17 @@ describe("finding a shop", () => {
 });
 
 describe("free trial days", () => {
-  // Ali, 16 Dec: only he gives trial days.
+  // Only a super admin gives trial days (Ali, 16 Dec).
   beforeEach(() => {
     auth.role = "super_admin";
   });
 
-  it("shows the form greyed for support staff, with Needs a super admin", async () => {
+  it("shows the trial days greyed for support staff, with Needs a super admin", async () => {
     auth.role = "support_staff";
     await find();
     const form = await screen.findByTestId("give-free-days");
     expect(within(form).getAllByText(/Needs a super admin/)).toHaveLength(1);
-    expect((within(form).getByLabelText("Reason") as HTMLInputElement).matches(":disabled")).toBe(true);
+    expect(within(form).getByRole("button", { name: "Give 7 free days" }).matches(":disabled")).toBe(true);
   });
 
   it("shows the worth, the end and the line the shop reads, then gives them with a reason and the press's id", async () => {

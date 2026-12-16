@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { formatCount } from "@/lib/format";
 import { staffRequestIdSchema } from "@/lib/staff-reason";
+import { fillStaffText, staffTextBody, type StaffTextKey, type StaffTextOverrides } from "@/lib/staff-texts";
 
 /**
  * "Ask the shop" on a receipt (money desk q4, Ali's yes 29 Nov): a ready
@@ -33,14 +34,18 @@ export const receiptQuestionSchema = z.object({ topic: z.enum(RECEIPT_QUESTION_T
  * It goes from a staff member's own WhatsApp, so it says it is from فيرمي,
  * and talks to the owner as one person, as the payment reminders do.
  */
-export function receiptQuestionText(topic: ReceiptQuestionTopic, amountIqd: number): string {
-  const amount = formatCount(amountIqd);
-  switch (topic) {
-    case "wrong_amount":
-      return `هلا، وياك فيرمي. وصلنا وصل التحويل بمبلغ ${amount} د.ع، بس المبلغ اللي وصل لحسابنا مو نفسه. تكدر تتأكد من المبلغ اللي حولته وتدزلنا صورة الوصل؟`;
-    case "unclear_photo":
-      return `هلا، وياك فيرمي. وصلنا وصل التحويل بمبلغ ${amount} د.ع، بس الصورة مو واضحة. تكدر تدزلنا صورة أوضح حتى نضيف الرصيد بسرعة؟`;
-    case "not_found":
-      return `هلا، وياك فيرمي. وصلنا طلب الشحن بمبلغ ${amount} د.ع، بس ما لكينا التحويل بحسابنا لحد هسه. تكدر تتأكد منه وتدزلنا رقم العملية؟`;
-  }
+export function receiptQuestionText(
+  topic: ReceiptQuestionTopic,
+  amountIqd: number,
+  overrides: StaffTextOverrides = {},
+): string {
+  const amount = `${formatCount(amountIqd)} د.ع`;
+  return fillStaffText(staffTextBody(RECEIPT_TEXT_KEY[topic], overrides), { amount });
 }
+
+/** Each topic's text on the WhatsApp texts page (lib/staff-texts), where a super admin may reword it. */
+const RECEIPT_TEXT_KEY = {
+  wrong_amount: "receipt.amount",
+  unclear_photo: "receipt.unclear",
+  not_found: "receipt.not_found",
+} as const satisfies Record<ReceiptQuestionTopic, StaffTextKey>;
