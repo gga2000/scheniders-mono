@@ -20,6 +20,7 @@ export * from "./free-gift";
 export * from "./image-kind";
 export type * from "./health-rules"; // values via "@scheniders/shared/health-rules"
 export * from "./line-pricing";
+export * from "./offer-engine";
 export * from "./locale";
 export * from "./loyalty";
 export * from "./referral";
