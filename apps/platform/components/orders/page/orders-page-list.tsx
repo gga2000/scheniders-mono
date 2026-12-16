@@ -4,6 +4,7 @@ import { useOrderStore } from "@/store/use-order-store";
 import { OrderListPreviewStrip } from "@/components/orders/order-list-preview-strip";
 import { OrderSearchBanner } from "@/components/orders/order-search-banner";
 import { EmptyState } from "@/components/ui/empty-states";
+import { OrdersFirstRunPreview } from "@/components/orders/first-run-preview";
 import { PrimeQueueEmpty } from "@/components/orders/prime-queue-empty";
 import { PrimeHandledFold } from "@/components/orders/prime-handled-fold";
 import { usePrimeQueueHandledIds, usePrimeQueuePending } from "@/hooks/use-prime-queues";
@@ -26,7 +27,7 @@ import { OrderRowsSkeleton } from "./order-rows-skeleton";
 
 /** One section of the orders page; see app/orders/page.tsx. */
 export function OrdersPageList({ m }: { m: OrdersPageModel }) {
-    const { recordContact, isRefreshing, ordersPending, listIsCurrent, orderSearch, availableCities, availableProducts, filters, setFilters, getDuplicateWindowAlert, togglePin, ordersAreComplete, t, viewMode, compactView, compactGrid, groupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, sortConfig, toggleSort, columnFilters, setColumnFilters, openFilterColumn, setOpenFilterColumn, setIsModalOpen, setShowDuplicateModal, setDuplicateOrder, selectedOrders, setSelectedOrders, showArchived, setSelectedOrderWithFetch, emptyStateFiltered, emptyStatePeriodOnly, isFirstRun, filteredOrders, previewing, toggleOrderSelection, PAGE_SELECT_LIMIT, selectAll, guardedStatusUpdate, listOrders, getRiskLevelByPhone, groupedOrders, modePrice, cardListProps } = m;
+    const { recordContact, isRefreshing, ordersPending, listIsCurrent, orderSearch, availableCities, availableProducts, filters, setFilters, getDuplicateWindowAlert, togglePin, ordersAreComplete, t, viewMode, compactView, compactGrid, groupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, sortConfig, toggleSort, columnFilters, setColumnFilters, openFilterColumn, setOpenFilterColumn, setIsModalOpen, setShowDuplicateModal, setDuplicateOrder, selectedOrders, setSelectedOrders, showArchived, setSelectedOrderWithFetch, emptyStateFiltered, emptyStatePeriodOnly, isFirstRun, setIsCreateModalOpen, filteredOrders, previewing, toggleOrderSelection, PAGE_SELECT_LIMIT, selectAll, guardedStatusUpdate, listOrders, getRiskLevelByPhone, groupedOrders, modePrice, cardListProps } = m;
     const primeQueue = useOrderStore((s) => s.primeQueue);
     const primeQueuePending = usePrimeQueuePending(primeQueue);
     // In a «معالجة» / «راجع» list the handled orders leave the cards and
@@ -146,6 +147,8 @@ export function OrdersPageList({ m }: { m: OrdersPageModel }) {
                                         <OrderRowsSkeleton variant="cards" />
                                     ) : searchFailedEmpty ? null : listOrders.length === 0 && primeQueue !== null ? (
                                         <PrimeQueueEmpty queue={primeQueue} />
+                                    ) : listOrders.length === 0 && isFirstRun ? (
+                                        <OrdersFirstRunPreview onNewOrder={() => setIsCreateModalOpen(true)} />
                                     ) : listOrders.length === 0 ? (
                                         <EmptyState
                                             type={isFirstRun ? "no-orders" : (filters.status && ['new', 'contacted', 'confirmed', 'delivered', 'rejected'].includes(filters.status) ? filters.status : "all") as "new" | "contacted" | "confirmed" | "delivered" | "rejected" | "all"}
