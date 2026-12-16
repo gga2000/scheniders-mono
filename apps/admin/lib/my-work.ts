@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { staffTasksSchema } from "@/lib/staff-tasks";
 
 /*
  * The My work page and the top search (admin app package 4, ideas 10 and 23).
@@ -89,6 +90,8 @@ export const myWorkSchema = z.object({
   receipts: z.object({ count, mine: count, items: z.array(receiptItem) }),
   done: z.object({ count, items: z.array(doneItem) }),
   team: z.array(teamMember),
+  /** Tasks a super admin gave the person (My work round 2). */
+  tasks: staffTasksSchema,
 });
 
 export type MyWork = z.infer<typeof myWorkSchema>;
@@ -118,15 +121,6 @@ export function dayProgress(work: Pick<MyWork, "calls" | "chats" | "shops" | "re
   const open = openCount(work);
   const total = done + open;
   return { done, open, share: total === 0 ? 1 : done / total };
-}
-
-/** The oldest thing waiting, for the line under the ring: a late call first, then the longest chat. */
-export function oldestWaiting(work: Pick<MyWork, "calls" | "chats">): { kind: "call" | "chat"; since: string } | null {
-  const lateCall = work.calls.items.find((c) => c.late);
-  const chat = work.chats.items[0];
-  if (lateCall && (!chat || lateCall.due_at <= chat.waiting_since)) return { kind: "call", since: lateCall.due_at };
-  if (chat) return { kind: "chat", since: chat.waiting_since };
-  return null;
 }
 
 /* ---------------------------- top search ---------------------------- */

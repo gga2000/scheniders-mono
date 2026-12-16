@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { PageHead } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
@@ -8,17 +10,22 @@ import { StaleLine } from "@/components/shared/stale-line";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 import { ShopWindowHost } from "@/components/merchants/shop-window/shop-window";
 import { MyWorkView } from "@/components/my-work/my-work-view";
+import { GiveTaskDialog } from "@/components/my-work/give-task-dialog";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
-import { useMyWork } from "@/hooks/use-my-work";
+import { MY_WORK_KEY, useMyWork } from "@/hooks/use-my-work";
+import { usePayingGoal } from "@/hooks/use-paying-goal";
 import { hasPermission } from "@/lib/admin-permissions";
 import { ConsoleLangProvider, useMerchantsLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { formatDay } from "@/lib/format";
+import { sendStep } from "@/lib/send-json";
 import { useShopWindow } from "@/store/use-shop-window";
 
 /**
  * My work (admin app package 4, idea 10): what is the signed-in person's
- * today. Arabic first, with the same عربي / EN switch as Merchants. A super
- * admin picks anyone on Team today to see their page.
+ * today, as one to-do list with the day and the paying-shops goal on top
+ * (round 2, Ali 16 Dec 2026). Arabic first, with the same عربي / EN switch as
+ * Merchants. A super admin picks anyone on the team to see their page, and
+ * gives anyone a task.
  */
 export default function MyWorkPage() {
   const [lang, setLang] = useMerchantsLang();
@@ -39,6 +46,16 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
   const read = useMyWork(person);
   const openShop = useShopWindow((s) => s.open);
   const canOpenOthers = role !== null && hasPermission(role, "open_anyones_work");
+  const canGiveTasks = role !== null && hasPermission(role, "give_staff_tasks");
+  const goal = usePayingGoal();
+  const queryClient = useQueryClient();
+  const [giveTo, setGiveTo] = useState<string | null>(null);
+  const tick = useMutation({
+    mutationFn: ({ id, done }: { id: string; done: boolean }) =>
+      sendStep(`/api/staff-tasks/${id}`, { done }, "PATCH", undefined, t("The tick was not saved.", "الشطب ما انحفظ.")),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: MY_WORK_KEY }),
+    onError: (error) => toast.error(error.message),
+  });
 
   const work = read.data;
   // Also while someone else's page is loading or failed to load, so the way back never disappears.
@@ -88,7 +105,14 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
           personId={work.person?.id ?? ""}
           onOpenShop={openShop}
           onPickPerson={canOpenOthers ? (id) => setPerson(id === user?.id ? null : id) : undefined}
+          goal={goal.data ?? null}
+          onGiveTask={canGiveTasks ? setGiveTo : undefined}
+          onTickTask={(id, done) => tick.mutate({ id, done })}
+          tickingTaskId={tick.isPending ? (tick.variables?.id ?? null) : null}
         />
+      )}
+      {canGiveTasks && work && (
+        <GiveTaskDialog personId={giveTo} people={work.team.map((m) => ({ id: m.id, name: m.name }))} onClose={() => setGiveTo(null)} />
       )}
     </div>
   );

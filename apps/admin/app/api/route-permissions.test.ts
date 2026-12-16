@@ -1074,6 +1074,7 @@ describe("every role rule is proven from the source", () => {
 
   /** Writes open to every active admin, each with the reason. */
   const OPEN_WRITES: Record<string, string> = {
+    "staff-tasks/[id]/route.ts PATCH": "ticks off the caller's own task; the database lets only the person it is for or who gave it",
     "admin/last-actors/route.ts POST": "a read: the ids are sent in the body",
     "admin/watchlist/route.ts POST": "each admin's own watchlist",
     "page-opens/route.ts POST": "counts the caller's own page open; changes no shop data",

@@ -8,6 +8,7 @@ const NOOR = "22222222-2222-4222-8222-222222222222";
 let role: "super_admin" | "support_staff";
 let calls: Array<{ name: string; args: unknown }>;
 let answer: { data: unknown; error: { message: string } | null };
+let tasksAnswer: { data: unknown; error: { message: string } | null };
 
 vi.mock("@/lib/api-auth", () => ({
   requireAdminFromRequest: async () => ({ user: { id: ME }, role }),
@@ -16,6 +17,7 @@ vi.mock("@/lib/admin-supabase", () => ({
   createAdminClient: () => ({
     rpc: async (name: string, args: unknown) => {
       calls.push({ name, args });
+      if (name === "admin_staff_tasks") return tasksAnswer;
       return answer;
     },
   }),
@@ -40,13 +42,17 @@ beforeEach(() => {
   role = "support_staff";
   calls = [];
   answer = { data: empty({ id: ME, name: "Me", role: "support_staff" }), error: null };
+  tasksAnswer = { data: { open: [], done: [], team: {} }, error: null };
 });
 
 describe("GET /api/my-work", () => {
   it("reads the signed-in person's own day", async () => {
     const res = await open();
     expect(res.status).toBe(200);
-    expect(calls).toEqual([{ name: "admin_my_work", args: { _admin: ME } }]);
+    expect(calls).toEqual([
+      { name: "admin_my_work", args: { _admin: ME } },
+      { name: "admin_staff_tasks", args: { _person: ME } },
+    ]);
   });
 
   it("refuses support staff who name someone else, without asking the database", async () => {
@@ -61,6 +67,7 @@ describe("GET /api/my-work", () => {
     const res = await open(`?person=${NOOR}`);
     expect(res.status).toBe(200);
     expect(calls[0]?.args).toEqual({ _admin: NOOR });
+    expect(calls[1]?.args).toEqual({ _person: NOOR });
   });
 
   it("answers 404 for a name that is not a staff id or not staff", async () => {
@@ -74,6 +81,9 @@ describe("GET /api/my-work", () => {
     answer = { data: null, error: { message: "timeout" } };
     expect((await open()).status).toBe(500);
     answer = { data: { calls: 3 }, error: null };
+    expect((await open()).status).toBe(500);
+    answer = { data: empty({ id: ME, name: "Me", role: "support_staff" }), error: null };
+    tasksAnswer = { data: null, error: { message: "timeout" } };
     expect((await open()).status).toBe(500);
   });
 });

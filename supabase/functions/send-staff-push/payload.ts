@@ -55,7 +55,19 @@ export interface StatusPayload {
     recipients: string[];
 }
 
-export type Payload = SupportPushPayload | WeeklyPayload | ReceiptPayload | StatusPayload;
+/**
+ * A task a super admin gave a staff member on My work (admin_staff_task_add),
+ * to that person. Opens My work, where the task sits on top marked "from Ali".
+ */
+export interface TaskPayload {
+    kind: "task";
+    taskId: string;
+    title: string;
+    from: string;
+    recipients: string[];
+}
+
+export type Payload = SupportPushPayload | WeeklyPayload | ReceiptPayload | StatusPayload | TaskPayload;
 
 /** The notification the service worker shows. */
 export interface StaffNotification {
@@ -99,6 +111,12 @@ export function parse(raw: unknown): Payload | null {
             tag: /^[a-z0-9_:-]{1,60}$/.test(tag) ? tag : "status",
             recipients,
         };
+    }
+    if (r.kind === "task") {
+        const taskId = str(r.task_id);
+        const title = str(r.title).slice(0, 200);
+        if (!UUID_RE.test(taskId) || !title) return null;
+        return { kind: "task", taskId, title, from: str(r.from).slice(0, 80), recipients };
     }
     if (r.kind === "receipt") {
         const requestId = str(r.request_id);
@@ -157,6 +175,14 @@ export function compose(p: Payload): StaffNotification {
     }
     if (p.kind === "status") {
         return { title: p.title, body: p.body, url: "/status", tag: p.tag };
+    }
+    if (p.kind === "task") {
+        return {
+            title: p.from ? `New task from ${p.from}` : "New task",
+            body: p.title,
+            url: "/my-work",
+            tag: `task:${p.taskId}`,
+        };
     }
     if (p.kind === "receipt") {
         if (p.count > 1) {

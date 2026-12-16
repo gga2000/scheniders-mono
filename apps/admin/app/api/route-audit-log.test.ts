@@ -23,6 +23,9 @@ const LOGGED_READS = new Set(["export/route.ts GET"]);
 
 /** Handlers whose database function writes the row, with that function's name. */
 const LOGGED_IN_SQL: Record<string, string> = {
+  "staff-tasks/route.ts POST": "admin_staff_task_add",
+  "staff-tasks/[id]/route.ts PATCH": "admin_staff_task_done",
+  "staff-tasks/[id]/route.ts DELETE": "admin_staff_task_cancel",
   "system-status/parts/route.ts PUT": "system_set_part_off",
   "merchants/[id]/extend-trial/route.ts POST": "admin_extend_trial",
   "trials/extend/route.ts POST": "admin_extend_trial",
