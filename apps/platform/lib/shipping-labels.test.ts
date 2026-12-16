@@ -12,7 +12,7 @@ describe("runFileNames", () => {
 });
 
 describe("shippingLabelsDocument", () => {
-    const brand = { primeLogo: false, shopLogo: null, fragileWarning: false, noOpen: null, customerNote: "" };
+    const brand = { primeLogo: false, shopLogo: null, shop: { name: "عطور", phone: "" }, warnings: [], ownWarning: "", rule: null, customerNote: "" };
     const PNG = "data:image/png;base64,iVBORw0KGgo=";
 
     it("puts the shop logo in the stylesheet once and marks every label for it", () => {
