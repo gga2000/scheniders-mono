@@ -4,7 +4,7 @@ import { CodRiskChip } from "@/components/orders/cod-risk-chip";
 import { Fragment, type CSSProperties } from "react";
 import { GeminiBadge } from "@/components/orders/gemini-badge";
 import { cn } from "@/lib/utils";
-import { Package, AlertTriangle, Gift, Sparkles } from "lucide-react";
+import { Package, AlertTriangle, Gift, Sparkles, StickyNote } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { WhatsAppUnsentFlag } from "./whatsapp-unsent-flag";
 import { boxSummary } from "@scheniders/shared";
@@ -158,13 +158,19 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                                 <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
                                             </span>
                                         )}
+                                        {/* The one-line card has no room for it: the «+N» list and the order window show the note. */}
+                                        {item.note && !oneLine && (
+                                            <span className="flex-shrink-0 text-amber-700 dark:text-amber-300" title={item.note} data-testid="order-line-note">
+                                                <StickyNote className="h-3.5 w-3.5" aria-label={item.note} />
+                                            </span>
+                                        )}
                                         {item.is_short && (
                                             <span className="flex-shrink-0 rounded-[5px] bg-red-600 px-1 text-[10.5px] font-extrabold leading-4 text-white" data-testid="order-line-short" title={t("manyItems.short.tip")}>
                                                 {t("manyItems.short.card")}
                                             </span>
                                         )}
                                         {item.variant_name?.trim() && (
-                                            <span className="flex-shrink-0 whitespace-nowrap text-xs font-semibold text-[var(--foreground-muted)]" data-testid="order-line-variant">
+                                            <span className={cn("whitespace-nowrap text-xs font-semibold text-[var(--foreground-muted)]", oneLine ? "min-w-[1.5rem] truncate" : "flex-shrink-0")} title={oneLine ? item.variant_name.trim() : undefined} data-testid="order-line-variant">
                                                 {item.variant_name.trim()}
                                             </span>
                                         )}

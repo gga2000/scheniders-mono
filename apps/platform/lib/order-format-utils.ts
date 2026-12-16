@@ -286,7 +286,7 @@ export const getAgeUrgency = (
  * orders) are collapsed into one line with the summed quantity — see
  * merge-order-items.ts.
  */
-export const getItemsDisplay = (items: Array<{ name: string; product_id?: string | null; variant_id?: string | null; variant_name?: string | null; quantity: number; image_url?: string; tag_color?: string | null; is_open_box?: boolean; is_ai_extracted?: boolean; box_pieces?: Array<{ product_id: string; name: string }>; gift_wrap?: boolean }>) => {
+export const getItemsDisplay = (items: Array<{ name: string; product_id?: string | null; variant_id?: string | null; variant_name?: string | null; quantity: number; image_url?: string; tag_color?: string | null; is_open_box?: boolean; is_ai_extracted?: boolean; box_pieces?: Array<{ product_id: string; name: string }>; gift_wrap?: boolean; note?: string }>) => {
     if (!items || items.length === 0) return [];
     return mergeOrderItems(items).map(item => ({
         name: item.name,
@@ -300,6 +300,8 @@ export const getItemsDisplay = (items: Array<{ name: string; product_id?: string
         is_ai_extracted: item.is_ai_extracted,
         box_pieces: item.box_pieces,
         gift_wrap: item.gift_wrap === true,
+        /** The shop's note on this line (many-item board, idea 19). */
+        note: item.note?.trim() || undefined,
         /** The line came from an offer (add-on, after-order offer, ...); the new card marks it. */
         is_offer: isOfferLine(item),
     }));

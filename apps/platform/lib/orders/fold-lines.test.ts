@@ -28,9 +28,10 @@ describe("foldOrderLines", () => {
             { ...shirt("L"), gift_wrap: true },
             { ...shirt("XL"), is_open_box: true },
             { ...shirt("S"), box_pieces: [{ product_id: "x", name: "y" }] },
+            { ...shirt("XXL"), note: "الأسود" },
             { name: "تيشيرت", product_id: "p1", quantity: 1 },
         ]);
-        expect(folded).toHaveLength(5);
+        expect(folded).toHaveLength(6);
     });
 });
 

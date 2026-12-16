@@ -1648,7 +1648,7 @@ export const en: Record<string, string> = {
     "orders.split.noItems": "No items",
     "orders.split.moveToReturn": "Move to return",
     "orders.split.subtotal": "Subtotal:",
-    "orders.split.newNet": "New net (approx.):",
+    "orders.split.newNet": "New net:",
     "orders.split.returned": "Returned items",
     "orders.split.newOrder": "New order",
     "orders.split.clickToMove": "Click items to move them here",
