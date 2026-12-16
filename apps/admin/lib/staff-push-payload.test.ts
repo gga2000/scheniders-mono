@@ -63,8 +63,10 @@ function sampleOf(body: string): Record<string, unknown> {
 describe("every push the database sends, the edge function reads", () => {
   const senders = staffPushSenders();
 
-  it("finds the senders: support messages, late replies, the weekly report and receipts", () => {
-    expect(senders).toEqual(expect.arrayContaining(["support_alert_late", "support_weekly_report", "topup_alert_waiting", "topup_notify_staff"]));
+  it("finds the senders: support messages, late replies, the weekly report, receipts and the system status", () => {
+    expect(senders).toEqual(
+      expect.arrayContaining(["support_alert_late", "support_weekly_report", "system_status_push", "topup_alert_waiting", "topup_notify_staff"]),
+    );
   });
 
   it.each(senders)("%s posts a body the function reads as its own kind, for its recipients", (fn) => {
@@ -113,5 +115,30 @@ describe("a receipt push (money desk q6)", () => {
   it("still reads a support message with no kind as a new message", () => {
     const read = parse({ case_id: UUID, shop: "Kut", sender: "Ali", preview: "Hi", recipients: [STAFF] });
     expect(read && compose(read)).toMatchObject({ title: "Support · Kut", url: `/support?case=${UUID}`, tag: `support:${UUID}` });
+  });
+});
+
+describe("a system status push", () => {
+  const status = { kind: "status", title: "Prime courier link is not working", body: "Prime refuses our login", tag: "status-prime", recipients: [STAFF] };
+
+  it("shows the database's words and opens the status page, one notification per part", () => {
+    const read = parse(status);
+    expect(read && compose(read)).toEqual({
+      title: "Prime courier link is not working",
+      body: "Prime refuses our login",
+      url: "/status",
+      tag: "status-prime",
+    });
+    expect(read && deliveryOptions(read)).toEqual({ TTL: 3600, urgency: "high" });
+  });
+
+  it("lets the morning brief wait half a day for a phone that is off", () => {
+    const read = parse({ ...status, title: "Good morning", tag: "morning-brief" });
+    expect(read && deliveryOptions(read)).toEqual({ TTL: 43200, urgency: "normal" });
+  });
+
+  it("drops a status push with no title and keeps a strange tag from naming the notification", () => {
+    expect(parse({ ...status, title: "  " })).toBeNull();
+    expect(parse({ ...status, tag: "<b>x</b>" })).toMatchObject({ tag: "status" });
   });
 });
