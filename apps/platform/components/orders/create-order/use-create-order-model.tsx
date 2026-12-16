@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { calculateTotal, normalizeIraqiPhone, phoneIssue, validatePhoneDetailed, type OrderFormData, type PhoneIssue, type ValidationErrors } from "@/lib/order-utils";
 import type { OrderItem } from "@/lib/supabase";
 import type { CreateOrderInput, CreateOrderResult, OrderSource, PickedOrderLine, TakeKind } from "@/types/order";
+import { addOrJoinLine } from "@/lib/orders/join-lines";
 import { useAuth } from "@/components/auth/auth-provider";
 import { checkOrderLimitsAction } from "@/app/actions/orders";
 import { limitMessage } from "./limit-message";
@@ -624,10 +625,31 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         }));
     };
 
+    /** The line that just grew instead of being added again (idea 7), for a short «زدنا الكمية». */
+    const [joinedAt, setJoinedAt] = useState<number | null>(null);
+    useEffect(() => {
+        if (joinedAt === null) return;
+        const timer = setTimeout(() => setJoinedAt(null), 2500);
+        return () => clearTimeout(timer);
+    }, [joinedAt]);
+
     const handleProductSelect = (product: PickedOrderLine) => {
+        // The picker hands several lines one after another: each joins the lines as they are by then.
+        setFormData((prev) => ({ ...prev, items: addOrJoinLine(prev.items, product).lines }));
+        setJoinedAt(addOrJoinLine(formData.items, product).joinedAt);
+    };
+
+    /** The shop's word on one line (idea 19); an empty note takes it off. */
+    const setItemNote = (index: number, note: string) => {
         setFormData((prev) => ({
             ...prev,
-            items: [...prev.items, product],
+            items: prev.items.map((item, i) => {
+                if (i !== index) return item;
+                const next = { ...item };
+                if (note.trim()) next.note = note;
+                else delete next.note;
+                return next;
+            }),
         }));
     };
 
@@ -1190,6 +1212,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         updateItem,
         removeItem,
         handleProductSelect,
+        joinedAt,
+        setItemNote,
         handleClearFields,
         handleRemoveImage,
         handleImageUpload,

@@ -1811,7 +1811,7 @@ export const ar: Record<string, string> = {
     "orders.split.noItems": "ماكو مواد",
     "orders.split.moveToReturn": "نقل إلى المرتجع",
     "orders.split.subtotal": "المجموع الفرعي:",
-    "orders.split.newNet": "الصافي الجديد (تقريبي):",
+    "orders.split.newNet": "الصافي الجديد:",
     "orders.split.returned": "المواد الراجعة",
     "orders.split.newOrder": "طلب جديد",
     "orders.split.clickToMove": "اضغط على المواد حتى تنقلها هنا",

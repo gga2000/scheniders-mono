@@ -22,6 +22,9 @@ import { afterSaleAmountBounds } from "@/lib/after-sale/amount-bounds";
 import { useShortLines } from "@/hooks/use-short-lines";
 import { stockLineKey } from "@/lib/orders/short-lines";
 import { ShortLineMenu } from "./short-line-menu";
+import { LineNoteButton, LineNoteField, LineNoteText, useOpenNotes } from "./line-note";
+import { useLineProfits } from "@/hooks/use-line-profits";
+import { LINE_TABLE_FROM, totalPieces } from "@/lib/orders/fold-lines";
 
 /** A product photo opened large, so the piece can be checked against the shelf. */
 export interface ZoomedImage {
@@ -38,7 +41,7 @@ const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + 
  */
 export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (image: ZoomedImage) => void }) {
     const dir = useTextDir();
-    const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, handleReplaceItem, handleSendLineLater, discountRule, applyDiscountRule, setOrderTotal, t } = m;
+    const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, handleReplaceItem, handleSendLineLater, handleItemNote, joinedAt, discountRule, applyDiscountRule, setOrderTotal, t } = m;
 
     /** The item list being edited, or the saved one when not editing. */
     const currentItems = (): OrderItem[] => formData.items ?? order.items ?? [];
@@ -52,6 +55,13 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
     /** The stored line's place, for the actions that address lines by index. */
     const rawIndex = (line: OrderItem) => currentItems().findIndex((l) => stockLineKey(l) === stockLineKey(line));
     const startEdit = () => { if (!isEditing) handleEdit(); };
+    // Ideas 6, 17, 19: a tight table from four lines, what each line earns, a note per line.
+    const dense = items.length >= LINE_TABLE_FROM;
+    const saved = order.items ?? [];
+    const lineProfits = useLineProfits(order, saved);
+    // Profit is worked out on the saved lines; shown only where they are the lines on screen.
+    const profitAt = (index: number) => (!isEditing && items.length === saved.length ? lineProfits[index] ?? null : null);
+    const notes = useOpenNotes();
 
     // `price` is the items after discount WITHOUT delivery (lib/order-money).
     const receipt = orderReceipt(order);
@@ -100,7 +110,9 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                 <h2>
                     <SectionTitle tone="products" icon={<Package />} className="text-[15px] text-foreground">{t("orderDetail.products")}</SectionTitle>
                 </h2>
-                <span className="text-xs text-muted tabular-nums"><bdi dir={dir}>{items.length} {t("orderDetail.item")}</bdi></span>
+                <span className="text-xs text-muted tabular-nums">
+                    <bdi dir={dir}>{items.length} {t("orderDetail.item")}{dense && ` · ${t("manyItems.peek.pieces", { count: totalPieces(items) })}`}</bdi>
+                </span>
                 {isEditing && (
                     <button
                         type="button"
@@ -116,29 +128,34 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
             <div className="divide-y divide-[var(--card-border)] border-t border-[var(--card-border)]">
                 {items.length === 0 && <div className="p-6 text-center text-sm text-muted">{t("orderDetail.noItems")}</div>}
                 {items.map((item, index) => (
-                    <div key={index} className="flex items-center gap-3.5 px-[18px] py-2.5">
+                    <div key={index} className={cn("flex items-center px-[18px]", dense ? "gap-3 py-1.5" : "gap-3.5 py-2.5")} data-order-line="">
                         {item.image_url ? (
                             // The photo opens large: the way to tell two bottles apart before packing.
                             <button
                                 type="button"
                                 onClick={() => onZoom({ src: item.image_url as string, label: orderItemLabel(item) })}
-                                className={cn(photo, "group relative cursor-zoom-in")}
+                                className={cn(dense ? "h-10 w-10 shrink-0 rounded-[10px]" : photo, "group relative cursor-zoom-in")}
                                 title={t("orderWindow.items.zoom")}
                                 aria-label={`${t("orderWindow.items.zoom")}: ${orderItemLabel(item)}`}
                             >
-                                <img loading="lazy" decoding="async" src={item.image_url} alt="" className="h-full w-full rounded-[13px] object-cover" />
+                                <img loading="lazy" decoding="async" src={item.image_url} alt="" className={cn("h-full w-full object-cover", dense ? "rounded-[10px]" : "rounded-[13px]")} />
                                 <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-muted transition-colors group-hover:text-foreground">
                                     <ZoomIn className="h-3 w-3" />
                                 </span>
                             </button>
                         ) : (
-                            <div className={cn(photo, "flex items-center justify-center bg-[var(--background)]")}>
-                                <Package className="h-6 w-6 text-muted" />
+                            <div className={cn(dense ? "h-10 w-10 shrink-0 rounded-[10px]" : photo, "flex items-center justify-center bg-[var(--background)]")}>
+                                <Package className={dense ? "h-4 w-4 text-muted" : "h-6 w-6 text-muted"} />
                             </div>
                         )}
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                                <p className="truncate text-[15px] font-bold text-foreground">{orderItemLabel(item)}</p>
+                                <p className={cn("truncate font-bold text-foreground", dense ? "text-[13.5px]" : "text-[15px]")}>{orderItemLabel(item)}</p>
+                                {isEditing && joinedAt === index && (
+                                    <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800 dark:bg-green-500/15 dark:text-green-300" data-testid="line-joined">
+                                        {t("manyItems.joined")}
+                                    </span>
+                                )}
                                 {short.has(stockLineKey(item)) && (
                                     <ShortLineMenu
                                         line={item}
@@ -156,7 +173,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                     </span>
                                 )}
                             </div>
-                            <div className="mt-1 flex items-center gap-2 text-xs text-muted tabular-nums">
+                            <div className={cn("flex items-center gap-2 text-xs text-muted tabular-nums", dense ? "mt-0.5" : "mt-1")}>
                                 {!isEditing && (
                                     <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-[11.5px] font-bold text-foreground">×{item.quantity}</span>
                                 )}
@@ -171,15 +188,28 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                         {item.is_open_box ? t("orderDetail.openBox") : t("orderDetail.newBox")}
                                     </button>
                                 )}
+                                {isEditing && !notes.isOpen(index, item.note) && <LineNoteButton onOpen={() => notes.openAt(index)} />}
+                                {profitAt(index) !== null && (
+                                    <span
+                                        title={t("manyItems.profit.tip")}
+                                        data-testid="line-profit"
+                                        className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", (profitAt(index) ?? 0) < 0 ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300")}
+                                    >
+                                        <bdi dir={dir}>{t("manyItems.profit.line", { amount: formatIQD(profitAt(index) ?? 0) })}</bdi>
+                                    </span>
+                                )}
                             </div>
+                            {isEditing
+                                ? notes.isOpen(index, item.note) && <LineNoteField note={item.note ?? ""} onChange={(note) => handleItemNote(index, note)} />
+                                : <LineNoteText note={item.note} />}
                         </div>
                         {isEditing && (
-                            <div className="flex h-9 shrink-0 items-center rounded-xl border border-[var(--ow-line)]">
+                            <div className={cn("flex shrink-0 items-center rounded-xl border border-[var(--ow-line)]", dense ? "h-8" : "h-9")}>
                                 <button
                                     type="button"
                                     onClick={() => handleUpdateItemQuantity(index, item.quantity - 1)}
                                     disabled={item.quantity <= 1}
-                                    className="flex h-full w-9 items-center justify-center rounded-l-xl text-foreground hover:bg-[var(--background)] disabled:opacity-35"
+                                    className={cn("flex h-full items-center justify-center rounded-l-xl text-foreground hover:bg-[var(--background)] disabled:opacity-35", dense ? "w-8" : "w-9")}
                                     aria-label={t("orderWindow.items.less")}
                                 >
                                     <Minus className="h-3.5 w-3.5" />
@@ -188,21 +218,21 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                 <button
                                     type="button"
                                     onClick={() => handleUpdateItemQuantity(index, item.quantity + 1)}
-                                    className="flex h-full w-9 items-center justify-center rounded-r-xl text-foreground hover:bg-[var(--background)]"
+                                    className={cn("flex h-full items-center justify-center rounded-r-xl text-foreground hover:bg-[var(--background)]", dense ? "w-8" : "w-9")}
                                     aria-label={t("orderWindow.items.more")}
                                 >
                                     <Plus className="h-3.5 w-3.5" />
                                 </button>
                             </div>
                         )}
-                        <span className={cn("shrink-0 text-right text-[15px] font-bold tabular-nums text-foreground", isEditing && "w-[104px]")}>
+                        <span className={cn("shrink-0 text-right font-bold tabular-nums text-foreground", dense ? "text-[13.5px]" : "text-[15px]", isEditing && (dense ? "w-[92px]" : "w-[104px]"))}>
                             {formatIQD(item.price * item.quantity)}
                         </span>
                         {isEditing && (
                             <button
                                 type="button"
                                 onClick={() => handleRemoveItem(index)}
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400"
+                                className={cn("flex shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400", dense ? "h-8 w-8" : "h-9 w-9")}
                                 title={t("orderDetail.deleteItem")}
                                 aria-label={t("orderDetail.deleteItem")}
                             >

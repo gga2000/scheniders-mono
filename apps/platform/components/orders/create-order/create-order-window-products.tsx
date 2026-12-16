@@ -17,8 +17,11 @@ import { OW_CARD, OW_CHIP_BTN, OW_FIELD } from "../order-window/ui";
 import type { CreateOrderModel } from "./use-create-order-model";
 import { PrimeFeeLine } from "./prime-fee-line";
 import { FillMark } from "./fill-effect";
+import { LineNoteButton, LineNoteField, useOpenNotes } from "../order-window/line-note";
+import { LINE_TABLE_FROM, totalPieces } from "@/lib/orders/fold-lines";
 
 const PHOTO = "h-12 w-12 shrink-0 rounded-[12px]";
+const PHOTO_DENSE = "h-10 w-10 shrink-0 rounded-[10px]";
 
 /**
  * Left column of the New order window: what is being ordered, as one card the
@@ -30,10 +33,13 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
     const {
         t, orderType, formData, errors, updateField, setShowProductPicker, handleProductSelect, updateItem, removeItem,
         editingPriceIndex, setEditingPriceIndex, discount, setDiscount, deliveryFee, setDeliveryFee,
-        includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard, setFormData,
+        includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard, setFormData, joinedAt, setItemNote,
     } = m;
     const items = formData.items;
     const isTake = orderType === "take";
+    // Ideas 6 and 19: a tight table from four lines, a note per line.
+    const dense = items.length >= LINE_TABLE_FROM;
+    const notes = useOpenNotes();
 
     // The rule the discount chips show. A discount set from elsewhere (a reader,
     // a draft, «مسح») does not match the remembered rule, so the chips then
@@ -76,7 +82,11 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                 <h3>
                     <SectionTitle tone="products" icon={<Package />} className="text-[15px] text-foreground">{t("orders.create.products")}</SectionTitle>
                 </h3>
-                {items.length > 0 && <span className="text-xs text-muted tabular-nums"><bdi dir={dir}>{items.length} {t("orderDetail.item")}</bdi></span>}
+                {items.length > 0 && (
+                    <span className="text-xs text-muted tabular-nums">
+                        <bdi dir={dir}>{items.length} {t("orderDetail.item")}{dense && ` · ${t("manyItems.peek.pieces", { count: totalPieces(items) })}`}</bdi>
+                    </span>
+                )}
                 <button
                     type="button"
                     onClick={() => setShowProductPicker(true)}
@@ -107,17 +117,24 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                 ) : (
                     <div data-fill-target className="divide-y divide-[var(--card-border)]">
                         {items.map((item, index) => (
-                            <div key={index} className="flex items-center gap-3.5 px-[18px] py-2.5">
+                            <div key={index} className={cn("flex items-center px-[18px]", dense ? "gap-3 py-1.5" : "gap-3.5 py-2.5")} data-order-line="">
                                 {item.image_url ? (
-                                    <img loading="lazy" decoding="async" src={item.image_url} alt="" className={cn(PHOTO, "object-cover")} />
+                                    <img loading="lazy" decoding="async" src={item.image_url} alt="" className={cn(dense ? PHOTO_DENSE : PHOTO, "object-cover")} />
                                 ) : (
-                                    <div className={cn(PHOTO, "flex items-center justify-center bg-[var(--background)]")}>
-                                        <Package className="h-5 w-5 text-muted" />
+                                    <div className={cn(dense ? PHOTO_DENSE : PHOTO, "flex items-center justify-center bg-[var(--background)]")}>
+                                        <Package className={dense ? "h-4 w-4 text-muted" : "h-5 w-5 text-muted"} />
                                     </div>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[15px] font-bold text-foreground">{orderItemLabel(item)}</p>
-                                    <div className="mt-1 flex items-center gap-2 text-xs text-muted tabular-nums">
+                                    <div className="flex min-w-0 items-center gap-2">
+                                        <p className={cn("truncate font-bold text-foreground", dense ? "text-[13.5px]" : "text-[15px]")}>{orderItemLabel(item)}</p>
+                                        {joinedAt === index && (
+                                            <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800 dark:bg-green-500/15 dark:text-green-300" data-testid="line-joined">
+                                                {t("manyItems.joined")}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className={cn("flex items-center gap-2 text-xs text-muted tabular-nums", dense ? "mt-0.5" : "mt-1")}>
                                         {/* The unit price, changed in place: a reseller's price, a gift at 0. */}
                                         {editingPriceIndex === index ? (
                                             <input
@@ -144,14 +161,16 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                         >
                                             {item.is_open_box ? t("orders.create.openBox") : t("orders.create.newItem")}
                                         </button>
+                                        {!notes.isOpen(index, item.note) && <LineNoteButton onOpen={() => notes.openAt(index)} />}
                                     </div>
+                                    {notes.isOpen(index, item.note) && <LineNoteField note={item.note ?? ""} onChange={(note) => setItemNote(index, note)} />}
                                 </div>
-                                <div className="flex h-9 shrink-0 items-center rounded-xl border border-[var(--ow-line)]">
+                                <div className={cn("flex shrink-0 items-center rounded-xl border border-[var(--ow-line)]", dense ? "h-8" : "h-9")}>
                                     <button
                                         type="button"
                                         onClick={() => setQuantity(index, Math.max(1, item.quantity - 1))}
                                         disabled={item.quantity <= 1}
-                                        className="flex h-full w-9 items-center justify-center rounded-l-xl text-foreground hover:bg-[var(--background)] disabled:opacity-35"
+                                        className={cn("flex h-full items-center justify-center rounded-l-xl text-foreground hover:bg-[var(--background)] disabled:opacity-35", dense ? "w-8" : "w-9")}
                                         aria-label={t("orderWindow.items.less")}
                                     >
                                         <Minus className="h-3.5 w-3.5" />
@@ -160,20 +179,20 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                     <button
                                         type="button"
                                         onClick={() => setQuantity(index, item.quantity + 1)}
-                                        className="flex h-full w-9 items-center justify-center rounded-r-xl text-foreground hover:bg-[var(--background)]"
+                                        className={cn("flex h-full items-center justify-center rounded-r-xl text-foreground hover:bg-[var(--background)]", dense ? "w-8" : "w-9")}
                                         aria-label={t("orderWindow.items.more")}
                                     >
                                         <Plus className="h-3.5 w-3.5" />
                                     </button>
                                 </div>
-                                <span className="w-[104px] shrink-0 text-right text-[15px] font-bold tabular-nums text-foreground">{formatIQD(item.price * item.quantity)}</span>
+                                <span className={cn("shrink-0 text-right font-bold tabular-nums text-foreground", dense ? "w-[92px] text-[13.5px]" : "w-[104px] text-[15px]")}>{formatIQD(item.price * item.quantity)}</span>
                                 <button
                                     type="button"
                                     onClick={() => {
                                         removeItem(index);
                                         followRule(lineSum(items.filter((_, i) => i !== index)));
                                     }}
-                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400"
+                                    className={cn("flex shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400", dense ? "h-8 w-8" : "h-9 w-9")}
                                     title={t("orderDetail.deleteItem")}
                                     aria-label={t("orderDetail.deleteItem")}
                                 >

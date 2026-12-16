@@ -8,6 +8,7 @@ import { FUTURE_ORDER_DATE_CODE, isFutureInstant } from "@/lib/order-date-guard"
 import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } from "@/lib/orders/discount-rule";
 import { discountForTotal, linesForTotal } from "@/lib/orders/order-total";
 import type { PickedOrderLine } from "@/types/order";
+import { addOrJoinLine } from "@/lib/orders/join-lines";
 
 interface UseOrderDetailsFormProps {
     order: Order | null;
@@ -225,8 +226,30 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         setShowProductPicker(true);
     };
 
+    /** The line that just grew instead of being added again (idea 7), for a short «زدنا الكمية». */
+    const [joinedAt, setJoinedAt] = useState<number | null>(null);
+    useEffect(() => {
+        if (joinedAt === null) return;
+        const timer = setTimeout(() => setJoinedAt(null), 2500);
+        return () => clearTimeout(timer);
+    }, [joinedAt]);
+
     const handleProductSelect = (product: PickedOrderLine) => {
-        setItems((items) => [...items, product]);
+        if (!order) return;
+        // The picker hands several lines one after another: each joins the lines as they are by then.
+        setItems((items) => addOrJoinLine(items, product).lines);
+        setJoinedAt(addOrJoinLine((formData.items || order.items || []) as OrderItem[], product).joinedAt);
+    };
+
+    /** The shop's word on one line (idea 19); an empty note takes it off. */
+    const handleItemNote = (index: number, note: string) => {
+        setItems((items) => items.map((item, idx) => {
+            if (idx !== index) return item;
+            const next = { ...item };
+            if (note.trim()) next.note = note;
+            else delete next.note;
+            return next;
+        }));
     };
 
     /** Choose how the discount is meant; it is worked out for the lines as they are now. */
@@ -269,6 +292,8 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         handleUpdateItemQuantity,
         handleAddItem,
         handleProductSelect,
+        handleItemNote,
+        joinedAt,
         discountRule,
         applyDiscountRule,
         setOrderTotal,

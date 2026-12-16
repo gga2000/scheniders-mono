@@ -12,6 +12,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { moveOnePiece } from "@/lib/orders/split-lines";
+import { keptDiscount } from "@/lib/orders/line-shares";
 import { computeCodAmount } from "@/lib/order-money";
 import { useTextDir } from "@/hooks/use-language";
 
@@ -60,13 +61,17 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
     const keptTotal = calculateTotal(keptItems);
     const returnedTotal = calculateTotal(returnedItems);
 
-    // Proportional Discount Logic (Simple approximation)
+    // The order discount spreads over the lines by price, rounded the way
+    // split_order_atomic rounds it, so these are the amounts the split saves
+    // (many-item board, idea 16).
     const initialTotal = calculateTotal(order.items || []);
-    const keptRatio = initialTotal > 0 ? keptTotal / initialTotal : 0;
-
-    // Adjusted financials
-    const newPrice = keptTotal - (globalDiscount * keptRatio); // Subtract proportional discount
-    const returnPrice = returnedTotal - (globalDiscount * (1 - keptRatio));
+    const keptOff = keptDiscount(globalDiscount, keptTotal, initialTotal);
+    const newPrice = keptTotal - keptOff;
+    const returnPrice = returnedTotal - (globalDiscount - keptOff);
+    /** What a line is really worth after the order discount; null with no discount. */
+    const paidFor = (item: OrderItem) => globalDiscount > 0 && initialTotal > 0
+        ? Math.round((item.price * item.quantity * (initialTotal - globalDiscount)) / initialTotal)
+        : null;
 
     const handleConfirm = async () => {
         if (returnedItems.length === 0) return;
@@ -140,7 +145,14 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
                                             )}
                                             <div>
                                                 <p className="font-medium text-sm text-gray-900">{orderItemLabel(item)}</p>
-                                                <p className="text-xs text-muted font-mono">{formatIQD(item.price)} x {item.quantity}</p>
+                                                <p className="text-xs text-muted font-mono">
+                                                    {formatIQD(item.price)} x {item.quantity}
+                                                    {paidFor(item) !== null && (
+                                                        <span className="ms-1.5 font-sans font-semibold text-foreground/70" data-testid="split-line-paid">
+                                                            <bdi dir={dir}>· {t("manyItems.split.paid", { amount: formatIQD(paidFor(item) ?? 0) })}</bdi>
+                                                        </span>
+                                                    )}
+                                                </p>
                                             </div>
                                         </div>
                                         <ArrowRightLeft className="w-4 h-4 text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -194,7 +206,14 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
                                         <div className="flex items-center gap-3 text-right">
                                             <div>
                                                 <p className="font-medium text-sm text-gray-900">{orderItemLabel(item)}</p>
-                                                <p className="text-xs text-muted font-mono">{formatIQD(item.price)} x {item.quantity}</p>
+                                                <p className="text-xs text-muted font-mono">
+                                                    {formatIQD(item.price)} x {item.quantity}
+                                                    {paidFor(item) !== null && (
+                                                        <span className="ms-1.5 font-sans font-semibold text-foreground/70" data-testid="split-line-paid">
+                                                            <bdi dir={dir}>· {t("manyItems.split.paid", { amount: formatIQD(paidFor(item) ?? 0) })}</bdi>
+                                                        </span>
+                                                    )}
+                                                </p>
                                             </div>
                                             {item.image_url && (
                                                 <picture>

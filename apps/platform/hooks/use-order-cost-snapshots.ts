@@ -18,12 +18,12 @@ const RowsSchema = z.array(z.object({ order_id: z.string(), item_unit_costs: z.a
  * see cost, the map is empty and every line is priced at the cost on file now,
  * which is what the Finances page did before snapshots existed.
  */
-export function useOrderCostSnapshots(): CostSnapshots {
+export function useOrderCostSnapshots(enabled = true): CostSnapshots {
     const { tenantId } = useAuth();
 
     const { data } = useQuery({
         queryKey: ["finance-order-costs", tenantId],
-        enabled: Boolean(tenantId),
+        enabled: enabled && Boolean(tenantId),
         staleTime: 5 * 60 * 1000,
         queryFn: async () => {
             const { data: rows, error } = await supabase.rpc("finance_order_costs", { p_tenant_id: tenantId ?? "" });

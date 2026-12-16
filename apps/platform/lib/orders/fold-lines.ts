@@ -21,6 +21,7 @@ export interface FoldableLine {
     box_pieces?: readonly unknown[] | null;
     gift_wrap?: boolean | null;
     is_open_box?: boolean | null;
+    note?: string | null;
 }
 
 export interface FoldedSize {
@@ -43,6 +44,7 @@ const foldable = (line: FoldableLine): boolean =>
     !(Array.isArray(line.box_pieces) && line.box_pieces.length > 0) &&
     line.gift_wrap !== true &&
     line.is_open_box !== true &&
+    !line.note?.trim() &&
     Number.isFinite(line.quantity);
 
 /** Same product: the product id when both lines have one, otherwise the exact name. */
@@ -83,3 +85,6 @@ export function foldedSizesText(sizes: readonly FoldedSize[]): string {
 export function totalPieces(lines: readonly { quantity: number }[]): number {
     return lines.reduce((sum, line) => sum + (Number.isFinite(line.quantity) ? line.quantity : 0), 0);
 }
+
+/** From this many lines the order windows list them as a tight table (many-item board, idea 6): six products fit without scrolling. */
+export const LINE_TABLE_FROM = 4;

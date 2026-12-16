@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { Package } from "lucide-react";
+import { Package, StickyNote } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { totalPieces } from "@/lib/orders/fold-lines";
@@ -11,6 +11,7 @@ interface PeekLine {
     variant_name?: string | null;
     quantity: number;
     image_url?: string;
+    note?: string;
 }
 
 /**
@@ -73,7 +74,15 @@ export function CardProductsPeek({ lines, hidden, offerMark }: { lines: PeekLine
                                     <Package className="h-4 w-4 text-muted" aria-hidden="true" />
                                 </span>
                             )}
-                            <span className="min-w-0 flex-1 truncate font-semibold" dir="auto">{line.name}</span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate font-semibold" dir="auto">{line.name}</span>
+                                {line.note && (
+                                    <span className="flex min-w-0 items-center gap-1 text-[11.5px] font-semibold text-amber-800 dark:text-amber-300" data-testid="peek-line-note">
+                                        <StickyNote className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                        <span className="truncate" dir="auto">{line.note}</span>
+                                    </span>
+                                )}
+                            </span>
                             {line.variant_name?.trim() && (
                                 <span className="flex-shrink-0 rounded-full bg-(--background) px-2 text-xs font-semibold text-(--foreground-muted)" dir="auto">{line.variant_name.trim()}</span>
                             )}
