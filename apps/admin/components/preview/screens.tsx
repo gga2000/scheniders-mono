@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { KitSample } from "./kit-sample";
+import { StatusSample } from "./status-sample";
 import { StaffTextsSample, TrialToolsSample } from "./trial-tools-sample";
 
 /**
@@ -25,6 +26,13 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     pkg: "Base",
     note: "Every shared part once: the dark band, cards with a strip, chips, bars and empty lists.",
     render: () => <KitSample />,
+  },
+  {
+    key: "status",
+    title: "System status",
+    pkg: "Package 1",
+    note: "Prime refusing our login for 90 minutes, WhatsApp off on purpose, everything else running. The buttons change nothing here.",
+    render: () => <StatusSample />,
   },
   {
     key: "trial-track",

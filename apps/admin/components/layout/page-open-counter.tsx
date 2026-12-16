@@ -3,8 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
-import { adminFetch } from "@/lib/admin-fetch";
 import { pageKey } from "@/lib/page-opens";
+import { sendJson } from "@/lib/send-json";
 
 /**
  * Counts each page a signed-in staff member opens, once per arrival
@@ -21,12 +21,8 @@ export function PageOpenCounter() {
     if (!signedIn) return;
     const page = pageKey(pathname);
     if (page === null) return;
-    void adminFetch("/api/page-opens", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ page }),
-      keepalive: true,
-    }).catch(() => undefined);
+    // A count that did not land is only a lost count: nothing on screen depends on it.
+    void sendJson("/api/page-opens", { page }).catch(() => undefined);
   }, [pathname, signedIn]);
 
   return null;
