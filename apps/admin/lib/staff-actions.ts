@@ -50,6 +50,9 @@ const TEAM_WORDS: Record<string, string> = {
   link_prime: "Linked a shop to Prime",
   save_merchant_view: "Saved a Merchants view",
   delete_merchant_view: "Deleted a Merchants view",
+  reveal_customer_phone: "Showed a customer's full number",
+  customer_same_person: "Joined two customers as one person",
+  customer_same_person_undone: "Split two customers joined by hand",
   support_view_end: "Stopped looking as the merchant",
 };
 
