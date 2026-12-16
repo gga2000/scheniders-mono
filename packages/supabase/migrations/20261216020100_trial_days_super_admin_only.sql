@@ -37,7 +37,7 @@ BEGIN
         RAISE EXCEPTION 'admin_extend_trial is service-role only' USING ERRCODE = '42501';
     END IF;
     -- Who extends comes from admin_users, never from the caller: an active
-    -- super admin or support staff (the console's extend_trial), and the
+    -- super admin only (the console's extend_trial, Ali 16 Dec), and the
     -- staff log carries the email on file.
     _email := public.staff_actor_email(_admin_user_id, ARRAY['super_admin']);
     IF _tenant_id IS NULL THEN

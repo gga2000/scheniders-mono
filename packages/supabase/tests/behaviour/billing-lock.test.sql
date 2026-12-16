@@ -1448,3 +1448,20 @@ BEGIN
       WHERE tenant_id = _t AND action = 'extend_trial' ORDER BY created_at DESC, id DESC LIMIT 1),
     'extend: the log has the email in admin_users, not the one sent');
 END $$;
+
+-- 23. With the admin app's own rights (build plan base rule): the database
+--     role service_role can call the trial-days and lock-orders steps, and
+--     support staff are still refused there (Ali, 16 Dec).
+BEGIN;
+SELECT set_config('test.role', 'service_role', true);
+SET LOCAL ROLE service_role;
+SELECT pg_temp.check(current_user = 'service_role', 'running as service_role');
+SELECT pg_temp.check(
+  (public.admin_extend_trial(gen_random_uuid(), 3, 'customer asked', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'not_found',
+  'service_role: a super admin reaches the extend step');
+SELECT pg_temp.check(
+  (public.admin_add_lock_orders(gen_random_uuid(), 5, 'customer asked', '20000000-0000-4000-8000-0000000000ff'))->>'error' = 'not_found',
+  'service_role: a super admin reaches the lock orders step');
+SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders(gen_random_uuid(), 5, 'customer asked', '20000000-0000-4000-8000-0000000000fe')$$)
+  LIKE '%not an active staff member%', 'service_role: support staff cannot add lock orders');
+ROLLBACK;

@@ -605,7 +605,7 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.trial_reminders_send(timestamptz) FROM PUBLIC, anon, authenticated;
 
--- push_rings as it was (20261207013725 and later), plus the trial reminder:
+-- push_rings as it is live (16 Dec, fermi.message included), plus the trial reminder:
 -- the plan sends it "as push and in-app".
 CREATE OR REPLACE FUNCTION public.push_rings(p_type text, p_category text, p_actor text, p_payload jsonb, p_entity_id uuid)
 RETURNS boolean
@@ -615,6 +615,7 @@ SET search_path TO ''
 AS $$
     SELECT CASE
         WHEN public.notification_kind(p_type, p_category) = 'attention' THEN true
+        -- An unfinished checkout is not an order yet (the phone skips it too).
         WHEN p_type = 'order.created'
             THEN COALESCE(p_payload ->> 'new_status', 'new') IN ('new', 'confirmed')
         WHEN p_type = 'order.status_changed' THEN
@@ -627,8 +628,8 @@ AS $$
                 ELSE true
             END
         WHEN p_type = 'order.bulk_status_changed' THEN true
-        WHEN p_type IN ('chat.mention', 'support.reply', 'team.member_joined', 'team.role_changed', 'digest',
-                        'billing.trial_reminder')
+        WHEN p_type IN ('chat.mention', 'support.reply', 'fermi.message', 'team.member_joined', 'team.role_changed',
+                        'digest', 'billing.trial_reminder')
             THEN true
         ELSE false
     END
