@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Check, Loader2, Lock, Minus, UserX, Users } from "lucide-react";
 import { useAllAdminUsers, type AdminUser } from "@/hooks/use-admin-users";
@@ -37,7 +37,26 @@ export function WhoCanDoWhat() {
     return <LoadError compact what="who can do what" shows="list" error={read.error} onRetry={() => read.refetch()} retrying={read.isFetching} />;
   }
 
-  const people = read.data ?? [];
+  return (
+    <WhoCanDoWhatTable people={read.data ?? []} meId={user?.id ?? null} canRemove={canRemove}>
+      <StaleLine read={read} what="who can do what" kept="list" />
+    </WhoCanDoWhatTable>
+  );
+}
+
+/** The table itself, from a list of people: the Team page reads it, the Previews page passes sample people. */
+export function WhoCanDoWhatTable({
+  people,
+  meId,
+  canRemove,
+  children,
+}: {
+  people: AdminUser[];
+  meId: string | null;
+  canRemove: boolean;
+  /** A line under the intro, such as the stale line. */
+  children?: ReactNode;
+}) {
   const active = sortPeople(people.filter((p) => p.active !== false));
   const removed = people.filter((p) => p.active === false);
 
@@ -66,7 +85,7 @@ export function WhoCanDoWhat() {
               </th>
               {active.map((person) => (
                 <th key={person.id} scope="col" className="min-w-[132px] px-3 pb-3 pt-5 text-center align-bottom font-normal">
-                  <PersonHead person={person} you={person.id === user?.id} />
+                  <PersonHead person={person} you={person.id === meId} />
                 </th>
               ))}
             </tr>
@@ -84,7 +103,7 @@ export function WhoCanDoWhat() {
                 </td>
                 {active.map((person) => (
                   <td key={person.id} className="px-3 py-4 text-center">
-                    {person.id === user?.id ? (
+                    {person.id === meId ? (
                       <span className="text-xs text-foreground/60">You</span>
                     ) : (
                       <RemoveAccess person={person} />
