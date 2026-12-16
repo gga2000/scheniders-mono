@@ -75,22 +75,22 @@ export type BasicsCard = FoundationStep | "practice";
 /**
  * Where «رجوع» goes from a basics card (Ali, 29 Nov: back on every step).
  * It retraces the way the merchant came: the welcome questions before the
- * first step, the practice (or the product, once the practice is done)
- * before opening. A logo put off for later comes back once the product and
- * its practice are done, so from there «رجوع» goes to the product; before
- * that, the shop step is still the first one, and goes to the welcome.
+ * first step, the practice before opening, done or not (Ali, 16 Dec: it
+ * went past the practice to the product). A logo put off for later comes
+ * back once the product and its practice are done, so from there «رجوع»
+ * goes to the practice; before that, the shop step is still the first one,
+ * and goes to the welcome.
  */
 export function cardBefore(card: BasicsCard, { logoLater, practiceDone }: { logoLater: boolean; practiceDone: boolean }): BasicsCard | "welcome" {
-    const afterProduct: BasicsCard = practiceDone ? "product" : "practice";
     switch (card) {
         case "shop":
-            return logoLater && practiceDone ? "product" : "welcome";
+            return logoLater && practiceDone ? "practice" : "welcome";
         case "product":
             return "shop";
         case "practice":
             return "product";
         case "open":
-            return logoLater ? "shop" : afterProduct;
+            return logoLater ? "shop" : "practice";
     }
 }
 

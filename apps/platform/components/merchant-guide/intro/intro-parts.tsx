@@ -11,8 +11,15 @@ import { useReducedMotion } from "@/components/first-run/film";
 
 const EASE = [0.2, 0.8, 0.2, 1] as const;
 export const DISPLAY = "font-[family-name:var(--font-fermi-display),var(--font-geist-sans)]";
-/** Gold the light in the film is: the accent of the intro. */
-export const GOLD_TEXT = "bg-gradient-to-b from-[#fff1d6] via-[#ffd29a] to-[#e8a456] bg-clip-text text-transparent";
+/**
+ * Gold the light in the film is: the accent of the intro. The gradient only
+ * paints inside the word's box, and the Arabic face's dots and heads stand
+ * past its line, so the box reaches out (padding) without moving anything
+ * (the same negative margin). Without it «فيرمي» lost the dot of its ف and
+ * the dots under its ي (Ali, 16 Dec: "the text appears cut off").
+ */
+export const GOLD_TEXT =
+    "-my-[0.35em] -mx-[0.12em] bg-gradient-to-b from-[#fff1d6] via-[#ffd29a] to-[#e8a456] bg-clip-text px-[0.12em] py-[0.35em] text-transparent";
 
 /**
  * A line that arrives word by word out of a blur, like a film title.
@@ -73,7 +80,9 @@ export function OldDayClock({ minutes }: { minutes: number }) {
     const dir = useTextDir();
     const shown = hoursAndMinutes(useRunUp(minutes, 2.6, 0.6));
     return (
+        // The pill reads in the reader's direction: in Arabic the hours come first, then the words (Ali, 16 Dec).
         <motion.div
+            dir={dir}
             initial={{ opacity: 0, y: 18, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ delay: 0.4, duration: 0.8, ease: EASE }}
@@ -86,7 +95,7 @@ export function OldDayClock({ minutes }: { minutes: number }) {
             <span className="text-[34px] font-extrabold leading-none tabular-nums" data-testid="intro-old-clock">
                 {shown.hours}:{String(shown.minutes).padStart(2, "0")}
             </span>
-            <span dir={dir} className="text-[15px] font-semibold text-white/75">{t("guide.intro.old.clock")}</span>
+            <span className="text-[15px] font-semibold text-white/75">{t("guide.intro.old.clock")}</span>
         </motion.div>
     );
 }

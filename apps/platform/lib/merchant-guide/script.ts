@@ -112,16 +112,20 @@ export const GUIDE_LINES = {
         en: "This step is done. Change anything you like, or press Next to go back to where you stopped.",
     },
     "practice.intro": {
-        ar: "منتجك انضاف! هسه تمرين صغير: راح أوديك لصفحة الطلبات، وانت ارجع لمنتجك بنفسك.",
-        en: "Your product is in! Now a quick practice: I'll take you to Orders, and you find your way back to your product.",
+        ar: "منتجك انضاف! هسه تمرين صغير: راح أوديك لصفحة الطلبات، وانت روح بنفسك وضيف منتجك الثاني.",
+        en: "Your product is in! Now a quick practice: I'll take you to Orders, and you find your own way to adding your second product.",
     },
     "practice.find": {
-        ar: "يلا، ارجع لمنتجك بنفسك. إذا تحيّرت، أدلّك بعد شوية.",
-        en: "Go on, find your way back to your product. If you get stuck, I'll show you in a moment.",
+        ar: "يلا، روح بنفسك لإضافة منتج جديد. إذا تحيّرت، أدلّك بعد شوية.",
+        en: "Go on, find your own way to adding a new product. If you get stuck, I'll show you in a moment.",
+    },
+    "practice.add": {
+        ar: "هنا. اضغط «إضافة منتج».",
+        en: "Here it is. Click Add product.",
     },
     "practice.found": {
-        ar: "عفية عليك! لكيت منتجك بنفسك. كل منتجاتك تلكاها هنا. اضغط التالي ونكمل.",
-        en: "Well done! You found your product yourself. All your products live here. Press Next and we'll carry on.",
+        ar: "عفية عليك! وصلت بنفسك، وهيچ تضيف أي منتج. كمّل منتجك الثاني هسه، لو اضغط التالي ونكمل.",
+        en: "Well done! You got here on your own, and this is how you add any product. Finish your second product now, or press Next and we'll carry on.",
     },
     "open.publish": {
         ar: "لا تشيل هم شكل المحل هسه. انشره، وبعدين نرجعله سوه ونخليه حلو وعلى ذوقك.",

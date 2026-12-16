@@ -84,16 +84,16 @@ describe("cardBefore: «رجوع» on every card (Ali, 29 Nov)", () => {
         expect(cardBefore("shop", { logoLater: false, practiceDone: false })).toBe("welcome");
     });
 
-    it("retraces shop, product, practice, open", () => {
+    it("retraces shop, product, practice, open, and never skips a done practice (Ali, 16 Dec)", () => {
         expect(cardBefore("product", plain)).toBe("shop");
         expect(cardBefore("practice", { logoLater: false, practiceDone: false })).toBe("product");
         expect(cardBefore("open", { logoLater: false, practiceDone: false })).toBe("practice");
-        expect(cardBefore("open", plain)).toBe("product");
+        expect(cardBefore("open", plain)).toBe("practice");
     });
 
-    it("with the logo put off, the logo card comes after the product and goes back to it", () => {
+    it("with the logo put off, the logo card comes after the product's practice and goes back to it", () => {
         const later = { logoLater: true, practiceDone: true };
-        expect(cardBefore("shop", later)).toBe("product");
+        expect(cardBefore("shop", later)).toBe("practice");
         expect(cardBefore("open", later)).toBe("shop");
         // Before the product and its practice, the shop step is still the first one.
         expect(cardBefore("shop", { logoLater: true, practiceDone: false })).toBe("welcome");

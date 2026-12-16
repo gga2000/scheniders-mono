@@ -53,7 +53,7 @@ const phasesSchema = z.object({
     look: tourRecordSchema.optional(),
     /** The staff tour, for a staff member's own row. */
     staff: tourRecordSchema.optional(),
-    /** The practice after the first product: from Orders back to it, alone. */
+    /** The practice after the first product: from Orders to adding the second one, alone. */
     find_product: tourRecordSchema.optional(),
     /** The merchant had no logo yet and put it off: it comes back before the shop opens. */
     logo_later_at: z.string().optional(),
