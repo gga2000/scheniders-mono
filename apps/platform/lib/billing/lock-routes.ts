@@ -41,6 +41,11 @@ export function billingNotificationPath(n: { type: string; payload: Record<strin
         case "wallet.topup_approved":
         case "wallet.topup_rejected":
             return BILLING_SETTINGS_PATH;
+        // The trial reminders (staff console, trial tools): the last two are about paying.
+        case "billing.trial_reminder":
+            return n.payload.reminder === "day6_ends_tomorrow" || n.payload.reminder === "day8_locked"
+                ? BILLING_PAY_PATH
+                : null;
         default:
             return null;
     }

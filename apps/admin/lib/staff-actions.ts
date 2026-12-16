@@ -57,6 +57,9 @@ const TEAM_WORDS: Record<string, string> = {
   status_part_on: "Watched a part again on System status",
   status_test_alert: "Sent a test status alert",
   support_view_end: "Stopped looking as the merchant",
+  shop_exit_reason: "Wrote why a shop left",
+  staff_text_change: "Changed a WhatsApp text",
+  trial_reminder_switch: "Switched a trial reminder",
 };
 
 /** Steps on a lead, which the log names by the lead's shop name. */

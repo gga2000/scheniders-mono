@@ -18,6 +18,10 @@ import { StaleLine } from "@/components/shared/stale-line";
 import { okOrLoadFailure } from "@/lib/load-failure";
 import { useCan } from "@/hooks/use-admin-auth";
 import { TrialChecksPanel } from "@/components/trials/trial-checks-panel";
+import { TrialToolsSection } from "@/components/trials/trial-tools-section";
+import { TrialsViewSwitch, useTrialsView } from "@/components/trials/trials-view-switch";
+import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
+import { ConsoleLangProvider, useMerchantsLang } from "@/lib/console-lang";
 import { TrialFilterChips } from "@/components/trials/trial-filter-chips";
 import { TrialFollowUpLine } from "@/components/trials/trial-follow-up-line";
 import { useLiveTick } from "@/hooks/use-live-tick";
@@ -217,8 +221,11 @@ export default function TrialsPage() {
   // Only staff who may lift a pause are sent to the shop page to lift it.
   const canLift = can("reactivate_tenant");
   const canLogCall = can("handle_support");
+  // Build plan package 2: the 7-day track is the first view; the list stays as it was.
+  const [view, setView] = useTrialsView();
+  const [lang, setLang] = useMerchantsLang();
 
-  if (isError && !data) {
+  if (view === "list" && isError && !data) {
     return <LoadError what="the trials" error={error} onRetry={() => refetch()} retrying={isFetching} />;
   }
 
@@ -238,16 +245,29 @@ export default function TrialsPage() {
   return (
     <div className="p-4 md:p-6 space-y-4">
       {/* Header */}
-      <div>
-        <h1 className="text-[22px] font-semibold text-foreground">Trials</h1>
-        <p className="text-[13px] text-foreground/70">
-          {isLoading ? "Loading..." : trialsLine(summary)}
-        </p>
-        <StaleLine read={pageRead} what="the trials" className="mt-2" />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-semibold text-foreground">Trials</h1>
+          <p className="text-[13px] text-foreground/70">
+            {isLoading ? "Loading..." : trialsLine(summary)}
+          </p>
+          <StaleLine read={pageRead} what="the trials" className="mt-2" />
+        </div>
+        <div className="flex items-center gap-2">
+          {view === "track" && <MerchantsLangSwitch lang={lang} onChange={setLang} />}
+          <TrialsViewSwitch view={view} onChange={setView} />
+        </div>
       </div>
 
       {/* Stores that matched an earlier store (Fermi B5) */}
       <TrialChecksPanel />
+
+      {view === "track" ? (
+        <ConsoleLangProvider lang={lang}>
+          <TrialToolsSection />
+        </ConsoleLangProvider>
+      ) : (
+      <>
 
       {/* Headline numbers, each naming its window (board v6: one surface). */}
       <NumberStrip columns={3} label="Trial numbers">
@@ -357,9 +377,10 @@ export default function TrialsPage() {
                       <span className="px-3 py-1.5 rounded-xl text-xs font-semibold text-foreground/70 border border-[var(--card-border)]">
                         Paused: ask a super admin to lift it
                       </span>
-                    ) : (
+                    ) : can("extend_trial") ? (
+                      // Trial days are for super admins only (Ali, 16 Dec).
                       <ExtendTrialButton tenantId={trial.id} />
-                    )}
+                    ) : null}
                   </div>
                 </div>
                 {row && (
@@ -371,6 +392,8 @@ export default function TrialsPage() {
             );
           })}
         </div>
+      )}
+      </>
       )}
     </div>
   );
