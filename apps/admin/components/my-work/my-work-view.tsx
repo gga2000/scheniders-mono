@@ -303,6 +303,53 @@ export function todoEntries(work: MyWork): Entry[] {
   ];
 }
 
+interface EntryGroup {
+  key: string;
+  en: string;
+  ar: string;
+  tone: Tone | "violet";
+  entries: Entry[];
+}
+
+const GROUPS: Record<string, Omit<EntryGroup, "key" | "entries">> = {
+  task: { en: "From Ali", ar: "من علي", tone: "amber" },
+  late: { en: "Late calls", ar: "اتصالات متأخرة", tone: "red" },
+  chat: { en: "Chats waiting", ar: "محادثات تنتظر", tone: "violet" },
+  receipt: { en: "Receipts to check", ar: "وصولات للفحص", tone: "green" },
+  call: { en: "Calls today", ar: "اتصالات اليوم", tone: "amber" },
+  shop: { en: "Shops in trouble", ar: "متاجر بيها مشكلة", tone: "red" },
+};
+
+function groupOf(entry: Entry): string {
+  if (entry.kind === "call") return entry.call.late ? "late" : "call";
+  return entry.kind;
+}
+
+/** The list cut into its kinds, in the list's order, so each kind has its own heading. */
+function groupEntries(entries: Entry[]): EntryGroup[] {
+  const groups: EntryGroup[] = [];
+  for (const entry of entries) {
+    const key = groupOf(entry);
+    const last = groups.at(-1);
+    if (last?.key === key) last.entries.push(entry);
+    else groups.push({ key, ...GROUPS[key], entries: [entry] });
+  }
+  return groups;
+}
+
+/** A kind's heading: a coloured bar, the words and how many. */
+function GroupHead({ tone, count, children }: { tone: Tone | "violet"; count: number; children: ReactNode }) {
+  const bar = tone === "violet" ? "bg-violet-400" : TONE[tone].solid;
+  return (
+    <h3 className="mb-2 flex items-center gap-2 px-1 text-[13px] font-semibold text-foreground/70">
+      <span aria-hidden="true" className={cn("h-3.5 w-1 rounded-full", bar)} />
+      {children}
+      <span className="tabular-nums text-foreground/45">{count}</span>
+      <span aria-hidden="true" className="h-px flex-1 bg-[var(--card-border)]" />
+    </h3>
+  );
+}
+
 function TodoList({
   work,
   now,
@@ -355,14 +402,32 @@ function TodoList({
             )}
           </EmptyState>
         ) : (
-          <ul className="grid gap-1 p-2">
-            {entries.map((entry) => (
-              <EntryRow key={entry.key} entry={entry} now={now} onOpenShop={onOpenShop} onTickTask={onTickTask} ticking={entry.kind === "task" && entry.task.id === tickingTaskId} />
+          <div className="grid gap-4 p-3">
+            {groupEntries(entries).map((group) => (
+              <section key={group.key} aria-label={t(group.en, group.ar)}>
+                <GroupHead tone={group.tone} count={group.entries.length}>
+                  {t(group.en, group.ar)}
+                </GroupHead>
+                <ul className="grid gap-2">
+                  {group.entries.map((entry) => (
+                    <EntryRow key={entry.key} entry={entry} now={now} onOpenShop={onOpenShop} onTickTask={onTickTask} ticking={entry.kind === "task" && entry.task.id === tickingTaskId} />
+                  ))}
+                </ul>
+              </section>
             ))}
-            {doneTasks.map((task) => (
-              <TaskRow key={`done:${task.id}`} task={task} now={now} onOpenShop={onOpenShop} onTickTask={onTickTask} ticking={task.id === tickingTaskId} />
-            ))}
-          </ul>
+            {doneTasks.length > 0 && (
+              <section aria-label={t("Tasks done today", "شغلات خلصت اليوم")}>
+                <GroupHead tone="green" count={doneTasks.length}>
+                  {t("Tasks done today", "شغلات خلصت اليوم")}
+                </GroupHead>
+                <ul className="grid gap-2">
+                  {doneTasks.map((task) => (
+                    <TaskRow key={`done:${task.id}`} task={task} now={now} onOpenShop={onOpenShop} onTickTask={onTickTask} ticking={task.id === tickingTaskId} />
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         )}
         {hidden > 0 && (
           <p className="px-5 pb-3 text-[13px] text-foreground/60">
@@ -419,7 +484,7 @@ function Line({
         "flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
         highlight
           ? "border border-amber-300 bg-amber-50 dark:border-amber-400/40 dark:bg-amber-400/10"
-          : "hover:bg-foreground/[0.03]",
+          : "border border-[var(--card-border)] bg-[var(--card-bg)] hover:bg-foreground/[0.03]",
       )}
     >
       {mark}
