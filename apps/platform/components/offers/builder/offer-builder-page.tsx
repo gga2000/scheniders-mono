@@ -8,13 +8,7 @@ import { offersAllowed } from "@scheniders/shared";
 import { governorateFees, feesAtAGlance, useStoreShipping } from "@/components/settings/delivery-fees-summary";
 import { usePlanLimitsList } from "@/hooks/use-billing";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import {
-    useBuilderOffers,
-    useDeleteBuilderOffer,
-    useProductGroups,
-    useSaveBuilderOffer,
-    useSetBuilderOfferActive,
-} from "@/hooks/use-offer-builder";
+import { useBuilderOffers, useDeleteBuilderOffer, useProductGroups, useSaveBuilderOffer, useSetBuilderOfferActive } from "@/hooks/use-offer-builder";
 import { useOfferStats } from "@/hooks/use-offers";
 import { usePermission } from "@/hooks/use-permission";
 import { useProductsCrud } from "@/hooks/use-products-crud";
@@ -22,18 +16,7 @@ import { useTenant } from "@/hooks/use-tenant";
 import { toast } from "@/hooks/use-toast";
 import { PERMISSIONS } from "@/lib/permissions";
 import { settingsHref } from "@/lib/settings-sections";
-import {
-    NEW_DRAFT,
-    draftAsRule,
-    draftFromRow,
-    draftProblem,
-    draftProducts,
-    isDeliveryReward,
-    keptByProduct,
-    offerState,
-    type BuilderOfferRow,
-    type OfferDraft,
-} from "@/lib/offers/builder-model";
+import { NEW_DRAFT, draftAsRule, draftFromRow, draftProblem, draftProducts, isDeliveryReward, keptByProduct, offerState, type BuilderOfferRow, type OfferDraft } from "@/lib/offers/builder-model";
 import { offerLine } from "@/lib/offers/builder-words";
 import { offerSaveRefusal, storePrice, type OfferProduct } from "@/lib/offers/offers-view";
 import { cn } from "@/lib/utils";
@@ -71,7 +54,10 @@ export function OfferBuilderPage() {
     const remove = useDeleteBuilderOffer();
 
     const [draft, setDraft] = useState<OfferDraft>(NEW_DRAFT);
-    const [askLoss, setAskLoss] = useState<{ row: BuilderOfferRow | null; active: boolean } | null>(null);
+    const [askLoss, setAskLoss] = useState<{
+        row: BuilderOfferRow | null;
+        active: boolean;
+    } | null>(null);
     const [deleting, setDeleting] = useState<BuilderOfferRow | null>(null);
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
@@ -85,7 +71,15 @@ export function OfferBuilderPage() {
     const names = useMemo(() => new Map(products.map((p) => [p.id, p.short_name?.trim() || p.name])), [products]);
     const touched = useMemo(() => draftProducts(draft, live, groups), [draft, live, groups]);
     const priced = useMemo(
-        () => touched.map((p) => ({ id: p.id, name: p.name, short_name: p.short_name, image_url: p.image_url, price: storePrice(p), cost: p.cost ?? null })),
+        () =>
+            touched.map((p) => ({
+                id: p.id,
+                name: p.name,
+                short_name: p.short_name,
+                image_url: p.image_url,
+                price: storePrice(p),
+                cost: p.cost ?? null,
+            })),
         [touched],
     );
     const perOrder = plans.data?.find((pl) => pl.plan === tenant.data?.plan)?.order_price_iqd ?? 0;
@@ -94,14 +88,21 @@ export function OfferBuilderPage() {
     const glance = feesAtAGlance(governorateFees(shipping.data ?? null));
     const deliveryFee = Math.max(glance.baghdad, glance.otherMax);
     const kept = useMemo(() => keptByProduct(draft, priced, perOrder, deliveryFee), [draft, priced, perOrder, deliveryFee]);
-    const deliveryGiven =
-        draft.rewardKind === "free_delivery" ? deliveryFee : draft.rewardKind === "delivery_fee" && draft.rewardValue !== null ? Math.max(0, deliveryFee - draft.rewardValue) : 0;
-    const problem = draftProblem(draft, priced.map((p) => p.price));
+    const deliveryGiven = draft.rewardKind === "free_delivery" ? deliveryFee : draft.rewardKind === "delivery_fee" && draft.rewardValue !== null ? Math.max(0, deliveryFee - draft.rewardValue) : 0;
+    const problem = draftProblem(
+        draft,
+        priced.map((p) => p.price),
+    );
     const rule = problem ? null : draftAsRule(draft);
     const line = offerLine(draft, t, names, groups, language === "ar");
     const phoneProducts = useMemo(() => {
         const list = isDeliveryReward(draft.rewardKind) ? [...priced].sort((a, b) => b.price - a.price) : priced;
-        return list.slice(0, 2).map((p) => ({ id: p.id, name: p.short_name?.trim() || p.name, image: p.image_url ?? null, price: p.price }));
+        return list.slice(0, 2).map((p) => ({
+            id: p.id,
+            name: p.short_name?.trim() || p.name,
+            image: p.image_url ?? null,
+            price: p.price,
+        }));
     }, [priced, draft.rewardKind]);
 
     const commit = (active: boolean, confirmLoss: boolean) => {
@@ -120,7 +121,10 @@ export function OfferBuilderPage() {
                         return;
                     }
                     setAskLoss(null);
-                    toast({ title: why === "cost_missing" ? t("ob.costMissing") : t("ob.saveFailed"), variant: "error" });
+                    toast({
+                        title: why === "cost_missing" ? t("ob.costMissing") : t("ob.saveFailed"),
+                        variant: "error",
+                    });
                 },
             },
         );
@@ -136,7 +140,10 @@ export function OfferBuilderPage() {
                         setAskLoss({ row, active });
                         return;
                     }
-                    toast({ title: offerSaveRefusal(error) === "cost_missing" ? t("ob.costMissing") : t("ob.saveFailed"), variant: "error" });
+                    toast({
+                        title: offerSaveRefusal(error) === "cost_missing" ? t("ob.costMissing") : t("ob.saveFailed"),
+                        variant: "error",
+                    });
                 },
             },
         );
@@ -155,40 +162,51 @@ export function OfferBuilderPage() {
 
     const rows = offers.data ?? [];
     return (
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-8 py-8" data-testid="ob-page">
-            <header className="flex items-end justify-between gap-6">
-                <div className="flex flex-col gap-2">
-                    <Link href="/offers" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
-                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                        {t("ob.back")}
-                    </Link>
-                    <h1 className="text-left text-[34px] font-black tracking-[-0.03em]" dir={dir}>
-                        {t("ob.title")}
-                    </h1>
-                    <p className="text-left text-sm text-muted" dir={dir}>
-                        {t("ob.subtitle")}
-                    </p>
-                </div>
-                {canEdit && (
-                    <button type="button" onClick={() => setDraft(NEW_DRAFT)} className={PRIMARY_BTN} data-testid="ob-new">
-                        <Plus className="h-4 w-4" aria-hidden="true" />
-                        {t("ob.new")}
-                    </button>
-                )}
-            </header>
-
-            {!canEdit && (
-                <p className="text-left text-sm text-muted" dir={dir}>
-                    {t("ob.readOnly")}
-                </p>
-            )}
-
-            <div className="grid grid-cols-[300px_minmax(0,1fr)_300px] items-start gap-6">
-                <aside className="flex flex-col gap-3" data-testid="ob-list">
-                    <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("ob.list")}</span>
-                    {offers.isError && <p className="text-sm text-[#E5243B]">{t("ob.loadFailed")}</p>}
-                    {offers.isSuccess && rows.length === 0 && (
+        <div className="flex w-full flex-col gap-5 px-6 py-6" data-testid="ob-page">
+            <div className="flex items-end gap-10">
+                <header className="flex shrink-0 items-end justify-between gap-6">
+                    <div className="flex flex-col gap-2">
+                        <Link href="/offers" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+                            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                            {t("ob.back")}
+                        </Link>
+                        <h1 className="text-left text-[34px] font-black tracking-[-0.03em]" dir={dir}>
+                            {t("ob.title")}
+                        </h1>
                         <p className="text-left text-sm text-muted" dir={dir}>
+                            {t("ob.subtitle")}
+                        </p>
+                    </div>
+                </header>
+
+                {!canEdit && (
+                    <p className="text-left text-sm text-muted" dir={dir}>
+                        {t("ob.readOnly")}
+                    </p>
+                )}
+
+                <div className="-mx-1 flex min-w-0 flex-1 items-stretch gap-3 overflow-x-auto px-1 pb-1" data-testid="ob-list">
+                    {canEdit && (
+                        <button
+                            type="button"
+                            onClick={() => setDraft(NEW_DRAFT)}
+                            className={cn(
+                                "flex shrink-0 items-center gap-3 rounded-[22px] border border-dashed px-4 py-3 text-left transition-colors",
+                                draft.id === null ? "border-[var(--ink)] bg-[#EFFF00]/40 dark:border-[#EFFF00]" : "border-[var(--card-border)] hover:border-[var(--ink)]",
+                            )}
+                            data-testid="ob-new-card"
+                        >
+                            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]">
+                                <Plus className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span className="text-sm font-bold" dir={dir}>
+                                {t("ob.new")}
+                            </span>
+                        </button>
+                    )}
+                    {offers.isError && <p className="self-center text-sm text-[#E5243B]">{t("ob.loadFailed")}</p>}
+                    {offers.isSuccess && rows.length === 0 && (
+                        <p className="self-center text-left text-sm text-muted" dir={dir}>
                             {t("ob.empty")}
                         </p>
                     )}
@@ -199,19 +217,28 @@ export function OfferBuilderPage() {
                         return (
                             <div
                                 key={row.id}
-                                className={cn(CARD, "flex cursor-pointer flex-col gap-3 p-4 transition-[border-color,transform] hover:-translate-y-px", picked && "border-[var(--ink)] dark:border-[#EFFF00]")}
+                                className={cn(
+                                    CARD,
+                                    "flex w-[300px] shrink-0 cursor-pointer flex-col gap-3 p-4 transition-[border-color,transform] hover:-translate-y-px",
+                                    picked && "border-[var(--ink)] dark:border-[#EFFF00]",
+                                )}
                                 onClick={() => setDraft(d)}
                                 data-testid="ob-card"
                             >
                                 <div className="flex items-start gap-3">
-                                    <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl", state === "live" ? "bg-[#EFFF00] text-[#121212]" : "bg-[var(--card-border)]/60 text-muted")}>
+                                    <span
+                                        className={cn(
+                                            "grid h-9 w-9 shrink-0 place-items-center rounded-xl",
+                                            state === "live" ? "bg-[#EFFF00] text-[#121212]" : "bg-[var(--card-border)]/60 text-muted",
+                                        )}
+                                    >
                                         {isDeliveryReward(d.rewardKind) ? <Truck className="h-4 w-4" aria-hidden="true" /> : <Percent className="h-4 w-4" aria-hidden="true" />}
                                     </span>
-                                    <span className="min-w-0 flex-1 text-left text-sm font-semibold leading-6" dir={dir}>
+                                    <span className="line-clamp-2 min-w-0 flex-1 text-left text-sm font-semibold leading-6" dir={dir}>
                                         {offerLine(d, t, names, groups, language === "ar")}
                                     </span>
                                 </div>
-                                <div className="flex items-center justify-between gap-2">
+                                <div className="mt-auto flex items-center justify-between gap-2">
                                     <span className="flex gap-1.5">
                                         <Pill tone={state === "live" ? "ink" : "quiet"}>{t(`ob.state.${state}`)}</Pill>
                                         {row.loss_confirmed_at && <Pill tone="loss">{t("ob.state.loss")}</Pill>}
@@ -223,32 +250,44 @@ export function OfferBuilderPage() {
                             </div>
                         );
                     })}
-                </aside>
+                </div>
+            </div>
 
-                <section className={cn(CARD, "flex flex-col gap-6 p-8")} data-testid="ob-editor">
+            <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6">
+                <section className="flex min-w-0 flex-col gap-4" data-testid="ob-editor">
                     <OfferComposer draft={draft} onChange={setDraft} products={live} names={names} groups={groups} readOnly={!canEdit} />
+                    <div className={cn(CARD, "p-6")}>
+                        <KeptLine rows={kept} canSeeCost={stats.data?.can_see_cost ?? false} deliveryGiven={deliveryGiven} />
+                    </div>
+                </section>
+
+                <aside className="sticky top-6 flex flex-col items-center gap-4">
+                    <BuilderPhone draft={draft} rule={rule} groups={engineGroups} products={phoneProducts} deliveryFee={deliveryFee} />
                     {problem && (
-                        <p className="text-left text-sm font-semibold text-[#B4540A]" dir={dir} data-testid="ob-problem">
+                        <p className="w-full text-left text-sm font-semibold text-[#B4540A]" dir={dir} data-testid="ob-problem">
                             {t(`ob.prob.${problem}`)}
                         </p>
                     )}
-                    <div className="border-t border-[var(--card-border)] pt-6">
-                        <KeptLine rows={kept} canSeeCost={stats.data?.can_see_cost ?? false} deliveryGiven={deliveryGiven} />
-                    </div>
                     {canEdit && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <button type="button" className={PRIMARY_BTN} disabled={!!problem || save.isPending} onClick={() => commit(true, false)} data-testid="ob-save">
+                        <div className="flex w-full flex-col gap-2">
+                            <button type="button" className={cn(PRIMARY_BTN, "w-full justify-center")} disabled={!!problem || save.isPending} onClick={() => commit(true, false)} data-testid="ob-save">
                                 {draft.id ? t("ob.update") : t("ob.save")}
                             </button>
                             {!draft.id && (
-                                <button type="button" className={QUIET_BTN} disabled={!!problem || save.isPending} onClick={() => commit(false, false)} data-testid="ob-save-off">
+                                <button
+                                    type="button"
+                                    className={cn(QUIET_BTN, "w-full justify-center")}
+                                    disabled={!!problem || save.isPending}
+                                    onClick={() => commit(false, false)}
+                                    data-testid="ob-save-off"
+                                >
                                     {t("ob.saveOff")}
                                 </button>
                             )}
                             {draft.id && (
                                 <button
                                     type="button"
-                                    className={cn(QUIET_BTN, "ms-auto text-[#E5243B]")}
+                                    className={cn(QUIET_BTN, "w-full justify-center text-[#E5243B]")}
                                     onClick={() => setDeleting(rows.find((r) => r.id === draft.id) ?? null)}
                                     data-testid="ob-delete"
                                 >
@@ -258,10 +297,6 @@ export function OfferBuilderPage() {
                             )}
                         </div>
                     )}
-                </section>
-
-                <aside className="sticky top-6">
-                    <BuilderPhone draft={draft} rule={rule} groups={engineGroups} products={phoneProducts} deliveryFee={deliveryFee} />
                 </aside>
             </div>
 

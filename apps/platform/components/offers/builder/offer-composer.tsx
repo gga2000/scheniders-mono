@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CalendarDays, Check, ChevronDown, Layers, Lock, MapPin, Package, Percent, Plus, ShoppingCart, Store, Tag, Truck, X, Boxes } from "lucide-react";
+import { CalendarDays, Check, Layers, Lock, MapPin, Package, Percent, Plus, ShoppingCart, Store, Tag, Truck, X, Boxes } from "lucide-react";
 import { IRAQ_GOVERNORATES, type GovernorateCode } from "@scheniders/shared";
 import { Switch } from "@scheniders/ui/switch";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -70,15 +70,14 @@ function AmountField({ label, value, onChange, testId, suffix }: { label?: strin
 }
 
 /**
- * The offer composer: four numbered steps (what the shopper gets, what it
- * is on, the condition, when), one open at a time, each closed step showing
- * its answer. Above them the whole offer reads back as one sentence, the
+ * The offer composer: four numbered step cards (what the shopper gets,
+ * what it is on, the condition, when), all open at once in a grid so the
+ * whole offer is on one screen. Above them the whole offer reads back as one sentence, the
  * builder Ali picked as the main one, now as a summary line.
  */
 export function OfferComposer({ draft, onChange, products, names, groups, readOnly }: Props) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
-    const [open, setOpen] = useState<Step | null>("reward");
     const set = (patch: Partial<OfferDraft>) => onChange({ ...draft, ...patch });
     const delivery = isDeliveryReward(draft.rewardKind);
     const conds = delivery ? conditionWords(draft, t, language === "ar") : [];
@@ -87,15 +86,34 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
     const when = whenWords(draft, t);
     const mark = (text: string) => <span className="font-bold text-[#EFFF00]">{text}</span>;
 
-    const steps: Array<{ id: Step; icon: ReactNode; title: string; value: string; locked?: boolean; body: ReactNode }> = [
-        { id: "reward", icon: delivery ? <Truck /> : <Percent />, title: t("ob.p.reward"), value: reward, body: <RewardStep draft={draft} set={set} /> },
-        { id: "scope", icon: draft.scopeKind === "store" ? <Store /> : draft.scopeKind === "group" ? <Layers /> : <Package />, title: t("ob.p.scope"), value: scope, body: <ScopePanel draft={draft} set={set} products={products} names={names} groups={groups} /> },
+    const steps: Array<{
+        id: Step;
+        icon: ReactNode;
+        title: string;
+        body: ReactNode;
+    }> = [
+        {
+            id: "reward",
+            icon: delivery ? <Truck /> : <Percent />,
+            title: t("ob.p.reward"),
+            body: <RewardStep draft={draft} set={set} />,
+        },
+        {
+            id: "scope",
+            icon: draft.scopeKind === "store" ? <Store /> : draft.scopeKind === "group" ? <Layers /> : <Package />,
+            title: t("ob.p.scope"),
+            body: <ScopePanel draft={draft} set={set} products={products} names={names} groups={groups} />,
+        },
+        {
+            id: "when",
+            icon: <CalendarDays />,
+            title: t("ob.p.when"),
+            body: <WhenStep draft={draft} set={set} />,
+        },
         {
             id: "cond",
             icon: delivery ? <ShoppingCart /> : <Lock />,
             title: t("ob.p.cond"),
-            value: conds.length ? conds.join("، ") : t("ob.cond.none"),
-            locked: !delivery,
             body: delivery ? (
                 <CondStep draft={draft} set={set} />
             ) : (
@@ -104,16 +122,12 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
                 </p>
             ),
         },
-        { id: "when", icon: <CalendarDays />, title: t("ob.p.when"), value: when, body: <WhenStep draft={draft} set={set} /> },
     ];
 
     return (
         <div className="flex flex-col gap-5">
             <div className="relative overflow-hidden rounded-[22px] bg-[#121212] px-6 py-5 text-white" data-testid="ob-summary">
-                <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#EFFF00]/15 blur-3xl"
-                />
+                <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#EFFF00]/15 blur-3xl" />
                 <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">{t("ob.summary")}</span>
                 <p className="relative mt-2 text-left text-[17px] leading-8 text-white/80" dir={dir} data-testid="ob-sentence">
                     {t("ob.s.when")} {mark(scope)}
@@ -127,56 +141,37 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
                 </p>
             </div>
 
-            <ol className="relative flex flex-col gap-3">
-                <span aria-hidden="true" className="absolute bottom-6 left-[27px] top-6 w-px bg-[var(--card-border)]" />
-                {steps.map((s, idx) => {
-                    const isOpen = open === s.id;
-                    return (
-                        <li key={s.id} className="relative" data-testid={`ob-step-${s.id}`}>
-                            <div
-                                className={cn(
-                                    "rounded-[20px] border bg-[var(--card-bg)] transition-[border-color,box-shadow] duration-200",
-                                    isOpen ? "border-[var(--ink)] shadow-[0_12px_32px_-18px_rgba(18,18,18,0.35)] dark:border-[#EFFF00]/60" : "border-[var(--card-border)]",
-                                )}
-                            >
-                                <button
-                                    type="button"
-                                    onClick={() => setOpen(isOpen ? null : s.id)}
-                                    aria-expanded={isOpen}
-                                    className="flex w-full items-center gap-4 px-3 py-3 text-left"
-                                    data-testid={`ob-slot-${s.id}`}
-                                >
-                                    <span
-                                        className={cn(
-                                            "relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-2xl transition-colors [&_svg]:h-5 [&_svg]:w-5",
-                                            isOpen ? "bg-[#EFFF00] text-[#121212]" : "bg-[var(--card-border)]/60 text-foreground",
-                                        )}
-                                    >
-                                        {s.icon}
-                                    </span>
-                                    <span className="flex min-w-0 flex-1 flex-col">
-                                        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{t("ob.step", { n: idx + 1 })}</span>
-                                        <span className="truncate text-left text-[15px] font-bold" dir={dir}>
-                                            {s.title}
-                                        </span>
-                                    </span>
-                                    {!isOpen && (
-                                        <span className={cn("max-w-[45%] truncate rounded-full px-3 py-1 text-sm font-semibold", s.locked ? "text-muted" : "bg-[#EFFF00]/70 text-[#121212]")} dir={dir}>
-                                            {s.value}
-                                        </span>
-                                    )}
-                                    <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform", isOpen && "rotate-180")} aria-hidden="true" />
-                                </button>
-                                {isOpen && (
-                                    <fieldset disabled={readOnly} className="border-t border-[var(--card-border)] px-5 pb-5 pt-4 animate-in fade-in slide-in-from-top-1" data-testid={`ob-panel-${s.id}`}>
-                                        {s.body}
-                                    </fieldset>
-                                )}
-                            </div>
-                        </li>
-                    );
-                })}
-            </ol>
+            <div className="grid grid-cols-2 gap-4">
+                {steps.map((s, idx) => (
+                    <section
+                        key={s.id}
+                        className={cn(
+                            "flex flex-col rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] animate-in fade-in slide-in-from-bottom-1",
+                            (s.id === "reward" || s.id === "cond") && "col-span-2",
+                        )}
+                        style={{
+                            animationDelay: `${idx * 40}ms`,
+                            animationFillMode: "both",
+                        }}
+                        data-testid={`ob-step-${s.id}`}
+                    >
+                        <header className="flex items-center gap-3 px-5 pt-5" data-testid={`ob-slot-${s.id}`}>
+                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--ink)] text-[11px] font-bold tabular-nums text-white dark:bg-[#EFFF00] dark:text-[#121212]">
+                                {idx + 1}
+                            </span>
+                            <span className="flex-1 text-left text-[15px] font-bold" dir={dir}>
+                                {s.title}
+                            </span>
+                            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[var(--card-border)]/50 text-muted [&_svg]:h-4 [&_svg]:w-4" aria-hidden="true">
+                                {s.icon}
+                            </span>
+                        </header>
+                        <fieldset disabled={readOnly} className="flex-1 px-5 pb-5 pt-4" data-testid={`ob-panel-${s.id}`}>
+                            {s.body}
+                        </fieldset>
+                    </section>
+                ))}
+            </div>
         </div>
     );
 }
@@ -210,7 +205,12 @@ function RewardStep({ draft, set }: { draft: OfferDraft; set: (p: Partial<OfferD
                             type="button"
                             aria-pressed={on}
                             data-testid={`ob-reward-${k}`}
-                            onClick={() => set({ rewardKind: k, rewardValue: k === draft.rewardKind ? draft.rewardValue : k === "percent" ? 10 : null })}
+                            onClick={() =>
+                                set({
+                                    rewardKind: k,
+                                    rewardValue: k === draft.rewardKind ? draft.rewardValue : k === "percent" ? 10 : null,
+                                })
+                            }
                             className={cn(
                                 "group relative flex flex-col items-start gap-3 rounded-2xl border p-3 text-left transition-[border-color,transform] duration-150 hover:-translate-y-0.5",
                                 on ? "border-[var(--ink)] dark:border-[#EFFF00]" : "border-[var(--card-border)]",
@@ -293,17 +293,23 @@ function CondStep({ draft, set }: { draft: OfferDraft; set: (p: Partial<OfferDra
     const { t, language } = useLanguage();
     const [govsOn, setGovsOn] = useState(draft.governorates.length > 0);
     const toggleGov = (code: GovernorateCode) =>
-        set({ governorates: draft.governorates.includes(code) ? draft.governorates.filter((c) => c !== code) : [...draft.governorates, code] });
+        set({
+            governorates: draft.governorates.includes(code) ? draft.governorates.filter((c) => c !== code) : [...draft.governorates, code],
+        });
     return (
-        <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3">
-                <CondCard icon={<ShoppingCart />} title={t("ob.cond.subtotalTitle")} on={draft.minSubtotalIqd !== null} onToggle={(on) => set({ minSubtotalIqd: on ? 50_000 : null })} testId="ob-cond-subtotal-card">
-                    <AmountField value={draft.minSubtotalIqd} onChange={(v) => set({ minSubtotalIqd: v })} testId="ob-cond-subtotal" suffix={language === "ar" ? "د.ع" : "IQD"} />
-                </CondCard>
-                <CondCard icon={<Boxes />} title={t("ob.cond.piecesTitle")} on={draft.minPieces !== null} onToggle={(on) => set({ minPieces: on ? 2 : null })} testId="ob-cond-pieces-card">
-                    <AmountField value={draft.minPieces} onChange={(v) => set({ minPieces: v })} testId="ob-cond-pieces" />
-                </CondCard>
-            </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] items-start gap-3">
+            <CondCard
+                icon={<ShoppingCart />}
+                title={t("ob.cond.subtotalTitle")}
+                on={draft.minSubtotalIqd !== null}
+                onToggle={(on) => set({ minSubtotalIqd: on ? 50_000 : null })}
+                testId="ob-cond-subtotal-card"
+            >
+                <AmountField value={draft.minSubtotalIqd} onChange={(v) => set({ minSubtotalIqd: v })} testId="ob-cond-subtotal" suffix={language === "ar" ? "د.ع" : "IQD"} />
+            </CondCard>
+            <CondCard icon={<Boxes />} title={t("ob.cond.piecesTitle")} on={draft.minPieces !== null} onToggle={(on) => set({ minPieces: on ? 2 : null })} testId="ob-cond-pieces-card">
+                <AmountField value={draft.minPieces} onChange={(v) => set({ minPieces: v })} testId="ob-cond-pieces" />
+            </CondCard>
             <CondCard
                 icon={<MapPin />}
                 title={t("ob.cond.govsTitle")}
@@ -378,7 +384,19 @@ function WhenStep({ draft, set }: { draft: OfferDraft; set: (p: Partial<OfferDra
 }
 
 /** What the offer is on: the whole store, a saved group, or chosen products. */
-function ScopePanel({ draft, set, products, names, groups }: { draft: OfferDraft; set: (p: Partial<OfferDraft>) => void; products: readonly OfferProduct[]; names: ReadonlyMap<string, string>; groups: readonly ProductGroupRow[] }) {
+function ScopePanel({
+    draft,
+    set,
+    products,
+    names,
+    groups,
+}: {
+    draft: OfferDraft;
+    set: (p: Partial<OfferDraft>) => void;
+    products: readonly OfferProduct[];
+    names: ReadonlyMap<string, string>;
+    groups: readonly ProductGroupRow[];
+}) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const [searching, setSearching] = useState(false);
@@ -407,7 +425,16 @@ function ScopePanel({ draft, set, products, names, groups }: { draft: OfferDraft
                             <span key={id} className="inline-flex items-center gap-2 rounded-2xl border border-[var(--card-border)] py-1 pl-1 pr-2 text-sm">
                                 <ProductThumb src={byId.get(id)?.image_url} size={28} />
                                 <span dir="auto">{names.get(id) ?? "…"}</span>
-                                <button type="button" onClick={() => set({ productIds: draft.productIds.filter((x) => x !== id) })} className="text-muted hover:text-foreground" aria-label={t("ob.p.clear")}>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        set({
+                                            productIds: draft.productIds.filter((x) => x !== id),
+                                        })
+                                    }
+                                    className="text-muted hover:text-foreground"
+                                    aria-label={t("ob.p.clear")}
+                                >
                                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
                             </span>
@@ -452,13 +479,30 @@ function ScopePanel({ draft, set, products, names, groups }: { draft: OfferDraft
                     </div>
                     {making && (
                         <div className="flex flex-col gap-3 rounded-2xl border border-[var(--card-border)] p-3" data-testid="ob-group-maker">
-                            <input value={making.name} onChange={(e) => setMaking({ ...making, name: e.target.value })} placeholder={t("ob.p.groupName")} className={FIELD} dir="auto" data-testid="ob-group-name" />
+                            <input
+                                value={making.name}
+                                onChange={(e) => setMaking({ ...making, name: e.target.value })}
+                                placeholder={t("ob.p.groupName")}
+                                className={FIELD}
+                                dir="auto"
+                                data-testid="ob-group-name"
+                            />
                             <div className="flex flex-wrap gap-2">
                                 {making.ids.map((id) => (
                                     <span key={id} className="inline-flex items-center gap-2 rounded-2xl border border-[var(--card-border)] py-1 pl-1 pr-2 text-sm">
                                         <ProductThumb src={byId.get(id)?.image_url} size={24} />
                                         <span dir="auto">{names.get(id) ?? "…"}</span>
-                                        <button type="button" onClick={() => setMaking({ ...making, ids: making.ids.filter((x) => x !== id) })} className="text-muted hover:text-foreground" aria-label={t("ob.p.clear")}>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setMaking({
+                                                    ...making,
+                                                    ids: making.ids.filter((x) => x !== id),
+                                                })
+                                            }
+                                            className="text-muted hover:text-foreground"
+                                            aria-label={t("ob.p.clear")}
+                                        >
                                             <X className="h-3.5 w-3.5" aria-hidden="true" />
                                         </button>
                                     </span>
@@ -494,7 +538,11 @@ function ScopePanel({ draft, set, products, names, groups }: { draft: OfferDraft
                                                     setPickingForGroup(false);
                                                     toast({ title: t("ob.p.groupSaved") });
                                                 },
-                                                onError: () => toast({ title: t("ob.saveFailed"), variant: "error" }),
+                                                onError: () =>
+                                                    toast({
+                                                        title: t("ob.saveFailed"),
+                                                        variant: "error",
+                                                    }),
                                             },
                                         )
                                     }
