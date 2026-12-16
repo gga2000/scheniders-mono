@@ -67,6 +67,26 @@ export function useProductGroups({ enabled = true }: { enabled?: boolean } = {})
     });
 }
 
+/** Orders each builder offer was on in the last 30 days, by offer id
+ *  (order_offers, written by the store's checkout). An order counts once
+ *  per offer, whatever it saved there. */
+export function useBuilderOfferOrders({ enabled = true }: { enabled?: boolean } = {}) {
+    const { tenantId } = useAuth();
+    return useQuery({
+        queryKey: ["offer-builder", tenantId, "orders-30d"] as const,
+        enabled: enabled && !!tenantId,
+        queryFn: async (): Promise<ReadonlyMap<string, number>> => {
+            const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+            const { data, error } = await supabase.from("order_offers").select("offer_id, order_id").eq("tenant_id", tenantId!).gte("created_at", since);
+            if (error) throw error;
+            const rows = z.array(z.object({ offer_id: z.string(), order_id: z.string() })).parse(data ?? []);
+            const orders = new Map<string, Set<string>>();
+            for (const r of rows) orders.set(r.offer_id, (orders.get(r.offer_id) ?? new Set<string>()).add(r.order_id));
+            return new Map([...orders].map(([id, set]) => [id, set.size]));
+        },
+    });
+}
+
 /** Save a draft: insert when new, else update. `confirmLoss` stamps the
  *  below-cost confirmation the database asks for. Resolves to the id. */
 export function useSaveBuilderOffer() {

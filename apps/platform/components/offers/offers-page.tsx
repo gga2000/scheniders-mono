@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { FlaskConical, Layers, Wand2, Lock, PhoneCall, Plus, ShoppingBag, Sparkles } from "lucide-react";
+import { CalendarDays, Clock, FlaskConical, Gift, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, TrendingUp, Undo2, Users, Wand2 } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useLanguage } from "@/hooks/use-language";
+import { useBuilderOfferOrders, useBuilderOffers, useProductGroups } from "@/hooks/use-offer-builder";
 import {
     useDeleteOffer,
     useDismissSuggestion,
@@ -45,11 +46,13 @@ import {
     type DealRow,
     type OfferProduct,
 } from "@/lib/offers/offers-view";
+import { draftFromRow, offerState, offerStep, type BuilderOfferRow } from "@/lib/offers/builder-model";
 import { scheduleOf, shortDay, type Schedule } from "@/lib/offers/offer-dates";
 import { EMPTY_INSIGHTS, buildSuggestions } from "@/lib/offers/offer-suggestions";
 import { type TierRow } from "@/lib/offers/quantity-ladder";
 import { cn, formatIQD } from "@/lib/utils";
-import { OfferCard, type OfferCardNote } from "./offer-card";
+import { BuilderOfferTile } from "./builder-offer-tile";
+import { OfferCard, type OfferCardFact, type OfferCardNote } from "./offer-card";
 import { DeleteOfferDialog, LossDialog } from "./offer-dialogs";
 import { OfferEditor, type EditorTarget, type OfferType } from "./offer-editor";
 import { OfferIdeas } from "./offer-ideas";
@@ -108,6 +111,12 @@ export function OffersPage() {
     const dismissed = useDismissedSuggestions({ enabled: tenantLoaded && canEdit });
     const dismiss = useDismissSuggestion();
     const tiers = useOfferTiers({ enabled: tenantLoaded });
+    // Offers made in the offer builder sit in the same steps: a plain price
+    // offer on the product page, a delivery offer or a discount with a
+    // condition in the cart and the order form.
+    const builderOffers = useBuilderOffers({ enabled: tenantLoaded });
+    const productGroups = useProductGroups({ enabled: tenantLoaded });
+    const builderOrders = useBuilderOfferOrders({ enabled: tenantLoaded });
     const [quantity, setQuantity] = useState<{ productId: string | null } | null>(null);
     // The cards' «يبدأ» / «باقي» / «خلص» follow the clock while the page stays open.
     const [now, setNow] = useState(() => Date.now());
@@ -127,6 +136,12 @@ export function OffersPage() {
     const groups = useMemo(() => groupBumps(bumps.data ?? []), [bumps.data]);
     const dealRows = deals.data ?? [];
     const ladders = useMemo(() => laddersOf(tiers.data ?? []), [tiers.data]);
+    const builderByStep = useMemo(() => {
+        const page: BuilderOfferRow[] = [];
+        const cart: BuilderOfferRow[] = [];
+        for (const row of builderOffers.data ?? []) (offerStep(draftFromRow(row)) === "page" ? page : cart).push(row);
+        return { page, cart };
+    }, [builderOffers.data]);
     const tookByProduct = useMemo(() => new Map((insights.data ?? EMPTY_INSIGHTS).quantity.map((q) => [q.product_id, q])), [insights.data]);
     const ideas = useMemo(
         () =>
@@ -142,6 +157,11 @@ export function OffersPage() {
     const loadFailed = deals.isError || bumps.isError || settings.isError || tiers.isError;
 
     const productName = (id: string) => byId.get(id)?.name ?? "…";
+    const photosOf = (ids: readonly string[]) => ids.map((id) => byId.get(id)?.image_url);
+    const builderTile = (row: BuilderOfferRow) => (
+        <BuilderOfferTile key={row.id} row={row} products={products} groups={productGroups.data ?? []} orders={builderOrders.isSuccess ? (builderOrders.data.get(row.id) ?? 0) : null} now={now} />
+    );
+    const liveBuilder = (rows: readonly BuilderOfferRow[]) => rows.filter((r) => offerState(r, now) === "live").length;
     const triggerLine = (productIds: readonly string[], categoryIds: readonly string[]) => {
         const names = [...categoryIds.map((id) => t("offers.card.category", { name: catName.get(id) ?? "…" })), ...productIds.map(productName)];
         if (names.length === 0) return t("offers.card.whenAny");
@@ -233,11 +253,21 @@ export function OffersPage() {
         if (hidden) notes.push({ tone: "hidden", text: t(`offers.hidden.${hidden}`) });
         const minutes = t(row.window_minutes <= 10 ? "offers.ed.minutesFew" : "offers.ed.minutesMany", { n: row.window_minutes });
         const when = schedule(row);
-        const lines = [triggerLine(row.trigger_product_ids, row.trigger_category_ids), minutes];
+        const facts: OfferCardFact[] = [
+            {
+                icon: <ShoppingCart aria-hidden="true" />,
+                text: triggerLine(row.trigger_product_ids, row.trigger_category_ids),
+                images: photosOf(row.trigger_product_ids),
+            },
+            { icon: <Clock aria-hidden="true" />, text: minutes },
+        ];
         if (row.last_chance_product_id && row.last_chance_price !== null) {
-            lines.push(t("offers.card.lastChance", { name: productName(row.last_chance_product_id), price: formatIQD(row.last_chance_price) }));
+            facts.push({
+                icon: <RotateCcw aria-hidden="true" />,
+                text: t("offers.card.lastChance", { name: productName(row.last_chance_product_id), price: formatIQD(row.last_chance_price) }),
+            });
         }
-        if (when.line) lines.push(when.line);
+        if (when.line) facts.push({ icon: <CalendarDays aria-hidden="true" />, text: when.line });
         const title = t("offers.card.addFor", { name: offered?.name ?? "…", price: formatIQD(row.offer_price) });
         return (
             <OfferCard
@@ -246,12 +276,16 @@ export function OffersPage() {
                 image={offered?.image_url}
                 title={title}
                 name={row.name}
-                lines={lines}
+                facts={facts}
                 pills={
                     <>
                         <Pill>{t(`offers.card.look.${row.look}`)}</Pill>
                         {when.pill}
-                        {losing && <Pill tone="loss" testId={`offer-deal-${row.id}-losing`}>{t("offers.card.losing")}</Pill>}
+                        {losing && (
+                            <Pill tone="loss" testId={`offer-deal-${row.id}-losing`}>
+                                {t("offers.card.losing")}
+                            </Pill>
+                        )}
                         {!row.is_active && <Pill>{t("offers.card.off")}</Pill>}
                     </>
                 }
@@ -295,12 +329,19 @@ export function OffersPage() {
                 image={offered?.image_url}
                 title={title}
                 name={group.headline}
-                lines={when.line ? [triggerLine(group.trigger_product_ids, []), when.line] : [triggerLine(group.trigger_product_ids, [])]}
+                facts={[
+                    { icon: <ShoppingCart aria-hidden="true" />, text: triggerLine(group.trigger_product_ids, []), images: photosOf(group.trigger_product_ids) },
+                    ...(when.line ? [{ icon: <CalendarDays aria-hidden="true" />, text: when.line }] : []),
+                ]}
                 pills={
                     <>
                         {group.fixed_price === null && group.discount_percentage > 0 && <Pill>{t("offers.card.percentOff", { pct: group.discount_percentage })}</Pill>}
                         {when.pill}
-                        {losing && <Pill tone="loss" testId={`offer-bump-${ids[0]}-losing`}>{t("offers.card.losing")}</Pill>}
+                        {losing && (
+                            <Pill tone="loss" testId={`offer-bump-${ids[0]}-losing`}>
+                                {t("offers.card.losing")}
+                            </Pill>
+                        )}
                         {!group.is_active && <Pill>{t("offers.card.off")}</Pill>}
                     </>
                 }
@@ -324,29 +365,36 @@ export function OffersPage() {
 
     const openNew = (type: OfferType | null) => setEditor({ kind: "new", type });
 
+    const lanes = {
+        page: ladders.length + builderByStep.page.length,
+        cart: groups.length + builderByStep.cart.length,
+    };
+
     return (
-        <div className="min-h-screen p-6 md:p-8" data-testid="offers-page">
-            <div className="mx-auto flex max-w-[1280px] flex-col gap-5">
+        <div className="min-h-screen w-full px-6 pb-8 pt-4" data-testid="offers-page">
+            <div className="flex w-full flex-col gap-5">
                 <header className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("offers.title")}</h1>
-                        <p className="mt-0.5 text-left text-sm text-muted" dir="auto">
-                            {t("offers.subtitle")}
-                        </p>
+                    <div className="flex items-center gap-4">
+                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#EFFF00] text-[#121212] ring-1 ring-[#121212]/10" aria-hidden="true">
+                            <Gift className="h-6 w-6" />
+                        </span>
+                        <div className="flex flex-col gap-1">
+                            <h1 className="text-left text-[32px] font-black leading-tight tracking-[-0.03em] text-foreground">{t("offers.title")}</h1>
+                            <p className="text-left text-sm text-muted" dir="auto">
+                                {t("offers.subtitle")}
+                            </p>
+                        </div>
                     </div>
                     {!locked && (
                         <div className="flex flex-wrap items-center gap-3">
-                            {canSeeMoney && (priceTests.data?.length ?? 0) > 0 && (
-                                <Link href="/offers/price-tests" className={QUIET_BTN} data-testid="offers-price-test">
-                                    <FlaskConical className="h-4 w-4" aria-hidden="true" />
-                                    {t("offers.priceTest")}
-                                </Link>
-                            )}
-                            <Link href="/offers/builder" className={QUIET_BTN} data-testid="offers-builder-link">
-                                <Wand2 className="h-4 w-4" aria-hidden="true" />
-                                {t("ob.title")}
-                            </Link>
-                            <label className={cn(QUIET_BTN, "cursor-pointer gap-3")} data-testid="offers-pause">
+                            <label
+                                className={cn(
+                                    "inline-flex h-12 cursor-pointer items-center gap-3 rounded-2xl border px-4 text-sm font-bold",
+                                    paused ? "border-[#E5243B]/40 bg-[#E5243B]/10 text-[#E5243B]" : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground",
+                                )}
+                                data-testid="offers-pause"
+                            >
+                                <span className={cn("h-2.5 w-2.5 rounded-full", paused ? "bg-[#E5243B]" : "bg-[#0E9F6E]")} aria-hidden="true" />
                                 <span dir="auto">{paused ? t("offers.paused") : t("offers.on")}</span>
                                 <Switch
                                     checked={!paused}
@@ -356,6 +404,20 @@ export function OffersPage() {
                                     data-testid="offers-pause-switch"
                                 />
                             </label>
+                            {canSeeMoney && (priceTests.data?.length ?? 0) > 0 && (
+                                <Link href="/offers/price-tests" className={QUIET_BTN} data-testid="offers-price-test">
+                                    <FlaskConical className="h-4 w-4" aria-hidden="true" />
+                                    {t("offers.priceTest")}
+                                </Link>
+                            )}
+                            <Link
+                                href="/offers/builder"
+                                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#EFFF00] px-5 text-sm font-bold text-[#121212] ring-1 ring-[#121212]/15 transition-[filter] hover:brightness-95"
+                                data-testid="offers-builder-link"
+                            >
+                                <Wand2 className="h-4 w-4" aria-hidden="true" />
+                                {t("ob.title")}
+                            </Link>
                             {canEdit && (
                                 <button type="button" onClick={() => openNew(null)} className={PRIMARY_BTN} data-testid="offers-new">
                                     <Plus className="h-4 w-4" aria-hidden="true" />
@@ -386,7 +448,7 @@ export function OffersPage() {
                             </p>
                         )}
 
-                        <ShopStrip stats={stats} loading={statsQuery.isPending} />
+                        <NumbersBand stats={stats} loading={statsQuery.isPending} />
 
                         <OfferIdeas
                             ideas={ideas}
@@ -403,17 +465,22 @@ export function OffersPage() {
                             }
                         />
 
+                        <h2 className="mt-1 text-left text-xl font-black tracking-[-0.02em] text-foreground" dir="auto">
+                            {t("offers.journey")}
+                        </h2>
                         <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-4">
                             <Lane
                                 n={1}
-                                icon={<Layers className="h-4 w-4" aria-hidden="true" />}
+                                icon={<Layers aria-hidden="true" />}
                                 title={t("offers.lane.qty")}
                                 hint={t("offers.lane.qtyHint")}
-                                count={ladders.length}
+                                count={lanes.page}
+                                live={ladders.length + liveBuilder(builderByStep.page)}
                                 loading={tiers.isPending}
                                 onAdd={canEdit ? () => setQuantity({ productId: null }) : undefined}
                                 testId="offers-lane-qty"
                             >
+                                {builderByStep.page.map(builderTile)}
                                 {ladders.map((l) => (
                                     <QuantityCard
                                         key={l.productId}
@@ -427,22 +494,25 @@ export function OffersPage() {
                             </Lane>
                             <Lane
                                 n={2}
-                                icon={<ShoppingBag className="h-4 w-4" aria-hidden="true" />}
-                                title={t("offers.lane.form")}
+                                icon={<ShoppingBag aria-hidden="true" />}
+                                title={t("offers.lane.cart")}
                                 hint={t("offers.lane.formHint")}
-                                count={groups.length}
+                                count={lanes.cart}
+                                live={groups.filter((g) => g.is_active).length + liveBuilder(builderByStep.cart)}
                                 loading={bumps.isPending}
                                 onAdd={canEdit ? () => openNew("form") : undefined}
                                 testId="offers-lane-form"
                             >
+                                {builderByStep.cart.map(builderTile)}
                                 {groups.map(bumpCard)}
                             </Lane>
                             <Lane
                                 n={3}
-                                icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
+                                icon={<Sparkles aria-hidden="true" />}
                                 title={t("offers.lane.after")}
                                 hint={t("offers.lane.afterHint")}
                                 count={dealRows.length}
+                                live={dealRows.filter((r) => r.is_active).length}
                                 loading={deals.isPending}
                                 onAdd={canEdit ? () => openNew("after") : undefined}
                                 testId="offers-lane-after"
@@ -451,11 +521,13 @@ export function OffersPage() {
                             </Lane>
                             <Lane
                                 n={4}
-                                icon={<PhoneCall className="h-4 w-4" aria-hidden="true" />}
+                                icon={<PhoneCall aria-hidden="true" />}
                                 title={t("offers.lane.confirm")}
                                 hint={t("offers.lane.confirmHint")}
-                                count={helperOn ? 1 : 0}
+                                count={1}
+                                live={helperOn ? 1 : 0}
                                 loading={settings.isPending}
+                                last
                                 testId="offers-lane-confirm"
                             >
                                 <ConfirmHelperCard
@@ -486,83 +558,170 @@ export function OffersPage() {
                     }}
                 />
             )}
-            {quantity && (
-                <QuantityEditor
-                    productId={quantity.productId}
-                    products={products}
-                    tiers={tiers.data ?? []}
-                    canSeeCost={stats.can_see_cost}
-                    onClose={() => setQuantity(null)}
-                />
-            )}
+            {quantity && <QuantityEditor productId={quantity.productId} products={products} tiers={tiers.data ?? []} canSeeCost={stats.can_see_cost} onClose={() => setQuantity(null)} />}
             {deleting && <DeleteOfferDialog title={deleting.title} busy={deleteOffer.isPending} onConfirm={remove} onCancel={() => setDeleting(null)} />}
-            {lossToggle && (
-                <LossDialog
-                    lossPerUnit={lossToggle.loss}
-                    busy={setActive.isPending}
-                    onCancel={() => setLossToggle(null)}
-                    onConfirm={() => toggle(lossToggle, true)}
-                />
-            )}
+            {lossToggle && <LossDialog lossPerUnit={lossToggle.loss} busy={setActive.isPending} onCancel={() => setLossToggle(null)} onConfirm={() => toggle(lossToggle, true)} />}
         </div>
     );
 }
 
-/** The last 30 days across every offer: profit after delivery (only for
- *  members who may see cost), orders that took one, how many took it of
- *  every 100 who saw it, and returns with and without an offer. */
-function ShopStrip({ stats, loading }: { stats: typeof EMPTY_STATS; loading: boolean }) {
+/** How many dots the take tile draws: one for every 10 who saw an offer. */
+const TAKE_DOTS = 10;
+
+/** The last 30 days across every offer, as four big figures: profit after
+ *  delivery (only for members who may see cost), orders that took one, how
+ *  many took it of every 100 who saw it, and returns with and without an
+ *  offer side by side. */
+function NumbersBand({ stats, loading }: { stats: typeof EMPTY_STATS; loading: boolean }) {
     const { t } = useLanguage();
     const n = shopNumbers(stats);
     const rate = takeRate(n);
     const withOffer = returnRate(n.delivered + n.returned, n.returned);
     const without = returnRate(stats.baseline.closed, stats.baseline.returned);
     const pct = (v: number | null) => (v === null ? "—" : `${v}%`);
-    const tiles: Array<{ key: string; label: string; value: ReactNode; sub?: string }> = [
-        ...(stats.can_see_cost
-            ? [
-                  {
-                      key: "profit",
-                      label: t("offers.stat.profit"),
-                      value: n.profit !== null ? formatIQD(n.profit) : "—",
-                      sub: n.profit === null ? t("offers.stat.profitHidden") : undefined,
-                  },
-              ]
-            : []),
-        { key: "orders", label: t("offers.stat.orders"), value: n.orders.toLocaleString("en-US") },
-        { key: "take", label: t("offers.stat.take"), value: rate === null ? "—" : rate.toLocaleString("en-US") },
-        { key: "returns", label: t("offers.stat.returns"), value: `${pct(withOffer)} / ${pct(without)}` },
-    ];
+    const days = (
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-current/[0.08] px-2.5 py-1 text-[11px] font-semibold" dir="auto">
+            <CalendarDays className="h-3 w-3" aria-hidden="true" />
+            {t("offers.days")}
+        </span>
+    );
+    const lit = rate === null ? 0 : Math.min(TAKE_DOTS, Math.max(rate > 0 ? 1 : 0, Math.round(rate / TAKE_DOTS)));
     return (
-        <section className={cn(CARD, "grid gap-4 p-5", tiles.length === 4 ? "md:grid-cols-4" : "md:grid-cols-3")} aria-busy={loading} data-testid="offers-strip">
-            {tiles.map((tile) => (
-                <div key={tile.key} className="min-w-0" data-testid={`offers-strip-${tile.key}`}>
-                    <p className="text-left text-xs text-muted" dir="auto">
-                        {tile.label}
-                    </p>
-                    <p className={cn("mt-1 text-2xl font-bold tabular-nums text-foreground", loading && "opacity-40")}>{tile.value}</p>
-                    {tile.sub && (
-                        <p className="mt-0.5 text-left text-[11px] text-muted" dir="auto">
-                            {tile.sub}
-                        </p>
-                    )}
-                </div>
-            ))}
-            <p className="text-left text-[11px] text-muted md:col-span-full" dir="auto">
-                {t("offers.days")}
-            </p>
+        <section className={cn("grid gap-4 md:grid-cols-2", stats.can_see_cost ? "xl:grid-cols-4" : "xl:grid-cols-3")} aria-busy={loading} data-testid="offers-strip">
+            {stats.can_see_cost && (
+                <NumberTile
+                    testId="offers-strip-profit"
+                    yellow
+                    icon={<TrendingUp aria-hidden="true" />}
+                    label={t("offers.stat.profit")}
+                    figure={n.profit === null ? "—" : `${n.profit < 0 ? "−" : ""}${Math.abs(n.profit).toLocaleString("en-US")}`}
+                    unit={n.profit === null ? null : t("offers.bo.iqd")}
+                    loading={loading}
+                    foot={
+                        n.profit === null ? (
+                            <p className="text-left text-[11px] font-semibold opacity-70" dir="auto">
+                                {t("offers.stat.profitHidden")}
+                            </p>
+                        ) : (
+                            days
+                        )
+                    }
+                />
+            )}
+            <NumberTile
+                testId="offers-strip-orders"
+                icon={<ShoppingBag aria-hidden="true" />}
+                label={t("offers.stat.orders")}
+                figure={n.orders.toLocaleString("en-US")}
+                loading={loading}
+                foot={days}
+            />
+            <NumberTile
+                testId="offers-strip-take"
+                icon={<Users aria-hidden="true" />}
+                label={t("offers.stat.take")}
+                figure={rate === null ? "—" : rate.toLocaleString("en-US")}
+                unit={rate === null ? null : t("offers.stat.takeOf")}
+                loading={loading}
+                foot={
+                    <span className="flex items-center gap-1.5" aria-hidden="true">
+                        {Array.from({ length: TAKE_DOTS }, (_, i) => (
+                            <span key={i} className={cn("h-3 w-3 rounded-full", i < lit ? "bg-[var(--ink)] dark:bg-[#EFFF00]" : "bg-[var(--card-border)]")} />
+                        ))}
+                    </span>
+                }
+            />
+            <NumberTile
+                testId="offers-strip-returns"
+                icon={<Undo2 aria-hidden="true" />}
+                label={t("offers.stat.returned")}
+                figure={pct(withOffer)}
+                loading={loading}
+                foot={
+                    <div className="flex flex-col gap-1.5">
+                        {[
+                            { key: "with", label: t("offers.stat.with"), v: withOffer, strong: true },
+                            { key: "without", label: t("offers.stat.without"), v: without, strong: false },
+                        ].map((bar) => (
+                            <div key={bar.key} className="grid grid-cols-[72px_minmax(0,1fr)_40px] items-center gap-2 text-[11px] font-semibold">
+                                <span className="truncate text-left text-muted" dir="auto">
+                                    {bar.label}
+                                </span>
+                                <span className="h-2 overflow-hidden rounded-full bg-[var(--background-soft)]">
+                                    <span
+                                        className={cn("block h-full rounded-full", bar.strong ? "bg-[var(--ink)] dark:bg-[#EFFF00]" : "bg-[var(--card-border)]")}
+                                        style={{ width: `${Math.min(100, bar.v ?? 0)}%` }}
+                                    />
+                                </span>
+                                <span className="text-right tabular-nums text-foreground">{pct(bar.v)}</span>
+                            </div>
+                        ))}
+                    </div>
+                }
+            />
         </section>
     );
 }
 
+function NumberTile({
+    testId,
+    yellow = false,
+    icon,
+    label,
+    figure,
+    unit = null,
+    foot,
+    loading,
+}: {
+    testId: string;
+    yellow?: boolean;
+    icon: ReactNode;
+    label: string;
+    figure: string;
+    unit?: string | null;
+    foot: ReactNode;
+    loading: boolean;
+}) {
+    return (
+        <div
+            className={cn(
+                "flex min-h-[164px] min-w-0 flex-col gap-3 rounded-[24px] border p-5",
+                yellow ? "border-[#121212]/10 bg-[#EFFF00] text-[#121212]" : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)]",
+            )}
+            data-testid={testId}
+        >
+            <div className="flex items-start gap-3">
+                <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl [&_svg]:h-4 [&_svg]:w-4", yellow ? "bg-[#121212]/[0.08]" : "bg-[var(--background-soft)]")}>{icon}</span>
+                <p className={cn("line-clamp-2 min-w-0 flex-1 text-left text-xs font-semibold leading-5", yellow ? "text-[#121212]/70" : "text-muted")} dir="auto">
+                    {label}
+                </p>
+            </div>
+            <p className={cn("flex min-w-0 items-baseline gap-1.5", loading && "opacity-40")}>
+                <span className="truncate text-[40px] font-black leading-none tracking-[-0.04em] tabular-nums">{figure}</span>
+                {unit && (
+                    <span className="shrink-0 text-sm font-bold opacity-60" dir="auto">
+                        {unit}
+                    </span>
+                )}
+            </p>
+            <div className="mt-auto">{foot}</div>
+        </div>
+    );
+}
+
+/** One step of the shopper's path: a numbered station card (yellow while
+ *  something there runs), a dashed line to the next step on wide screens,
+ *  and the offers that show there. */
 function Lane({
     n,
     icon,
     title,
     hint,
     count,
+    live,
     loading,
     onAdd,
+    last = false,
     testId,
     children,
 }: {
@@ -571,34 +730,55 @@ function Lane({
     title: string;
     hint: string;
     count: number;
+    live: number;
     loading: boolean;
     onAdd?: () => void;
+    last?: boolean;
     testId: string;
     children: ReactNode;
 }) {
     const { t } = useLanguage();
+    const on = live > 0;
     return (
         <section className="flex min-w-0 flex-col gap-3" data-testid={testId}>
-            <div className="flex items-start gap-3 px-1">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]">{icon}</span>
+            <header className={cn(CARD, "relative flex min-h-[108px] items-start gap-3 p-4")}>
+                <span
+                    className={cn(
+                        "grid h-10 w-10 shrink-0 place-items-center rounded-full text-base font-black tabular-nums",
+                        on ? "bg-[#EFFF00] text-[#121212] ring-2 ring-[#121212]" : "bg-[var(--background-soft)] text-muted",
+                    )}
+                >
+                    {n}
+                </span>
                 <div className="min-w-0 flex-1">
-                    <h2 className="flex items-center gap-2 text-left text-base font-bold text-foreground" dir="auto">
-                        <span className="text-muted tabular-nums">{n}</span>
-                        {title}
-                        <span className="rounded-full bg-[var(--card-border)]/60 px-2 text-xs font-semibold tabular-nums text-foreground">{count}</span>
-                    </h2>
-                    <p className="text-left text-xs text-muted" dir="auto">
+                    <div className="flex items-center gap-2">
+                        <span className="hidden shrink-0 text-muted min-[1400px]:inline-flex [&_svg]:h-4 [&_svg]:w-4">{icon}</span>
+                        <h3 className="min-w-0 text-left text-[15px] font-black leading-snug text-foreground" dir="auto">
+                            {title}
+                        </h3>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-left text-xs leading-5 text-muted" dir="auto">
                         {hint}
                     </p>
                 </div>
-            </div>
+                <span
+                    className={cn(
+                        "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums",
+                        on ? "bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]" : "bg-[var(--background-soft)] text-muted",
+                    )}
+                    dir="auto"
+                >
+                    {t("offers.lane.live", { n: live })}
+                </span>
+                {!last && <span aria-hidden="true" className="absolute -right-5 top-1/2 hidden w-5 border-t-2 border-dashed border-[var(--card-border)] xl:block" />}
+            </header>
             {loading ? (
                 <div className="h-40 animate-pulse rounded-[24px] bg-[var(--card-border)]/40" aria-busy="true" />
             ) : (
                 <>
                     {children}
-                    {count === 0 && onAdd !== undefined && (
-                        <p className="px-1 text-left text-sm text-muted" dir="auto">
+                    {count === 0 && onAdd === undefined && (
+                        <p className="rounded-[22px] border border-dashed border-[var(--card-border)] px-4 py-6 text-center text-sm text-muted" dir="auto">
                             {t("offers.lane.empty")}
                         </p>
                     )}
@@ -606,11 +786,16 @@ function Lane({
                         <button
                             type="button"
                             onClick={onAdd}
-                            className="flex min-h-14 items-center justify-center gap-2 rounded-[24px] border border-dashed border-[var(--card-border)] text-sm font-semibold text-foreground hover:bg-[var(--card-hover,transparent)]"
+                            className={cn(
+                                "flex items-center justify-center gap-2.5 rounded-[22px] border-2 border-dashed border-[var(--card-border)] text-sm font-bold text-foreground transition-colors hover:border-[var(--ink)] hover:bg-[#EFFF00]/25",
+                                count === 0 ? "min-h-[132px] flex-col" : "min-h-14",
+                            )}
                             data-testid={`${testId}-add`}
                         >
-                            <Plus className="h-4 w-4" aria-hidden="true" />
-                            {t("offers.lane.add")}
+                            <span className={cn("grid place-items-center rounded-full bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]", count === 0 ? "h-10 w-10" : "h-7 w-7")}>
+                                <Plus className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span dir="auto">{t("offers.lane.add")}</span>
                         </button>
                     )}
                 </>
@@ -619,24 +804,10 @@ function Lane({
     );
 }
 
-function ConfirmHelperCard({
-    on,
-    canEdit,
-    busy,
-    shown,
-    taken,
-    onToggle,
-}: {
-    on: boolean;
-    canEdit: boolean;
-    busy: boolean;
-    shown: number;
-    taken: number;
-    onToggle: (on: boolean) => void;
-}) {
+function ConfirmHelperCard({ on, canEdit, busy, shown, taken, onToggle }: { on: boolean; canEdit: boolean; busy: boolean; shown: number; taken: number; onToggle: (on: boolean) => void }) {
     const { t } = useLanguage();
     return (
-        <article className={cn(CARD, "flex flex-col gap-3 p-4", !on && "opacity-80")} data-testid="offers-helper">
+        <article className={cn(CARD, "flex flex-col gap-3 p-4 shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)]", !on && "opacity-80")} data-testid="offers-helper">
             <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                     <p className="text-left text-sm font-bold text-foreground" dir="auto">
@@ -646,29 +817,23 @@ function ConfirmHelperCard({
                         {t("offers.helper.body")}
                     </p>
                 </div>
-                <Switch
-                    checked={on}
-                    disabled={!canEdit || busy}
-                    onCheckedChange={onToggle}
-                    aria-label={t("offers.helper.toggle")}
-                    data-testid="offers-helper-switch"
-                />
+                <Switch checked={on} disabled={!canEdit || busy} onCheckedChange={onToggle} aria-label={t("offers.helper.toggle")} data-testid="offers-helper-switch" />
             </div>
             <p className="text-left text-xs text-muted" dir="auto">
                 {t("offers.helper.uses")}
             </p>
-            <dl className="grid grid-cols-2 gap-2 rounded-2xl bg-[var(--card-border)]/25 px-3 py-2">
+            <dl className="grid grid-cols-2 divide-x divide-[var(--card-border)] rounded-2xl bg-[var(--background-soft)] py-2.5 text-center">
                 <div>
                     <dt className="text-[11px] text-muted" dir="auto">
                         {t("offers.helper.shown")}
                     </dt>
-                    <dd className="text-sm font-bold tabular-nums text-foreground">{shown.toLocaleString("en-US")}</dd>
+                    <dd className="text-lg font-black leading-none tabular-nums text-foreground">{shown.toLocaleString("en-US")}</dd>
                 </div>
                 <div>
                     <dt className="text-[11px] text-muted" dir="auto">
                         {t("offers.helper.taken")}
                     </dt>
-                    <dd className="text-sm font-bold tabular-nums text-foreground">{taken.toLocaleString("en-US")}</dd>
+                    <dd className="text-lg font-black leading-none tabular-nums text-foreground">{taken.toLocaleString("en-US")}</dd>
                 </div>
             </dl>
         </article>

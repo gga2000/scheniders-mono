@@ -20,6 +20,8 @@ const state = vi.hoisted(() => ({
     dismissed: new Set<string>(),
     dismiss: vi.fn<(key: string) => Promise<void>>(async () => {}),
     tiers: [] as unknown[],
+    builderOffers: [] as unknown[],
+    builderOrders: new Map<string, number>(),
 }));
 
 // The switches read from the database is not part of this test: as when it fails, the starting rule in code answers.
@@ -40,6 +42,11 @@ vi.mock("next/link", () => ({
             {children}
         </a>
     ),
+}));
+vi.mock("@/hooks/use-offer-builder", () => ({
+    useBuilderOffers: () => ({ data: state.builderOffers, isPending: false, isError: false, isSuccess: true }),
+    useProductGroups: () => ({ data: [], isSuccess: true }),
+    useBuilderOfferOrders: () => ({ data: state.builderOrders, isSuccess: true }),
 }));
 vi.mock("@/hooks/use-offers", () => ({
     OFFER_STATS_DAYS: 30,
@@ -114,6 +121,8 @@ afterEach(() => {
     state.dismissed = new Set();
     state.dismiss.mockClear();
     state.tiers = [];
+    state.builderOffers = [];
+    state.builderOrders = new Map();
 });
 
 describe("OffersPage", () => {
@@ -301,5 +310,40 @@ describe("OffersPage", () => {
         expect(queryByTestId("offer-qty-envoy-edit")).toBeNull();
         // Ideas are for members who can make offers.
         expect(queryByTestId("offers-ideas")).toBeNull();
+    });
+
+    it("builder offers sit in their step: a plain price on the product page, free delivery in the cart, with their orders", () => {
+        state.products = [envoy, fusion];
+        const row = (id: string, over: Record<string, unknown>) => ({
+            id,
+            name: null,
+            scope_kind: "products",
+            group_id: null,
+            product_ids: ["envoy"],
+            min_subtotal_iqd: null,
+            min_pieces: null,
+            governorates: null,
+            reward_kind: "percent",
+            reward_value: 10,
+            is_active: true,
+            combines: false,
+            starts_at: null,
+            ends_at: null,
+            loss_confirmed_at: null,
+            created_at: "2026-12-16T00:00:00Z",
+            ...over,
+        });
+        state.builderOffers = [row("p1", {}), row("c1", { scope_kind: "store", product_ids: null, reward_kind: "free_delivery", reward_value: null, min_subtotal_iqd: 50000 })];
+        state.builderOrders = new Map([["c1", 7]]);
+        const { getByTestId } = render(<OffersPage />);
+        const page = getByTestId("offer-builder-p1");
+        const cart = getByTestId("offer-builder-c1");
+        expect(getByTestId("offers-lane-qty").contains(page)).toBe(true);
+        expect(getByTestId("offers-lane-form").contains(cart)).toBe(true);
+        expect(page.getAttribute("href")).toBe("/offers/builder?offer=p1");
+        expect(page.textContent).toContain("10%");
+        expect(cart.textContent).toContain("offers.bo.free");
+        expect(getByTestId("offer-builder-c1-orders").textContent).toBe("offers.bo.orders 7");
+        expect(getByTestId("offer-builder-p1-orders").textContent).toBe("offers.bo.orders 0");
     });
 });

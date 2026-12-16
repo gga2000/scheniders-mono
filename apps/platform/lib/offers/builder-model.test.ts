@@ -1,17 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-    NEW_DRAFT,
-    alreadyOffered,
-    dayEnd,
-    dayStart,
-    draftAsRule,
-    draftFromRow,
-    draftProblem,
-    keptByProduct,
-    offerState,
-    rowFromDraft,
-    type OfferDraft,
-} from "./builder-model";
+import { NEW_DRAFT, alreadyOffered, dayEnd, dayStart, draftAsRule, draftFromRow, draftProblem, keptByProduct, offerState, offerStep, rowFromDraft, type OfferDraft } from "./builder-model";
 
 const draft = (patch: Partial<OfferDraft>): OfferDraft => ({ ...NEW_DRAFT, ...patch });
 
@@ -114,5 +102,17 @@ describe("alreadyOffered", () => {
     });
     it("is empty for a plain price offer", () => {
         expect(alreadyOffered({ ...basket, minSubtotalIqd: null }, [plainOnEnvoy], products, [])).toEqual([]);
+    });
+});
+
+describe("offerStep", () => {
+    it("puts a plain price offer on the product page", () => {
+        expect(offerStep(draft({ rewardKind: "percent", rewardValue: 10, minSubtotalIqd: null }))).toBe("page");
+        expect(offerStep(draft({ rewardKind: "fixed_price", rewardValue: 20_000, minSubtotalIqd: null, minPieces: 1 }))).toBe("page");
+    });
+    it("puts delivery offers and discounts with a condition in the cart", () => {
+        expect(offerStep(draft({ rewardKind: "free_delivery", minSubtotalIqd: null }))).toBe("cart");
+        expect(offerStep(draft({ rewardKind: "percent", rewardValue: 10, minSubtotalIqd: 50_000 }))).toBe("cart");
+        expect(offerStep(draft({ rewardKind: "amount", rewardValue: 2_000, minSubtotalIqd: null, minPieces: 2 }))).toBe("cart");
     });
 });
