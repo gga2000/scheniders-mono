@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Compass, Minus } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Compass, Minus, Sparkles } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { CARD_EDGE, cardSpot, freeArea, KEEP_CLEAR_ATTR, type CardSide } from "./card-spot";
@@ -55,6 +55,8 @@ export interface GuideCoachCardProps {
     soundOn: boolean;
     onToggleSound: () => void;
     checkText: string;
+    /** What this step gives the merchant, said before how to do it (Ali, 16 Dec: show the value at every step). */
+    gain?: string;
     box: TargetBox | null;
     /** Where the card rests (beside the pill) when it has nothing to point at. */
     dockLeft: number;
@@ -88,6 +90,7 @@ export function GuideCoachCard({
     soundOn,
     onToggleSound,
     checkText,
+    gain,
     box,
     dockLeft,
     part,
@@ -195,6 +198,13 @@ export function GuideCoachCard({
                 </div>
 
                 {track && <GuideTrack steps={track.steps} labels={track.labels} fill={fill} />}
+
+                {gain && (
+                    <div className="flex items-start gap-2 rounded-xl bg-[var(--nav-accent)] px-3 py-2 text-[13px] font-bold text-neutral-900" data-testid="merchant-guide-gain">
+                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span dir={dir} className="flex-1 text-left">{gain}</span>
+                    </div>
+                )}
 
                 <GuideCaption voice={voice} className="text-base font-semibold" />
 

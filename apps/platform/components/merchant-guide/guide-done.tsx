@@ -30,6 +30,7 @@ export function GuideDone({
     soundOn,
     onToggleSound,
     onClose,
+    onFirstOrder,
 }: {
     locale: GuideLocale;
     slug: string;
@@ -40,6 +41,8 @@ export function GuideDone({
     soundOn: boolean;
     onToggleSound: () => void;
     onClose: () => void;
+    /** The step that follows the open shop: a first order, tried as a customer (Ali, 16 Dec). */
+    onFirstOrder: () => void;
 }) {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -183,6 +186,17 @@ export function GuideDone({
                 </div>
 
                 <p dir={dir} className="text-sm">{t("guide.done.unlocked")}</p>
+                <div className="grid w-full gap-1 rounded-xl bg-[var(--nav-accent)] p-3 text-neutral-900">
+                    <p dir={dir} className="text-sm font-bold">{t("guide.done.nextGain")}</p>
+                    <button
+                        type="button"
+                        onClick={onFirstOrder}
+                        data-testid="merchant-guide-done-first-order"
+                        className="mt-1 h-11 rounded-xl bg-neutral-900 px-6 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
+                    >
+                        {t("guide.done.firstOrder")}
+                    </button>
+                </div>
                 <button
                     type="button"
                     onClick={onClose}

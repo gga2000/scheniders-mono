@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { CustomersFirstRunPreview } from "@/components/first-run/previews";
 import { useState, useMemo, useCallback, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -403,36 +403,26 @@ function CustomersPageContent() {
                             </div>
                         )}
                     </div>
+                ) : displayed.length === 0 && !filtered ? (
+                    <CustomersFirstRunPreview />
                 ) : displayed.length === 0 ? (
                     <div className="bg-(--card-bg) rounded-3xl border border-(--card-border) p-12 text-center">
                         <div className="mx-auto w-14 h-14 rounded-full bg-foreground/5 flex items-center justify-center mb-4">
                             <Search className="w-6 h-6 text-muted-foreground" />
                         </div>
-                        {filtered ? (
-                            <>
-                                <p className="text-lg font-bold text-foreground mb-1">
-                                    {state.search
-                                        ? <>{t("customers.noMatchFor")} <bdi className="font-mono px-2 py-0.5 rounded-lg bg-foreground/5">{state.search}</bdi></>
-                                        : t("customers.noCustomers")}
-                                </p>
-                                <p dir="auto" className="text-sm text-muted-foreground">{t("customers.adjustFilters")}</p>
-                                {state.search && (
-                                    <button
-                                        onClick={() => setSearch("")}
-                                        className="mt-5 h-11 px-6 rounded-2xl border border-(--card-border) bg-(--card-bg) text-sm font-semibold text-foreground hover:bg-muted/30 transition-colors"
-                                    >
-                                        {t("customers.search.clear")}
-                                    </button>
-                                )}
-                            </>
-                        ) : (
-                            <>
-                                <p dir="auto" className="text-lg font-bold text-foreground mb-1">{t("customers.empty.title")}</p>
-                                <p dir="auto" className="text-sm text-muted-foreground mb-5">{t("customers.empty.body")}</p>
-                                <Link href="/orders" className="inline-flex items-center h-11 px-6 rounded-2xl bg-foreground text-background text-sm font-semibold">
-                                    {t("customers.empty.cta")}
-                                </Link>
-                            </>
+                        <p className="text-lg font-bold text-foreground mb-1">
+                            {state.search
+                                ? <>{t("customers.noMatchFor")} <bdi className="font-mono px-2 py-0.5 rounded-lg bg-foreground/5">{state.search}</bdi></>
+                                : t("customers.noCustomers")}
+                        </p>
+                        <p dir="auto" className="text-sm text-muted-foreground">{t("customers.adjustFilters")}</p>
+                        {state.search && (
+                            <button
+                                onClick={() => setSearch("")}
+                                className="mt-5 h-11 px-6 rounded-2xl border border-(--card-border) bg-(--card-bg) text-sm font-semibold text-foreground hover:bg-muted/30 transition-colors"
+                            >
+                                {t("customers.search.clear")}
+                            </button>
                         )}
                     </div>
                 ) : (

@@ -91,6 +91,7 @@ export function GuideOpenShop({
                 soundOn={soundOn}
                 onToggleSound={onToggleSound}
                 checkText={t(FOUNDATION_LABELS.open.checkKey)}
+                gain={t("guide.gain.open")}
                 box={null}
                 dockLeft={pillLeft}
                 onBack={opening ? null : onBack}

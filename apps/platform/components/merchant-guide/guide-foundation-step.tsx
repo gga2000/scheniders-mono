@@ -161,6 +161,7 @@ export function GuideFoundationStep({
                 soundOn={soundOn}
                 onToggleSound={onToggleSound}
                 checkText={t(place.checkKey)}
+                gain={t(`guide.gain.${step}`)}
                 box={box}
                 dockLeft={pillLeft}
                 part={walk}

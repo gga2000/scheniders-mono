@@ -15,6 +15,7 @@ import { BILLING_SETTINGS_PATH, isOpenWhileLocked } from "@/lib/billing/lock-rou
 import { BillingLockPay, billingLockMessage } from "./billing-lock-pay";
 import { baghdadDayKey } from "@/lib/order-window";
 import { hasPassed } from "@/components/settings/billing/billing-format";
+import { savedTimeText } from "@/components/merchant-guide/saved-time";
 
 /** Orders left in the trial at which the banner starts warning. */
 const ORDERS_LEFT_WARNING = 10;
@@ -140,6 +141,8 @@ export function TrialBanner() {
                     : t("billing.trialDaysLeft", { count: daysLeft });
         // Unreachable: without the order warning, isTrialWarning fired, and it needs a day count.
         if (message === null) return null;
+        // What the trial gave them, beside what is left of it (Ali, 16 Dec).
+        const recap = ordersUsed && ordersUsed > 0 ? t("billing.trialRecap", { count: ordersUsed, time: savedTimeText(t, ordersUsed) }) : null;
         return (
             <div className={cn(
                 "px-4 py-2 flex items-center justify-center gap-3 text-sm",
@@ -149,6 +152,7 @@ export function TrialBanner() {
             )}>
                 <Clock className="w-4 h-4 shrink-0" />
                 <span>{message}</span>
+                {recap && <span className="font-semibold" data-testid="trial-recap">{recap}</span>}
                 {!playApp && (
                     <button
                         onClick={() => router.push(BILLING_SETTINGS_PATH)}

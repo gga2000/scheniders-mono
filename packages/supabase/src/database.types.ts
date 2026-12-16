@@ -3585,6 +3585,35 @@ export type Database = {
           },
         ]
       }
+      merchant_guide_events: {
+        Row: {
+          created_at: string
+          event: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_guide_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       merchant_guide_progress: {
         Row: {
           answers: Json

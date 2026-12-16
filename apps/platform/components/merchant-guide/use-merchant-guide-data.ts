@@ -13,6 +13,7 @@ import { authedFetch } from "@/lib/authed-fetch";
 import { saveShopIdentity } from "@/lib/shop-identity";
 import { supabase } from "@/lib/supabase";
 import { foundationStatus, type FoundationStatus } from "@/lib/merchant-guide/foundation";
+import { ORDERS_BANDS } from "@/lib/merchant-guide/value";
 import { withNewerRows, type PracticeOrder } from "@/lib/merchant-guide/first-order";
 import { orderKeys } from "@/hooks/use-orders-query";
 import { DISPATCH_QUEUE_KEY } from "@/hooks/use-dispatch-queue";
@@ -21,6 +22,8 @@ import { ORDERS_LIST_MUTATION_KEY } from "@/hooks/orders-list-coverage";
 const answersSchema = z.object({
     channel: z.enum(["online", "online_and_shop"]).optional(),
     staff: z.boolean().optional(),
+    /** «كم طلب يجيك باليوم؟», asked before the welcome; `catch` keeps an unknown answer from breaking the guide. */
+    orders: z.enum(ORDERS_BANDS).optional().catch(undefined),
 });
 export type GuideAnswers = z.infer<typeof answersSchema>;
 
