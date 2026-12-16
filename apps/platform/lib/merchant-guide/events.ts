@@ -18,7 +18,7 @@ export const GUIDE_EVENTS = [
 export type GuideEvent = (typeof GUIDE_EVENTS)[number];
 
 export interface GuideReachInput {
-    /** The two-days card is on screen now. */
+    /** The intro film is on screen now. */
     storyShowing: boolean;
     /** «كم طلب يجيك باليوم؟» was answered, now or on an earlier visit. */
     storyAnswered: boolean;

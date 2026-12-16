@@ -1,15 +1,40 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MotionGlobalConfig } from "framer-motion";
 import { LanguageProvider, loadEnglish } from "@/components/providers/language-provider";
-import { GuideIntro, INTRO_SLIDES } from "./guide-intro";
+import { guideTranslations } from "@/lib/i18n-guide";
+import { GuideIntro, INTRO_CHAPTERS } from "./guide-intro";
+
+/** Answers the reduced-motion question for every query the intro asks. */
+function askForLessMotion(reduce: boolean): void {
+    Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        value: (query: string) => ({
+            matches: reduce && query.includes("prefers-reduced-motion"),
+            media: query,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined,
+            addListener: () => undefined,
+            removeListener: () => undefined,
+        }),
+    });
+}
 
 beforeAll(async () => {
     await loadEnglish();
     localStorage.setItem("schneiders_language", "en");
+    MotionGlobalConfig.skipAnimations = true;
+    // jsdom has no media playback.
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
 });
-afterEach(cleanup);
+beforeEach(() => askForLessMotion(true));
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
 
 function renderIntro() {
     const onContinue = vi.fn();
@@ -21,61 +46,116 @@ function renderIntro() {
     return { onContinue };
 }
 
+/** A title's words, as read: they are joined by no-break spaces so each word can move on its own. */
+const read = (el: HTMLElement): string => (el.textContent ?? "").replace(/\u00a0/g, " ");
+
 const next = (): void => {
     fireEvent.click(screen.getByTestId("merchant-guide-intro-next"));
 };
 
-describe("GuideIntro: four moving pictures before the app (Ali, 16 Dec: show, not tell)", () => {
-    it("opens on the two days, with the clocks of a middle shop", () => {
+describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not tell)", () => {
+    it("opens on the old day, with the hours it costs a middle shop", () => {
         renderIntro();
-        expect(screen.getByTestId("merchant-guide-intro-days")).toBeTruthy();
-        expect(screen.getByTestId("two-days-old").textContent).toBe("5:25");
-        expect(screen.getByTestId("two-days-fermi").textContent).toBe("0:20");
-        expect(screen.getByRole("heading").textContent).toBe("5 hours of your day come back");
+        expect(screen.getByTestId("merchant-guide-intro-old")).toBeTruthy();
+        expect(screen.getByTestId("intro-old-clock").textContent).toContain("5:25");
+        expect(read(screen.getByRole("heading"))).toBe("This is your day today");
     });
 
-    it("redraws the day for their own orders", () => {
+    it("walks the five chapters in order, and back", async () => {
         renderIntro();
-        fireEvent.click(screen.getByTestId("merchant-guide-orders-30_plus"));
-        expect(screen.getByTestId("two-days-old").textContent).toBe("10:05");
-        expect(screen.getByTestId("two-days-fermi").textContent).toBe("0:40");
-        expect(screen.getByRole("heading").textContent).toBe("9 hours of your day come back");
-    });
-
-    it("walks the four pictures in order, and back", () => {
-        renderIntro();
-        for (const slide of INTRO_SLIDES.slice(1)) {
+        for (const chapter of INTRO_CHAPTERS.slice(1)) {
             next();
-            expect(screen.getByTestId(`merchant-guide-intro-${slide}`)).toBeTruthy();
+            expect(await screen.findByTestId(`merchant-guide-intro-${chapter.id}`)).toBeTruthy();
         }
         expect(screen.queryByTestId("merchant-guide-intro-next")).toBeNull();
         fireEvent.click(screen.getByTestId("merchant-guide-intro-back"));
-        expect(screen.getByTestId("merchant-guide-intro-money")).toBeTruthy();
+        expect(await screen.findByTestId("merchant-guide-intro-road")).toBeTruthy();
     });
 
-    it("says one short line a picture: a heading and no paragraph", () => {
+    it("shows the app itself rising in the magic chapter, and the order reaching the door", async () => {
         renderIntro();
-        for (let i = 0; i < INTRO_SLIDES.length; i++) {
+        next();
+        expect(await screen.findByTestId("example-orders")).toBeTruthy();
+        next();
+        next();
+        expect(await screen.findByTestId("intro-road-tracker")).toBeTruthy();
+        expect(screen.getByText("Delivered")).toBeTruthy();
+    });
+
+    it("says one line a chapter: one heading and no paragraph", async () => {
+        renderIntro();
+        for (const chapter of INTRO_CHAPTERS) {
+            await screen.findByTestId(`merchant-guide-intro-${chapter.id}`);
             expect(screen.getAllByRole("heading")).toHaveLength(1);
             expect(document.querySelectorAll("p")).toHaveLength(0);
-            if (i < INTRO_SLIDES.length - 1) next();
+            if (chapter.id !== "dusk") next();
         }
     });
 
-    it("hands on their answer at the end", () => {
-        const { onContinue } = renderIntro();
-        fireEvent.click(screen.getByTestId("merchant-guide-orders-1_10"));
-        next();
-        next();
-        next();
-        fireEvent.click(screen.getByTestId("merchant-guide-value-continue"));
-        expect(onContinue).toHaveBeenCalledWith("1_10");
+    it("ends on the hours that come back, redrawn for their own orders", async () => {
+        renderIntro();
+        fireEvent.click(screen.getByTestId("merchant-guide-intro-skip"));
+        await screen.findByTestId("merchant-guide-intro-dusk");
+        await waitFor(() => expect(screen.getByTestId("intro-hours").textContent).toBe("5"));
+        fireEvent.click(screen.getByTestId("merchant-guide-orders-30_plus"));
+        await waitFor(() => expect(screen.getByTestId("intro-hours").textContent).toBe("9"));
+        expect(screen.getByTestId("merchant-guide-orders-30_plus").getAttribute("aria-checked")).toBe("true");
     });
 
-    it("can be skipped to the end without an answer", () => {
-        const { onContinue } = renderIntro();
+    it("hands on their answer, or none when they skip it", async () => {
+        const first = renderIntro();
         fireEvent.click(screen.getByTestId("merchant-guide-intro-skip"));
+        await screen.findByTestId("merchant-guide-intro-dusk");
+        fireEvent.click(screen.getByTestId("merchant-guide-orders-1_10"));
         fireEvent.click(screen.getByTestId("merchant-guide-value-continue"));
-        expect(onContinue).toHaveBeenCalledWith(null);
+        expect(first.onContinue).toHaveBeenCalledWith("1_10");
+        cleanup();
+
+        const second = renderIntro();
+        fireEvent.click(screen.getByTestId("merchant-guide-intro-skip"));
+        await screen.findByTestId("merchant-guide-intro-dusk");
+        fireEvent.click(screen.getByTestId("merchant-guide-value-continue"));
+        expect(second.onContinue).toHaveBeenCalledWith(null);
+    });
+
+    it("plays by itself like a story when motion is on, and holds still when it is off", async () => {
+        askForLessMotion(false);
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        renderIntro();
+        act(() => {
+            vi.advanceTimersByTime(INTRO_CHAPTERS[0].ms + 100);
+        });
+        vi.useRealTimers();
+        expect(await screen.findByTestId("merchant-guide-intro-magic")).toBeTruthy();
+        cleanup();
+
+        askForLessMotion(true);
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        renderIntro();
+        act(() => {
+            vi.advanceTimersByTime(INTRO_CHAPTERS[0].ms * 2);
+        });
+        vi.useRealTimers();
+        expect(screen.getByTestId("merchant-guide-intro-old")).toBeTruthy();
+    });
+
+    it("has every word in both languages", () => {
+        const en = guideTranslations("en");
+        const ar = guideTranslations("ar");
+        const keys = [
+            ...INTRO_CHAPTERS.filter((c) => c.id !== "dusk").map((c) => `guide.intro.${c.id}.title`),
+            "guide.intro.old.clock",
+            "guide.intro.magic.page",
+            ...["all", "new", "confirmed", "courier", "delivered"].map((id) => `guide.intro.chip.${id}`),
+            "guide.intro.shop.at",
+            "guide.intro.dusk.hours",
+            "guide.intro.dusk.back",
+            "guide.intro.skip",
+            "guide.value.ask",
+        ];
+        for (const key of keys) {
+            expect(en[key], `en ${key}`).toBeTruthy();
+            expect(ar[key], `ar ${key}`).toBeTruthy();
+        }
     });
 });

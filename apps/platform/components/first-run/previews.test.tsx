@@ -19,6 +19,7 @@ describe("first-run previews: the page as it looks when the shop is running (Ali
     it("stamps the scene as an example, hides it from screen readers, and leaves one control: the next step", () => {
         show(<OrdersFirstRunPreview onNewOrder={() => {}} />);
         expect(screen.getByText("Example · not your orders")).toBeTruthy();
+        expect(screen.getByRole("heading").textContent?.replace(/\u00a0/g, " ")).toBe("Every order lands here, ready");
         expect(screen.getByTestId("example-orders").getAttribute("aria-hidden")).toBe("true");
         expect(screen.getByTestId("orders-first-run-preview").querySelectorAll("button, a")).toHaveLength(1);
     });
@@ -55,9 +56,10 @@ describe("first-run previews: the page as it looks when the shop is running (Ali
     });
 
     it("has every word in both languages", () => {
-        const keys = ["orders", "customers", "products", "fin"].flatMap((page) => ["stamp", "line", "cta"].map((part) => `${page}.firstRun.${part}`));
+        const keys = ["orders", "customers", "products", "fin"].flatMap((page) => ["stamp", "title", "cta"].map((part) => `${page}.firstRun.${part}`));
         for (const n of [1, 2, 3, 4, 5, 6]) keys.push(`ex.person.${n}`, `ex.city.${n}`, `ex.area.${n}`);
         for (const n of [1, 2, 3]) keys.push(`ex.product.${n}`);
+        for (const photo of ["perfume", "fabric", "clothes", "gift"]) keys.push(`ex.photo.${photo}`);
         keys.push(
             ...["new", "confirmed", "courier", "delivered", "newOrder"].map((id) => `ex.status.${id}`),
             ...["profit", "sales", "courier"].map((id) => `ex.money.${id}`),

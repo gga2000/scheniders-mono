@@ -45,5 +45,3 @@ export const EXAMPLE_ORDERS: readonly ExampleOrder[] = [
 
 /** The picture on each example product's tile. */
 export const PRODUCT_ICONS: Record<1 | 2 | 3, LucideIcon> = { 1: ShoppingBag, 2: SprayCan, 3: Watch };
-
-export const EXAMPLE_PRICES: Record<1 | 2 | 3, number> = { 1: 35000, 2: 29750, 3: 42000 };

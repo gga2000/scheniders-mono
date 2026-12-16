@@ -65,3 +65,38 @@
   .fr-write { animation: none; width: var(--fr-w, 80%); }
   .fr-type::after { animation: none; width: 70%; }
 }
+
+/* Film grain that never sits still (FilmFinish). */
+@keyframes fr-grain {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); }
+  80% { transform: translate(3%, 3%); }
+}
+.fr-grain { animation: fr-grain 0.9s steps(5) infinite; }
+/* A slow push in on a clip, the length of its chapter (--fr-ms). */
+@keyframes fr-push { from { transform: scale(1.03); } to { transform: scale(1.13); } }
+.fr-push { animation: fr-push var(--fr-ms, 6000ms) cubic-bezier(0.25, 0.1, 0.25, 1) both; }
+/* A chapter's progress bar filling over its length. */
+@keyframes fr-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.fr-fill { transform-origin: 0 50%; animation: fr-fill var(--fr-ms, 6000ms) linear both; }
+/* A light that crosses glass once. */
+@keyframes fr-sheen { 0% { transform: translateX(-120%) skewX(-18deg); } 60%, 100% { transform: translateX(260%) skewX(-18deg); } }
+.fr-sheen { animation: fr-sheen 3.2s 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+/* A soft breathing glow behind the call to action. */
+@keyframes fr-breathe { 50% { opacity: 0.55; transform: scale(1.12); } }
+.fr-breathe { animation: fr-breathe 2.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .fr-grain, .fr-push, .fr-sheen, .fr-breathe { animation: none; }
+  .fr-fill { animation: none; transform: scaleX(1); }
+}
+/* A line that draws itself, then holds (ExampleMoney). Path needs pathLength="1". */
+@keyframes fr-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.fr-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fr-draw 2.4s 0.3s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+@keyframes fr-fade { from { opacity: 0; } }
+.fr-fade { animation: fr-fade 1.2s 1.6s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .fr-draw { animation: none; stroke-dashoffset: 0; }
+  .fr-fade { animation: none; }
+}
