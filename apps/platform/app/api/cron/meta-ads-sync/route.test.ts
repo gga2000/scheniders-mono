@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { hasFeature } from "@scheniders/shared/plan-features";
 import { queriesOn, recordingSupabase, resetRecording, respond } from "@/lib/__fixtures__/recording-supabase";
 
 /*
@@ -47,8 +48,14 @@ beforeEach(() => {
     respond((q) =>
         q.target === "meta_ads_connections"
             ? { data: stores, error: null }
-            : q.target === "tenants"
-              ? { data: plans.map(([id, plan]) => ({ id, plan, status: "active", is_demo: false })), error: null }
+            : q.target === "tenants_with_feature"
+              ? // The database's answer (tenants_with_feature) for the plans as shipped: Start has no Meta ad spend.
+                {
+                    data: plans
+                        .filter(([id, plan]) => (q.rpcArgs?.p_tenant_ids as string[]).includes(id) && hasFeature({ plan, status: "active" }, "ads.meta"))
+                        .map(([id]) => id),
+                    error: null,
+                }
               : { data: null, error: null },
     );
 });

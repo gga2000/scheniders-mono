@@ -101,6 +101,10 @@ describe("ON_TRIAL_FILTER", () => {
 const ADMIN_DIR = path.resolve(__dirname, "..");
 const RAW_TRIAL = /status\s*[!=]==\s*"trial"|"trial"\s*[!=]==\s*[\w.]*status\b|\.eq\(\s*"status"\s*,\s*"trial"\s*\)/g;
 const RAW_ON_PURPOSE: Record<string, { count: number; why: string }> = {
+  "lib/grow.ts": {
+    count: 2,
+    why: "admin_grow_board lists open shops only (trial or active, plan_control_shops): a paused shop is never on it, and the send refuses one",
+  },
   "lib/merchants-list.ts": { count: 1, why: "the ?status= the page asked for, not a shop's status" },
   "lib/merchants-stats.ts": { count: 2, why: "the ?status= asked for, and the Pipeline's raw columns, which add up to the total" },
   "app/(dashboard)/merchants/[id]/page.tsx": { count: 1, why: "free days from the trial end only for a trial that is not paused" },

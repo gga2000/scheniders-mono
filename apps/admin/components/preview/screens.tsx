@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { AllCustomersSample, AllOrdersSample, CustomerWindowSample } from "@/components/all-stores/all-stores-sample";
 import { KitSample } from "./kit-sample";
+import { GrowSample } from "./grow-sample";
 import { Package3Sample } from "./package-3-sample";
+import { PlansSample } from "./plans-sample";
 import { StatusSample } from "./status-sample";
 import { StaffTextsSample, TrialToolsSample } from "./trial-tools-sample";
 
@@ -77,5 +79,19 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     pkg: "Package 5",
     note: "One person across every shop: every order as a square, spend per shop, numbers with Show number, Same person and Undo. Type two letters in Same person.",
     render: () => <CustomerWindowSample />,
+  },
+  {
+    key: "plans",
+    title: "Plans and prices",
+    pkg: "Package 6",
+    note: "The Team price going from 25,000 to 29,000: who it touches and when. Two shops trying Price tests. Nothing here is saved.",
+    render: () => <PlansSample />,
+  },
+  {
+    key: "grow",
+    title: "Grow",
+    pkg: "Package 6",
+    note: "A goal of 50 paying shops, a message to the 3 trials ending soon on its way to Ali's phone first, and where shops come from. Nothing here is sent.",
+    render: () => <GrowSample />,
   },
 ];

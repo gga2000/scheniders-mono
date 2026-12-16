@@ -6,31 +6,12 @@ import {
   offerLossPerUnit,
   offerMarkOf,
   offerProfitPerUnit,
-  offersAllowed,
   parseDealCopy,
   refusalWatch,
 } from "./offers";
 import { bumpPrice, resolveBump } from "./order-bumps";
 import { priceOrderLinesWithBumps } from "./line-pricing";
 import { eligiblePostPurchaseDeals, type PostPurchaseDealRow } from "./post-purchase";
-
-describe("offersAllowed", () => {
-  it("opens offers from the 25,000 plan up, and for internal and custom shops", () => {
-    expect(offersAllowed({ plan: "growth", status: "active" })).toBe(true);
-    expect(offersAllowed({ plan: "professional", status: "active" })).toBe(true);
-    expect(offersAllowed({ plan: "enterprise", status: "active" })).toBe(true);
-    expect(offersAllowed({ plan: "internal", status: "active" })).toBe(true);
-  });
-  it("keeps the 9,000 plan and unknown plans out", () => {
-    expect(offersAllowed({ plan: "starter", status: "active" })).toBe(false);
-    expect(offersAllowed({ plan: "gold", status: "active" })).toBe(false);
-    expect(offersAllowed({ plan: null })).toBe(false);
-  });
-  it("opens offers on a trial and in the demo store, whatever the plan", () => {
-    expect(offersAllowed({ plan: "starter", status: "trial" })).toBe(true);
-    expect(offersAllowed({ plan: "starter", status: "active", is_demo: true })).toBe(true);
-  });
-});
 
 describe("offer line marks", () => {
   const mark = { source: "deal", id: "d1", placement: "after_order", name: "Envoy" };

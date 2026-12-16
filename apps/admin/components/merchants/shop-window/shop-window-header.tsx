@@ -19,6 +19,7 @@ import { useT } from "@/lib/console-lang";
 import { planLabel } from "@/types/admin";
 import { shopWindowLink } from "./shop-link";
 import { SW_BTN, SW_ICON_BTN } from "./ui";
+import { ShopTriesChip } from "./shop-tries-chip";
 
 export interface Pager {
   at: number;
@@ -77,6 +78,7 @@ export function ShopWindowHeader({
           <span className="rounded-full border border-[var(--card-border)] px-2.5 py-0.5 text-[13px] font-semibold text-foreground">
             {plan}
           </span>
+          <ShopTriesChip tenantId={tenant.id} />
           {state ? (
             <StatePill state={state} />
           ) : (

@@ -163,3 +163,5 @@ CREATE TABLE public.qi_payments (
 -- (money-check.functions) replaces it before the test runs.
 CREATE FUNCTION public.subscription_price_iqd(_tenant_id uuid, _plan public.plan_tier) RETURNS numeric
 LANGUAGE sql STABLE AS $$ SELECT pl.base_price_iqd::numeric FROM public.plan_limits pl WHERE pl.plan = _plan $$;
+
+\ir plan-fee-part.sql

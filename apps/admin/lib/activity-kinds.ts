@@ -61,6 +61,8 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
       "status_part_off", "status_part_on", "status_test_alert", "staff_text_change", "trial_reminder_switch",
       // Build plan package 5: a customer's full number shown, two customers joined or split.
       "reveal_customer_phone", "customer_same_person", "customer_same_person_undone",
+      "plan_change_saved", "plan_change_undone", "tool_try_on", "tool_try_end",
+      "shop_message_try", "shop_message_sent", "paying_goal_set",
     ],
     prefixes: [],
   },

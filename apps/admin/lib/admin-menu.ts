@@ -100,6 +100,8 @@ export const MENU: readonly MenuSection[] = [
       // api/billing needs adjust_balance: support staff landed on "Your login cannot open the wallets".
       { label: "Wallets", href: "/billing", needs: "adjust_balance" },
       { label: "WhatsApp costs", href: "/whatsapp" },
+      // Build plan package 6: what each plan costs and holds. Only Ali changes it.
+      { label: "Plans and prices", href: "/plans", needs: "update_settings" },
     ],
   },
   {
@@ -111,6 +113,8 @@ export const MENU: readonly MenuSection[] = [
       { label: "Orders by hour", href: "/usage" },
       // Fermi B12 item 5: new shops, trials, first orders, paying and churn by Baghdad week.
       { label: "Weekly numbers", href: "/weekly-numbers" },
+      // Build plan package 6: the paying goal, messages to a group of shops, where shops come from.
+      { label: "Grow", href: "/grow", needs: "update_settings" },
     ],
   },
 ];

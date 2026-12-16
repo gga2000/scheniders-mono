@@ -1,6 +1,7 @@
 "use client";
 
-import { featurePlan, type PlanFeature } from "@scheniders/shared/plan-features";
+import type { PlanFeature } from "@scheniders/shared/plan-features";
+import { useFeatureNeeds } from "@/hooks/use-plan-feature";
 import { planName } from "@scheniders/shared/plans";
 import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -28,7 +29,7 @@ export function PlanLockedCard({
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const playApp = usePlayApp();
-    const needs = featurePlan(feature);
+    const needs = useFeatureNeeds(feature);
     const worded = WORDED.has(feature);
     return (
         <section

@@ -76,9 +76,10 @@ describe("links each login may open", () => {
   });
 
   it("shows every link to a super admin, and while the role is still loading", () => {
-    expect(labels("super_admin")).toEqual(["Payments to check", "Wallets", "WhatsApp costs"]);
+    expect(labels("super_admin")).toEqual(["Payments to check", "Wallets", "WhatsApp costs", "Plans and prices"]);
     expect(labels(null)).toEqual(labels("super_admin"));
     expect(menuPages().map((p) => p.href)).toContain("/billing");
+    expect(labels("support_staff")).not.toContain("Plans and prices");
   });
 });
 
@@ -90,8 +91,9 @@ describe("the weekly numbers and the delivered rate", () => {
     return section;
   };
 
-  it("puts Weekly numbers last under Numbers, for every login", () => {
+  it("puts Weekly numbers last under Numbers for every login, with Grow after it for super admins", () => {
     expect(linksFor(place("Numbers"), "support_staff").map((l) => l.label)).toEqual(["Our fees", "Orders by hour", "Weekly numbers"]);
+    expect(linksFor(place("Numbers"), "super_admin").map((l) => l.label)).toEqual(["Our fees", "Orders by hour", "Weekly numbers", "Grow"]);
     expect(pageTitle("/weekly-numbers")).toBe("Weekly numbers");
   });
 

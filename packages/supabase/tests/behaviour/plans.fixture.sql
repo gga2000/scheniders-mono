@@ -168,3 +168,5 @@ $$;
 
 -- tenants.is_demo (Fermi B13): the demo store is never charged, never sends.
 ALTER TABLE public.tenants ADD COLUMN is_demo boolean NOT NULL DEFAULT false;
+
+\ir plan-fee-part.sql
