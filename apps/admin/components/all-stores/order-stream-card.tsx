@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Loader2, Phone, RotateCcw, Repeat2, UserRound } from "lucide-react";
+import { Eye, Loader2, Package, Phone, RotateCcw, Repeat2, UserRound } from "lucide-react";
 import { StripCard, ToneChip, useReducedMotion } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { governorateName, groupTone, statusWords, type StreamOrder } from "@/lib/all-stores";
@@ -61,12 +61,12 @@ export function OrderStreamCard({
               {order.name ?? t("No name", "بدون اسم")}
             </button>
           ) : (
-            <p className="truncate text-[15px] font-semibold text-foreground">{order.name ?? t("No name", "بدون اسم")}</p>
+            <p className="truncate text-[15px] font-semibold text-foreground" title={order.name ?? undefined}>{order.name ?? t("No name", "بدون اسم")}</p>
           )}
           <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-foreground/70">
             <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {revealed ? (
-              <span className="truncate font-semibold tabular-nums text-foreground" lang="en">
+              <span className="truncate font-semibold tabular-nums text-foreground" lang="en" title={revealed.join(" · ")}>
                 {revealed.join(" · ")}
               </span>
             ) : (
@@ -116,7 +116,13 @@ export function OrderStreamCard({
                   className="h-8 w-8 rounded-lg border-2 border-[var(--card-bg)] bg-foreground/5 object-cover"
                 />
               ) : (
-                <span key={i} className="h-8 w-8 rounded-lg border-2 border-[var(--card-bg)] bg-foreground/[0.06]" aria-hidden="true" />
+                <span
+                  key={i}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[var(--card-bg)] bg-foreground/[0.06] text-foreground/40"
+                  aria-hidden="true"
+                >
+                  <Package className="h-3.5 w-3.5" />
+                </span>
               ),
             )}
           </div>
@@ -130,7 +136,7 @@ export function OrderStreamCard({
             {more > 0 && <span className="text-foreground/60"> {t(`+${more} more`, `+${more} ثانية`)}</span>}
           </p>
         </div>
-        {placeLine && <p className="truncate text-xs text-foreground/60">{placeLine}</p>}
+        {placeLine && <p className="truncate text-xs text-foreground/60" title={placeLine}>{placeLine}</p>}
       </div>
 
       {/* Where it stands */}

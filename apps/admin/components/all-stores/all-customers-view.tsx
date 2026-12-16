@@ -42,7 +42,7 @@ export interface AllCustomersViewProps {
 }
 
 /** The list's columns: one grid for the head and every row, so they line up. */
-const COLUMNS = "grid grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_80px_120px_130px_96px] items-center gap-4";
+const COLUMNS = "grid grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_64px_120px_120px_120px] items-center gap-4";
 
 /**
  * «كل الزبائن» (build plan package 5, ideas 32-34, screen 6): every shop's
@@ -53,7 +53,7 @@ const COLUMNS = "grid grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_80px_120px_130p
  * database. A row opens the person's window.
  */
 export function AllCustomersView(props: AllCustomersViewProps) {
-  const { filters, onFilters, summary, page } = props;
+  const { filters, onFilters, summary } = props;
   const t = useT();
   const lang = useConsoleLang();
   const set = (patch: Partial<CustomerFilters>) => {
@@ -163,15 +163,15 @@ function PeopleBand({ summary, error, onRetry }: { summary: CustomersSummary | u
         noteTone={repeatShare !== null && repeatShare >= 0.2 ? "good" : "plain"}
       />
       <HeroCell
-        label={t("Usual order", "الطلب المعتاد")}
-        value={summary.usual_order === null ? "—" : formatIQD(summary.usual_order)}
+        label={t("Usual order, IQD", "الطلب المعتاد، دينار")}
+        value={summary.usual_order === null ? "—" : formatCount(summary.usual_order)}
         note={t("half spend more, half less", "نص يصرفون أكثر ونص أقل")}
       />
       <HeroCell label={t("Where they live", "وين ساكنين")}>
         <div className="mt-2 space-y-1.5">
           {topGov.map((g) => (
             <div key={g.code} className="grid grid-cols-[72px_1fr_auto] items-center gap-2 text-xs">
-              <span className="truncate text-white/80">{governorateName(g.code, lang)}</span>
+              <span className="truncate text-white/80" title={governorateName(g.code, lang)}>{governorateName(g.code, lang)}</span>
               <span className="h-1.5 rounded-full bg-white/10">
                 <span className="block h-1.5 rounded-full bg-white/70" style={{ width: `${govTotal > 0 ? Math.max(4, (g.people / (topGov[0]?.people ?? 1)) * 100) : 0}%` }} />
               </span>
@@ -204,7 +204,8 @@ function SortHead({
     <button
       type="button"
       onClick={() => set({ sort, dir: active && filters.dir === "desc" ? "asc" : "desc" })}
-      aria-sort={active ? (filters.dir === "desc" ? "descending" : "ascending") : undefined}
+      aria-pressed={active}
+      title={active ? (filters.dir === "desc" ? `${label}: high to low` : `${label}: low to high`) : label}
       className={cn("inline-flex items-center gap-1 hover:text-foreground", align === "right" && "justify-self-end", active && "text-foreground")}
     >
       {label}
@@ -317,7 +318,7 @@ function PersonRow({ row, now, onOpen }: { row: CustomerRow; now: Date; onOpen: 
   const ended = row.delivered + row.refused;
   const place = [row.city, row.gov ? governorateName(row.gov, lang) : null].filter(Boolean);
   const placeLine = place.length === 2 && place[0] === place[1] ? place[0] : place.join(" · ");
-  const shown = row.shop_list.slice(0, 3);
+  const shown = row.shop_list.slice(0, 2);
 
   return (
     <li>
@@ -333,16 +334,16 @@ function PersonRow({ row, now, onOpen }: { row: CustomerRow; now: Date; onOpen: 
           <PersonTile name={row.name} tone={row.top ? "green" : "grey"} />
           <span className="min-w-0">
             <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-[15px] font-semibold text-foreground">{row.name ?? t("No name", "بدون اسم")}</span>
+              <span className="truncate text-[15px] font-semibold text-foreground" title={row.name ?? undefined}>{row.name ?? t("No name", "بدون اسم")}</span>
               {row.top && <ToneChip tone="green">{t("Top spender", "من الأكثر صرف")}</ToneChip>}
             </span>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground/70">
               <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="tabular-nums" lang="en">
+              <span className="shrink-0 whitespace-nowrap tabular-nums" lang="en">
                 {row.phone ?? "—"}
               </span>
               {row.phones > 1 && <span className="shrink-0 text-xs text-foreground/60">{t(`+${row.phones - 1} more`, `+${row.phones - 1} رقم`)}</span>}
-              {placeLine && <span className="truncate text-foreground/60">· {placeLine}</span>}
+              {placeLine && <span className="truncate text-foreground/60" title={placeLine}>· {placeLine}</span>}
             </span>
           </span>
         </span>
@@ -358,7 +359,7 @@ function PersonRow({ row, now, onOpen }: { row: CustomerRow; now: Date; onOpen: 
           )}
           <span className="flex min-w-0 items-center gap-2">
             {shown.map((s) => (
-              <ShopBadge key={s.id} shop={s} size="xs" showCode={false} className="max-w-[140px]" />
+              <ShopBadge key={s.id} shop={s} size="xs" showCode={false} className="min-w-0 max-w-[50%]" />
             ))}
             {row.shops > shown.length && <span className="shrink-0 text-xs text-foreground/60">+{row.shops - shown.length}</span>}
           </span>
@@ -373,7 +374,7 @@ function PersonRow({ row, now, onOpen }: { row: CustomerRow; now: Date; onOpen: 
                 <span className={TONE.green.solid} style={{ width: `${share * 100}%` }} />
                 <span className={TONE.red.solid} style={{ width: `${(1 - share) * 100}%` }} />
               </span>
-              <span className="mt-1 block text-xs tabular-nums text-foreground/70">
+              <span className="mt-1 block whitespace-nowrap text-xs tabular-nums text-foreground/70">
                 {t(`${row.delivered} of ${ended}`, `${row.delivered} من ${ended}`)}
                 {row.refused > 0 && <span className="text-[var(--ink-red)]"> · {t(`${row.refused} refused`, `${row.refused} رفض`)}</span>}
               </span>
@@ -385,7 +386,7 @@ function PersonRow({ row, now, onOpen }: { row: CustomerRow; now: Date; onOpen: 
 
         <span className="text-right text-[15px] font-semibold tabular-nums text-foreground">{formatIQD(row.spent)}</span>
 
-        <span className="text-right text-xs text-foreground/60">{row.last_at ? formatWhen(row.last_at, now, lang) : "—"}</span>
+        <span className="text-right text-xs leading-snug text-foreground/60">{row.last_at ? formatWhen(row.last_at, now, lang) : "—"}</span>
       </button>
     </li>
   );

@@ -286,6 +286,37 @@ BEGIN
     RESET ROLE;
 END $$;
 
+-- Every helper, called as the service role (the admin app's rights) ----------
+DO $$
+DECLARE
+    _tok uuid := pg_temp.tok('07801234567');
+BEGIN
+    SET LOCAL ROLE service_role;
+    PERFORM pg_temp.check('helper: delivered and completed are one group',
+        public.admin_order_group('completed') = 'delivered' AND public.admin_order_group('in_transit') = 'courier');
+    PERFORM pg_temp.check('helper: a phone is half hidden', public.admin_mask_phone('07701112222') = '0770 ••• 2222');
+    PERFORM pg_temp.check('helper: a selling shop counts, the demo store does not',
+        public.admin_is_customer_shop('a0000000-0000-0000-0000-00000000000a')
+        AND NOT public.admin_is_customer_shop('d0000000-0000-0000-0000-00000000000d'));
+    PERFORM pg_temp.check('helper: a number from its id', public.admin_customer_phone_of(_tok) = '07801234567');
+    PERFORM pg_temp.check('helper: 7 days starts six days back',
+        public.admin_range_start('7d', DATE '2026-12-16') = DATE '2026-12-10' AND public.admin_range_start('all', DATE '2026-12-16') IS NULL);
+    PERFORM pg_temp.check('helper: the shops a filter picks leave the demo store out',
+        jsonb_array_length(public.admin_all_stores_shops()) = 2);
+    PERFORM pg_temp.check('helper: only an active super admin',
+        public.admin_is_super_admin('11111111-1111-1111-1111-111111111111')
+        AND NOT public.admin_is_super_admin('22222222-2222-2222-2222-222222222222'));
+    PERFORM pg_temp.check('helper: rebuilding everyone gives the same three people',
+        public.admin_customers_rebuild(NULL) = 3);
+    PERFORM public.admin_shop_days_rebuild(ARRAY['a0000000-0000-0000-0000-00000000000a'::uuid],
+                                           ARRAY[(now() AT TIME ZONE 'Asia/Baghdad')::date]);
+    PERFORM pg_temp.check('helper: a day rebuilt holds the shop''s orders of that day',
+        EXISTS (SELECT 1 FROM public.admin_shop_day_stats
+                 WHERE tenant_id = 'a0000000-0000-0000-0000-00000000000a'
+                   AND day = (now() AT TIME ZONE 'Asia/Baghdad')::date));
+    RESET ROLE;
+END $$;
+
 DO $$
 BEGIN
     IF current_setting('tt.failures') <> '' THEN

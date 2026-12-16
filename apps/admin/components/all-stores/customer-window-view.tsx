@@ -67,7 +67,7 @@ export function CustomerWindowView(props: CustomerWindowViewProps) {
       <header className="flex items-start gap-4 border-b border-[var(--card-border)] px-6 py-5">
         <PersonTile name={person.name} tone={person.spent > 0 ? "green" : "grey"} size="lg" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-2xl font-bold tracking-tight text-foreground">{person.name ?? t("No name", "بدون اسم")}</h2>
+          <h2 className="truncate text-2xl font-bold tracking-tight text-foreground" title={person.name ?? undefined}>{person.name ?? t("No name", "بدون اسم")}</h2>
           <p className="mt-1 text-[13px] text-foreground/70">
             {[
               placeLine,
@@ -100,7 +100,7 @@ export function CustomerWindowView(props: CustomerWindowViewProps) {
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 space-y-5">
             <HeroStrip label={t("This person in numbers", "هذا الشخص بالأرقام")} className="px-5 py-4">
-              <HeroCell label={t("Spent, delivered orders", "صرف، طلبات توصّلت")} value={formatIQD(person.spent)} note={t(`at ${person.shops} ${person.shops === 1 ? "shop" : "shops"}`, `بـ ${person.shops} ${person.shops === 1 ? "متجر" : "متاجر"}`)} />
+              <HeroCell label={t("Spent, IQD", "صرف، دينار")} value={formatCount(person.spent)} valueTitle={formatIQD(person.spent)} note={t(`at ${person.shops} ${person.shops === 1 ? "shop" : "shops"}`, `بـ ${person.shops} ${person.shops === 1 ? "متجر" : "متاجر"}`)} />
               <HeroCell label={t("Orders", "طلبات")} value={formatCount(person.orders)} note={person.open > 0 ? t(`${person.open} still on the way`, `${person.open} بعدها بالطريق`) : t("none on the way", "ماكو شي بالطريق")} />
               <HeroCell
                 label={t("Delivered", "توصّل")}
@@ -108,7 +108,7 @@ export function CustomerWindowView(props: CustomerWindowViewProps) {
                 note={ended > 0 ? t(`${person.delivered} of ${ended} · ${person.refused} refused`, `${person.delivered} من ${ended} · ${person.refused} رفض`) : t("nothing finished yet", "بعد ماكو شي خلص")}
                 noteTone={person.refused >= 2 ? "bad" : "plain"}
               />
-              <HeroCell label={t("Usual order", "طلبه المعتاد")} value={person.usual_order === null ? "—" : formatIQD(person.usual_order)} />
+              <HeroCell label={t("Usual order, IQD", "طلبه المعتاد، دينار")} value={person.usual_order === null ? "—" : formatCount(person.usual_order)} note={t("delivered orders only", "الطلبات اللي توصّلت بس")} />
             </HeroStrip>
 
             <OrderSquares orders={person.order_list} now={now} />
@@ -230,7 +230,7 @@ function OrderLines({ orders, now }: { orders: readonly CustomerOrder[]; now: Da
               <span className="text-xs text-foreground/70">
                 {formatDay(o.at, now, lang)}
                 {o.code && (
-                  <span className="block truncate tabular-nums text-foreground/50" lang="en">
+                  <span className="block truncate tabular-nums text-foreground/50" lang="en" title={o.code}>
                     {o.code}
                   </span>
                 )}
@@ -357,8 +357,8 @@ function SamePerson({ picker }: { picker: SamePersonPicker }) {
                 )}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold text-foreground">{r.name ?? t("No name", "بدون اسم")}</span>
-                  <span className="block truncate text-xs tabular-nums text-foreground/60" lang="en">
+                  <span className="block truncate text-[13px] font-semibold text-foreground" title={r.name ?? undefined}>{r.name ?? t("No name", "بدون اسم")}</span>
+                  <span className="block truncate text-xs tabular-nums text-foreground/60" lang="en" title={`${r.phone ?? ""} · ${r.orders}`}>
                     {r.phone} · {r.orders} {t("orders", "طلب")}
                   </span>
                 </span>

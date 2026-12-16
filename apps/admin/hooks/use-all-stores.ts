@@ -22,6 +22,7 @@ import {
   type StreamOrder,
 } from "@/lib/all-stores";
 import { appendOlder, streamView, takeFresh } from "@/lib/order-stream";
+import { failureOf, sendJson } from "@/lib/send-json";
 
 /*
  * The All orders and All customers pages' reads and writes (build plan
@@ -201,6 +202,18 @@ export function useCustomersPage(f: CustomerFilters, offset: number) {
   });
 }
 
+/** The people a "Same person" search finds: once two or more letters are typed. */
+export function useCustomerSearch(q: string) {
+  const query = q.trim();
+  return useQuery({
+    queryKey: [...ROOT, "customer-search", query],
+    queryFn: () =>
+      read(`/api/all-stores/customers?${new URLSearchParams({ q: query, sort: "orders", dir: "desc", offset: "0" })}`, "the customers", customersPageSchema),
+    enabled: query.length >= 2,
+    retry: shouldRetryLoad,
+  });
+}
+
 export function useCustomer(key: string | null) {
   return useQuery({
     queryKey: [...ROOT, "customer", key],
@@ -210,18 +223,10 @@ export function useCustomer(key: string | null) {
   });
 }
 
-async function write(url: string, method: "POST" | "DELETE", body?: unknown): Promise<unknown> {
-  const res = await adminFetch(url, {
-    method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const answer: unknown = await res.json().catch(() => null);
-  if (!res.ok) {
-    const said = z.object({ error: z.string() }).safeParse(answer);
-    throw new Error(said.success ? said.data.error : `The server answered ${res.status}`);
-  }
-  return answer;
+async function write(url: string, method: "POST" | "DELETE", body: unknown = {}): Promise<unknown> {
+  const answer = await sendJson(url, body, method);
+  if (!answer.ok) throw failureOf(answer.status, answer.data);
+  return answer.data;
 }
 
 /** "Show number": the full numbers of one person or one order, logged by the database. */

@@ -152,9 +152,9 @@ export function AllOrdersView(props: AllOrdersViewProps) {
         })}
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
         <Stream {...props} />
-        <aside className="space-y-5 xl:sticky xl:top-4">
+        <aside className="space-y-5 lg:sticky lg:top-4">
           <Panel title={filters.range === "today" ? t("Busiest shops today", "أكثر المتاجر طلبات اليوم") : t("Busiest shops", "أكثر المتاجر طلبات")}
             aside={<Store className="h-4 w-4 text-foreground/50" aria-hidden="true" />}>
             {strip ? (
@@ -209,6 +209,13 @@ export function AllOrdersView(props: AllOrdersViewProps) {
   );
 }
 
+/** A big amount in the band's room: "6.41M" (whole dinars on hover). */
+function shortAmount(n: number, lang: "en" | "ar"): string {
+  if (n < 1_000_000) return formatCount(n);
+  const millions = (n / 1_000_000).toFixed(n < 10_000_000 ? 2 : 1);
+  return lang === "ar" ? `${millions} مليون` : `${millions}M`;
+}
+
 /** The dark band: today in one sentence, then four numbers. */
 function TodayBand({ strip, error, onRetry }: { strip: OrdersStrip | undefined; error: unknown; onRetry: () => void }) {
   const t = useT();
@@ -230,8 +237,9 @@ function TodayBand({ strip, error, onRetry }: { strip: OrdersStrip | undefined; 
         </p>
       </HeroCell>
       <HeroCell
-        label={t("Order value today", "قيمة طلبات اليوم")}
-        value={<CountUp value={today.value} format={formatIQD} />}
+        label={t("Order value today, IQD", "قيمة طلبات اليوم، دينار")}
+        value={<CountUp value={today.value} format={(n) => shortAmount(n, lang)} />}
+        valueTitle={formatIQD(today.value)}
         note={t("before delivery and returns", "قبل التوصيل والراجع")}
       />
       <HeroCell

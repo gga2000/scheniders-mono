@@ -39,7 +39,7 @@ export function ShopBadge({
   showCode?: boolean;
   className?: string;
 }) {
-  const tile = size === "xs" ? "h-5 w-5 rounded-md text-[10px]" : "h-6 w-6 rounded-lg text-xs";
+  const tile = size === "xs" ? "h-5 w-5 rounded-md text-[13px] leading-none" : "h-6 w-6 rounded-lg text-xs";
   const name = shop.name ?? "—";
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-1.5", className)} title={shop.code ? `${name} #${shop.code}` : name}>
@@ -51,7 +51,7 @@ export function ShopBadge({
           {initialOf(shop.name)}
         </span>
       )}
-      <span className="min-w-0 truncate text-[13px] font-semibold text-foreground">{name}</span>
+      <span className="min-w-0 truncate text-[13px] font-semibold text-foreground" title={name}>{name}</span>
       {showCode && shop.code && <span className="shrink-0 text-xs tabular-nums text-foreground/60">#{shop.code}</span>}
     </span>
   );
