@@ -7,9 +7,10 @@ import { cn } from "@/lib/utils";
 import { adminFetch } from "@/lib/admin-fetch";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import { addDays } from "@/lib/baghdad-day";
-import { formatCount, formatDateKey, formatIQD, formatTime } from "@/lib/format";
+import { daysAr, formatCount, formatDateKey, formatIQD, formatTime } from "@/lib/format";
 import { moneyFaults } from "@/lib/money-check";
-import { MONEY_IN_DAY_KEY, MONEY_SOURCE_LABELS, moneyInDaySchema, sourceRows, type MoneyInDay } from "@/lib/money-in-day";
+import { useConsoleLang, useT } from "@/lib/console-lang";
+import { MONEY_IN_DAY_KEY, MONEY_SOURCE_LABELS, MONEY_SOURCE_LABELS_AR, moneyInDaySchema, sourceRows, type MoneyInDay } from "@/lib/money-in-day";
 import { BillingCheckAlert, useBillingCheck } from "@/components/shared/billing-check-alert";
 import { LoadError } from "@/components/shared/load-error";
 import { PartReadLine, StaleLine } from "@/components/shared/stale-line";
@@ -22,6 +23,7 @@ import { PartReadLine, StaleLine } from "@/components/shared/stale-line";
  * read again each minute.
  */
 export function TodayTab() {
+  const t = useT();
   // null is today, as the database counts it; a past day is its key.
   const [day, setDay] = useState<string | null>(null);
   const read = useQuery({
@@ -40,9 +42,9 @@ export function TodayTab() {
 
   return (
     <div data-testid="today-tab" className="space-y-4">
-      <StaleLine read={read} what="the day's money" />
+      <StaleLine read={read} what={t("the day's money", "فلوس اليوم")} />
       {isError && !data ? (
-        <LoadError compact what="the day's money" onRetry={() => refetch()} retrying={isFetching} error={error} />
+        <LoadError compact what={t("the day's money", "فلوس اليوم")} onRetry={() => refetch()} retrying={isFetching} error={error} />
       ) : isLoading || !data ? (
         <div className="flex items-center justify-center py-16 text-foreground/70">
           <Loader2 className="w-5 h-5 animate-spin" />
@@ -56,7 +58,11 @@ export function TodayTab() {
 }
 
 function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void }) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const ar = lang === "ar";
   const isToday = data.day === data.today;
+  const dayCount = (n: number) => (ar ? daysAr(n) : `${formatCount(n)} ${n === 1 ? "day" : "days"}`);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -67,10 +73,12 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
             className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-foreground/5"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
-            Previous
+            {t("Previous", "اللي قبله")}
           </button>
           <h2 className="min-w-[9rem] text-center text-[15px] font-semibold text-foreground" data-testid="today-day">
-            {isToday ? `Today, ${formatDateKey(data.day, false)}` : formatDateKey(data.day)}
+            {isToday
+              ? t(`Today, ${formatDateKey(data.day, false)}`, `اليوم، ${formatDateKey(data.day, false, "ar")}`)
+              : formatDateKey(data.day, true, lang)}
           </h2>
           <button
             type="button"
@@ -78,16 +86,21 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
             disabled={isToday}
             className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Next
+            {t("Next", "اللي بعده")}
             <ChevronRight className="h-4 w-4" aria-hidden />
           </button>
         </div>
-        <p className="text-[13px] text-foreground/70">Baghdad day, midnight to midnight. Match it to the Qi and Zain apps before closing.</p>
+        <p className="text-[13px] text-foreground/70">
+          {t(
+            "Baghdad day, midnight to midnight. Match it to the Qi and Zain apps before closing.",
+            "يوم بغداد، من نص الليل لنص الليل. طابقه ويا تطبيقات Qi و Zain قبل لا تسكّر.",
+          )}
+        </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="pastel-card p-4" aria-label="Money in">
-          <p className="text-[13px] text-foreground/70">Money in</p>
+        <section className="pastel-card p-4" aria-label={t("Money in", "الفلوس اللي دخلت")}>
+          <p className="text-[13px] text-foreground/70">{t("Money in", "الفلوس اللي دخلت")}</p>
           <p className="text-[28px] font-semibold tabular-nums text-foreground" data-testid="today-total">
             {formatIQD(data.total_iqd)}
           </p>
@@ -95,7 +108,7 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
             <tbody>
               {sourceRows(data).map((row) => (
                 <tr key={row.source} className="border-t border-[var(--card-border)]">
-                  <td className="py-2 text-foreground">{MONEY_SOURCE_LABELS[row.source]}</td>
+                  <td className="py-2 text-foreground">{(ar ? MONEY_SOURCE_LABELS_AR : MONEY_SOURCE_LABELS)[row.source]}</td>
                   <td className="py-2 text-right tabular-nums text-foreground/70">{formatCount(row.count)}</td>
                   <td className="py-2 text-right font-semibold tabular-nums">{formatIQD(row.iqd)}</td>
                 </tr>
@@ -104,57 +117,67 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
           </table>
           {data.qi_test_reversed_iqd > 0 && (
             <p className="mt-2 text-xs text-foreground/70">
-              Qi test payments taken back this day: {formatIQD(data.qi_test_reversed_iqd)}, left out of the total.
+              {t(
+                `Qi test payments taken back this day: ${formatIQD(data.qi_test_reversed_iqd)}, left out of the total.`,
+                `دفعات Qi التجريبية اللي رجعت هذا اليوم: ${formatIQD(data.qi_test_reversed_iqd)}، ما محسوبة بالمجموع.`,
+              )}
             </p>
           )}
         </section>
 
-        <section className="pastel-card p-4" aria-label="The rest of the day">
+        <section className="pastel-card p-4" aria-label={t("The rest of the day", "باقي اليوم")}>
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm" data-testid="today-facts">
-            <dt className="text-foreground">Receipts refused</dt>
+            <dt className="text-foreground">{t("Receipts refused", "وصولات انرفضت")}</dt>
             <dd className="text-right font-semibold tabular-nums">{formatCount(data.refused_count)}</dd>
-            <dt className="text-foreground">Credited above receipts</dt>
+            <dt className="text-foreground">{t("Credited above receipts", "انضاف أكثر من الوصولات")}</dt>
             <dd className="text-right font-semibold tabular-nums">{formatIQD(data.above_receipt_iqd)}</dd>
-            <dt className="text-foreground">Given away: free days</dt>
+            <dt className="text-foreground">{t("Given away: free days", "انطت ببلاش: أيام مجانية")}</dt>
             <dd className="text-right font-semibold tabular-nums">
-              {formatCount(data.gifts.days)} {data.gifts.days === 1 ? "day" : "days"}
+              {dayCount(data.gifts.days)}
               <span className="ml-1 font-normal text-foreground/70">
-                ({formatCount(data.gifts.count)} {data.gifts.count === 1 ? "gift" : "gifts"})
+                ({formatCount(data.gifts.count)} {ar ? "هدية" : data.gifts.count === 1 ? "gift" : "gifts"})
               </span>
             </dd>
-            <dt className="text-foreground">Given away: worth</dt>
+            <dt className="text-foreground">{t("Given away: worth", "انطت ببلاش: تسوى")}</dt>
             <dd className="text-right font-semibold tabular-nums">{formatIQD(data.gifts.worth_iqd)}</dd>
-            <dt className="text-foreground">Receipts waiting now</dt>
+            <dt className="text-foreground">{t("Receipts waiting now", "وصولات تنتظر هسه")}</dt>
             <dd className={cn("text-right font-semibold tabular-nums", data.waiting_now > 0 && "text-[var(--ink-amber)]")}>
               {formatCount(data.waiting_now)}
             </dd>
           </dl>
           <p className="mt-3 text-xs text-foreground/70">
-            Free days and credit above a receipt are given away, never money in. Receipts waiting are counted now, not for
-            the day.
+            {t(
+              "Free days and credit above a receipt are given away, never money in. Receipts waiting are counted now, not for the day.",
+              "الأيام المجانية والزيادة فوق الوصل تنطى ببلاش، مو فلوس داخلة. الوصولات اللي تنتظر تنحسب هسه، مو لهذا اليوم.",
+            )}
           </p>
         </section>
       </div>
 
-      <section className="pastel-card p-4" aria-label="By person">
-        <h3 className="text-[15px] font-semibold text-foreground">By person</h3>
+      <section className="pastel-card p-4" aria-label={t("By person", "حسب الشخص")}>
+        <h3 className="text-[15px] font-semibold text-foreground">{t("By person", "حسب الشخص")}</h3>
         {data.by_staff.length === 0 ? (
-          <p className="mt-2 text-[13px] text-foreground/70">No one on the team added money, refused a receipt or gave free days this day.</p>
+          <p className="mt-2 text-[13px] text-foreground/70">
+            {t(
+              "No one on the team added money, refused a receipt or gave free days this day.",
+              "محد من الفريق ضاف فلوس، أو رفض وصل، أو انطى أيام مجانية هذا اليوم.",
+            )}
+          </p>
         ) : (
           <table className="mt-3 w-full text-sm" data-testid="today-by-staff">
             <thead>
               <tr className="text-left text-xs text-foreground/70">
-                <th className="pb-2 font-medium">Name</th>
-                <th className="pb-2 text-right font-medium">Receipts</th>
-                <th className="pb-2 text-right font-medium">Added by hand</th>
-                <th className="pb-2 text-right font-medium">Refused</th>
-                <th className="pb-2 text-right font-medium">Free days given</th>
+                <th className="pb-2 font-medium">{t("Name", "الاسم")}</th>
+                <th className="pb-2 text-right font-medium">{t("Receipts", "الوصولات")}</th>
+                <th className="pb-2 text-right font-medium">{t("Added by hand", "انضاف باليد")}</th>
+                <th className="pb-2 text-right font-medium">{t("Refused", "انرفض")}</th>
+                <th className="pb-2 text-right font-medium">{t("Free days given", "أيام مجانية انطت")}</th>
               </tr>
             </thead>
             <tbody>
               {data.by_staff.map((person) => (
                 <tr key={person.admin_user_id} className="border-t border-[var(--card-border)]">
-                  <td className="py-2 text-foreground">{person.name}</td>
+                  <td className="py-2 text-foreground"><bdi>{person.name}</bdi></td>
                   <td className="py-2 text-right tabular-nums">
                     {formatCount(person.receipts_count)} · {formatIQD(person.receipts_iqd)}
                   </td>
@@ -163,7 +186,7 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
                   </td>
                   <td className="py-2 text-right tabular-nums">{formatCount(person.refused_count)}</td>
                   <td className="py-2 text-right tabular-nums">
-                    {formatCount(person.gift_days)} {person.gift_days === 1 ? "day" : "days"} · {formatIQD(person.gift_worth_iqd)}
+                    {dayCount(person.gift_days)} · {formatIQD(person.gift_worth_iqd)}
                   </td>
                 </tr>
               ))}
@@ -180,23 +203,24 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
  * many problems it finds now, with the bell's own row when it finds any.
  */
 function MoneyCheckLine() {
+  const t = useT();
   const read = useBillingCheck();
   const problems = read.data ? moneyFaults(read.data.moneyIssues).length : null;
   return (
     <section className="space-y-2" data-testid="today-money-check">
-      <PartReadLine read={read} what="the money check" />
+      <PartReadLine read={read} what={t("the money check", "فحص الفلوس")} />
       {problems === null ? (
-        !read.isLoadingError && <p className="text-[13px] text-foreground/70">Money check: reading...</p>
+        !read.isLoadingError && <p className="text-[13px] text-foreground/70">{t("Money check: reading...", "فحص الفلوس: دا نقرا...")}</p>
       ) : problems === 0 ? (
         <p className="flex items-center gap-1.5 text-[13px] text-[var(--ink-green)]">
           <CheckCircle2 className="h-4 w-4" aria-hidden />
-          Money check: 0 problems
+          {t("Money check: 0 problems", "فحص الفلوس: 0 مشاكل")}
         </p>
       ) : (
         <>
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-red)]">
             <Scale className="h-4 w-4" aria-hidden />
-            Money check: {problems} {problems === 1 ? "problem" : "problems"}
+            {t(`Money check: ${problems} ${problems === 1 ? "problem" : "problems"}`, `فحص الفلوس: ${problems} ${problems === 1 ? "مشكلة" : "مشاكل"}`)}
           </p>
           {read.data && (
             <div className="pastel-card overflow-hidden p-0">
@@ -207,8 +231,10 @@ function MoneyCheckLine() {
       )}
       {read.data && (
         <p className="text-xs text-foreground/70" data-testid="today-money-check-run">
-          Checked at {formatTime(read.dataUpdatedAt)}. It checks fees, months, wallets, messages, transfers and gifts, every
-          hour as well.
+          {t(
+            `Checked at ${formatTime(read.dataUpdatedAt)}. It checks fees, months, wallets, messages, transfers and gifts, every hour as well.`,
+            `انفحص الساعة ${formatTime(read.dataUpdatedAt)}. يفحص الأجور، والأشهر، والمحافظ، والرسائل، والتحويلات، والهدايا، كل ساعة هم.`,
+          )}
         </p>
       )}
     </section>

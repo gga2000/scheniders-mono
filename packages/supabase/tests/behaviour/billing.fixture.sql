@@ -60,3 +60,14 @@ CREATE TABLE public.orders (
 
 -- tenants.is_demo (Fermi B13): the demo store is never charged, never sends.
 ALTER TABLE public.tenants ADD COLUMN is_demo boolean NOT NULL DEFAULT false;
+
+-- The running paid month plan_order_fee() reads (20261216060100_plan_control).
+CREATE TABLE public.subscriptions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL,
+    status text NOT NULL,
+    current_period_start timestamptz NOT NULL,
+    current_period_end timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+\ir plan-fee-part.sql

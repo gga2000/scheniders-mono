@@ -108,6 +108,33 @@ type Case = {
 /** Mutations support_staff must NOT be able to perform. */
 const SUPER_ADMIN_ONLY: Case[] = [
   {
+    name: "POST /api/merchants/[id]/extend-trial (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./merchants/[id]/extend-trial/route");
+      return POST(
+        req(`/api/merchants/${TENANT}/extend-trial`, "POST", t, { days: 7, reason: "customer asked", request_id: REQ }),
+        idParams,
+      );
+    },
+  },
+  {
+    name: "POST /api/trials/extend (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./trials/extend/route");
+      return POST(req("/api/trials/extend", "POST", t, { tenant_id: TENANT, days: 7, reason: "customer asked", request_id: REQ }));
+    },
+  },
+  {
+    name: "POST /api/merchants/[id]/lock-orders (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./merchants/[id]/lock-orders/route");
+      return POST(
+        req(`/api/merchants/${TENANT}/lock-orders`, "POST", t, { orders: 10, reason: "courier delay", request_id: REQ }),
+        idParams,
+      );
+    },
+  },
+  {
     name: "GET /api/export?type=transactions (adjust_balance)",
     call: async (t) => {
       const { GET } = await import("./export/route");
@@ -268,6 +295,50 @@ const SUPER_ADMIN_ONLY: Case[] = [
       return DELETE(req(`/api/industries/${TENANT}`, "DELETE", t), idParams);
     },
   },
+  // Trial days and extra store orders are for super admins only (Ali, 16 Dec).
+  {
+    name: "POST /api/trial-checks/[id] give the trial back (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./trial-checks/[id]/route");
+      return POST(
+        req(`/api/trial-checks/${TENANT}`, "POST", t, {
+          decision: "allow_trial",
+          days: 7,
+          reason: "same owner, new brand",
+          request_id: REQ,
+          seen_decided_at: null,
+        }),
+        idParams,
+      );
+    },
+  },
+  {
+    name: "POST /api/merchants/[id]/extend-trial (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./merchants/[id]/extend-trial/route");
+      return POST(
+        req(`/api/merchants/${TENANT}/extend-trial`, "POST", t, { days: 7, reason: "customer asked", request_id: REQ }),
+        idParams,
+      );
+    },
+  },
+  {
+    name: "POST /api/trials/extend (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./trials/extend/route");
+      return POST(req("/api/trials/extend", "POST", t, { tenant_id: TENANT, days: 7, reason: "customer asked", request_id: REQ }));
+    },
+  },
+  {
+    name: "POST /api/merchants/[id]/lock-orders (extend_trial)",
+    call: async (t) => {
+      const { POST } = await import("./merchants/[id]/lock-orders/route");
+      return POST(
+        req(`/api/merchants/${TENANT}/lock-orders`, "POST", t, { orders: 10, reason: "courier delay", request_id: REQ }),
+        idParams,
+      );
+    },
+  },
 ];
 
 /** Handlers both roles may use (reads, and actions support_staff holds). */
@@ -377,16 +448,6 @@ const ANY_ADMIN: Case[] = [
     },
   },
   {
-    name: "POST /api/merchants/[id]/extend-trial (extend_trial)",
-    call: async (t) => {
-      const { POST } = await import("./merchants/[id]/extend-trial/route");
-      return POST(
-        req(`/api/merchants/${TENANT}/extend-trial`, "POST", t, { days: 7, reason: "customer asked", request_id: REQ }),
-        idParams,
-      );
-    },
-  },
-  {
     name: "GET /api/trial-checks",
     call: async (t) => {
       const { GET } = await import("./trial-checks/route");
@@ -399,29 +460,13 @@ const ANY_ADMIN: Case[] = [
       const { POST } = await import("./trial-checks/[id]/route");
       return POST(
         req(`/api/trial-checks/${TENANT}`, "POST", t, {
-          decision: "allow_trial",
+          // Giving the trial back is extend_trial, a super admin's (16 Dec).
+          decision: "end_trial",
           days: 7,
           reason: "same owner, new brand",
           request_id: REQ,
           seen_decided_at: null,
         }),
-        idParams,
-      );
-    },
-  },
-  {
-    name: "POST /api/trials/extend (extend_trial)",
-    call: async (t) => {
-      const { POST } = await import("./trials/extend/route");
-      return POST(req("/api/trials/extend", "POST", t, { tenant_id: TENANT, days: 7, reason: "customer asked", request_id: REQ }));
-    },
-  },
-  {
-    name: "POST /api/merchants/[id]/lock-orders (extend_trial)",
-    call: async (t) => {
-      const { POST } = await import("./merchants/[id]/lock-orders/route");
-      return POST(
-        req(`/api/merchants/${TENANT}/lock-orders`, "POST", t, { orders: 10, reason: "courier delay", request_id: REQ }),
         idParams,
       );
     },
@@ -567,13 +612,32 @@ describe("actor attribution", () => {
 });
 
 /**
- * `extend_trial` is a support_staff permission. It must only move the trial
+ * `extend_trial` (super admins only since 16 Dec) must only move the trial
  * clock of a tenant that is on trial, never write `status`, or a support agent
  * could lift a pause (`limited`) or suspension that needs `reactivate_tenant`.
  * The check and the write live in the `admin_extend_trial` SQL function (its
  * behaviour is proven in packages/supabase/tests/behaviour/billing-lock.test.sql,
  * sections 15 and 18); the routes must go through it and nothing else.
  */
+describe("giving trial days back from the one-trial check", () => {
+  it("is super admins only, like any trial days (Ali, 16 Dec); support staff may still mark a check", async () => {
+    const { POST } = await import("./trial-checks/[id]/route");
+    const res = await POST(
+      req(`/api/trial-checks/${TENANT}`, "POST", "support", {
+        decision: "allow_trial",
+        days: 7,
+        reason: "same owner, new brand",
+        request_id: REQ,
+        seen_decided_at: null,
+      }),
+      idParams,
+    );
+    expect(res.status).toBe(403);
+    expect((await res.json()).permission).toBe("extend_trial");
+    expect(createAdminClient).not.toHaveBeenCalled();
+  });
+});
+
 describe("trial extension goes through admin_extend_trial only", () => {
   const ROUTES: Case[] = [
     {
@@ -600,10 +664,10 @@ describe("trial extension goes through admin_extend_trial only", () => {
     dbCalls.filter((c) => ["from", "update", "insert", "upsert", "delete"].includes(c.method));
 
   it.each(ROUTES)(
-    "$name: support_staff gets 409 with the shared words when the shop left its trial",
+    "$name: gets 409 with the shared words when the shop left its trial",
     async ({ call }) => {
       dbResult = { data: { success: false, error: "not_trial" }, error: null };
-      const res = await call("support");
+      const res = await call("super");
       // The page is out of date, not the request: the same answer as Start free time.
       expect(res.status).toBe(409);
       expect((await res.json()).error).toBe(NOT_TRIAL.error);
@@ -613,7 +677,7 @@ describe("trial extension goes through admin_extend_trial only", () => {
 
   it.each(ROUTES)("$name: an unknown shop is a 404", async ({ call }) => {
     dbResult = { data: { success: false, error: "not_found" }, error: null };
-    const res = await call("support");
+    const res = await call("super");
     expect(res.status).toBe(404);
   });
 
@@ -624,7 +688,7 @@ describe("trial extension goes through admin_extend_trial only", () => {
         data: { success: true, tenant_id: TENANT, trial_ends_at: "2099-01-31T00:00:00+00:00", subscriptions_moved: 1 },
         error: null,
       };
-      const res = await call("support");
+      const res = await call("super");
 
       expect(res.status).toBe(200);
       expect(dbCalls.filter((c) => c.method === "rpc").map((c) => c.args)).toEqual([
@@ -635,8 +699,8 @@ describe("trial extension goes through admin_extend_trial only", () => {
             _tenant_id: TENANT,
             _days: 30,
             _reason: "customer asked",
-            _admin_user_id: SUPPORT_ID,
-            _actor_email: "agent@example.com",
+            _admin_user_id: SUPER_ID,
+            _actor_email: "boss@example.com",
             _source: "single",
           },
         ],
@@ -648,10 +712,10 @@ describe("trial extension goes through admin_extend_trial only", () => {
 
   it.each(ROUTES)("$name: a database error or an unreadable answer is a 500, not a success", async ({ call }) => {
     dbResult = { data: null, error: { code: "40P01", message: "deadlock detected" } };
-    expect((await call("support")).status).toBe(500);
+    expect((await call("super")).status).toBe(500);
 
     dbResult = { data: { success: true }, error: null };
-    expect((await call("support")).status).toBe(500);
+    expect((await call("super")).status).toBe(500);
   });
 
   it("caps a single extension at 90 days on both routes", async () => {
@@ -677,10 +741,10 @@ describe("trial extension goes through admin_extend_trial only", () => {
       const { POST: trials } = await import("./trials/extend/route");
 
       const a = await perMerchant(
-        req(`/api/merchants/${TENANT}/extend-trial`, "POST", "support", { days: 7, reason, request_id: REQ }),
+        req(`/api/merchants/${TENANT}/extend-trial`, "POST", "super", { days: 7, reason, request_id: REQ }),
         idParams,
       );
-      const b = await trials(req("/api/trials/extend", "POST", "support", { tenant_id: TENANT, days: 7, reason, request_id: REQ }));
+      const b = await trials(req("/api/trials/extend", "POST", "super", { tenant_id: TENANT, days: 7, reason, request_id: REQ }));
       expect(a.status).toBe(400);
       expect(b.status).toBe(400);
       expect(createAdminClient).not.toHaveBeenCalled();
@@ -709,7 +773,7 @@ describe("billing lock staff tools", () => {
 
   it("gives a locked store more orders through one RPC that names the admin and the reason", async () => {
     dbResult = { data: { success: true, tenant_id: TENANT, orders_left: 12 }, error: null };
-    const res = await lockOrders("support", { orders: 10, reason: " courier delay ", request_id: REQ });
+    const res = await lockOrders("super", { orders: 10, reason: " courier delay ", request_id: REQ });
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ id: TENANT, orders_left: 12, repeat: false });
@@ -721,21 +785,19 @@ describe("billing lock staff tools", () => {
           _tenant_id: TENANT,
           _orders: 10,
           _reason: "courier delay",
-          _admin_user_id: SUPPORT_ID,
-          _actor_email: "agent@example.com",
-          _may_grant_unpaid: false,
+          _admin_user_id: SUPER_ID,
+          _actor_email: "boss@example.com",
+          _may_grant_unpaid: true,
         },
       ],
     ]);
     expect(tableCalls()).toEqual([]);
   });
 
-  it("lets only a super admin give orders to a store locked for an unpaid month", async () => {
-    dbResult = { data: { success: false, error: "unpaid_lock" }, error: null };
+  it("lets only a super admin give orders, for an unpaid month too", async () => {
     const refused = await lockOrders("support", { orders: 1000, reason: "keeps selling", request_id: REQ });
     expect(refused.status).toBe(403);
-    expect((await refused.json()).error).toMatch(/super admin/);
-    expect(rpcCalls().at(-1)?.[1]).toMatchObject({ _may_grant_unpaid: false });
+    expect(rpcCalls()).toEqual([]);
 
     dbResult = { data: { success: true, tenant_id: TENANT, orders_left: 1010 }, error: null };
     expect((await lockOrders("super", { orders: 1000, reason: "paid in cash, bank slow", request_id: REQ })).status).toBe(200);
@@ -769,11 +831,11 @@ describe("billing lock staff tools", () => {
 
   it("a store that is not locked is a 409, an unknown one a 404", async () => {
     dbResult = { data: { success: false, error: "not_locked" }, error: null };
-    expect((await lockOrders("support", { orders: 10, reason: "courier delay", request_id: REQ })).status).toBe(409);
+    expect((await lockOrders("super", { orders: 10, reason: "courier delay", request_id: REQ })).status).toBe(409);
     expect((await forceUnlock("super", { days: 30, reason: "paid in cash", request_id: REQ })).status).toBe(409);
 
     dbResult = { data: { success: false, error: "not_found" }, error: null };
-    expect((await lockOrders("support", { orders: 10, reason: "courier delay", request_id: REQ })).status).toBe(404);
+    expect((await lockOrders("super", { orders: 10, reason: "courier delay", request_id: REQ })).status).toBe(404);
     expect((await forceUnlock("super", { days: 30, reason: "paid in cash", request_id: REQ })).status).toBe(404);
   });
 
@@ -786,11 +848,11 @@ describe("billing lock staff tools", () => {
 
   it("a database error or an unreadable answer is a 500, not a success", async () => {
     dbResult = { data: null, error: { code: "40P01", message: "deadlock detected" } };
-    expect((await lockOrders("support", { orders: 10, reason: "courier delay", request_id: REQ })).status).toBe(500);
+    expect((await lockOrders("super", { orders: 10, reason: "courier delay", request_id: REQ })).status).toBe(500);
     expect((await forceUnlock("super", { days: 30, reason: "paid in cash", request_id: REQ })).status).toBe(500);
 
     dbResult = { data: { success: true }, error: null };
-    expect((await lockOrders("support", { orders: 10, reason: "courier delay", request_id: REQ })).status).toBe(500);
+    expect((await lockOrders("super", { orders: 10, reason: "courier delay", request_id: REQ })).status).toBe(500);
     expect((await forceUnlock("super", { days: 30, reason: "paid in cash", request_id: REQ })).status).toBe(500);
   });
 
@@ -801,7 +863,7 @@ describe("billing lock staff tools", () => {
     ["over the cap", { orders: 1001, reason: "courier delay", request_id: REQ }, { days: 91, reason: "paid in cash", request_id: REQ }],
     ["a fraction", { orders: 2.5, reason: "courier delay", request_id: REQ }, { days: 1.5, reason: "paid in cash", request_id: REQ }],
   ])("refuses %s before touching the database", async (_label, ordersBody, unlockBody) => {
-    expect((await lockOrders("support", ordersBody)).status).toBe(400);
+    expect((await lockOrders("super", ordersBody)).status).toBe(400);
     expect((await forceUnlock("super", unlockBody)).status).toBe(400);
     expect(createAdminClient).not.toHaveBeenCalled();
   });
@@ -818,7 +880,7 @@ describe("one change per staff request", () => {
   const CALLS = [
     {
       name: "trial-checks",
-      role: "support",
+      role: "super",
       body: { decision: "allow_trial", days: 7, reason: "same owner, new brand", seen_decided_at: null },
       ok: { success: true, tenant_id: TENANT, decision: "allow_trial" },
       call: async (t: string, body: unknown) => {
@@ -828,7 +890,7 @@ describe("one change per staff request", () => {
     },
     {
       name: "extend-trial",
-      role: "support",
+      role: "super",
       body: { days: 7, reason: "customer asked" },
       ok: { success: true, tenant_id: TENANT, trial_ends_at: "2099-01-31T00:00:00+00:00" },
       call: async (t: string, body: unknown) => {
@@ -838,7 +900,7 @@ describe("one change per staff request", () => {
     },
     {
       name: "trials/extend",
-      role: "support",
+      role: "super",
       body: { tenant_id: TENANT, days: 7, reason: "customer asked" },
       ok: { success: true, tenant_id: TENANT, trial_ends_at: "2099-01-31T00:00:00+00:00" },
       call: async (t: string, body: unknown) => {
@@ -858,7 +920,7 @@ describe("one change per staff request", () => {
     },
     {
       name: "lock-orders",
-      role: "support",
+      role: "super",
       body: { orders: 10, reason: "courier delay" },
       ok: { success: true, tenant_id: TENANT, orders_left: 12 },
       call: async (t: string, body: unknown) => {
@@ -1012,8 +1074,10 @@ describe("every role rule is proven from the source", () => {
 
   /** Writes open to every active admin, each with the reason. */
   const OPEN_WRITES: Record<string, string> = {
+    "staff-tasks/[id]/route.ts PATCH": "ticks off the caller's own task; the database lets only the person it is for or who gave it",
     "admin/last-actors/route.ts POST": "a read: the ids are sent in the body",
     "admin/watchlist/route.ts POST": "each admin's own watchlist",
+    "page-opens/route.ts POST": "counts the caller's own page open; changes no shop data",
     "admin/watchlist/[tenantId]/route.ts DELETE": "each admin's own watchlist",
     "leads/route.ts POST": "sales work: add a lead",
     "leads/import/route.ts POST": "sales work: import leads",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useStaffTexts } from "@/hooks/use-staff-texts";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
@@ -7,8 +8,10 @@ import { cn } from "@/lib/utils";
 import { useSaveOnce } from "@/hooks/use-ask-ids";
 import { answerLostWords } from "@/lib/answer-lost";
 import { ownerWhatsAppNumber, whatsAppChatLink } from "@/lib/owner-whatsapp";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import {
   RECEIPT_QUESTION_LABELS,
+  RECEIPT_QUESTION_LABELS_AR,
   RECEIPT_QUESTION_TOPICS,
   receiptQuestionText,
   type ReceiptQuestionTopic,
@@ -22,34 +25,38 @@ import type { TopupQueueItem } from "@/lib/topup-queue";
  * shop's timeline; a note that fails says so and never stops the message.
  */
 export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const ar = lang === "ar";
   const [topic, setTopic] = useState<ReceiptQuestionTopic | null>(null);
   const [text, setText] = useState("");
   const number = ownerWhatsAppNumber(row.contact_phone);
   const saveOnce = useSaveOnce();
+  const { overrides } = useStaffTexts();
   const noted = useMutation({
     mutationFn: (asked: ReceiptQuestionTopic) =>
       saveOnce<unknown>(
         `/api/wallet-topup-requests/${row.id}/question`,
         { topic: asked },
-        answerLostWords("the shop's timeline"),
-        "Please try again.",
+        ar ? answerLostWords("سجل المتجر", "ar") : answerLostWords("the shop's timeline"),
+        t("Please try again.", "جرّب مرة ثانية."),
       ),
   });
   const pick = (next: ReceiptQuestionTopic) => {
     setTopic(next);
-    setText(receiptQuestionText(next, row.amount_iqd));
+    setText(receiptQuestionText(next, row.amount_iqd, overrides));
     noted.reset();
   };
   const message = text.trim();
 
   return (
-    <section className="space-y-2" aria-label="Ask the shop" data-testid="receipt-ask-shop">
-      <h3 className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-foreground/70">
+    <section className="space-y-2" aria-label={t("Ask the shop", "اسأل المتجر")} data-testid="receipt-ask-shop">
+      <h3 className={cn("flex items-center gap-1 text-xs font-semibold text-foreground/70", ar ? "tracking-normal" : "uppercase tracking-wide")}>
         <MessageCircle className="h-3 w-3" />
-        Ask the shop
+        {t("Ask the shop", "اسأل المتجر")}
       </h3>
       {number === null ? (
-        <p className="text-xs text-foreground/70">No owner phone on file</p>
+        <p className="text-xs text-foreground/70">{t("No owner phone on file", "ماكو رقم صاحب المتجر")}</p>
       ) : (
         <>
           <div className="flex flex-wrap gap-1.5">
@@ -66,7 +73,7 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
                     : "border-[var(--card-border)] text-foreground hover:bg-foreground/5",
                 )}
               >
-                {RECEIPT_QUESTION_LABELS[option]}
+                {(ar ? RECEIPT_QUESTION_LABELS_AR : RECEIPT_QUESTION_LABELS)[option]}
               </button>
             ))}
           </div>
@@ -78,7 +85,7 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
                 rows={4}
                 dir="rtl"
                 lang="ar"
-                aria-label="Message to the shop"
+                aria-label={t("Message to the shop", "رسالة للمتجر")}
                 className="w-full resize-y rounded-xl bg-white/80 px-3 py-1.5 text-sm leading-relaxed ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
               />
               {message ? (
@@ -90,14 +97,18 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
                   className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
                   <MessageCircle className="h-3 w-3" />
-                  Open WhatsApp
+                  {t("Open WhatsApp", "افتح واتساب")}
                 </a>
               ) : (
-                <p className="text-xs text-foreground/70">Write the message first.</p>
+                <p className="text-xs text-foreground/70">{t("Write the message first.", "اكتب الرسالة أول.")}</p>
               )}
               {noted.isError && (
                 <p className="text-xs text-[var(--ink-amber)]">
-                  WhatsApp opened. The question may not be on the shop&apos;s timeline: {noted.error.message}
+                  {t(
+                    "WhatsApp opened. The question may not be on the shop's timeline:",
+                    "واتساب انفتح. ممكن السؤال ما انكتب بسجل المتجر:",
+                  )}{" "}
+                  {noted.error.message}
                 </p>
               )}
             </div>

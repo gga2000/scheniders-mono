@@ -1,6 +1,6 @@
 // supabase/functions/send-staff-push/index.ts
 //
-// Web-push sender for the staff console. Four messages (worded in payload.ts):
+// Web-push sender for the staff console. Six messages (worded in payload.ts):
 //   - "a merchant wrote to support": from the `trg_support_notify_staff`
 //     trigger on `public.support_messages` (merchant messages only);
 //   - "a merchant has waited past 5 minutes" (kind "late"): from
@@ -11,7 +11,12 @@
 //   - a transfer receipt to check on Payments (kind "receipt", money desk q6):
 //     from `trg_topup_notify_staff` on `public.wallet_topup_requests`, and from
 //     `public.topup_alert_waiting()` every 5 minutes for receipts no phone
-//     heard about, inside support hours.
+//     heard about, inside support hours;
+//   - the system status (kind "status"): a part stopped or works again, the
+//     9 AM morning brief and the status page's test alert, from
+//     `public.system_status_push()`, to super admins;
+//   - a task given on My work (kind "task"): from
+//     `public.admin_staff_task_add()`, to the person it is for.
 // All call with an `Authorization: Bearer <EDGE_PUSH_SECRET>` header and have
 // already picked the recipients (staff with at least one device in
 // `admin_push_subscriptions`); this function only builds the message, delivers

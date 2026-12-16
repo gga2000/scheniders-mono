@@ -1,0 +1,120 @@
+"use client";
+
+import { ConsoleLangProvider, useMerchantsLang } from "@/lib/console-lang";
+import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
+import type { GoalAnswer } from "@/lib/grow";
+import type { MyWork } from "@/lib/my-work";
+import { MyWorkView } from "./my-work-view";
+
+/*
+ * An invented Wednesday for the Previews page (build plan base): Noor's day
+ * at 11 AM Baghdad with one late call, two chats, three shops in trouble and
+ * a receipt, two tasks from Ali (one late) and one ticked off. No real shop, phone or person.
+ */
+
+const NOW = "2026-12-16T08:00:00.000Z";
+const at = (minutesAgo: number) => new Date(Date.parse(NOW) - minutesAgo * 60_000).toISOString();
+const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const NOOR = uid(1);
+
+export const SAMPLE_WORK: MyWork = {
+  now: NOW,
+  day_start: "2026-12-15T21:00:00.000Z",
+  person: { id: NOOR, name: "Noor", role: "support_staff" },
+  calls: {
+    count: 3,
+    late: 1,
+    unowned: 2,
+    items: [
+      {
+        id: uid(11), kind: "trial_end", topic: null, due_at: at(65), attempts: 1, late: true, phone: "07700000001",
+        requested_by: null, tenant_id: uid(101), business_name: "Lamsa Perfumes", display_id: 100231,
+        trial_ends_at: at(-1440), shop_status: "trial",
+        last_call: { outcome: "no_answer", admin_name: "Noor", created_at: at(1500) },
+      },
+      {
+        id: uid(12), kind: "welcome_call", topic: null, due_at: at(-90), attempts: 0, late: false, phone: "07700000002",
+        requested_by: null, tenant_id: uid(102), business_name: "Dar Al Kutub", display_id: 100244,
+        trial_ends_at: at(-8000), shop_status: "trial", last_call: null,
+      },
+      {
+        id: uid(13), kind: "call_back", topic: "Wants help with Prime", due_at: at(-240), attempts: 0, late: false, phone: null,
+        requested_by: "Ali", tenant_id: uid(103), business_name: "Basra Kids", display_id: 100198,
+        trial_ends_at: null, shop_status: "active", last_call: null,
+      },
+    ],
+  },
+  chats: {
+    count: 2,
+    items: [
+      { id: uid(21), tenant_id: uid(104), business_name: "Noor Al Huda Store", display_id: 100120, waiting_since: at(42), preview: "The order page does not open on my phone", owner_name: "Noor", free: false },
+      { id: uid(22), tenant_id: uid(105), business_name: "Karbala Home", display_id: 100207, waiting_since: at(12), preview: "How do I add a second phone number?", owner_name: null, free: true },
+    ],
+  },
+  shops: {
+    count: 3,
+    items: [
+      { tenant_id: uid(106), business_name: "Zain Watches", display_id: 100162, problems: [{ code: "billing_locked", since: at(2000), detail: null }], open_case: null, last_contact_at: at(4000) },
+      { tenant_id: uid(107), business_name: "Erbil Shoes", display_id: 100177, problems: [{ code: "prime_error", since: at(300), detail: "401 from Prime" }, { code: "wallet_empty", since: at(200), detail: null }], open_case: { id: uid(201), status: "waiting_us" }, last_contact_at: null },
+      { tenant_id: uid(108), business_name: "Mosul Sweets", display_id: 100189, problems: [{ code: "trial_ending", since: null, detail: null }], open_case: null, last_contact_at: at(1500) },
+    ],
+  },
+  receipts: {
+    count: 1,
+    mine: 0,
+    items: [{ id: uid(31), tenant_id: uid(109), business_name: "Najaf Gifts", display_id: 100211, amount_iqd: 25000, method: "qi_transfer", created_at: at(25), mine: false }],
+  },
+  done: {
+    count: 4,
+    items: [
+      { action: "support_reply", tenant_id: uid(110), business_name: "Kufa Fashion", display_id: 100150, details: null, at: at(20) },
+      { action: "support_task_logged", tenant_id: uid(111), business_name: "Hilla Phones", display_id: 100171, details: { outcome: "answered" }, at: at(55) },
+      { action: "approve_topup_request", tenant_id: uid(112), business_name: "Duhok Books", display_id: 100133, details: { amount_iqd: 9000 }, at: at(80) },
+      { action: "add_note", tenant_id: uid(113), business_name: "Amara Store", display_id: 100140, details: null, at: at(130) },
+    ],
+  },
+  team: [
+    { id: NOOR, name: "Noor", role: "support_staff", calls: 3, chats: 2, shops: 3, receipts: 1, done: 4 },
+    { id: uid(2), name: "Karrar", role: "support_staff", calls: 1, chats: 0, shops: 2, receipts: 3, done: 9 },
+    { id: uid(3), name: "Mohammed", role: "support_staff", calls: 4, chats: 1, shops: 1, receipts: 0, done: 2 },
+  ],
+  tasks: {
+    open: [
+      {
+        id: uid(301), title: "Call Lamsa Perfumes about renewing", note: "They asked twice about the Team plan",
+        from_id: uid(9), from_name: "Ali", tenant_id: uid(101), business_name: "Lamsa Perfumes", display_id: 100231,
+        due_at: at(30), created_at: at(180), done_at: null, late: true,
+      },
+      {
+        id: uid(302), title: "Check the new shops' first products", note: null,
+        from_id: uid(9), from_name: "Ali", tenant_id: null, business_name: null, display_id: null,
+        due_at: at(-240), created_at: at(60), done_at: null, late: false,
+      },
+    ],
+    done: [
+      {
+        id: uid(303), title: "Answer the chats from last night", note: null,
+        from_id: uid(9), from_name: "Ali", tenant_id: null, business_name: null, display_id: null,
+        due_at: null, created_at: at(300), done_at: at(90), late: false,
+      },
+    ],
+    team: { [NOOR]: 2, [uid(2)]: 1, [uid(3)]: 0 },
+  },
+};
+
+/** An invented goal: 6 of 20 paying shops by 1 Feb 2027. */
+export const SAMPLE_GOAL: GoalAnswer = { goal: { target: 20, by: "2027-02-01", hidden: false }, paying_now: 6, paying_4w_ago: 2 };
+
+export function MyWorkSample() {
+  const [lang, setLang] = useMerchantsLang();
+  return (
+    <ConsoleLangProvider lang={lang}>
+      <div lang={lang} className="space-y-4">
+        <div className="flex justify-end">
+          <MerchantsLangSwitch lang={lang} onChange={setLang} />
+        </div>
+        <MyWorkView work={SAMPLE_WORK} now={new Date(NOW)} personId={NOOR} goal={SAMPLE_GOAL} onGiveTask={() => undefined} />
+      </div>
+    </ConsoleLangProvider>
+  );
+}

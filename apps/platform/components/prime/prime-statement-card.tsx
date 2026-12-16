@@ -56,7 +56,7 @@ export function PrimeStatementCard({ onOpen }: { onOpen: (id: number) => void })
 
     const off = latest ? latest.summary.different + latest.summary.unknown : 0;
     return (
-        <section className="flex flex-col gap-3.5 rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] p-5 text-foreground">
+        <section className="flex flex-col gap-3.5 rounded-[22px] bg-[var(--card-bg)] shadow-[var(--card-shadow)] p-5 text-foreground">
             <div className="flex items-center justify-between gap-3">
                 <h2 className="font-bold text-foreground">{t("prime.page.newStatement")}</h2>
                 {latest && (
@@ -84,11 +84,15 @@ export function PrimeStatementCard({ onOpen }: { onOpen: (id: number) => void })
                 </p>
             ) : (
                 <>
-                    <div className="flex items-baseline justify-between gap-3">
-                        <span dir={dir} className="text-[13px] text-muted">
+                    {/* Amount first on its own line, then the payment line: the side column is narrow (round 1). */}
+                    <div className="flex flex-col gap-1">
+                        <b dir={dir} data-statement-amount className="whitespace-nowrap text-left text-[28px] leading-tight tabular-nums text-foreground">
+                            {amount.format(entry.amount)}
+                            <span className="ms-1 text-xs font-semibold text-muted">{t("common.iqd")}</span>
+                        </b>
+                        <span dir={dir} className="text-left text-[13px] text-muted">
                             {t("prime.page.statementLine", { id: entry.id, parcels: latest.summary.parcels })}
                         </span>
-                        <b className="text-[26px] tabular-nums text-foreground">{amount.format(entry.amount)}</b>
                     </div>
                     <p dir={dir} className="text-left text-[13px] leading-relaxed text-foreground/80">
                         {latest.summary.diff === 0

@@ -15,6 +15,8 @@ export async function GET(request: NextRequest) {
     const { data: adminRows, error } = await supabase
       .from("admin_users")
       .select("user_id, admin_role, is_active, display_name, email")
+      // Removed people keep their row (history) but leave the Team boards.
+      .eq("is_active", true)
       .order("display_name");
 
     if (error) throw error;

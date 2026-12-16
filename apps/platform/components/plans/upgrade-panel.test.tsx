@@ -17,6 +17,8 @@ const state = vi.hoisted(() => ({
     push: vi.fn(),
 }));
 
+// The switches read from the database is not part of this test: as when it fails, the starting rule in code answers.
+vi.mock("@/hooks/use-plan-switches", () => ({ usePlanSwitches: () => ({ data: undefined, isError: true }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
 vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({

@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { FlaskConical, Layers, Lock, PhoneCall, Plus, ShoppingBag, Sparkles } from "lucide-react";
+import { FlaskConical, Layers, Wand2, Lock, PhoneCall, Plus, ShoppingBag, Sparkles } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
-import { offersAllowed } from "@scheniders/shared";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useLanguage } from "@/hooks/use-language";
 import {
@@ -24,7 +23,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { usePriceTests } from "@/hooks/use-price-tests";
 import { useProductsCrud } from "@/hooks/use-products-crud";
-import { useTenant } from "@/hooks/use-tenant";
+import { usePlanFeatureKnown } from "@/hooks/use-plan-feature";
 import { toast } from "@/hooks/use-toast";
 import { PERMISSIONS } from "@/lib/permissions";
 import { settingsHref } from "@/lib/settings-sections";
@@ -92,7 +91,6 @@ export function OffersPage() {
     // A price test's results show profit, so the way in is for those who see it.
     const canSeeMoney = can(PERMISSIONS.VIEW_FINANCIALS);
     const priceTests = usePriceTests({ enabled: canSeeMoney });
-    const tenant = useTenant();
     const inPlayApp = usePlayApp();
 
     const deals = useOfferDeals();
@@ -104,7 +102,8 @@ export function OffersPage() {
     const saveSettings = useSaveOfferSettings();
     const setActive = useSetOfferActive();
     const deleteOffer = useDeleteOffer();
-    const tenantLoaded = tenant.isSuccess && !!tenant.data && offersAllowed(tenant.data);
+    const offersOn = usePlanFeatureKnown("offers");
+    const tenantLoaded = offersOn === true;
     const insights = useOfferInsights({ enabled: tenantLoaded });
     const dismissed = useDismissedSuggestions({ enabled: tenantLoaded && canEdit });
     const dismiss = useDismissSuggestion();
@@ -137,7 +136,7 @@ export function OffersPage() {
         [canEdit, insights.data, dismissed.data, deals.data, bumps.data, byId, now, tiers.data],
     );
 
-    const locked = tenant.isSuccess && !(tenant.data && offersAllowed(tenant.data));
+    const locked = offersOn === false;
     const paused = settings.data?.offers_paused ?? false;
     const helperOn = settings.data?.confirm_helper_enabled ?? false;
     const loadFailed = deals.isError || bumps.isError || settings.isError || tiers.isError;
@@ -343,6 +342,10 @@ export function OffersPage() {
                                     {t("offers.priceTest")}
                                 </Link>
                             )}
+                            <Link href="/offers/builder" className={QUIET_BTN} data-testid="offers-builder-link">
+                                <Wand2 className="h-4 w-4" aria-hidden="true" />
+                                {t("ob.title")}
+                            </Link>
                             <label className={cn(QUIET_BTN, "cursor-pointer gap-3")} data-testid="offers-pause">
                                 <span dir="auto">{paused ? t("offers.paused") : t("offers.on")}</span>
                                 <Switch

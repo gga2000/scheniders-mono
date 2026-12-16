@@ -13,6 +13,8 @@ import {
   useSupportSpike,
 } from "@/hooks/use-support-cases";
 import { NOTICE_DURATIONS, formatDuration } from "@/lib/support";
+import { spikeLabelAr } from "@/lib/support-spike";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import { StaleLine } from "@/components/shared/stale-line";
 
 const MAX_LENGTH = 300;
@@ -24,6 +26,9 @@ const MAX_LENGTH = 300;
  * the same thing and no notice is live, it offers a notice already written.
  */
 export function SupportNoticeBar() {
+  const t = useT();
+  const lang = useConsoleLang();
+  const ar = lang === "ar";
   const notice = useSupportNotice();
   const post = useSupportNoticePost();
   const end = useSupportNoticeEnd();
@@ -48,7 +53,7 @@ export function SupportNoticeBar() {
         onSuccess: () => {
           setWriting(false);
           setBody("");
-          toast.success("Every merchant now sees this notice in their Help chat");
+          toast.success(t("Every merchant now sees this notice in their Help chat", "كل التجار هسه يشوفون هذا الإعلان بمحادثة المساعدة"));
         },
         onError: (error) => toast.error(error.message),
       },
@@ -59,11 +64,14 @@ export function SupportNoticeBar() {
     return (
       <div className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
         <label htmlFor="support-notice-body" className="text-sm font-semibold text-foreground">
-          Notice for every merchant
+          {t("Notice for every merchant", "إعلان لكل التجار")}
         </label>
         <p className="mt-0.5 text-xs text-foreground-muted">
-          Shows at the top of their Help chat. Write it in Arabic, the way merchants speak.
-          {live && " It replaces the notice that is live now."}
+          {t(
+            "Shows at the top of their Help chat. Write it in Arabic, the way merchants speak.",
+            "يطلع فوق بمحادثة المساعدة مالتهم. اكتبه بالعربي، مثل ما يحجون التجار.",
+          )}
+          {live && t(" It replaces the notice that is live now.", " يحل محل الإعلان الشغّال هسه.")}
         </p>
         <textarea
           id="support-notice-body"
@@ -76,7 +84,7 @@ export function SupportNoticeBar() {
           className="mt-3 w-full resize-none rounded-xl border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
         />
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-foreground-muted">Show for</span>
+          <span className="text-xs font-medium text-foreground-muted">{t("Show for", "يطلع لمدة")}</span>
           {NOTICE_DURATIONS.map((d) => (
             <button
               key={d.hours}
@@ -90,7 +98,7 @@ export function SupportNoticeBar() {
                   : "border border-[var(--card-border)] text-foreground hover:bg-foreground/5",
               )}
             >
-              {d.label}
+              {ar ? d.labelAr : d.label}
             </button>
           ))}
           <span className="ml-auto text-xs tabular-nums text-foreground-muted">
@@ -101,7 +109,7 @@ export function SupportNoticeBar() {
             onClick={() => setWriting(false)}
             className="rounded-lg px-3 py-1.5 text-sm font-medium text-foreground-muted hover:text-foreground"
           >
-            Cancel
+            {t("Cancel", "إلغاء")}
           </button>
           <button
             type="button"
@@ -110,7 +118,7 @@ export function SupportNoticeBar() {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 py-1.5 text-sm font-semibold text-[var(--primary-fg)] disabled:opacity-40"
           >
             {post.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Megaphone className="h-4 w-4" />}
-            Post notice
+            {t("Post notice", "انشر الإعلان")}
           </button>
         </div>
       </div>
@@ -121,7 +129,7 @@ export function SupportNoticeBar() {
     const left = Math.max(0, (Date.parse(live.ends_at) - now) / 1000);
     return (
       <div className="space-y-2">
-      <StaleLine read={notice} what="the merchant notice" kept="page" />
+      <StaleLine read={notice} what={t("the merchant notice", "إعلان التجار")} kept="page" />
       <div className="flex items-start gap-3 rounded-2xl border border-amber-300/60 bg-amber-500/5 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
         <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-amber)]" />
         <div className="min-w-0 flex-1">
@@ -129,8 +137,9 @@ export function SupportNoticeBar() {
             {live.body}
           </p>
           <p className="mt-0.5 text-xs text-foreground-muted">
-            Every merchant sees this in their Help chat. Posted by {live.created_by_name}, ends in{" "}
-            {formatDuration(left)}.
+            {t("Every merchant sees this in their Help chat. Posted by", "كل التجار يشوفون هذا بمحادثة المساعدة. نشره")}{" "}
+            <bdi>{live.created_by_name}</bdi>
+            {t(", ends in", "، يخلص بعد")} {formatDuration(left, lang)}.
           </p>
         </div>
         <button
@@ -138,21 +147,21 @@ export function SupportNoticeBar() {
           onClick={() => setWriting(true)}
           className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-foreground hover:bg-foreground/5"
         >
-          Replace
+          {t("Replace", "بدّله")}
         </button>
         <button
           type="button"
           disabled={end.isPending}
           onClick={() =>
             end.mutate(undefined, {
-              onSuccess: () => toast.success("Notice ended"),
+              onSuccess: () => toast.success(t("Notice ended", "الإعلان خلص")),
               onError: (error) => toast.error(error.message),
             })
           }
           className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--card-border)] px-2 py-1 text-xs font-semibold text-foreground hover:bg-foreground/5 disabled:opacity-40"
         >
           {end.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
-          End now
+          {t("End now", "خلّصه هسه")}
         </button>
       </div>
       </div>
@@ -165,8 +174,13 @@ export function SupportNoticeBar() {
       <div className="flex items-start gap-3 rounded-2xl border border-amber-300/60 bg-amber-500/5 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-amber)]" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-foreground">{suggestion.label}.</p>
-          <p className="mt-0.5 text-xs text-foreground-muted">Tell every merchant at once? A notice is written below; you can change it before posting.</p>
+          <p className="text-sm font-semibold text-foreground">{ar ? spikeLabelAr(suggestion) : suggestion.label}.</p>
+          <p className="mt-0.5 text-xs text-foreground-muted">
+            {t(
+              "Tell every merchant at once? A notice is written below; you can change it before posting.",
+              "تبلغ كل التجار مرة وحدة؟ اكو إعلان مكتوب جوه؛ تكدر تغيّره قبل لا تنشره.",
+            )}
+          </p>
           <p dir="auto" className="mt-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground">
             {suggestion.notice}
           </p>
@@ -180,14 +194,14 @@ export function SupportNoticeBar() {
           className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-fg)]"
         >
           <Megaphone className="h-3.5 w-3.5" />
-          Use this notice
+          {t("Use this notice", "استعمل هذا الإعلان")}
         </button>
         <button
           type="button"
           onClick={() => setDismissedTopic(suggestion.topic)}
           className="shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-foreground-muted hover:text-foreground"
         >
-          Not now
+          {t("Not now", "مو هسه")}
         </button>
       </div>
     );
@@ -198,19 +212,22 @@ export function SupportNoticeBar() {
       {/* With no notice read, the bar cannot say whether one is live; it never prints the error's own text. */}
       {notice.isError && !notice.data ? (
         <p className="text-sm text-[var(--ink-red)]">
-          Could not check for a live notice.{" "}
+          {t("Could not check for a live notice.", "ما كدرنا نشوف إذا اكو إعلان شغّال.")}{" "}
           <button
             type="button"
             disabled={notice.isFetching}
             onClick={() => void notice.refetch()}
             className="font-semibold underline disabled:opacity-50"
           >
-            Try again
+            {t("Try again", "جرّب مرة ثانية")}
           </button>
         </p>
       ) : (
         <p className="text-sm text-foreground-muted">
-          Something affecting many shops? Tell every merchant at once in their Help chat.
+          {t(
+            "Something affecting many shops? Tell every merchant at once in their Help chat.",
+            "اكو شي مأثر على هواية متاجر؟ بلّغ كل التجار مرة وحدة بمحادثة المساعدة.",
+          )}
         </p>
       )}
       <button
@@ -219,7 +236,7 @@ export function SupportNoticeBar() {
         className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--card-border)] px-3 py-1 text-xs font-semibold text-foreground hover:bg-foreground/5"
       >
         <Megaphone className="h-3.5 w-3.5" />
-        Post a notice
+        {t("Post a notice", "انشر إعلان")}
       </button>
     </div>
   );

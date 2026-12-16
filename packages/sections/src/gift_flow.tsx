@@ -21,6 +21,7 @@
 // choices are the ones they allow, and the days come from their schedule.
 // =====================================================================
 
+import { liveOffersOf } from "./helpers/offer-basket";
 import { z } from "zod";
 import { GIFT_ANONYMOUS_SIGNATURE, GIFT_OCCASION_IDS, resolveI18n, type GiftPayer, type LocaleCode } from "@scheniders/shared";
 import { i18nStringOptional } from "./_schema";
@@ -150,6 +151,7 @@ function GiftFlowRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
       anonymousSignature={GIFT_ANONYMOUS_SIGNATURE[locale]}
       schedule={schedule}
       shipping={commerce?.shipping ?? null}
+      offers={liveOffersOf(ctx.tenant)}
     />
   );
 }

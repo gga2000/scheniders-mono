@@ -1,14 +1,23 @@
-import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
+"use client";
 
+import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
+import { useMerchantsLang } from "@/lib/console-lang";
+
+/** The Trials skeleton, in the language the page opens in (Arabic until a person picks English). */
 export default function TrialsLoading() {
+  const [lang] = useMerchantsLang();
+  const ar = lang === "ar";
+  const labels = ar
+    ? ["متاجر بالتجربة، هسه", "تخلص خلال 3 أيام أو أقل", "التجربة خلصت، وبعد ما دفع"]
+    : ["Shops on trial, now", "Ending in 3 days or less", "Trial ended, not paid yet"];
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div lang={lang} className="p-4 md:p-6 space-y-6">
       <div className="space-y-2">
         <div className="h-8 w-44 rounded-lg bg-foreground/5 animate-pulse" />
         <div className="h-4 w-32 rounded bg-foreground/5 animate-pulse" />
       </div>
-      <NumberStrip columns={3} label="Trial numbers">
-        {["Shops on trial, now", "Ending in 3 days or less", "Trial ended, not paid yet"].map((label) => (
+      <NumberStrip columns={3} label={ar ? "أرقام التجارب" : "Trial numbers"}>
+        {labels.map((label) => (
           <NumberCell key={label} label={label} value="..." />
         ))}
       </NumberStrip>

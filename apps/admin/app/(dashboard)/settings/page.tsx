@@ -15,6 +15,7 @@ import {
 import { LeadIndustryManager } from "@/components/leads/lead-industry-manager";
 import { PaymentDetailsCard, paymentDetailsQuery } from "@/components/settings/payment-details-card";
 import { DemoStoreCard } from "@/components/settings/demo-store-card";
+import { GoalLineCard } from "@/components/settings/goal-line-card";
 import { SignupWhatsAppCard, signupWhatsAppQuery } from "@/components/settings/signup-whatsapp-card";
 import { hasPermission } from "@/lib/admin-permissions";
 import { roleLabel } from "@/lib/admin-access";
@@ -62,6 +63,8 @@ export default function SettingsPage() {
           <PaymentDetailsCard canEdit={canEditSettings} />
 
           <SignupWhatsAppCard canEdit={canEditSettings} />
+
+          <GoalLineCard canEdit={canEditSettings} />
 
           {role && hasPermission(role, "manage_demo_store") && <DemoStoreCard />}
 

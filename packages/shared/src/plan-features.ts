@@ -3,10 +3,21 @@
 // =====================================================================
 // Start (starter) runs the whole order path for one person. Team (growth)
 // opens most tools. Business (professional) holds the standout tools for
-// shops that scale. Every tool group has one switch here, keyed by the
-// lowest plan that opens it. The same rows live in public.plan_features
-// (20261210234119_plan_features.sql); plan-features.test.ts keeps the two
-// lists equal, and public.tenant_has_feature() reads the database copy.
+// shops that scale. Every tool group has one switch, keyed by the lowest
+// plan that opens it.
+//
+// Since 2026-12-16 the database owns the switches: Ali moves a tool between
+// plans on the admin app's plans page (public.plan_features), and can open
+// a tool for one shop for up to 30 days (public.shop_feature_overrides).
+// The apps ask the database: the merchant app reads my_plan_switches() for
+// its own shop (usePlanSwitches), jobs and routes call tenant_has_feature()
+// or tenants_with_feature() (apps/platform/lib/plan-gate.ts).
+//
+// What stays here: the list of switch keys (a new key = a new migration
+// that seeds it + a line here; plan-features.test.ts keeps both key lists
+// equal), the plan each one started on, and the reading of the database's
+// answer. hasFeature() below is that starting rule, for tests and for the
+// moment before the database has answered.
 //
 // What never sits behind a switch: taking, confirming, shipping, delivering
 // and returning orders, and the money for them.
@@ -15,6 +26,7 @@
 // Internal shops open everything.
 // =====================================================================
 
+import { z } from "zod";
 import { isPlanKey, type PlanKey } from "./plans";
 
 /** The plans that can be sold, lowest first; Custom and Internal sit above. */
@@ -28,6 +40,7 @@ const RANK: Record<PlanKey, number> = {
     internal: 4,
 };
 
+/** The switch keys and the plan each one started on (the database may have moved it since). */
 export const PLAN_FEATURES = {
     // Team: run the shop with others, let Fermi do the work, see the why.
     "whatsapp.auto": "growth",
@@ -122,14 +135,44 @@ export function effectivePlan(shop: PlanSubject): PlanKey | null {
     return shop.plan;
 }
 
-/** The lowest plan that opens `feature`. */
+/** The plan `feature` started on: the default before the database answers. */
 export function featurePlan(feature: PlanFeature): FeaturePlan {
     return PLAN_FEATURES[feature];
 }
 
-/** True when the shop's plan opens `feature`. An unknown plan opens nothing. */
+/** The starting rule: true when the shop's plan opened `feature` before any change on the plans page. An unknown plan opens nothing. */
 export function hasFeature(shop: PlanSubject, feature: PlanFeature): boolean {
     const plan = effectivePlan(shop);
     if (!plan) return false;
     return RANK[plan] >= RANK[PLAN_FEATURES[feature]];
+}
+
+// ── The database's answer ─────────────────────────────────────────────
+
+const featurePlanSchema = z.enum(["starter", "growth", "professional"]);
+
+/** What public.my_plan_switches(tenant) returns. Keys the app does not know yet are kept out. */
+export const planSwitchesSchema = z.object({
+    plan: z.string().nullable(),
+    switches: z.record(z.string(), z.boolean()),
+    needs: z.record(z.string(), featurePlanSchema),
+    trying: z.array(z.object({ key: z.string(), on: z.boolean(), until: z.string() })),
+});
+
+export type PlanSwitches = z.infer<typeof planSwitchesSchema>;
+
+/** Whether the database opens `feature` for the shop; null when it did not name the switch. */
+export function switchOpen(switches: PlanSwitches, feature: PlanFeature): boolean | null {
+    const value = switches.switches[feature];
+    return typeof value === "boolean" ? value : null;
+}
+
+/** The lowest plan that opens `feature` now, as the database says; its starting plan when not named. */
+export function switchNeeds(switches: PlanSwitches | null | undefined, feature: PlanFeature): FeaturePlan {
+    return switches?.needs[feature] ?? PLAN_FEATURES[feature];
+}
+
+/** The end of the shop's try of `feature`, when it is trying it. */
+export function switchTryUntil(switches: PlanSwitches | null | undefined, feature: PlanFeature): string | null {
+    return switches?.trying.find((t) => t.key === feature && t.on)?.until ?? null;
 }

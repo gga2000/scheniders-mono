@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { hasFeature, type PlanFeature } from "@scheniders/shared/plan-features";
 
 /*
  * Price tests are a Business tool (price.tests, Ali's plan map 2026-12-10).
  * On a lower plan the store sells at the catalogue price and the test waits;
  * the checkout reads the same answer, so a visitor sees and pays one price.
+ * The database decides (tenant_has_feature): here it answers with the plans
+ * the tools started on.
  */
 
 const state = vi.hoisted(() => ({
-  shop: { plan: "professional", status: "active", is_demo: false } as Record<string, unknown> | null,
+  shop: { plan: "professional", status: "active", is_demo: false } as { plan: string; status: string; is_demo: boolean } | null,
 }));
 
 const ARMS = [
@@ -18,6 +21,11 @@ const ARMS = [
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("./supabase/server", () => ({
   createSupabaseServiceClient: () => ({
+    // public.tenant_has_feature, as the database answers with the starting plans.
+    rpc: async (fn: string, args: { p_key: PlanFeature }) => {
+      if (fn !== "tenant_has_feature") throw new Error(`unexpected rpc ${fn}`);
+      return { data: state.shop ? hasFeature(state.shop, args.p_key) : false, error: null };
+    },
     from: (table: string) => {
       const q: Record<string, unknown> = {};
       for (const name of ["select", "eq"]) q[name] = () => q;

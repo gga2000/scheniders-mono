@@ -22,6 +22,15 @@ export const MONEY_SOURCE_LABELS: Record<MoneySource, string> = {
   other: "Other",
 };
 
+/** The same rows in Arabic, for the pages that offer it. Qi Card and Zain Cash keep their names. */
+export const MONEY_SOURCE_LABELS_AR: Record<MoneySource, string> = {
+  qi_card: "وصولات Qi Card",
+  zain_cash: "وصولات Zain Cash",
+  qi_online: "Qi Card من التطبيق",
+  by_hand: "ضافها الموظفين",
+  other: "غيرها",
+};
+
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A day the tab may ask for: a real Baghdad day, today or before. */

@@ -5,20 +5,10 @@
 // (product_order_bumps, source "bump") and the one-tap offer after the order
 // with its optional last chance (post_purchase_offers, source "deal"). Staff
 // can also add either one while confirming an order (the confirm helper).
-// What they share lives here: which plans have offers, how an order line
+// What they share lives here: how an order line
 // says it came from an offer, the one-add-on-per-order rule, and the
 // numbers the Offers page shows.
 // =====================================================================
-
-import { hasFeature, type PlanSubject } from "./plan-features";
-
-// ── Plans ─────────────────────────────────────────────────────────────
-
-/** Offers belong to Team and up (the "offers" switch in plan-features.ts);
- *  a trial counts as Team. Same rule as public.tenant_offers_allowed(). */
-export function offersAllowed(shop: PlanSubject): boolean {
-  return hasFeature(shop, "offers");
-}
 
 // ── Where an offer was taken ──────────────────────────────────────────
 

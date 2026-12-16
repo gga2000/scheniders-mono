@@ -6,7 +6,15 @@ import { cn } from "@/lib/utils";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { formatDayTime } from "@/lib/format";
 import { waitTone } from "@/lib/wait-tone";
-import { changeRequestClock, changeRequestDueAt, formatWait, SUPPORT_REASON_LABELS, type SupportInboxRow } from "@/lib/support";
+import {
+  changeRequestClock,
+  changeRequestDueAt,
+  formatWait,
+  SUPPORT_REASON_LABELS,
+  SUPPORT_REASON_LABELS_AR,
+  type SupportInboxRow,
+} from "@/lib/support";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
 interface SupportCaseListProps {
   cases: SupportInboxRow[];
@@ -24,23 +32,28 @@ interface SupportCaseListProps {
  * tag ran into the chip (round 24).
  */
 function ChangeRequestTag({ requestedAt, solved, now }: { requestedAt: string; solved: boolean; now: number }) {
-  const clock = changeRequestClock(requestedAt, now);
+  const t = useT();
+  const lang = useConsoleLang();
+  const clock = changeRequestClock(requestedAt, now, lang);
   const late = !solved && clock.late;
+  const due = formatDayTime(changeRequestDueAt(requestedAt), new Date(now), lang);
   return (
     <span
-      title={`Change request: we promised it by ${formatDayTime(changeRequestDueAt(requestedAt), new Date(now))}`}
+      title={t(`Change request: we promised it by ${due}`, `طلب تغيير: وعدناه يخلص قبل ${due}`)}
       className={cn(
         "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
         late ? "bg-red-500/15 text-[var(--ink-red)]" : "bg-amber-500/15 text-[var(--ink-amber)]",
       )}
     >
       <Lightbulb className="h-3 w-3" />
-      {solved ? "Change" : `Change · ${clock.label}`}
+      {solved ? t("Change", "تغيير") : `${t("Change", "تغيير")} · ${clock.label}`}
     </span>
   );
 }
 
 export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyLabel }: SupportCaseListProps) {
+  const t = useT();
+  const lang = useConsoleLang();
   const now = useLiveTick(30_000);
 
   if (isLoading) {
@@ -76,7 +89,7 @@ export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyL
           >
             <div data-row="name" className="flex items-center justify-between gap-2">
               <span dir="auto" className="min-w-0 truncate text-sm font-semibold text-foreground">
-                {c.tenants?.business_name ?? "Unknown shop"}
+                {c.tenants?.business_name ?? t("Unknown shop", "متجر مو معروف")}
               </span>
               {c.status === "waiting_us" && c.waiting_since ? (
                 <span
@@ -86,17 +99,17 @@ export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyL
                   )}
                 >
                   <Clock className="h-3 w-3" />
-                  {formatWait(c.waiting_since, now)}
+                  {formatWait(c.waiting_since, now, lang)}
                 </span>
               ) : c.status === "solved" ? (
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-foreground/70">
                   {c.rating === "yes" && <ThumbsUp className="h-3 w-3 text-[var(--ink-green)]" />}
                   {c.rating === "no" && <ThumbsDown className="h-3 w-3 text-[var(--ink-red)]" />}
                   <CheckCircle2 className="h-3 w-3" />
-                  {c.reason ? SUPPORT_REASON_LABELS[c.reason] : "Solved"}
+                  {c.reason ? (lang === "ar" ? SUPPORT_REASON_LABELS_AR : SUPPORT_REASON_LABELS)[c.reason] : t("Solved", "انحلت")}
                 </span>
               ) : (
-                <span className="shrink-0 text-xs font-medium text-foreground/70">Replied</span>
+                <span className="shrink-0 text-xs font-medium text-foreground/70">{t("Replied", "رديناله")}</span>
               )}
             </div>
             <div data-row="message" className="flex min-w-0 items-center gap-1.5">
@@ -104,7 +117,7 @@ export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyL
                 <ChangeRequestTag requestedAt={c.change_requested_at} solved={c.status === "solved"} now={now} />
               )}
               <p dir="auto" className="min-w-0 truncate text-[13px] text-foreground-muted">
-                {c.last_sender_kind === "staff" ? "Team: " : ""}
+                {c.last_sender_kind === "staff" ? t("Team: ", "الفريق: ") : ""}
                 {c.last_message_preview}
               </p>
             </div>
@@ -114,8 +127,8 @@ export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyL
                 {c.tenants?.display_id ? ` · #${c.tenants.display_id}` : ""}
               </span>
               <span className="shrink-0">
-                {c.started_by === "staff" ? "We wrote first · " : ""}
-                {c.owner_name ?? "No owner"}
+                {c.started_by === "staff" ? t("We wrote first · ", "احنا كتبنا أول · ") : ""}
+                {c.owner_name ?? t("No owner", "ماله مسؤول")}
               </span>
             </div>
           </button>

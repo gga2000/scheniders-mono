@@ -4,6 +4,7 @@ import { everyRow } from "./every-row";
 import { NOT_TRIAL, REQUEST_REUSED } from "./billing-lock-tools";
 import { staffReasonSchema, staffRequestIdSchema } from "./staff-reason";
 import { MAX_TRIAL_EXTENSION_DAYS } from "./trial-extension";
+import type { ConsoleLang } from "./console-lang";
 
 /**
  * The one-trial check (Fermi B5), staff side. The database
@@ -326,9 +327,38 @@ export const DECISION_LABEL: Record<TrialCheckDecision, string> = {
   checked: "Checked, left as it is",
 };
 
+/** The same decisions in Arabic, for the pages that offer it. */
+export const DECISION_LABEL_AR: Record<TrialCheckDecision, string> = {
+  allow_trial: "رجعتله التجربة",
+  end_trial: "الموظفين خلّصوا التجربة",
+  checked: "انشاف، وبقى مثل ما هو",
+};
+
+const MATCH_WHAT_AR: Record<IdentifierSource, string> = {
+  owner_phone: "رقم صاحب المتجر",
+  contact_email: "إيميل المتجر",
+  member_email: "إيميل واحد من الفريق",
+  prime_account: "حساب Prime",
+};
+
+/** A store's status in Arabic, as the Merchants page words it; a status it does not know is shown as written. */
+const STORE_STATUS_AR: Record<string, string> = {
+  trial: "تجربة",
+  active: "فعّال",
+  suspended: "موقوف",
+  limited: "متوقف مؤقتاً",
+  cancelled: "طلع",
+};
+
+/** A store's status as a short word: "paused" for limited, the status itself otherwise. */
+export function storeStatusWord(status: string, lang: ConsoleLang = "en"): string {
+  if (lang === "ar") return STORE_STATUS_AR[status] ?? status;
+  return status === "limited" ? "paused" : status;
+}
+
 /** "#100123 Al Noor", or the name alone for a store without a number. */
-export function storeName(store: Pick<TrialCheckStore, "business_name" | "display_id"> | null): string {
-  if (!store) return "a store that was deleted";
+export function storeName(store: Pick<TrialCheckStore, "business_name" | "display_id"> | null, lang: ConsoleLang = "en"): string {
+  if (!store) return lang === "ar" ? "متجر انمسح" : "a store that was deleted";
   return store.display_id ? `#${store.display_id} ${store.business_name}` : store.business_name;
 }
 
@@ -336,8 +366,15 @@ export function storeName(store: Pick<TrialCheckStore, "business_name" | "displa
  * "Team member email matches #100123 Al Noor (cancelled)", or for shared
  * customers "9 of the first 30 delivered customers also got deliveries from #100123 Al Noor (trial)".
  */
-export function matchLine(match: TrialCheckMatch): string {
-  const status = match.store ? ` (${match.store.status === "limited" ? "paused" : match.store.status})` : "";
+export function matchLine(match: TrialCheckMatch, lang: ConsoleLang = "en"): string {
+  const status = match.store ? ` (${storeStatusWord(match.store.status, lang)})` : "";
+  if (lang === "ar") {
+    if (match.source === "customer_overlap") {
+      const { matched, customers } = match.shared;
+      return `${matched} من أول ${customers} زبون وصلتلهم طلبات، وصلتلهم طلبات هم من ${storeName(match.store, "ar")}${status}`;
+    }
+    return `${MATCH_WHAT_AR[match.source]} يطابق ${storeName(match.store, "ar")}${status}`;
+  }
   if (match.source === "customer_overlap") {
     const { matched, customers } = match.shared;
     return `${matched} of the first ${customers} delivered customers also got deliveries from ${storeName(match.store)}${status}`;

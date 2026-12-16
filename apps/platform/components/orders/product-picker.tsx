@@ -122,12 +122,14 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
         });
     };
 
-    const toggleVariant = (product: Product, variant: ProductVariant) => {
+    /** A size's own number in the grid: 0 takes it out of the order. */
+    const setVariantQuantity = (product: Product, variant: ProductVariant, quantity: number) => {
         const key = lineKey(product.id, variant.id);
         setSelectedLines(prev => {
             const newMap = new Map(prev);
-            if (newMap.has(key)) newMap.delete(key);
-            else newMap.set(key, { product, variant, quantity: 1, isOpenBox: false });
+            const item = newMap.get(key);
+            if (quantity <= 0) newMap.delete(key);
+            else newMap.set(key, item ? { ...item, quantity } : { product, variant, quantity, isOpenBox: false });
             return newMap;
         });
     };
@@ -238,47 +240,55 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
                         : <ChevronLeft className="w-4 h-4 text-muted shrink-0" />}
                 </button>
                 {isOpen && (
-                    <div className="flex flex-wrap gap-1.5 px-2.5 pb-2.5" dir="auto">
+                    // Size grid (many-item board, idea 5): every size with its shelf count and its
+                    // own number, so «2 M, 1 L» is two taps on the plus, not three trips.
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-1.5 px-2.5 pb-2.5" data-testid="picker-size-grid">
                         {variants.map((variant) => {
                             const key = lineKey(product.id, variant.id);
                             const left = (variant.stock_quantity ?? 0) - (variant.reserved_quantity ?? 0);
-                            const isPicked = selectedLines.has(key);
+                            const quantity = selectedLines.get(key)?.quantity ?? 0;
                             return (
-                                <button
+                                <div
                                     key={variant.id}
-                                    type="button"
-                                    onClick={() => toggleVariant(product, variant)}
-                                    aria-pressed={isPicked}
+                                    data-testid="picker-size-cell"
                                     className={cn(
-                                        "flex flex-col items-start rounded-lg border px-2.5 py-1.5 text-start transition-colors",
-                                        isPicked
-                                            ? "border-green-600 bg-green-600 text-white"
+                                        "flex flex-col items-stretch gap-1 rounded-lg border p-1.5 transition-colors",
+                                        quantity > 0
+                                            ? "border-green-600 bg-green-50 dark:bg-green-500/10"
                                             : left > 0
-                                              ? "border-[var(--card-border)] bg-white hover:border-green-400"
-                                              : "border-dashed border-gray-300 bg-white text-gray-400 hover:border-gray-400",
+                                              ? "border-[var(--card-border)] bg-white dark:bg-white/5"
+                                              : "border-dashed border-gray-300 bg-white text-gray-400 dark:bg-white/5",
                                     )}
                                 >
-                                    <span className="text-sm font-semibold leading-tight">{variant.name}</span>
-                                    <span className={cn("text-[11px] tabular-nums leading-tight", isPicked ? "text-white/85" : left > 0 ? "text-gray-500" : "")}>
-                                        {formatIQD(variant.price ?? product.price)}
-                                        {" · "}
-                                        {left > 0 ? t("orders.productPicker.variantLeft", { count: String(left) }) : t("orders.productPicker.variantSoldOut")}
-                                    </span>
-                                </button>
+                                    <button type="button" onClick={() => setVariantQuantity(product, variant, quantity + 1)} className="text-start">
+                                        <span dir="auto" className="block truncate text-sm font-bold leading-tight">{variant.name}</span>
+                                        <span className={cn("block text-[11px] tabular-nums leading-tight", left > 0 ? "text-gray-500" : "text-red-500")}>
+                                            {left > 0 ? t("orders.productPicker.variantLeft", { count: String(left) }) : t("orders.productPicker.variantSoldOut")}
+                                        </span>
+                                    </button>
+                                    <div className="flex h-7 items-center justify-between rounded-md border border-[var(--card-border)] bg-white dark:bg-transparent">
+                                        <button type="button" disabled={quantity === 0} onClick={() => setVariantQuantity(product, variant, quantity - 1)} aria-label={t("manyItems.size.less", { size: variant.name })} className="flex h-7 w-7 items-center justify-center text-gray-500 hover:text-foreground disabled:opacity-30">
+                                            <Minus className="h-3 w-3" />
+                                        </button>
+                                        <span className={cn("text-sm font-extrabold tabular-nums", quantity > 0 ? "text-green-700 dark:text-green-400" : "text-gray-400")} data-testid="picker-size-qty">{quantity}</span>
+                                        <button type="button" onClick={() => setVariantQuantity(product, variant, quantity + 1)} aria-label={t("manyItems.size.more", { size: variant.name })} className="flex h-7 w-7 items-center justify-center text-gray-500 hover:text-foreground">
+                                            <Plus className="h-3 w-3" />
+                                        </button>
+                                    </div>
+                                </div>
                             );
                         })}
                     </div>
                 )}
-                {picked.map(({ variant, key }) => {
-                    const line = selectedLines.get(key);
-                    if (!line) return null;
-                    return (
-                        <div key={key} className="flex items-center gap-3 px-2.5 pb-2.5" data-testid="picker-variant-line">
-                            <span className="flex-1 min-w-0 text-sm font-medium text-foreground truncate">{variant.name}</span>
-                            {lineControls(key, line.quantity)}
-                        </div>
-                    );
-                })}
+                {!isOpen && picked.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 px-2.5 pb-2.5" data-testid="picker-variant-line">
+                        {picked.map(({ variant, key }) => (
+                            <span key={key} dir="auto" className="rounded-full bg-green-600 px-2 py-0.5 text-xs font-bold text-white tabular-nums">
+                                {variant.name} ×{selectedLines.get(key)?.quantity ?? 0}
+                            </span>
+                        ))}
+                    </div>
+                )}
             </div>
         );
     };

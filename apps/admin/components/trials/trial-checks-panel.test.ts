@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { LoadFailure } from "@/lib/load-failure";
 import type { TrialCheck } from "@/lib/trial-checks";
+import { hasPermission } from "@/lib/admin-permissions";
+import type { AdminAction, AdminRole } from "@/types/admin";
 
 /*
  * The one-trial card sits above the Trials list. When its read failed, it drew
@@ -20,10 +22,16 @@ let query: {
   refetch: () => void;
   dataUpdatedAt?: number;
 };
+vi.mock("@/hooks/use-admin-auth", () => ({ useCan: () => () => true }));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => query,
   useQueryClient: () => ({ invalidateQueries: () => {} }),
   useMutation: () => ({ mutate: () => {}, isPending: false, isError: false }),
+}));
+
+const role = vi.hoisted(() => ({ value: "super_admin" as AdminRole }));
+vi.mock("@/hooks/use-admin-auth", () => ({
+  useCan: () => (action: AdminAction) => hasPermission(role.value, action),
 }));
 
 const { TrialChecksPanel } = await import("./trial-checks-panel");

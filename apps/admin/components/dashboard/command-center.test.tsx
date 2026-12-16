@@ -11,6 +11,7 @@ const dashboard = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
 vi.mock("@/hooks/use-dashboard-v2", () => ({ useDashboardV2: () => dashboard.state }));
 // The widgets draw the numbers; this test is about the line over them.
 vi.mock("@/components/dashboard/seed-automation-toggle", () => ({ SeedAutomationToggle: () => null }));
+vi.mock("@/components/dashboard/goal-line", () => ({ DashboardGoalLine: () => null }));
 vi.mock("@/components/merchants/merchant-watchlist-widget", () => ({ MerchantWatchlistWidget: () => null }));
 vi.mock("@/components/dashboard/activity-feed", () => ({ ActivityFeed: () => null }));
 

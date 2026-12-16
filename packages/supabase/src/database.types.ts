@@ -4122,6 +4122,87 @@ export type Database = {
           },
         ]
       }
+      offers: {
+        Row: {
+          combines: boolean
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          governorates: string[] | null
+          group_id: string | null
+          id: string
+          is_active: boolean
+          loss_confirmed_at: string | null
+          min_pieces: number | null
+          min_subtotal_iqd: number | null
+          name: string | null
+          product_ids: string[]
+          reward_kind: string
+          reward_value: number | null
+          scope_kind: string
+          starts_at: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          combines?: boolean
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          governorates?: string[] | null
+          group_id?: string | null
+          id?: string
+          is_active?: boolean
+          loss_confirmed_at?: string | null
+          min_pieces?: number | null
+          min_subtotal_iqd?: number | null
+          name?: string | null
+          product_ids?: string[]
+          reward_kind: string
+          reward_value?: number | null
+          scope_kind: string
+          starts_at?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          combines?: boolean
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          governorates?: string[] | null
+          group_id?: string | null
+          id?: string
+          is_active?: boolean
+          loss_confirmed_at?: string | null
+          min_pieces?: number | null
+          min_subtotal_iqd?: number | null
+          name?: string | null
+          product_ids?: string[]
+          reward_kind?: string
+          reward_value?: number | null
+          scope_kind?: string
+          starts_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "product_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_deletion_log: {
         Row: {
           deleted_at: string
@@ -4299,6 +4380,51 @@ export type Database = {
           },
           {
             foreignKeyName: "order_notes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_offers: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          offer_id: string
+          order_id: string
+          saved_iqd: number
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          offer_id: string
+          order_id: string
+          saved_iqd: number
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          offer_id?: string
+          order_id?: string
+          saved_iqd?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_offers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_offers_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -5766,6 +5892,41 @@ export type Database = {
           },
           {
             foreignKeyName: "product_categories_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_groups: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          product_ids: string[]
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          product_ids?: string[]
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          product_ids?: string[]
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_groups_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -8996,6 +9157,8 @@ export type Database = {
           prospect_lead_id: string | null
           restrictions: Json
           settings: Json
+          signup_detail: string | null
+          signup_source: string | null
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
           store_config: Json | null
@@ -9027,6 +9190,8 @@ export type Database = {
           prospect_lead_id?: string | null
           restrictions?: Json
           settings?: Json
+          signup_detail?: string | null
+          signup_source?: string | null
           slug: string
           status?: Database["public"]["Enums"]["tenant_status"]
           store_config?: Json | null
@@ -9058,6 +9223,8 @@ export type Database = {
           prospect_lead_id?: string | null
           restrictions?: Json
           settings?: Json
+          signup_detail?: string | null
+          signup_source?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["tenant_status"]
           store_config?: Json | null
@@ -11431,6 +11598,16 @@ export type Database = {
         Args: { p_block: string; p_tenant_id: string }
         Returns: boolean
       }
+      tenant_has_feature: {
+        Args: { p_key: string; p_tenant_id: string }
+        Returns: boolean
+      }
+      tenant_offers_allowed: { Args: { p_tenant_id: string }; Returns: boolean }
+      tenants_with_feature: {
+        Args: { p_key: string; p_tenant_ids: string[] }
+        Returns: string[]
+      }
+      my_plan_switches: { Args: { p_tenant_id: string }; Returns: Json }
       toggle_seed_automation: { Args: { _active: boolean }; Returns: Json }
       topup_alert_recipients: { Args: never; Returns: string[] }
       topup_alert_waiting: { Args: { p_now?: string }; Returns: number }

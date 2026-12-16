@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -18,6 +18,8 @@ import { StaleLine } from "@/components/shared/stale-line";
 import { okOrLoadFailure } from "@/lib/load-failure";
 import { useCan } from "@/hooks/use-admin-auth";
 import { TrialChecksPanel } from "@/components/trials/trial-checks-panel";
+import { TrialToolsSection } from "@/components/trials/trial-tools-section";
+import { TrialsViewSwitch, useTrialsView } from "@/components/trials/trials-view-switch";
 import { TrialFilterChips } from "@/components/trials/trial-filter-chips";
 import { TrialFollowUpLine } from "@/components/trials/trial-follow-up-line";
 import { useLiveTick } from "@/hooks/use-live-tick";
@@ -32,7 +34,9 @@ import {
   type TrialFollowUpRow,
 } from "@/lib/trial-pipeline";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
-import { formatCount, formatDayTime, formatIQD } from "@/lib/format";
+import { daysAr, formatCount, formatDayTime, formatIQD } from "@/lib/format";
+import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT, type ConsoleLang } from "@/lib/console-lang";
+import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 import { TRIAL_ENDING_DAYS } from "@/lib/baghdad-day";
 import { adminFetch } from "@/lib/admin-fetch";
 
@@ -76,7 +80,16 @@ interface TrialsResponse {
 // ---------------------------------------------------------------------------
 
 /** Where a trial stands, in Baghdad calendar days (see the trials route). */
-function trialDayLabel({ is_expired, days_remaining: days }: Pick<Trial, "is_expired" | "days_remaining">): string {
+function trialDayLabel(
+  { is_expired, days_remaining: days }: Pick<Trial, "is_expired" | "days_remaining">,
+  lang: ConsoleLang,
+): string {
+  if (lang === "ar") {
+    if (is_expired) return days === 0 ? "التجربة خلصت اليوم" : `التجربة خلصت قبل ${daysAr(-days)}`;
+    if (days === 0) return "تخلص اليوم";
+    if (days === 1) return "تخلص باجر";
+    return `باقي ${daysAr(days)}`;
+  }
   if (is_expired) {
     return days === 0 ? "Trial ended today" : `Trial ended ${-days} day${days === -1 ? "" : "s"} ago`;
   }
@@ -86,8 +99,12 @@ function trialDayLabel({ is_expired, days_remaining: days }: Pick<Trial, "is_exp
 }
 
 /** The header line: an ended trial that is not paid yet is no longer "on trial". */
-function trialsLine({ total, expired }: TrialsSummary): string {
+function trialsLine({ total, expired }: TrialsSummary, lang: ConsoleLang): string {
   const running = total - expired;
+  if (lang === "ar") {
+    const onTrialAr = `${running} متجر بالتجربة`;
+    return expired > 0 ? `${onTrialAr}، ${expired} خلصت تجربتهم وبعد ما دفعوا` : onTrialAr;
+  }
   const onTrial = `${running} ${running === 1 ? "shop" : "shops"} on trial`;
   return expired > 0 ? `${onTrial}, ${expired} ended and not paid yet` : onTrial;
 }
@@ -105,6 +122,8 @@ const BAR_TONE: Record<TrialBarTone, { fill: string; track: string; ink: string 
 // ---------------------------------------------------------------------------
 
 function ExtendTrialButton({ tenantId }: { tenantId: string }) {
+  const t = useT();
+  const ar = useConsoleLang() === "ar";
   const [isOpen, setIsOpen] = useState(false);
   const [reason, setReason] = useState("");
   const reasonOk = isStaffReason(reason);
@@ -118,7 +137,7 @@ function ExtendTrialButton({ tenantId }: { tenantId: string }) {
     mutationFn: async (days: number) => {
       const request_id = requestIds.idFor(requestKey(shopKey(tenantId), "trial", days));
       const answer = await sendJson("/api/trials/extend", { tenant_id: tenantId, days, reason: reason.trim(), request_id });
-      if (!answer.ok) throw failureOf(answer.status, answer.data, "Failed to extend trial");
+      if (!answer.ok) throw failureOf(answer.status, answer.data, t("Failed to extend trial", "ما كدرنا نمدّد التجربة"));
       return answer.data;
     },
     onSuccess: () => {
@@ -129,12 +148,7 @@ function ExtendTrialButton({ tenantId }: { tenantId: string }) {
     },
   });
 
-  const presets = [
-    { label: "+3 days", days: 3 },
-    { label: "+7 days", days: 7 },
-    { label: "+14 days", days: 14 },
-    { label: "+30 days", days: 30 },
-  ];
+  const presets = [3, 7, 14, 30].map((days) => ({ label: ar ? `+${days} يوم` : `+${days} days`, days }));
 
   if (!isOpen) {
     return (
@@ -143,7 +157,7 @@ function ExtendTrialButton({ tenantId }: { tenantId: string }) {
         className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-foreground/5 hover:bg-foreground/10 text-foreground/70 hover:text-foreground text-xs font-semibold transition-all border border-[var(--card-border)]"
       >
         <Plus className="w-3.5 h-3.5" />
-        Extend
+        {t("Extend", "مدّد")}
       </button>
     );
   }
@@ -153,7 +167,7 @@ function ExtendTrialButton({ tenantId }: { tenantId: string }) {
       <StaffReasonInput
         value={reason}
         onChange={setReason}
-        placeholder="Why? (saved in the log)"
+        placeholder={t("Why? (saved in the log)", "ليش؟ (ينحفظ بالسجل)")}
         className="w-48"
       />
       {presets.map((p) => (
@@ -170,7 +184,7 @@ function ExtendTrialButton({ tenantId }: { tenantId: string }) {
         onClick={() => setIsOpen(false)}
         className="px-2 py-1 rounded-lg text-xs text-foreground/70 hover:text-foreground transition-colors"
       >
-        Cancel
+        {t("Cancel", "إلغاء")}
       </button>
       {mutation.isPending && (
         <Loader2 className="w-3.5 h-3.5 animate-spin text-foreground/70" />
@@ -188,7 +202,24 @@ function ExtendTrialButton({ tenantId }: { tenantId: string }) {
 // Page
 // ---------------------------------------------------------------------------
 
+/**
+ * Trials in Arabic by default (Ali, 16 Dec 2026), with the Merchants page's
+ * switch and the same kept choice. Left to right in both: lang only.
+ */
 export default function TrialsPage() {
+  const [lang, setLang] = useMerchantsLang();
+  return (
+    <ConsoleLangProvider lang={lang}>
+      <div lang={lang}>
+        <TrialsView langSwitch={<MerchantsLangSwitch lang={lang} onChange={setLang} />} />
+      </div>
+    </ConsoleLangProvider>
+  );
+}
+
+function TrialsView({ langSwitch }: { langSwitch: ReactNode }) {
+  const t = useT();
+  const lang = useConsoleLang();
   const pageRead = useQuery<TrialsResponse>({
     queryKey: ["admin", "trials"],
     queryFn: async () => {
@@ -217,9 +248,11 @@ export default function TrialsPage() {
   // Only staff who may lift a pause are sent to the shop page to lift it.
   const canLift = can("reactivate_tenant");
   const canLogCall = can("handle_support");
+  // Build plan package 2: the 7-day track is the first view; the list stays as it was.
+  const [view, setView] = useTrialsView();
 
-  if (isError && !data) {
-    return <LoadError what="the trials" error={error} onRetry={() => refetch()} retrying={isFetching} />;
+  if (view === "list" && isError && !data) {
+    return <LoadError what={t("the trials", "التجارب")} error={error} onRetry={() => refetch()} retrying={isFetching} />;
   }
 
   const trials = data?.trials ?? [];
@@ -238,29 +271,40 @@ export default function TrialsPage() {
   return (
     <div className="p-4 md:p-6 space-y-4">
       {/* Header */}
-      <div>
-        <h1 className="text-[22px] font-semibold text-foreground">Trials</h1>
-        <p className="text-[13px] text-foreground/70">
-          {isLoading ? "Loading..." : trialsLine(summary)}
-        </p>
-        <StaleLine read={pageRead} what="the trials" className="mt-2" />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-semibold text-foreground">{t("Trials", "التجارب")}</h1>
+          <p className="text-[13px] text-foreground/70">
+            {isLoading ? t("Loading...", "دا نحمّل...") : trialsLine(summary, lang)}
+          </p>
+          <StaleLine read={pageRead} what={t("the trials", "التجارب")} className="mt-2" />
+        </div>
+        <div className="flex items-center gap-2">
+          {langSwitch}
+          <TrialsViewSwitch view={view} onChange={setView} />
+        </div>
       </div>
 
       {/* Stores that matched an earlier store (Fermi B5) */}
       <TrialChecksPanel />
 
+      {view === "track" ? (
+        <TrialToolsSection />
+      ) : (
+      <>
+
       {/* Headline numbers, each naming its window (board v6: one surface). */}
-      <NumberStrip columns={3} label="Trial numbers">
-        <NumberCell label="Shops on trial, now" value={isLoading ? "..." : formatCount(summary.total - summary.expired)} />
+      <NumberStrip columns={3} label={t("Trial numbers", "أرقام التجارب")}>
+        <NumberCell label={t("Shops on trial, now", "متاجر بالتجربة، هسه")} value={isLoading ? "..." : formatCount(summary.total - summary.expired)} />
         <NumberCell
-          label={`Ending in ${TRIAL_ENDING_DAYS} days or less`}
+          label={t(`Ending in ${TRIAL_ENDING_DAYS} days or less`, `تخلص خلال ${TRIAL_ENDING_DAYS} أيام أو أقل`)}
           value={isLoading ? "..." : formatCount(summary.expiringSoon)}
           alert={summary.expiringSoon > 0}
         />
         <NumberCell
-          label="Trial ended, not paid yet"
+          label={t("Trial ended, not paid yet", "التجربة خلصت، وبعد ما دفع")}
           value={isLoading ? "..." : formatCount(summary.expired)}
-          note="Needs a call or a decision"
+          note={t("Needs a call or a decision", "يحتاج اتصال أو قرار")}
         />
       </NumberStrip>
 
@@ -273,9 +317,9 @@ export default function TrialsPage() {
         />
       )}
       {followUp.isError && !followUp.data && (
-        <LoadError compact what="the follow-up facts" error={followUp.error} onRetry={() => followUp.refetch()} retrying={followUp.isFetching} />
+        <LoadError compact what={t("the follow-up facts", "معلومات المتابعة")} error={followUp.error} onRetry={() => followUp.refetch()} retrying={followUp.isFetching} />
       )}
-      <StaleLine read={followUp} what="the follow-up facts" />
+      <StaleLine read={followUp} what={t("the follow-up facts", "معلومات المتابعة")} />
 
       {/* Trial List */}
       {isLoading ? (
@@ -285,11 +329,13 @@ export default function TrialsPage() {
       ) : sortedTrials.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-foreground/70">
           <Clock className="w-12 h-12 mb-3" />
-          <p className="text-lg font-semibold">No shops on trial</p>
-          <p className="text-sm mt-1">No shop is on a trial, or past one and not paid yet.</p>
+          <p className="text-lg font-semibold">{t("No shops on trial", "ماكو متاجر بالتجربة")}</p>
+          <p className="text-sm mt-1">
+            {t("No shop is on a trial, or past one and not paid yet.", "ماكو متجر بالتجربة، ولا متجر خلصت تجربته وما دفع.")}
+          </p>
         </div>
       ) : shownTrials.length === 0 ? (
-        <div className="pastel-card px-6 py-10 text-center text-sm text-foreground/70">No shop in this group right now.</div>
+        <div className="pastel-card px-6 py-10 text-center text-sm text-foreground/70">{t("No shop in this group right now.", "ماكو متجر بهاي المجموعة هسه.")}</div>
       ) : (
         <div className="pastel-card divide-y divide-[var(--card-border)]">
           {shownTrials.map((trial) => {
@@ -329,10 +375,10 @@ export default function TrialsPage() {
                         </div>
                         <div className="flex items-center justify-between mt-1.5">
                           <p className={`text-xs font-semibold ${tone.ink}`}>
-                            {trialDayLabel(trial)}
+                            {trialDayLabel(trial, lang)}
                           </p>
                           <p className="text-xs text-foreground/70">
-                            {formatDayTime(trial.trial_ends_at)}
+                            {formatDayTime(trial.trial_ends_at, new Date(), lang)}
                           </p>
                         </div>
                       </div>
@@ -351,15 +397,16 @@ export default function TrialsPage() {
                         href={`/merchants/${trial.id}`}
                         className="px-3 py-1.5 rounded-xl text-xs font-semibold text-foreground/70 hover:text-foreground border border-[var(--card-border)] transition-colors"
                       >
-                        Paused: lift it to give days
+                        {t("Paused: lift it to give days", "متوقف مؤقتاً: شيل الإيقاف حتى تنطي أيام")}
                       </Link>
                     ) : trial.paused ? (
                       <span className="px-3 py-1.5 rounded-xl text-xs font-semibold text-foreground/70 border border-[var(--card-border)]">
-                        Paused: ask a super admin to lift it
+                        {t("Paused: ask a super admin to lift it", "متوقف مؤقتاً: اطلب من سوبر أدمن يشيل الإيقاف")}
                       </span>
-                    ) : (
+                    ) : can("extend_trial") ? (
+                      // Trial days are for super admins only (Ali, 16 Dec).
                       <ExtendTrialButton tenantId={trial.id} />
-                    )}
+                    ) : null}
                   </div>
                 </div>
                 {row && (
@@ -371,6 +418,8 @@ export default function TrialsPage() {
             );
           })}
         </div>
+      )}
+      </>
       )}
     </div>
   );

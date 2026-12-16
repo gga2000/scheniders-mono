@@ -60,7 +60,9 @@ export interface ExpressModel {
   atMinQty: boolean;
   atMaxQty: boolean;
   subtotal: number;
-  /** Friend-code and points discounts already taken off `total` (0 = none). */
+  /** The shop's offer, friend-code and points discounts already taken off
+   *  `total` (0 = none). */
+  offerAmount: number;
   referralAmount: number;
   pointsDiscount: number;
   /** Points this order earns on delivery, and the redeem rule they count

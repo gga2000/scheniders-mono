@@ -14,8 +14,6 @@ import { primeLastChecked } from "@/lib/prime/track";
 import { primeWaitUnit } from "@/lib/prime/sync-health";
 import { usePrimeStatements } from "@/hooks/use-prime-statements";
 import { primeOldestAgeDays, readPrimeBoardList, type PrimeBoardList } from "@/lib/prime/board";
-import { primeProblemsFrom } from "@/lib/prime/problems";
-import { primeQueues } from "@/lib/prime/queues";
 import { cn } from "@/lib/utils";
 import { PrimeDayBatches } from "./prime-day-batches";
 import { PrimeMoneyStrip } from "./prime-money-strip";
@@ -82,8 +80,6 @@ export function PrimePage() {
     const [refresh, setRefresh] = useState<"idle" | "busy" | "failed">("idle");
     const statements = usePrimeStatements(admin);
     const unapproved = statements.data?.connected ? statements.data.statements.filter((x) => x.approval === null).length : 0;
-    // «يحتاج قرارك» is the Orders page's «معالجة» queue: the same parcels, the same count on both pages.
-    const problemCount = useMemo(() => (data ? primeQueues(primeProblemsFrom(data.views, data.orders, data.readAt)).fix.waiting : 0), [data]);
 
     // Days the longest-waiting parcel of each stage has gone without a move at Prime.
     const ages = useMemo(() => {
@@ -115,7 +111,8 @@ export function PrimePage() {
     const minutesAgo = data && lastRead !== null ? Math.max(0, Math.round((data.readAt - lastRead) / 60_000)) : null;
     const openTickets = tickets.data?.connected ? tickets.data.tickets.filter((x) => x.open).length : 0;
     const tabs: { id: PrimeTab; label: string; count?: number }[] = [
-        { id: "now", label: t("prime.page.tabNow"), count: problemCount },
+        // The work count shows once, on the work list's title, not on the tab as well.
+        { id: "now", label: t("prime.page.tabNow") },
         ...(admin ? [{ id: "statements" as const, label: t("prime.page.tabStatements"), count: unapproved }] : []),
         { id: "returns", label: t("prime.returns.tab"), count: data?.board.lists.returning.length ?? 0 },
         { id: "tickets", label: t("prime.page.tabTickets"), count: openTickets },
@@ -132,6 +129,27 @@ export function PrimePage() {
         setTicketFor({ orderId, draft, label });
         setTab("tickets");
     };
+
+    // The list of parcels, or the last days as batches: a small switch at the end of the work list's filter row.
+    const viewSwitch = (
+        <div role="group" aria-label={t("prime.batches.view")} className="flex w-fit shrink-0 rounded-full border border-[#E7E5E4] bg-white p-0.5 dark:border-white/10 dark:bg-transparent">
+            {(["list", "batches"] as const).map((id) => (
+                <button
+                    key={id}
+                    type="button"
+                    data-prime-view={id}
+                    aria-pressed={view === id}
+                    onClick={() => setView(id)}
+                    className={cn(
+                        "inline-flex h-7 items-center rounded-full px-3 text-[12.5px] font-semibold transition-colors",
+                        view === id ? "bg-[var(--ink)] text-white dark:bg-white dark:text-[var(--ink)]" : "text-muted hover:text-foreground",
+                    )}
+                >
+                    {t(id === "list" ? "prime.batches.viewList" : "prime.batches.viewBatches")}
+                </button>
+            ))}
+        </div>
+    );
 
     return (
         <div className="min-h-screen p-6 md:p-8">
@@ -185,7 +203,7 @@ export function PrimePage() {
                             >
                                 {item.label}
                                 {!!item.count && (
-                                    <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#E8EEF8] px-1.5 text-xs font-bold text-[#1F3F75] tabular-nums">
+                                    <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-black/[0.06] px-1.5 text-xs font-bold text-foreground tabular-nums dark:bg-white/10">
                                         {item.count}
                                     </span>
                                 )}
@@ -204,30 +222,11 @@ export function PrimePage() {
                         <div className="h-64 animate-pulse rounded-[22px] bg-[var(--card-bg)]" aria-busy="true" />
                     ) : (
                         <>
-                            <PrimeMoneyStrip onRoad={data.board.cash.on_road} admin={admin} />
-                            <PrimePipeline board={data.board} needs={problemCount} branchName={connection.branchName} selected={list} onSelect={setList} ages={ages} />
-                            <div className="flex items-start gap-[18px]">
-                                <div className="flex min-w-0 flex-[1.4] flex-col gap-3">
-                                    <div role="group" aria-label={t("prime.batches.view")} className="flex w-fit rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] p-0.5">
-                                        {(["list", "batches"] as const).map((id) => (
-                                            <button
-                                                key={id}
-                                                type="button"
-                                                data-prime-view={id}
-                                                aria-pressed={view === id}
-                                                onClick={() => setView(id)}
-                                                className={cn(
-                                                    "inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-semibold transition-colors",
-                                                    view === id ? "bg-[var(--ink)] text-white dark:bg-white dark:text-[var(--ink)]" : "text-muted hover:text-foreground",
-                                                )}
-                                            >
-                                                {t(id === "list" ? "prime.batches.viewList" : "prime.batches.viewBatches")}
-                                            </button>
-                                        ))}
-                                    </div>
-                                    {view === "batches" ? (
-                                        <PrimeDayBatches />
-                                    ) : list === "needs" ? (
+                            <PrimeMoneyStrip onRoad={data.board.cash.on_road} admin={admin} onReview={() => setTab("statements")} />
+                            <PrimePipeline board={data.board} branchName={connection.branchName} selected={list} onSelect={setList} ages={ages} />
+                            <div className="flex items-start gap-[18px] max-xl:flex-col max-xl:items-stretch">
+                                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                                    {view === "list" && list === "needs" ? (
                                         <PrimeProblemsTab
                                             data={data}
                                             onAskPrime={(orderId) => askPrime(orderId)}
@@ -236,12 +235,20 @@ export function PrimePage() {
                                                 checkedMinutesAgo: minutesAgo,
                                                 oldest: !ages.on_road ? null : { orderNumber: oldestOrderNumber(data, "on_road"), days: ages.on_road },
                                             }}
+                                            viewSwitch={viewSwitch}
                                         />
                                     ) : (
-                                        <PrimeParcelList data={data} list={list} onShowNeeds={() => setList("needs")} onAskPrime={askPrime} />
+                                        <>
+                                            <div className="flex justify-end">{viewSwitch}</div>
+                                            {view === "batches" ? (
+                                                <PrimeDayBatches />
+                                            ) : (
+                                                <PrimeParcelList data={data} list={list} onShowNeeds={() => setList("needs")} onAskPrime={askPrime} />
+                                            )}
+                                        </>
                                     )}
                                 </div>
-                                <div className="flex min-w-0 flex-1 flex-col gap-[18px] empty:hidden">
+                                <div className="flex w-[360px] shrink-0 flex-col gap-[18px] empty:hidden max-xl:w-full">
                                     {admin && (
                                         <PrimeStatementCard
                                             onOpen={(id) => {

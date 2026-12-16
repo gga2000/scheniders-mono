@@ -2,6 +2,7 @@ import { z } from "zod";
 import { supportClockStart, supportWaitMinutes } from "@scheniders/shared/support-hours";
 import { lockedBecause } from "@/lib/billing-lock-label";
 import { STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT, staffReasonLetters } from "@/lib/billing-lock-tools";
+import type { ConsoleLang } from "@/lib/console-lang";
 import { formatDay, formatIQD } from "@/lib/format";
 import { staffRequestIdSchema } from "@/lib/staff-reason";
 import { planLabel } from "@/types/admin";
@@ -162,11 +163,23 @@ export function amountStillOwed(row: Pick<TopupQueueRow, "billing" | "balance_iq
  * the shop pays on its lock screen, or staff turn renewal on (round 20). Null
  * when the shop is not locked.
  */
-export function lockedChip(row: Pick<TopupQueueRow, "billing" | "balance_iqd" | "tenant_status">): string | null {
+export function lockedChip(
+  row: Pick<TopupQueueRow, "billing" | "balance_iqd" | "tenant_status">,
+  lang: ConsoleLang = "en",
+): string | null {
   if (!row.billing?.locked) return null;
-  const why = lockedBecause(row.billing.reason);
-  if (row.billing.renewal_off) return `${why} · renewal off, so this payment alone does not open it`;
+  const why = lockedBecause(row.billing.reason, "", lang);
   const owed = amountStillOwed(row);
+  if (lang === "ar") {
+    if (row.billing.renewal_off) return `${why} · التجديد مطفي، فهاي الدفعة وحدها ما تفتحه`;
+    if (row.tenant_status === "limited") {
+      return owed > 0
+        ? `${why} · متوقف مؤقتاً؛ يحتاج ${formatIQD(owed)}، وبعدين ينفتح أول ما ينشال الإيقاف`
+        : `${why} · متوقف مؤقتاً، ينفتح أول ما ينشال الإيقاف`;
+    }
+    return owed > 0 ? `${why} · يحتاج ${formatIQD(owed)} حتى ينفتح` : `${why} · هاي الدفعة تفتحه`;
+  }
+  if (row.billing.renewal_off) return `${why} · renewal off, so this payment alone does not open it`;
   if (row.tenant_status === "limited") {
     return owed > 0
       ? `${why} · paused; needs ${formatIQD(owed)}, then opens once the pause lifts`
@@ -179,8 +192,14 @@ export function lockedChip(row: Pick<TopupQueueRow, "billing" | "balance_iqd" | 
  * The shop's plan, next payment and wallet on a request's card, the plan in
  * the merchant's words ("Start plan", "Internal (no billing)").
  */
-export function billingLine(row: Pick<TopupQueueRow, "billing" | "balance_iqd">): string {
+export function billingLine(row: Pick<TopupQueueRow, "billing" | "balance_iqd">, lang: ConsoleLang = "en"): string {
   const plan = row.billing?.plan;
+  if (lang === "ar") {
+    const ar = [!plan ? "ماكو خطة" : plan === "internal" ? "Internal (بلا رسوم)" : `خطة ${planLabel(plan)}`];
+    if (row.billing) ar.push(`الدفعة الجاية ${formatIQD(row.billing.price_iqd)}`);
+    ar.push(`المحفظة ${formatIQD(row.balance_iqd)}`);
+    return ar.join(" · ");
+  }
   const parts = [!plan ? "No plan" : plan === "internal" ? planLabel(plan) : `${planLabel(plan)} plan`];
   if (row.billing) parts.push(`next payment ${formatIQD(row.billing.price_iqd)}`);
   parts.push(`wallet ${formatIQD(row.balance_iqd)}`);
@@ -188,8 +207,22 @@ export function billingLine(row: Pick<TopupQueueRow, "billing" | "balance_iqd">)
 }
 
 /** Why staff should look twice before approving, in plain words; empty when nothing stands out. */
-export function topupWarnings(row: Pick<TopupQueueRow, "same_file" | "same_amount_recent" | "tenant_id">): string[] {
+export function topupWarnings(
+  row: Pick<TopupQueueRow, "same_file" | "same_amount_recent" | "tenant_id">,
+  lang: ConsoleLang = "en",
+): string[] {
   const warnings: string[] = [];
+  if (lang === "ar") {
+    const states = { approved: "انقبل", rejected: "انرفض" } as const;
+    for (const other of row.same_file) {
+      const shop = other.display_id ? `متجر #${other.display_id}` : (other.business_name ?? "متجر ثاني");
+      warnings.push(`نفس ملف الوصل مال طلب من ${shop} (${other.outcome ? states[other.outcome] : "ينتظر"})`);
+    }
+    if (row.same_amount_recent > 0) {
+      warnings.push(`${row.same_amount_recent} طلب ثاني بنفس المبلغ من هذا المتجر خلال 7 أيام`);
+    }
+    return warnings;
+  }
   for (const other of row.same_file) {
     const shop = other.display_id ? `shop #${other.display_id}` : (other.business_name ?? "another shop");
     const state = other.outcome ?? "waiting";
@@ -203,11 +236,12 @@ export function topupWarnings(row: Pick<TopupQueueRow, "same_file" | "same_amoun
   return warnings;
 }
 
-function waitWords(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
+function waitWords(minutes: number, lang: ConsoleLang): string {
+  const [min, h] = lang === "ar" ? ["د", "س"] : ["min", "h"];
+  if (minutes < 60) return `${minutes} ${min}`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+  return rest === 0 ? `${hours} ${h}` : `${hours} ${h} ${rest} ${min}`;
 }
 
 /**
@@ -216,11 +250,13 @@ function waitWords(minutes: number): string {
  * waiting at 9 AM. The chip turns amber at 5 minutes and red at 15
  * (lib/wait-tone.ts).
  */
-export function receiptWait(createdAt: string, nowMs: number): { minutes: number; label: string } {
+export function receiptWait(createdAt: string, nowMs: number, lang: ConsoleLang = "en"): { minutes: number; label: string } {
   const sentMs = Date.parse(createdAt);
   const minutes = supportWaitMinutes(sentMs, nowMs);
-  if (nowMs < supportClockStart(sentMs)) return { minutes, label: "Waits from 9 AM" };
-  return { minutes, label: minutes < 1 ? "Just in" : `Waiting ${waitWords(minutes)}` };
+  const ar = lang === "ar";
+  if (nowMs < supportClockStart(sentMs)) return { minutes, label: ar ? "ينتظر من 9 الصبح" : "Waits from 9 AM" };
+  if (minutes < 1) return { minutes, label: ar ? "هسه وصل" : "Just in" };
+  return { minutes, label: ar ? `ينتظر ${waitWords(minutes, lang)}` : `Waiting ${waitWords(minutes, lang)}` };
 }
 
 /**
@@ -273,7 +309,22 @@ export interface TransferRepeatLine {
  * One line for each other receipt with the same transfer number: plain for
  * the same shop (a receipt sent twice), stronger for another shop.
  */
-export function transferRepeatLines(repeats: readonly TransferRepeat[], now: Date = new Date()): TransferRepeatLine[] {
+export function transferRepeatLines(
+  repeats: readonly TransferRepeat[],
+  now: Date = new Date(),
+  lang: ConsoleLang = "en",
+): TransferRepeatLine[] {
+  if (lang === "ar") {
+    const states = { approved: "انقبل", rejected: "انرفض" } as const;
+    return repeats.map((other) => {
+      const intro = other.same_shop ? "نفس الرقم على وصل ثاني: " : "نفس الرقم على وصل من متجر ثاني: ";
+      const shop = other.business_name ?? "متجر";
+      const shopNo = other.display_id ? ` #${other.display_id}` : "";
+      const state = other.outcome ? states[other.outcome] : "ينتظر";
+      const after = `، ${formatDay(other.created_at, now, "ar")}، ${state}${other.same_shop ? "" : ". شوفه قبل لا تضيف فلوس."}`;
+      return { otherShop: !other.same_shop, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
+    });
+  }
   return repeats.map((other) => {
     const intro = other.same_shop ? "Same number on another receipt: " : "Same number on a receipt from another shop: ";
     const shop = other.business_name ?? "Shop";
@@ -361,7 +412,18 @@ export interface RepeatLine {
   text: string;
 }
 
-export function repeatLines(repeats: readonly RepeatSummary[]): RepeatLine[] {
+export function repeatLines(repeats: readonly RepeatSummary[], lang: ConsoleLang = "en"): RepeatLine[] {
+  if (lang === "ar") {
+    return repeats.map((other) => {
+      const why =
+        other.same_transfer_no && other.same_file ? "نفس رقم التحويل ونفس الملف" : other.same_transfer_no ? "نفس رقم التحويل" : "نفس الملف";
+      const intro = `${why} مال وصل انضاف قبل لـ `;
+      const shop = other.business_name ?? "متجر";
+      const shopNo = other.display_id ? ` #${other.display_id}` : "";
+      const after = other.same_shop === true ? " (هذا المتجر)" : "";
+      return { id: other.id, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
+    });
+  }
   return repeats.map((other) => {
     const why = other.same_transfer_no && other.same_file ? "Same transfer number and same file" : other.same_transfer_no ? "Same transfer number" : "Same file";
     const intro = `${why} as a receipt already credited to `;
@@ -415,9 +477,13 @@ const alreadyDecidedSchema = z.object({ outcome: z.enum(["approved", "rejected"]
  * changes nothing; the page used to treat that as its own success and say
  * nothing.
  */
-export function alreadyDecidedText(body: unknown): string {
+export function alreadyDecidedText(body: unknown, lang: ConsoleLang = "en"): string {
   const parsed = alreadyDecidedSchema.safeParse(body);
   const outcome = parsed.success ? parsed.data.outcome : null;
+  if (lang === "ar") {
+    const doneAr = outcome === "approved" ? "انقبل" : outcome === "rejected" ? "انرفض" : "انحسم";
+    return `هذا الوصل ${doneAr} من قبل، فقرارك ما غيّر شي.`;
+  }
   const done = outcome === "approved" ? "approved" : outcome === "rejected" ? "refused" : "decided";
   return `This receipt was already ${done}, so your decision changed nothing.`;
 }
