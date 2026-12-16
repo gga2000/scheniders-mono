@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Order } from "@/lib/supabase";
-import { formatLabelDate, formatLabelPhone, generateDispatchLabelHTML, LABEL_LIST_MAX, labelCash, labelProductList, labelReceiptNumber } from "./dispatch-label";
+import { formatLabelDate, formatLabelPhone, generateDispatchLabelHTML, labelCash, labelReceiptNumber } from "./dispatch-label";
 
 describe("labelReceiptNumber", () => {
     it("matches the number the courier file sends", () => {
@@ -259,39 +259,5 @@ describe("gift", () => {
     it("keeps the amount on ordinary orders and after-sale gifts", () => {
         expect(generateDispatchLabelHTML(order(), { showBarcode: true })).toContain("34,750");
         expect(generateDispatchLabelHTML(order({ is_gift: true, is_replacement: true }), { showBarcode: true })).not.toContain("dl-cod-gift");
-    });
-});
-
-describe("labelProductList (many-item orders)", () => {
-    const line = (name: string, quantity = 1, variant_name?: string, product_id?: string) => ({ name, quantity, price: 1000, variant_name, product_id });
-
-    it("keeps the one products line for one or two short products", () => {
-        expect(labelProductList([line("انفوي")])).toBeNull();
-        expect(labelProductList([line("انفوي"), line("فيوجن", 2)])).toBeNull();
-    });
-
-    it("lists every product with sizes folded from three products up", () => {
-        const html = labelProductList([line("تيشيرت", 1, "M", "p1"), line("تيشيرت", 2, "L", "p1"), line("بنطلون واسع", 1, "L"), line("حذاء رياضي", 1, "42")]) ?? "";
-        expect(html).toContain("<i>تيشيرت</i><em>M L×2</em>");
-        expect(html).toContain("<b>3</b>");
-        expect(html).toContain("<b>5 قطعة</b><span>3 منتج</span>");
-    });
-
-    it("says how many more past the last cell", () => {
-        const html = labelProductList(Array.from({ length: 9 }, (_, i) => line(`منتج ${i + 1}`))) ?? "";
-        expect(html.match(/<span><b>/g)).toHaveLength(LABEL_LIST_MAX - 1);
-        expect(html).not.toContain("<em>");
-        expect(html).toContain(`+${9 - (LABEL_LIST_MAX - 1)} منتج ثاني`);
-    });
-
-    it("escapes product names", () => {
-        expect(labelProductList([line("<i>a</i>"), line("b"), line("c")])).toContain("&lt;i&gt;");
-    });
-
-    it("prints the list on the label instead of the one line", () => {
-        const html = generateDispatchLabelHTML(order({ items: [line("أ"), line("ب"), line("ج")] as unknown as Order["items"] }), { showBarcode: true });
-        expect(html).toContain('class="dl-list"');
-        expect(html).not.toContain('class="dl-row"');
-        expect(html).toContain("dl-dense");
     });
 });

@@ -13,7 +13,6 @@ import type { Order } from "@/lib/supabase";
 import { getBaseOrderId } from "@/lib/utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
-import { foldOrderLines, foldedSizesText } from "@/lib/orders/fold-lines";
 import { computeCodAmount, computeRefundPayout, courierAmount } from "@/lib/order-money";
 import { code128Svg, qrSvg } from "@/lib/print-codes";
 import { escapeHtml } from "@/lib/html-escape";
@@ -128,36 +127,6 @@ const itemList = (items: { name: string; qty: number }[]): string =>
  * coming back; on a replacement they are the new items going out, and the old
  * ones come from the after-sale pickup lines.
  */
-/** Most product cells a label prints; past it the last cell says how many more. */
-export const LABEL_LIST_MAX = 6;
-
-/**
- * The products block for an order with many products (many-item board, idea
- * 10). Up to two products that fit keep today's one line (returns null). From
- * three, or when the names would be cut, the label prints a two-column list:
- * quantity, product, sizes folded («تيشيرت (M L×2)»), so the packer and the
- * courier see every piece. Past LABEL_LIST_MAX cells the last one reads
- * «+N منتج ثاني» and the packing list holds the rest.
- */
-export function labelProductList(lines: Order["items"]): string | null {
-    const entries = foldOrderLines(mergeOrderItems(lines ?? [])).map((entry) => {
-        const first = entry.lines[0];
-        // The size is printed apart so a long name never cuts it off.
-        const size = entry.lines.length > 1 ? foldedSizesText(entry.sizes) : (first.variant_name?.trim() ?? "");
-        return { name: first.gift_wrap === true ? `${first.name} · تغليف هدية` : first.name, size, qty: entry.quantity };
-    });
-    const oneLineText = entries.map((x) => `${x.name}${x.size ? ` (${x.size})` : ""}${x.qty > 1 ? ` × ${x.qty}` : ""}`).join("، ");
-    if (entries.length <= 2 && oneLineText.length <= LABEL_ONE_LINE_CHARS) return null;
-    const pieces = entries.reduce((sum, x) => sum + x.qty, 0);
-    const shown = entries.length > LABEL_LIST_MAX ? entries.slice(0, LABEL_LIST_MAX - 1) : entries;
-    const more = entries.length - shown.length;
-    const cells = shown.map((x) => `<span><b>${x.qty}</b><i>${escapeHtml(x.name)}</i>${x.size ? `<em>${escapeHtml(x.size)}</em>` : ""}</span>`).join("") + (more > 0 ? `<span class="dl-list-more">+${more} منتج ثاني</span>` : "");
-    return `<div class="dl-list"><div class="dl-list-g">${cells}</div><div class="dl-list-n"><b>${pieces} قطعة</b><span>${entries.length} منتج</span></div></div>`;
-}
-
-/** About what the one products line holds at 10.5pt beside its piece count before it cuts. */
-const LABEL_ONE_LINE_CHARS = 38;
-
 function afterSaleLines(order: Order, items: { name: string; qty: number }[], pickup: AfterSalePickup | undefined): string {
     const isRefund = Boolean(order.is_return);
     const back = pickup ? pickup.items : isRefund ? items : null;
@@ -221,7 +190,6 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
         qty: i.quantity,
     }));
     const pieces = items.reduce((sum, i) => sum + i.qty, 0);
-    const productList = afterSale ? null : labelProductList(order.items);
     const e = (value: string | null | undefined) => escapeHtml(value ?? "");
     const courierLogo = !options.courierLogo?.show || leftWithOtherCourier(order)
         ? ""
@@ -249,7 +217,6 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     // Long orders switch to a tighter type scale so the barcode always keeps its full space.
     const dense =
         afterSale ||
-        productList !== null ||
         Boolean(order.notes) ||
         contact.name.length > DENSE_NAME_CHARS ||
         (order.address_details ?? "").length > DENSE_ADDRESS_CHARS;
@@ -285,7 +252,7 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     </div>
     <div class="dl-addr${order.notes ? " dl-addr-short" : ""}"><div class="dl-k">العنوان</div><div class="dl-addr-t">${e(order.address_details) || "—"}</div></div>
     ${order.notes ? `<div class="dl-notes" style="-webkit-line-clamp: ${noteLines}"><b>${afterSale ? "تعليمات" : "ملاحظة"}:</b> ${e(order.notes)}</div>` : ""}
-    ${afterSale ? "" : productList ?? `<div class="dl-row"><span class="dl-items"><span class="dl-k">المنتج</span> ${itemList(items) || "—"}</span><span class="dl-pcs">${pieces} قطعة</span></div>`}
+    ${afterSale ? "" : `<div class="dl-row"><span class="dl-items"><span class="dl-k">المنتج</span> ${itemList(items) || "—"}</span><span class="dl-pcs">${pieces} قطعة</span></div>`}
     ${options.showBarcode || note ? `<div class="dl-foot">${options.showBarcode ? `<div class="dl-bc">${code128Svg(id, { heightMm: dense ? 7 : 8, maxWidthMm: 74 })}</div>` : ""}${note}</div>` : ""}
     <div class="dl-meta"><span class="dl-brand"><span>${LABEL_FOOTER_TEXT}</span>${FERMI_WORDMARK_SVG}</span><span class="dl-date">${formatLabelDate(order.created_at)}</span></div>
 </div>`;
@@ -396,17 +363,6 @@ export const DISPATCH_LABEL_CSS = `
     .dl-row > span:not(.dl-items) { white-space: nowrap; }
     .dl-items .dl-k { margin-inline-end: 1mm; }
     .dl-pcs { font-size: 8.5pt; }
-    .dl-list { flex-shrink: 0; border-top: .3mm solid #000; border-bottom: .3mm solid #000; padding: .8mm 0; display: flex; gap: 2mm; align-items: center; }
-    .dl-list-g { flex: 1; }
-    .dl-list-n { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.15; border-inline-start: .3mm solid #000; padding-inline-start: 1.6mm; }
-    .dl-list-n b { font-size: 9pt; white-space: nowrap; }
-    .dl-list-n span { font-size: 7pt; font-weight: 600; white-space: nowrap; }
-    .dl-list-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.4mm; row-gap: .2mm; font-size: 8.6pt; font-weight: 700; line-height: 1.25; }
-    .dl-list-g > span { min-width: 0; display: flex; align-items: baseline; gap: 1mm; white-space: nowrap; }
-    .dl-list-g b { flex-shrink: 0; font-family: 'IBM Plex Mono', monospace; }
-    .dl-list-g i { font-style: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .dl-list-g em { flex-shrink: 0; max-width: 17mm; overflow: hidden; font-style: normal; font-size: 8pt; border: .25mm solid #000; padding: 0 .8mm; direction: ltr; }
-    .dl-list-more { font-weight: 600; }
     .dl-meta { display: flex; justify-content: space-between; align-items: center; font-size: 6.5pt; margin-top: -.6mm; }
     .dl-brand { display: flex; align-items: center; gap: 1.2mm; font-weight: 700; }
     .dl-brand svg { height: 3.2mm; width: auto; }
