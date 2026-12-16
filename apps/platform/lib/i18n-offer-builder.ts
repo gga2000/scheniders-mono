@@ -4,6 +4,21 @@
 import type { Locale } from "@/lib/i18n";
 
 const en: Record<string, string> = {
+    "ob.step": "Step {n}",
+    "ob.summary": "The offer",
+    "ob.hint.percent": "Off each piece's price",
+    "ob.hint.amount": "A fixed amount off each piece",
+    "ob.hint.fixed_price": "Each piece sells at one price",
+    "ob.hint.free_delivery": "The shop pays the delivery",
+    "ob.hint.delivery_fee": "The shopper pays less delivery",
+    "ob.cond.subtotalTitle": "Order total",
+    "ob.cond.piecesTitle": "Number of pieces",
+    "ob.cond.govsTitle": "Governorates",
+    "ob.cond.off": "Off",
+    "ob.when.forever": "No end",
+    "ob.when.week": "One week",
+    "ob.when.month": "To month end",
+    "ob.preset": "Quick picks",
     "ob.title": "Offer builder",
     "ob.subtitle": "Write the offer as one sentence. The phone shows what the shopper sees.",
     "ob.back": "Offers page",
@@ -124,6 +139,21 @@ const en: Record<string, string> = {
 };
 
 const ar: Record<string, string> = {
+    "ob.step": "خطوة {n}",
+    "ob.summary": "العرض",
+    "ob.hint.percent": "ينزل من سعر كل قطعة",
+    "ob.hint.amount": "مبلغ ثابت ينزل من كل قطعة",
+    "ob.hint.fixed_price": "كل قطعة بسعر واحد",
+    "ob.hint.free_delivery": "المتجر يدفع التوصيل",
+    "ob.hint.delivery_fee": "الزبون يدفع توصيل أقل",
+    "ob.cond.subtotalTitle": "مجموع الطلب",
+    "ob.cond.piecesTitle": "عدد القطع",
+    "ob.cond.govsTitle": "المحافظات",
+    "ob.cond.off": "مطفي",
+    "ob.when.forever": "بلا نهاية",
+    "ob.when.week": "أسبوع",
+    "ob.when.month": "لآخر الشهر",
+    "ob.preset": "اختيارات سريعة",
     "ob.title": "منشئ العروض",
     "ob.subtitle": "اكتب العرض جملة وحدة. التلفون يراويك شيشوف الزبون.",
     "ob.back": "صفحة العروض",

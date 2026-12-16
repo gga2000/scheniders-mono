@@ -41,7 +41,7 @@ import { DeleteOfferDialog, LossDialog } from "../offer-dialogs";
 import { CARD, PRIMARY_BTN, Pill, QUIET_BTN } from "../offers-ui";
 import { BuilderPhone } from "./builder-phone";
 import { KeptLine } from "./kept-line";
-import { OfferSentence } from "./offer-sentence";
+import { OfferComposer } from "./offer-composer";
 
 /** A product the shop sells today (not archived, not a supply, live). */
 const sellable = (p: OfferProduct): boolean => !p.is_archived && !p.is_supply && p.status === "active";
@@ -226,7 +226,7 @@ export function OfferBuilderPage() {
                 </aside>
 
                 <section className={cn(CARD, "flex flex-col gap-6 p-8")} data-testid="ob-editor">
-                    <OfferSentence draft={draft} onChange={setDraft} products={live} names={names} groups={groups} readOnly={!canEdit} />
+                    <OfferComposer draft={draft} onChange={setDraft} products={live} names={names} groups={groups} readOnly={!canEdit} />
                     {problem && (
                         <p className="text-left text-sm font-semibold text-[#B4540A]" dir={dir} data-testid="ob-problem">
                             {t(`ob.prob.${problem}`)}
