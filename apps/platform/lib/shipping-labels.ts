@@ -8,6 +8,7 @@ import type { Order } from "@/lib/supabase";
 import type { AfterSalePickup } from "@/lib/after-sale/label-pickups";
 import { DISPATCH_LABEL_CSS, DISPATCH_LABEL_FONTS, generateDispatchLabelHTML, type LabelRuleKind, type LabelWarningKey } from "@/lib/dispatch-label";
 import { markLines, parcelMarks, type ProductMarksBook } from "@/lib/label-marks";
+import { PACKING_SLIP_CSS, needsPackingSlip, packingSlipHTML } from "@/lib/packing-slip";
 
 /** Pickup lines of the refund / replacement orders being printed, by order uuid (see loadAfterSalePickups). */
 export type LabelPickups = Record<string, AfterSalePickup>;
@@ -32,6 +33,8 @@ export interface LabelBrand {
     customerNote: string;
     /** Products that set their own warnings or rule (lib/label-marks.ts); absent = every product follows the shop. */
     productMarks?: ProductMarksBook;
+    /** A packing slip with a tick box per piece after the labels of every order of three pieces or more. */
+    packingSlip?: boolean;
 }
 
 // The logo goes into the stylesheet once, so it must be a plain base64 image:
@@ -58,7 +61,19 @@ const AUTO_PRINT_SCRIPT = `<script>
         };
     </script>`;
 
-export function shippingLabelHTML(order: Order, brand: LabelBrand, pickups: LabelPickups = {}, run?: { n: number; of: number }): string {
+/** Boxes an order ships in: one label each. */
+export function orderBoxes(order: Pick<Order, "parcel_count">): number {
+    const boxes = Math.trunc(Number(order.parcel_count) || 1);
+    return Math.min(9, Math.max(1, boxes));
+}
+
+export function shippingLabelHTML(
+    order: Order,
+    brand: LabelBrand,
+    pickups: LabelPickups = {},
+    run?: { n: number; of: number },
+    box?: { n: number; of: number },
+): string {
     // The tape and the rule box follow what is inside this parcel.
     const marks = parcelMarks(markLines(order), brand.productMarks, brand);
     return generateDispatchLabelHTML(order, {
@@ -71,6 +86,7 @@ export function shippingLabelHTML(order: Order, brand: LabelBrand, pickups: Labe
         shop: brand.shop,
         shopLogo: Boolean(shopLogoCss(brand.shopLogo)),
         run,
+        box,
     });
 }
 
@@ -86,9 +102,20 @@ export function shippingLabelsDocument(
     { autoPrint = false }: { autoPrint?: boolean } = {}
 ): string {
     // Each label says its place in the run, so a missing one shows before the driver leaves.
-    const labels = orders
-        .map((order, i) => `<div class="label-page">${shippingLabelHTML(order, brand, pickups, { n: i + 1, of: orders.length })}</div>`)
-        .join("\n");
+    // An order in several boxes prints one label per box, each counted in the run;
+    // its packing slip (three pieces or more) follows its labels and is not counted.
+    const parcels = orders.reduce((sum, order) => sum + orderBoxes(order), 0);
+    const pages: string[] = [];
+    let n = 0;
+    for (const order of orders) {
+        const boxes = orderBoxes(order);
+        for (let b = 1; b <= boxes; b++) {
+            n += 1;
+            pages.push(`<div class="label-page">${shippingLabelHTML(order, brand, pickups, { n, of: parcels }, { n: b, of: boxes })}</div>`);
+        }
+        if (brand.packingSlip && needsPackingSlip(order)) pages.push(`<div class="label-page">${packingSlipHTML(order)}</div>`);
+    }
+    const labels = pages.join("\n");
     return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -102,6 +129,7 @@ export function shippingLabelsDocument(
         .label-page { page-break-after: always; width: 80mm; height: 120mm; }
         .label-page:last-child { page-break-after: avoid; }
         ${DISPATCH_LABEL_CSS}
+        ${PACKING_SLIP_CSS}
         ${shopLogoCss(brand.shopLogo)}
         @media print {
             body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }

@@ -107,6 +107,16 @@ describe("buildPrimeShipment", () => {
         expect(result.ok && result.payload.rmk).toContain("طلب مدفوع مسبقا");
     });
 
+    it("an order in two boxes stays one case and its note tells the driver to collect both", () => {
+        const result = buildPrimeShipment(order({ parcel_count: 2, notes: "Call before" }), merchant);
+        expect(result.ok && result.payload.rmk).toBe("طردين بنفس الوصل - Call before");
+        expect(result.ok && result.payload.qty).toBe(2);
+        const three = buildPrimeShipment(order({ parcel_count: 3, notes: "" }), merchant);
+        expect(three.ok && three.payload.rmk).toBe("3 طرود بنفس الوصل");
+        const one = buildPrimeShipment(order({ parcel_count: 1, notes: "Call before" }), merchant);
+        expect(one.ok && one.payload.rmk).toBe("Call before");
+    });
+
     it("prepaid with no goods value cannot go through the API", () => {
         expect(buildPrimeShipment(order({ payment_status: "paid", price: 0 }), merchant)).toEqual({ ok: false, reason: "no_value" });
     });

@@ -160,6 +160,8 @@ export interface DispatchLabelOptions {
     shopLogo?: boolean;
     /** This label's place in the print run; a run of one prints no place. */
     run?: { n: number; of: number };
+    /** Which box of the order this label goes on, when the order ships in more than one (orders.parcel_count). */
+    box?: { n: number; of: number };
 }
 
 const itemList = (items: { name: string; qty: number }[]): string =>
@@ -276,6 +278,9 @@ function dispatchSlotPill(slot: DeliverySlot, stacked: boolean): string {
 
 const NOTE_SIGN = `<svg viewBox="0 0 24 24" class="dl-ni" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v8a3 3 0 0 0 3 3h7"/><path d="m15 12 4 4-4 4"/></svg>`;
 
+// An open carton: the order's box count, beside the run place.
+const BOX_SIGN = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M3 8.5 12 4l9 4.5v9L12 22l-9-4.5z"/><path d="M3 8.5 12 13l9-4.5M12 13v9"/></svg>`;
+
 const RUN_ARROW = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>`;
 
 export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOptions = {}): string {
@@ -355,6 +360,10 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     const run = options.run && options.run.of > 1
         ? `<span class="dl-run"><b>${options.run.n}</b>${RUN_ARROW}<b>${options.run.of}</b></span>`
         : "";
+    // One order in several boxes: every box carries the same QR, and says which box it is, so none is left behind.
+    const box = options.box && options.box.of > 1
+        ? `<span class="dl-box">${BOX_SIGN}<b>${options.box.n}</b><small>من</small><b>${options.box.of}</b></span>`
+        : "";
     const productBlock = list
         ? `<div class="dl-items${many ? " dl-many" : ""}"><div class="dl-list">${list.rows.join("") || '<div class="dl-it"><span class="dl-n">—</span></div>'}</div>${shop}</div>`
         : shop
@@ -369,7 +378,7 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
             <div class="dl-k">رقم الوصل</div>
             <div class="dl-oid${oidSize}">${e(id)}</div>
         </div>
-        ${courierLogo || run ? `<div class="dl-logos">${run}${courierLogo}</div>` : ""}
+        ${courierLogo || run || box ? `<div class="dl-logos${box && (run || courierLogo) ? " dl-logos-3" : ""}">${box}${run}${courierLogo}</div>` : ""}
         <div class="dl-qr">${qrSvg(id, { moduleSteps: 3, maxSizeMm: 21 })}</div>
     </div>
     <div class="dl-dest${slot && kindPill ? " dl-dest-tight" : ""}"><b>${e(order.city) || "—"}</b>${slotPill}${kindPill}</div>
@@ -419,6 +428,15 @@ export const DISPATCH_LABEL_CSS = `
     .dl-run { display: flex; direction: rtl; align-items: center; gap: .8mm; border: .4mm solid #000; padding: .2mm 1.4mm; line-height: 1.2; }
     .dl-run b { font-family: 'IBM Plex Mono', monospace; font-size: 9pt; font-weight: 700; }
     .dl-run svg { width: 2.6mm; height: 2.6mm; }
+    /* The box place is black, so the packer and the driver both see it first. */
+    .dl-box { display: flex; direction: rtl; align-items: center; gap: .8mm; background: #000; color: #fff; padding: .3mm 1.6mm; line-height: 1.2;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .dl-box b { font-family: 'IBM Plex Mono', monospace; font-size: 10pt; font-weight: 700; }
+    .dl-box small { font-size: 7.5pt; font-weight: 700; }
+    .dl-box svg { width: 3.2mm; height: 3.2mm; }
+    /* With the box place on top the column packs tighter, so the top row keeps its height. */
+    .dl-logos-3 { gap: .5mm; }
+    .dl-logos-3 .dl-courier { height: 6.6mm; }
     .dl-courier { flex-shrink: 1; min-width: 0; height: 7.5mm; width: auto; max-width: 19mm; object-fit: contain; }
     .dl-shop { flex-shrink: 0; width: 7mm; height: 7mm; background: center / contain no-repeat; filter: grayscale(1);
         -webkit-print-color-adjust: exact; print-color-adjust: exact; }

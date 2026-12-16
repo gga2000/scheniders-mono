@@ -7,6 +7,8 @@ import { doorCash, labelReceiptNumber } from "@/lib/dispatch-label";
 import { useLanguage } from "@/hooks/use-language";
 import { DeskChip as Chip } from "@/components/printing/desk-chip";
 import { PrimeDeskLine } from "@/components/printing/prime-desk-line";
+import { BoxCount } from "@/components/printing/box-count";
+import { orderBoxes } from "@/lib/shipping-labels";
 import type { PrimeDeskState } from "@/lib/prime/desk-state";
 import type { Order } from "@/lib/supabase";
 import type { OrderPack } from "@/lib/packing/order-packs";
@@ -24,12 +26,14 @@ interface OrderCardProps {
     prime?: { state: PrimeDeskState | null; fee: number | null | undefined; onSaved: () => void };
     /** The packing station's result for this order, when it has one. */
     pack?: OrderPack;
+    /** After the box count is saved: the desk reads the order again. */
+    onBoxesSaved?: () => void;
 }
 
 const amountFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 /** One order in the desk grid: who, where, what, and the cash at the door. */
-export function OrderCard({ order, selected, focused, showItems, onToggle, onFocus, prime, pack }: OrderCardProps) {
+export function OrderCard({ order, selected, focused, showItems, onToggle, onFocus, prime, pack, onBoxesSaved }: OrderCardProps) {
     const { t } = useLanguage();
     const flags = getQueueFlags(order);
     const blocked = hasBlockingFlag(flags);
@@ -89,6 +93,8 @@ export function OrderCard({ order, selected, focused, showItems, onToggle, onFoc
                     {cash.direction === "prepaid" && <Chip tone="mute">{t("printing.cashPrepaid")}</Chip>}
                 </div>
             )}
+            {/* Orders of more than one piece can go out in several boxes; a refund sends nothing. */}
+            {onBoxesSaved && !order.is_return && (pieces > 1 || orderBoxes(order) > 1) && <BoxCount order={order} onSaved={onBoxesSaved} />}
             {prime && <PrimeDeskLine order={order} state={prime.state} fee={prime.fee} onSaved={prime.onSaved} />}
         </div>
     );

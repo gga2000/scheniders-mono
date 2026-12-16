@@ -5,7 +5,7 @@ const store = { name: "متجر شنايدرز", whatsappNumber: "07700000000" }
 const linked = { primeLinked: true, shopLogo: "data:image/png;base64,AAAA", store };
 
 describe("labelBrandFromSettings", () => {
-    it("prints the shop's line and nothing else for a shop that switched nothing on", () => {
+    it("prints the shop's line and the packing slip, nothing else, for a shop that switched nothing on", () => {
         expect(labelBrandFromSettings({}, { primeLinked: false, shopLogo: null, store })).toEqual({
             primeLogo: false,
             shopLogo: null,
@@ -14,7 +14,12 @@ describe("labelBrandFromSettings", () => {
             ownWarning: "",
             rule: null,
             customerNote: "",
+            packingSlip: true,
         });
+    });
+
+    it("leaves the packing slip off when the shop turned it off", () => {
+        expect(labelBrandFromSettings({ packing_slip: false }, linked).packingSlip).toBe(false);
     });
 
     it("leaves the shop's line off, or its number, when the shop says so", () => {

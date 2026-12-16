@@ -125,6 +125,7 @@ export const SETTINGS_SEARCH: readonly SettingsSearchEntry[] = [
     { focus: "blacklist", section: "blacklist", label: "settings.nav.blacklist", keywords: ["block", "ban", "blacklist", "fraud", "حظر", "سوداء", "محظور"] },
     { focus: "waseet", section: "waseet", label: "waseet.title", keywords: ["waseet", "alwaseet", "courier", "sync", "الوسيط", "مندوب", "مزامنة", "شركة توصيل"] },
     { focus: "label-fragile", section: "label", label: "settings.print.fragileWarning", keywords: ["fragile", "glass", "warning", "cool", "label", "كسر", "زجاج", "تحذير", "بارد", "ملصق"] },
+    { focus: "label-packing-slip", section: "label", label: "settings.print.packingSlip", keywords: ["packing", "slip", "pieces", "tick", "تعبئة", "قطع", "ورقة"] },
     { focus: "label-shop-line", section: "label", label: "settings.print.shopLine", keywords: ["shop", "support", "number", "label", "رقم", "دعم", "محل", "ملصق"] },
     { focus: "label-shop-logo", section: "label", label: "settings.print.shopLogo", keywords: ["logo", "brand", "label", "شعار", "لوكو", "ملصق"] },
     { focus: "label-customer-note", section: "label", label: "settings.print.customerNote", keywords: ["note", "thanks", "customer", "label", "ملاحظة", "شكر", "زبون", "ملصق"] },

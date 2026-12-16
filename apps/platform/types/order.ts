@@ -191,6 +191,8 @@ export interface Order {
     completed_at?: string;
     printed_at?: string;
     print_count?: number;
+    /** Boxes the order ships in (1-9); every box gets its own label with the same receipt number. */
+    parcel_count?: number;
     last_batch_id?: string;
     is_gift?: boolean;
     /** Gift (Gifts template): the card, and the receiver the courier meets.

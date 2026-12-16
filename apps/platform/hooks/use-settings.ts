@@ -49,6 +49,8 @@ interface SettingValues {
         shop_phone?: boolean;
         /** The number printed; empty = the store's WhatsApp number. */
         shop_phone_number?: string;
+        /** A packing slip after the labels of orders with three pieces or more; unset = on. */
+        packing_slip?: boolean;
     }>;
     /** Written by /api/settings/staff-alert (lib/staff-alerts.ts); read here for the Settings overview. */
     staff_alert_numbers: Loose<{ enabled?: boolean; numbers?: unknown[] }>;
@@ -76,6 +78,7 @@ const SETTING_SCHEMAS: { [K in keyof SettingValues]: z.ZodType<SettingValues[K]>
             shop_line: flag,
             shop_phone: flag,
             shop_phone_number: text,
+            packing_slip: flag,
         })
         .catch({}),
     staff_alert_numbers: z.looseObject({ enabled: flag, numbers: z.array(z.unknown()).optional().catch(undefined) }).catch({}),

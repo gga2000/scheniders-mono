@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, Layers, Package, Repeat, Undo2 } from "lucide-react";
+import { Boxes, Container, Layers, Package, PackagePlus, Repeat, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PackKind } from "@/lib/dispatch-queue";
 import { useLanguage } from "@/hooks/use-language";
@@ -10,7 +10,7 @@ interface PackGroupHeaderProps {
     kind: PackKind;
     label: string;
     orderCount: number;
-    /** Units to pull from the shelf for the group (single-product groups only). */
+    /** Units to pull from the shelf for the group (one-product groups and same-set groups). */
     pieces: number | null;
     allTicked: boolean;
     /** False when nothing in the group can print. */
@@ -22,7 +22,7 @@ interface PackGroupHeaderProps {
     packed?: number | null;
 }
 
-const ICON = { item: Package, single: Boxes, multi: Layers, replacement: Repeat, refund: Undo2 } as const;
+const ICON = { item: Package, single: Boxes, bundle: PackagePlus, multi: Layers, big: Container, replacement: Repeat, refund: Undo2 } as const;
 
 /** One packing group's band: tick the whole group, see how many to pull. */
 export function PackGroupHeader({ kind, label, orderCount, pieces, allTicked, canTick, onToggle, imageUrl, packed }: PackGroupHeaderProps) {

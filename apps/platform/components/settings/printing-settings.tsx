@@ -71,6 +71,7 @@ export function PrintingSettings() {
     const shopLogo = printSettings.shop_logo === true;
     const shopLine = printSettings.shop_line !== false;
     const shopPhone = printSettings.shop_phone !== false;
+    const packingSlip = printSettings.packing_slip !== false;
     const warnings = labelWarningsFromSettings(printSettings);
     const ruleKind = labelRuleKind(printSettings);
     const rulePreset = LABEL_RULES[ruleKind];
@@ -272,6 +273,15 @@ export function PrintingSettings() {
                             className={cn(INPUT, "resize-none leading-relaxed")}
                         />
                     </div>
+                    <Divider />
+                    <LabelSwitch
+                        id="print-packing-slip"
+                        focus="label-packing-slip"
+                        label={t("settings.print.packingSlip")}
+                        hint={t("settings.print.packingSlipHint")}
+                        checked={packingSlip}
+                        onToggle={() => change({ packing_slip: !packingSlip })}
+                    />
                     <div className="flex justify-end px-4 pb-3 pt-2">
                         <button
                             type="button"

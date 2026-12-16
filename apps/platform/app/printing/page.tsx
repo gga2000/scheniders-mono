@@ -48,6 +48,7 @@ const ISSUE_TEST: Record<DeskIssue, (o: Order) => boolean> = {
 const GROUP_LABEL_KEY = {
     single: "printing.groupSingle",
     multi: "printing.groupMulti",
+    big: "printing.groupBig",
     replacement: "printing.groupReplacement",
     refund: "printing.groupRefund",
 } as const;
@@ -99,7 +100,7 @@ export default function PrintingPage() {
     };
 
     const groupLabel = (g: PackGroup<Order>) =>
-        g.kind === "item" ? (g.item ?? "") : t(GROUP_LABEL_KEY[g.kind]);
+        g.kind === "item" || g.kind === "bundle" ? (g.item ?? "") : t(GROUP_LABEL_KEY[g.kind]);
 
     // Groups after the search, group and problem filters; empty groups drop out.
     const visibleGroups = useMemo(() => {
@@ -312,7 +313,7 @@ export default function PrintingPage() {
                                                     label={groupLabel(g)}
                                                     orderCount={g.orders.length}
                                                     pieces={
-                                                        g.kind === "item"
+                                                        g.kind === "item" || g.kind === "bundle"
                                                             ? g.orders.reduce((sum, o) => sum + mergeOrderItems(o.items).reduce((n, i) => n + i.quantity, 0), 0)
                                                             : null
                                                     }
@@ -334,6 +335,7 @@ export default function PrintingPage() {
                                                             onFocus={() => setFocusId(order.id)}
                                                             prime={primeOf(order)}
                                                             pack={packs.get(order.id)}
+                                                            onBoxesSaved={() => void refreshQueue()}
                                                         />
                                                     ))}
                                                 </div>
