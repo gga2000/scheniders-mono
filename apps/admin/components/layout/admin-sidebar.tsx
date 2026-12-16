@@ -19,7 +19,8 @@ import {
   type MenuCount,
   type MenuSection,
 } from "@/lib/admin-menu";
-import { MENU_ICONS } from "./menu-icons";
+import { MENU_ICONS, PAGE_ICONS } from "./menu-icons";
+import { RailStack, RailStackToggle, RailTip, railPageClass, useRailStacks } from "@scheniders/ui/rail-stack";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 
 
@@ -37,6 +38,8 @@ interface AdminSidebarProps {
 }
 
 type Waiting = Record<MenuCount, MenuBadge>;
+
+type Stacks = ReturnType<typeof useRailStacks>;
 
 function useWaiting(): Waiting {
   const leads = useLeadsWithNoOwner();
@@ -59,12 +62,14 @@ function MenuEntry({
   pathname,
   collapsed,
   waiting,
+  stacks,
   onNavigate,
 }: {
   section: MenuSection;
   pathname: string;
   collapsed: boolean;
   waiting: Waiting;
+  stacks: Stacks;
   onNavigate: () => void;
 }) {
   const Icon = MENU_ICONS[section.icon];
@@ -73,9 +78,14 @@ function MenuEntry({
   const page = activeLink(pathname);
   const waits = section.count ? waiting[section.count] : null;
   const badge = waits && waits.count !== 0 ? waits : null;
+  // Folded, a place with several pages carries a small arrow that opens them
+  // under its icon (packages/ui rail-stack).
+  const stacked = collapsed && links.length > 1;
+  const stackOpen = stacked && stacks.isOpen(section.href, open);
 
   return (
     <div>
+      <div className="relative">
       <Link
         href={section.href}
         onClick={onNavigate}
@@ -106,6 +116,38 @@ function MenuEntry({
           </span>
         )}
       </Link>
+      {stacked && (
+        <RailStackToggle
+          open={stackOpen}
+          onToggle={() => stacks.toggle(section.href, stackOpen)}
+          label={section.label}
+          accent={MARK}
+          className="bottom-0.5 right-1.5"
+        />
+      )}
+      </div>
+
+      {stackOpen && (
+        <RailStack label={section.label}>
+          {links.map((link) => {
+            const PageIcon = PAGE_ICONS[link.href] ?? Icon;
+            const here = page === link.href;
+            return (
+              <RailTip key={link.href} label={link.label}>
+                <Link
+                  href={link.href}
+                  onClick={onNavigate}
+                  aria-current={here ? "page" : undefined}
+                  aria-label={link.label}
+                  className={railPageClass(here)}
+                >
+                  <PageIcon className="h-[18px] w-[18px]" style={here ? { color: MARK } : undefined} />
+                </Link>
+              </RailTip>
+            );
+          })}
+        </RailStack>
+      )}
 
       {open && !collapsed && links.length > 1 && (
         <div className="mt-1 mb-2 ml-[22px] space-y-0.5 border-l border-white/10 pl-3">
@@ -144,6 +186,7 @@ function MenuList({
   onNavigate: () => void;
 }) {
   const { role } = useAdminAuth();
+  const stacks = useRailStacks("admin-menu-stacks");
   return (
     <nav aria-label="Console" className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden scrollbar-hide">
       <div className="space-y-1">
@@ -154,6 +197,7 @@ function MenuList({
             pathname={pathname}
             collapsed={collapsed}
             waiting={waiting}
+            stacks={stacks}
             onNavigate={onNavigate}
           />
         ))}
@@ -164,6 +208,7 @@ function MenuList({
           pathname={pathname}
           collapsed={collapsed}
           waiting={waiting}
+          stacks={stacks}
           onNavigate={onNavigate}
         />
       </div>

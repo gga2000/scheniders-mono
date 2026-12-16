@@ -22,6 +22,18 @@ import {
     ScanBarcode,
     CalendarClock,
     Gift,
+    LayoutGrid,
+    FolderTree,
+    LayoutTemplate,
+    Tags,
+    Boxes,
+    PieChart,
+    Receipt,
+    Banknote,
+    Undo2,
+    SlidersHorizontal,
+    MapPinned,
+    Monitor,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -39,13 +51,17 @@ import { useSettingsAttention } from "@/hooks/use-settings-attention";
 import { useScrollEdgeFade } from "@/hooks/use-scroll-edge-fade";
 import { TransitionLink } from "./transition-link";
 import { NavInkIcon } from "./nav-ink-icon";
+import { RailStack, RailStackToggle, RailTip, railPageClass, useRailStacks } from "@scheniders/ui/rail-stack";
 
 type NavItem = {
     key: string;
     icon: ComponentType<{ className?: string }>;
     href: string;
-    /** `feature`: the plan tool the page is; a lock shows beside it while the shop's plan does not open it. */
-    subItems?: { key: string; label: string; href: string; tab: string; feature?: PlanFeature }[];
+    /**
+     * `feature`: the plan tool the page is; a lock shows beside it while the shop's plan does not open it.
+     * `icon`: what the folded sidebar shows for the page in its place's stack.
+     */
+    subItems?: { key: string; label: string; href: string; tab: string; icon: ComponentType<{ className?: string }>; feature?: PlanFeature }[];
 };
 
 /**
@@ -67,11 +83,11 @@ const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
                 icon: ShoppingBag,
                 href: "/products",
                 subItems: [
-                    { key: "nav.allProducts", label: "All Products", href: "/products", tab: "products" },
-                    { key: "nav.categories", label: "Categories", href: "/products?tab=categories", tab: "categories" },
-                    { key: "nav.pageParts", label: "Page parts", href: "/products?tab=parts", tab: "parts" },
-                    { key: "nav.attributes", label: "Attributes", href: "/products?tab=attributes", tab: "attributes" },
-                    { key: "nav.internalSupplies", label: "Internal Supplies", href: "/products?tab=supplies", tab: "supplies", feature: "stock.pro" },
+                    { key: "nav.allProducts", label: "All Products", href: "/products", tab: "products", icon: LayoutGrid },
+                    { key: "nav.categories", label: "Categories", href: "/products?tab=categories", tab: "categories", icon: FolderTree },
+                    { key: "nav.pageParts", label: "Page parts", href: "/products?tab=parts", tab: "parts", icon: LayoutTemplate },
+                    { key: "nav.attributes", label: "Attributes", href: "/products?tab=attributes", tab: "attributes", icon: Tags },
+                    { key: "nav.internalSupplies", label: "Internal Supplies", href: "/products?tab=supplies", tab: "supplies", icon: Boxes, feature: "stock.pro" },
                 ],
             },
             // The shop's offers by the step the shopper sees them (order form,
@@ -91,11 +107,11 @@ const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
                 href: "/finances",
                 subItems: [
                     // The Finances page's own tabs, then the old, fuller page behind "Advanced".
-                    { key: "nav.financesSummary", label: "Summary", href: "/finances", tab: "summary" },
-                    { key: "nav.financesExpenses", label: "Expenses", href: "/finances?tab=expenses", tab: "expenses" },
-                    { key: "nav.financesSalaries", label: "Salaries", href: "/finances?tab=salaries", tab: "salaries", feature: "payroll" },
-                    { key: "nav.financesReturns", label: "Returns", href: "/finances?tab=returns", tab: "returns" },
-                    { key: "nav.financesAdvanced", label: "Advanced page", href: "/finances/advanced", tab: "advanced", feature: "finance.full" },
+                    { key: "nav.financesSummary", label: "Summary", href: "/finances", tab: "summary", icon: PieChart },
+                    { key: "nav.financesExpenses", label: "Expenses", href: "/finances?tab=expenses", tab: "expenses", icon: Receipt },
+                    { key: "nav.financesSalaries", label: "Salaries", href: "/finances?tab=salaries", tab: "salaries", icon: Banknote, feature: "payroll" },
+                    { key: "nav.financesReturns", label: "Returns", href: "/finances?tab=returns", tab: "returns", icon: Undo2 },
+                    { key: "nav.financesAdvanced", label: "Advanced page", href: "/finances/advanced", tab: "advanced", icon: SlidersHorizontal, feature: "finance.full" },
                 ],
             },
             { key: "nav.ads", icon: Megaphone, href: "/ads" },
@@ -116,8 +132,8 @@ const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
                 icon: ScanBarcode,
                 href: "/till/shops",
                 subItems: [
-                    { key: "nav.tillShops", label: "Shops & rules", href: "/till/shops", tab: "till-shops" },
-                    { key: "nav.tillScreen", label: "Selling screen", href: "/till", tab: "till-screen" },
+                    { key: "nav.tillShops", label: "Shops & rules", href: "/till/shops", tab: "till-shops", icon: MapPinned },
+                    { key: "nav.tillScreen", label: "Selling screen", href: "/till", tab: "till-screen", icon: Monitor },
                 ],
             },
             { key: "nav.team", icon: UsersRound, href: "/team" },
@@ -192,6 +208,8 @@ export function Sidebar({
     const prefetchProducts = usePrefetchProducts();
     const { t } = useLanguage();
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+    // Folded, a place with several pages opens them under its icon (packages/ui rail-stack).
+    const stacks = useRailStacks("sidebar-stacks");
     // On a tablet in landscape the link list scrolls with no scrollbar: the end
     // that hides links fades out, so a link cut in half at the edge reads as
     // "more this way", not as a broken stray mark. Desktop (xl) keeps its look.
@@ -237,8 +255,11 @@ export function Sidebar({
 
     const renderNavItem = (item: NavItem) => {
         const isActive = isItemActive(item);
+        const stacked = collapsed && !isMobile && (item.subItems?.length ?? 0) > 1;
+        const stackOpen = stacked && stacks.isOpen(item.href, isActive);
         return (
             <div key={item.href} className="flex flex-col">
+                <div className="relative">
                 <TransitionLink
                     href={item.href}
                     prefetch={true}
@@ -293,6 +314,38 @@ export function Sidebar({
                     </motion.span>
 
                 </TransitionLink>
+                {stacked && (
+                    <RailStackToggle
+                        open={stackOpen}
+                        onToggle={() => stacks.toggle(item.href, stackOpen)}
+                        label={t(item.key)}
+                        accent="var(--nav-accent)"
+                        className="bottom-0.5 right-1"
+                    />
+                )}
+                </div>
+
+                {/* Folded: the place's pages as a stack of icons under it. */}
+                {stackOpen && item.subItems && (
+                    <RailStack label={t(item.key)}>
+                        {item.subItems.map(subItem => {
+                            const here = isActive && currentTab === subItem.tab;
+                            const SubIcon = subItem.icon;
+                            return (
+                                <RailTip key={subItem.href} label={t(subItem.key)}>
+                                    <TransitionLink
+                                        href={subItem.href}
+                                        aria-label={t(subItem.key)}
+                                        aria-current={here ? "page" : undefined}
+                                        className={railPageClass(here)}
+                                    >
+                                        <SubIcon className={cn("w-[18px] h-[18px]", here && "text-[var(--nav-accent)]")} />
+                                    </TransitionLink>
+                                </RailTip>
+                            );
+                        })}
+                    </RailStack>
+                )}
 
                 {/* Sub Navigation for Desktop Sidebar */}
                 <AnimatePresence initial={false}>
