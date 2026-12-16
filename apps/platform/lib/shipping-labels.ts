@@ -6,23 +6,32 @@
 import { baghdadDayKey } from "@/lib/order-window";
 import type { Order } from "@/lib/supabase";
 import type { AfterSalePickup } from "@/lib/after-sale/label-pickups";
-import { DISPATCH_LABEL_CSS, DISPATCH_LABEL_FONTS, generateDispatchLabelHTML } from "@/lib/dispatch-label";
+import { DISPATCH_LABEL_CSS, DISPATCH_LABEL_FONTS, generateDispatchLabelHTML, type LabelRuleKind, type LabelWarningKey } from "@/lib/dispatch-label";
+import { markLines, parcelMarks, type ProductMarksBook } from "@/lib/label-marks";
 
 /** Pickup lines of the refund / replacement orders being printed, by order uuid (see loadAfterSalePickups). */
 export type LabelPickups = Record<string, AfterSalePickup>;
 
 /**
  * What a shop's own labels carry beyond the order: the Prime mark only when it
- * ships through Prime, its own logo, the "handle with care" tape when its goods
- * can break, the "do not open" box in its own words, and its note to customers.
+ * ships through Prime, its line (name, support number, logo), the warnings on
+ * its tape, its parcel rule box, and its note to customers.
  */
 export interface LabelBrand {
     primeLogo: boolean;
-    /** The shop's logo as an image data URL (see lib/label-logo.ts); null = none on the label. */
+    /** The shop's logo as an image data URL (see lib/label-logo.ts); null = its first letter instead. */
     shopLogo: string | null;
-    fragileWarning: boolean;
-    noOpen: { text: string; subtext: string } | null;
+    /** The shop's name and support number ("" = name only); null = the shop line is off. */
+    shop: { name: string; phone: string } | null;
+    /** Up to three warnings on the tape; none = no tape. */
+    warnings: LabelWarningKey[];
+    /** The shop's own words for the "own" warning. */
+    ownWarning: string;
+    /** The rule box; null = none. */
+    rule: { kind: LabelRuleKind; text: string; subtext: string } | null;
     customerNote: string;
+    /** Products that set their own warnings or rule (lib/label-marks.ts); absent = every product follows the shop. */
+    productMarks?: ProductMarksBook;
 }
 
 // The logo goes into the stylesheet once, so it must be a plain base64 image:
@@ -49,15 +58,19 @@ const AUTO_PRINT_SCRIPT = `<script>
         };
     </script>`;
 
-export function shippingLabelHTML(order: Order, brand: LabelBrand, pickups: LabelPickups = {}): string {
+export function shippingLabelHTML(order: Order, brand: LabelBrand, pickups: LabelPickups = {}, run?: { n: number; of: number }): string {
+    // The tape and the rule box follow what is inside this parcel.
+    const marks = parcelMarks(markLines(order), brand.productMarks, brand);
     return generateDispatchLabelHTML(order, {
-        showBarcode: true,
         pickup: pickups[order.id],
         courierLogo: { show: brand.primeLogo },
-        fragileWarning: brand.fragileWarning,
-        noOpen: brand.noOpen,
+        warnings: marks.warnings,
+        ownWarning: brand.ownWarning,
+        rule: marks.rule,
         customerNote: brand.customerNote,
+        shop: brand.shop,
         shopLogo: Boolean(shopLogoCss(brand.shopLogo)),
+        run,
     });
 }
 
@@ -72,7 +85,10 @@ export function shippingLabelsDocument(
     pickups: LabelPickups = {},
     { autoPrint = false }: { autoPrint?: boolean } = {}
 ): string {
-    const labels = orders.map((order) => `<div class="label-page">${shippingLabelHTML(order, brand, pickups)}</div>`).join("\n");
+    // Each label says its place in the run, so a missing one shows before the driver leaves.
+    const labels = orders
+        .map((order, i) => `<div class="label-page">${shippingLabelHTML(order, brand, pickups, { n: i + 1, of: orders.length })}</div>`)
+        .join("\n");
     return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>

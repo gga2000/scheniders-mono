@@ -12,7 +12,7 @@ describe("runFileNames", () => {
 });
 
 describe("shippingLabelsDocument", () => {
-    const brand = { primeLogo: false, shopLogo: null, fragileWarning: false, noOpen: null, customerNote: "" };
+    const brand = { primeLogo: false, shopLogo: null, shop: { name: "عطور", phone: "" }, warnings: [], ownWarning: "", rule: null, customerNote: "" };
     const PNG = "data:image/png;base64,iVBORw0KGgo=";
 
     it("puts the shop logo in the stylesheet once and marks every label for it", () => {
@@ -29,5 +29,23 @@ describe("shippingLabelsDocument", () => {
             expect(html).not.toContain(bad);
             expect(html).not.toContain('class="dl-shop"');
         }
+    });
+});
+
+// Ali 2026-12-16 (label board w3): the tape and rule box follow what is inside.
+describe("marks that follow the product", () => {
+    const shop = { primeLogo: false, shopLogo: null, shop: null, ownWarning: "", customerNote: "", warnings: ["glass" as const], rule: { kind: "noopen" as const, text: "يمنع فتح الطرد", subtext: "" } };
+    const shirtOnly = { ...SETTINGS_SAMPLE_ORDER, items: [{ name: "تيشيرت", quantity: 1, price: 15000, product_id: "shirt" }] };
+
+    it("prints no tape and no rule box on a parcel of products that carry none", () => {
+        const html = shippingLabelsDocument([shirtOnly], { ...shop, productMarks: { shirt: { warnings: [], rule: "none" } } });
+        expect(html).not.toContain('class="dl-tape');
+        expect(html).not.toContain('class="dl-seal"');
+    });
+
+    it("keeps the shop's marks when the products set nothing", () => {
+        const html = shippingLabelsDocument([shirtOnly], { ...shop, productMarks: {} });
+        expect(html).toContain('class="dl-tape"');
+        expect(html).toContain('class="dl-seal"');
     });
 });

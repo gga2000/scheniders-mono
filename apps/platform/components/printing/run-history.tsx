@@ -1,11 +1,15 @@
 "use client";
 
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download, FileSpreadsheet, RefreshCw } from "lucide-react";
 import { runKind, runOrderStatuses, runProgress, type RunKind } from "@/lib/print-runs";
 import { DeskChip } from "@/components/printing/desk-chip";
 import { useLanguage } from "@/hooks/use-language";
 import type { PrintBatch } from "@/lib/supabase";
+import { useOrderPacks } from "@/hooks/use-order-packs";
+import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
+import { summarizePacks, type PackSummary } from "@/lib/packing/order-packs";
 
 interface RunHistoryProps {
     batches: readonly PrintBatch[];
@@ -22,6 +26,26 @@ const KIND_KEY: Record<RunKind, string> = {
     waseet: "printing.runKindWaseet",
 };
 
+/** Runs whose packers are read: the newest ones, where the packing station can have been used. */
+const PACKED_RUNS = 30;
+
+/** Who packed a run: each person's count, then what shipped without the check and the wrong products caught. */
+function PackersCell({ summary, nameOf }: { summary: PackSummary | null; nameOf: (userId: string) => string }) {
+    const { t } = useLanguage();
+    if (!summary || summary.packed + summary.cannot === 0) return <span className="text-xs text-muted">{t("packing.history.none")}</span>;
+    return (
+        <div className="flex flex-wrap gap-1" data-testid="run-packers">
+            {summary.byPacker.map((p) => (
+                <DeskChip key={p.packedBy} tone="good">
+                    <bdi>{nameOf(p.packedBy)}</bdi>&nbsp;<span className="font-mono tabular-nums">{p.count}</span>
+                </DeskChip>
+            ))}
+            {summary.unchecked > 0 && <DeskChip tone="mute">{t("packing.history.unchecked", { count: summary.unchecked })}</DeskChip>}
+            {summary.wrongCaught > 0 && <DeskChip tone="warn">{t("packing.history.wrong", { count: summary.wrongCaught })}</DeskChip>}
+        </div>
+    );
+}
+
 /** Every saved run: print its labels again or download its Prime file again (with Prime). Neither moves an order. */
 export function RunHistory({ batches, busyId, onPdf, onPrimeFile }: RunHistoryProps) {
     const { t, language } = useLanguage();
@@ -30,6 +54,11 @@ export function RunHistory({ batches, busyId, onPdf, onPrimeFile }: RunHistoryPr
         enabled: batches.length > 0,
         queryFn: () => runOrderStatuses(batches),
     });
+    // Who packed each run. Read for the newest runs only: older ones were shipped before the packing station existed.
+    const recentIds = useMemo(() => batches.slice(0, PACKED_RUNS).flatMap((b) => b.order_ids), [batches]);
+    const packs = useOrderPacks(recentIds);
+    const members = useTenantMembers();
+    const showPackers = (packs.data?.size ?? 0) > 0;
     const when = new Intl.DateTimeFormat(language === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", {
         weekday: "long",
         day: "numeric",
@@ -55,6 +84,7 @@ export function RunHistory({ batches, busyId, onPdf, onPrimeFile }: RunHistoryPr
                         <th className="px-5 py-3 text-start font-medium">{t("printing.historyRun")}</th>
                         <th className="px-5 py-3 text-start font-medium">{t("printing.historyOrders")}</th>
                         <th className="px-5 py-3 text-start font-medium">{t("printing.historyNow")}</th>
+                        {showPackers && <th className="px-5 py-3 text-start font-medium">{t("packing.history.col")}</th>}
                         <th className="px-5 py-3" />
                     </tr>
                 </thead>
@@ -92,6 +122,14 @@ export function RunHistory({ batches, busyId, onPdf, onPrimeFile }: RunHistoryPr
                                         <span className="text-xs text-muted">—</span>
                                     )}
                                 </td>
+                                {showPackers && (
+                                    <td className="px-5 py-3">
+                                        <PackersCell
+                                            summary={packs.data ? summarizePacks(batch.order_ids, packs.data) : null}
+                                            nameOf={(id) => members.data?.find((m) => m.user_id === id)?.display_name ?? t("packing.station.someone")}
+                                        />
+                                    </td>
+                                )}
                                 <td className="px-5 py-3">
                                     <div className="flex justify-end gap-2">
                                         <button

@@ -199,7 +199,7 @@ describe("display, print and export surfaces show one line × 3", () => {
     });
 
     it("shipping label names the product once, like a clean order", () => {
-        const brand = { primeLogo: true, shopLogo: null, fragileWarning: true, noOpen: { text: "يمنع فتح الطرد منعاً باتاً", subtext: "" }, customerNote: "" };
+        const brand = { primeLogo: true, shopLogo: null, shop: null, warnings: ["glass" as const], ownWarning: "", rule: { kind: "noopen" as const, text: "يمنع فتح الطرد منعاً باتاً", subtext: "" }, customerNote: "" };
         const html = shippingLabelHTML(split, brand);
         expect(html.match(/انفوي/g)).toHaveLength(1);
         expect(html).toBe(shippingLabelHTML(clean, brand));

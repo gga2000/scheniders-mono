@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Check, Copy, FileSpreadsheet, FileText, Link2, Printer, RefreshCw, Send, ShieldOff, Truck } from "lucide-react";
+import { CalendarClock, Check, Copy, PackageCheck, FileSpreadsheet, FileText, Link2, Printer, RefreshCw, Send, ShieldOff, Truck } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
 import { Switch } from "@scheniders/ui/switch";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,8 @@ interface ShipRunDialogProps {
     getDispatchTwin: (orderId: string) => Order | undefined;
     /** Take orders out of the run (unticks them on the desk). */
     onRemove: (orderIds: string[]) => void;
+    /** Orders checked at the packing station. Left out until the shop has packed something on this desk, so a shop that does not use the station sees no new line. */
+    packedIds?: ReadonlySet<string>;
     shipping: boolean;
     /** The orders go to Prime through the API (else in the Prime Excel file). */
     primeLinked: boolean;
@@ -58,6 +60,7 @@ export function ShipRunDialog({
     heldBackCount,
     getDispatchTwin,
     onRemove,
+    packedIds,
     shipping,
     primeLinked,
     withPrime,
@@ -115,6 +118,7 @@ export function ShipRunDialog({
     }, [shipNow]);
 
     const reprints = shipNow.filter((o) => (o.print_count ?? 0) > 0).length;
+    const unchecked = packedIds ? shipNow.filter((o) => !packedIds.has(o.id)).length : 0;
     const names = runFileNames(shipNow.length);
     const count = shipNow.length;
     const risky = duplicates.length > 0;
@@ -201,6 +205,13 @@ export function ShipRunDialog({
                         ) : (
                             <CheckRow tone="ok" icon={Check} title={t("printing.checkReprintOk")} />
                         )}
+
+                        {packedIds &&
+                            (unchecked > 0 ? (
+                                <CheckRow tone="warn" icon={PackageCheck} title={t("packing.check.uncheckedTitle", { count: unchecked })} body={t("packing.check.uncheckedBody")} />
+                            ) : (
+                                <CheckRow tone="ok" icon={PackageCheck} title={t("packing.check.allChecked")} />
+                            ))}
 
                         {heldBackCount > 0 && (
                             <CheckRow tone="mute" icon={ShieldOff} title={t("printing.checkHeldTitle", { count: heldBackCount })} body={t("printing.checkHeldBody")} />

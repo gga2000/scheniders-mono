@@ -6699,6 +6699,8 @@ export type Database = {
           duration_minutes: number | null
           feature_cards: Json
           part_values: Json
+          label_warnings: string[] | null
+          label_rule: string | null
           gender: string | null
           file_size: string | null
           gallery_urls: Json
@@ -6759,6 +6761,8 @@ export type Database = {
           duration_minutes?: number | null
           feature_cards?: Json
           part_values?: Json
+          label_warnings?: string[] | null
+          label_rule?: string | null
           gender?: string | null
           file_size?: string | null
           gallery_urls?: Json
@@ -6819,6 +6823,8 @@ export type Database = {
           duration_minutes?: number | null
           feature_cards?: Json
           part_values?: Json
+          label_warnings?: string[] | null
+          label_rule?: string | null
           gender?: string | null
           file_size?: string | null
           gallery_urls?: Json

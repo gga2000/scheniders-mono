@@ -2,9 +2,12 @@
  * "Dispatch" shipping label, 80 x 120 mm, for thermal printers.
  *
  * Built for the courier's two-second read: destination city in a reversed
- * band, the shop's fragile-glass tape when it ships glass, the customer card (name, main phone,
- * backup phone) beside the cash box, then the address and a full-width
- * barcode. Black only: a thermal head cannot print grey.
+ * band, the shop's warning tape (up to three warnings it picked), its parcel
+ * rule box, the customer card (name, main phone, backup phone) beside the cash
+ * box, the address, then the product list with the shop's own line beside it.
+ * The QR at the top is the only code. Refunds and replacements get their own
+ * look: no tape, no rule box, and the two steps (take back, hand over / pay)
+ * as the largest thing on the label. Black only: a thermal head cannot print grey.
  *
  * Every piece of order text is escaped: the label is written into a
  * same-origin print window, so raw customer input would run as page markup.
@@ -13,8 +16,9 @@ import type { Order } from "@/lib/supabase";
 import { getBaseOrderId } from "@/lib/utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { foldOrderLines, foldedSizesText } from "@/lib/orders/fold-lines";
 import { computeCodAmount, computeRefundPayout, courierAmount } from "@/lib/order-money";
-import { code128Svg, qrSvg } from "@/lib/print-codes";
+import { qrSvg } from "@/lib/print-codes";
 import { escapeHtml } from "@/lib/html-escape";
 import { FERMI_WORDMARK_SVG, PRIME_LOGO_SVG } from "@/lib/label-brand";
 import type { AfterSalePickup } from "@/lib/after-sale/label-pickups";
@@ -26,8 +30,14 @@ const GLASS_SIGN = `<svg viewBox="0 0 20 24" class="dl-ico" aria-hidden="true"><
 // Arrows point the way the goods move: out of the courier's hands, or back into them.
 // The "no entry" sign: a solid disc with a white bar, the plainest "forbidden" a thermal head can print.
 const NO_OPEN_SIGN = `<svg viewBox="0 0 24 24" class="dl-ico" aria-hidden="true"><circle cx="12" cy="12" r="11.6" fill="#000"/><rect x="4.4" y="9.7" width="15.2" height="4.6" rx=".9" fill="#fff"/></svg>`;
-const OUT_SIGN = `<svg viewBox="0 0 16 16" class="dl-ai" aria-hidden="true"><path d="M2 8h9.5M8 3.5 12.5 8 8 12.5" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="square"/></svg>`;
-const BACK_SIGN = `<svg viewBox="0 0 16 16" class="dl-ai" aria-hidden="true"><path d="M14 8H4.5M8 3.5 3.5 8 8 12.5" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="square"/></svg>`;
+// Line icons for the warnings and rules a shop picks; currentColor so they print black on white and white on black.
+const lineIcon = (body: string, cls = "dl-ico"): string =>
+    `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+// Into the courier's hands (take back), out of them (hand over), and the two trip kinds.
+const TAKE_SIGN = lineIcon('<path d="M21 12H8M13 6l-6 6 6 6"/><path d="M3 4v16"/>', "dl-ai");
+const GIVE_SIGN = lineIcon('<path d="M3 12h13M11 6l6 6-6 6"/><path d="M21 4v16"/>', "dl-ai");
+const SWAP_SIGN = lineIcon('<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>', "dl-ki");
+const RETURN_SIGN = lineIcon('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>', "dl-ki");
 const PHONE_SIGN = `<svg viewBox="0 0 24 24" class="dl-pi" aria-hidden="true"><path d="M6.6 2.5 9.4 2l1.6 4.6-2.2 1.5a11 11 0 0 0 7.1 7.1l1.5-2.2L22 14.6l-.5 2.8c-.2 1.1-1.2 1.9-2.3 1.8C10.6 18.6 5.4 13.4 4.8 4.8c-.1-1.1.7-2.1 1.8-2.3z" fill="#000"/></svg>`;
 
 /** Iraqi mobile numbers as 0782 700 8326; anything else is left as digits. */
@@ -42,19 +52,20 @@ export function formatLabelPhone(phone: string | null | undefined): string {
     return digits;
 }
 
-/** Order time in Baghdad as 30.10.2026 08:46. */
+/** Order time in Baghdad on a 12-hour clock, as 30.10.2026 · 8:46 AM. */
 export function formatLabelDate(iso: string): string {
     const parts = new Intl.DateTimeFormat("en-GB", {
         timeZone: "Asia/Baghdad",
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
-        hour: "2-digit",
+        hour: "numeric",
         minute: "2-digit",
-        hourCycle: "h23",
+        hourCycle: "h12",
     }).formatToParts(new Date(iso));
     const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
-    return `${get("day")}.${get("month")}.${get("year")} ${get("hour")}:${get("minute")}`;
+    const period = get("dayPeriod").toLowerCase().startsWith("p") ? "PM" : "AM";
+    return `${get("day")}.${get("month")}.${get("year")} · ${get("hour")}:${get("minute")} ${period}`;
 }
 
 const amountFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -99,60 +110,154 @@ export function labelReceiptNumber(orderId: string): string {
     return afterSale ? afterSale[1] : getBaseOrderId(clean);
 }
 
+/** Warnings a shop can put on its tape (Settings > Label), at most three, in the order picked. */
+export const LABEL_WARNINGS = {
+    glass: { words: "قابل للكسر", icon: GLASS_SIGN },
+    cool: { words: "بمكان بارد", icon: lineIcon('<path d="M9 14.2V4.5a2.5 2.5 0 0 1 5 0v9.7a4.5 4.5 0 1 1-5 0z"/><path d="M11.5 9v6.5" stroke-width="3"/><path d="M20 3v7M17 4.8l6 3.4M17 8.2l6-3.4" stroke-width="1.8"/>') },
+    up: { words: "هذا الوجه لفوك", icon: lineIcon('<path d="M7 19V4M3.5 7.5 7 4l3.5 3.5M17 19V4M13.5 7.5 17 4l3.5 3.5M2.5 22h19"/>') },
+    dry: { words: "بعيد عن المي", icon: lineIcon('<path d="M2 12a10 10 0 0 1 20 0z"/><path d="M12 12v7a2 2 0 0 0 4 0"/><path d="M12 2v1"/>') },
+    liquid: { words: "بيه سوائل", icon: lineIcon('<path d="M12 21.5a6.5 6.5 0 0 0 6.5-6.5c0-1.9-.9-3.6-2.8-5.1S12.5 6.3 12 3c-.5 3.3-1.8 5.4-3.7 6.9S5.5 13.1 5.5 15a6.5 6.5 0 0 0 6.5 6.5z"/>') },
+    stack: { words: "لا تحط شي فوكه", icon: lineIcon('<rect x="4" y="13" width="16" height="8"/><path d="M12 2v8M8.5 6.5 12 10l3.5-3.5"/><path d="M2.5 2.5l19 19" stroke-width="2.8"/>') },
+    fast: { words: "يخرب بسرعة", icon: lineIcon('<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.8 2.2"/>') },
+    battery: { words: "بيه بطارية", icon: lineIcon('<rect x="2" y="7" width="17" height="10" rx="1.5"/><path d="M22 10.5v3"/><path d="M11.5 8.8 8.7 12.4h3.8L9.8 15.8"/>') },
+    heavy: { words: "ثقيل", icon: lineIcon('<path d="M6.5 9h11l3 12h-17z"/><circle cx="12" cy="5.5" r="2.5"/>') },
+    own: { words: "", icon: WARNING_SIGN },
+} as const;
+export type LabelWarningKey = keyof typeof LABEL_WARNINGS;
+export const LABEL_WARNING_KEYS = Object.keys(LABEL_WARNINGS) as LabelWarningKey[];
+export const LABEL_MAX_WARNINGS = 3;
+
+/** The parcel rule a shop can print in its box, with the words it starts from. */
+export const LABEL_RULES = {
+    noopen: { icon: NO_OPEN_SIGN, text: "يمنع فتح الطرد منعاً باتاً", subtext: "" },
+    check: { icon: lineIcon('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'), text: "يُسمح بالفحص قبل الدفع", subtext: "يفتحه الزبون قدام المندوب، وإذا بيه شي يرجعه" },
+    tryon: { icon: lineIcon('<path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/>'), text: "يُسمح بالقياس", subtext: "القياس قدام المندوب، وإذا ما ناسب يرجع وياه" },
+    pay: { icon: lineIcon('<rect x="2" y="6" width="20" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>'), text: "الدفع قبل الفتح", subtext: "بعد الدفع يكدر يفتحه ويتصل بينا إذا بيه شي" },
+    own: { icon: lineIcon('<path d="M15.5 4.5l4 4L8 20H4v-4z"/><path d="M13 7l4 4"/>'), text: "", subtext: "" },
+} as const;
+export type LabelRuleKind = keyof typeof LABEL_RULES;
+export const LABEL_RULE_KINDS = Object.keys(LABEL_RULES) as LabelRuleKind[];
+
+/** Product lines the label lists before the last line turns into «+N منتج ثاني» (the pull list has them all). */
+export const LABEL_LIST_MAX = 6;
+
 export interface DispatchLabelOptions {
-    showBarcode: boolean;
     /** Pickup lines of a refund or replacement order, when it has them. */
     pickup?: AfterSalePickup;
     /** Courier logo beside the order number; a custom URL replaces the built-in Prime mark. */
     courierLogo?: { show: boolean; url?: string };
-    /** The "handle with care" tape: any shop whose goods can break switches it on. */
-    fragileWarning?: boolean;
-    /**
-     * The "do not open" box: any shop that wants its parcels to reach the customer
-     * unopened switches it on, and can change both lines. Absent = no box.
-     */
-    noOpen?: { text: string; subtext: string } | null;
-    /** The shop's own words to its customer, above the barcode when the label has room for them; empty = none. */
+    /** The warnings on the tape, at most three; none = no tape. Never on a refund or replacement. */
+    warnings?: readonly LabelWarningKey[];
+    /** The shop's own words for the "own" warning. */
+    ownWarning?: string;
+    /** The rule box (do not open, check before paying, ...); null = no box. Never on a refund or replacement. */
+    rule?: { kind: LabelRuleKind; text: string; subtext: string } | null;
+    /** The shop's own words to its customer, above the footer when the label has room for them; empty = none. */
     customerNote?: string;
-    /** The shop's logo beside the courier logo; the image itself comes from the document's stylesheet (shippingLabelsDocument). */
+    /** The shop's name and support number beside the product list; null = the shop line is off. */
+    shop?: { name: string; phone: string } | null;
+    /** The shop's logo in its line; the image itself comes from the document's stylesheet (shippingLabelsDocument). */
     shopLogo?: boolean;
+    /** This label's place in the print run; a run of one prints no place. */
+    run?: { n: number; of: number };
 }
 
 const itemList = (items: { name: string; qty: number }[]): string =>
     items.map((i) => `${escapeHtml(i.name)}${i.qty > 1 ? ` × ${i.qty}` : ""}`).join("، ");
 
-/**
- * The refund / replacement block: what kind of trip this is, what the courier
- * hands over and what they take back. On a refund `order.items` are the items
- * coming back; on a replacement they are the new items going out, and the old
- * ones come from the after-sale pickup lines.
- */
-function afterSaleLines(order: Order, items: { name: string; qty: number }[], pickup: AfterSalePickup | undefined): string {
-    const isRefund = Boolean(order.is_return);
-    const back = pickup ? pickup.items : isRefund ? items : null;
-    const backText = back === null ? "المنتج القديم (حسب الطلب الأصلي)" : back.length === 0 ? "لا شيء — الزبون يحتفظ بالمنتج" : itemList(back);
-    const lines = isRefund
-        ? `<div class="dl-as-l"><span class="dl-as-k">${BACK_SIGN}استلم من الزبون</span><span class="dl-as-v">${backText}</span></div>`
-        : `<div class="dl-as-l"><span class="dl-as-k">${OUT_SIGN}سلّم للزبون</span><span class="dl-as-v">${itemList(items) || "—"}</span></div>
-        <div class="dl-as-l"><span class="dl-as-k">${BACK_SIGN}استلم منه</span><span class="dl-as-v">${backText}</span></div>`;
-    return `<div class="dl-as">${lines}</div>`;
-}
-
-/** The tape words as printed, and the no-opening words a shop starts from. */
+/** The words a shop starts from for its rule box. */
+export const LABEL_NO_OPEN_TEXT = LABEL_RULES.noopen.text;
+/** The tape words when glass is the shop's only warning, as labels printed before warnings could be picked. */
 export const LABEL_FRAGILE_TEXT = "قابل للكسر · يُحمل بعناية";
-export const LABEL_NO_OPEN_TEXT = "يمنع فتح الطرد منعاً باتاً";
 
 /** Longest words the shop can put on the label (Settings > Label), so each block keeps its lines. */
-export const LABEL_TEXT_LIMITS = { noOpenText: 40, noOpenSubtext: 60, customerNote: 55 } as const;
+export const LABEL_TEXT_LIMITS = { noOpenText: 40, noOpenSubtext: 60, customerNote: 55, ownWarning: 18 } as const;
 
-/** The footer every label carries: the system the shop runs its orders on. */
-export const LABEL_FOOTER_TEXT = "نظام فيرمي لإدارة الطلبات";
+/** The line under the Fermi mark at the bottom of every label. */
+export const LABEL_FOOTER_TEXT = "نظام إدارة الطلبات";
 
-const FRAGILE_TAPE = `<div class="dl-tape"><div class="dl-tape-in">${WARNING_SIGN}<span>${LABEL_FRAGILE_TEXT}</span>${GLASS_SIGN}</div></div>`;
+function warningTape(keys: readonly LabelWarningKey[], ownWarning: string): string {
+    const shown = keys.filter((k) => k !== "own" || ownWarning.trim()).slice(0, LABEL_MAX_WARNINGS);
+    if (shown.length === 0) return "";
+    // Glass alone keeps the tape every shop already prints.
+    if (shown.length === 1 && shown[0] === "glass") {
+        return `<div class="dl-tape"><div class="dl-tape-in">${WARNING_SIGN}<span>${LABEL_FRAGILE_TEXT}</span>${GLASS_SIGN}</div></div>`;
+    }
+    const parts = shown.map((k) => {
+        const words = k === "own" ? escapeHtml(ownWarning.trim()) : LABEL_WARNINGS[k].words;
+        return `<span class="dl-w">${LABEL_WARNINGS[k].icon}<b>${words}</b></span>`;
+    });
+    return `<div class="dl-tape dl-tape-n"><div class="dl-tape-in">${parts.join('<i class="dl-sep"></i>')}</div></div>`;
+}
 
-/** Every parcel going out to a customer, when the shop switched it on: it is handed over unopened. */
-const noOpenBox = ({ text, subtext }: { text: string; subtext: string }): string =>
-    `<div class="dl-seal">${NO_OPEN_SIGN}<div class="dl-seal-t"><b>${escapeHtml(text)}</b>${subtext ? `<span>${escapeHtml(subtext)}</span>` : ""}</div></div>`;
+function ruleBox(rule: { kind: LabelRuleKind; text: string; subtext: string }): string {
+    if (!rule.text.trim()) return "";
+    const sub = rule.subtext.trim();
+    return `<div class="dl-seal">${LABEL_RULES[rule.kind].icon}<div class="dl-seal-t"><b>${escapeHtml(rule.text)}</b>${sub ? `<span>${escapeHtml(sub)}</span>` : ""}</div></div>`;
+}
+
+/** The shop's line: name over its support number, its logo (or first letter) at the far side. */
+function shopLine(shop: { name: string; phone: string }, logo: boolean): string {
+    const phone = formatLabelPhone(shop.phone);
+    const mark = logo
+        ? `<span class="dl-shop" role="img" aria-label="logo"></span>`
+        : `<span class="dl-mono">${escapeHtml(Array.from(shop.name.trim())[0] ?? "")}</span>`;
+    return `<div class="dl-shopc"><div class="dl-si"><b>${escapeHtml(shop.name)}</b>${phone ? `<span class="dl-sp">${PHONE_SIGN}<span class="dl-num">${escapeHtml(phone)}</span></span>` : ""}</div>${mark}</div>`;
+}
+
+interface LabelLine {
+    name: string;
+    quantity: number;
+    variant_name?: string | null;
+    product_id?: string | null;
+    box_pieces?: readonly unknown[] | null;
+    gift_wrap?: boolean | null;
+    is_open_box?: boolean | null;
+    note?: string | null;
+}
+
+/** One row per product: count, name, its sizes in a box that is never cut, and the packer's marks. */
+function productRows(items: readonly LabelLine[]): { rows: string[]; lines: number } {
+    const entries = foldOrderLines(items);
+    const shown = entries.length > LABEL_LIST_MAX ? entries.slice(0, LABEL_LIST_MAX - 1) : entries;
+    const rows = shown.map((entry) => {
+        const first = entry.lines[0];
+        // A size is boxed (never cut) whether the line folded with others or stands alone.
+        const size = entry.sizes.length > 0 ? foldedSizesText(entry.sizes) : (first.variant_name?.trim() ?? "");
+        const name = size ? entry.name : orderItemLabel(first);
+        const sizes = size ? `<em class="dl-sz">${escapeHtml(size)}</em>` : "";
+        const marks = `${first.gift_wrap === true ? "<i>هدية</i>" : ""}${first.is_open_box === true ? "<i>اوبن بوكس</i>" : ""}`;
+        // The shop's note on this line (a line with a note never folds) goes right under it, for the packer.
+        const note = first.note?.trim() ? `<div class="dl-in">${NOTE_SIGN}<span>${escapeHtml(first.note.trim())}</span></div>` : "";
+        const row = `<div class="dl-it"><b class="dl-q">${entry.quantity}</b><span class="dl-n">${escapeHtml(name)}</span>${sizes}${marks}</div>`;
+        // Row and note stay one cell, so in two columns the note sits under its own product.
+        return note ? `<div class="dl-ib">${row}${note}</div>` : row;
+    });
+    if (shown.length < entries.length) rows.push(`<div class="dl-it dl-more"><span class="dl-n">+${entries.length - shown.length} منتج ثاني</span></div>`);
+    const notes = shown.filter((entry) => entry.lines[0].note?.trim()).length;
+    return { rows, lines: rows.length + notes };
+}
+
+/**
+ * The refund / replacement steps, largest on the label: first what the courier
+ * takes back (black row), then what they hand over, or the money they pay.
+ * On a refund `order.items` are the items coming back; on a replacement they
+ * are the new items going out, and the old ones come from the pickup lines.
+ */
+function afterSaleSteps(order: Order, items: { name: string; qty: number }[], pickup: AfterSalePickup | undefined, payout: number): string {
+    const isRefund = Boolean(order.is_return);
+    const back = pickup ? pickup.items : isRefund ? items : null;
+    const backText = back === null ? "المنتج القديم (حسب الطلب الأصلي)" : back.length === 0 ? "لا شيء، الزبون يحتفظ بالمنتج" : itemList(back);
+    const step = (cls: string, icon: string, verb: string, value: string) =>
+        `<div class="dl-step ${cls}"><span class="dl-step-k">${icon}<b>${verb}</b></span><span class="dl-step-v">${value}</span></div>`;
+    const take = step("dl-take", TAKE_SIGN, "استلم من الزبون", backText);
+    const give = isRefund
+        ? payout > 0
+            ? step("dl-give", GIVE_SIGN, "ادفع للزبون", `<span class="dl-money">${amountFormat.format(payout)}</span> <small>دينار</small>`)
+            : ""
+        : step("dl-give", GIVE_SIGN, "سلّم للزبون", itemList(items) || "—");
+    return `<div class="dl-steps">${take}${give}</div>`;
+}
 
 /**
  * An order the merchant already handed to another courier (Al-Waseet by API, or
@@ -169,7 +274,11 @@ function dispatchSlotPill(slot: DeliverySlot, stacked: boolean): string {
     return `<span class="dl-slot"><small>${escapeHtml(name || "الساعة")}</small><b>${escapeHtml(time)}</b></span>`;
 }
 
-export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOptions): string {
+const NOTE_SIGN = `<svg viewBox="0 0 24 24" class="dl-ni" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v8a3 3 0 0 0 3 3h7"/><path d="m15 12 4 4-4 4"/></svg>`;
+
+const RUN_ARROW = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>`;
+
+export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOptions = {}): string {
     const afterSale = Boolean(order.is_return || order.is_replacement);
     const id = labelReceiptNumber(order.order_id);
     const door = doorCash(order);
@@ -184,12 +293,12 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     const giftTo = giftBox && isGiftDelivery(order);
     const contact = deliveryContact(order);
     const altPhone = giftTo ? "" : order.secondary_phone;
-    // A wrapped line says so: whoever packs it wraps it.
-    const items = mergeOrderItems(order.items).map((i) => ({
+    const merged = mergeOrderItems(order.items);
+    // The after-sale steps name lines in one sentence; a wrapped line says so there too.
+    const items = merged.map((i) => ({
         name: i.gift_wrap === true ? `${orderItemLabel(i)} · تغليف هدية` : orderItemLabel(i),
         qty: i.quantity,
     }));
-    const pieces = items.reduce((sum, i) => sum + i.qty, 0);
     const e = (value: string | null | undefined) => escapeHtml(value ?? "");
     const courierLogo = !options.courierLogo?.show || leftWithOtherCourier(order)
         ? ""
@@ -199,7 +308,7 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
 
     const original = options.pickup?.originalOrderNumber;
     const kindPill = afterSale
-        ? `<span class="dl-kind"><b>${order.is_return ? "استرجاع" : "استبدال"}</b>${original ? `<small>عن <bdi dir="ltr">#${e(original)}</bdi></small>` : ""}</span>`
+        ? `<span class="dl-kind">${order.is_return ? RETURN_SIGN : SWAP_SIGN}<b>${order.is_return ? "استرجاع" : "استبدال"}</b>${original ? `<small>عن <bdi dir="ltr">#${e(original)}</bdi></small>` : ""}</span>`
         : "";
     // The agreed delivery time rides in the destination bar, so it costs no label height.
     const slot = parseDeliverySlot(order.delivery_slot);
@@ -214,32 +323,59 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
             Number(Boolean(order.is_replacement)),
     );
 
-    // Long orders switch to a tighter type scale so the barcode always keeps its full space.
+    const shop = options.shop && options.shop.name.trim() ? shopLine(options.shop, Boolean(options.shopLogo)) : "";
+    const list = afterSale ? null : productRows(merged);
+    // From five rows the list goes two columns, with the shop's line under it on one row.
+    const many = Boolean(list && list.lines > 4);
+    // Long orders switch to a tighter type scale so nothing is cut.
+    // A rule box whose two lines wrap (a mixed parcel names the other product) takes a line more.
+    const longRule = !afterSale && Boolean(options.rule && options.rule.text.length + options.rule.subtext.length > 44);
     const dense =
         afterSale ||
+        many ||
+        longRule ||
+        Boolean(list && list.lines > 3) ||
         Boolean(order.notes) ||
         contact.name.length > DENSE_NAME_CHARS ||
         (order.address_details ?? "").length > DENSE_ADDRESS_CHARS;
-    // With two logos beside it, a long number steps down a size so the logos keep a readable width.
-    const shopLogo = Boolean(options.shopLogo);
-    // The shop's note sits above the barcode, on parcels handed to the customer.
+    // An order with every long block on it gets one step tighter still, so the footer stays on the paper.
+    const crowded =
+        dense &&
+        [
+            !afterSale && (options.warnings ?? []).length > 0,
+            !afterSale && Boolean(options.rule),
+            Boolean(order.notes),
+            contact.name.length > DENSE_NAME_CHARS,
+            (order.address_details ?? "").length > DENSE_ADDRESS_CHARS,
+            Boolean(list && list.lines > 2),
+        ].filter(Boolean).length >= 4;
+    // The shop's note sits above the footer, on parcels handed to the customer.
     const note = options.customerNote && !order.is_return ? `<div class="dl-cnote">${e(options.customerNote)}</div>` : "";
-    const oidSize = id.length > (shopLogo ? 9 : 11) ? " dl-oid-long" : id.length > (shopLogo ? 7 : 9) ? " dl-oid-mid" : "";
+    const oidSize = id.length > 11 ? " dl-oid-long" : id.length > 9 ? " dl-oid-mid" : "";
+    const run = options.run && options.run.of > 1
+        ? `<span class="dl-run"><b>${options.run.n}</b>${RUN_ARROW}<b>${options.run.of}</b></span>`
+        : "";
+    const productBlock = list
+        ? `<div class="dl-items${many ? " dl-many" : ""}"><div class="dl-list">${list.rows.join("") || '<div class="dl-it"><span class="dl-n">—</span></div>'}</div>${shop}</div>`
+        : shop
+          ? `<div class="dl-items dl-shoponly">${shop}</div>`
+          : "";
 
     return `
-<div class="dispatch-label${dense ? " dl-dense" : ""}" dir="rtl">
+<div class="dispatch-label${dense ? " dl-dense" : ""}${crowded ? " dl-tight" : ""}${afterSale ? " dl-after" : ""}" dir="rtl">
     <div class="dl-top">
         <div class="dl-idc">
+            <div class="dl-when">${formatLabelDate(order.created_at)}</div>
             <div class="dl-k">رقم الوصل</div>
             <div class="dl-oid${oidSize}">${e(id)}</div>
         </div>
-        ${courierLogo || shopLogo ? `<div class="dl-logos">${courierLogo}${shopLogo ? `<span class="dl-shop" role="img" aria-label="logo"></span>` : ""}</div>` : ""}
+        ${courierLogo || run ? `<div class="dl-logos">${run}${courierLogo}</div>` : ""}
         <div class="dl-qr">${qrSvg(id, { moduleSteps: 3, maxSizeMm: 21 })}</div>
     </div>
     <div class="dl-dest${slot && kindPill ? " dl-dest-tight" : ""}"><b>${e(order.city) || "—"}</b>${slotPill}${kindPill}</div>
-    ${options.fragileWarning ? FRAGILE_TAPE : ""}
-    ${options.noOpen && !order.is_return ? noOpenBox(options.noOpen) : ""}
-    ${afterSale ? afterSaleLines(order, items, options.pickup) : ""}
+    ${afterSale ? "" : warningTape(options.warnings ?? [], options.ownWarning ?? "")}
+    ${!afterSale && options.rule ? ruleBox(options.rule) : ""}
+    ${afterSale ? afterSaleSteps(order, items, options.pickup, payOut ? door.amount : 0) : ""}
     <div class="dl-cust">
         <div class="dl-who">
             <div class="dl-nm"><div class="dl-k">${giftTo ? "اسم المستلم" : "اسم الزبون"}</div><div class="dl-name">${e(contact.name)}</div></div>
@@ -252,9 +388,9 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     </div>
     <div class="dl-addr${order.notes ? " dl-addr-short" : ""}"><div class="dl-k">العنوان</div><div class="dl-addr-t">${e(order.address_details) || "—"}</div></div>
     ${order.notes ? `<div class="dl-notes" style="-webkit-line-clamp: ${noteLines}"><b>${afterSale ? "تعليمات" : "ملاحظة"}:</b> ${e(order.notes)}</div>` : ""}
-    ${afterSale ? "" : `<div class="dl-row"><span class="dl-items"><span class="dl-k">المنتج</span> ${itemList(items) || "—"}</span><span class="dl-pcs">${pieces} قطعة</span></div>`}
-    ${options.showBarcode || note ? `<div class="dl-foot">${options.showBarcode ? `<div class="dl-bc">${code128Svg(id, { heightMm: dense ? 7 : 8, maxWidthMm: 74 })}</div>` : ""}${note}</div>` : ""}
-    <div class="dl-meta"><span class="dl-brand"><span>${LABEL_FOOTER_TEXT}</span>${FERMI_WORDMARK_SVG}</span><span class="dl-date">${formatLabelDate(order.created_at)}</span></div>
+    ${productBlock}
+    ${note ? `<div class="dl-foot"><i class="dl-fz"></i>${note}</div>` : ""}
+    <div class="dl-meta"><i></i><span class="dl-brand">${FERMI_WORDMARK_SVG}<small>${LABEL_FOOTER_TEXT}</small></span><i></i></div>
 </div>`;
 }
 
@@ -269,19 +405,22 @@ export const DISPATCH_LABEL_CSS = `
     }
     .dispatch-label svg { display: block; }
     .dispatch-label > * { flex-shrink: 0; }
-    /* When a long order still runs out of room, the notes give way first, then the barcode's
-       height (a 1D code still scans when shorter); the address and the QR never shrink. */
-    .dispatch-label > .dl-foot { flex-shrink: 2; min-height: 5mm; overflow: hidden; }
+    /* When a long order still runs out of room the shop's note gives way first; the address and the QR never shrink. */
+    .dispatch-label > .dl-foot { flex-shrink: 2; overflow: hidden; }
     .dl-top { display: flex; align-items: flex-end; gap: 3mm; border-bottom: .6mm solid #000; padding-bottom: 1.2mm; }
     .dl-idc { flex-shrink: 0; display: flex; flex-direction: column; gap: .6mm; }
     .dl-idc > .dl-k { font-size: 8pt; font-weight: 700; }
+    .dl-when { font-family: 'IBM Plex Mono', monospace; font-size: 7.5pt; font-weight: 600; direction: ltr; text-align: right; white-space: nowrap; margin-bottom: .8mm; }
     .dl-oid { font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: 17pt; line-height: 1; direction: ltr; text-align: right; white-space: nowrap; }
     .dl-oid-mid { font-size: 15pt; }
     .dl-oid-long { font-size: 12pt; }
-    /* The courier's logo, then the shop's own to its left; both give way before the number or the QR do. */
-    .dl-logos { flex: 0 1 auto; min-width: 0; display: flex; align-items: flex-end; gap: 2mm; margin-bottom: .4mm; }
+    /* The label's place in the run over the courier's logo; both give way before the number or the QR do. */
+    .dl-logos { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1.6mm; margin-bottom: .4mm; }
+    .dl-run { display: flex; direction: rtl; align-items: center; gap: .8mm; border: .4mm solid #000; padding: .2mm 1.4mm; line-height: 1.2; }
+    .dl-run b { font-family: 'IBM Plex Mono', monospace; font-size: 9pt; font-weight: 700; }
+    .dl-run svg { width: 2.6mm; height: 2.6mm; }
     .dl-courier { flex-shrink: 1; min-width: 0; height: 7.5mm; width: auto; max-width: 19mm; object-fit: contain; }
-    .dl-shop { flex-shrink: 1; width: 15mm; min-width: 7mm; height: 9mm; background: center / contain no-repeat; filter: grayscale(1);
+    .dl-shop { flex-shrink: 0; width: 7mm; height: 7mm; background: center / contain no-repeat; filter: grayscale(1);
         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     /* The Prime mark is one stylesheet image shared by every label, not a 19 KB path repeated per label. */
     .dl-prime { width: 18.5mm; background: url("data:image/svg+xml,${encodeURIComponent(PRIME_LOGO_SVG)}") center / contain no-repeat;
@@ -299,24 +438,38 @@ export const DISPATCH_LABEL_CSS = `
     .dispatch-label .dl-dest.dl-dest-tight > b { font-size: 19pt; }
     .dl-dest-tight .dl-slot { padding: .2mm 1.4mm; }
     .dl-kind small { font-family: 'IBM Plex Mono', monospace; font-size: 7pt; font-weight: 700; }
+    /* Refunds and replacements: a white city bar in a thick frame and a black trip tag, so a driver tells them apart at a glance. */
+    .dl-after .dl-dest { background: #fff; color: #000; border: .8mm solid #000; padding: 1.4mm 2.4mm; }
+    .dl-after .dl-kind { background: #000; color: #fff; display: grid; grid-template-columns: auto auto; column-gap: 1.4mm; padding: .6mm 2.2mm; align-items: center; justify-items: start; }
+    .dl-after .dl-kind .dl-ki { grid-row: span 2; }
+    .dl-after .dl-kind b { font-size: 13pt; line-height: 1.1; }
+    .dl-after .dl-slot { border-color: #000; }
+    .dl-ki { width: 5mm; height: 5mm; flex-shrink: 0; }
     .dl-dest > b { display: block; min-width: 0; font-size: 27pt; line-height: 1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .dl-tape { display: flex; align-items: center; justify-content: center; height: 8.4mm; margin-top: -2.4mm;
         background: repeating-linear-gradient(-45deg, #000 0 1.5mm, #fff 1.5mm 3mm); border-bottom: .5mm solid #000;
         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .dl-tape-in { background: #fff; display: flex; align-items: center; gap: 1.6mm; padding: 0 2.2mm; height: 6.8mm; border: .4mm solid #000; font-weight: 700; font-size: 9pt; }
     .dl-ico { height: 5.4mm; width: auto; }
+    .dl-tape-n .dl-tape-in { gap: 1.4mm; padding: 0 1.8mm; max-width: 100%; }
+    .dl-w { display: flex; align-items: center; gap: .9mm; white-space: nowrap; }
+    .dl-w b { font-size: 8.5pt; font-weight: 700; }
+    .dl-tape-n .dl-ico { height: 4.4mm; }
+    .dl-sep { width: .35mm; align-self: stretch; margin: 1.1mm 0; background: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     /* One line wherever it fits: the label is already full, so the warning takes a single row. */
     .dl-seal { display: flex; align-items: center; gap: 1.8mm; padding: .5mm 1.8mm; border: .6mm solid #000; }
     .dl-seal .dl-ico { height: 5.4mm; flex-shrink: 0; }
     .dl-seal-t { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.2mm; min-width: 0; line-height: 1.2; }
     .dl-seal-t b { font-size: 9.5pt; }
     .dl-seal-t span { font-size: 7.5pt; font-weight: 700; }
-    .dl-as { border: .7mm solid #000; }
-    .dl-as-l { display: flex; align-items: baseline; gap: 1.6mm; padding: .5mm 2mm; font-size: 9pt; font-weight: 700; line-height: 1.3; }
-    .dl-as-l + .dl-as-l { border-top: .3mm dashed #000; }
-    .dl-as-k { flex-shrink: 0; display: flex; align-items: center; gap: 1mm; font-size: 7.5pt; }
-    .dl-as-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .dl-ai { width: 3.2mm; height: 3.2mm; }
+    .dl-steps { display: flex; flex-direction: column; gap: 1mm; }
+    .dl-step { display: flex; align-items: center; gap: 2mm; min-height: 8.5mm; padding: 0 2mm; border: .7mm solid #000; }
+    .dl-take { background: #000; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .dl-step-k { flex-shrink: 0; display: flex; align-items: center; gap: 1mm; font-size: 8.5pt; padding-left: 2mm; border-left: .35mm solid currentColor; align-self: stretch; }
+    .dl-step-v { min-width: 0; font-size: 13pt; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dl-money { font-family: 'IBM Plex Mono', monospace; font-size: 14pt; }
+    .dl-step-v small { font-size: 7pt; }
+    .dl-ai { width: 4.6mm; height: 4.6mm; flex-shrink: 0; }
     .dl-cust { display: grid; grid-template-columns: minmax(0, 1fr) 23mm; gap: 2mm; }
     .dl-who { border: .4mm solid #000; display: flex; flex-direction: column; min-width: 0; }
     .dl-nm { padding: 1.2mm 2mm 1.4mm; border-bottom: .4mm solid #000; }
@@ -356,23 +509,62 @@ export const DISPATCH_LABEL_CSS = `
     .dl-dense .dl-addr .dl-k { flex-shrink: 0; }
     .dl-dense .dl-addr-t { font-size: 9pt; line-height: 1.3; min-width: 0; }
     .dl-dense .dl-notes { padding: .5mm 1.6mm; font-size: 8pt; }
-    .dl-dense .dl-row { padding: .8mm 0; }
+    .dl-dense .dl-items { padding: .6mm 0; }
     .dl-notes { border: .3mm solid #000; padding: .8mm 1.6mm; font-size: 8.5pt; font-weight: 600; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-    .dl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 2mm; font-size: 10.5pt; font-weight: 700; border-top: .3mm solid #000; border-bottom: .3mm solid #000; padding: 1.2mm 0; }
-    .dl-items { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .dl-row > span:not(.dl-items) { white-space: nowrap; }
-    .dl-items .dl-k { margin-inline-end: 1mm; }
-    .dl-pcs { font-size: 8.5pt; }
-    .dl-meta { display: flex; justify-content: space-between; align-items: center; font-size: 6.5pt; margin-top: -.6mm; }
-    .dl-brand { display: flex; align-items: center; gap: 1.2mm; font-weight: 700; }
-    .dl-brand svg { height: 3.2mm; width: auto; }
-    /* One line: a full label still keeps its barcode at full height. */
+    /* The product list: a black count square per product, the name, its sizes in a box that is never cut, and the packer's marks. */
+    .dl-items { display: flex; align-items: stretch; gap: 1.6mm; border-top: .3mm solid #000; border-bottom: .3mm solid #000; padding: .9mm 0; }
+    .dl-list { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: .6mm; min-width: 0; }
+    .dl-it { display: flex; align-items: center; gap: 1.2mm; font-size: 10.5pt; font-weight: 700; line-height: 1.15; min-width: 0; }
+    .dl-q { flex-shrink: 0; min-width: 5mm; height: 4.6mm; display: grid; place-items: center; background: #000; color: #fff; font-family: 'IBM Plex Mono', monospace; font-size: 10pt;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .dl-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dl-sz { flex-shrink: 0; font-style: normal; font-family: 'IBM Plex Mono', monospace; font-size: 8pt; font-weight: 700; border: .35mm solid #000; padding: 0 .9mm; line-height: 1.4; direction: ltr; }
+    .dl-it i { flex-shrink: 0; font-style: normal; font-size: 7pt; font-weight: 700; border: .35mm solid #000; padding: 0 1mm; line-height: 1.45; }
+    .dl-more .dl-n { font-size: 8pt; border-bottom: .35mm dashed #000; }
+    .dl-many { flex-direction: column; gap: .6mm; }
+    .dl-many .dl-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5mm 2.4mm; align-items: center; }
+    .dl-many .dl-it { font-size: 9pt; gap: 1mm; }
+    /* A line's note sits under it, cut on one line. */
+    .dl-in { display: flex; align-items: center; gap: .8mm; margin-top: -.3mm; padding-right: 5.2mm; font-size: 8pt; font-weight: 600; line-height: 1.15; min-width: 0; }
+    .dl-in span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dl-ni { width: 2.8mm; height: 2.8mm; flex-shrink: 0; transform: scaleX(-1); }
+    .dl-ib { display: flex; flex-direction: column; min-width: 0; }
+    .dl-many .dl-in { font-size: 7.5pt; }
+    .dl-many .dl-it i { font-size: 6.5pt; padding: 0 .7mm; }
+    .dl-many .dl-q { min-width: 4.2mm; height: 4mm; font-size: 8.5pt; }
+    /* The shop's line: name over its support number, the logo (or its first letter) at the far side. */
+    .dl-shopc { flex-shrink: 0; display: flex; align-items: center; gap: 1.2mm; border-right: .3mm solid #000; padding-right: 1.4mm; max-width: 37mm; }
+    .dl-si { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .5mm; line-height: 1.15; min-width: 0; white-space: nowrap; }
+    .dl-si b { font-size: 9pt; max-width: 28mm; overflow: hidden; text-overflow: ellipsis; }
+    .dl-sp { display: flex; align-items: center; gap: .8mm; }
+    .dl-sp .dl-pi { width: 2.8mm; height: 2.8mm; }
+    .dl-sp .dl-num { font-size: 8pt; }
+    .dl-mono { flex-shrink: 0; width: 7mm; height: 7mm; border-radius: 50%; background: #000; color: #fff; display: grid; place-items: center; font-size: 13pt; font-weight: 700;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .dl-many .dl-shopc, .dl-shoponly .dl-shopc { max-width: none; border-right: 0; padding-right: 0; gap: 1mm; }
+    .dl-many .dl-shopc { border-top: .3mm dashed #000; padding-top: .6mm; justify-content: space-between; }
+    .dl-many .dl-si, .dl-shoponly .dl-si { flex-direction: row; align-items: center; gap: 2mm; }
+    .dl-many .dl-mono, .dl-shoponly .dl-mono, .dl-many .dl-shop, .dl-shoponly .dl-shop { width: 4.4mm; height: 4.4mm; font-size: 7.5pt; }
+    .dl-shoponly { justify-content: flex-end; border-top: 0; }
+    /* One line, printed whole or not at all: when a long order leaves no room it wraps into a column outside the label. */
     .dl-cnote { font-size: 8pt; font-weight: 600; line-height: 1.2; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .dl-date { font-family: 'IBM Plex Mono', monospace; font-weight: 500; direction: ltr; }
-    /* Bottom up: the barcode, then the shop's note above it. When a long order leaves no room the
-       note wraps into a second column outside the label, so it is printed whole or not at all. */
     .dl-foot { margin-top: auto; display: flex; flex-direction: column-reverse; flex-wrap: wrap; align-content: flex-start; }
     .dl-foot > * { width: 100%; flex-shrink: 0; }
-    .dl-foot > .dl-cnote { margin-bottom: .6mm; }
-    .dl-bc { display: flex; justify-content: center; }
+    /* An empty first line, so the note has a line to wrap away from. */
+    .dl-fz { height: 0; }
+    /* The Fermi mark between two lines, with what it is under it. */
+    .dl-meta { margin-top: auto; padding-top: 1mm; display: flex; justify-content: center; align-items: center; gap: 2mm; }
+    .dl-foot + .dl-meta { margin-top: 0; }
+    .dl-meta > i { flex: 1; border-top: .35mm solid #000; }
+    .dl-brand { display: flex; flex-direction: column; align-items: center; gap: .3mm; }
+    .dl-brand svg { height: 3.6mm; width: auto; }
+    .dl-brand small { font-size: 6pt; font-weight: 600; line-height: 1; }
+    .dl-dense .dl-meta { padding-top: .4mm; }
+    .dl-dense .dl-brand svg { height: 3mm; }
+    .dl-dense .dl-w b { font-size: 7.5pt; }
+    .dl-dense .dl-tape-n .dl-ico { height: 3.8mm; }
+    .dl-tight { gap: .8mm; }
+    .dl-tight .dl-nm { padding: .8mm 2mm 1mm; }
+    .dl-tight .dl-name { font-size: 11.5pt; line-height: 1.1; }
+    .dl-tight .dl-brand { flex-direction: row; gap: 1.4mm; }
 `;

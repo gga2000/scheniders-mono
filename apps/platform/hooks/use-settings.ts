@@ -38,6 +38,17 @@ interface SettingValues {
         no_open_subtext?: string;
         customer_note?: string;
         shop_logo?: boolean;
+        /** Tape warnings in the order picked (LABEL_WARNING_KEYS); unset = the old fragile switch decides. */
+        label_warnings?: string[];
+        own_warning?: string;
+        /** Which rule the box prints (LABEL_RULE_KINDS); unset = "do not open". */
+        no_open_kind?: string;
+        /** The shop's line beside the products; unset = on. */
+        shop_line?: boolean;
+        /** Its support number in that line; unset = on. */
+        shop_phone?: boolean;
+        /** The number printed; empty = the store's WhatsApp number. */
+        shop_phone_number?: string;
     }>;
     /** Written by /api/settings/staff-alert (lib/staff-alerts.ts); read here for the Settings overview. */
     staff_alert_numbers: Loose<{ enabled?: boolean; numbers?: unknown[] }>;
@@ -52,7 +63,20 @@ interface SettingValues {
 }
 const SETTING_SCHEMAS: { [K in keyof SettingValues]: z.ZodType<SettingValues[K]> } = {
     print_settings: z
-        .looseObject({ fragile_warning: flag, no_open_warning: flag, no_open_text: text, no_open_subtext: text, customer_note: text, shop_logo: flag })
+        .looseObject({
+            fragile_warning: flag,
+            no_open_warning: flag,
+            no_open_text: text,
+            no_open_subtext: text,
+            customer_note: text,
+            shop_logo: flag,
+            label_warnings: z.array(z.string()).optional().catch(undefined),
+            own_warning: text,
+            no_open_kind: text,
+            shop_line: flag,
+            shop_phone: flag,
+            shop_phone_number: text,
+        })
         .catch({}),
     staff_alert_numbers: z.looseObject({ enabled: flag, numbers: z.array(z.unknown()).optional().catch(undefined) }).catch({}),
     dispatch: z.looseObject({ courier: z.enum(["prime", "other"]).optional().catch(undefined) }).catch({}),
