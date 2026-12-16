@@ -54,6 +54,12 @@ export function OfferBuilderPage() {
     const remove = useDeleteBuilderOffer();
 
     const [draft, setDraft] = useState<OfferDraft>(NEW_DRAFT);
+    // Bumped on every «عرض جديد» so a fresh offer starts again at step one.
+    const [fresh, setFresh] = useState(0);
+    const startNew = () => {
+        setDraft(NEW_DRAFT);
+        setFresh((n) => n + 1);
+    };
     const [askLoss, setAskLoss] = useState<{
         row: BuilderOfferRow | null;
         active: boolean;
@@ -206,7 +212,7 @@ export function OfferBuilderPage() {
                     {canEdit && (
                         <button
                             type="button"
-                            onClick={() => setDraft(NEW_DRAFT)}
+                            onClick={startNew}
                             className={cn(
                                 "flex shrink-0 items-center gap-3 rounded-[22px] border border-dashed px-4 py-3 text-left transition-colors",
                                 draft.id === null ? "border-[var(--ink)] bg-[#EFFF00]/40 dark:border-[#EFFF00]" : "border-[var(--card-border)] hover:border-[var(--ink)]",
@@ -272,10 +278,64 @@ export function OfferBuilderPage() {
 
             <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-6">
                 <section className="flex min-w-0 flex-col gap-4" data-testid="ob-editor">
-                    <OfferComposer draft={draft} onChange={setDraft} products={live} names={names} groups={groups} readOnly={!canEdit} deliveryFee={deliveryFee} />
-                    <div className={cn(CARD, "p-6")}>
-                        <KeptLine rows={kept} canSeeCost={canSeeCost} deliveryGiven={deliveryGiven} />
-                    </div>
+                    <OfferComposer
+                        key={draft.id ?? `new-${fresh}`}
+                        startAt={draft.id ? "review" : "first"}
+                        draft={draft}
+                        onChange={setDraft}
+                        products={live}
+                        names={names}
+                        groups={groups}
+                        readOnly={!canEdit}
+                        deliveryFee={deliveryFee}
+                        review={
+                            <div className="flex flex-col gap-6">
+                                <div className="rounded-[22px] bg-[var(--background-soft)] p-6">
+                                    <KeptLine rows={kept} canSeeCost={canSeeCost} deliveryGiven={deliveryGiven} />
+                                </div>
+                                {problem && (
+                                    <p className="w-full text-left text-sm font-semibold text-[#B4540A]" dir={dir} data-testid="ob-problem">
+                                        {t(`ob.prob.${problem}`)}
+                                    </p>
+                                )}
+                                {canEdit && (
+                                    <div className="flex flex-wrap items-center justify-end gap-2">
+                                        <button
+                                            type="button"
+                                            className={cn(PRIMARY_BTN, "min-w-48 justify-center")}
+                                            disabled={!!problem || save.isPending}
+                                            onClick={() => commit(true, false)}
+                                            data-testid="ob-save"
+                                        >
+                                            {draft.id ? t("ob.update") : t("ob.save")}
+                                        </button>
+                                        {!draft.id && (
+                                            <button
+                                                type="button"
+                                                className={cn(QUIET_BTN, "justify-center")}
+                                                disabled={!!problem || save.isPending}
+                                                onClick={() => commit(false, false)}
+                                                data-testid="ob-save-off"
+                                            >
+                                                {t("ob.saveOff")}
+                                            </button>
+                                        )}
+                                        {draft.id && (
+                                            <button
+                                                type="button"
+                                                className={cn(QUIET_BTN, "order-first me-auto justify-center text-[#E5243B]")}
+                                                onClick={() => setDeleting(rows.find((r) => r.id === draft.id) ?? null)}
+                                                data-testid="ob-delete"
+                                            >
+                                                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                                {t("ob.delete")}
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        }
+                    />
                 </section>
 
                 <aside className="sticky top-24 flex flex-col items-center gap-4">
@@ -294,40 +354,6 @@ export function OfferBuilderPage() {
                             </div>
                         ))}
                     </dl>
-                    {problem && (
-                        <p className="w-full text-left text-sm font-semibold text-[#B4540A]" dir={dir} data-testid="ob-problem">
-                            {t(`ob.prob.${problem}`)}
-                        </p>
-                    )}
-                    {canEdit && (
-                        <div className="grid w-full grid-cols-2 gap-2">
-                            <button type="button" className={cn(PRIMARY_BTN, "w-full justify-center")} disabled={!!problem || save.isPending} onClick={() => commit(true, false)} data-testid="ob-save">
-                                {draft.id ? t("ob.update") : t("ob.save")}
-                            </button>
-                            {!draft.id && (
-                                <button
-                                    type="button"
-                                    className={cn(QUIET_BTN, "w-full justify-center")}
-                                    disabled={!!problem || save.isPending}
-                                    onClick={() => commit(false, false)}
-                                    data-testid="ob-save-off"
-                                >
-                                    {t("ob.saveOff")}
-                                </button>
-                            )}
-                            {draft.id && (
-                                <button
-                                    type="button"
-                                    className={cn(QUIET_BTN, "w-full justify-center text-[#E5243B]")}
-                                    onClick={() => setDeleting(rows.find((r) => r.id === draft.id) ?? null)}
-                                    data-testid="ob-delete"
-                                >
-                                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                    {t("ob.delete")}
-                                </button>
-                            )}
-                        </div>
-                    )}
                     <div
                         className="relative flex w-full justify-center overflow-hidden rounded-[28px] border border-[var(--card-border)] bg-[var(--background-soft)] px-6 pb-7 pt-5"
                         data-testid="ob-stage"
@@ -362,7 +388,7 @@ export function OfferBuilderPage() {
                         remove.mutate(deleting.id, {
                             onSuccess: () => {
                                 setDeleting(null);
-                                setDraft(NEW_DRAFT);
+                                startNew();
                                 toast({ title: t("ob.deleted") });
                             },
                             onError: () => toast({ title: t("ob.saveFailed"), variant: "error" }),

@@ -14,6 +14,8 @@ export interface TicketFact {
     visual: ReactNode;
     /** One short line under the picture. */
     line: string;
+    /** The step that fills this tile in, while the merchant has not reached it. */
+    pending: number | null;
 }
 
 interface Props {
@@ -84,33 +86,56 @@ export function OfferTicket({ rewardIcon, reward, rewardHint, facts, onJump }: P
             />
 
             <div className="grid grid-cols-3 gap-3 p-5 ps-7">
-                {facts.map((f, i) => (
-                    <button
-                        key={f.step}
-                        type="button"
-                        onClick={() => onJump(f.step)}
-                        className="group relative flex min-w-0 flex-col gap-4 rounded-[22px] border border-[var(--card-border)] bg-[var(--background-soft)] p-5 text-left transition-[transform,border-color,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[var(--ink)] hover:bg-[var(--card-bg)] hover:shadow-[0_18px_36px_-28px_rgba(30,30,30,0.55)] animate-in fade-in slide-in-from-bottom-1 dark:hover:border-[#EFFF00]"
-                        style={{ animationDelay: `${80 + i * 60}ms`, animationFillMode: "both" }}
-                        data-testid={`ob-token-${f.step}`}
-                    >
-                        <span className="flex items-center gap-2">
-                            <span className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--card-bg)] text-foreground shadow-[0_1px_2px_rgba(30,30,30,0.08)] [&_svg]:h-3.5 [&_svg]:w-3.5">
-                                {f.icon}
+                {facts.map((f, i) =>
+                    f.pending !== null ? (
+                        <div
+                            key={f.step}
+                            className="flex min-w-0 flex-col gap-4 rounded-[22px] border-2 border-dashed border-[var(--card-border)] p-5"
+                            data-testid={`ob-token-${f.step}`}
+                            data-pending="true"
+                        >
+                            <span className="flex items-center gap-2 text-muted opacity-70">
+                                <span className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--card-border)]/50 [&_svg]:h-3.5 [&_svg]:w-3.5">{f.icon}</span>
+                                <span className="text-xs font-bold" dir={dir}>
+                                    {f.label}
+                                </span>
                             </span>
-                            <span className="text-xs font-bold text-muted" dir={dir}>
-                                {f.label}
+                            <span className="flex min-h-[56px] items-center gap-2" aria-hidden="true">
+                                <span className="h-3 w-24 rounded-full bg-[var(--card-border)]/70" />
+                                <span className="h-3 w-10 rounded-full bg-[var(--card-border)]/50" />
                             </span>
-                        </span>
-                        <span className="absolute right-4 top-4 flex items-center gap-1 rounded-full bg-[var(--ink)] px-2 py-0.5 text-[11px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-[#EFFF00] dark:text-[#1E1E1E]">
-                            <Pencil className="h-3 w-3" aria-hidden="true" />
-                            {t("ob.f.edit")}
-                        </span>
-                        <span className="flex min-h-[56px] items-center">{f.visual}</span>
-                        <span className="mt-auto text-left text-sm font-semibold leading-5 text-muted" dir={dir}>
-                            {f.line}
-                        </span>
-                    </button>
-                ))}
+                            <span className="mt-auto text-left text-sm font-semibold text-muted" dir={dir}>
+                                {t("ob.g.pending", { n: f.pending })}
+                            </span>
+                        </div>
+                    ) : (
+                        <button
+                            key={f.step}
+                            type="button"
+                            onClick={() => onJump(f.step)}
+                            className="group relative flex min-w-0 flex-col gap-4 rounded-[22px] border border-[var(--card-border)] bg-[var(--background-soft)] p-5 text-left transition-[transform,border-color,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[var(--ink)] hover:bg-[var(--card-bg)] hover:shadow-[0_18px_36px_-28px_rgba(30,30,30,0.55)] animate-in fade-in slide-in-from-bottom-1 dark:hover:border-[#EFFF00]"
+                            style={{ animationDelay: `${80 + i * 60}ms`, animationFillMode: "both" }}
+                            data-testid={`ob-token-${f.step}`}
+                        >
+                            <span className="flex items-center gap-2">
+                                <span className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--card-bg)] text-foreground shadow-[0_1px_2px_rgba(30,30,30,0.08)] [&_svg]:h-3.5 [&_svg]:w-3.5">
+                                    {f.icon}
+                                </span>
+                                <span className="text-xs font-bold text-muted" dir={dir}>
+                                    {f.label}
+                                </span>
+                            </span>
+                            <span className="absolute right-4 top-4 flex items-center gap-1 rounded-full bg-[var(--ink)] px-2 py-0.5 text-[11px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-[#EFFF00] dark:text-[#1E1E1E]">
+                                <Pencil className="h-3 w-3" aria-hidden="true" />
+                                {t("ob.f.edit")}
+                            </span>
+                            <span className="flex min-h-[56px] items-center">{f.visual}</span>
+                            <span className="mt-auto text-left text-sm font-semibold leading-5 text-muted" dir={dir}>
+                                {f.line}
+                            </span>
+                        </button>
+                    ),
+                )}
             </div>
         </div>
     );

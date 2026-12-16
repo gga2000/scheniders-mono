@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { CalendarDays, Check, Info, Layers, Lock, MapPin, Package, Percent, Plus, ShoppingCart, Store, Tag, Truck, X, Boxes } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { CalendarDays, Check, Info, Layers, MapPin, Package, Percent, Plus, ShoppingCart, Store, Tag, Truck, X, Boxes } from "lucide-react";
 import Link from "next/link";
 import { IRAQ_GOVERNORATES, type GovernorateCode } from "@scheniders/shared";
 import { Switch } from "@scheniders/ui/switch";
@@ -32,7 +32,13 @@ interface Props {
     readOnly: boolean;
     /** The highest delivery fee the shop charges, for the delivery tiles. */
     deliveryFee: number;
+    /** The last stage: what the shop keeps and the save buttons. */
+    review: ReactNode;
+    /** A new offer starts at step one; a saved one opens on review. */
+    startAt: "first" | "review";
 }
+
+type Stage = Step | "review";
 
 /** The middle store price of the shop's products: a typical one-piece order. */
 const typicalPrice = (products: readonly OfferProduct[]): number | null => {
@@ -93,7 +99,7 @@ function AmountField({ label, value, onChange, testId, suffix }: { label?: strin
  * whole offer is on one screen. Above them the whole offer reads back as one sentence, the
  * builder Ali picked as the main one, now as a summary line.
  */
-export function OfferComposer({ draft, onChange, products, names, groups, readOnly, deliveryFee }: Props) {
+export function OfferComposer({ draft, onChange, products, names, groups, readOnly, deliveryFee, review, startAt }: Props) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const set = (patch: Partial<OfferDraft>) => onChange({ ...draft, ...patch });
@@ -103,15 +109,30 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
     const reward = rewardWords(draft, t);
     const when = whenWords(draft, t);
     const typical = useMemo(() => typicalPrice(products), [products]);
-    const [flash, setFlash] = useState<Step | null>(null);
-    useEffect(() => {
-        if (!flash) return;
-        const id = window.setTimeout(() => setFlash(null), 1200);
-        return () => window.clearTimeout(id);
-    }, [flash]);
+    const flow: Step[] = delivery ? ["reward", "scope", "cond", "when"] : ["reward", "scope", "when"];
+    const order: Stage[] = [...flow, "review"];
+    const [stage, setStage] = useState<Stage>(startAt === "review" ? "review" : "reward");
+    const [reached, setReached] = useState(startAt === "review" ? order.length : 0);
+    // A discount has no condition step: if the merchant switches to one
+    // while on it, the flow moves on to the dates.
+    const current: Stage = order.includes(stage) ? stage : "when";
+    const at = order.indexOf(current);
+    const stepOk: Record<Step, boolean> = {
+        reward: draft.rewardKind === "free_delivery" || (draft.rewardValue ?? 0) > 0,
+        scope: draft.scopeKind === "store" || (draft.scopeKind === "group" ? !!draft.groupId : draft.productIds.length > 0),
+        cond: true,
+        when: !(draft.startsOn && draft.endsOn && draft.endsOn < draft.startsOn),
+    };
+    const go = (next: Stage) => {
+        const i = order.indexOf(next);
+        if (i < 0) return;
+        setStage(next);
+        setReached((r) => Math.max(r, i));
+        const rail = document.getElementById("ob-rail");
+        if (rail && rail.getBoundingClientRect().top < 80) rail.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
     const jump = (step: Step) => {
-        document.getElementById(`ob-step-${step}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-        setFlash(step);
+        if (order.indexOf(step) <= reached) go(step);
     };
 
     const imageOf = new Map(products.map((p) => [p.id, p.image_url]));
@@ -132,6 +153,7 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
             label: t("ob.f.scope"),
             visual: <TilePhotos images={scopeIds.map((id) => imageOf.get(id))} />,
             line: `${scope} · ${t("ob.f.products", { n: scopeIds.length })}`,
+            pending: order.indexOf("scope") > reached ? order.indexOf("scope") + 1 : null,
         },
         {
             step: "cond",
@@ -139,85 +161,118 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
             label: t("ob.f.cond"),
             visual: <TileTarget big={cond.big} typical={typical} target={cond.target} />,
             line: cond.line,
+            pending: delivery && order.indexOf("cond") > reached ? order.indexOf("cond") + 1 : null,
         },
-        { step: "when", icon: <CalendarDays />, label: t("ob.f.when"), visual: <TileDates startsOn={draft.startsOn} endsOn={draft.endsOn} />, line: when },
+        {
+            step: "when",
+            icon: <CalendarDays />,
+            label: t("ob.f.when"),
+            visual: <TileDates startsOn={draft.startsOn} endsOn={draft.endsOn} />,
+            line: when,
+            pending: order.indexOf("when") > reached ? order.indexOf("when") + 1 : null,
+        },
     ];
 
-    const steps: Array<{
-        id: Step;
-        icon: ReactNode;
-        title: string;
-        body: ReactNode;
-    }> = [
-        {
-            id: "reward",
-            icon: delivery ? <Truck /> : <Percent />,
-            title: t("ob.p.reward"),
-            body: <RewardStep draft={draft} set={set} deliveryFee={deliveryFee} typical={typical} />,
-        },
-        {
-            id: "scope",
-            icon: draft.scopeKind === "store" ? <Store /> : draft.scopeKind === "group" ? <Layers /> : <Package />,
-            title: t("ob.p.scope"),
-            body: <ScopePanel draft={draft} set={set} products={products} names={names} groups={groups} />,
-        },
-        {
-            id: "when",
-            icon: <CalendarDays />,
-            title: t("ob.p.when"),
-            body: <WhenStep draft={draft} set={set} />,
-        },
-        {
-            id: "cond",
-            icon: delivery ? <ShoppingCart /> : <Lock />,
-            title: t("ob.p.cond"),
-            body: delivery ? (
-                <CondStep draft={draft} set={set} typical={typical} />
-            ) : (
-                <p className="text-left text-sm text-muted" dir={dir} data-testid="ob-cond-soon">
-                    {t("ob.cond.priceSoon")}
-                </p>
-            ),
-        },
-    ];
+    const bodies: Record<Step, ReactNode> = {
+        reward: <RewardStep draft={draft} set={set} deliveryFee={deliveryFee} typical={typical} />,
+        scope: <ScopePanel draft={draft} set={set} products={products} names={names} groups={groups} />,
+        cond: <CondStep draft={draft} set={set} typical={typical} />,
+        when: <WhenStep draft={draft} set={set} />,
+    };
+    const titles: Record<Stage, string> = {
+        reward: t("ob.p.reward"),
+        scope: t("ob.p.scope"),
+        cond: t("ob.p.cond"),
+        when: t("ob.p.when"),
+        review: t("ob.g.review"),
+    };
+    const next = order[at + 1];
+    const prev = order[at - 1];
+    const ok = current === "review" || stepOk[current];
 
     return (
         <div className="flex flex-col gap-5">
             <OfferTicket rewardIcon={delivery ? <Truck /> : <Percent />} reward={reward} rewardHint={t(`ob.hint.${draft.rewardKind}`)} facts={facts} onJump={jump} />
 
-            <div className="grid grid-cols-2 gap-4">
-                {steps.map((s, idx) => (
-                    <section
-                        key={s.id}
-                        className={cn(
-                            "flex flex-col rounded-[24px] border border-[var(--card-border)] bg-[var(--card-bg)] shadow-[0_1px_0_rgba(18,18,18,0.03)] transition-[box-shadow,border-color] duration-300 animate-in fade-in slide-in-from-bottom-1 hover:shadow-[0_22px_44px_-34px_rgba(18,18,18,0.45)]",
-                            flash === s.id && "border-[var(--ink)] ring-4 ring-[#EFFF00]/70 dark:border-[#EFFF00]",
-                            (s.id === "reward" || s.id === "cond") && "col-span-2",
+            <ol id="ob-rail" className="flex scroll-mt-28 items-center gap-2" data-testid="ob-rail">
+                {order.map((st, i) => {
+                    const done = i < at || (i <= reached && i !== at && (st === "review" || stepOk[st]));
+                    const here = i === at;
+                    const open = i <= reached;
+                    return (
+                        <li key={st} className="flex min-w-0 flex-1 items-center gap-2">
+                            <button
+                                type="button"
+                                disabled={!open}
+                                onClick={() => go(st)}
+                                className={cn(
+                                    "flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-colors",
+                                    here
+                                        ? "border-[var(--ink)] bg-[var(--card-bg)] shadow-[0_10px_24px_-18px_rgba(30,30,30,0.6)] dark:border-[#EFFF00]"
+                                        : open
+                                          ? "border-transparent hover:bg-[var(--card-bg)]"
+                                          : "cursor-default border-transparent opacity-45",
+                                )}
+                                data-testid={`ob-rail-${st}`}
+                                aria-current={here ? "step" : undefined}
+                            >
+                                <span
+                                    className={cn(
+                                        "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black tabular-nums transition-colors",
+                                        here
+                                            ? "bg-[#EFFF00] text-[#1E1E1E] ring-2 ring-[var(--ink)]"
+                                            : done
+                                              ? "bg-[var(--ink)] text-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#1E1E1E]"
+                                              : "bg-[var(--card-border)] text-muted",
+                                    )}
+                                >
+                                    {done && !here ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}
+                                </span>
+                                <span className={cn("truncate text-sm", here ? "font-bold" : "font-semibold text-muted")} dir={dir}>
+                                    {t(`ob.g.${st}`)}
+                                </span>
+                            </button>
+                            {i < order.length - 1 && (
+                                <span aria-hidden="true" className={cn("h-0.5 w-6 shrink-0 rounded-full", i < at ? "bg-[var(--ink)] dark:bg-[#EFFF00]" : "bg-[var(--card-border)]")} />
+                            )}
+                        </li>
+                    );
+                })}
+            </ol>
+
+            <section
+                key={current}
+                className="flex flex-col rounded-[28px] border border-[var(--card-border)] bg-[var(--card-bg)] shadow-[0_24px_48px_-40px_rgba(30,30,30,0.5)] animate-in fade-in slide-in-from-bottom-2 duration-300"
+                id={`ob-step-${current}`}
+                data-testid={`ob-step-${current}`}
+            >
+                <header className="flex flex-col gap-1.5 px-7 pt-7" data-testid={`ob-slot-${current}`}>
+                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-muted">{t("ob.g.stepOf", { n: at + 1, total: order.length })}</span>
+                    <h2 className="text-left text-[26px] font-black tracking-[-0.02em]" dir={dir}>
+                        {titles[current]}
+                    </h2>
+                    <p className="max-w-2xl text-left text-sm leading-6 text-muted" dir={dir} data-testid="ob-guide">
+                        {t(`ob.guide.${current}`)}
+                    </p>
+                </header>
+                <fieldset disabled={readOnly} className="px-7 pb-6 pt-6" data-testid={`ob-panel-${current}`}>
+                    {current === "review" ? review : bodies[current]}
+                </fieldset>
+                {current !== "review" && (
+                    <footer className="sticky bottom-0 z-10 flex items-center justify-end gap-2 rounded-b-[28px] border-t border-[var(--card-border)] bg-[var(--card-bg)]/95 px-7 py-4 backdrop-blur">
+                        {prev && (
+                            <button type="button" className={QUIET_BTN} onClick={() => go(prev)} data-testid="ob-back">
+                                {t("ob.g.back")}
+                            </button>
                         )}
-                        style={{
-                            animationDelay: `${idx * 40}ms`,
-                            animationFillMode: "both",
-                        }}
-                        id={`ob-step-${s.id}`}
-                        data-testid={`ob-step-${s.id}`}
-                    >
-                        <header className="flex items-center gap-3 px-5 pt-5" data-testid={`ob-slot-${s.id}`}>
-                            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--ink)] text-xs font-black tabular-nums text-[#EFFF00] shadow-[0_0_0_4px_rgba(239,255,0,0.35)] dark:bg-[#EFFF00] dark:text-[#121212]">
-                                {idx + 1}
-                            </span>
-                            <span className="flex-1 text-left text-[15px] font-bold" dir={dir}>
-                                {s.title}
-                            </span>
-                            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[var(--card-border)]/50 text-muted [&_svg]:h-4 [&_svg]:w-4" aria-hidden="true">
-                                {s.icon}
-                            </span>
-                        </header>
-                        <fieldset disabled={readOnly} className="flex-1 px-5 pb-5 pt-4" data-testid={`ob-panel-${s.id}`}>
-                            {s.body}
-                        </fieldset>
-                    </section>
-                ))}
-            </div>
+                        {next && (
+                            <button type="button" className={cn(PRIMARY_BTN, "min-w-40 justify-center")} disabled={!ok} onClick={() => go(next)} data-testid="ob-next">
+                                {next === "review" ? t("ob.g.toReview") : t("ob.g.next")}
+                            </button>
+                        )}
+                    </footer>
+                )}
+            </section>
         </div>
     );
 }
@@ -258,6 +313,8 @@ function rewardFigure(k: RewardKind, value: number | null, deliveryFee: number, 
 }
 
 function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; set: (p: Partial<OfferDraft>) => void; deliveryFee: number; typical: number | null }) {
+    // Free delivery is the pick, unless the store already delivers free.
+    const recommended: RewardKind = deliveryFee > 0 ? "free_delivery" : "percent";
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const presets = PRESETS[draft.rewardKind];
@@ -289,15 +346,24 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
                                 <span className={cn("grid h-9 w-9 place-items-center rounded-xl [&_svg]:h-4 [&_svg]:w-4", on ? "bg-[#EFFF00] text-[#121212]" : "bg-[var(--card-border)]/60")}>
                                     {icon}
                                 </span>
-                                {on && (
+                                {on ? (
                                     <span className="grid h-6 w-6 place-items-center rounded-full bg-[#EFFF00] text-[#121212] animate-in zoom-in-50">
                                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                                     </span>
+                                ) : (
+                                    k === recommended && (
+                                        <span className="rounded-full bg-[#EFFF00] px-2 py-0.5 text-[10px] font-bold text-[#1E1E1E]" data-testid="ob-recommended">
+                                            {t("ob.g.recommended")}
+                                        </span>
+                                    )
                                 )}
                             </span>
                             <span className="relative flex flex-col gap-1">
                                 {fig.was && <s className={cn("text-xs tabular-nums", on ? "text-white/40" : "text-muted")}>{fig.was}</s>}
-                                <span className={cn("text-[26px] font-black leading-none tracking-[-0.03em] tabular-nums", on ? "text-[#EFFF00]" : "text-foreground/75")} data-testid={`ob-fig-${k}`}>
+                                <span
+                                    className={cn("whitespace-nowrap text-[24px] font-black leading-none tracking-[-0.03em] tabular-nums", on ? "text-[#EFFF00]" : "text-foreground/75")}
+                                    data-testid={`ob-fig-${k}`}
+                                >
                                     {fig.big}
                                 </span>
                             </span>
