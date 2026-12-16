@@ -176,10 +176,12 @@ export function ReturnDetailPanel({
                             const short = Math.max(0, Math.round(it.quantity)) - back;
                             return (
                             <div key={idx} data-testid="return-line" className={cn("flex items-center justify-between gap-2 border rounded-xl px-3 py-1.5", short > 0 ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/40 dark:bg-rose-500/10" : "border-[var(--card-border)]")}>
-                                <span className="text-sm truncate min-w-0 flex-1">
-                                    {it.name}{it.variant_name ? ` · ${it.variant_name}` : ""} ×{it.quantity}
-                                    {!it.product_id && <span className="text-rose-500 text-xs"> {t("intake.detail.notTracked")}</span>}
-                                    {short > 0 && <span data-testid="return-line-missing" className="ms-2 rounded-md bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold text-white">{t("intake.pieces.missing", { count: short })}</span>}
+                                <span className="flex min-w-0 flex-1 items-center gap-2">
+                                    <span className="text-sm truncate">
+                                        {it.name}{it.variant_name ? ` · ${it.variant_name}` : ""} ×{it.quantity}
+                                        {!it.product_id && <span className="text-rose-500 text-xs"> {t("intake.detail.notTracked")}</span>}
+                                    </span>
+                                    {short > 0 && <span data-testid="return-line-missing" className="shrink-0 whitespace-nowrap rounded-md bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold text-white">{t("intake.pieces.missing", { count: short })}</span>}
                                 </span>
                                 {countPieces && (
                                     <span className="flex items-center gap-1 shrink-0" data-testid="return-line-count">
