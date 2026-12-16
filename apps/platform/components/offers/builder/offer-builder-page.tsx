@@ -19,12 +19,13 @@ import { settingsHref } from "@/lib/settings-sections";
 import { NEW_DRAFT, draftAsRule, draftFromRow, draftProblem, draftProducts, isDeliveryReward, keptByProduct, offerState, type BuilderOfferRow, type OfferDraft } from "@/lib/offers/builder-model";
 import { offerLine } from "@/lib/offers/builder-words";
 import { offerSaveRefusal, storePrice, type OfferProduct } from "@/lib/offers/offers-view";
-import { cn } from "@/lib/utils";
+import { cn, formatIQD } from "@/lib/utils";
 import { DeleteOfferDialog, LossDialog } from "../offer-dialogs";
 import { CARD, PRIMARY_BTN, Pill, QUIET_BTN } from "../offers-ui";
 import { BuilderPhone } from "./builder-phone";
 import { KeptLine } from "./kept-line";
 import { OfferComposer } from "./offer-composer";
+import { INK_DOTS, type HeroKpi } from "./offer-hero";
 
 /** A product the shop sells today (not archived, not a supply, live). */
 const sellable = (p: OfferProduct): boolean => !p.is_archived && !p.is_supply && p.status === "active";
@@ -89,6 +90,24 @@ export function OfferBuilderPage() {
     const deliveryFee = Math.max(glance.baghdad, glance.otherMax);
     const kept = useMemo(() => keptByProduct(draft, priced, perOrder, deliveryFee), [draft, priced, perOrder, deliveryFee]);
     const deliveryGiven = draft.rewardKind === "free_delivery" ? deliveryFee : draft.rewardKind === "delivery_fee" && draft.rewardValue !== null ? Math.max(0, deliveryFee - draft.rewardValue) : 0;
+    const canSeeCost = stats.data?.can_see_cost ?? false;
+    const kpis = useMemo<HeroKpi[]>(() => {
+        const counted = kept.filter((r) => r.kept !== null);
+        const worst = counted.reduce<(typeof counted)[number] | null>((w, r) => (w === null || (r.kept ?? 0) < (w.kept ?? 0) ? r : w), null);
+        const saves = isDeliveryReward(draft.rewardKind) ? deliveryGiven : kept.reduce((m, r) => Math.max(m, r.before - r.after), 0);
+        const list: HeroKpi[] = [];
+        if (canSeeCost) {
+            list.push({
+                label: t("ob.kpi.kept"),
+                value: worst && worst.kept !== null ? formatIQD(worst.kept) : t("ob.kpi.none"),
+                tone: worst && worst.kept !== null ? (worst.kept < 0 ? "loss" : "good") : "plain",
+                testId: "ob-kpi-kept",
+            });
+        }
+        list.push({ label: t("ob.kpi.saves"), value: formatIQD(saves), testId: "ob-kpi-saves" });
+        list.push({ label: t("ob.kpi.products"), value: touched.length.toLocaleString("en-US"), testId: "ob-kpi-products" });
+        return list;
+    }, [kept, canSeeCost, draft.rewardKind, deliveryGiven, touched.length, t]);
     const problem = draftProblem(
         draft,
         priced.map((p) => p.price),
@@ -253,16 +272,22 @@ export function OfferBuilderPage() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6">
+            <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-6">
                 <section className="flex min-w-0 flex-col gap-4" data-testid="ob-editor">
-                    <OfferComposer draft={draft} onChange={setDraft} products={live} names={names} groups={groups} readOnly={!canEdit} />
+                    <OfferComposer draft={draft} onChange={setDraft} products={live} names={names} groups={groups} readOnly={!canEdit} kpis={kpis} deliveryFee={deliveryFee} />
                     <div className={cn(CARD, "p-6")}>
-                        <KeptLine rows={kept} canSeeCost={stats.data?.can_see_cost ?? false} deliveryGiven={deliveryGiven} />
+                        <KeptLine rows={kept} canSeeCost={canSeeCost} deliveryGiven={deliveryGiven} />
                     </div>
                 </section>
 
-                <aside className="sticky top-6 flex flex-col items-center gap-4">
-                    <BuilderPhone draft={draft} rule={rule} groups={engineGroups} products={phoneProducts} deliveryFee={deliveryFee} />
+                <aside className="sticky top-24 flex flex-col items-center gap-4">
+                    <div className="relative flex w-full justify-center overflow-hidden rounded-[28px] bg-[#121212] px-6 pb-7 pt-5" data-testid="ob-stage">
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={INK_DOTS} />
+                        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#EFFF00]/25 blur-[80px]" />
+                        <div className="relative">
+                            <BuilderPhone draft={draft} rule={rule} groups={engineGroups} products={phoneProducts} deliveryFee={deliveryFee} onStage />
+                        </div>
+                    </div>
                     {problem && (
                         <p className="w-full text-left text-sm font-semibold text-[#B4540A]" dir={dir} data-testid="ob-problem">
                             {t(`ob.prob.${problem}`)}
