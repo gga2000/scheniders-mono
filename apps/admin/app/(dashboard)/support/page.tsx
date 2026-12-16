@@ -59,7 +59,9 @@ function SupportInbox({ langSwitch }: { langSwitch: ReactNode }) {
   // The weekly report links to /support?view=scoreboard.
   const params = useSearchParams();
   const linkedCase = params.get("case");
-  const [view, setView] = useState<View>(params.get("view") === "scoreboard" ? "scoreboard" : "open");
+  // My work links its lists to /support?view=today and ?view=needs.
+  const linkedView = VIEWS.find((v) => v.id === params.get("view"))?.id;
+  const [view, setView] = useState<View>(linkedView ?? "open");
   const [selectedId, setSelectedId] = useState<string | null>(
     linkedCase && UUID_RE.test(linkedCase) ? linkedCase : null,
   );

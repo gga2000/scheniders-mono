@@ -6,6 +6,10 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  * middleware only checks "is an active admin", so any mutation that is not
  * open to every admin must name its action here.
  *
+ *   extend_trial        — give a shop more trial days, or more store orders
+ *                         while it is locked. Super admins only since 16 Dec
+ *                         2026 (Ali: only he gives trial days and extra store
+ *                         orders); support staff had it before.
  *   manage_subscription — extend a paid subscription / convert a trial to
  *                         paid (grants paid time without a payment).
  *   manage_tags         — overwrite a merchant's tags. Open to support_staff
@@ -141,7 +145,6 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "delete_any_saved_view",
   ]),
   support_staff: new Set([
-    "extend_trial",
     "add_note",
     "export_data",
     "manage_tags",

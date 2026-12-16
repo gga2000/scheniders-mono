@@ -11,7 +11,7 @@
 import { hasPermission } from "./admin-permissions";
 import type { AdminAction, AdminRole } from "@/types/admin";
 
-export type MenuIcon = "dashboard" | "merchants" | "leads" | "support" | "money" | "numbers" | "settings";
+export type MenuIcon = "mywork" | "dashboard" | "merchants" | "leads" | "support" | "money" | "numbers" | "settings";
 
 /** Work waiting on staff, counted beside a place on the menu. */
 export type MenuCount = "leads" | "support" | "payments";
@@ -123,7 +123,22 @@ export const SETTINGS_SECTION: MenuSection = {
   ],
 };
 
-const ALL_SECTIONS: readonly MenuSection[] = [...MENU, SETTINGS_SECTION];
+/**
+ * My work (admin app package 4, idea 10): what is the signed-in person's
+ * today. Kept apart from MENU so the places other packages add merge
+ * cleanly; `menuFor` puts it first for support staff and after Dashboard for
+ * super admins.
+ */
+export const MY_WORK_SECTION: MenuSection = { label: "My work", href: "/my-work", icon: "mywork", links: [] };
+
+/** The places on the menu, in the order `role` sees them. */
+export function menuFor(role: AdminRole | null): readonly MenuSection[] {
+  if (role === "support_staff") return [MY_WORK_SECTION, ...MENU];
+  const [first, ...rest] = MENU;
+  return [first, MY_WORK_SECTION, ...rest];
+}
+
+const ALL_SECTIONS: readonly MenuSection[] = [...MENU, MY_WORK_SECTION, SETTINGS_SECTION];
 
 /**
  * The pages under a place that `role` may open. While the role is not known

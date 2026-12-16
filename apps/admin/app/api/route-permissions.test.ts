@@ -567,7 +567,7 @@ describe("actor attribution", () => {
 });
 
 /**
- * `extend_trial` is a support_staff permission. It must only move the trial
+ * `extend_trial` (super admins only since 16 Dec) must only move the trial
  * clock of a tenant that is on trial, never write `status`, or a support agent
  * could lift a pause (`limited`) or suspension that needs `reactivate_tenant`.
  * The check and the write live in the `admin_extend_trial` SQL function (its

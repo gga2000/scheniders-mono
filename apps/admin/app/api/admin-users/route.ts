@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
     // Admin-console roster lives in admin_users (decoupled from platform roles).
     const { data: adminRows, error } = await supabase
       .from("admin_users")
-      .select("user_id, admin_role, display_name, email")
+      .select("user_id, admin_role, display_name, email, is_active")
       .order("display_name", { ascending: true });
 
     if (error) throw error;
@@ -99,6 +99,8 @@ export async function GET(request: NextRequest) {
           email: p?.email ?? a.email ?? "",
           display_name: p?.display_name ?? a.display_name ?? p?.email ?? a.email ?? "Unknown",
           role: a.admin_role,
+          // A removed person stays on the list (their history is kept), switched off.
+          active: a.is_active === true,
         };
       }),
     });
@@ -349,9 +351,12 @@ export async function POST(request: NextRequest) {
 }
 
 /**
- * Revoke a person's admin-console access (super_admin only). Removes only the
- * `admin_users` row — their auth account and main-app access are untouched.
- * Guards against self-removal here; the database keeps one active super admin.
+ * Remove a person's admin-app access (super_admin only). Switches their
+ * `admin_users` row off instead of deleting it, so their history, bonus months
+ * and name on old log lines stay. The middleware reads `is_active` on every
+ * request, so their next click lands on the login page. Adding them again
+ * switches the row back on. Guards against self-removal here; the database
+ * keeps one active super admin.
  */
 export async function DELETE(request: NextRequest) {
   const auth = await requireAdminPermission(request, "manage_admins");
@@ -378,7 +383,7 @@ export async function DELETE(request: NextRequest) {
   // A failed read is an error, not "not an admin user".
   const { data: target, error: readError } = await supabase
     .from("admin_users")
-    .select("admin_role, email")
+    .select("admin_role, email, is_active")
     .eq("user_id", userId)
     .maybeSingle();
   if (readError) {
@@ -388,10 +393,14 @@ export async function DELETE(request: NextRequest) {
   if (!target) {
     return NextResponse.json({ error: "Not an admin user" }, { status: 404 });
   }
+  // Already off: nothing to do, and no second log line.
+  if (target.is_active === false) {
+    return NextResponse.json({ success: true });
+  }
 
   // The last active super admin cannot go: the table refuses it
   // (admin_users_keep_a_super_admin), even when two removals run at once.
-  const { error } = await supabase.from("admin_users").delete().eq("user_id", userId);
+  const { error } = await supabase.from("admin_users").update({ is_active: false }).eq("user_id", userId);
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
