@@ -2,7 +2,8 @@
 
 import { Timer } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { bandSaving, hoursAndMinutes, ordersSavedMinutes, type OrdersBand } from "@/lib/merchant-guide/value";
+import { bandSaving, type OrdersBand } from "@/lib/merchant-guide/value";
+import { savedTimeText } from "./saved-time";
 
 /**
  * What Fermi has given back so far, at the top of «دليلك» (Ali, 16 Dec:
@@ -12,13 +13,7 @@ import { bandSaving, hoursAndMinutes, ordersSavedMinutes, type OrdersBand } from
 export function GuideValueMeter({ orders, band }: { orders: number; band?: OrdersBand }) {
     const { t } = useLanguage();
     const dir = useTextDir();
-    const saved = hoursAndMinutes(ordersSavedMinutes(orders));
-    const time = [
-        saved.hours > 0 ? t("guide.meter.hours", { count: saved.hours }) : null,
-        saved.minutes > 0 ? t("guide.value.minutes", { count: saved.minutes }) : null,
-    ]
-        .filter(Boolean)
-        .join(t("guide.meter.and"));
+    const time = savedTimeText(t, orders);
     const day = bandSaving(band ?? "10_30");
 
     return (

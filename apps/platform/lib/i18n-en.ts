@@ -8226,6 +8226,8 @@ export const en: Record<string, string> = {
     "login.error.emailRequired": "Enter your email",
     "login.error.emailInvalid": "This email is not complete",
     "login.error.passwordRequired": "Enter your password",
+    "billing.trialRecap": "Fermi has given you back {time} from {count} orders so far.",
+    "billing.trialRecap.one": "Fermi has given you back {time} from 1 order so far.",
     "billing.trialEndsToday": "Your trial ends today!",
     "billing.trialEndsTomorrow": "Your trial ends tomorrow!",
     "billing.trialDaysLeft": "{count} days left in your free trial.",
