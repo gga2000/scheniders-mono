@@ -21,6 +21,13 @@ export function dayOf(instant: string | Date | number): string {
   return baghdadDay.format(new Date(instant));
 }
 
+const BAGHDAD_HOUR = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Baghdad", hour: "2-digit", hourCycle: "h23" });
+
+/** The Baghdad hour (0-23) an instant falls in. */
+export function baghdadHour(instant: string | Date | number): number {
+  return Number(BAGHDAD_HOUR.format(new Date(instant)));
+}
+
 /** The Baghdad month an instant falls in, as '2026-11'. 00:30 on the 1st in Baghdad is still the month before in UTC. */
 export function monthOf(instant: string | Date | number): string {
   return dayOf(instant).slice(0, 7);
