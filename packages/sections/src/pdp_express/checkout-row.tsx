@@ -230,6 +230,13 @@ export function CheckoutRow({
               }
             />
           )}
+          {m.offerAmount > 0 && (
+            <Row
+              rtl={rtl}
+              label={xs("offerRow", locale)}
+              value={<bdi>−{formatPrice(m.offerAmount, locale)}</bdi>}
+            />
+          )}
           {m.referralAmount > 0 && (
             <Row
               rtl={rtl}

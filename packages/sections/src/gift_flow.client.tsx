@@ -14,6 +14,8 @@ import {
   GIFT_MESSAGE_MAX,
   IRAQ_GOVERNORATES,
   computeDeliveryFee,
+  offerBasketDiscount,
+  offerDeliveryFee,
   governorateLabel,
   isValidIraqiMobile,
   normalizeGiftMessage,
@@ -24,6 +26,7 @@ import {
   type GiftPayer,
   type GovernorateCode,
   type GovernorateShippingConfig,
+  type LiveOffers,
   type LocaleCode,
 } from "@scheniders/shared";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
@@ -385,6 +388,7 @@ export function GiftFlowClient({
   anonymousSignature,
   schedule,
   shipping,
+  offers,
 }: {
   mode: "teaser" | "product";
   tenantId: string;
@@ -406,6 +410,8 @@ export function GiftFlowClient({
   anonymousSignature: string;
   schedule: unknown;
   shipping: GovernorateShippingConfig | null;
+  /** The shop's live offers: free or cheaper delivery comes off the fee. */
+  offers: LiveOffers | null;
 }) {
   const productId = useGiftFlow((s) => s.productId);
   const occasion = useGiftFlow((s) => s.occasion);
@@ -489,9 +495,31 @@ export function GiftFlowClient({
   const offeredExtras = extras.filter((e) => e.id !== item?.id);
   const subtotal = (item?.price ?? 0) + (extra?.price ?? 0);
   const fee = form.governorate
-    ? computeDeliveryFee(subtotal, extra ? 2 : 1, { shipping, governorate: form.governorate })
+    ? offerDeliveryFee(
+        computeDeliveryFee(subtotal, extra ? 2 : 1, { shipping, governorate: form.governorate }),
+        offers,
+        [
+          ...(item ? [{ productId: item.id, unitPrice: item.price, quantity: 1 }] : []),
+          ...(extra ? [{ productId: extra.id, unitPrice: extra.price, quantity: 1 }] : []),
+        ],
+        form.governorate,
+        new Date(),
+      ).fee
     : 0;
-  const total = subtotal + fee;
+  // The shop's offer these lines meet ("5% off in Basra"), once a
+  // governorate is picked: the checkout takes it off the gift's price.
+  const offerOff = form.governorate
+    ? offerBasketDiscount(
+        offers,
+        [
+          ...(item ? [{ productId: item.id, unitPrice: item.price, quantity: 1 }] : []),
+          ...(extra ? [{ productId: extra.id, unitPrice: extra.price, quantity: 1 }] : []),
+        ],
+        form.governorate,
+        new Date(),
+      ).amount
+    : 0;
+  const total = subtotal - Math.min(offerOff, subtotal) + fee;
   const suggestions = messagesFor(messages, occasion, item);
 
   const next = () => {
@@ -846,6 +874,7 @@ export function GiftFlowClient({
           { label: item.variantName ? `${item.name} · ${item.variantName}` : item.name, value: <Price amount={item.price} locale={locale} /> },
           ...(extra ? [{ label: extra.name, value: <Price amount={extra.price} locale={locale} /> }] : []),
           // The checkout's own rule: free over the store's threshold, said as «مجاني», never «0 د.ع».
+          ...(offerOff > 0 ? [{ label: s("offer"), value: <span dir="ltr" className="whitespace-nowrap [unicode-bidi:isolate]">−<Price amount={offerOff} locale={locale} /></span> }] : []),
           { label: s("delivery"), value: fee === 0 ? <b data-gift-free className="font-bold">{s("delivery_free")}</b> : <Price amount={fee} locale={locale} /> },
           ...(whenLabel ? [{ label: s("arrives"), value: <span data-i18n-field>{whenLabel}</span> }] : []),
         ].map((row, i) => (

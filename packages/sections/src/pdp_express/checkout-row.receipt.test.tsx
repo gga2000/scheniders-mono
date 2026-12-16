@@ -14,7 +14,7 @@ import type { ExpressModel } from "./model";
 type ReceiptFields = Pick<
   ExpressModel,
   | "props" | "product" | "locale" | "s" | "price" | "compareAt" | "qty"
-  | "subtotal" | "referralAmount" | "pointsDiscount" | "pointsEarn" | "pointsRedeem" | "delivery" | "total"
+  | "subtotal" | "offerAmount" | "referralAmount" | "pointsDiscount" | "pointsEarn" | "pointsRedeem" | "delivery" | "total"
   | "shipping" | "arrivalHours" | "oos" | "submitting" | "status" | "errorMsg" | "submitErrorId"
   | "waHref" | "reassurance" | "trustChips" | "form"
 >;
@@ -29,6 +29,7 @@ function receipt(fields: Partial<ReceiptFields>): string {
     compareAt: null,
     qty: 1,
     subtotal: 36750,
+    offerAmount: 0,
     referralAmount: 0,
     pointsDiscount: 0,
     pointsEarn: null,
@@ -69,6 +70,13 @@ describe("express receipt adds up", () => {
     expect(html).toContain("خصم نقاطك");
     expect(html).toContain("−1,000");
     expect(html).toContain("32,750");
+  });
+
+  it("lists the shop's offer that the total subtracts", () => {
+    const html = receipt({ qty: 2, subtotal: 73500, offerAmount: 6000, total: 67500 });
+    expect(html).toContain("خصم العرض");
+    expect(html).toContain("−6,000");
+    expect(html).toContain("67,500");
   });
 
   it("shows no discount lines when nothing is taken off", () => {

@@ -4,6 +4,7 @@ import { cachedRead } from "./cached-read";
 import { createSupabasePublicClient } from "./supabase/server";
 import { withKeepSellingVariant, withStorefrontStock } from "./storefront-stock";
 import { withVisitorPrices } from "./price-tests";
+import { withOfferPrices } from "./store-offers";
 import type { Tables } from "@scheniders/supabase";
 import type { PagePart, PriceTier, ProductReview, ProductAttributeDef } from "@scheniders/shared";
 import {
@@ -487,7 +488,7 @@ export const listProducts = cache(
   ): Promise<Product[]> =>
     // The cached catalogue is the same for everyone; a running price test
     // then gives this visitor their own price, per request (lib/price-tests).
-    listProductsCached(tenantId, opts).then((products) => withVisitorPrices(tenantId, products)),
+    listProductsCached(tenantId, opts).then((products) => withShopperPrices(tenantId, products)),
 );
 
 function listProductsCached(
@@ -594,13 +595,20 @@ export const getProductBySlug = cache(
     productBySlug(tenantId, decodeSlugParam(slugOrId)).then((product) => withVisitorPrice(tenantId, product)),
 );
 
+/** The prices this shopper pays: a running price test's price for their
+ *  group (lib/price-tests), then the shop's plain price offers on top
+ *  (lib/store-offers). The checkout prices in the same order. */
+function withShopperPrices<P extends Product>(tenantId: string, products: P[]): Promise<P[]> {
+  return withVisitorPrices(tenantId, products).then((priced) => withOfferPrices(tenantId, priced));
+}
+
 /** The product page's product, and the add-ons it offers, at this visitor's
  *  test price when a price test runs on them (lib/price-tests). */
 async function withVisitorPrice(tenantId: string, product: Product | null): Promise<Product | null> {
   if (!product) return null;
-  const [priced] = await withVisitorPrices(tenantId, [product]);
+  const [priced] = await withShopperPrices(tenantId, [product]);
   return priced.order_bump_products && priced.order_bump_products.length > 0
-    ? { ...priced, order_bump_products: await withVisitorPrices(tenantId, priced.order_bump_products) }
+    ? { ...priced, order_bump_products: await withShopperPrices(tenantId, priced.order_bump_products) }
     : priced;
 }
 
@@ -911,7 +919,7 @@ export const listProductsInCategory = cache(
     opts: { limit?: number; offset?: number; withAttributes?: boolean } = {},
   ): Promise<Product[]> =>
     listProductsInCategoryCached(tenantId, categoryId, opts).then((products) =>
-      withVisitorPrices(tenantId, products),
+      withShopperPrices(tenantId, products),
     ),
 );
 
