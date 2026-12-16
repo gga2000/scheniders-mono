@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AllCustomersSample, AllOrdersSample, CustomerWindowSample } from "@/components/all-stores/all-stores-sample";
 import { KitSample } from "./kit-sample";
 import { StatusSample } from "./status-sample";
 
@@ -32,5 +33,26 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     pkg: "Package 1",
     note: "Prime refusing our login for 90 minutes, WhatsApp off on purpose, everything else running. The buttons change nothing here.",
     render: () => <StatusSample />,
+  },
+  {
+    key: "all-orders",
+    title: "All orders",
+    pkg: "Package 5",
+    note: "Every shop's orders as they come in: today in the dark band, status chips, the stream with the shop on each card, busiest shops and the map. Press the chips and the map.",
+    render: () => <AllOrdersSample />,
+  },
+  {
+    key: "all-customers",
+    title: "All customers",
+    pkg: "Package 5",
+    note: "Every shop's customers as people: the band, who buys from 2+ shops, and each person's shops, delivered share and spend. Sort by a column head.",
+    render: () => <AllCustomersSample />,
+  },
+  {
+    key: "customer-window",
+    title: "Customer window",
+    pkg: "Package 5",
+    note: "One person across every shop: every order as a square, spend per shop, numbers with Show number, Same person and Undo. Type two letters in Same person.",
+    render: () => <CustomerWindowSample />,
   },
 ];

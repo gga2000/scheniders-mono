@@ -109,6 +109,14 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         their own; a team view someone else made is only
  *                         taken down by a super admin, so one login cannot
  *                         empty the team's list.
+ *   view_all_stores     — the All orders and All customers pages (build plan
+ *                         package 5): every shop's orders and customers in
+ *                         one place, phones half hidden, "Show number" and
+ *                         "Same person" logged. Super admins only (Ali, 16
+ *                         Dec): shops never see each other's customers, and
+ *                         neither does a support login. The database
+ *                         functions check an active super admin again for
+ *                         every write.
  */
 const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
   super_admin: new Set([
@@ -139,6 +147,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "review_whatsapp_templates",
     "delete_shops",
     "delete_any_saved_view",
+    "view_all_stores",
   ]),
   support_staff: new Set([
     "extend_trial",

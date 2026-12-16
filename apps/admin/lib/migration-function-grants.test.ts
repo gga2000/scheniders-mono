@@ -49,6 +49,26 @@ const REVOKED_LATER: Record<string, string> = {
   "support_log_shop_call(uuid,uuid,text,text,text,text,uuid)": "20261122192425_support_shop_call_request_id_grants.sql",
   // Pure jsonb transform, created under the no-auto-execute default; closed to all but service_role later.
   "strip_capi_keys(jsonb)": "20261116095621_capi_key_triggers_run_as_owner.sql",
+  // Package 5 (All stores): revoked in the creating file's own transaction, but in an
+  // EXECUTE loop this check cannot read; the later file writes each line out. Never open.
+  "admin_order_group(text)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_mask_phone(text)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_is_customer_shop(uuid)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_customers_rebuild(text[])": "20261216050500_admin_all_stores_rights.sql",
+  "admin_shop_days_rebuild(uuid[],date[])": "20261216050500_admin_all_stores_rights.sql",
+  "admin_all_stores_refresh(bool)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_customer_phone_of(uuid)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_range_start(text,date)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_all_orders(uuid,text,text,text,text,timestamptz,uuid,int,timestamptz)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_all_orders_strip(uuid,text,text,timestamptz)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_all_stores_shops()": "20261216050500_admin_all_stores_rights.sql",
+  "admin_customers_summary()": "20261216050500_admin_all_stores_rights.sql",
+  "admin_customers_list(text,text,uuid,text,text,bool,int,int)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_customer_detail(uuid)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_is_super_admin(uuid)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_customer_reveal(uuid,text,uuid,uuid)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_customer_same_person(uuid,text,uuid,uuid)": "20261216050500_admin_all_stores_rights.sql",
+  "admin_customer_same_person_undo(uuid,text,uuid)": "20261216050500_admin_all_stores_rights.sql",
 };
 
 /** Grants on a signature these checks cannot see being created, each with why. */
