@@ -2,6 +2,7 @@
 // its last chance, the confirm helper, their numbers and the offer editor.
 // Merged into lib/i18n-en.ts and lib/i18n-ar.ts.
 import type { Locale } from "@/lib/i18n";
+import { offerBuilderTranslations } from "@/lib/i18n-offer-builder";
 
 const en: Record<string, string> = {
     "nav.offers": "Offers",
@@ -591,5 +592,5 @@ const ar: Record<string, string> = {
 };
 
 export function offersTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
+    return { ...(locale === "ar" ? ar : en), ...offerBuilderTranslations(locale) };
 }

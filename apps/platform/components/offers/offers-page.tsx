@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { FlaskConical, Layers, Lock, PhoneCall, Plus, ShoppingBag, Sparkles } from "lucide-react";
+import { FlaskConical, Layers, Wand2, Lock, PhoneCall, Plus, ShoppingBag, Sparkles } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { offersAllowed } from "@scheniders/shared";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
@@ -343,6 +343,10 @@ export function OffersPage() {
                                     {t("offers.priceTest")}
                                 </Link>
                             )}
+                            <Link href="/offers/builder" className={QUIET_BTN} data-testid="offers-builder-link">
+                                <Wand2 className="h-4 w-4" aria-hidden="true" />
+                                {t("ob.title")}
+                            </Link>
                             <label className={cn(QUIET_BTN, "cursor-pointer gap-3")} data-testid="offers-pause">
                                 <span dir="auto">{paused ? t("offers.paused") : t("offers.on")}</span>
                                 <Switch
