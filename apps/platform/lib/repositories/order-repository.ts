@@ -483,6 +483,9 @@ function searchFailure(error: { message: string }, status: number): LoadFailure 
     return new LoadFailure(`Order search failed: ${error.message}`, loadFailureKindFromStatus(status), { cause: error });
 }
 
+/** The largest value the orders.sequence_number column (integer) can hold. */
+const MAX_SEQUENCE_NUMBER = 2_147_483_647;
+
 export const orderRepository = {
     /**
      * Every active (non-archived, not trashed) order, newest first — the
@@ -944,7 +947,10 @@ export const orderRepository = {
         // 2. Short per-tenant sequence_number — only attempt for a pure integer.
         if (/^\d+$/.test(value)) {
             const seq = Number(value);
-            if (Number.isSafeInteger(seq)) {
+            // sequence_number is a 4-byte integer: a longer number (a product barcode
+            // scanned at the packing station, a full order number) can never be one,
+            // and asking for it makes the database refuse the whole request.
+            if (seq <= MAX_SEQUENCE_NUMBER) {
                 const { data, error } = await supabase
                     .from("v_orders_with_risk")
                     .select("*")

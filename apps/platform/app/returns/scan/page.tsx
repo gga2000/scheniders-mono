@@ -18,10 +18,21 @@ const overlay: React.CSSProperties = {
 
 /** The laptop answers every scan; these three mean it was not added. */
 function isWarning(result: string): boolean {
-    return result === "duplicate" || result === "not_found" || result === "anomaly";
+    return result === "duplicate" || result === "not_found" || result === "anomaly" || result === "pack_wrong" || result === "pack_gone" || result === "pack_already";
 }
 
+/** The packing station's answers (hooks/use-pack-pairing.ts), worded for the packer. */
+const PACK_ACK_KEY: Record<string, string> = {
+    pack_open: "packing.phone.ack.open",
+    pack_line: "packing.phone.ack.line",
+    pack_done: "packing.phone.ack.done",
+    pack_wrong: "packing.phone.ack.wrong",
+    pack_gone: "packing.phone.ack.gone",
+    pack_already: "packing.phone.ack.already",
+};
+
 function ackKey(result: string, customer: string | null): string {
+    if (PACK_ACK_KEY[result]) return PACK_ACK_KEY[result];
     if (result === "duplicate") return "intake.phone.ack.duplicate";
     if (result === "not_found") return "intake.phone.ack.notFound";
     if (result === "anomaly") return "intake.phone.ack.anomaly";
@@ -32,6 +43,8 @@ function ReturnsScanInner() {
     const params = useSearchParams();
     const token = params.get("s") || "";
     const storeId = params.get("t") || "";
+    // Paired from the packing station (dispatch desk) instead of the returns cockpit.
+    const packing = params.get("m") === "pack";
     const { user } = useAuth();
     const userId = user?.id;
     const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -53,7 +66,8 @@ function ReturnsScanInner() {
                 const r = payload?.result as string;
                 const warn = isWarning(r);
                 setLast({ result: r, orderId: String(payload?.order_id ?? ""), customer: payload?.customer ? String(payload.customer) : null });
-                if (!warn) setCount((c) => c + 1);
+                // At the packing station a parcel counts once it is closed, not on each of its scans.
+                if (r.startsWith("pack_") ? r === "pack_done" : !warn) setCount((c) => c + 1);
                 if (warn) playErrorBuzz(); else playScanBeep();
                 if (typeof navigator !== "undefined" && navigator.vibrate) {
                     navigator.vibrate(warn ? [40, 40, 40] : 60);
@@ -92,7 +106,7 @@ function ReturnsScanInner() {
     return (
         <div style={{ position: "fixed", inset: 0, background: "#0e0e10", color: "#fff", display: "flex", flexDirection: "column" }}>
             <div style={{ padding: "12px 16px", background: "#11231a", color: "#cfeed6", display: "flex", justifyContent: "space-between", alignItems: "center", zIndex: 2 }}>
-                <span dir="auto">{t("intake.phone.title")}</span>
+                <span dir="auto">{t(packing ? "packing.phone.title" : "intake.phone.title")}</span>
                 <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
                     {torchSupported && (
                         <button onClick={toggleTorch} aria-pressed={torchOn}
@@ -138,7 +152,7 @@ function ReturnsScanInner() {
                     );
                 })()}
                 <div style={{ fontSize: 22, fontWeight: 800 }}>{count}</div>
-                <div dir="auto" style={{ opacity: 0.7, fontSize: 12, marginBottom: 10 }}>{t("intake.phone.countCaption")}</div>
+                <div dir="auto" style={{ opacity: 0.7, fontSize: 12, marginBottom: 10 }}>{t(packing ? "packing.phone.countCaption" : "intake.phone.countCaption")}</div>
                 <form onSubmit={(e) => { e.preventDefault(); const v = manual.trim(); if (v) { handleScan(v); setManual(""); } }}
                     style={{ display: "flex", gap: 8 }}>
                     <input value={manual} onChange={(e) => setManual(e.target.value)} inputMode="numeric"

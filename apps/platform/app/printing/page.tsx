@@ -33,6 +33,10 @@ import { ShipRunDialog } from "@/components/printing/ship-run-dialog";
 import { PrimeDeskStrip } from "@/components/printing/prime-desk-strip";
 import { PrimeConnectedPill } from "@/components/printing/prime-connected-pill";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
+import { useOrderPacks } from "@/hooks/use-order-packs";
+import type { OrderPack } from "@/lib/packing/order-packs";
+import { PullListDialog } from "@/components/printing/packing/pull-list-dialog";
+import { PackingStation } from "@/components/printing/packing/packing-station";
 
 type View = "today" | "history";
 
@@ -68,6 +72,8 @@ export default function PrintingPage() {
     const [reprintOpen, setReprintOpen] = useState(false);
     const [shipOpen, setShipOpen] = useState(false);
     const [busyRunId, setBusyRunId] = useState<string | null>(null);
+    const [pullOpen, setPullOpen] = useState(false);
+    const [packOpen, setPackOpen] = useState(false);
 
     // The queue in packing order: each group's labels come off the printer together.
     const groups = useMemo(() => groupForPacking(queue.data ?? []), [queue.data]);
@@ -76,6 +82,21 @@ export default function PrintingPage() {
     const practiceDesk = useGuideSetup((s) => s.practiceDesk);
     const isTicked = (o: Order) => canPrint(o) && (ticks.get(o.id) ?? tickedOnDesk(o, practiceDesk));
     const selected = orders.filter(isTicked);
+
+    // The packing station's results for the desk's orders. Nothing below changes
+    // for a shop that never opens the station: with no row, no chip or count shows.
+    const orderIds = useMemo(() => orders.map((o) => o.id), [orders]);
+    const packsQuery = useOrderPacks(orderIds, { live: packOpen });
+    const packs = useMemo<ReadonlyMap<string, OrderPack>>(() => packsQuery.data ?? new Map(), [packsQuery.data]);
+    const packedIds = useMemo(() => new Set([...packs.values()].filter((p) => p.state === "packed").map((p) => p.orderId)), [packs]);
+    const packingUsed = packs.size > 0;
+    const packedSelected = selected.filter((o) => packedIds.has(o.id));
+    // «إرسال المغلّفة»: only the checked parcels stay ticked, then the usual ship window.
+    const shipPacked = () => {
+        setTick(selected.filter((o) => !packedIds.has(o.id)).map((o) => o.id), false);
+        setPackOpen(false);
+        setShipOpen(true);
+    };
 
     const groupLabel = (g: PackGroup<Order>) =>
         g.kind === "item" ? (g.item ?? "") : t(GROUP_LABEL_KEY[g.kind]);
@@ -298,6 +319,8 @@ export default function PrintingPage() {
                                                     allTicked={allTicked}
                                                     canTick={printable.length > 0}
                                                     onToggle={() => setTick(printable.map((o) => o.id), !allTicked)}
+                                                    imageUrl={g.kind === "item" ? g.orders[0]?.items?.[0]?.image_url : null}
+                                                    packed={packingUsed ? g.orders.filter((o) => packedIds.has(o.id)).length : null}
                                                 />
                                                 <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-2 p-3">
                                                     {g.orders.map((order) => (
@@ -310,6 +333,7 @@ export default function PrintingPage() {
                                                             onToggle={() => setTick([order.id], !isTicked(order))}
                                                             onFocus={() => setFocusId(order.id)}
                                                             prime={primeOf(order)}
+                                                            pack={packs.get(order.id)}
                                                         />
                                                     ))}
                                                 </div>
@@ -327,6 +351,10 @@ export default function PrintingPage() {
                                 onPrint={startPrint}
                                 primeMoney={prime.connected ? primeRunMoney(selected.filter((o) => !o.is_test).map((o) => ({ id: o.id, cash: doorCash(o) })), primeDesk.rows) : undefined}
                                 primeProgress={run.primeProgress}
+                                onPullList={() => setPullOpen(true)}
+                                onPack={() => setPackOpen(true)}
+                                packedCount={packedSelected.length}
+                                onShipPacked={shipPacked}
                             />
                         </div>
                         <LabelPreviewRail
@@ -353,6 +381,7 @@ export default function PrintingPage() {
                 heldBackCount={issueCounts.blocked}
                 getDispatchTwin={getDispatchTwin}
                 onRemove={(ids) => setTick(ids, false)}
+                packedIds={packingUsed ? packedIds : undefined}
                 shipping={run.shipping}
                 primeLinked={prime.connected}
                 withPrime={withPrime}
@@ -363,6 +392,25 @@ export default function PrintingPage() {
                 }
                 primeProgress={run.primeProgress}
                 onShip={(list, options) => void shipRun(list, options)}
+            />
+
+            <PullListDialog
+                open={pullOpen}
+                onOpenChange={setPullOpen}
+                orders={selected}
+                onStartPacking={() => {
+                    setPullOpen(false);
+                    setPackOpen(true);
+                }}
+            />
+            <PackingStation
+                open={packOpen}
+                onOpenChange={setPackOpen}
+                run={selected}
+                orders={orders}
+                packs={packs}
+                onDeskChanged={() => void refreshQueue()}
+                onShipPacked={shipPacked}
             />
 
             <ReprintWarningModal
