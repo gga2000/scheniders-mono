@@ -29,6 +29,7 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
       "add_lock_orders", "force_unlock", "pause_tenant", "unpause_tenant",
       "suspend", "bulk_suspend", "reactivate", "pause_whatsapp", "resume_whatsapp", "update_tags",
       "import_products", "import_product_images", "custom_wa_step", "delete_shop",
+      "owner_phone_changed", "owner_email_changed", "owner_login_link_sent",
     ],
     prefixes: ["trial_check_"],
   },
@@ -36,7 +37,7 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
     value: "money",
     label: "Money",
     actions: [
-      "top_up_wallet", "top_up", "bulk_top_up",
+      "top_up_wallet", "top_up", "bulk_top_up", "take_back_topup",
       "approve_topup_request", "reject_topup_request", "update_payment_details",
       "claim_topup_request", "take_over_topup_request", "set_transfer_number", "receipt_question",
       "money_reminder",
@@ -58,6 +59,8 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
       "create_demo_store", "reset_demo_store", "open_demo_store",
       "save_merchant_view", "delete_merchant_view",
       "status_part_off", "status_part_on", "status_test_alert",
+      // Build plan package 5: a customer's full number shown, two customers joined or split.
+      "reveal_customer_phone", "customer_same_person", "customer_same_person_undone",
     ],
     prefixes: [],
   },

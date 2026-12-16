@@ -13,6 +13,7 @@ export const ACTION_WORDS: Record<AdminAction, { label: string; group: ActionGro
   adjust_balance: { label: "Fix a wallet balance", group: "Money" },
   check_payments: { label: "Approve transfer receipts", group: "Money" },
   manage_commissions: { label: "Edit commissions", group: "Money" },
+  take_back_money: { label: "Take back money added by mistake", group: "Money" },
   change_plan: { label: "Change a shop's plan", group: "Plans and trials" },
   extend_trial: { label: "Give trial days or extra store orders", group: "Plans and trials" },
   manage_subscription: { label: "Extend a paid month", group: "Plans and trials" },
@@ -27,6 +28,7 @@ export const ACTION_WORDS: Record<AdminAction, { label: string; group: ActionGro
   override_prime_link: { label: "Link Prime without the code", group: "Shops" },
   import_products: { label: "Import products", group: "Shops" },
   delete_shops: { label: "Delete a shop for good", group: "Shops" },
+  change_owner_login: { label: "Change an owner's phone or login email", group: "Shops" },
   convert_lead: { label: "Turn a lead into a shop", group: "Sales and support" },
   delete_leads: { label: "Delete leads", group: "Sales and support" },
   handle_support: { label: "Answer support chats", group: "Sales and support" },
@@ -38,6 +40,7 @@ export const ACTION_WORDS: Record<AdminAction, { label: string; group: ActionGro
   delete_any_saved_view: { label: "Delete others' saved views", group: "Team and settings" },
   open_anyones_work: { label: "Open anyone's My work", group: "Team and settings" },
   see_full_phones: { label: "See full customer phones", group: "Sales and support" },
+  view_all_stores: { label: "Open All orders and All customers", group: "Sales and support" },
 };
 
 /** The table's rows: each group with its actions, in the order above. */

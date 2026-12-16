@@ -74,6 +74,9 @@ export const MENU: readonly MenuSection[] = [
       { label: "Shops at risk", href: "/health" },
       // Fermi B12 item 6: about the fees we are owed, so admins only, as its read (api/delivered-rate-watch).
       { label: "Delivered rate", href: "/delivered-rate", needs: "manage_subscription" },
+      // Build plan package 5: every shop's orders and customers in one place. Super admins only.
+      { label: "All orders", href: "/all-orders", needs: "view_all_stores" },
+      { label: "All customers", href: "/all-customers", needs: "view_all_stores" },
     ],
   },
   {

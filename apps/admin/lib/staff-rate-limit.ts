@@ -33,6 +33,12 @@ export const STAFF_LIMITS = {
   bulk: { limit: 20, windowSeconds: 600, whenCounterFails: "refuse" },
   /** Money into a wallet by hand. */
   "top-up": { limit: 30, windowSeconds: 600, whenCounterFails: "refuse" },
+  /** Money out of a wallet: taking back a top-up added by mistake. */
+  "take-back": { limit: 10, windowSeconds: 600, whenCounterFails: "refuse" },
+  /** A login link mailed to a shop owner: mail to a person outside the team. */
+  "login-link": { limit: 10, windowSeconds: 600, whenCounterFails: "allow" },
+  /** A shop owner's phone or login email changed: who can sign in to a shop. */
+  "owner-contact": { limit: 10, windowSeconds: 600, whenCounterFails: "allow" },
   /**
    * One product's images in a product import: up to 8 links fetched from the
    * internet at once (15 s and 5 MB each). One call per product, so a whole

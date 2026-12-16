@@ -713,7 +713,7 @@ export function formatAgo(at: string, now: number, lang: ConsoleLang = "en"): st
  * The first-week plan of a new shop (support_tasks), owned by the shop's
  * support person. Migration 20261116110606_support_account_owners.sql.
  */
-export const SUPPORT_TASK_KINDS = ["welcome_call", "store_check", "first_order", "trial_end", "call_back"] as const;
+export const SUPPORT_TASK_KINDS = ["welcome_call", "store_check", "first_order", "trial_end", "call_back", "staff_call_back"] as const;
 export type SupportTaskKind = (typeof SUPPORT_TASK_KINDS)[number];
 
 export const SUPPORT_TASK_LABELS: Record<SupportTaskKind, { title: string; hint: string }> = {
@@ -722,6 +722,10 @@ export const SUPPORT_TASK_LABELS: Record<SupportTaskKind, { title: string; hint:
   first_order: { title: "First order", hint: "Day 3. Did an order come in? If not, help them get one." },
   trial_end: { title: "Before the trial ends", hint: "A day before. Answer questions about the plans." },
   call_back: { title: "Call back", hint: "The merchant asked for a call from the Help chat. Call the number below." },
+  staff_call_back: {
+    title: "Promised call",
+    hint: "A teammate told the owner we would call back now. Their note is on the shop's timeline.",
+  },
 };
 
 export const SUPPORT_TASK_LABELS_AR: Record<SupportTaskKind, { title: string; hint: string }> = {
@@ -730,6 +734,7 @@ export const SUPPORT_TASK_LABELS_AR: Record<SupportTaskKind, { title: string; hi
   first_order: { title: "أول طلب", hint: "اليوم 3. إجاه طلب؟ إذا لا، ساعده يجيب واحد." },
   trial_end: { title: "قبل لا تخلص التجربة", hint: "قبلها بيوم. جاوب أسئلته عن الخطط." },
   call_back: { title: "رد اتصال", hint: "التاجر طلب اتصال من محادثة المساعدة. اتصل على الرقم اللي جوه." },
+  staff_call_back: { title: "اتصال وعدنا بيه", hint: "زميلك كال لصاحب المتجر راح نتصل بيك. ملاحظته على سجل المتجر." },
 };
 
 /** A call-back the merchant asked for from the setup wizard: «تريد نساعدك بالإعداد؟» (Fermi B11). */
