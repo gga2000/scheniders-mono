@@ -19,6 +19,17 @@ vi.mock("@/hooks/use-admin-auth", () => ({
 }));
 vi.mock("@/components/trials/trial-checks-panel", () => ({ TrialChecksPanel: () => null }));
 
+/*
+ * The page opens in Arabic (Ali, 16 Dec 2026). These tests read it in English
+ * by picking English, as a person does with the page's switch; the Arabic
+ * test picks Arabic.
+ */
+const pageLang = vi.hoisted(() => ({ lang: "en" as "en" | "ar" }));
+vi.mock("@/lib/console-lang", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/console-lang")>()),
+  useMerchantsLang: () => [pageLang.lang, () => {}],
+}));
+
 const { default: TrialsPage } = await import("./page");
 
 const PAUSED_TRIAL = {
@@ -139,5 +150,23 @@ describe("the follow-up line on Trials", () => {
     expect(html).toMatch(/Could not refresh the follow-up facts\. These numbers are from (Sun 22 Nov, )?20:00\./);
     expect(html).toContain("Najaf Gifts");
     expect(html).not.toContain("Could not load the follow-up facts");
+  });
+});
+
+describe("Trials in Arabic", () => {
+  it("opens in Iraqi Arabic, left to right, with the Merchants page's switch", () => {
+    pageLang.lang = "ar";
+    const html = render("support_staff", [FOLLOW_UP]);
+    pageLang.lang = "en";
+    expect(html).toContain('<div lang="ar">');
+    expect(html).toContain(">التجارب</h1>");
+    expect(html).toContain("متوقف مؤقتاً: اطلب من سوبر أدمن يشيل الإيقاف");
+    expect(html).toContain(">الكل<");
+    expect(html).toContain(">EN</button>");
+    // Shop names, numbers and amounts stay as they are.
+    expect(html).toContain("Najaf Gifts");
+    expect(html).toContain("12/200");
+    // Left to right in both languages: no page-level direction (names keep their own dir="auto").
+    expect(html).not.toMatch(/\sdir="(rtl|ltr)"/);
   });
 });

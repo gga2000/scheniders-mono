@@ -5,10 +5,13 @@ import { cn } from "@/lib/utils";
 import { useSupportScoreboard } from "@/hooks/use-support-cases";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import {
   SCOREBOARD_DAYS,
   SUPPORT_NO_REASON_LABELS,
+  SUPPORT_NO_REASON_LABELS_AR,
   SUPPORT_REASON_LABELS,
+  SUPPORT_REASON_LABELS_AR,
   formatDuration,
   percentOf,
   type ScoreboardDays,
@@ -30,6 +33,10 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
 const pct = (value: number | null) => (value === null ? "–" : `${value}%`);
 
 function Board({ board }: { board: SupportScoreboard }) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const ar = lang === "ar";
+  const duration = (seconds: number | null) => formatDuration(seconds, lang);
   const rated = board.rated_yes + board.rated_no;
   const topReason = board.reasons[0]?.count ?? 0;
 
@@ -37,48 +44,64 @@ function Board({ board }: { board: SupportScoreboard }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <Tile
-          label="Waiting on us now"
+          label={t("Waiting on us now", "ينتظرونا هسه")}
           value={String(board.waiting_now)}
-          note={board.waiting_now > 0 ? `longest ${formatDuration(board.oldest_wait_s)}` : "nobody waiting"}
+          note={
+            board.waiting_now > 0
+              ? t(`longest ${duration(board.oldest_wait_s)}`, `أطول انتظار ${duration(board.oldest_wait_s)}`)
+              : t("nobody waiting", "محد ينتظر")
+          }
         />
         <Tile
-          label="Conversations"
+          label={t("Conversations", "المحادثات")}
           value={String(board.opened)}
-          note={`${board.answered} answered · ${board.solved} solved${board.reached_out > 0 ? ` · we wrote first to ${board.reached_out}` : ""}`}
+          note={t(
+            `${board.answered} answered · ${board.solved} solved${board.reached_out > 0 ? ` · we wrote first to ${board.reached_out}` : ""}`,
+            `${board.answered} رديناها · ${board.solved} انحلت${board.reached_out > 0 ? ` · احنا كتبنا أول لـ ${board.reached_out}` : ""}`,
+          )}
         />
         <Tile
-          label="First reply, typical"
-          value={formatDuration(board.first_reply_median_s)}
-          note={board.first_reply_p90_s === null ? undefined : `slowest 1 in 10: ${formatDuration(board.first_reply_p90_s)}`}
+          label={t("First reply, typical", "أول رد، عادةً")}
+          value={duration(board.first_reply_median_s)}
+          note={
+            board.first_reply_p90_s === null
+              ? undefined
+              : t(`slowest 1 in 10: ${duration(board.first_reply_p90_s)}`, `الأبطأ 1 من 10: ${duration(board.first_reply_p90_s)}`)
+          }
         />
         <Tile
-          label="Answered within 5 min"
+          label={t("Answered within 5 min", "انرد عليها خلال 5 دقايق")}
           value={pct(percentOf(board.answered_within_5m, board.opened))}
-          note={`${board.answered_within_5m} of ${board.opened}`}
+          note={t(`${board.answered_within_5m} of ${board.opened}`, `${board.answered_within_5m} من ${board.opened}`)}
         />
-        <Tile label="Time to solve, typical" value={formatDuration(board.solve_median_s)} />
+        <Tile label={t("Time to solve, typical", "وقت الحل، عادةً")} value={duration(board.solve_median_s)} />
         <Tile
-          label="Merchant said solved"
+          label={t("Merchant said solved", "التاجر كال انحلت")}
           value={pct(percentOf(board.rated_yes, rated))}
           note={
             rated === 0
-              ? "no answers yet"
-              : `${board.rated_yes} yes · ${board.rated_no} no${board.reopened ? ` · ${board.reopened} reopened` : ""}`
+              ? t("no answers yet", "ماكو أجوبة بعد")
+              : t(
+                  `${board.rated_yes} yes · ${board.rated_no} no${board.reopened ? ` · ${board.reopened} reopened` : ""}`,
+                  `${board.rated_yes} إي · ${board.rated_no} لا${board.reopened ? ` · ${board.reopened} انفتحت مرة ثانية` : ""}`,
+                )
           }
         />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className={cn(CARD, "p-4")}>
-          <h2 className="text-sm font-semibold text-foreground">What merchants wrote about</h2>
-          <p className="text-xs text-foreground-muted">The reason picked when a conversation was solved.</p>
+          <h2 className="text-sm font-semibold text-foreground">{t("What merchants wrote about", "التجار شنو كتبوا عنه")}</h2>
+          <p className="text-xs text-foreground-muted">
+            {t("The reason picked when a conversation was solved.", "السبب اللي انختار من انحلت المحادثة.")}
+          </p>
           {board.reasons.length === 0 ? (
-            <p className="mt-6 text-center text-sm text-foreground/70">No solved conversations in this window.</p>
+            <p className="mt-6 text-center text-sm text-foreground/70">{t("No solved conversations in this window.", "ماكو محادثات انحلت بهاي المدة.")}</p>
           ) : (
             <ul className="mt-3 space-y-2">
               {board.reasons.map((r) => (
                 <li key={r.reason} className="grid grid-cols-[9rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm">
-                  <span className="truncate text-foreground/80">{SUPPORT_REASON_LABELS[r.reason]}</span>
+                  <span className="truncate text-foreground/80">{(ar ? SUPPORT_REASON_LABELS_AR : SUPPORT_REASON_LABELS)[r.reason]}</span>
                   <span className="h-2 overflow-hidden rounded-full bg-foreground/5">
                     <span
                       className="block h-full rounded-full bg-foreground/70"
@@ -92,14 +115,14 @@ function Board({ board }: { board: SupportScoreboard }) {
           )}
           {board.no_reasons.length > 0 && (
             <div className="mt-4 border-t border-[var(--card-border)] pt-3">
-              <h3 className="text-xs font-semibold text-foreground">Why merchants said it was not solved</h3>
+              <h3 className="text-xs font-semibold text-foreground">{t("Why merchants said it was not solved", "ليش التجار كالوا ما انحلت")}</h3>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {board.no_reasons.map((r) => (
                   <span
                     key={r.reason}
                     className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-medium text-[var(--ink-red)]"
                   >
-                    {SUPPORT_NO_REASON_LABELS[r.reason]}
+                    {(ar ? SUPPORT_NO_REASON_LABELS_AR : SUPPORT_NO_REASON_LABELS)[r.reason]}
                     <span className="font-semibold tabular-nums">{r.count}</span>
                   </span>
                 ))}
@@ -109,24 +132,24 @@ function Board({ board }: { board: SupportScoreboard }) {
         </section>
 
         <section className={cn(CARD, "p-4")}>
-          <h2 className="text-sm font-semibold text-foreground">Team</h2>
-          <p className="text-xs text-foreground-muted">By who took the conversation.</p>
+          <h2 className="text-sm font-semibold text-foreground">{t("Team", "الفريق")}</h2>
+          <p className="text-xs text-foreground-muted">{t("By who took the conversation.", "حسب منو أخذ المحادثة.")}</p>
           {board.by_staff.length === 0 ? (
-            <p className="mt-6 text-center text-sm text-foreground/70">Nobody has taken a conversation in this window.</p>
+            <p className="mt-6 text-center text-sm text-foreground/70">{t("Nobody has taken a conversation in this window.", "محد أخذ محادثة بهاي المدة.")}</p>
           ) : (
             <table className="mt-3 w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-foreground-muted">
-                  <th className="pb-2 font-medium">Name</th>
-                  <th className="pb-2 text-right font-medium">Solved</th>
-                  <th className="pb-2 text-right font-medium">Said yes</th>
-                  <th className="pb-2 text-right font-medium">Said no</th>
+                  <th className="pb-2 font-medium">{t("Name", "الاسم")}</th>
+                  <th className="pb-2 text-right font-medium">{t("Solved", "انحلت")}</th>
+                  <th className="pb-2 text-right font-medium">{t("Said yes", "كالوا إي")}</th>
+                  <th className="pb-2 text-right font-medium">{t("Said no", "كالوا لا")}</th>
                 </tr>
               </thead>
               <tbody>
                 {board.by_staff.map((s) => (
                   <tr key={s.name} className="border-t border-[var(--card-border)]">
-                    <td className="py-2 text-foreground">{s.name}</td>
+                    <td className="py-2 text-foreground"><bdi>{s.name}</bdi></td>
                     <td className="py-2 text-right tabular-nums">{s.solved}</td>
                     <td className="py-2 text-right tabular-nums text-[var(--ink-green)]">{s.rated_yes}</td>
                     <td className={cn("py-2 text-right tabular-nums", s.rated_no > 0 && "text-[var(--ink-red)]")}>{s.rated_no}</td>
@@ -139,8 +162,10 @@ function Board({ board }: { board: SupportScoreboard }) {
       </div>
 
       <p className="text-xs text-foreground/70">
-        Counts conversations opened in the last {board.days} days. First reply counts support hours, 9 AM to 12 AM
-        Baghdad: a message sent at night starts at 9 AM. Time to solve is clock time. The demo store is left out.
+        {t(
+          `Counts conversations opened in the last ${board.days} days. First reply counts support hours, 9 AM to 12 AM Baghdad: a message sent at night starts at 9 AM. Time to solve is clock time. The demo store is left out.`,
+          `يحسب المحادثات اللي انفتحت بآخر ${board.days} يوم. أول رد ينحسب بساعات الدعم، من 9 الصبح لنص الليل بتوقيت بغداد: الرسالة اللي تجي بالليل تنحسب من 9 الصبح. وقت الحل بالساعة العادية. متجر الديمو ما محسوب.`,
+        )}
       </p>
     </div>
   );
@@ -153,6 +178,7 @@ export function SupportScoreboardView({
   days: ScoreboardDays;
   onDaysChange: (days: ScoreboardDays) => void;
 }) {
+  const t = useT();
   const board = useSupportScoreboard(days);
 
   return (
@@ -168,20 +194,20 @@ export function SupportScoreboardView({
               days === d ? "bg-foreground text-background" : "text-foreground-muted hover:text-foreground",
             )}
           >
-            Last {d} days
+            {t(`Last ${d} days`, `آخر ${d} يوم`)}
           </button>
         ))}
       </div>
       {board.isError && !board.data ? (
         <LoadError
-          what="the support scoreboard"
+          what={t("the support scoreboard", "نتائج الدعم")}
           onRetry={() => void board.refetch()}
           retrying={board.isFetching}
           error={board.error}
         />
       ) : board.data ? (
         <>
-          <StaleLine read={board} what="the support scoreboard" />
+          <StaleLine read={board} what={t("the support scoreboard", "نتائج الدعم")} />
           <Board board={board.data} />
         </>
       ) : (

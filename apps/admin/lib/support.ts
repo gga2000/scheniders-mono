@@ -3,6 +3,7 @@ import { z } from "zod";
 import { countLine } from "@/lib/load-failure";
 import { lockReasonWords } from "@/lib/billing-lock-label";
 import { staffRequestIdSchema } from "@/lib/staff-reason";
+import type { ConsoleLang } from "@/lib/console-lang";
 import { SHOP_NAME_PATH, withShopName } from "@/lib/shop-columns";
 
 /**
@@ -41,6 +42,21 @@ export const SUPPORT_REASON_LABELS: Record<SupportReason, string> = {
   other: "Other",
 };
 
+/** The same reasons in Arabic, for the pages that offer it. */
+export const SUPPORT_REASON_LABELS_AR: Record<SupportReason, string> = {
+  orders: "الطلبات",
+  delivery: "التوصيل",
+  wallet_billing: "المحفظة والفواتير",
+  products: "المنتجات",
+  store_design: "تصميم المتجر",
+  whatsapp: "واتساب",
+  account_login: "الحساب والدخول",
+  bug: "شي خربان",
+  how_to: "شلون أسوي",
+  change_request: "طلب تغيير",
+  other: "غيرها",
+};
+
 /** Why a merchant said the answer did not solve it (support_cases.no_reason). */
 export const SUPPORT_NO_REASONS = ["still_broken", "unclear", "too_slow"] as const;
 export type SupportNoReason = (typeof SUPPORT_NO_REASONS)[number];
@@ -51,12 +67,24 @@ export const SUPPORT_NO_REASON_LABELS: Record<SupportNoReason, string> = {
   too_slow: "We took too long",
 };
 
+export const SUPPORT_NO_REASON_LABELS_AR: Record<SupportNoReason, string> = {
+  still_broken: "بعده ما يشتغل",
+  unclear: "الجواب ما كان واضح",
+  too_slow: "تأخرنا هواية",
+};
+
 export type SupportStatus = "waiting_us" | "waiting_merchant" | "solved";
 
 export const SUPPORT_STATUS_LABELS: Record<SupportStatus, string> = {
   waiting_us: "Waiting on us",
   waiting_merchant: "Waiting on merchant",
   solved: "Solved",
+};
+
+export const SUPPORT_STATUS_LABELS_AR: Record<SupportStatus, string> = {
+  waiting_us: "ينتظرنا",
+  waiting_merchant: "ننتظر التاجر",
+  solved: "انحلت",
 };
 
 /** The longest staff note, and the longest note that goes with a hand-over. */
@@ -202,13 +230,15 @@ export function changeRequestDueAt(requestedAt: string): string {
  * the inbox (round 23): whole hours ("23 h", "2 h late"), minutes only in the
  * last hour ("40 min", "15 min late").
  */
-export function changeRequestClock(requestedAt: string, now: number): { label: string; late: boolean } {
+export function changeRequestClock(requestedAt: string, now: number, lang: ConsoleLang = "en"): { label: string; late: boolean } {
   const minutes = (Date.parse(changeRequestDueAt(requestedAt)) - now) / 60_000;
   const late = minutes <= 0;
   const left = Math.abs(minutes);
   // Whole units, rounded down both ways, as formatUntil counts: "1 h" is 1 to
   // 2 hours, so "1 h" left never means 59 minutes and "60 min" never shows.
-  const amount = left < 60 ? `${Math.max(1, Math.floor(left))} min` : `${Math.floor(left / 60)} h`;
+  const [min, h] = lang === "ar" ? ["د", "س"] : ["min", "h"];
+  const amount = left < 60 ? `${Math.max(1, Math.floor(left))} ${min}` : `${Math.floor(left / 60)} ${h}`;
+  if (lang === "ar") return { label: late ? `متأخر ${amount}` : amount, late };
   return { label: late ? `${amount} late` : amount, late };
 }
 
@@ -320,7 +350,14 @@ export interface SupportCasesResponse {
 }
 
 /** The Support header line. "No merchant is waiting" over a failed read would send staff away from a full inbox. */
-export function waitingOnUsLine(read: { count: number | undefined; isError: boolean }): string {
+export function waitingOnUsLine(read: { count: number | undefined; isError: boolean }, lang: ConsoleLang = "en"): string {
+  if (lang === "ar") {
+    return countLine(read, {
+      loading: "دا نحمّل...",
+      failed: "ما كدرنا نشوف منو ينتظرنا",
+      counted: (n) => (n === 0 ? "ماكو تاجر ينتظرنا." : `${n} تاجر ينتظرنا`),
+    });
+  }
   return countLine(read, {
     loading: "Loading...",
     failed: "Could not check who is waiting on us",
@@ -377,16 +414,17 @@ export function sortInbox<T extends SupportCaseRow>(cases: T[]): T[] {
 }
 
 /** "4 min", "2 h 10 min", "3 d" — how long since `since`, for the wait clock. */
-export function formatWait(since: string, now: number): string {
+export function formatWait(since: string, now: number, lang: ConsoleLang = "en"): string {
+  const [nowWord, min, h, d] = lang === "ar" ? ["هسه", "د", "س", "ي"] : ["now", "min", "h", "d"];
   const minutes = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60_000));
-  if (minutes < 1) return "now";
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1) return nowWord;
+  if (minutes < 60) return `${minutes} ${min}`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) {
     const rest = minutes % 60;
-    return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+    return rest === 0 ? `${hours} ${h}` : `${hours} ${h} ${rest} ${min}`;
   }
-  return `${Math.floor(hours / 24)} d`;
+  return `${Math.floor(hours / 24)} ${d}`;
 }
 
 /**
@@ -502,16 +540,18 @@ export const SupportScoreboardSchema = z.object({
 export type SupportScoreboard = z.infer<typeof SupportScoreboardSchema>;
 
 /** "45s", "12 min", "3 h 5 min", "2 d 4 h"; a dash when there is nothing to measure. */
-export function formatDuration(totalSeconds: number | null): string {
+export function formatDuration(totalSeconds: number | null, lang: ConsoleLang = "en"): string {
   if (totalSeconds === null) return "–";
+  // Arabic keeps Western digits with short unit letters: "12 د", "3 س 5 د", "2 ي 4 س".
+  const [sec, min, h, d] = lang === "ar" ? ["ث", "د", "س", "ي"] : ["s", "min", "h", "d"];
   const s = Math.round(totalSeconds);
-  if (s < 60) return `${s}s`;
+  if (s < 60) return lang === "ar" ? `${s} ${sec}` : `${s}${sec}`;
   const minutes = Math.round(s / 60);
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return `${minutes} ${min}`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} min`;
+  if (hours < 24) return minutes % 60 === 0 ? `${hours} ${h}` : `${hours} ${h} ${minutes % 60} ${min}`;
   const days = Math.floor(hours / 24);
-  return hours % 24 === 0 ? `${days} d` : `${days} d ${hours % 24} h`;
+  return hours % 24 === 0 ? `${days} ${d}` : `${days} ${d} ${hours % 24} ${h}`;
 }
 
 /** A share as a whole percent, or null when there is nothing to divide. */
@@ -546,6 +586,17 @@ export const SHOP_PROBLEM_LABELS: Record<ShopProblemCode, string> = {
   waseet_failing: "Al-Waseet failing",
   orders_stopped: "Orders stopped",
   trial_ending: "Trial ends soon",
+};
+
+export const SHOP_PROBLEM_LABELS_AR: Record<ShopProblemCode, string> = {
+  store_paused: "المتجر متوقف مؤقتاً",
+  billing_locked: "مقفول بسبب الفلوس",
+  wallet_empty: "المحفظة فارغة",
+  whatsapp_paused: "واتساب واكف",
+  prime_error: "ربط Prime يفشل",
+  waseet_failing: "الوسيط يفشل",
+  orders_stopped: "الطلبات وكفت",
+  trial_ending: "التجربة تخلص قريب",
 };
 
 /**
@@ -598,8 +649,24 @@ const WHATSAPP_PAUSE_WORDS: ReadonlyMap<string, string> = new Map([
 ]);
 
 /** What a problem's detail means in words, when there is one worth showing. */
-export function problemDetail(code: ShopProblemCode, detail: string | null): string | null {
+export function problemDetail(code: ShopProblemCode, detail: string | null, lang: ConsoleLang = "en"): string | null {
   if (detail === null || detail.trim() === "") return null;
+  if (lang === "ar") {
+    switch (code) {
+      case "waseet_failing":
+        return `${detail} فشلت خلال 24 ساعة`;
+      case "orders_stopped":
+        return `ماكو خلال 48 ساعة، ${detail} بالأسبوعين اللي قبل`;
+      case "wallet_empty":
+        return `${Number(detail).toLocaleString("en-US")} IQD`;
+      case "billing_locked":
+        return lockReasonWords(detail, "ar");
+      case "whatsapp_paused":
+        return detail === "failures" ? "فشل" : detail === "staff" ? "من الموظفين" : detail;
+      default:
+        return detail;
+    }
+  }
   switch (code) {
     case "waseet_failing":
       return `${detail} failed in 24 h`;
@@ -636,8 +703,9 @@ export function problemOpener(problem: Pick<ShopProblem, "code" | "detail">): st
 }
 
 /** "3 h ago", "2 d ago"; "just now" under a minute. */
-export function formatAgo(at: string, now: number): string {
+export function formatAgo(at: string, now: number, lang: ConsoleLang = "en"): string {
   const seconds = Math.max(0, (now - Date.parse(at)) / 1000);
+  if (lang === "ar") return seconds < 60 ? "هسه" : `قبل ${formatDuration(seconds, "ar")}`;
   return seconds < 60 ? "just now" : `${formatDuration(seconds)} ago`;
 }
 
@@ -656,14 +724,28 @@ export const SUPPORT_TASK_LABELS: Record<SupportTaskKind, { title: string; hint:
   call_back: { title: "Call back", hint: "The merchant asked for a call from the Help chat. Call the number below." },
 };
 
+export const SUPPORT_TASK_LABELS_AR: Record<SupportTaskKind, { title: string; hint: string }> = {
+  welcome_call: { title: "اتصال ترحيب", hint: "اليوم 0. سلّم عليه، كله اسمك، واسأله شنو يبيع." },
+  store_check: { title: "فحص المتجر", hint: "اليوم 1. شغّل افحص هذا المتجر وصلّح وياه اللي أحمر." },
+  first_order: { title: "أول طلب", hint: "اليوم 3. إجاه طلب؟ إذا لا، ساعده يجيب واحد." },
+  trial_end: { title: "قبل لا تخلص التجربة", hint: "قبلها بيوم. جاوب أسئلته عن الخطط." },
+  call_back: { title: "رد اتصال", hint: "التاجر طلب اتصال من محادثة المساعدة. اتصل على الرقم اللي جوه." },
+};
+
 /** A call-back the merchant asked for from the setup wizard: «تريد نساعدك بالإعداد؟» (Fermi B11). */
 export const SETUP_HELP_LABEL = {
   title: "Setup help",
   hint: "A new shop asked for free help setting up. Call, then set up the store with them.",
 };
 
+export const SETUP_HELP_LABEL_AR = {
+  title: "مساعدة بالإعداد",
+  hint: "متجر جديد طلب مساعدة مجانية بالإعداد. اتصل، وبعدين رتّب المتجر وياه.",
+};
+
 /** What the Today row says a task is: a setup-help call reads as its own kind. */
-export function taskLabel(task: Pick<SupportTask, "kind" | "topic">): { title: string; hint: string } {
+export function taskLabel(task: Pick<SupportTask, "kind" | "topic">, lang: ConsoleLang = "en"): { title: string; hint: string } {
+  if (lang === "ar") return task.topic === "setup" ? SETUP_HELP_LABEL_AR : SUPPORT_TASK_LABELS_AR[task.kind];
   return task.topic === "setup" ? SETUP_HELP_LABEL : SUPPORT_TASK_LABELS[task.kind];
 }
 
@@ -674,6 +756,13 @@ export const CALL_OUTCOME_LABELS: Record<CallOutcome, string> = {
   done: "Done",
   no_answer: "No answer",
   later: "Later",
+};
+
+/** The same outcomes in Arabic, for the pages that offer it. */
+export const CALL_OUTCOME_LABELS_AR: Record<CallOutcome, string> = {
+  done: "تم",
+  no_answer: "ما رد",
+  later: "بعدين",
 };
 
 export interface SupportCall {
@@ -761,8 +850,12 @@ export function callBackNumber(phone: string): { label: string; href: string } {
 }
 
 /** "Late by 2 h", "Due in 40 min" or "Due now", for a task's due time. */
-export function formatDue(dueAt: string, now: number): string {
+export function formatDue(dueAt: string, now: number, lang: ConsoleLang = "en"): string {
   const seconds = (Date.parse(dueAt) - now) / 1000;
+  if (lang === "ar") {
+    if (Math.abs(seconds) < 60) return "وقته هسه";
+    return seconds < 0 ? `متأخر ${formatDuration(-seconds, "ar")}` : `بعد ${formatDuration(seconds, "ar")}`;
+  }
   if (Math.abs(seconds) < 60) return "Due now";
   return seconds < 0 ? `Late by ${formatDuration(-seconds)}` : `Due in ${formatDuration(seconds)}`;
 }
@@ -785,10 +878,10 @@ export const SUPPORT_NOTICE_COLUMNS = "id, body, created_by_name, created_at, en
 
 /** How long a notice can run, as staff pick it. */
 export const NOTICE_DURATIONS = [
-  { hours: 2, label: "2 hours" },
-  { hours: 6, label: "6 hours" },
-  { hours: 24, label: "1 day" },
-  { hours: 72, label: "3 days" },
+  { hours: 2, label: "2 hours", labelAr: "ساعتين" },
+  { hours: 6, label: "6 hours", labelAr: "6 ساعات" },
+  { hours: 24, label: "1 day", labelAr: "يوم" },
+  { hours: 72, label: "3 days", labelAr: "3 أيام" },
 ] as const;
 
 export const NoticePostSchema = z.object({

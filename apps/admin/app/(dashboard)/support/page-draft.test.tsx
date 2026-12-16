@@ -70,6 +70,17 @@ vi.mock("@/components/support/support-tab-count", () => ({
   SupportTabCount: ({ badge }: { badge: { label: string } }) => createElement("span", null, badge.label),
 }));
 
+/*
+ * The page opens in Arabic (Ali, 16 Dec 2026). These tests read it in English
+ * by picking English, as a person does with the page's switch; the Arabic
+ * test picks Arabic.
+ */
+const pageLang = vi.hoisted(() => ({ lang: "en" as "en" | "ar" }));
+vi.mock("@/lib/console-lang", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/console-lang")>()),
+  useMerchantsLang: () => [pageLang.lang, () => {}],
+}));
+
 import SupportPage from "./page";
 
 afterEach(() => {

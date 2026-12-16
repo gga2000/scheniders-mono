@@ -9,16 +9,19 @@ import { shopCheckLines, type CheckState } from "@/lib/support-shop-check";
 import { formatTime } from "@/lib/format";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 import { StaleLine } from "@/components/shared/stale-line";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
-const STATE_ICON: Record<CheckState, { icon: typeof CheckCircle2; className: string; label: string }> = {
-  ok: { icon: CheckCircle2, className: "text-[var(--ink-green)]", label: "Fine" },
-  look: { icon: AlertTriangle, className: "text-[var(--ink-amber)]", label: "Worth a look" },
-  broken: { icon: XCircle, className: "text-[var(--ink-red)]", label: "Broken" },
-  none: { icon: MinusCircle, className: "text-foreground/70", label: "Not in use" },
+const STATE_ICON: Record<CheckState, { icon: typeof CheckCircle2; className: string; label: string; labelAr: string }> = {
+  ok: { icon: CheckCircle2, className: "text-[var(--ink-green)]", label: "Fine", labelAr: "تمام" },
+  look: { icon: AlertTriangle, className: "text-[var(--ink-amber)]", label: "Worth a look", labelAr: "يستاهل نظرة" },
+  broken: { icon: XCircle, className: "text-[var(--ink-red)]", label: "Broken", labelAr: "خربان" },
+  none: { icon: MinusCircle, className: "text-foreground/70", label: "Not in use", labelAr: "مو مستعمل" },
 };
 
 /** One button runs every check on the shop that wrote; red lines first. */
 export function SupportShopCheck({ caseId }: { caseId: string }) {
+  const t = useT();
+  const lang = useConsoleLang();
   const [asked, setAsked] = useState(false);
   const check = useSupportShopCheck(caseId, asked);
 
@@ -30,7 +33,7 @@ export function SupportShopCheck({ caseId }: { caseId: string }) {
         className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-foreground px-3 py-2 text-xs font-semibold text-background transition-opacity hover:opacity-90"
       >
         <Stethoscope className="h-3.5 w-3.5" />
-        Check this shop
+        {t("Check this shop", "افحص هذا المتجر")}
       </button>
     );
   }
@@ -38,7 +41,7 @@ export function SupportShopCheck({ caseId }: { caseId: string }) {
   if (check.isError && !check.data) {
     return (
       <LoadFailedLine
-        what="the shop check"
+        what={t("the shop check", "فحص المتجر")}
         onRetry={() => void check.refetch()}
         retrying={check.isFetching}
         error={check.error}
@@ -51,24 +54,30 @@ export function SupportShopCheck({ caseId }: { caseId: string }) {
     return (
       <div className="flex items-center justify-center gap-2 py-3 text-xs text-foreground-muted">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Checking the shop...
+        {t("Checking the shop...", "دا نفحص المتجر...")}
       </div>
     );
   }
 
   const order: Record<CheckState, number> = { broken: 0, look: 1, ok: 2, none: 3 };
-  const lines = shopCheckLines(check.data.check, check.data.tenantId).sort((a, b) => order[a.state] - order[b.state]);
+  const lines = shopCheckLines(check.data.check, check.data.tenantId, undefined, lang).sort((a, b) => order[a.state] - order[b.state]);
   const broken = lines.filter((l) => l.state === "broken").length;
   const look = lines.filter((l) => l.state === "look").length;
   const checkedAt = formatTime(check.data.check.checked_at);
 
   return (
     <div className="space-y-2">
-      <StaleLine read={check} what="the shop check" kept="page" />
+      <StaleLine read={check} what={t("the shop check", "فحص المتجر")} kept="page" />
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-foreground">
-          {broken > 0 ? `${broken} broken` : look > 0 ? `${look} worth a look` : "All fine"}
-          <span className="ml-1.5 font-normal text-foreground/70">at {checkedAt}</span>
+          {broken > 0
+            ? t(`${broken} broken`, `${broken} خربان`)
+            : look > 0
+              ? t(`${look} worth a look`, `${look} تستاهل نظرة`)
+              : t("All fine", "كلشي تمام")}
+          <span className="ml-1.5 font-normal text-foreground/70">
+            {t("at", "الساعة")} {checkedAt}
+          </span>
         </p>
         <button
           type="button"
@@ -77,12 +86,13 @@ export function SupportShopCheck({ caseId }: { caseId: string }) {
           className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-foreground/70 transition-colors hover:bg-foreground/5 disabled:opacity-50"
         >
           <RotateCw className={cn("h-3 w-3", check.isFetching && "animate-spin")} />
-          Check again
+          {t("Check again", "افحص مرة ثانية")}
         </button>
       </div>
       <ul className="space-y-1.5">
         {lines.map((line) => {
-          const { icon: Icon, className, label } = STATE_ICON[line.state];
+          const { icon: Icon, className, label: labelEn, labelAr } = STATE_ICON[line.state];
+          const label = t(labelEn, labelAr);
           const body = (
             <>
               <Icon className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", className)} aria-label={label} />
