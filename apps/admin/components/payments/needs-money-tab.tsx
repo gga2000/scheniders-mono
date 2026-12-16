@@ -23,6 +23,7 @@ import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { NeedsMoneyAddMoney } from "@/components/payments/needs-money-add-money";
 import { MoneyReminder } from "@/components/payments/money-reminder";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
 /** The chip's colour by how urgent its reason is. */
 const CHIP_TONE: Record<NeedsMoneyReason, string> = {
@@ -43,6 +44,7 @@ type Open = { tenantId: string; panel: "reminder" | "money" };
  * page's own Add money form.
  */
 export function NeedsMoneyTab() {
+  const t = useT();
   const { role } = useAdminAuth();
   const canRemind = role ? hasPermission(role, "check_payments") : false;
   const canAddMoney = role ? hasPermission(role, "top_up_wallet") : false;
@@ -58,7 +60,7 @@ export function NeedsMoneyTab() {
   const writing = useIsMutating({ mutationKey: shopActionKey(open?.tenantId ?? "") }) > 0;
 
   if (isError && !data) {
-    return <LoadError compact what="the shops that need money" shows="list" onRetry={() => refetch()} retrying={isFetching} error={error} />;
+    return <LoadError compact what={t("the shops that need money", "المتاجر اللي تحتاج فلوس")} shows="list" onRetry={() => refetch()} retrying={isFetching} error={error} />;
   }
 
   const toggle = (tenantId: string, panel: Open["panel"]) => {
@@ -73,11 +75,12 @@ export function NeedsMoneyTab() {
   return (
     <div data-testid="needs-money-tab" className="space-y-3">
       <p className="text-[13px] text-foreground/70 max-w-2xl">
-        Shops that are locked, below zero, renewing without enough in the wallet, or about two days from empty. A shop
-        that is on hold, paused or cancelled shows only while it owes money. The most urgent come first. Send a reminder
-        on WhatsApp from a row; it is noted on the shop&apos;s timeline.
+        {t(
+          "Shops that are locked, below zero, renewing without enough in the wallet, or about two days from empty. A shop that is on hold, paused or cancelled shows only while it owes money. The most urgent come first. Send a reminder on WhatsApp from a row; it is noted on the shop's timeline.",
+          "متاجر مقفولة، أو بالسالب، أو تتجدد والمحفظة ما تكفي، أو باقي يومين تقريباً وتخلص. المتجر الموقوف أو المتوقف مؤقتاً أو الملغي يطلع بس إذا عليه فلوس. الأهم يطلع أول. دز تذكير بالواتساب من السطر؛ ينكتب بسجل المتجر.",
+        )}
       </p>
-      <StaleLine read={read} what="the shops that need money" kept="list" />
+      <StaleLine read={read} what={t("the shops that need money", "المتاجر اللي تحتاج فلوس")} kept="list" />
 
       {isLoading ? (
         <div className="flex items-center justify-center py-16 text-foreground/70">
@@ -88,13 +91,13 @@ export function NeedsMoneyTab() {
           <table className="w-full text-sm" data-testid="needs-money-list">
             <thead>
               <tr className="text-left text-xs text-foreground/70">
-                <th className="px-4 py-2.5 font-medium">Shop</th>
-                <th className="px-4 py-2.5 text-right font-medium">Wallet</th>
-                <th className="px-4 py-2.5 font-medium">Why</th>
-                <th className="px-4 py-2.5 font-medium">Receipt waiting</th>
-                <th className="px-4 py-2.5 font-medium">Last top-up</th>
-                <th className="px-4 py-2.5 font-medium">Last reminder</th>
-                <th className="px-4 py-2.5" aria-label="Actions" />
+                <th className="px-4 py-2.5 font-medium">{t("Shop", "المتجر")}</th>
+                <th className="px-4 py-2.5 text-right font-medium">{t("Wallet", "المحفظة")}</th>
+                <th className="px-4 py-2.5 font-medium">{t("Why", "ليش")}</th>
+                <th className="px-4 py-2.5 font-medium">{t("Receipt waiting", "وصل ينتظر")}</th>
+                <th className="px-4 py-2.5 font-medium">{t("Last top-up", "آخر شحن")}</th>
+                <th className="px-4 py-2.5 font-medium">{t("Last reminder", "آخر تذكير")}</th>
+                <th className="px-4 py-2.5" aria-label={t("Actions", "الإجراءات")} />
               </tr>
             </thead>
             <tbody>
@@ -132,7 +135,7 @@ export function NeedsMoneyTab() {
       ) : (
         <div className="pastel-card flex flex-col items-center gap-2 py-14 text-center" data-testid="needs-money-empty">
           <Check className="w-6 h-6 text-[var(--ink-green)]" />
-          <p className="text-sm font-semibold text-foreground">No shop needs money right now.</p>
+          <p className="text-sm font-semibold text-foreground">{t("No shop needs money right now.", "ماكو متجر يحتاج فلوس هسه.")}</p>
         </div>
       )}
     </div>
@@ -149,13 +152,15 @@ interface ShopRowProps {
 }
 
 function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowProps) {
+  const t = useT();
+  const lang = useConsoleLang();
   const at = new Date(now);
-  const stopped = stoppedStatusWord(row.status);
+  const stopped = stoppedStatusWord(row.status, lang);
   return (
     <tr className="border-t border-[var(--card-border)] align-top" data-testid="needs-money-row">
       <td className="px-4 py-3">
         <Link href={`/merchants/${row.tenant_id}`} dir="auto" className="font-semibold text-foreground hover:underline">
-          {row.business_name ?? "Shop"}
+          {row.business_name ?? t("Shop", "متجر")}
         </Link>
         {row.display_id !== null && <span className="ml-1.5 text-xs text-foreground/70 tabular-nums">#{row.display_id}</span>}
       </td>
@@ -173,22 +178,25 @@ function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowP
             <span
               data-testid="needs-money-stopped"
               className="rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-semibold text-foreground/80 whitespace-nowrap"
-              title="This shop is not running. It is listed because it owes money."
+              title={t("This shop is not running. It is listed because it owes money.", "هذا المتجر ما يشتغل. طالع بالقائمة لأن عليه فلوس.")}
             >
               {stopped}
             </span>
           )}
           {row.reasons.map((reason) => (
             <span key={reason} className={cn("rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap", CHIP_TONE[reason])}>
-              {needsMoneyChip(row, reason)}
+              {needsMoneyChip(row, reason, lang)}
             </span>
           ))}
           {row.renewal_off && (
             <span
               className="rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-semibold text-foreground/80 whitespace-nowrap"
-              title="Money alone does not open the shop: it presses Pay on its lock screen, or staff turn renewal on."
+              title={t(
+                "Money alone does not open the shop: it presses Pay on its lock screen, or staff turn renewal on.",
+                "الفلوس وحدها ما تفتح المتجر: لازم يدوس ادفع بشاشة القفل، أو الموظفين يشغّلون التجديد.",
+              )}
             >
-              Renewal off
+              {t("Renewal off", "التجديد مطفي")}
             </span>
           )}
         </div>
@@ -197,30 +205,30 @@ function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowP
         {row.pending_receipt_iqd ? (
           <>
             <span className="font-semibold text-foreground">{formatIQD(row.pending_receipt_iqd)}</span>
-            <span className="block text-xs text-foreground/70">On Receipts</span>
+            <span className="block text-xs text-foreground/70">{t("On Receipts", "بالوصولات")}</span>
           </>
         ) : (
-          <span className="text-foreground/50">None</span>
+          <span className="text-foreground/50">{t("None", "ماكو")}</span>
         )}
       </td>
       <td className="px-4 py-3 whitespace-nowrap text-foreground/80">
         {row.last_topup ? (
           <>
             <span className="tabular-nums">{formatIQD(row.last_topup.amount_iqd)}</span>
-            <span className="block text-xs text-foreground/70">{formatWhen(row.last_topup.at, at)}</span>
+            <span className="block text-xs text-foreground/70">{formatWhen(row.last_topup.at, at, lang)}</span>
           </>
         ) : (
-          <span className="text-foreground/50">Never</span>
+          <span className="text-foreground/50">{t("Never", "أبد")}</span>
         )}
       </td>
       <td className="px-4 py-3 text-foreground/80" data-testid="needs-money-last-reminder">
         {row.last_reminder ? (
           <>
-            Sent {formatTime(row.last_reminder.at)} by {row.last_reminder.by}
-            <span className="block text-xs text-foreground/70">{formatWhen(row.last_reminder.at, at)}</span>
+            {t("Sent", "انرسل")} {formatTime(row.last_reminder.at)} {t("by", "من")} <bdi>{row.last_reminder.by}</bdi>
+            <span className="block text-xs text-foreground/70">{formatWhen(row.last_reminder.at, at, lang)}</span>
           </>
         ) : (
-          <span className="text-foreground/50">None yet</span>
+          <span className="text-foreground/50">{t("None yet", "ماكو بعد")}</span>
         )}
       </td>
       <td className="px-4 py-3">
@@ -238,7 +246,7 @@ function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowP
               )}
             >
               <MessageCircle className="h-3.5 w-3.5" aria-hidden />
-              Reminder
+              {t("Reminder", "تذكير")}
             </button>
           )}
           {canAddMoney && (
@@ -252,7 +260,7 @@ function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowP
               )}
             >
               <Wallet className="h-3.5 w-3.5" aria-hidden />
-              Add money
+              {t("Add money", "ضيف فلوس")}
             </button>
           )}
         </div>

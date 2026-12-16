@@ -14,11 +14,24 @@ import { ConvertTrialForm } from "@/components/merchants/detail/convert-trial-fo
 import { SubscriptionCard } from "@/components/merchants/detail/subscription-card";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/console-lang";
+import type { WindowFacts } from "@/lib/shop-window-facts";
 import { shortFor } from "./shop-verdict";
+import { LogCallForm } from "./log-call-form";
+import { LoginLinkForm, OwnerContactForm } from "./owner-forms";
 import { SW_CARD } from "./ui";
 
-/** A form the window's side can hold: the two main ones, the More menu's, and the Renewal switch. */
-export type RailForm = ShopForm | Extract<MoreAction, "plan" | "pause" | "hold" | "reactivate" | "convert"> | "renewal";
+/**
+ * A form the window's side can hold: the two main ones, the More menu's, the
+ * Renewal switch, and package 3's: a call, and the owner's login steps.
+ */
+export type RailForm =
+  | ShopForm
+  | Extract<MoreAction, "plan" | "pause" | "hold" | "reactivate" | "convert">
+  | "renewal"
+  | "call"
+  | "login-link"
+  | "owner-phone"
+  | "owner-email";
 
 export interface FormRequestIds {
   money: RequestIds;
@@ -33,6 +46,9 @@ interface ShopWindowFormProps {
   requestIds: FormRequestIds;
   /** A write on this shop runs: the form stays until its answer is in. */
   writing: boolean;
+  /** The four facts' read: the owner's login, a call still changeable, a promised call. */
+  facts: WindowFacts | null;
+  now: Date;
   onDone: () => void;
   onClose: () => void;
 }
@@ -43,7 +59,7 @@ interface ShopWindowFormProps {
  * says why. The forms are the shop page's own, so both places ask the same
  * questions and write through the same routes.
  */
-export function ShopWindowForm({ form, data, daysKind, requestIds, writing, onDone, onClose }: ShopWindowFormProps) {
+export function ShopWindowForm({ form, data, daysKind, requestIds, writing, facts, now, onDone, onClose }: ShopWindowFormProps) {
   const { tenant, subscription, wallet, billingLock } = data;
   const shop = { shopId: tenant.id, shopName: tenant.business_name };
   const balance = wallet?.balance_iqd ?? 0;
@@ -113,6 +129,20 @@ export function ShopWindowForm({ form, data, daysKind, requestIds, writing, onDo
         )}
         {form === "convert" && (
           <ConvertTrialForm {...shop} requestIds={requestIds.convert} locked={locked} renewalOff={renewalOff} onDone={onDone} />
+        )}
+        {form === "call" && (
+          <LogCallForm
+            {...shop}
+            recent={facts?.my_recent_call ?? null}
+            promised={facts?.call_back?.due_at ?? null}
+            now={now}
+            onDone={onDone}
+          />
+        )}
+        {form === "login-link" && <LoginLinkForm shopId={tenant.id} ownerEmail={facts?.owner.email ?? null} onDone={onDone} />}
+        {form === "owner-phone" && <OwnerContactForm shopId={tenant.id} field="phone" current={tenant.contact_phone} onDone={onDone} />}
+        {form === "owner-email" && (
+          <OwnerContactForm shopId={tenant.id} field="email" current={facts?.owner.email ?? tenant.contact_email} onDone={onDone} />
         )}
         {form === "renewal" && (
           <div className="[&>section]:border-0 [&>section]:bg-transparent [&>section]:p-0 [&>section]:shadow-none [&_dl]:grid-cols-1 [&_dl]:gap-y-2.5">

@@ -22,6 +22,17 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: address.replace }),
 }));
 
+/*
+ * The page opens in Arabic (Ali, 16 Dec 2026). These tests read it in English
+ * by picking English, as a person does with the page's switch; the Arabic
+ * test picks Arabic.
+ */
+const pageLang = vi.hoisted(() => ({ lang: "en" as "en" | "ar" }));
+vi.mock("@/lib/console-lang", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/console-lang")>()),
+  useMerchantsLang: () => [pageLang.lang, () => {}],
+}));
+
 const { default: PaymentsPage } = await import("./page");
 const { TOPUP_QUEUE_KEY } = await import("@/lib/topup-queue");
 const { ANSWER_LOST } = await import("@/lib/answer-lost");
@@ -56,6 +67,22 @@ afterEach(() => {
   address.search = "";
   address.replace.mockReset();
   auth.role = "super_admin";
+  pageLang.lang = "en";
+});
+
+describe("Payments in Arabic", () => {
+  it("opens in Iraqi Arabic, left to right, with the Merchants page's switch", () => {
+    pageLang.lang = "ar";
+    send.mockImplementation(() => new Promise(() => {}));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(PaymentsPage)));
+    expect(html).toContain('<div lang="ar">');
+    expect(html).toContain(">الدفعات</h1>");
+    expect(html).toContain("الوصولات");
+    expect(html).toContain(">EN</button>");
+    // Left to right in both languages: no page-level direction (names keep their own dir="auto").
+    expect(html).not.toMatch(/\sdir="(rtl|ltr)"/);
+  });
 });
 
 const drawPage = () => render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(PaymentsPage)));

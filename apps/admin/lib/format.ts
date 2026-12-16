@@ -176,3 +176,8 @@ function countAr(n: number, word: ArabicCount): string {
   if (n >= 3 && n <= 10) return `${n} ${word.few}`;
   return `${n} ${word.one}`;
 }
+
+/** "دقيقة"، "دقيقتين"، "5 دقايق"، "26 دقيقة": a count of minutes in Iraqi Arabic. */
+export function minutesAr(minutes: number): string {
+  return countAr(minutes, MINUTES_AR);
+}

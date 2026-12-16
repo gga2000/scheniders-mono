@@ -208,6 +208,11 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         setItems((items) => items.filter((_, idx) => idx !== indexToRemove));
     };
 
+    /** Put another line in a line's place (a short size swapped for one on the shelf), keeping its spot in the list. */
+    const handleReplaceItem = (index: number, line: OrderItem) => {
+        setItems((items) => items.map((item, idx) => (idx === index ? line : item)));
+    };
+
     const handleUpdateItemQuantity = (index: number, newQuantity: number) => {
         if (newQuantity < 1) return;
         setItems((items) => {
@@ -260,6 +265,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         displayValue,
         updateFormData,
         handleRemoveItem,
+        handleReplaceItem,
         handleUpdateItemQuantity,
         handleAddItem,
         handleProductSelect,

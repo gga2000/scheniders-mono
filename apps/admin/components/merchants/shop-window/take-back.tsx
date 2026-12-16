@@ -1,0 +1,173 @@
+"use client";
+
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Lock, Undo2 } from "lucide-react";
+import { ToneChip } from "@/components/shared/kit";
+import { formatIQD, formatWhen, minutesAr } from "@/lib/format";
+import { useConsoleLang, useT } from "@/lib/console-lang";
+import { postJson } from "@/lib/send-json";
+import { shopActionKey } from "@/lib/shop-actions";
+import { minutesLeft, TAKE_BACK_MINUTES } from "@/lib/shop-window-facts";
+import { cn } from "@/lib/utils";
+import { ErrorLine, FieldInput, useRereadShop, useWriteFailed } from "@/components/merchants/detail/action-ui";
+
+/**
+ * The time left to take money back, as a ring that empties: full at 30
+ * minutes, gone at 0. It only redraws when the minute changes, so it never
+ * moves on its own between two reads.
+ */
+export function TakeBackRing({ left, total = TAKE_BACK_MINUTES, size = 40 }: { left: number; total?: number; size?: number }) {
+  const t = useT();
+  const stroke = 4;
+  const r = (size - stroke) / 2;
+  const length = 2 * Math.PI * r;
+  const share = Math.max(0, Math.min(1, left / total));
+  return (
+    <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-foreground/10" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={length}
+          strokeDashoffset={length * (1 - share)}
+          className={left <= 5 ? "stroke-red-500" : "stroke-amber-500"}
+        />
+      </svg>
+      <span className="absolute text-[13px] font-bold tabular-nums text-foreground" aria-label={t(`${left} minutes left`, `باقي ${minutesAr(left)}`)}>
+        {left}
+      </span>
+    </span>
+  );
+}
+
+export interface TakeBackLine {
+  txId: string;
+  amount: number;
+  at: string;
+  by: string | null;
+}
+
+/**
+ * Money added by hand in the last half hour (package 3, idea 7), with the
+ * ring and, for super admins, "Take it back". Pressing it asks why; the
+ * button then names the amount. The first line stays on the wallet; a minus
+ * line of the same amount is written beside it. The database refuses when
+ * the half hour is over, it was taken back already, or the shop spent it.
+ */
+export function TakeBackStrip({
+  shopId,
+  line,
+  now,
+  canTakeBack,
+  compact = false,
+}: {
+  shopId: string;
+  line: TakeBackLine;
+  now: Date;
+  canTakeBack: boolean;
+  /** Inside a timeline row: no card of its own. */
+  compact?: boolean;
+}) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const left = minutesLeft(line.at, TAKE_BACK_MINUTES, now);
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState("");
+  const reread = useRereadShop(shopId);
+  const failed = useWriteFailed(shopId, t("No money was taken back.", "ما انسحبت فلوس."));
+  const take = useMutation({
+    mutationKey: shopActionKey(shopId),
+    mutationFn: () => postJson(`/api/merchants/${shopId}/window/take-back`, { tx_id: line.txId, reason: reason.trim() }),
+    onSuccess: () => {
+      toast.success(t(`${formatIQD(line.amount)} taken back.`, `انسحبت ${formatIQD(line.amount)}.`));
+      setAsking(false);
+      reread();
+    },
+    onError: failed,
+  });
+  if (left <= 0) return null;
+
+  const who = line.by ? t(` by ${line.by}`, ` من ${line.by}`) : "";
+  return (
+    <section
+      aria-label={t("Money added by hand, still takeable back", "فلوس انضافت باليد، بعد تنسحب")}
+      data-testid="take-back"
+      className={cn(
+        compact ? "mt-2 rounded-xl bg-amber-50 px-3 py-2.5 dark:bg-amber-400/10" : "rounded-[18px] border border-amber-200 bg-amber-50/70 px-4 py-3 dark:border-amber-400/25 dark:bg-amber-400/10",
+      )}
+    >
+      <div className="flex items-center gap-3">
+        <TakeBackRing left={left} size={compact ? 34 : 40} />
+        <div className="min-w-0 flex-1">
+          {/* In a timeline row the row itself says the amount and who. */}
+          {!compact && (
+            <p className="truncate text-[13px] font-semibold text-foreground" title={`+${formatIQD(line.amount)}${who}`}>
+              {t("Money added", "انضافت فلوس")} <span className="tabular-nums text-[var(--ink-green)]">+{formatIQD(line.amount)}</span>
+              {who}
+              <span className="font-normal text-foreground/70"> · {formatWhen(line.at, now, lang)}</span>
+            </p>
+          )}
+          <p className="text-[13px] text-foreground/70">
+            {t(`${left} min left to take it back if it was a mistake`, `باقي ${minutesAr(left)} تكدر تسحبها إذا انضافت بالغلط`)}
+          </p>
+        </div>
+        {canTakeBack ? (
+          !asking && (
+            <button
+              type="button"
+              onClick={() => setAsking(true)}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-rose-200 bg-[var(--card-bg)] px-3 text-[13px] font-semibold text-rose-800 transition-colors hover:bg-rose-50 dark:border-rose-400/30 dark:text-rose-300 dark:hover:bg-rose-400/10"
+            >
+              <Undo2 className="h-4 w-4" aria-hidden />
+              {t("Take it back", "اسحبها")}
+            </button>
+          )
+        ) : (
+          <ToneChip tone="grey" icon={Lock} title={t("Only Ali can take money back.", "بس علي يكدر يسحب الفلوس.")}>
+            {t("Only Ali", "بس علي")}
+          </ToneChip>
+        )}
+      </div>
+      {canTakeBack && asking && (
+        <fieldset disabled={take.isPending} className="mt-3 min-w-0 border-t border-amber-200/80 pt-3 dark:border-amber-400/20">
+          <FieldInput
+            autoFocus
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={t("Why? e.g. added to the wrong shop", "ليش؟ مثلاً انضافت لمتجر غلط")}
+            aria-label={t("Why the money is taken back", "ليش تنسحب الفلوس")}
+            maxLength={300}
+            className="mb-2 bg-[var(--card-bg)]"
+          />
+          <ErrorLine error={take.error} />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => take.mutate()}
+              disabled={reason.trim().length < 3 || take.isPending}
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-700 px-3 text-[13px] font-semibold text-white transition-colors hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {take.isPending
+                ? t("Taking back...", "دا نسحب…")
+                : t(`Take back ${formatIQD(line.amount)}`, `اسحب ${formatIQD(line.amount)}`)}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAsking(false)}
+              className="inline-flex h-9 shrink-0 items-center rounded-xl px-3 text-[13px] font-semibold text-foreground/75 hover:bg-foreground/[0.06]"
+            >
+              {t("Keep it", "خليها")}
+            </button>
+          </div>
+        </fieldset>
+      )}
+    </section>
+  );
+}

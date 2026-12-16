@@ -5,7 +5,8 @@ import { CalendarX, Scale } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { adminFetch } from "@/lib/admin-fetch";
-import { MONEY_PROBLEM_WORDS, moneyFaults, moneyFaultsByKind, moneyIssueSchema } from "@/lib/money-check";
+import { useT } from "@/lib/console-lang";
+import { MONEY_PROBLEM_WORDS, MONEY_PROBLEM_WORDS_AR, moneyFaults, moneyFaultsByKind, moneyIssueSchema } from "@/lib/money-check";
 import { SHELL_READ, useAfterPageReads } from "@/hooks/use-after-page-reads";
 
 const missedSchema = z.object({ tenant_id: z.string(), business_name: z.string().nullable(), due: z.string() });
@@ -70,6 +71,7 @@ function uniqueShops(rows: readonly ShopRow[]): ShopRow[] {
  * (round 21, UX new 6).
  */
 export function BillingCheckAlert({ check, onOpen }: { check: BillingCheck; onOpen?: () => void }) {
+  const t = useT();
   const renewalMissed = check.trialsNotBilled.length + check.renewalsMissed.length > 0;
   const money = moneyFaultsByKind(check.moneyIssues);
   return (
@@ -78,21 +80,21 @@ export function BillingCheckAlert({ check, onOpen }: { check: BillingCheck; onOp
         {renewalMissed ? <CalendarX className="w-3.5 h-3.5" /> : <Scale className="w-3.5 h-3.5" />}
       </span>
       <div className="min-w-0 space-y-1">
-        {renewalMissed && <p className="text-xs font-semibold text-[var(--ink-red)]">The daily renewal job missed shops</p>}
+        {renewalMissed && <p className="text-xs font-semibold text-[var(--ink-red)]">{t("The daily renewal job missed shops", "شغلة التجديد اليومية فوّتت متاجر")}</p>}
         {check.trialsNotBilled.length > 0 && (
           <p className="text-xs text-[var(--ink-red)]">
-            Trials it did not reach: <Shops rows={check.trialsNotBilled} onOpen={onOpen} />
+            {t("Trials it did not reach:", "تجارب ما وصلتلها:")} <Shops rows={check.trialsNotBilled} onOpen={onOpen} />
           </p>
         )}
         {check.renewalsMissed.length > 0 && (
           <p className="text-xs text-[var(--ink-red)]">
-            Months it did not reach: <Shops rows={check.renewalsMissed} onOpen={onOpen} />
+            {t("Months it did not reach:", "أشهر ما وصلتلها:")} <Shops rows={check.renewalsMissed} onOpen={onOpen} />
           </p>
         )}
-        {money.length > 0 && <p className="text-xs font-semibold text-[var(--ink-red)]">The money check found a mismatch</p>}
+        {money.length > 0 && <p className="text-xs font-semibold text-[var(--ink-red)]">{t("The money check found a mismatch", "فحص الفلوس لكى شي ما يطابق")}</p>}
         {money.map((group) => (
           <p key={group.kind} className="text-xs text-[var(--ink-red)]">
-            {MONEY_PROBLEM_WORDS[group.kind]} ({group.issues.length}): <Shops rows={uniqueShops(group.issues)} onOpen={onOpen} />
+            {t(MONEY_PROBLEM_WORDS[group.kind], MONEY_PROBLEM_WORDS_AR[group.kind])} ({group.issues.length}): <Shops rows={uniqueShops(group.issues)} onOpen={onOpen} />
           </p>
         ))}
       </div>

@@ -9,8 +9,9 @@
 // lands on the same offer as the product URL, with no redirect.
 // =====================================================================
 
-import { summarizeDelivery, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
+import { summarizeDelivery, withOfferPrice, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
 import { getTenantPublicStats, listApprovedReviews, listProducts } from "@/lib/queries";
+import { liveOffers } from "@/lib/store-offers";
 import { buildRuntimeContext } from "@/lib/storefront-runtime";
 import type { Category, Product, ProductVariant, Tenant } from "@/lib/types";
 import { V2Page } from "@/components/v2-page";
@@ -52,13 +53,21 @@ export async function V2ProductPage({
   });
   // P1-13: approved reviews ride in on the product so product_reviews
   // renders its list in the SSR HTML (the client fetch is revalidation only).
-  const [related, reviews, publicStats] = await Promise.all([
+  const [related, reviews, publicStats, offers] = await Promise.all([
     listProducts(tenant.id, { limit: 24, withAttributes: true }),
     listApprovedReviews(tenant.id, product.id),
     getTenantPublicStats(tenant.id),
+    liveOffers(tenant.id),
   ]);
-  // A variant row without its own price sells at the product's price.
-  const pricedVariants = variants.map((v) => ({ ...v, price: v.price ?? product.price }));
+  // A variant row without its own price sells at the product's price (its
+  // offer price already). A variant with its own price takes the shop's
+  // plain price offers here, as the checkout prices it.
+  const now = new Date();
+  const pricedVariants = variants.map((v) => {
+    if (v.price == null) return { ...v, price: product.price };
+    const offered = withOfferPrice({ id: product.id, price: v.price }, offers, now);
+    return offered.price < v.price ? { ...v, price: offered.price, compare_at_price: v.price } : v;
+  });
   const hydratedProduct = { ...product, images, variants: pricedVariants, reviews };
 
   const { baseUrl } = await getStorefrontBase(tenantParam);

@@ -4,6 +4,7 @@ import { dayOf } from "@/lib/baghdad-day";
 import { formatCount, formatDateKey } from "@/lib/format";
 import { lockReasonWords } from "@/lib/billing-lock-label";
 import { staffRequestIdSchema } from "@/lib/staff-reason";
+import type { ConsoleLang } from "@/lib/console-lang";
 
 /**
  * Needs money on the money desk (Ali's yes 29 Nov, n1, n2): shops that are
@@ -25,6 +26,14 @@ export const NEEDS_MONEY_REASON_LABELS: Record<NeedsMoneyReason, string> = {
   debt: "In debt",
   renewing_short: "Renewing short",
   running_low: "Running low",
+};
+
+/** The same choices in Arabic, for the pages that offer it. */
+export const NEEDS_MONEY_REASON_LABELS_AR: Record<NeedsMoneyReason, string> = {
+  locked: "مقفول",
+  debt: "عليه دين",
+  renewing_short: "التجديد ناقص",
+  running_low: "المحفظة دتخلص",
 };
 
 /** A reminder's reason on the shop's timeline: "Sent a payment reminder on WhatsApp: wallet below zero". */
@@ -87,20 +96,26 @@ const STOPPED_STATUS_WORDS: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
+const STOPPED_STATUS_WORDS_AR: Record<string, string> = {
+  suspended: "موقوف",
+  limited: "متوقف مؤقتاً",
+  cancelled: "طلع",
+};
+
 /**
  * The tag a row carries when its shop is not on trial or paying: "On hold",
  * "Paused" or "Cancelled". Such a shop is listed only because it owes money,
  * and staff should see at once that it is not running. Null for a shop that
  * is on trial or paying.
  */
-export function stoppedStatusWord(status: string): string | null {
+export function stoppedStatusWord(status: string, lang: ConsoleLang = "en"): string | null {
   if (status === "trial" || status === "active") return null;
-  return STOPPED_STATUS_WORDS[status] ?? status.replace(/_/g, " ");
+  return (lang === "ar" ? STOPPED_STATUS_WORDS_AR : STOPPED_STATUS_WORDS)[status] ?? status.replace(/_/g, " ");
 }
 
 /** "27 Nov", the Baghdad day of a time. */
-function shortDay(at: string): string {
-  return formatDateKey(dayOf(at), false);
+function shortDay(at: string, lang: ConsoleLang = "en"): string {
+  return formatDateKey(dayOf(at), false, lang);
 }
 
 /** Why a lock holds, as the chip says it: "trial ended", "month unpaid". */
@@ -115,8 +130,32 @@ export function daysLeft(row: Pick<NeedsMoneyRow, "balance_iqd" | "daily_spend_i
   return row.daily_spend_iqd > 0 ? Math.max(0, Math.ceil(row.balance_iqd / row.daily_spend_iqd)) : 0;
 }
 
+/** One reason a shop is listed, in Arabic: "مقفول من 27 تشرين الثاني (التجربة خلصت)". */
+function needsMoneyChipAr(row: NeedsMoneyShop, reason: NeedsMoneyReason): string {
+  switch (reason) {
+    case "locked": {
+      const since = row.lock_since ? ` من ${shortDay(row.lock_since, "ar")}` : "";
+      const why = row.lock_reason ? lockReasonWords(row.lock_reason, "ar") : null;
+      return `مقفول${since}${why ? ` (${why})` : ""}`;
+    }
+    case "debt":
+      return `عليه ${formatCount(row.owed_iqd)}${row.debt_since ? ` من ${shortDay(row.debt_since, "ar")}` : ""}`;
+    case "renewing_short": {
+      const ends = row.renews_at ? ` ${shortDay(row.renews_at, "ar")}` : " قريب";
+      const needs = `، يحتاج ${formatCount(row.short_iqd ?? row.price_iqd)}`;
+      return `${row.on_trial ? "تنتهي التجربة" : "يتجدد"}${ends}${needs}`;
+    }
+    case "running_low": {
+      const left = daysLeft(row);
+      if (left === 0) return "المحفظة فارغة";
+      return `تخلص بعد ${arabicDays(left)} تقريباً`;
+    }
+  }
+}
+
 /** One reason a shop is listed, in the console's words, in the order the reasons came. */
-export function needsMoneyChip(row: NeedsMoneyShop, reason: NeedsMoneyReason): string {
+export function needsMoneyChip(row: NeedsMoneyShop, reason: NeedsMoneyReason, lang: ConsoleLang = "en"): string {
+  if (lang === "ar") return needsMoneyChipAr(row, reason);
   switch (reason) {
     case "locked": {
       const since = row.lock_since ? ` since ${shortDay(row.lock_since)}` : "";

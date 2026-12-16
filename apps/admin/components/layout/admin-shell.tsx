@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { readMenuCollapsed, writeMenuCollapsed } from "@/lib/menu-choice";
 import { CommandPalette, useCommandPalette } from "@/components/shared/command-palette";
 import { WatchlistSync } from "@/components/merchants/watchlist-sync";
+import { PageOpenCounter } from "./page-open-counter";
 
 // ---------------------------------------------------------------------------
 // AdminShell
@@ -153,6 +154,7 @@ export function AdminShell({ children, pageName }: { children: React.ReactNode; 
           onClose={commandPalette.close}
         />
         <WatchlistSync />
+        <PageOpenCounter />
       </div>
     </LazyMotion>
   );

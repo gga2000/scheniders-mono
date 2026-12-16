@@ -286,10 +286,12 @@ export const getAgeUrgency = (
  * orders) are collapsed into one line with the summed quantity — see
  * merge-order-items.ts.
  */
-export const getItemsDisplay = (items: Array<{ name: string; variant_name?: string | null; quantity: number; image_url?: string; tag_color?: string | null; is_open_box?: boolean; is_ai_extracted?: boolean; box_pieces?: Array<{ product_id: string; name: string }>; gift_wrap?: boolean }>) => {
+export const getItemsDisplay = (items: Array<{ name: string; product_id?: string | null; variant_id?: string | null; variant_name?: string | null; quantity: number; image_url?: string; tag_color?: string | null; is_open_box?: boolean; is_ai_extracted?: boolean; box_pieces?: Array<{ product_id: string; name: string }>; gift_wrap?: boolean }>) => {
     if (!items || items.length === 0) return [];
     return mergeOrderItems(items).map(item => ({
         name: item.name,
+        product_id: item.product_id ?? null,
+        variant_id: item.variant_id ?? null,
         variant_name: item.variant_name,
         quantity: item.quantity,
         image_url: item.image_url,

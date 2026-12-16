@@ -23,6 +23,7 @@ import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { MerchantWatchlistWidget } from "@/components/merchants/merchant-watchlist-widget";
 import { Loader2 } from "lucide-react";
 import { SeedAutomationToggle } from "@/components/dashboard/seed-automation-toggle";
+import { DashboardGoalLine } from "@/components/dashboard/goal-line";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 
@@ -94,6 +95,8 @@ export function CommandCenter() {
         </div>
         <SeedAutomationToggle />
       </div>
+
+      <DashboardGoalLine />
 
       <motion.div
         variants={staggerContainer}

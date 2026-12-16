@@ -1,6 +1,8 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ExternalLink, Maximize2, Minimize2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, ExternalLink, Link2, Maximize2, Minimize2, X } from "lucide-react";
+import { toast } from "sonner";
 import { getMerchantCode } from "@scheniders/shared";
 import { storeAddress } from "@scheniders/shared/store-address";
 import { DialogTitle } from "@scheniders/ui/dialog";
@@ -15,7 +17,9 @@ import { inkOn } from "@/lib/ink-on";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/console-lang";
 import { planLabel } from "@/types/admin";
+import { shopWindowLink } from "./shop-link";
 import { SW_BTN, SW_ICON_BTN } from "./ui";
+import { ShopTriesChip } from "./shop-tries-chip";
 
 export interface Pager {
   at: number;
@@ -74,6 +78,7 @@ export function ShopWindowHeader({
           <span className="rounded-full border border-[var(--card-border)] px-2.5 py-0.5 text-[13px] font-semibold text-foreground">
             {plan}
           </span>
+          <ShopTriesChip tenantId={tenant.id} />
           {state ? (
             <StatePill state={state} />
           ) : (
@@ -114,6 +119,7 @@ export function ShopWindowHeader({
           </div>
         )}
         <span aria-hidden className="mx-1 h-6 w-px bg-[var(--card-border)]" />
+        <CopyLinkButton code={getMerchantCode(tenant)} />
         {canViewAsMerchant && <SupportViewButton tenantId={tenant.id} />}
         <a href={`https://${storeAddress(tenant.slug)}`} target="_blank" rel="noopener noreferrer" className={SW_BTN}>
           <ExternalLink className="h-4 w-4" aria-hidden />
@@ -140,5 +146,35 @@ export function ShopWindowHeader({
         </button>
       </div>
     </header>
+  );
+}
+
+/**
+ * Copies an address that opens this shop's window over Merchants (package 3,
+ * idea 9), to paste in a chat with a teammate. It needs a login, like every
+ * admin app page; the shop's number is in it, never its id.
+ */
+function CopyLinkButton({ code }: { code: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(shopWindowLink(window.location.origin, code));
+      setCopied(true);
+    } catch {
+      // The browser said no (no clipboard rights on this page): say so, never pretend it copied.
+      toast.error(t("The browser did not let us copy. Copy the address bar instead.", "المتصفح ما خلانا ننسخ. انسخ العنوان من فوق."));
+    }
+  };
+  const label = copied ? t("Link copied", "انتسخ الرابط") : t("Copy a link to this shop", "انسخ رابط هذا المتجر");
+  return (
+    <button type="button" onClick={copy} aria-label={label} title={label} className={cn(SW_ICON_BTN, copied && "border-emerald-300 text-[var(--ink-green)]")} data-testid="shop-window-copy-link">
+      {copied ? <Check className="h-4 w-4" aria-hidden /> : <Link2 className="h-4 w-4" aria-hidden />}
+    </button>
   );
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { hasPermission } from "@/lib/admin-permissions";
@@ -22,6 +22,12 @@ const send = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: send }));
 vi.mock("@/hooks/use-admin-auth", () => ({
   useCan: () => (action: AdminAction) => hasPermission("super_admin", action),
+}));
+
+// The page opens in Arabic (Ali, 16 Dec 2026); these tests read it in English, as with the page's switch on EN.
+vi.mock("@/lib/console-lang", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/console-lang")>()),
+  useMerchantsLang: () => ["en", () => {}],
 }));
 
 const { default: TrialsPage } = await import("@/app/(dashboard)/trials/page");
@@ -51,6 +57,9 @@ afterEach(() => {
 });
 
 describe("Extend on Trials", () => {
+  // On the list view the page always had.
+  beforeEach(() => localStorage.setItem("adminTrialsView", "list"));
+
   it("keeps a lost extension's id where the shop page's free trial days find it, and says the answer was lost", async () => {
     send.mockImplementation((_url: string, init?: RequestInit) =>
       init?.method === "POST" ? lost() : Promise.resolve(new Response(JSON.stringify({ trials: [] }))),

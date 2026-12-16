@@ -31,6 +31,17 @@ for (const [path, name] of [
   vi.doMock(path, () => ({ [name]: () => null }));
 }
 
+/*
+ * The page opens in Arabic (Ali, 16 Dec 2026). These tests read it in English
+ * by picking English, as a person does with the page's switch; the Arabic
+ * test picks Arabic.
+ */
+const pageLang = vi.hoisted(() => ({ lang: "en" as "en" | "ar" }));
+vi.mock("@/lib/console-lang", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/console-lang")>()),
+  useMerchantsLang: () => [pageLang.lang, () => {}],
+}));
+
 const { default: SupportPage } = await import("./page");
 const render = () => renderToStaticMarkup(createElement(SupportPage));
 
@@ -56,5 +67,22 @@ describe("the Support tabs' counts", () => {
     needsUs = { data: [], isError: false };
     tasks = { data: { me: "me", tasks: [] }, isError: false };
     expect(render()).not.toMatch(/aria-label="(Could not|\d)/);
+  });
+});
+
+describe("Support in Arabic", () => {
+  it("opens in Iraqi Arabic, left to right, with the Merchants page's switch", () => {
+    pageLang.lang = "ar";
+    needsUs = { data: [{}, {}], isError: false };
+    tasks = { data: { me: "me", tasks: [] }, isError: false };
+    const html = render();
+    pageLang.lang = "en";
+    expect(html).toContain('<div lang="ar">');
+    expect(html).toContain(">الدعم</h1>");
+    expect(html).toContain("ماكو تاجر ينتظرنا.");
+    expect(html).toContain('aria-label="2 لازم تنشاف"');
+    expect(html).toContain(">EN</button>");
+    // Left to right in both languages: no page-level direction (names keep their own dir="auto").
+    expect(html).not.toMatch(/\sdir="(rtl|ltr)"/);
   });
 });

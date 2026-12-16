@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { hasFeature, type PlanFeature } from "@scheniders/shared/plan-features";
 import type { Order } from "@/types/order";
 
 /*
@@ -20,6 +21,11 @@ const H = vi.hoisted(() => ({
 
 vi.mock("@/lib/supabase-server", () => ({
     createSupabaseServiceClient: () => ({
+        // The database's answer (tenant_has_feature) for the plans as shipped: automatic WhatsApp is a Team tool.
+        rpc: async (fn: string, args: { p_key: string }) =>
+            fn === "tenant_has_feature"
+                ? { data: hasFeature({ plan: H.state.plan, status: "active" }, args.p_key as PlanFeature), error: null }
+                : { data: null, error: null },
         from: (table: string) => ({
             select: () => ({
                 eq: () => {
@@ -28,9 +34,7 @@ vi.mock("@/lib/supabase-server", () => ({
                             ? { data: H.state.order, error: null }
                             : table === "app_settings"
                                 ? { data: { value: { enabled: H.state.autoSend, confirmation_enabled: H.state.confirmation } }, error: null }
-                                : table === "tenants"
-                                    ? { data: { plan: H.state.plan, status: "active", is_demo: false }, error: null }
-                                    : { data: null, error: null };
+                                : { data: null, error: null };
                     const chain = { single: result, maybeSingle: result, eq: () => chain };
                     return chain;
                 },

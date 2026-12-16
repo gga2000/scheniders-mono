@@ -30,6 +30,7 @@
 
 "use client";
 
+import { offerBasket, offerDiscount } from "./helpers/offer-basket";
 import { NOTES_MAX_LENGTH } from "./helpers/order-notes";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -202,6 +203,8 @@ export const STRINGS = {
   },
   delivery: { en: "Delivery", ar: "التوصيل", ku: "گەیاندن" },
   deliveryFree: { en: "Free", ar: "مجاني", ku: "بەخۆڕایی" },
+  /** The shop's offer the order meets ("each at 25,000 from 2 pieces"). */
+  offerOff: { en: "Offer", ar: "خصم العرض", ku: "داشکاندنی ئۆفەر" },
   total: { en: "Total amount", ar: "إجمالي المبلغ", ku: "کۆی گشتی" },
   outOfStock: { en: "Out of stock", ar: "نفد المخزون", ku: "لە کۆگا نەماوە" },
   placingOrder: { en: "Placing your order…", ar: "دا نأكد طلبك…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
@@ -779,7 +782,15 @@ export function PdpDirectOrderRender({
     : null;
   // The server counts the paid lines — the parent and an accepted bump.
   const itemCount = qty + (acceptedBump ? 1 : 0);
-  const basket = { subtotalIqd: subtotal, itemCount };
+  const basket = {
+    subtotalIqd: subtotal,
+    itemCount,
+    // The shop's delivery offers see the same two lines the server prices.
+    offers: offerBasket(ctx.tenant, [
+      { product_id: product.id, price: unitPrice, quantity: qty },
+      ...(acceptedBump ? [{ product_id: acceptedBump.product.id, price: acceptedBump.price, quantity: 1 }] : []),
+    ]),
+  };
   // What can honestly be said about delivery (quoteDelivery, the cart's and
   // the checkout's rule too): the chosen governorate's fee; BEFORE one is
   // picked, the fee every governorate would pay at this basket, stated and
@@ -791,27 +802,38 @@ export function PdpDirectOrderRender({
   const flatFeeKnown = chosenGovernorate === null && quote.known;
   const displayedDelivery: number | null = quote.known ? quote.fee_iqd : null;
   const loyaltyCfg = commerce?.loyalty;
+  // The shop's offer these lines meet ("each at 25,000 from 2 pieces"), for
+  // the governorate picked: the checkout takes it off first.
+  const offerWanted = offerDiscount(
+    ctx.tenant,
+    [
+      { product_id: product.id, price: unitPrice, quantity: qty },
+      ...(acceptedBump ? [{ product_id: acceptedBump.product.id, price: acceptedBump.price, quantity: 1 }] : []),
+    ],
+    chosenGovernorate,
+  ).amount;
   const referralWanted =
     referralState.kind === "valid"
       ? computeReferralDiscount(subtotal, { enabled: true, friend_discount_pct: referralState.pct, friend_max_discount_iqd: referralState.max ?? undefined })
       : 0;
-  // Points are priced against what the friend's discount left, and the two
-  // are stacked the way the server stacks them, so the sum never exceeds the
-  // subtotal and the total shown is the total recorded.
+  // Points are priced against what the offer and the friend's discount
+  // left, and all three are stacked the way the server stacks them, so the
+  // sum never exceeds the subtotal and the total shown is the total recorded.
   const pointsRedemption = computePointsRedemption({
     balance: pointsBalance ?? 0,
     requestedPoints: redeemPoints,
-    subtotalIqd: subtotal - Math.min(referralWanted, subtotal),
+    subtotalIqd: subtotal - Math.min(offerWanted + referralWanted, subtotal),
     cfg: loyaltyCfg,
   });
-  const [referralAmount, pointsDiscount] = stackDiscounts(subtotal, [
+  const [offerAmount, referralAmount, pointsDiscount] = stackDiscounts(subtotal, [
+    offerWanted,
     referralWanted,
     pointsRedemption.discount_iqd,
   ]).applied;
   // Credited by the database when the order is delivered — never at
   // placement — so this is a promise about delivery, worded as one. Earned on
   // the order's price, which is stored net of every discount.
-  const pointsToEarn = computePointsEarned(subtotal - referralAmount - pointsDiscount, loyaltyCfg);
+  const pointsToEarn = computePointsEarned(subtotal - offerAmount - referralAmount - pointsDiscount, loyaltyCfg);
   const loyaltyRule = resolveLoyalty(loyaltyCfg);
   const pointsEarn =
     pointsToEarn > 0 && loyaltyRule.redeemValueIqd > 0
@@ -821,7 +843,7 @@ export function PdpDirectOrderRender({
           value: Math.max(1, loyaltyRule.minRedeemPoints) * loyaltyRule.redeemValueIqd,
         }
       : null;
-  const total = subtotal - referralAmount - pointsDiscount + (displayedDelivery ?? 0);
+  const total = subtotal - offerAmount - referralAmount - pointsDiscount + (displayedDelivery ?? 0);
   const totalExcludesDelivery = displayedDelivery === null;
 
   // The picked governorate's delivery time, by the rule every delivery
@@ -1375,6 +1397,7 @@ export function PdpDirectOrderRender({
           atMinQty,
           atMaxQty,
           subtotal,
+          offerAmount,
           referralAmount,
           pointsDiscount,
           pointsEarn,
@@ -2103,6 +2126,14 @@ export function PdpDirectOrderRender({
                   )}
                 </span>
               </div>
+              {offerAmount > 0 && (
+                <div className="flex items-center justify-between font-body text-sm text-bk-ink-soft" data-offer-discount>
+                  <span>{s("offerOff")}</span>
+                  <span className="tabular-nums font-bold text-bk-success">
+                    <bdi>−{formatPrice(offerAmount, locale)}</bdi>
+                  </span>
+                </div>
+              )}
               {/* Only what the merchant configured: a free-delivery line when
                   every rate agrees on a threshold, an ETA when one is set. */}
               {(flatFeeKnown && deliverySummary.free_threshold_iqd && displayedDelivery !== 0) ||

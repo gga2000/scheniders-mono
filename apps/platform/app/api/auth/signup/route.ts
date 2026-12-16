@@ -14,6 +14,7 @@ import { ATTRIBUTE_DEFS_UPSERT, attributeTemplatesFor, BUSINESS_TYPE_IDS, mergeA
 import { withFailureReport } from "@/lib/job-monitor";
 import { normalizeIraqiMobile, SHOP_NAME_MAX } from '@scheniders/shared';
 import { env } from '@/lib/env';
+import { FIRST_TOUCH_COOKIE, readFirstTouchCookie, signupDoor } from '@scheniders/shared/signup-door';
 import { buildStorefrontUrl } from '@/lib/storefront-url';
 import { linkSignupProof, loadSignupWhatsApp, releaseSignupProof, sendSignupWelcome, spendSignupProof } from '@/lib/signup-phone-code';
 import { TRIAL_DAYS } from '@/lib/trial';
@@ -238,6 +239,14 @@ async function handlePOST(request: NextRequest) {
             source: 'signup',
         });
 
+        // Where the shop came from: the first tagged link this visitor
+        // arrived on (set by the middleware), or Meta's click cookie from
+        // the usefermi.com landing.
+        const door = signupDoor(
+            readFirstTouchCookie(request.cookies.get(FIRST_TOUCH_COOKIE)?.value),
+            request.cookies.has('_fbc'),
+        );
+
         const insertTenant = async (slug: string) => adminClient
             .from('tenants')
             .insert({
@@ -253,6 +262,8 @@ async function handlePOST(request: NextRequest) {
                 contact_phone_verified_at: verified ? new Date().toISOString() : null,
                 city,
                 business_types,
+                signup_source: door.source,
+                signup_detail: door.detail,
                 store_config: {
                     template: 'general',
                     hero: {

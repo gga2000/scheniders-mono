@@ -1,7 +1,17 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { effectivePlan, featurePlan, hasFeature, PLAN_FEATURE_KEYS, PLAN_FEATURES } from "./plan-features";
+import {
+    effectivePlan,
+    featurePlan,
+    hasFeature,
+    PLAN_FEATURE_KEYS,
+    PLAN_FEATURES,
+    planSwitchesSchema,
+    switchNeeds,
+    switchOpen,
+    switchTryUntil,
+} from "./plan-features";
 
 const MIGRATIONS = path.resolve(__dirname, "../../supabase/migrations");
 
@@ -22,8 +32,31 @@ function seededRows(): Record<string, string> {
 }
 
 describe("plan switches", () => {
-    it("match the database rows one for one", () => {
+    it("hold the same keys as the database rows", () => {
+        // The plan of each key is the database's (the admin app's plans page
+        // moves it); the keys must match so every switch has a name here.
+        expect(Object.keys(seededRows()).sort()).toEqual([...PLAN_FEATURE_KEYS].sort());
+    });
+
+    it("start on the plan the newest seed gave them", () => {
         expect(seededRows()).toEqual({ ...PLAN_FEATURES });
+    });
+
+    it("read the database's answer, falling back to the starting plan", () => {
+        const answer = planSwitchesSchema.parse({
+            plan: "starter",
+            switches: { offers: true, "price.tests": false },
+            needs: { offers: "professional" },
+            trying: [{ key: "offers", on: true, until: "2026-12-30T00:00:00Z" }],
+        });
+        expect(switchOpen(answer, "offers")).toBe(true);
+        expect(switchOpen(answer, "price.tests")).toBe(false);
+        expect(switchOpen(answer, "claude.mcp")).toBeNull();
+        expect(switchNeeds(answer, "offers")).toBe("professional");
+        expect(switchNeeds(answer, "claude.mcp")).toBe("professional");
+        expect(switchNeeds(null, "whatsapp.auto")).toBe("growth");
+        expect(switchTryUntil(answer, "offers")).toBe("2026-12-30T00:00:00Z");
+        expect(switchTryUntil(answer, "price.tests")).toBeNull();
     });
 
     it("a trial is Team at least, a demo store opens everything", () => {

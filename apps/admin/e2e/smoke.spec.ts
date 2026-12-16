@@ -104,9 +104,9 @@ test("the top bar's search finds a shop by its name", async ({ page, watch }) =>
   const shopUrl = new URL(page.url()).pathname;
   const name = (await page.locator("h1").first().innerText()).trim();
 
-  // The box is on the Merchants page; the result opens the shop.
+  // The box is on every page; a shop result opens the shop.
   await open(page, "/merchants");
-  await page.getByPlaceholder("Search merchants...").fill(name.slice(0, 4));
+  await page.getByPlaceholder("Find a shop, order number or phone").fill(name.slice(0, 4));
   await page.getByRole("button", { name }).first().click();
   await page.waitForURL((url) => url.pathname === shopUrl);
   expect(watch.writes).toEqual([]);

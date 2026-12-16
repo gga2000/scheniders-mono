@@ -9,7 +9,7 @@ import { useSupportWaitingCount } from "@/hooks/use-support-cases";
 import { useLeadsWithNoOwner } from "@/hooks/use-leads";
 import { useTopupRequests } from "@/components/shared/topup-requests-section";
 import {
-  MENU,
+  menuFor,
   SETTINGS_SECTION,
   activeLink,
   activeSection,
@@ -143,10 +143,11 @@ function MenuList({
   waiting: Waiting;
   onNavigate: () => void;
 }) {
+  const { role } = useAdminAuth();
   return (
     <nav aria-label="Console" className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden scrollbar-hide">
       <div className="space-y-1">
-        {MENU.map((section) => (
+        {menuFor(role).map((section) => (
           <MenuEntry
             key={section.href}
             section={section}

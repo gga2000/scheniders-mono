@@ -13,6 +13,7 @@
 // Test-only: nothing in the app imports this file.
 // =====================================================================
 
+import { hasFeature, type PlanSubject } from "@scheniders/shared/plan-features";
 import type { createSupabaseServiceClient } from "@/lib/supabase/server";
 
 export type Row = Record<string, unknown>;
@@ -183,7 +184,30 @@ export function createFakeSupabase(
     return chain;
   }
 
+  /**
+   * Read-only database functions, answered from the held rows as the SQL
+   * does by default. They are reads, so they are not kept in rpcCalls (the
+   * record of writes); a test can still replace one through options.rpc.
+   *   tenant_offers_allowed: the shop's plan has the "offers" switch (a
+   *   trial counts as Team), as plan_features ships it, with no tool try.
+   */
+  const reads: Record<string, (args: Row) => Result> = {
+    tenant_offers_allowed: (args) => {
+      if (options.failingTables?.includes("tenants")) return { data: null, error: { message: "tenants unavailable" } };
+      const shop = (tables.tenants ?? []).find((r) => r.id === args.p_tenant_id);
+      if (!shop) return { data: false, error: null };
+      const subject: PlanSubject = {
+        plan: typeof shop.plan === "string" ? shop.plan : null,
+        status: typeof shop.status === "string" ? shop.status : null,
+        is_demo: shop.is_demo === true,
+      };
+      return { data: hasFeature(subject, "offers"), error: null };
+    },
+  };
+
   function rpc(fn: string, args: Row): Promise<Result> {
+    const read = options.rpc?.[fn] ? undefined : reads[fn];
+    if (read) return Promise.resolve(read(args));
     rpcCalls.push({ fn, args });
     const handler = options.rpc?.[fn];
     return Promise.resolve(handler ? handler(args) : { data: null, error: null });

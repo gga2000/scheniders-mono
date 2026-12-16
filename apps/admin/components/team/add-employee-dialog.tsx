@@ -18,7 +18,7 @@ const ROLE_OPTIONS: { value: AdminRole; label: string; hint: string; icon: typeo
   {
     value: "support_staff",
     label: ROLE_LABELS.support_staff,
-    hint: "Trials, notes, support chats, view as merchant, export",
+    hint: "Trial checks, notes, support chats, receipts, export",
     icon: LifeBuoy,
   },
   {

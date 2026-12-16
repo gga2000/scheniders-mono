@@ -16,8 +16,12 @@ import { buildStockToday } from "@/lib/orders/stock-today";
  * its own, for a screen whose layout must not change while the merchant
  * types in it (the stock count reads it to know whether the shop keeps open
  * box).
+ *
+ * `staleTime` lets many readers share one read: every order card with two
+ * lines or more asks for it, and a card scrolling into view must not start
+ * a new read each time.
  */
-export function useStockTodayQuery(enabled: boolean, { live = true }: { live?: boolean } = {}) {
+export function useStockTodayQuery(enabled: boolean, { live = true, staleTime = 0 }: { live?: boolean; staleTime?: number } = {}) {
     const { session, clientReady, tenantId } = useAuth();
     const held = useSideReadsHeld();
     return useQuery({
@@ -29,7 +33,7 @@ export function useStockTodayQuery(enabled: boolean, { live = true }: { live?: b
             return buildStockToday(data ?? []);
         },
         enabled: enabled && !!session && clientReady && !!tenantId && !held,
-        staleTime: 0,
+        staleTime,
         refetchInterval: enabled && live ? 30_000 : false,
         refetchOnWindowFocus: live,
         refetchOnReconnect: live,

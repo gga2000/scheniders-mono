@@ -26,6 +26,7 @@ import {
   resolveShippingRate,
 } from "./delivery";
 import { IRAQ_GOVERNORATES, type GovernorateCode } from "./governorates";
+import { offerDeliveryFee, type LiveOffers, type OfferCartLine } from "./offer-engine";
 import { governorateDeliveryHours, type PromiseSettings } from "./service-promises";
 import type { GovernorateShippingConfig } from "./types/store-config-v2";
 
@@ -62,15 +63,34 @@ function freeThreshold(
   return typeof threshold === "number" && threshold > 0 ? threshold : null;
 }
 
+/** A basket to price delivery for. With `offers`, the shop's delivery
+ *  offers (free or cheaper delivery) come off the fee, by the offer engine
+ *  the checkout also prices with. */
+export interface DeliveryBasket {
+  subtotalIqd: number;
+  itemCount: number;
+  offers?: { live: LiveOffers | null | undefined; lines: readonly OfferCartLine[]; now: Date } | null;
+}
+
+/** The fee this basket pays in one governorate: the shipping settings',
+ *  then the shop's delivery offers. The one rule the checkout charges by. */
+export function basketDeliveryFee(
+  settings: PromiseSettings,
+  basket: DeliveryBasket,
+  governorate: GovernorateCode,
+): number {
+  const base = computeDeliveryFee(basket.subtotalIqd, basket.itemCount, { shipping: settings?.shipping, governorate });
+  if (!basket.offers) return base;
+  return offerDeliveryFee(base, basket.offers.live, basket.offers.lines, governorate, basket.offers.now).fee;
+}
+
 export function summarizeDelivery(
   settings: PromiseSettings,
-  basket: { subtotalIqd: number; itemCount: number },
+  basket: DeliveryBasket,
 ): DeliverySummary {
   const shipping = settings?.shipping;
   const codes = IRAQ_GOVERNORATES.map((g) => g.code);
-  const fees = codes.map((governorate) =>
-    computeDeliveryFee(basket.subtotalIqd, basket.itemCount, { shipping, governorate }),
-  );
+  const fees = codes.map((governorate) => basketDeliveryFee(settings, basket, governorate));
   const min = Math.min(...fees);
   const max = Math.max(...fees);
 
@@ -109,14 +129,11 @@ export type DeliveryQuote =
  */
 export function quoteDelivery(
   settings: PromiseSettings,
-  basket: { subtotalIqd: number; itemCount: number },
+  basket: DeliveryBasket,
   governorate: GovernorateCode | null | undefined,
 ): DeliveryQuote {
   if (governorate) {
-    return {
-      known: true,
-      fee_iqd: computeDeliveryFee(basket.subtotalIqd, basket.itemCount, { shipping: settings?.shipping, governorate }),
-    };
+    return { known: true, fee_iqd: basketDeliveryFee(settings, basket, governorate) };
   }
   const { fee } = summarizeDelivery(settings, basket);
   return fee.min === fee.max ? { known: true, fee_iqd: fee.min } : { known: false, range: fee };

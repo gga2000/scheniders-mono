@@ -11,6 +11,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { moveOnePiece } from "@/lib/orders/split-lines";
+import { computeCodAmount } from "@/lib/order-money";
+import { useTextDir } from "@/hooks/use-language";
 
 interface SplitOrderDialogProps {
     order: Order;
@@ -25,6 +28,10 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
     const [keptItems, setKeptItems] = useState<OrderItem[]>([]);
     const [returnedItems, setReturnedItems] = useState<OrderItem[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const dir = useTextDir();
+    // Opened from a courier's partial delivery (many-item board, idea 14): the
+    // same split, asked the way it happened at the door.
+    const door = Boolean(order.attention_reasons?.includes("delivery_partial_delivery"));
 
     // Initialize items on open
     useEffect(() => {
@@ -38,58 +45,14 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
     const globalDiscount = order.discount_amount || 0;
     const deliveryFee = order.delivery_fee || 0;
 
-    // Helper to move item between lists
+    // One click moves one piece. Lines match on product, size and price, so
+    // two sizes of one shirt never trade places (lib/orders/split-lines).
     const moveItem = (item: OrderItem, from: "kept" | "returned") => {
-        if (from === "kept") {
-            const index = keptItems.findIndex(i => i.name === item.name && i.sku === item.sku); // Simple match
-            if (index === -1) return;
-
-            const itemToMove = keptItems[index];
-            const newKept = [...keptItems];
-
-            // If quantity > 1, decrement
-            if (itemToMove.quantity > 1) {
-                newKept[index] = { ...itemToMove, quantity: itemToMove.quantity - 1 };
-                setKeptItems(newKept);
-
-                // Add to returned
-                addToItemsList(itemToMove, setReturnedItems, 1);
-            } else {
-                // Remove entirely
-                newKept.splice(index, 1);
-                setKeptItems(newKept);
-                addToItemsList(itemToMove, setReturnedItems, 1);
-            }
-        } else {
-            const index = returnedItems.findIndex(i => i.name === item.name && i.sku === item.sku);
-            if (index === -1) return;
-
-            const itemToMove = returnedItems[index];
-            const newReturned = [...returnedItems];
-
-            if (itemToMove.quantity > 1) {
-                newReturned[index] = { ...itemToMove, quantity: itemToMove.quantity - 1 };
-                setReturnedItems(newReturned);
-                addToItemsList(itemToMove, setKeptItems, 1);
-            } else {
-                newReturned.splice(index, 1);
-                setReturnedItems(newReturned);
-                addToItemsList(itemToMove, setKeptItems, 1);
-            }
-        }
-    };
-
-    const addToItemsList = (item: OrderItem, setList: React.Dispatch<React.SetStateAction<OrderItem[]>>, qty: number) => {
-        setList(prev => {
-            const existingIndex = prev.findIndex(i => i.name === item.name && i.sku === item.sku);
-            if (existingIndex >= 0) {
-                const newArr = [...prev];
-                newArr[existingIndex] = { ...newArr[existingIndex], quantity: newArr[existingIndex].quantity + qty };
-                return newArr;
-            } else {
-                return [...prev, { ...item, quantity: qty }];
-            }
-        });
+        const source = from === "kept" ? keptItems : returnedItems;
+        const target = from === "kept" ? returnedItems : keptItems;
+        const moved = moveOnePiece(source, target, item);
+        setKeptItems(from === "kept" ? moved.from : moved.to);
+        setReturnedItems(from === "kept" ? moved.to : moved.from);
     };
 
     // Calculations use the shared item-total helper.
@@ -124,11 +87,17 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
                 <DialogHeader className="p-6 pb-2">
                     <DialogTitle className="text-xl font-bold flex items-center gap-2">
                         <ArrowRightLeft className="w-5 h-5 text-blue-500" />
-                        {t("orders.split.title")}
+                        {door ? t("manyItems.door.title") : t("orders.split.title")}
                     </DialogTitle>
                     <DialogDescription>
-                        {t("orders.split.desc")}
+                        {door ? t("manyItems.door.desc") : t("orders.split.desc")}
                     </DialogDescription>
+                    {door && (
+                        // What the courier should hand over now, against what the label said.
+                        <p className="mt-2 inline-flex w-fit items-center gap-2 rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-bold text-amber-900 dark:bg-amber-500/10 dark:text-amber-200" data-testid="split-door-cash">
+                            <bdi dir={dir}>{t("manyItems.door.cash", { now: formatIQD(computeCodAmount({ ...order, price: Math.round(newPrice) })), before: formatIQD(computeCodAmount(order)) })}</bdi>
+                        </p>
+                    )}
                 </DialogHeader>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-0 min-h-[400px]">

@@ -1,6 +1,7 @@
 import { arabicDay, arabicDays } from "@scheniders/shared/trial-report";
 import { dayOf } from "@/lib/baghdad-day";
 import { formatCount } from "@/lib/format";
+import type { ConsoleLang } from "@/lib/console-lang";
 
 /**
  * Free days written in the ledger as gift rows (money desk g3, g4): what the
@@ -19,7 +20,19 @@ function days(n: number): string {
 }
 
 /** What a gift gave, in the console's words: "7 free trial days". */
-export function giftWhat(kind: GiftKind, n: number): string {
+export function giftWhat(kind: GiftKind, n: number, lang: ConsoleLang = "en"): string {
+  if (lang === "ar") {
+    switch (kind) {
+      case "trial_days":
+        return `${arabicDays(n)} تجربة مجانية`;
+      case "month_days":
+        return `${arabicDays(n)} مجانية هذا الشهر`;
+      case "free_unlock":
+        return `انفتح ببلاش لمدة ${arabicDays(n)}`;
+      case "paid_month":
+        return `التجربة صارت ${arabicDays(n)} مدفوعة ببلاش`;
+    }
+  }
   switch (kind) {
     case "trial_days":
       return `${formatCount(n)} free trial ${n === 1 ? "day" : "days"}`;

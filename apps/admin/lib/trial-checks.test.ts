@@ -103,7 +103,7 @@ describe("readTrialChecks", () => {
     ];
     const { checks } = await readTrialChecks(client());
 
-    expect(checks[0]?.matches.map(matchLine)).toEqual([
+    expect(checks[0]?.matches.map((match) => matchLine(match))).toEqual([
       "Owner phone matches #100100 Shop 100100 (cancelled)",
       "Prime account matches a store that was deleted",
     ]);
@@ -121,7 +121,7 @@ describe("readTrialChecks", () => {
     ];
     const { checks } = await readTrialChecks(client());
 
-    expect(checks[0]?.matches.map(matchLine)).toEqual([
+    expect(checks[0]?.matches.map((match) => matchLine(match))).toEqual([
       "Owner phone matches #100100 Shop 100100 (cancelled)",
       "9 of the first 30 delivered customers also got deliveries from #100100 Shop 100100 (cancelled)",
     ]);

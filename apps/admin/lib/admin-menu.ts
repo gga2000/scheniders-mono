@@ -11,7 +11,7 @@
 import { hasPermission } from "./admin-permissions";
 import type { AdminAction, AdminRole } from "@/types/admin";
 
-export type MenuIcon = "dashboard" | "merchants" | "leads" | "support" | "money" | "numbers" | "settings";
+export type MenuIcon = "mywork" | "dashboard" | "merchants" | "leads" | "support" | "money" | "numbers" | "settings";
 
 /** Work waiting on staff, counted beside a place on the menu. */
 export type MenuCount = "leads" | "support" | "payments";
@@ -74,6 +74,9 @@ export const MENU: readonly MenuSection[] = [
       { label: "Shops at risk", href: "/health" },
       // Fermi B12 item 6: about the fees we are owed, so admins only, as its read (api/delivered-rate-watch).
       { label: "Delivered rate", href: "/delivered-rate", needs: "manage_subscription" },
+      // Build plan package 5: every shop's orders and customers in one place. Super admins only.
+      { label: "All orders", href: "/all-orders", needs: "view_all_stores" },
+      { label: "All customers", href: "/all-customers", needs: "view_all_stores" },
     ],
   },
   {
@@ -97,6 +100,8 @@ export const MENU: readonly MenuSection[] = [
       // api/billing needs adjust_balance: support staff landed on "Your login cannot open the wallets".
       { label: "Wallets", href: "/billing", needs: "adjust_balance" },
       { label: "WhatsApp costs", href: "/whatsapp" },
+      // Build plan package 6: what each plan costs and holds. Only Ali changes it.
+      { label: "Plans and prices", href: "/plans", needs: "update_settings" },
     ],
   },
   {
@@ -108,6 +113,8 @@ export const MENU: readonly MenuSection[] = [
       { label: "Orders by hour", href: "/usage" },
       // Fermi B12 item 5: new shops, trials, first orders, paying and churn by Baghdad week.
       { label: "Weekly numbers", href: "/weekly-numbers" },
+      // Build plan package 6: the paying goal, messages to a group of shops, where shops come from.
+      { label: "Grow", href: "/grow", needs: "update_settings" },
     ],
   },
 ];
@@ -120,10 +127,31 @@ export const SETTINGS_SECTION: MenuSection = {
     { label: "Settings", href: "/settings" },
     { label: "Team", href: "/team" },
     { label: "Activity log", href: "/activity" },
+    // Build plan package 1: is every part of Fermi working, open to all staff.
+    { label: "System status", href: "/status" },
+    // Build plan package 2: the WhatsApp texts staff send; all staff read them, a super admin edits.
+    { label: "WhatsApp texts", href: "/texts" },
+    // Build plan base: new screens with sample data before they go live. Super admins only.
+    { label: "Previews", href: "/preview", needs: "update_settings" },
   ],
 };
 
-const ALL_SECTIONS: readonly MenuSection[] = [...MENU, SETTINGS_SECTION];
+/**
+ * My work (admin app package 4, idea 10): what is the signed-in person's
+ * today. Kept apart from MENU so the places other packages add merge
+ * cleanly; `menuFor` puts it first for support staff and after Dashboard for
+ * super admins.
+ */
+export const MY_WORK_SECTION: MenuSection = { label: "My work", href: "/my-work", icon: "mywork", links: [] };
+
+/** The places on the menu, in the order `role` sees them. */
+export function menuFor(role: AdminRole | null): readonly MenuSection[] {
+  if (role === "support_staff") return [MY_WORK_SECTION, ...MENU];
+  const [first, ...rest] = MENU;
+  return [first, MY_WORK_SECTION, ...rest];
+}
+
+const ALL_SECTIONS: readonly MenuSection[] = [...MENU, MY_WORK_SECTION, SETTINGS_SECTION];
 
 /**
  * The pages under a place that `role` may open. While the role is not known

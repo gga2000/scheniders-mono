@@ -24,6 +24,7 @@ vi.mock("next/navigation", async (real) => ({
 }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }));
 vi.mock("@/components/shared/notification-bell", () => ({ NotificationBell: () => null }));
+vi.mock("@/components/layout/find-anything", () => ({ FindAnything: () => null }));
 vi.mock("@/components/layout/admin-shell", () => {
   shell.loaded = true;
   return {

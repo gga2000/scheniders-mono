@@ -5,7 +5,6 @@ import {
   type PriceTestArm,
   type RunningPriceTest,
 } from "@scheniders/shared";
-import { hasFeature } from "@scheniders/shared/plan-features";
 import { cachedRead } from "./cached-read";
 import { createSupabaseServiceClient, type ReadHealth } from "./supabase/server";
 
@@ -28,18 +27,19 @@ const VISITOR_COOKIE = "sb_vid";
  *  is logged, and `health` keeps it out of the 60 s cache. */
 async function readRunningTests(tenantId: string, health?: ReadHealth): Promise<RunningPriceTest[]> {
   const db = createSupabaseServiceClient(health);
-  // Price tests are a Business tool (price.tests): on a lower plan the store
-  // sells at the catalogue price, and the test waits until the shop moves up.
-  const [{ data, error }, { data: shop, error: shopError }] = await Promise.all([
+  // Price tests are a Business tool (price.tests): when the shop may not use
+  // it (its plan as set on the admin app's plans page, or a try staff opened)
+  // the store sells at the catalogue price, and the test waits.
+  const [{ data, error }, { data: open, error: shopError }] = await Promise.all([
     db.from("price_tests").select("id, product_id, arms").eq("tenant_id", tenantId).eq("status", "running"),
-    db.from("tenants").select("plan, status, is_demo").eq("id", tenantId).maybeSingle(),
+    db.rpc("tenant_has_feature", { p_tenant_id: tenantId, p_key: "price.tests" }),
   ]);
   if (error || shopError) {
     console.error("[price-tests] read failed:", error ?? shopError);
     if (health) health.failed = true;
     return [];
   }
-  if (!shop || !hasFeature(shop, "price.tests")) return [];
+  if (open !== true) return [];
   return (data ?? []).flatMap((row) => {
     const arms = priceTestArmsSchema.safeParse(row.arms);
     if (!arms.success) {

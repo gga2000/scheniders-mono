@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AdminAction } from "@/types/admin";
-import { MAX_FREE_UNLOCK_DAYS, SHOP_PAUSED } from "@/lib/billing-lock-tools";
+import { MAX_FREE_UNLOCK_DAYS, SHOP_PAUSED, SHOP_PAUSED_AR } from "@/lib/billing-lock-tools";
+import type { ConsoleLang } from "@/lib/console-lang";
 import { MAX_TRIAL_EXTENSION_DAYS } from "@/lib/trial-extension";
 import { endAfterDays, isSubscriptionRunning } from "@/lib/shop-actions";
 import { GIFT_KINDS, type GiftKind } from "@/lib/gift-words";
@@ -104,12 +105,13 @@ interface StepRule {
   /** The price its days are valued at (price_by_kind). */
   kind: GiftKind;
   title: string;
+  titleAr: string;
 }
 
 export const GIVE_STEPS: Record<GiveStep, StepRule> = {
-  trial: { route: "extend-trial", permission: "extend_trial", maxDays: MAX_TRIAL_EXTENSION_DAYS, kind: "trial_days", title: "Free trial days" },
-  unlock: { route: "force-unlock", permission: "manage_subscription", maxDays: MAX_FREE_UNLOCK_DAYS, kind: "free_unlock", title: "Unlock free" },
-  month: { route: "extend-subscription", permission: "manage_subscription", maxDays: 365, kind: "month_days", title: "Free days this month" },
+  trial: { route: "extend-trial", permission: "extend_trial", maxDays: MAX_TRIAL_EXTENSION_DAYS, kind: "trial_days", title: "Free trial days", titleAr: "أيام تجربة مجانية" },
+  unlock: { route: "force-unlock", permission: "manage_subscription", maxDays: MAX_FREE_UNLOCK_DAYS, kind: "free_unlock", title: "Unlock free", titleAr: "افتح ببلاش" },
+  month: { route: "extend-subscription", permission: "manage_subscription", maxDays: 365, kind: "month_days", title: "Free days this month", titleAr: "أيام مجانية هذا الشهر" },
 };
 
 /**
@@ -118,19 +120,27 @@ export const GIVE_STEPS: Record<GiveStep, StepRule> = {
  * is unlocked free; a paying shop that is not locked gets days on its month.
  * The routes refuse the rest too, with these reasons.
  */
-export function giveStepFor(shop: GiftShop): { step: GiveStep } | { why: string } {
-  if (shop.is_demo) return { why: "The demo store gets no free days." };
-  if (shop.is_prospect) return { why: "This store was built for a lead. Its free time starts when the lead signs up." };
-  if (shop.paused) return { why: `${SHOP_PAUSED.error}.` };
+export function giveStepFor(shop: GiftShop, lang: ConsoleLang = "en"): { step: GiveStep } | { why: string } {
+  const ar = lang === "ar";
+  if (shop.is_demo) return { why: ar ? "متجر التجربة (الديمو) ما ياخذ أيام مجانية." : "The demo store gets no free days." };
+  if (shop.is_prospect) {
+    return {
+      why: ar
+        ? "هذا المتجر انبنى لعميل محتمل. وقته المجاني يبدي من يسجّل."
+        : "This store was built for a lead. Its free time starts when the lead signs up.",
+    };
+  }
+  if (shop.paused) return { why: `${ar ? SHOP_PAUSED_AR : SHOP_PAUSED.error}.` };
   if (shop.status === "trial") return { step: "trial" };
   if (shop.status === "active") {
     if (shop.lock_reason !== null) return { step: "unlock" };
     if (isSubscriptionRunning(shop.sub_status)) return { step: "month" };
-    return { why: "This shop has no running month to add days to." };
+    return { why: ar ? "هذا المتجر ما عنده شهر شغّال نضيفله أيام." : "This shop has no running month to add days to." };
   }
-  if (shop.status === "suspended") return { why: "This shop is on hold. Reactivate it first." };
-  if (shop.status === "cancelled") return { why: "This shop is cancelled." };
-  return { why: `This shop is ${shop.status.replace(/_/g, " ")}, so it takes no free days.` };
+  if (shop.status === "suspended") return { why: ar ? "هذا المتجر موقوف. رجّع تفعيله أول." : "This shop is on hold. Reactivate it first." };
+  if (shop.status === "cancelled") return { why: ar ? "هذا المتجر طلع." : "This shop is cancelled." };
+  const status = shop.status.replace(/_/g, " ");
+  return { why: ar ? `هذا المتجر ${status}، فما ياخذ أيام مجانية.` : `This shop is ${status}, so it takes no free days.` };
 }
 
 const STATUS_WORDS: Record<string, string> = {
@@ -140,12 +150,23 @@ const STATUS_WORDS: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
+const STATUS_WORDS_AR: Record<string, string> = {
+  trial: "تجربة",
+  active: "يدفع",
+  suspended: "موقوف",
+  cancelled: "طلع",
+};
+
 /** Where the shop stands, in one or two words: "On trial", "Paying", "Paused". */
-export function giftShopStatus(shop: Pick<GiftShop, "status" | "paused" | "is_demo" | "is_prospect">): string {
-  if (shop.is_demo) return "Demo store";
-  if (shop.is_prospect) return "Lead's store";
-  if (shop.paused) return "Paused";
-  return STATUS_WORDS[shop.status] ?? shop.status.replace(/_/g, " ");
+export function giftShopStatus(
+  shop: Pick<GiftShop, "status" | "paused" | "is_demo" | "is_prospect">,
+  lang: ConsoleLang = "en",
+): string {
+  const ar = lang === "ar";
+  if (shop.is_demo) return ar ? "متجر ديمو" : "Demo store";
+  if (shop.is_prospect) return ar ? "متجر عميل محتمل" : "Lead's store";
+  if (shop.paused) return ar ? "متوقف مؤقتاً" : "Paused";
+  return (ar ? STATUS_WORDS_AR : STATUS_WORDS)[shop.status] ?? shop.status.replace(/_/g, " ");
 }
 
 /** What `days` of this step are worth: the plan's monthly price / 30 x days, as the gift row will say. */
