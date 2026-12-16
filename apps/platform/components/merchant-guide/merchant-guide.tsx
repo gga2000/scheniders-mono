@@ -33,7 +33,7 @@
 // work on the Orders page and the dispatch desk.
 // =====================================================================
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
@@ -61,6 +61,8 @@ import { GuideOpenShop } from "./guide-open-shop";
 import { GuideShopStep } from "./guide-shop-step";
 import { GuideStaffTour } from "./guide-staff-tour";
 import { GuideValueStory } from "./guide-value-story";
+import { useGuideEventLog } from "./use-guide-event-log";
+import { reachedGuideEvents } from "@/lib/merchant-guide/events";
 import { GuideWelcome } from "./guide-welcome";
 import { useGuideSetup } from "./guide-setup-store";
 import type { GuideTrackStep } from "./guide-track";
@@ -184,6 +186,23 @@ export function MerchantGuide() {
             persist({ foundation_done_at: new Date().toISOString() });
         }
     }, [welcomed, status, next, finished, persist]);
+
+    // The quiet record of how far this person got (owners and managers only:
+    // a staff tour has no basics).
+    const storyShowing = showing && isAdmin && !welcomed && !askAgain && ordersBand === null && !!status && !(!progress && next === null);
+    const reached = useMemo(
+        () =>
+            reachedGuideEvents({
+                storyShowing,
+                storyAnswered: ordersBand !== null || !!progress?.answers.orders,
+                welcomed,
+                status,
+                finished,
+                doneSeen: !!progress?.done_seen_at,
+            }),
+        [storyShowing, ordersBand, progress?.answers.orders, welcomed, status, finished, progress?.done_seen_at],
+    );
+    useGuideEventLog(tenantId, userId, enabled && isAdmin && progressQ.isSuccess, reached);
 
     if (!enabled || !progressQ.isSuccess || !tenantId || !userId) return null;
 
