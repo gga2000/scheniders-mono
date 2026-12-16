@@ -17,6 +17,9 @@ const db = vi.hoisted(() => ({
 
 // Next's data cache with the rule that matters: a callback that throws
 // stores nothing, so the last good value survives.
+// The shop has no live offers: this test is about the tenant read alone.
+vi.mock("./store-offers", () => ({ withLiveOffers: async <T>(tenant: T) => tenant }));
+
 const cacheStore = vi.hoisted(() => new Map<string, unknown>());
 vi.mock("next/cache", () => ({
   unstable_cache:

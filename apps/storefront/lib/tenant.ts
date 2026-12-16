@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { withLiveOffers } from "./store-offers";
 import { cachedRead } from "./cached-read";
 import {
   createSupabaseServerClient,
@@ -203,10 +204,14 @@ export async function withDraftView(
   };
 }
 
+// Every store page's tenant carries the shop's live offers (lib/store-offers),
+// so a section prices delivery with them exactly as the checkout does.
 export const getTenantBySlug = cache(
   async (slug: string): Promise<Tenant | null> =>
-    withDraftView(await getPublishedTenantBySlug(slug), () =>
-      getTenantForPreview(slug),
+    withLiveOffers(
+      await withDraftView(await getPublishedTenantBySlug(slug), () =>
+        getTenantForPreview(slug),
+      ),
     ),
 );
 
@@ -251,8 +256,10 @@ const getPublishedTenantByCustomDomain = (domain: string): Promise<Tenant | null
 
 export const getTenantByCustomDomain = cache(
   async (domain: string): Promise<Tenant | null> =>
-    withDraftView(await getPublishedTenantByCustomDomain(domain), () =>
-      getTenantByCustomDomainForPreview(domain),
+    withLiveOffers(
+      await withDraftView(await getPublishedTenantByCustomDomain(domain), () =>
+        getTenantByCustomDomainForPreview(domain),
+      ),
     ),
 );
 

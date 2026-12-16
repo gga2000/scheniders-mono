@@ -3,7 +3,7 @@
  * Base types come from @scheniders/shared; storefront extends them.
  */
 
-import type { BaseTenant, BaseProduct, BaseProductVariant, PlacedPart, StoreConfig, StoreConfigV2, PriceTier, OrderBumpOffer, ResolvedProductAttribute, PieceSize, GiftOccasionId } from "@scheniders/shared";
+import type { LiveOffers, BaseTenant, BaseProduct, BaseProductVariant, PlacedPart, StoreConfig, StoreConfigV2, PriceTier, OrderBumpOffer, ResolvedProductAttribute, PieceSize, GiftOccasionId } from "@scheniders/shared";
 import type { ProductOptionSummary, VariantSummary } from "@scheniders/sections";
 
 // Re-export shared types used directly
@@ -25,6 +25,9 @@ export interface Tenant extends Omit<BaseTenant, "plan" | "settings"> {
    *  public loaders never set it. The render uses it to skip the merchant's
    *  production ad pixels for their own preview traffic. */
   is_draft_view?: boolean;
+  /** The shop's live offers the store honours (lib/store-offers): set by
+   *  the page loaders, never a column. Sections price delivery with them. */
+  live_offers?: LiveOffers | null;
 }
 
 export interface Product extends BaseProduct {

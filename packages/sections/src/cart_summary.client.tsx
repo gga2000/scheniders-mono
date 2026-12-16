@@ -14,6 +14,7 @@
 
 "use client";
 
+import { offerBasket } from "./helpers/offer-basket";
 import { useState } from "react";
 import {
   resolveI18n,
@@ -85,7 +86,7 @@ export function CartSummaryRender({
   // basket, «مجاني» only when every one is free; else the range they span,
   // and the total before delivery. The checkout prices the chosen
   // governorate by the same rule (quoteDelivery), the shipping policy too.
-  const basket = { subtotalIqd: subtotal, itemCount: items.length };
+  const basket = { subtotalIqd: subtotal, itemCount: items.length, offers: offerBasket(ctx.tenant, items) };
   const delivery = quoteDelivery(commerce, basket, null);
   // A delivery time only when the merchant set one for every governorate.
   const eta = summarizeDelivery(commerce, basket).eta_hours;

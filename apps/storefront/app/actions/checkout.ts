@@ -4,6 +4,8 @@ import { cookies, headers } from "next/headers";
 import {
   offerInDates,
   computeDeliveryFee,
+  offerDeliveryFee,
+  withOfferPrice,
   computeDiscount,
   findActiveDiscount,
   discountRedemption,
@@ -42,6 +44,7 @@ import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
 import { DEAL_COLUMNS, dealHoldMinutes, dealHoldSeconds, dealsOpenAtCheckout, thankYouPageShowsOffers } from "@/lib/post-purchase-deals";
 import { readStoreOffersOn } from "@/lib/offer-gate";
 import { currentVisitorKey, runningPriceTestsFresh, visitorPrices } from "@/lib/price-tests";
+import { liveOffersFresh } from "@/lib/store-offers";
 import { recordPriceTestOrder } from "@/lib/price-test-events";
 import { recordOfferEvents, type OfferEvent } from "@/lib/offer-events";
 import { checkoutRateLimited } from "@/lib/checkout-rate-limit";
@@ -408,7 +411,7 @@ export async function submitCheckout(
   // variants, price breaks, bumps) only need the order's own ids, so they go
   // out together: one wait instead of five. Each result is checked in the
   // order it always was, so a failed read answers the shopper exactly as before.
-  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOn, priceTests, visitorKey] = await Promise.all([
+  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOn, priceTests, visitorKey, liveOffers] = await Promise.all([
     supabase
       .from("products")
       .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id")
@@ -449,6 +452,9 @@ export async function submitCheckout(
     // Price tests: the price this visitor was shown is the price charged.
     runningPriceTestsFresh(payload.tenantId),
     currentVisitorKey(),
+    // The offer builder's live offers: plain price offers price the lines,
+    // delivery offers the fee, as every page showed them (lib/store-offers).
+    liveOffersFresh(payload.tenantId),
   ]);
   const { data: products, error: productsErr } = productsRead;
 
@@ -465,11 +471,16 @@ export async function submitCheckout(
   // A product under a running price test is charged at this visitor's arm
   // price — the one every page showed them (lib/price-tests) — in place of
   // its catalogue price; the price check below then holds the line to it.
+  // Then the shop's plain price offers come off that price, in the order
+  // the pages apply them (lib/queries withShopperPrices).
   const testPrices = visitorPrices(priceTests, visitorKey);
+  const offersNow = new Date();
   const productMap = new Map(
     products.map((p) => {
       const hit = testPrices.get(p.id);
-      return [p.id as string, hit ? { ...p, price: hit.arm.price, website_price: null } : p];
+      const shown = hit ? hit.arm.price : Number(p.website_price ?? p.price) || 0;
+      const offered = withOfferPrice({ id: p.id, price: shown }, liveOffers, offersNow).price;
+      return [p.id as string, hit || offered < shown ? { ...p, price: offered, website_price: null } : p];
     }),
   );
 
@@ -547,7 +558,15 @@ export async function submitCheckout(
       console.error("[checkout] variant lookup failed:", variantsErr);
       return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(variantsErr) };
     }
-    for (const v of variants as VariantRow[]) variantMap.set(v.id, v);
+    for (const v of variants as VariantRow[]) {
+      // A variant with its own price takes the shop's plain price offers
+      // too, as the product page priced it; one without sells at the
+      // product's price, offer already in.
+      const own = v.price == null ? null : Number(v.price);
+      const offered =
+        own === null ? null : withOfferPrice({ id: v.product_id, price: own }, liveOffers, offersNow).price;
+      variantMap.set(v.id, offered !== null && own !== null && offered < own ? { ...v, price: offered } : v);
+    }
   }
 
   // Quantity price breaks. Read above so the server derives the SAME unit
@@ -803,10 +822,18 @@ export async function submitCheckout(
   const itemCount = paidItems.reduce((n, i) => n + i.quantity, 0);
   // Per-governorate shipping engine (falls back to the legacy flat fee when the
   // merchant hasn't configured rates). Same inputs the storefront displays.
-  const deliveryFee = computeDeliveryFee(subtotal, itemCount, {
-    shipping: tenant.store_config_v2?.commerce?.shipping,
-    governorate: payload.customer.governorate_code,
-  });
+  // Then the shop's delivery offers (free or cheaper delivery), measured on
+  // the lines at the price the shopper pays: the rule every page quoted.
+  const deliveryFee = offerDeliveryFee(
+    computeDeliveryFee(subtotal, itemCount, {
+      shipping: tenant.store_config_v2?.commerce?.shipping,
+      governorate: payload.customer.governorate_code,
+    }),
+    liveOffers,
+    paidItems.map((i) => ({ productId: i.product_id, unitPrice: i.price, quantity: i.quantity })),
+    payload.customer.governorate_code,
+    offersNow,
+  ).fee;
   // Discount engine: re-resolve the coupon against the PUBLISHED discounts
   // server-side (never trust a client-supplied amount); records discount_amount
   // and reduces the collected total. Free-shipping threshold stays on the

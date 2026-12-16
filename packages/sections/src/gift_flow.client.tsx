@@ -14,6 +14,7 @@ import {
   GIFT_MESSAGE_MAX,
   IRAQ_GOVERNORATES,
   computeDeliveryFee,
+  offerDeliveryFee,
   governorateLabel,
   isValidIraqiMobile,
   normalizeGiftMessage,
@@ -24,6 +25,7 @@ import {
   type GiftPayer,
   type GovernorateCode,
   type GovernorateShippingConfig,
+  type LiveOffers,
   type LocaleCode,
 } from "@scheniders/shared";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
@@ -385,6 +387,7 @@ export function GiftFlowClient({
   anonymousSignature,
   schedule,
   shipping,
+  offers,
 }: {
   mode: "teaser" | "product";
   tenantId: string;
@@ -406,6 +409,8 @@ export function GiftFlowClient({
   anonymousSignature: string;
   schedule: unknown;
   shipping: GovernorateShippingConfig | null;
+  /** The shop's live offers: free or cheaper delivery comes off the fee. */
+  offers: LiveOffers | null;
 }) {
   const productId = useGiftFlow((s) => s.productId);
   const occasion = useGiftFlow((s) => s.occasion);
@@ -489,7 +494,16 @@ export function GiftFlowClient({
   const offeredExtras = extras.filter((e) => e.id !== item?.id);
   const subtotal = (item?.price ?? 0) + (extra?.price ?? 0);
   const fee = form.governorate
-    ? computeDeliveryFee(subtotal, extra ? 2 : 1, { shipping, governorate: form.governorate })
+    ? offerDeliveryFee(
+        computeDeliveryFee(subtotal, extra ? 2 : 1, { shipping, governorate: form.governorate }),
+        offers,
+        [
+          ...(item ? [{ productId: item.id, unitPrice: item.price, quantity: 1 }] : []),
+          ...(extra ? [{ productId: extra.id, unitPrice: extra.price, quantity: 1 }] : []),
+        ],
+        form.governorate,
+        new Date(),
+      ).fee
     : 0;
   const total = subtotal + fee;
   const suggestions = messagesFor(messages, occasion, item);

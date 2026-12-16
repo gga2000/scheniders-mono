@@ -4093,6 +4093,87 @@ export type Database = {
           },
         ]
       }
+      offers: {
+        Row: {
+          combines: boolean
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          governorates: string[] | null
+          group_id: string | null
+          id: string
+          is_active: boolean
+          loss_confirmed_at: string | null
+          min_pieces: number | null
+          min_subtotal_iqd: number | null
+          name: string | null
+          product_ids: string[]
+          reward_kind: string
+          reward_value: number | null
+          scope_kind: string
+          starts_at: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          combines?: boolean
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          governorates?: string[] | null
+          group_id?: string | null
+          id?: string
+          is_active?: boolean
+          loss_confirmed_at?: string | null
+          min_pieces?: number | null
+          min_subtotal_iqd?: number | null
+          name?: string | null
+          product_ids?: string[]
+          reward_kind: string
+          reward_value?: number | null
+          scope_kind: string
+          starts_at?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          combines?: boolean
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          governorates?: string[] | null
+          group_id?: string | null
+          id?: string
+          is_active?: boolean
+          loss_confirmed_at?: string | null
+          min_pieces?: number | null
+          min_subtotal_iqd?: number | null
+          name?: string | null
+          product_ids?: string[]
+          reward_kind?: string
+          reward_value?: number | null
+          scope_kind?: string
+          starts_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "product_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_deletion_log: {
         Row: {
           deleted_at: string
@@ -5737,6 +5818,41 @@ export type Database = {
           },
           {
             foreignKeyName: "product_categories_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_groups: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          product_ids: string[]
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          product_ids?: string[]
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          product_ids?: string[]
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_groups_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"

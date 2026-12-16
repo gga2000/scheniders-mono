@@ -22,6 +22,7 @@
 
 "use client";
 
+import { offerBasket } from "./helpers/offer-basket";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   resolveI18n,
@@ -463,7 +464,7 @@ export function CheckoutFormRender({
   )?.store_config_v2?.commerce;
   const delivery = quoteDelivery(
     commerce,
-    { subtotalIqd: subtotal, itemCount: items.length },
+    { subtotalIqd: subtotal, itemCount: items.length, offers: offerBasket(ctx.tenant, items) },
     form.governorate_code ? resolveGovernorate(form.governorate_code)?.code : null,
   );
   // Discount: preview the applied coupon (server re-validates + records it).

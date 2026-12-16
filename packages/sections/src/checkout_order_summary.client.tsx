@@ -12,6 +12,7 @@
 
 "use client";
 
+import { offerBasket } from "./helpers/offer-basket";
 import Image from "next/image";
 import {
   resolveI18n,
@@ -69,7 +70,7 @@ export function CheckoutOrderSummaryRender({
   )?.store_config_v2?.commerce;
   const delivery = quoteDelivery(
     commerce,
-    { subtotalIqd: subtotal, itemCount: items.length },
+    { subtotalIqd: subtotal, itemCount: items.length, offers: offerBasket(ctx.tenant, items) },
     governorate ? resolveGovernorate(governorate)?.code : null,
   );
   const discount = computeDiscount(subtotal, couponCode, coupon ? [coupon] : null);

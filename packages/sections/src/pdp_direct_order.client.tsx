@@ -30,6 +30,7 @@
 
 "use client";
 
+import { offerBasket } from "./helpers/offer-basket";
 import { NOTES_MAX_LENGTH } from "./helpers/order-notes";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -779,7 +780,15 @@ export function PdpDirectOrderRender({
     : null;
   // The server counts the paid lines — the parent and an accepted bump.
   const itemCount = qty + (acceptedBump ? 1 : 0);
-  const basket = { subtotalIqd: subtotal, itemCount };
+  const basket = {
+    subtotalIqd: subtotal,
+    itemCount,
+    // The shop's delivery offers see the same two lines the server prices.
+    offers: offerBasket(ctx.tenant, [
+      { product_id: product.id, price: unitPrice, quantity: qty },
+      ...(acceptedBump ? [{ product_id: acceptedBump.product.id, price: acceptedBump.price, quantity: 1 }] : []),
+    ]),
+  };
   // What can honestly be said about delivery (quoteDelivery, the cart's and
   // the checkout's rule too): the chosen governorate's fee; BEFORE one is
   // picked, the fee every governorate would pay at this basket, stated and

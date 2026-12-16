@@ -249,17 +249,167 @@ export function offerShownPrice(
   groups: readonly OfferGroup[],
   now: Date,
 ): { unitPrice: number; offerId: string | null } {
-  const plain = offers.filter(
-    (o) =>
-      isPriceReward(o.reward) &&
-      !o.condition.minSubtotalIqd &&
-      !(o.condition.minPieces && o.condition.minPieces > 1) &&
-      !(o.condition.governorates && o.condition.governorates.length > 0),
-  );
+  const plain = offers.filter(isPlainPriceOffer);
   const outcome = evaluateOffers(plain, groups, {
     lines: [{ productId, unitPrice, quantity: 1 }],
     baseDeliveryFee: 0,
     now,
   });
   return outcome.lines[0];
+}
+
+// =====================================================================
+// The store's side: live offers on the page, and the database row
+// =====================================================================
+
+/** A shop's live offers as the store pages and the checkout carry them. */
+export interface LiveOffers {
+  rules: OfferRule[];
+  groups: OfferGroup[];
+}
+
+export const NO_LIVE_OFFERS: LiveOffers = { rules: [], groups: [] };
+
+/** The columns of public.offers the store reads (never the loss mark). */
+export const OFFER_STORE_COLUMNS =
+  "id, scope_kind, group_id, product_ids, min_subtotal_iqd, min_pieces, governorates, reward_kind, reward_value, is_active, combines, starts_at, ends_at, created_at";
+
+export interface OfferRow {
+  id: string;
+  scope_kind: string;
+  group_id: string | null;
+  product_ids: string[] | null;
+  min_subtotal_iqd: number | null;
+  min_pieces: number | null;
+  governorates: string[] | null;
+  reward_kind: string;
+  reward_value: number | null;
+  is_active: boolean;
+  combines: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+}
+
+/** One database row as an engine rule; null for a row the engine cannot
+ *  read (the table's checks make that a bug, so it is dropped, not guessed). */
+export function offerRuleFromRow(row: OfferRow): OfferRule | null {
+  const scope: OfferScope | null =
+    row.scope_kind === "store"
+      ? { kind: "store" }
+      : row.scope_kind === "group" && row.group_id
+        ? { kind: "group", groupId: row.group_id }
+        : row.scope_kind === "products" && row.product_ids && row.product_ids.length > 0
+          ? { kind: "products", productIds: row.product_ids }
+          : null;
+  const v = row.reward_value;
+  const reward: OfferReward | null =
+    row.reward_kind === "free_delivery"
+      ? { kind: "free_delivery" }
+      : (row.reward_kind === "percent" ||
+            row.reward_kind === "amount" ||
+            row.reward_kind === "fixed_price" ||
+            row.reward_kind === "delivery_fee") &&
+          typeof v === "number"
+        ? { kind: row.reward_kind, value: v }
+        : null;
+  if (!scope || !reward) return null;
+  return {
+    id: row.id,
+    scope,
+    reward,
+    condition: {
+      minSubtotalIqd: row.min_subtotal_iqd,
+      minPieces: row.min_pieces,
+      governorates: (row.governorates ?? []) as GovernorateCode[],
+    },
+    isActive: row.is_active,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    combines: row.combines,
+  };
+}
+
+/** A price offer that needs nothing from the cart: the store shows it as
+ *  the product's own price on every page. Round 1 prices only these. */
+export function isPlainPriceOffer(offer: OfferRule): boolean {
+  return (
+    isPriceReward(offer.reward) &&
+    !offer.condition.minSubtotalIqd &&
+    !(offer.condition.minPieces && offer.condition.minPieces > 1) &&
+    !(offer.condition.governorates && offer.condition.governorates.length > 0)
+  );
+}
+
+/** A delivery offer (free or cheaper delivery). */
+export function isDeliveryOffer(offer: OfferRule): boolean {
+  return !isPriceReward(offer.reward);
+}
+
+/** The offers the store honours today: plain price offers and delivery
+ *  offers. A price offer with a condition waits for the cart to price it. */
+export function storeHonours(offer: OfferRule): boolean {
+  return isPlainPriceOffer(offer) || isDeliveryOffer(offer);
+}
+
+/**
+ * The delivery fee a cart pays after the shop's delivery offers. The lines
+ * are at the price the shopper pays (offer prices already in), so "free
+ * delivery from 50,000" means 50,000 the shopper actually pays. Never above
+ * `baseFee`. `offerId` names the offer that set the fee, null when none did.
+ */
+export function offerDeliveryFee(
+  baseFee: number,
+  live: LiveOffers | null | undefined,
+  lines: readonly OfferCartLine[],
+  governorate: GovernorateCode | null | undefined,
+  now: Date,
+): { fee: number; offerId: string | null } {
+  const delivery = (live?.rules ?? []).filter(isDeliveryOffer);
+  if (delivery.length === 0 || baseFee <= 0) return { fee: Math.max(0, Math.round(baseFee)), offerId: null };
+  const outcome = evaluateOffers(delivery, live?.groups ?? [], {
+    lines,
+    baseDeliveryFee: baseFee,
+    governorate: governorate ?? null,
+    now,
+  });
+  return { fee: outcome.deliveryFee, offerId: outcome.deliveryOfferId };
+}
+
+/** A product's prices with the shop's plain price offers in: the shown
+ *  price and, when an offer lowered it, the old price kept as the struck
+ *  "was" price (the higher of the two, so a merchant's own "was" price is
+ *  never lost). Variants are priced by the same offers. */
+export function withOfferPrice<
+  P extends {
+    id: string;
+    price: number;
+    compare_at_price?: number | null;
+    variants?: Array<{ price: number; compare_at_price?: number | null }>;
+    variant_summary?: Array<{ price?: number }>;
+  },
+>(product: P, live: LiveOffers | null | undefined, now: Date): P {
+  const plain = (live?.rules ?? []).filter(isPlainPriceOffer);
+  if (plain.length === 0) return product;
+  const groups = live?.groups ?? [];
+  const priceOf = (unit: number): number => offerShownPrice(product.id, unit, plain, groups, now).unitPrice;
+  const price = priceOf(product.price);
+  const variants = product.variants?.map((v) => {
+    const p = priceOf(v.price);
+    return p < v.price ? { ...v, price: p, compare_at_price: Math.max(v.compare_at_price ?? 0, v.price) } : v;
+  });
+  const variant_summary = product.variant_summary?.map((v) =>
+    typeof v.price === "number" ? { ...v, price: priceOf(v.price) } : v,
+  );
+  const changed =
+    price < product.price ||
+    variants?.some((v, i) => v !== product.variants?.[i]) ||
+    variant_summary?.some((v, i) => v.price !== product.variant_summary?.[i]?.price);
+  if (!changed) return product;
+  return {
+    ...product,
+    price,
+    compare_at_price: price < product.price ? Math.max(product.compare_at_price ?? 0, product.price) : product.compare_at_price,
+    ...(variants ? { variants } : {}),
+    ...(variant_summary ? { variant_summary } : {}),
+  };
 }
