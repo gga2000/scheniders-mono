@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Lock, Plus, Trash2, Truck, Percent } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
@@ -80,6 +80,17 @@ export function OfferBuilderPage() {
         active: boolean;
     } | null>(null);
     const [deleting, setDeleting] = useState<BuilderOfferRow | null>(null);
+    // «/offers/builder?offer=<id>» (a coupon on the Offers page) opens that
+    // offer once the list is in; later refetches never overwrite the edit.
+    const askedOffer = useRef<string | null | undefined>(undefined);
+    useEffect(() => {
+        if (askedOffer.current === undefined) askedOffer.current = new URLSearchParams(window.location.search).get("offer");
+        const id = askedOffer.current;
+        if (!id || !offers.data) return;
+        askedOffer.current = null;
+        const row = offers.data.find((r) => r.id === id);
+        if (row) setDraft(draftFromRow(row));
+    }, [offers.data]);
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         const id = window.setInterval(() => setNow(Date.now()), 60_000);

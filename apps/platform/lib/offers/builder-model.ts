@@ -229,6 +229,13 @@ export function isConditionalPrice(d: OfferDraft): boolean {
     return !isDeliveryReward(d.rewardKind) && (!!d.minSubtotalIqd || (!!d.minPieces && d.minPieces > 1) || d.governorates.length > 0);
 }
 
+/** Where the shopper first meets the offer, for the Offers page's steps:
+ *  a plain price offer on the product page, a delivery offer or a discount
+ *  with a condition in the cart and the order form. */
+export function offerStep(d: OfferDraft): "page" | "cart" {
+    return isDeliveryReward(d.rewardKind) || isConditionalPrice(d) ? "cart" : "page";
+}
+
 /**
  * The draft's products that already sell at another switched-on offer's
  * price (a price offer with no condition). The cart never takes a second
