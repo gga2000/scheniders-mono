@@ -8,6 +8,10 @@ import { Package, AlertTriangle, Gift, Sparkles } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { WhatsAppUnsentFlag } from "./whatsapp-unsent-flag";
 import { boxSummary } from "@scheniders/shared";
+import { foldOrderLines, foldedSizesText, totalPieces } from "@/lib/orders/fold-lines";
+import { CardProductsPeek } from "./card-products-peek";
+import { useShortLines } from "@/hooks/use-short-lines";
+import { stockLineKey } from "@/lib/orders/short-lines";
 
 /**
  * The products line of the full card: photo (or the fanned stack of a
@@ -22,9 +26,22 @@ import { boxSummary } from "@scheniders/shared";
  * «+N» for the rest, names cut short with the full one on hover.
  */
 export function CardProducts({ m, showReason = true, showUnsent = true, showPieces = true, oneLine = false, duplicateShown = false }: { m: OrderCardModel; showReason?: boolean; showUnsent?: boolean; showPieces?: boolean; oneLine?: boolean; duplicateShown?: boolean }) {
-    const { failedImageUrls, compact, confirmByHand, hasDuplicates, isNew, isVerifiedCustomer, items, markImageFailed, order, orderReasonInfo, riskLevel, t, thumbnailUrl } = m;
+    const { failedImageUrls, compact, confirmByHand, hasDuplicates, isNew, isVerifiedCustomer, items: lines, markImageFailed, order, orderReasonInfo, riskLevel, t, thumbnailUrl } = m;
+    // Many-item board (16 Dec): sizes of one product fold into one chip
+    // («تيشيرت ×3 · M L XL»), and every count on the card is pieces, not lines.
+    const pieces = totalPieces(lines);
+    // The one short line of a many-line order says so on its own chip (idea 8).
+    const { short } = useShortLines(order.status, lines);
+    const items = foldOrderLines(lines).map((entry) => ({
+        ...(entry.lines.length > 1
+            ? { ...entry.lines[0], quantity: entry.quantity, variant_name: foldedSizesText(entry.sizes), is_offer: entry.lines.some((line) => line.is_offer) }
+            : entry.lines[0]),
+        is_short: entry.lines.some((line) => short.has(stockLineKey(line))),
+    }));
     const attention = order.needs_attention ? (order.attention_reasons ?? []) : [];
     const openStatus = ['new', 'contacted', 'confirmed'].includes(order.status);
+    // A partial delivery on an order of two pieces or more opens the split as «شنو استلم الزبون؟».
+    const partialAtDoor = attention.includes('delivery_partial_delivery') && totalPieces(lines) > 1 && !order.is_return && !order.is_replacement;
     const riskReview = (riskLevel === 'high' || riskLevel === 'blocked') && openStatus;
     // One line (new card): the flags keep their words on one line and never shrink
     // (the product names give way), and say nothing twice: the duplicate banner
@@ -59,10 +76,12 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                 </div>
                             );
                         })}
-                        <span className="absolute -bottom-1 right-0 z-10 rounded-full bg-foreground px-1.5 text-[11px] font-extrabold leading-4 text-background">{items.length}</span>
+                        <span className="absolute -bottom-1 right-0 z-10 rounded-full bg-foreground px-1.5 text-[11px] font-extrabold leading-4 text-background" data-testid="order-pieces-badge" title={t("manyItems.peek.pieces", { count: pieces })}>{pieces}</span>
                     </div>
                 )}
-                {compact === 0 && items.length <= 1 && (thumbnailUrl ? (
+                {compact === 0 && items.length <= 1 && (
+                    <div className="relative flex-shrink-0">
+                    {thumbnailUrl ? (
                     <img
                         src={thumbnailUrl}
                         alt={items[0].name}
@@ -78,7 +97,12 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                     )}>
                         <Package className={cn("w-5 h-5", isNew ? "text-orange-600 dark:text-orange-400" : "text-muted dark:text-white/40")} />
                     </div>
-                ))}
+                    )}
+                    {pieces > 1 && (
+                        <span className="absolute -bottom-1 -right-1 z-10 rounded-full bg-foreground px-1.5 text-[11px] font-extrabold leading-4 text-background" data-testid="order-pieces-badge" title={t("manyItems.peek.pieces", { count: pieces })}>{pieces}</span>
+                    )}
+                    </div>
+                )}
 
                 {/* Product Names */}
                 <div className="flex-1 min-w-0">
@@ -119,6 +143,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                         // --product-hue lets the dark theme re-tone the product's own colour to the shared lightness step.
                                         style={items.length > 1 ? undefined : ({ borderLeftColor: item.tag_color || '#22c55e', "--product-hue": item.tag_color || '#22c55e' } as CSSProperties)}
                                         title={oneLine ? item.name : undefined}
+                                        data-short-line={item.is_short ? "" : undefined}
                                     >
                                         {oneLine ? <span className="min-w-[1.25rem] max-w-[9rem] truncate">{item.name}</span> : item.name}
                                         {/* The product that came from an offer carries the offer's mark itself
@@ -131,6 +156,11 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                                 className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-[#121212] text-[#EFFF00] dark:bg-[#EFFF00]/15"
                                             >
                                                 <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                                            </span>
+                                        )}
+                                        {item.is_short && (
+                                            <span className="flex-shrink-0 rounded-[5px] bg-red-600 px-1 text-[10.5px] font-extrabold leading-4 text-white" data-testid="order-line-short" title={t("manyItems.short.tip")}>
+                                                {t("manyItems.short.card")}
                                             </span>
                                         )}
                                         {item.variant_name?.trim() && (
@@ -174,17 +204,15 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                 );
                             })}
                             {oneLine && items.length > 2 && (
-                                <span
-                                    className="mx-1 flex-shrink-0 rounded-md bg-white/80 px-1.5 py-0.5 text-xs font-bold text-amber-700 dark:bg-white/5 dark:text-amber-400"
-                                    title={items.slice(2).map((item) => `${item.name} ×${item.quantity}`).join("، ")}
-                                >
-                                    +{items.length - 2}
-                                    {items.slice(2).some((item) => item.is_offer) && <Sparkles className="ms-1 inline h-3 w-3" aria-label={t("orders.offer.chip")} />}
-                                </span>
+                                <CardProductsPeek
+                                    lines={lines}
+                                    hidden={items.length - 2}
+                                    offerMark={items.slice(2).some((item) => item.is_offer) ? <Sparkles className="ms-1 inline h-3 w-3" aria-label={t("orders.offer.chip")} /> : undefined}
+                                />
                             )}
                             {showPieces && items.length > 1 && (
                                 <span className="px-2 text-xs font-extrabold text-amber-700 dark:text-amber-400">
-                                    {t("orders.card.totalPieces", { count: items.reduce((sum, item) => sum + item.quantity, 0) })}
+                                    {t("orders.card.totalPieces", { count: pieces })}
                                 </span>
                             )}
                             </div>
@@ -201,7 +229,20 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                 </span>
                             )}
                             {/* Delivery Attention Flag - prominent, next to items like Review Required */}
-                            {attention.some(r => r.startsWith('delivery_')) && (
+                            {/* Partial delivery (many-item board, idea 14): one press opens «شنو استلم الزبون؟» */}
+                            {partialAtDoor && m.onSplit && (
+                                <button
+                                    type="button"
+                                    data-testid="order-partial-door"
+                                    title={t("manyItems.door.open")}
+                                    onClick={(e) => { e.stopPropagation(); m.onSplit?.(order); }}
+                                    className={flag("bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30")}
+                                >
+                                    <AlertTriangle className={oneLine ? "w-3 h-3" : "w-3.5 h-3.5"} />
+                                    {t("orders.card.attn.delivery_partial_delivery")}
+                                </button>
+                            )}
+                            {attention.some(r => r.startsWith('delivery_') && !(partialAtDoor && m.onSplit && r === 'delivery_partial_delivery')) && (
                                 <span className={flag("bg-amber-100 text-amber-700 animate-pulse border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20")}>
                                     <AlertTriangle className={oneLine ? "w-3 h-3" : "w-3.5 h-3.5"} />
                                     {attention.includes('delivery_prime_cancel_by_hand') ? t("orders.card.attn.delivery_prime_cancel_by_hand") :

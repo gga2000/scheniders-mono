@@ -1,0 +1,87 @@
+"use client";
+
+import { useRef, useState, type ReactNode } from "react";
+import { Package } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { totalPieces } from "@/lib/orders/fold-lines";
+
+interface PeekLine {
+    name: string;
+    variant_name?: string | null;
+    quantity: number;
+    image_url?: string;
+}
+
+/**
+ * The «+N» on the one-line card (many-item board, idea 2): hovering or
+ * clicking it opens every line of the order (photo, name, size, quantity), so
+ * a big order can be read on the phone call without opening the order window.
+ * Clicks stay here and never open the order.
+ */
+export function CardProductsPeek({ lines, hidden, offerMark }: { lines: PeekLine[]; hidden: number; offerMark?: ReactNode }) {
+    const { t } = useLanguage();
+    const [open, setOpen] = useState(false);
+    const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const dir = useTextDir();
+    const keepOpen = () => {
+        if (closeTimer.current) clearTimeout(closeTimer.current);
+        setOpen(true);
+    };
+    const closeSoon = () => {
+        if (closeTimer.current) clearTimeout(closeTimer.current);
+        closeTimer.current = setTimeout(() => setOpen(false), 120);
+    };
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <button
+                    type="button"
+                    data-testid="order-products-peek"
+                    aria-label={t("manyItems.peek.open")}
+                    onClick={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                    onMouseEnter={keepOpen}
+                    onMouseLeave={closeSoon}
+                    className="mx-1 flex-shrink-0 rounded-md bg-white/80 px-1.5 py-0.5 text-xs font-bold text-amber-700 transition-colors hover:bg-white dark:bg-white/5 dark:text-amber-400"
+                >
+                    +{hidden}
+                    {offerMark}
+                </button>
+            </PopoverTrigger>
+            <PopoverContent
+                align="start"
+                sideOffset={6}
+                collisionPadding={16}
+                onMouseEnter={keepOpen}
+                onMouseLeave={closeSoon}
+                onClick={(e) => e.stopPropagation()}
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="z-[9999] w-[300px] max-w-[90vw] rounded-xl border-(--card-border) p-0 shadow-xl"
+            >
+                <div className="flex items-center justify-between border-b border-(--card-border) px-3 py-2 text-xs font-bold">
+                    <bdi dir={dir}>{t("manyItems.peek.title")}</bdi>
+                    <span className="tabular-nums text-muted"><bdi dir={dir}>{t("manyItems.peek.pieces", { count: totalPieces(lines) })}</bdi></span>
+                </div>
+                <ul className="max-h-[320px] overflow-y-auto py-1" data-testid="order-products-peek-list">
+                    {lines.map((line, idx) => (
+                        <li key={idx} className="flex items-center gap-2.5 px-3 py-1.5 text-sm">
+                            {line.image_url ? (
+                                <img src={line.image_url} alt="" className="h-8 w-8 flex-shrink-0 rounded-lg border border-(--card-border) object-cover" />
+                            ) : (
+                                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-(--card-border) bg-(--background)">
+                                    <Package className="h-4 w-4 text-muted" aria-hidden="true" />
+                                </span>
+                            )}
+                            <span className="min-w-0 flex-1 truncate font-semibold" dir="auto">{line.name}</span>
+                            {line.variant_name?.trim() && (
+                                <span className="flex-shrink-0 rounded-full bg-(--background) px-2 text-xs font-semibold text-(--foreground-muted)" dir="auto">{line.variant_name.trim()}</span>
+                            )}
+                            <span className="flex-shrink-0 text-xs font-extrabold tabular-nums">×{line.quantity}</span>
+                        </li>
+                    ))}
+                </ul>
+            </PopoverContent>
+        </Popover>
+    );
+}
