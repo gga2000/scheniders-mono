@@ -13,7 +13,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { resolveI18n, pixelContentsFromItems, resolveTierPrice } from "@scheniders/shared";
+import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel } from "@scheniders/shared";
 import { pickerOnPage, stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
 import { trackPixel } from "./helpers/pixels";
 import { ChunkyButton, ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
@@ -185,10 +185,10 @@ export function PdpAddToCartRender({
               <MaterialIcon name="remove" />
             </button>
             <span
-              className="w-10 text-center font-display font-black text-lg"
+              className="min-w-10 px-1 whitespace-nowrap text-center font-display font-black text-lg"
               style={{ color: "var(--bk-ink, #1a1a1a)" }}
             >
-              {qty}
+              {qtyLabel(product, qty, locale)}
             </span>
             <button
               type="button"

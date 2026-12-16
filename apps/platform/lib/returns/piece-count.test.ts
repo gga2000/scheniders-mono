@@ -15,6 +15,7 @@ describe("returns counted piece by piece", () => {
     it("counts missing pieces across lines", () => {
         expect(missingPieces([shirt, cap], {})).toBe(0);
         expect(missingPieces([shirt, cap], { 0: 1, 1: 0 })).toBe(3);
+        expect(missingPieces([{ product_id: "p3", quantity: 8, unit: "kg", unit_step: 0.25 }], { 0: 4 })).toBe(1);
     });
 
     it("sends the pieces that came back where the desk says and writes off the rest, by variant", () => {

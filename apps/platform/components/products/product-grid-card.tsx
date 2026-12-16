@@ -1,5 +1,6 @@
 "use client";
 
+import { useLineAmount } from "@/hooks/use-line-amount";
 import React, { useState } from "react";
 import { Product, getAvailableStock, getStockStatus } from "@/lib/supabase";
 import { formatIQD, maskIQD } from "@/lib/utils";
@@ -70,6 +71,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
     isDragging,
 }: ProductGridCardProps) {
     const { t } = useLanguage();
+    const amount = useLineAmount();
     const { revealed: showFinancials } = useFinancialVisibility();
     const { can } = usePermission();
     // Editing is for products.edit; everyone else sees the product, not the buttons.
@@ -227,11 +229,11 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                                         onClick={(e) => e.stopPropagation()}
                                         onPointerDown={(e) => e.stopPropagation()}
                                         onPointerUp={(e) => e.stopPropagation()}
-                                        disabled={!canEdit || product.is_archived}
+                                        disabled={!canEdit || product.is_archived || !!product.sell_unit}
                                         title={canEdit ? t("products.actions.changePrice") : undefined}
                                         className="-mx-1 px-1 rounded-md text-base font-bold text-foreground whitespace-nowrap leading-tight tabular-nums enabled:hover:bg-[var(--background)] enabled:cursor-text disabled:cursor-default"
                                     >
-                                        {formatIQD(product.price)}
+                                        {amount.productPrice(product)}
                                     </button>
                                 </PopoverTrigger>
                                 <PopoverContent
@@ -357,12 +359,13 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                         className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pastel-yellow)] disabled:cursor-default"
                         aria-label={t("products.stockAdjust.title")}
                         // A product sold in sizes changes stock size by size: on its page or in the stock count.
-                        disabled={!canEdit || product.stock_by_size}
+                        disabled={!canEdit || product.stock_by_size || !!product.sell_unit}
                         title={product.stock_by_size ? t("products.stock.bySizeHint") : undefined}
                     >
                         <StockIndicator
                             status={stockStatus}
                             quantity={availableStock}
+                                    formatQuantity={(n) => amount.productCount(product, n)}
                             threshold={threshold}
                             reserved={product.reserved_quantity || 0}
                             dailySalesRate={dailyRate}

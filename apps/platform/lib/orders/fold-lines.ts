@@ -12,6 +12,8 @@
 // see that difference on its own line.
 // =============================================
 
+import { soldBy, type UnitLine } from "@scheniders/shared";
+
 /** The fields the fold reads. Everything else rides along on `lines`. */
 export interface FoldableLine {
     name: string;
@@ -81,9 +83,9 @@ export function foldedSizesText(sizes: readonly FoldedSize[]): string {
     return sizes.map((s) => (s.quantity > 1 ? `${s.label}×${s.quantity}` : s.label)).join(" ");
 }
 
-/** Pieces in an order, whatever its lines. */
-export function totalPieces(lines: readonly { quantity: number }[]): number {
-    return lines.reduce((sum, line) => sum + (Number.isFinite(line.quantity) ? line.quantity : 0), 0);
+/** Pieces in an order, whatever its lines. A line sold by the kilo or metre is one piece (one bag, one roll), whatever its amount. */
+export function totalPieces(lines: readonly (UnitLine & { quantity: number })[]): number {
+    return lines.reduce((sum, line) => sum + (!Number.isFinite(line.quantity) ? 0 : soldBy(line) ? 1 : line.quantity), 0);
 }
 
 /** From this many lines the order windows list them as a tight table (many-item board, idea 6): six products fit without scrolling. */

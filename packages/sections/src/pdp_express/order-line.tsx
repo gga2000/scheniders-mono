@@ -75,6 +75,7 @@ export function OrderLine({
   soon,
   idBase,
   paymentTag,
+  qtyText,
 }: {
   locale: LocaleCode;
   qty: number;
@@ -89,6 +90,8 @@ export function OrderLine({
   /** "statement" = the payment method as plain text, no panel and no
    *  "soon" methods. Absent/"menu" = the tag that opens the panel. */
   paymentTag?: Props["payment_tag"];
+  /** «750 غم» for a product sold by the kilo (idea 18); the plain count otherwise. */
+  qtyText?: string;
 }) {
   const rtl = readsRtl(locale);
   const [panel, setPanel] = useState<Panel>(null);
@@ -106,7 +109,7 @@ export function OrderLine({
           open={panel === "qty"}
           onClick={() => toggle("qty")}
           label={xs("quantity", locale)}
-          value={<bdi className="tabular-nums">{qty}</bdi>}
+          value={<bdi className="tabular-nums">{qtyText ?? qty}</bdi>}
           controls={qtyId}
           rtl={rtl}
         />
@@ -153,9 +156,9 @@ export function OrderLine({
                 </button>
                 <output
                   aria-live="polite"
-                  className="w-7 text-center font-bk-display text-base font-black tabular-nums text-bk-ink"
+                  className="min-w-7 px-1 whitespace-nowrap text-center font-bk-display text-base font-black tabular-nums text-bk-ink"
                 >
-                  {qty}
+                  {qtyText ?? qty}
                 </output>
                 <button
                   type="button"

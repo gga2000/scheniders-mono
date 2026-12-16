@@ -1,5 +1,6 @@
 "use client";
 
+import { useLineAmount } from "@/hooks/use-line-amount";
 import { useState } from "react";
 import { Minus, Mic, Package, Plus, Trash2, Truck } from "lucide-react";
 import { useTextDir } from "@/hooks/use-language";
@@ -30,6 +31,7 @@ const PHOTO_DENSE = "h-10 w-10 shrink-0 rounded-[10px]";
  */
 export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
     const dir = useTextDir();
+    const amount = useLineAmount();
     const {
         t, orderType, formData, errors, updateField, setShowProductPicker, handleProductSelect, updateItem, removeItem,
         editingPriceIndex, setEditingPriceIndex, discount, setDiscount, deliveryFee, setDeliveryFee,
@@ -150,7 +152,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                             />
                                         ) : (
                                             <button type="button" onClick={() => setEditingPriceIndex(index)} title={t("orders.create.win.unitPrice")} className="rounded-md px-1 -mx-1 hover:bg-[var(--background)] hover:text-foreground">
-                                                {formatIQD(item.price)}
+                                                {amount.price(item)}
                                             </button>
                                         )}
                                         <button
@@ -175,7 +177,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                     >
                                         <Minus className="h-3.5 w-3.5" />
                                     </button>
-                                    <span className="w-7 text-center text-sm font-bold tabular-nums text-foreground">{item.quantity}</span>
+                                    <span className={cn("text-center text-sm font-bold tabular-nums text-foreground", amount.isAmount(item) ? "min-w-[4.5rem] px-1 whitespace-nowrap" : "w-7")}>{amount.stepper(item)}</span>
                                     <button
                                         type="button"
                                         onClick={() => setQuantity(index, item.quantity + 1)}

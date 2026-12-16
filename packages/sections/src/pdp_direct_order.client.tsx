@@ -56,6 +56,8 @@ import {
   computeReferralDiscount,
   normalizeReferralCode,
   stackDiscounts,
+  qtyLabel,
+  perStepLabel,
 } from "@scheniders/shared";
 import type { StoreConfigV2, GovernorateCode } from "@scheniders/shared";
 import {
@@ -1615,6 +1617,11 @@ export function PdpDirectOrderRender({
                 >
                   <bdi>{formatPrice(price, locale)}</bdi>
                 </span>
+                {perStepLabel(product, locale) && (
+                  <span data-unit-price className="font-body text-sm font-semibold" style={{ color: "var(--bk-ink-muted, #6b6b6b)" }}>
+                    {perStepLabel(product, locale)}
+                  </span>
+                )}
                 {onSale && compareAt != null && (
                   <span
                     className="font-body text-lg line-through tabular-nums"
@@ -2003,10 +2010,10 @@ export function PdpDirectOrderRender({
                   </button>
                   <output
                     aria-live="polite"
-                    className="w-10 text-center font-display font-black text-lg tabular-nums"
+                    className="min-w-10 px-1 whitespace-nowrap text-center font-display font-black text-lg tabular-nums"
                     style={{ fontFamily: "var(--bk-font-display, inherit)" }}
                   >
-                    {qty}
+                    {qtyLabel(product, qty, locale)}
                   </output>
                   <button
                     type="button"

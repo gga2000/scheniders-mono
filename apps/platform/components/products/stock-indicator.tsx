@@ -16,6 +16,8 @@ interface StockIndicatorProps {
     size?: "sm" | "md" | "lg";
     showProgressBar?: boolean;
     showHoverTooltip?: boolean;
+    /** Sold by the kilo (idea 18): writes a count of steps as «10 كغم». */
+    formatQuantity?: (steps: number) => string | undefined;
 }
 
 const statusConfig: Record<StockStatus, {
@@ -86,13 +88,14 @@ export function StockIndicator({
     size = "md",
     showProgressBar = false,
     showHoverTooltip = false,
+    formatQuantity,
 }: StockIndicatorProps) {
     const { t } = useLanguage();
     const config = statusConfig[status];
     // Confirmed orders beyond the shelf: say so, with the count Orders shows ("−55").
     const oversold = quantity !== undefined && quantity < 0;
     const labelKey = oversold ? "products.stock.oversold" : config.key;
-    const shownQuantity = quantity === undefined ? undefined : formatStockCount(quantity);
+    const shownQuantity = quantity === undefined ? undefined : (formatQuantity?.(quantity) ?? formatStockCount(quantity));
     const sizeStyles = sizeConfig[size];
     const Icon = config.icon;
 

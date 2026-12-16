@@ -1,5 +1,6 @@
 "use client";
 
+import { useLineAmount } from "@/hooks/use-line-amount";
 import { CodRiskChip } from "@/components/orders/cod-risk-chip";
 import { Fragment, type CSSProperties } from "react";
 import { GeminiBadge } from "@/components/orders/gemini-badge";
@@ -31,6 +32,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
     // Many-item board (16 Dec): sizes of one product fold into one chip
     // («تيشيرت ×3 · M L XL»), and every count on the card is pieces, not lines.
     const pieces = totalPieces(lines);
+    const amount = useLineAmount();
     // The one short line of a many-line order says so on its own chip (idea 8).
     const { short } = useShortLines(order.status, lines);
     const items = foldOrderLines(lines).map((entry) => ({
@@ -190,7 +192,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                             </span>
                                         )}
                                         <span className={`flex-shrink-0 px-1.5 py-0.5 rounded-md text-xs font-bold border ${quantityColor}`}>
-                                            ×{item.quantity}
+                                            {amount.qty(item)}
                                         </span>
                                         {item.is_ai_extracted && <GeminiBadge />}
                                         {(item as { is_open_box?: boolean }).is_open_box && (

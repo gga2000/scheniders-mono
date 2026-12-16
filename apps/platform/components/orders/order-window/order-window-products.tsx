@@ -1,5 +1,6 @@
 "use client";
 
+import { useLineAmount } from "@/hooks/use-line-amount";
 import { Banknote, Minus, Package, Plus, Trash2, ZoomIn } from "lucide-react";
 import type { OrderItem } from "@/types/order";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
@@ -41,6 +42,7 @@ const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + 
  */
 export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (image: ZoomedImage) => void }) {
     const dir = useTextDir();
+    const amount = useLineAmount();
     const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, handleReplaceItem, handleSendLineLater, handleItemNote, joinedAt, discountRule, applyDiscountRule, setOrderTotal, t } = m;
 
     /** The item list being edited, or the saved one when not editing. */
@@ -175,9 +177,9 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                             </div>
                             <div className={cn("flex items-center gap-2 text-xs text-muted tabular-nums", dense ? "mt-0.5" : "mt-1")}>
                                 {!isEditing && (
-                                    <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-[11.5px] font-bold text-foreground">×{item.quantity}</span>
+                                    <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-[11.5px] font-bold text-foreground" data-testid="line-amount">{amount.qty(item)}</span>
                                 )}
-                                <span>{formatIQD(item.price)}</span>
+                                <span>{amount.price(item)}</span>
                                 {isEditing && (
                                     <button
                                         type="button"
@@ -214,7 +216,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                 >
                                     <Minus className="h-3.5 w-3.5" />
                                 </button>
-                                <span className="w-7 text-center text-sm font-bold tabular-nums text-foreground">{item.quantity}</span>
+                                <span className={cn("text-center text-sm font-bold tabular-nums text-foreground", amount.isAmount(item) ? "min-w-[4.5rem] px-1 whitespace-nowrap" : "w-7")}>{amount.stepper(item)}</span>
                                 <button
                                     type="button"
                                     onClick={() => handleUpdateItemQuantity(index, item.quantity + 1)}

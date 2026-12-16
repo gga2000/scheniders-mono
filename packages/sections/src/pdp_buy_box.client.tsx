@@ -23,7 +23,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { stockLeftFor, useSelectedVariant, useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
-import { resolveI18n, pixelContentsFromItems, resolveTierPrice } from "@scheniders/shared";
+import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel } from "@scheniders/shared";
 import { trackPixel, trackProductView } from "./helpers/pixels";
 import {
   BentoCard,
@@ -374,10 +374,10 @@ export function PdpBuyBoxRender({
                     <MaterialIcon name="remove" />
                   </button>
                   <span
-                    className="w-11 text-center font-display font-black text-lg"
+                    className="min-w-11 px-1 whitespace-nowrap text-center font-display font-black text-lg"
                     style={{ color: "var(--bk-ink, #1a1a1a)", fontFamily: "var(--bk-font-display, inherit)" }}
                   >
-                    {qty}
+                    {qtyLabel(product, qty, locale)}
                   </span>
                   <button
                     type="button"

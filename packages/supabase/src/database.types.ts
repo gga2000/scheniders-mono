@@ -6706,6 +6706,8 @@ export type Database = {
           image_url: string | null
           is_archived: boolean | null
           is_filler: boolean
+          sell_unit: string | null
+          unit_step: number | null
           is_supply: boolean
           is_visible: boolean
           license_key_pattern: string | null
@@ -6766,6 +6768,8 @@ export type Database = {
           image_url?: string | null
           is_archived?: boolean | null
           is_filler?: boolean
+          sell_unit?: string | null
+          unit_step?: number | null
           is_supply?: boolean
           is_visible?: boolean
           license_key_pattern?: string | null
@@ -6826,6 +6830,8 @@ export type Database = {
           image_url?: string | null
           is_archived?: boolean | null
           is_filler?: boolean
+          sell_unit?: string | null
+          unit_step?: number | null
           is_supply?: boolean
           is_visible?: boolean
           license_key_pattern?: string | null

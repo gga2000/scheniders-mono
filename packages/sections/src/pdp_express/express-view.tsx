@@ -11,7 +11,7 @@
 // =====================================================================
 
 import { useCallback, useState } from "react";
-import { cn, resolveI18n } from "@scheniders/shared";
+import { cn, resolveI18n, qtyLabel, perStepLabel } from "@scheniders/shared";
 import { ChapterHeading } from "../helpers/chapter-heading";
 import { PagePartsBlock, partsAt, withPartsAround } from "../helpers/page-parts-block";
 import { EXPRESS_VARIANTS_ID, useFormWatched } from "../helpers/express-order-store";
@@ -157,6 +157,9 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
                 colorLock={props.color_lock === true}
               />
             )}
+            {perStepLabel(product, locale) && (
+              <p data-unit-price className="text-sm font-semibold text-bk-ink-soft">{perStepLabel(product, locale)}</p>
+            )}
             {clock && !dealOn && m.onSale && m.discountPct !== null && (
               <OfferClock clock={clock} locale={locale} colorLock={props.color_lock === true} />
             )}
@@ -270,6 +273,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
               soon={props.payment_soon ?? []}
               idBase={m.submitErrorId}
               paymentTag={props.payment_tag}
+              qtyText={qtyLabel(m.product, m.qty, locale)}
             />
           )}
 

@@ -1,3 +1,4 @@
+import { productSoldBy } from "@scheniders/shared";
 import { z } from "zod";
 import type { OrderItem, PickedOrderLine } from "@/types/order";
 import { bySizeOrder } from "@/lib/products/size-stock";
@@ -43,6 +44,9 @@ export interface CatalogueProduct {
     is_archived?: boolean | null;
     is_supply?: boolean | null;
     is_filler?: boolean | null;
+    /** Sold by kg | m | l (idea 18); the line keeps a copy. */
+    sell_unit?: string | null;
+    unit_step?: number | null;
     variants?: readonly CatalogueVariant[] | null;
 }
 
@@ -59,6 +63,7 @@ export function sellableVariants<V extends CatalogueVariant>(product: { variants
 
 /** The order line for a product, or one size or colour of it: the picker, voice and the screenshot all build lines with this. */
 export function pickedLine(product: CatalogueProduct, variant: CatalogueVariant | null, quantity: number, isOpenBox: boolean): PickedOrderLine {
+    const by = productSoldBy(product);
     return {
         product_id: product.id,
         ...(variant ? { variant_id: variant.id, variant_name: variant.name } : {}),
@@ -70,6 +75,8 @@ export function pickedLine(product: CatalogueProduct, variant: CatalogueVariant 
         image_url: variant?.image_url || product.image_url || "",
         tag_color: product.tag_color || "#22c55e", // Include product color, default to green
         is_open_box: isOpenBox,
+        // Sold by the kilo (idea 18): quantity is whole steps; the line keeps the unit so it reads right later.
+        ...(by ? { unit: by.unit, unit_step: by.step } : {}),
     };
 }
 
