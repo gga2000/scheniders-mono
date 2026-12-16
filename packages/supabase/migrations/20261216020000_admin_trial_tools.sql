@@ -109,6 +109,8 @@ BEGIN
                    'created_at', t.created_at,
                    'trial_ends_at', t.trial_ends_at,
                    'owner_phone', nullif(btrim(coalesce(t.contact_phone, '')), ''),
+                   -- What a month costs once the trial ends, for the "ask to subscribe" text.
+                   'plan_price_iqd', pl.base_price_iqd,
                    'steps', jsonb_build_array(
                        jsonb_build_object('key', 'first_product', 'done', pr.first_at IS NOT NULL, 'at', pr.first_at),
                        jsonb_build_object('key', 'store_look',
@@ -134,6 +136,7 @@ BEGIN
                        'reason', x.reason, 'note', x.note, 'at', x.updated_at) END
                ) ORDER BY t.created_at, t.id)
           FROM public.tenants t
+          LEFT JOIN public.plan_limits pl ON pl.plan = t.plan
          CROSS JOIN LATERAL (
                 SELECT nullif(btrim(coalesce(t.branding ->> 'logo_url', '')), '') IS NOT NULL AS logo,
                        -- The delivery screen never saves rates without a default fee,

@@ -357,9 +357,10 @@ export default function TrialsPage() {
                       <span className="px-3 py-1.5 rounded-xl text-xs font-semibold text-foreground/70 border border-[var(--card-border)]">
                         Paused: ask a super admin to lift it
                       </span>
-                    ) : (
+                    ) : can("extend_trial") ? (
+                      // Trial days are for super admins only (Ali, 16 Dec).
                       <ExtendTrialButton tenantId={trial.id} />
-                    )}
+                    ) : null}
                   </div>
                 </div>
                 {row && (

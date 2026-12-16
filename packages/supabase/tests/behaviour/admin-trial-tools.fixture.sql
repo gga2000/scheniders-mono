@@ -75,6 +75,12 @@ CREATE TABLE public.tenants (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE public.plan_limits (
+    plan public.plan_tier PRIMARY KEY,
+    base_price_iqd integer
+);
+INSERT INTO public.plan_limits (plan, base_price_iqd) VALUES ('starter', 9000), ('growth', 25000);
+
 CREATE TABLE public.subscriptions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL UNIQUE REFERENCES public.tenants (id),

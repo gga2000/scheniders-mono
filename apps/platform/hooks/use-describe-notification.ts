@@ -111,6 +111,21 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     if (short <= 0) return t("notifications.billing.renewalSoon", vars);
                     return t(playApp ? "androidApp.play.renewalShort" : "notifications.billing.renewalShort", vars);
                 }
+                // Staff console trial reminders (trial_reminders_send). The Play
+                // copy sells nothing, so its lines leave out how to pay.
+                case "billing.trial_reminder": {
+                    const reminder = payloadText(n, "reminder");
+                    if (reminder === "day1_welcome") return t("notifications.trialReminder.welcome");
+                    if (reminder === "day3_next_step") {
+                        return t(payloadText(n, "step") === "first_product"
+                            ? "notifications.trialReminder.firstProduct"
+                            : "notifications.trialReminder.firstOrder");
+                    }
+                    if (reminder === "day6_ends_tomorrow") {
+                        return t(playApp ? "notifications.trialReminder.endsTomorrowPlay" : "notifications.trialReminder.endsTomorrow");
+                    }
+                    return t(playApp ? "notifications.trialReminder.lockedPlay" : "notifications.trialReminder.locked");
+                }
                 case "wallet.topup_approved":
                     return t("notifications.wallet.topupApproved", { amount: money(payloadNumber(n, "amount")) });
                 case "wallet.topup_rejected": {

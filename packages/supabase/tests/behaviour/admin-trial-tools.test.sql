@@ -194,6 +194,8 @@ BEGIN
         _busy ->> 'name' = 'busy trial' AND _busy ->> 'owner_phone' = '07701234567'
         AND (_busy ->> 'display_id')::bigint > 100000 AND _busy ->> 'slug' IS NOT NULL
         AND _quiet -> 'owner_phone' = 'null'::jsonb);
+    PERFORM pg_temp.check('tracks: the plan price of the shop''s plan',
+        (_busy ->> 'plan_price_iqd')::int = 9000 AND (_paused ->> 'plan_price_iqd')::int = 25000);
     PERFORM pg_temp.check('tracks: six steps in order',
         (SELECT array_agg(s ->> 'key' ORDER BY o) FROM jsonb_array_elements(_busy -> 'steps') WITH ORDINALITY x(s, o))
         = ARRAY['first_product', 'store_look', 'delivery_prices', 'first_order', 'courier_link', 'first_money']);

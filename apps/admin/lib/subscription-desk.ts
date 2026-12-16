@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PLAN_KEYS } from "@scheniders/shared/plans";
 import { ownerWhatsAppNumber, whatsAppChatLink } from "@/lib/owner-whatsapp";
+import { fillStaffText, helloLine, staffTextBody, type StaffTextKey, type StaffTextOverrides } from "@/lib/staff-texts";
 import type { ConsoleLang } from "@/lib/console-lang";
 
 /**
@@ -181,23 +182,27 @@ export function coversNextCharge(shop: Pick<DeskShop, "state" | "short_iqd" | "a
  * shop's state (Iraqi dialect, as the merchant app speaks). Null for a state
  * with nothing to ask, or a number that is not an Iraqi mobile.
  */
-export function reminderLink(shop: Pick<DeskShop, "state" | "phone" | "name" | "short_iqd" | "plan_price_iqd">): string | null {
+export function reminderLink(
+  shop: Pick<DeskShop, "state" | "phone" | "name" | "short_iqd" | "plan_price_iqd">,
+  overrides: StaffTextOverrides = {},
+): string | null {
   const number = ownerWhatsAppNumber(shop.phone);
   if (!number) return null;
-  const hello = `هلا${shop.name ? ` ${shop.name}` : ""}، وياك فريق Fermi.`;
+  const hello = helloLine(shop.name);
   const iqd = (n: number) => `${Math.round(n).toLocaleString("en-US")} د.ع`;
-  switch (shop.state) {
-    case "unpaid_locked":
-      return whatsAppChatLink(number, `${hello} اشتراك متجرك ما اندفع والمتجر مقفول هسه. ادفع ${iqd(shop.plan_price_iqd)} حتى يرجع يشتغل، وإذا تحتاج مساعدة إحنا بالخدمة.`);
-    case "trial_unpaid":
-      return whatsAppChatLink(number, `${hello} الفترة التجريبية خلصت. حتى يكمل متجرك شغله اشترك بالباقة، وإذا عندك أي سؤال إحنا بالخدمة.`);
-    case "renew_short":
-      return whatsAppChatLink(number, `${hello} اشتراكك يتجدد قريب ورصيد المحفظة ناقص ${iqd(shop.short_iqd)}. عبّي المحفظة قبل التجديد حتى ما يوگف المتجر.`);
-    case "trial_ending":
-      return whatsAppChatLink(number, `${hello} الفترة التجريبية راح تخلص قريب. تحتاج مساعدة بالاشتراك أو بأي شي بالمتجر؟`);
-    case "renewal_off":
-      return whatsAppChatLink(number, `${hello} التجديد التلقائي مطفي عندك، يعني الاشتراك ما راح يتجدد بنهاية الشهر. تحب نساعدك؟`);
-    default:
-      return whatsAppChatLink(number, hello);
-  }
+  const key = REMINDER_TEXT_KEY[shop.state];
+  if (!key) return whatsAppChatLink(number, hello);
+  return whatsAppChatLink(
+    number,
+    fillStaffText(staffTextBody(key, overrides), { hello, plan_price: iqd(shop.plan_price_iqd), short: iqd(shop.short_iqd) }),
+  );
 }
+
+/** Each state's text on the WhatsApp texts page (lib/staff-texts), where a super admin may reword it. */
+const REMINDER_TEXT_KEY: Partial<Record<DeskShop["state"], StaffTextKey>> = {
+  unpaid_locked: "subscription.unpaid_locked",
+  trial_unpaid: "subscription.trial_unpaid",
+  renew_short: "subscription.renew_short",
+  trial_ending: "subscription.trial_ending",
+  renewal_off: "subscription.renewal_off",
+};
