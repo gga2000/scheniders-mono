@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { loadAfterSalePickups } from "@/lib/after-sale/label-pickups";
+import { loadProductMarks } from "@/lib/label-marks-load";
 import { getQueueFlags, hasBlockingFlag } from "@/lib/dispatch-queue";
 import { LABEL_PREVIEW_PX, shippingLabelsDocument, type LabelBrand } from "@/lib/shipping-labels";
 import { useLanguage } from "@/hooks/use-language";
@@ -31,6 +32,12 @@ export function LabelPreviewRail({ order, position, total, onStep, brand }: Labe
         enabled: afterSale,
         queryFn: () => loadAfterSalePickups(order ? [order] : []),
     });
+    // The tape and rule box follow the products inside, as on the printed run.
+    const marks = useQuery({
+        queryKey: ["label-product-marks", order?.id, order?.updated_at],
+        enabled: Boolean(order),
+        queryFn: () => loadProductMarks(order ? [order] : []),
+    });
 
     if (!order) {
         return (
@@ -41,7 +48,7 @@ export function LabelPreviewRail({ order, position, total, onStep, brand }: Labe
     }
 
     const blocked = hasBlockingFlag(getQueueFlags(order));
-    const ready = !afterSale || pickups.isSuccess || pickups.isError;
+    const ready = (!afterSale || pickups.isSuccess || pickups.isError) && (marks.isSuccess || marks.isError);
 
     return (
         <aside className="sticky top-6 hidden flex-col items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5 md:flex">
@@ -82,7 +89,7 @@ export function LabelPreviewRail({ order, position, total, onStep, brand }: Labe
                     ready && (
                         <iframe
                             title={t("printing.previewTitle", { name: order.customer_name })}
-                            srcDoc={shippingLabelsDocument([order], brand, pickups.data ?? {})}
+                            srcDoc={shippingLabelsDocument([order], { ...brand, productMarks: marks.data }, pickups.data ?? {})}
                             sandbox=""
                             className="pointer-events-none absolute left-0 top-0 origin-top-left border-0"
                             style={{ width: LABEL_PX.width, height: LABEL_PX.height, transform: `scale(${SCALE})` }}

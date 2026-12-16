@@ -3,26 +3,37 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Loader2, Save } from "lucide-react";
+import { RULE_ICONS, WARNING_ICONS } from "@/components/settings/label-mark-icons";
 import { SettingsPreviewPane, SettingsWithPreview } from "@/components/settings/settings-preview";
-import { labelBrandFromSettings, useLabelLogo } from "@/hooks/use-label-brand";
+import { labelBrandFromSettings, labelRuleKind, labelWarningsFromSettings, useLabelLogo } from "@/hooks/use-label-brand";
 import { useLanguage } from "@/hooks/use-language";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
 import { useStoreSnapshot } from "@/hooks/use-settings-attention";
 import { readSetting, useSettings, type SettingValue } from "@/hooks/use-settings";
 import { toast } from "@/hooks/use-toast";
-import { LABEL_NO_OPEN_TEXT, LABEL_TEXT_LIMITS } from "@/lib/dispatch-label";
+import {
+    LABEL_MAX_WARNINGS,
+    LABEL_RULE_KINDS,
+    LABEL_RULES,
+    LABEL_TEXT_LIMITS,
+    LABEL_WARNING_KEYS,
+    type LabelRuleKind,
+    type LabelWarningKey,
+} from "@/lib/dispatch-label";
 import { settingsHref } from "@/lib/settings-sections";
 import { SETTINGS_SAMPLE_ORDER } from "@/lib/settings-sample-order";
 import { LABEL_PREVIEW_PX, shippingLabelsDocument, type LabelBrand } from "@/lib/shipping-labels";
 import { cn } from "@/lib/utils";
 
+
 const INPUT =
     "w-full rounded-xl border border-(--card-border) bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-(--ink) focus:outline-none";
 
 /**
- * What the shipping label carries beyond the order: the tape, the "do not open"
- * box in the shop's words, its logo and its note to customers. These are the
- * only print settings the label reads (useLabelBrand).
+ * What the shipping label carries beyond the order: the shop's line (name,
+ * support number, logo), up to three tape warnings, the parcel rule box in the
+ * shop's words and its note to customers. These are the only print settings
+ * the label reads (useLabelBrand).
  */
 export function PrintingSettings() {
     const { settings, updateSetting, loading } = useSettings();
@@ -56,10 +67,25 @@ export function PrintingSettings() {
         );
     }
 
-    const fragile = printSettings.fragile_warning === true;
     const noOpen = printSettings.no_open_warning === true;
     const shopLogo = printSettings.shop_logo === true;
-    const brand = labelBrandFromSettings(printSettings, { primeLinked: prime.connected, shopLogo: logo.data ?? null });
+    const shopLine = printSettings.shop_line !== false;
+    const shopPhone = printSettings.shop_phone !== false;
+    const warnings = labelWarningsFromSettings(printSettings);
+    const ruleKind = labelRuleKind(printSettings);
+    const rulePreset = LABEL_RULES[ruleKind];
+    const brand = labelBrandFromSettings(printSettings, { primeLinked: prime.connected, shopLogo: logo.data ?? null, store: store.data ?? null });
+    const toggleWarning = (key: LabelWarningKey) => {
+        const next = warnings.includes(key)
+            ? warnings.filter((k) => k !== key)
+            : warnings.length >= LABEL_MAX_WARNINGS
+              ? warnings
+              : [...warnings, key];
+        // The old switch is kept in step, so anything that still reads it agrees with the tape.
+        change({ label_warnings: next, fragile_warning: next.includes("glass") });
+    };
+    // A new rule starts from its own words.
+    const pickRule = (kind: LabelRuleKind) => change({ no_open_kind: kind, no_open_text: undefined, no_open_subtext: undefined });
     const logoHint = !logoUrl
         ? t("settings.print.shopLogoNone")
         : logo.isError
@@ -86,6 +112,39 @@ export function PrintingSettings() {
             >
                 <div className="pastel-card p-2">
                     <LabelSwitch
+                        id="print-shop-line"
+                        focus="label-shop-line"
+                        label={t("settings.print.shopLine")}
+                        hint={t("settings.print.shopLineHint")}
+                        checked={shopLine}
+                        onToggle={() => change({ shop_line: !shopLine })}
+                    />
+                    {shopLine && (
+                        <div className="grid items-end gap-3 px-4 pb-3 sm:grid-cols-2">
+                            <LabelSwitch
+                                id="print-shop-phone"
+                                focus="label-shop-phone"
+                                label={t("settings.print.shopPhone")}
+                                hint={t("settings.print.shopPhoneHint")}
+                                checked={shopPhone}
+                                onToggle={() => change({ shop_phone: !shopPhone })}
+                                compact
+                            />
+                            {shopPhone && (
+                                <TextField
+                                    id="print-shop-phone-number"
+                                    label={t("settings.print.shopPhoneNumber")}
+                                    value={printSettings.shop_phone_number ?? ""}
+                                    placeholder={store.data?.whatsappNumber || t("settings.print.shopPhoneNumberPlaceholder")}
+                                    maxLength={20}
+                                    dir="ltr"
+                                    onChange={(value) => change({ shop_phone_number: value })}
+                                />
+                            )}
+                        </div>
+                    )}
+                    <Divider />
+                    <LabelSwitch
                         id="print-shop-logo"
                         focus="label-shop-logo"
                         label={t("settings.print.shopLogo")}
@@ -101,14 +160,48 @@ export function PrintingSettings() {
                         )}
                     </LabelSwitch>
                     <Divider />
-                    <LabelSwitch
-                        id="print-fragile-warning"
-                        focus="label-fragile"
-                        label={t("settings.print.fragileWarning")}
-                        hint={t("settings.print.fragileWarningHint")}
-                        checked={fragile}
-                        onToggle={() => change({ fragile_warning: !fragile })}
-                    />
+                    <div data-setting="label-fragile" className="space-y-2.5 px-4 py-3">
+                        <div>
+                            <p id="print-warnings" className="text-sm font-semibold text-foreground"><bdi>{t("settings.print.fragileWarning")}</bdi></p>
+                            <p className="text-xs text-muted-foreground">
+                                <bdi>{warnings.length >= LABEL_MAX_WARNINGS ? t("settings.print.warningsFull") : t("settings.print.fragileWarningHint")}</bdi>
+                            </p>
+                        </div>
+                        <div role="group" aria-labelledby="print-warnings" className="flex flex-wrap gap-1.5">
+                            {LABEL_WARNING_KEYS.map((key) => {
+                                const Icon = WARNING_ICONS[key];
+                                const on = warnings.includes(key);
+                                const place = warnings.indexOf(key) + 1;
+                                return (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        aria-pressed={on}
+                                        disabled={!on && warnings.length >= LABEL_MAX_WARNINGS}
+                                        onClick={() => toggleWarning(key)}
+                                        className={cn(
+                                            "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                                            on ? "border-(--ink) bg-(--ink) text-white" : "border-(--card-border) bg-background text-foreground hover:border-(--ink)",
+                                        )}
+                                    >
+                                        {on && <span className="font-mono text-[10px] tabular-nums opacity-70">{place}</span>}
+                                        <Icon className="h-3.5 w-3.5" aria-hidden />
+                                        <bdi>{t(`settings.print.warning.${key}`)}</bdi>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {warnings.includes("own") && (
+                            <TextField
+                                id="print-own-warning"
+                                label={t("settings.print.ownWarning")}
+                                value={printSettings.own_warning ?? ""}
+                                placeholder={t("settings.print.ownWarningPlaceholder")}
+                                maxLength={LABEL_TEXT_LIMITS.ownWarning}
+                                onChange={(value) => change({ own_warning: value })}
+                            />
+                        )}
+                    </div>
                     <Divider />
                     <LabelSwitch
                         id="print-no-open-warning"
@@ -120,18 +213,40 @@ export function PrintingSettings() {
                     />
                     {noOpen && (
                         <div className="grid gap-3 px-4 pb-3 sm:grid-cols-2">
+                            <div role="radiogroup" aria-label={t("settings.print.noOpenWarning")} className="flex flex-wrap gap-1.5 sm:col-span-2">
+                                {LABEL_RULE_KINDS.map((kind) => {
+                                    const Icon = RULE_ICONS[kind];
+                                    const on = kind === ruleKind;
+                                    return (
+                                        <button
+                                            key={kind}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={on}
+                                            onClick={() => pickRule(kind)}
+                                            className={cn(
+                                                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
+                                                on ? "border-(--ink) bg-(--ink) text-white" : "border-(--card-border) bg-background text-foreground hover:border-(--ink)",
+                                            )}
+                                        >
+                                            <Icon className="h-3.5 w-3.5" aria-hidden />
+                                            <bdi>{t(`settings.print.rule.${kind}`)}</bdi>
+                                        </button>
+                                    );
+                                })}
+                            </div>
                             <TextField
                                 id="print-no-open-text"
                                 label={t("settings.print.noOpenText")}
                                 value={printSettings.no_open_text ?? ""}
-                                placeholder={LABEL_NO_OPEN_TEXT}
+                                placeholder={rulePreset.text || t("settings.print.rule.own")}
                                 maxLength={LABEL_TEXT_LIMITS.noOpenText}
                                 onChange={(value) => change({ no_open_text: value })}
                             />
                             <TextField
                                 id="print-no-open-subtext"
                                 label={t("settings.print.noOpenSubtext")}
-                                value={printSettings.no_open_subtext ?? ""}
+                                value={printSettings.no_open_subtext ?? rulePreset.subtext}
                                 placeholder={t("settings.print.noOpenSubtextPlaceholder")}
                                 maxLength={LABEL_TEXT_LIMITS.noOpenSubtext}
                                 onChange={(value) => change({ no_open_subtext: value })}
@@ -184,6 +299,7 @@ function TextField({
     value,
     placeholder,
     maxLength,
+    dir = "rtl",
     onChange,
 }: {
     id: string;
@@ -191,6 +307,7 @@ function TextField({
     value: string;
     placeholder: string;
     maxLength: number;
+    dir?: "rtl" | "ltr";
     onChange: (value: string) => void;
 }) {
     return (
@@ -198,7 +315,7 @@ function TextField({
             <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-muted-foreground">
                 <bdi>{label}</bdi>
             </label>
-            <input id={id} dir="rtl" value={value} placeholder={placeholder} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} className={INPUT} />
+            <input id={id} dir={dir} value={value} placeholder={placeholder} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} className={INPUT} />
         </div>
     );
 }
@@ -210,6 +327,7 @@ function LabelSwitch({
     hint,
     checked,
     disabled = false,
+    compact = false,
     onToggle,
     children,
 }: {
@@ -219,11 +337,13 @@ function LabelSwitch({
     hint: string;
     checked: boolean;
     disabled?: boolean;
+    /** Inside another setting's block: no padding of its own. */
+    compact?: boolean;
     onToggle: () => void;
     children?: ReactNode;
 }) {
     return (
-        <div data-setting={focus} className="flex items-center justify-between gap-4 rounded-xl px-4 py-3">
+        <div data-setting={focus} className={cn("flex items-center justify-between gap-4 rounded-xl", compact ? "py-1" : "px-4 py-3")}>
             <div className="min-w-0">
                 <p id={id} className="text-sm font-semibold text-foreground"><bdi>{label}</bdi></p>
                 <p className="text-xs text-muted-foreground"><bdi>{hint}</bdi></p>

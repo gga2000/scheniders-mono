@@ -1,6 +1,6 @@
 "use client";
 
-import { Printer, RefreshCw, Truck } from "lucide-react";
+import { ClipboardList, PackageCheck, Printer, RefreshCw, Truck } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import type { PrimeRunMoney } from "@/lib/prime/desk-state";
 
@@ -21,6 +21,13 @@ interface DispatchActionBarProps {
     primeMoney?: PrimeRunMoney;
     /** While the run is handed to Prime: parcels answered so far of the run. */
     primeProgress?: { done: number; total: number; retry?: { attempt: number; of: number } } | null;
+    /** Opens the pull list of the ticked orders. */
+    onPullList?: () => void;
+    /** Opens the packing station. */
+    onPack?: () => void;
+    /** Ticked orders already checked at the packing station; with some but not all packed, a second button ships only those. */
+    packedCount?: number;
+    onShipPacked?: () => void;
 }
 
 /**
@@ -28,7 +35,7 @@ interface DispatchActionBarProps {
  * files, after the checks in the ship dialog) and a quiet print icon prints the
  * labels without shipping anything.
  */
-export function DispatchActionBar({ selectedCount, shipping, primeLinked, withPrime, onShip, onPrint, primeMoney, primeProgress }: DispatchActionBarProps) {
+export function DispatchActionBar({ selectedCount, shipping, primeLinked, withPrime, onShip, onPrint, primeMoney, primeProgress, onPullList, onPack, packedCount = 0, onShipPacked }: DispatchActionBarProps) {
     const { t } = useLanguage();
     const none = selectedCount === 0;
     const handing = shipping && primeProgress && primeProgress.total > 0 ? primeProgress : null;
@@ -56,6 +63,41 @@ export function DispatchActionBar({ selectedCount, shipping, primeLinked, withPr
                 </div>
             )}
             <span className="flex-1" />
+            {onPullList && (
+                <button
+                    type="button"
+                    data-testid="desk-pull-list"
+                    onClick={onPullList}
+                    disabled={none}
+                    className="flex h-10 items-center gap-2 rounded-xl border border-white/25 px-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
+                >
+                    <ClipboardList className="h-4 w-4" />
+                    {t("packing.bar.pull")}
+                </button>
+            )}
+            {onPack && (
+                <button
+                    type="button"
+                    data-testid="desk-pack"
+                    onClick={onPack}
+                    disabled={none}
+                    className="flex h-10 items-center gap-2 rounded-xl border border-white/25 px-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
+                >
+                    <PackageCheck className="h-4 w-4" />
+                    {t("packing.bar.start")}
+                </button>
+            )}
+            {onShipPacked && packedCount > 0 && packedCount < selectedCount && !shipping && (
+                <button
+                    type="button"
+                    data-testid="desk-ship-packed"
+                    onClick={onShipPacked}
+                    className="flex h-10 items-center gap-2 rounded-xl bg-[#9BE1BC] px-4 text-sm font-semibold text-[var(--ink)]"
+                >
+                    <Truck className="h-4 w-4" />
+                    {t("packing.bar.shipPacked", { count: packedCount })}
+                </button>
+            )}
             <button
                 type="button"
                 onClick={onPrint}

@@ -9,6 +9,7 @@ import { DeskChip as Chip } from "@/components/printing/desk-chip";
 import { PrimeDeskLine } from "@/components/printing/prime-desk-line";
 import type { PrimeDeskState } from "@/lib/prime/desk-state";
 import type { Order } from "@/lib/supabase";
+import type { OrderPack } from "@/lib/packing/order-packs";
 
 interface OrderCardProps {
     order: Order;
@@ -21,12 +22,14 @@ interface OrderCardProps {
     onFocus: () => void;
     /** The Prime hand-off line, when the tenant ships through the Prime API. */
     prime?: { state: PrimeDeskState | null; fee: number | null | undefined; onSaved: () => void };
+    /** The packing station's result for this order, when it has one. */
+    pack?: OrderPack;
 }
 
 const amountFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 /** One order in the desk grid: who, where, what, and the cash at the door. */
-export function OrderCard({ order, selected, focused, showItems, onToggle, onFocus, prime }: OrderCardProps) {
+export function OrderCard({ order, selected, focused, showItems, onToggle, onFocus, prime, pack }: OrderCardProps) {
     const { t } = useLanguage();
     const flags = getQueueFlags(order);
     const blocked = hasBlockingFlag(flags);
@@ -34,6 +37,9 @@ export function OrderCard({ order, selected, focused, showItems, onToggle, onFoc
     const lines = mergeOrderItems(order.items);
     const items = lines.map((item) => (item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name)).join("، ");
     const pieces = lines.reduce((sum, item) => sum + item.quantity, 0);
+    // What the packer must not miss: a gift to wrap, an open box to take from the open-box shelf.
+    const giftWrap = lines.some((item) => item.gift_wrap);
+    const openBox = lines.some((item) => item.is_open_box);
 
     return (
         <div
@@ -69,8 +75,12 @@ export function OrderCard({ order, selected, focused, showItems, onToggle, onFoc
             {(showItems || pieces > 1) && (
                 <p className="truncate text-xs text-foreground">{showItems ? items : t("printing.cardPieces", { count: pieces })}</p>
             )}
-            {(blocked || flags.reprint || flags.scheduledLater || cash.direction !== "collect") && (
+            {(blocked || flags.reprint || flags.scheduledLater || cash.direction !== "collect" || giftWrap || openBox || pack) && (
                 <div className="flex flex-wrap gap-1">
+                    {pack?.state === "packed" && <Chip tone="good">{t("packing.chip.packed")}</Chip>}
+                    {pack?.state === "cannot" && <Chip tone="warn">{t("packing.chip.cannot")}{pack.reason ? ` · ${t(`packing.reason.${pack.reason}`)}` : ""}</Chip>}
+                    {giftWrap && <Chip tone="info">{t("packing.chip.giftWrap")}</Chip>}
+                    {openBox && <Chip tone="warn">{t("packing.chip.openBox")}</Chip>}
                     {flags.missingPhone && <Chip tone="bad">{t("printing.flagNoPhone")}</Chip>}
                     {flags.missingAddress && <Chip tone="bad">{t("printing.flagNoAddress")}</Chip>}
                     {flags.reprint && <Chip tone="warn">{t("printing.flagPrinted", { count: order.print_count ?? 1 })}</Chip>}

@@ -9,6 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import { openPrintWindow, runFileNames, shippingLabelsDocument, writePrintWindow, type LabelBrand } from "@/lib/shipping-labels";
 import { downloadLabelPdf } from "@/lib/pdf-download";
 import { loadAfterSalePickups } from "@/lib/after-sale/label-pickups";
+import { loadProductMarks } from "@/lib/label-marks-load";
 import { getQueueFlags, hasBlockingFlag } from "@/lib/dispatch-queue";
 import type { PrimeSendProgress, PrimeSendResult, usePrimeLink } from "@/hooks/use-prime-link";
 
@@ -44,8 +45,11 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, 
     const [primeProgress, setPrimeProgress] = useState<PrimeSendProgress | null>(null);
 
     // Refund / replacement labels list what the courier takes back from the customer.
-    const labelsDocument = async (orders: Order[], autoPrint: boolean) =>
-        shippingLabelsDocument(orders, labelBrand, await loadAfterSalePickups(orders), { autoPrint });
+    // Each parcel's tape and rule box follow its products, read fresh for every run.
+    const labelsDocument = async (orders: Order[], autoPrint: boolean) => {
+        const [pickups, productMarks] = await Promise.all([loadAfterSalePickups(orders), loadProductMarks(orders)]);
+        return shippingLabelsDocument(orders, { ...labelBrand, productMarks }, pickups, { autoPrint });
+    };
 
     // The output has already left the app by the time this runs, so a failed record must be loud:
     // unrecorded prints look "never printed" and get printed twice.
