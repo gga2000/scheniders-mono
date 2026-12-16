@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CalendarPlus, ChevronUp, FileSpreadsheet, MoreHorizontal, StickyNote, Trash2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarPlus, ChevronUp, FileSpreadsheet, MoreHorizontal, PhoneCall, StickyNote, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui";
 import { moreActionLabel, type MoreAction } from "@/lib/shop-actions";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,10 @@ interface ShopWindowFooterProps {
   canGiveDays: boolean;
   canAddNote: boolean;
   canImportProducts: boolean;
+  /** Staff who handle support log calls (package 3, idea 9). */
+  canLogCall: boolean;
+  callOpen: boolean;
+  onLogCall: () => void;
   waiting: boolean;
   onPick: (action: MoreAction) => void;
   onGiveDays: () => void;
@@ -39,6 +43,9 @@ export function ShopWindowFooter({
   canGiveDays,
   canAddNote,
   canImportProducts,
+  canLogCall,
+  callOpen,
+  onLogCall,
   waiting,
   onPick,
   onGiveDays,
@@ -108,6 +115,19 @@ export function ShopWindowFooter({
           </ul>
         </PopoverContent>
       </Popover>
+      {canLogCall && (
+        <button
+          type="button"
+          onClick={onLogCall}
+          disabled={waiting}
+          aria-pressed={callOpen}
+          className={cn(SW_BTN, "h-[42px] px-3.5", callOpen && "border-foreground ring-1 ring-foreground")}
+          data-testid="shop-window-log-call"
+        >
+          <PhoneCall className="h-4 w-4" aria-hidden />
+          {t("Log a call", "سجّل اتصال")}
+        </button>
+      )}
       {canAddNote && (
         <button type="button" onClick={onAddNote} disabled={waiting} className={cn(SW_BTN, "h-[42px] px-3.5")}>
           <StickyNote className="h-4 w-4" aria-hidden />

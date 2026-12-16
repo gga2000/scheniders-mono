@@ -36,6 +36,9 @@ import { ShopWindowForm, type RailForm } from "./shop-window-forms";
 import { ShopWindowFooter } from "./shop-window-footer";
 import { SectionTitle } from "./section-title";
 import { verdictTone } from "./shop-verdict";
+import { ShopWindowFacts, useNow, type FactsRead } from "./shop-window-facts";
+import { TakeBackStrip } from "./take-back";
+import { useWindowFacts } from "@/hooks/use-window-facts";
 import { SW_CARD } from "./ui";
 
 const TABS = ["Overview", "Orders", "Timeline", "Usage", "Team", "Setup"] as const;
@@ -184,6 +187,16 @@ function ShopWindowLoaded({
   const close = useShopWindow((s) => s.close);
   const rereadShop = useRereadShop(shopId);
   const desk = useDeskShop(shopId, getMerchantCode(tenant)).data ?? null;
+  const factsQuery = useWindowFacts(shopId);
+  const windowFacts = factsQuery.data ?? null;
+  const now = useNow(30_000);
+  // A failed re-read keeps the facts already shown; only a first read that failed says so.
+  const factsRead: FactsRead =
+    factsQuery.isError && !windowFacts
+      ? { state: "failed", onRetry: () => void factsQuery.refetch(), retrying: factsQuery.isFetching }
+      : windowFacts
+        ? { state: "ready", facts: windowFacts }
+        : { state: "loading" };
   const t = useT();
   const lang = useConsoleLang();
 
@@ -286,10 +299,15 @@ function ShopWindowLoaded({
 
       <div
         className={cn(
-          "grid min-h-0 flex-1 grid-cols-1 gap-[18px] overflow-y-auto bg-[#F7F4EF] px-6 py-3.5 dark:bg-[#131211] min-[1140px]:overflow-hidden",
+          "grid min-h-0 flex-1 grid-cols-1 gap-[18px] overflow-y-auto bg-[#F7F4EF] px-6 py-3.5 dark:bg-[#131211] min-[1140px]:grid-rows-[auto_minmax(0,1fr)] min-[1140px]:overflow-hidden",
           full ? "min-[1140px]:grid-cols-[minmax(0,1fr)_400px] min-[1500px]:grid-cols-[minmax(0,1fr)_400px_minmax(380px,460px)]" : "min-[1140px]:grid-cols-[minmax(0,1fr)_420px]",
         )}
       >
+        {/* The four facts, across the window under the band: they stay in view while the tabs scroll. */}
+        <section className="col-span-full" aria-label={t("Four facts", "أربع معلومات")}>
+          <ShopWindowFacts read={factsRead} now={now} />
+        </section>
+
         {/* Left: the shop's cards, under tabs. */}
         <div className="flex min-h-0 flex-col gap-3 min-[1140px]:overflow-y-auto min-[1140px]:pr-1" data-testid="shop-window-main">
           <StaleLine
@@ -333,6 +351,19 @@ function ShopWindowLoaded({
                   shopPaused={tenant.status === "limited"}
                 />
               )}
+              {windowFacts?.take_back && (
+                <TakeBackStrip
+                  shopId={shopId}
+                  now={now}
+                  canTakeBack={can("take_back_money")}
+                  line={{
+                    txId: windowFacts.take_back.tx_id,
+                    amount: windowFacts.take_back.amount_iqd,
+                    at: windowFacts.take_back.at,
+                    by: windowFacts.take_back.by,
+                  }}
+                />
+              )}
               <ShopWindowOverview data={data} desk={desk} onRenewal={() => openForm("renewal")} waiting={writing} />
               <RecentOrdersSection merchantId={shopId} limit={3} />
             </>
@@ -364,11 +395,24 @@ function ShopWindowLoaded({
               daysKind={daysKind}
               requestIds={requestIds}
               writing={writing}
+              facts={windowFacts}
+              now={now}
               onDone={done}
               onClose={() => !writing && setForm(null)}
             />
           )}
-          <OwnerCard tenant={tenant} desk={desk} />
+          <OwnerCard
+            tenant={tenant}
+            desk={desk}
+            facts={windowFacts}
+            steps={{
+              canSendLink: can("handle_support"),
+              canChangeLogin: can("change_owner_login"),
+              open: form,
+              waiting: writing,
+              onOpen: openForm,
+            }}
+          />
           <PinnedNoteCard notes={notes} onOpen={() => showNotes(false)} />
           <ShopFactsCard data={data} />
         </aside>
@@ -392,6 +436,9 @@ function ShopWindowLoaded({
         canGiveDays={daysKind !== null}
         canAddNote={can("add_note")}
         canImportProducts={can("import_products")}
+        canLogCall={can("handle_support")}
+        callOpen={form === "call"}
+        onLogCall={() => openForm("call")}
         waiting={writing}
         onPick={pick}
         onGiveDays={() => openForm("days")}

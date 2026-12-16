@@ -73,7 +73,7 @@ describe("staffRateLimit", () => {
       .filter(([, rule]) => rule.whenCounterFails === "refuse")
       .map(([step]) => step)
       .sort();
-    expect(refusing).toEqual(["bulk", "top-up"]);
+    expect(refusing).toEqual(["bulk", "take-back", "top-up"]);
   });
 
   // Audit F-04: the product image fetch had no limit at all.

@@ -1,14 +1,17 @@
 "use client";
 
-import { Info, MessageCircle, Phone, Pin, User } from "lucide-react";
+import { AtSign, CalendarClock, Info, KeyRound, Lock, MessageCircle, Phone, PhoneCall, Pin, User } from "lucide-react";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import type { DeskShop } from "@/lib/subscription-desk";
 import { CopyableText } from "@/components/shared/copyable-text";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
-import { formatCount, formatDay, formatWhen } from "@/lib/format";
+import { formatCount, formatDay, formatDayTime, formatWhen } from "@/lib/format";
+import type { WindowFacts } from "@/lib/shop-window-facts";
+import { useShopWindow } from "@/store/use-shop-window";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { SectionTitle } from "./section-title";
+import type { RailForm } from "./shop-window-forms";
 import { SW_CARD, SW_ICON_BTN, SW_LABEL, SW_ROW, SW_VALUE } from "./ui";
 
 const CARD = cn(SW_CARD, "px-[18px] py-3.5");
@@ -20,8 +23,34 @@ function peopleAr(n: number): string {
   return `${formatCount(n)} ${n >= 3 && n <= 10 ? "أشخاص" : "شخص"}`;
 }
 
+/** The owner's login steps the card offers, by who may take them (package 3, idea 26). */
+export interface OwnerSteps {
+  /** Every staff member who handles support: a login link to the owner's own email. */
+  canSendLink: boolean;
+  /** Ali only: the phone and the login email. */
+  canChangeLogin: boolean;
+  open: RailForm | null;
+  waiting: boolean;
+  onOpen: (form: RailForm) => void;
+}
+
+const STEP_BTN =
+  "inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-2.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05] disabled:cursor-wait disabled:opacity-60 aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground";
+
 /** Who to call: the shop's number and email, our own staff member on the account, and the last call. */
-export function OwnerCard({ tenant, desk }: { tenant: MerchantDetail["tenant"]; desk: DeskShop | null }) {
+export function OwnerCard({
+  tenant,
+  desk,
+  facts = null,
+  steps,
+}: {
+  tenant: Pick<MerchantDetail["tenant"], "contact_phone" | "contact_email">;
+  desk: DeskShop | null;
+  /** The window's facts: the owner's login email, other shops it opens, a promised call. */
+  facts?: WindowFacts | null;
+  steps?: OwnerSteps;
+}) {
+  const goTo = useShopWindow((s) => s.open);
   const number = ownerWhatsAppNumber(tenant.contact_phone);
   const t = useT();
   const lang = useConsoleLang();
@@ -71,6 +100,86 @@ export function OwnerCard({ tenant, desk }: { tenant: MerchantDetail["tenant"]; 
           </div>
         )}
       </div>
+      {facts?.owner.email && facts.owner.email !== tenant.contact_email && (
+        <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground/70">
+          <KeyRound className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          {t("Signs in as", "يدخل بـ")}{" "}
+          <bdi className="min-w-0 truncate font-semibold text-foreground" title={facts.owner.email}>
+            {facts.owner.email}
+          </bdi>
+        </p>
+      )}
+      {facts && facts.owner.other_shops.length > 0 && (
+        <div className="mt-1.5 text-[13px] text-foreground/70">
+          {t("This login also opens:", "هذا الحساب يفتح هم:")}{" "}
+          {facts.owner.other_shops.map((shop, i) => (
+            <span key={shop.id}>
+              {i > 0 && "، "}
+              <button
+                type="button"
+                onClick={() => goTo(shop.id)}
+                title={shop.name}
+                className="font-semibold text-foreground underline decoration-foreground/25 underline-offset-2 hover:decoration-foreground"
+              >
+                <bdi>{shop.name}</bdi> <span className="tabular-nums">#{shop.code}</span>
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      {steps && (steps.canSendLink || steps.canChangeLogin) && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5" data-testid="owner-steps">
+          {steps.canSendLink && (
+            <button
+              type="button"
+              disabled={steps.waiting}
+              aria-pressed={steps.open === "login-link"}
+              onClick={() => steps.onOpen("login-link")}
+              className={STEP_BTN}
+            >
+              <KeyRound className="h-3.5 w-3.5" aria-hidden />
+              {t("Send login link", "دز رابط دخول")}
+            </button>
+          )}
+          {steps.canChangeLogin && (
+            <>
+              <button
+                type="button"
+                disabled={steps.waiting}
+                aria-pressed={steps.open === "owner-phone"}
+                onClick={() => steps.onOpen("owner-phone")}
+                className={STEP_BTN}
+              >
+                <PhoneCall className="h-3.5 w-3.5" aria-hidden />
+                {t("Change phone", "غيّر الرقم")}
+              </button>
+              <button
+                type="button"
+                disabled={steps.waiting}
+                aria-pressed={steps.open === "owner-email"}
+                onClick={() => steps.onOpen("owner-email")}
+                className={STEP_BTN}
+              >
+                <AtSign className="h-3.5 w-3.5" aria-hidden />
+                {t("Change email", "غيّر الإيميل")}
+              </button>
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[13px] font-semibold text-foreground/70"
+                title={t("Only Ali can change the phone or the login email.", "بس علي يكدر يغيّر الرقم أو إيميل الدخول.")}
+              >
+                <Lock className="h-3 w-3" aria-hidden />
+                {t("Only Ali", "بس علي")}
+              </span>
+            </>
+          )}
+        </div>
+      )}
+      {facts?.call_back && (
+        <p className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-[13px] font-semibold text-[var(--ink-blue)] dark:bg-indigo-400/10">
+          <CalendarClock className="h-4 w-4 shrink-0" aria-hidden />
+          {t(`Call back promised: ${formatDayTime(facts.call_back.due_at)}`, `وعدناه نتصل: ${formatDayTime(facts.call_back.due_at, new Date(), "ar")}`)}
+        </p>
+      )}
       {desk && (
         <p className="mt-2.5 border-t border-[var(--card-border)] pt-2.5 text-[13px] text-foreground/75">
           {desk.last_call ? (
