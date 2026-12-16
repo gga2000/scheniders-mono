@@ -23,6 +23,7 @@ const LOGGED_READS = new Set(["export/route.ts GET"]);
 
 /** Handlers whose database function writes the row, with that function's name. */
 const LOGGED_IN_SQL: Record<string, string> = {
+  "system-status/parts/route.ts PUT": "system_set_part_off",
   "merchants/[id]/extend-trial/route.ts POST": "admin_extend_trial",
   "trials/extend/route.ts POST": "admin_extend_trial",
   "trial-checks/[id]/route.ts POST": "admin_trial_check_decide",
@@ -53,6 +54,7 @@ const LOGGED_IN_SQL: Record<string, string> = {
 
 /** Handlers that write no staff log row, each with why. */
 const NO_STAFF_LOG: Record<string, string> = {
+  "page-opens/route.ts POST": "counts the caller's own page open; no shop data, the count row is the record",
   "admin/last-actors/route.ts POST": "reads the log; POST only carries the list of shop ids",
   "admin/leads-table-layout/route.ts PUT": "the column layout of the leads table: no shop, money or access changes",
   "admin/watchlist/route.ts POST": "a person's own watch list",
