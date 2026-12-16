@@ -1,0 +1,28 @@
+import type { ReactNode } from "react";
+import { KitSample } from "./kit-sample";
+
+/**
+ * A screen on the Previews page: drawn by its real view component with
+ * invented data, so a super admin sees it before it touches real shops
+ * (build plan base). Each package registers its views here.
+ */
+export interface PreviewScreen {
+  /** Stable, in the page's address: ?screen=<key>. */
+  key: string;
+  title: string;
+  /** "Base", "Package 1", ... */
+  pkg: string;
+  /** One line on what to look at. */
+  note: string;
+  render: () => ReactNode;
+}
+
+export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
+  {
+    key: "kit",
+    title: "Screen kit",
+    pkg: "Base",
+    note: "Every shared part once: the dark band, cards with a strip, chips, bars and empty lists.",
+    render: () => <KitSample />,
+  },
+];
