@@ -7,6 +7,7 @@ import { baghdadDayKey } from "@/lib/order-window";
 import type { Order } from "@/lib/supabase";
 import type { AfterSalePickup } from "@/lib/after-sale/label-pickups";
 import { DISPATCH_LABEL_CSS, DISPATCH_LABEL_FONTS, generateDispatchLabelHTML, type LabelRuleKind, type LabelWarningKey } from "@/lib/dispatch-label";
+import { markLines, parcelMarks, type ProductMarksBook } from "@/lib/label-marks";
 
 /** Pickup lines of the refund / replacement orders being printed, by order uuid (see loadAfterSalePickups). */
 export type LabelPickups = Record<string, AfterSalePickup>;
@@ -29,6 +30,8 @@ export interface LabelBrand {
     /** The rule box; null = none. */
     rule: { kind: LabelRuleKind; text: string; subtext: string } | null;
     customerNote: string;
+    /** Products that set their own warnings or rule (lib/label-marks.ts); absent = every product follows the shop. */
+    productMarks?: ProductMarksBook;
 }
 
 // The logo goes into the stylesheet once, so it must be a plain base64 image:
@@ -56,12 +59,14 @@ const AUTO_PRINT_SCRIPT = `<script>
     </script>`;
 
 export function shippingLabelHTML(order: Order, brand: LabelBrand, pickups: LabelPickups = {}, run?: { n: number; of: number }): string {
+    // The tape and the rule box follow what is inside this parcel.
+    const marks = parcelMarks(markLines(order), brand.productMarks, brand);
     return generateDispatchLabelHTML(order, {
         pickup: pickups[order.id],
         courierLogo: { show: brand.primeLogo },
-        warnings: brand.warnings,
+        warnings: marks.warnings,
         ownWarning: brand.ownWarning,
-        rule: brand.rule,
+        rule: marks.rule,
         customerNote: brand.customerNote,
         shop: brand.shop,
         shopLogo: Boolean(shopLogoCss(brand.shopLogo)),

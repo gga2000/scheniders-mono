@@ -17,6 +17,7 @@ import { productRepository } from "@/lib/repositories/product-repository";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { productWriteErrorKey } from "@/lib/product-write-error";
+import { productLabelRule, productLabelWarnings } from "@/lib/label-marks";
 import { usePermission } from "@/hooks/use-permission";
 import { uniqueCopyValue } from "@/lib/unique-copy-value";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -96,6 +97,9 @@ export interface ProductEditorFormData {
     /** Gift occasions this product fits, and whether it is a gift extra. */
     occasions: string[];
     gift_addon: boolean;
+    /** Shipping label marks: null = follow the shop's Settings > Label; [] / "none" = nothing on this product's parcels. */
+    label_warnings: string[] | null;
+    label_rule: string | null;
     /** Kids: the ages it suits, whole years. */
     age_min_years: number | null;
     age_max_years: number | null;
@@ -292,6 +296,8 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     lead_days_max: null,
     occasions: [],
     gift_addon: false,
+    label_warnings: null,
+    label_rule: null,
     age_min_years: null,
     age_max_years: null,
     variant_options: [],
@@ -504,6 +510,8 @@ export function productToFormData(product: Product): ProductEditorFormData {
         lead_days_max: product.lead_days_max ?? null,
         occasions: cleanOccasions(product.occasions),
         gift_addon: product.gift_addon ?? false,
+        label_warnings: product.label_warnings ?? null,
+        label_rule: product.label_rule ?? null,
         age_min_years: product.age_min_years ?? null,
         age_max_years: product.age_max_years ?? null,
         variant_options: [], // loaded separately from product_options table
@@ -584,6 +592,11 @@ export function madeToOrderColumns(f: Pick<ProductEditorFormData, "made_to_order
 /** The gift columns as saved: known occasion ids only, once each. */
 export function giftColumns(f: Pick<ProductEditorFormData, "occasions" | "gift_addon">): { occasions: string[]; gift_addon: boolean } {
     return { occasions: cleanOccasions(f.occasions), gift_addon: f.gift_addon };
+}
+
+/** The label columns as saved: known warning keys once each (at most three) and a known rule, else the shop's. */
+export function labelColumns(f: Pick<ProductEditorFormData, "label_warnings" | "label_rule">): { label_warnings: string[] | null; label_rule: string | null } {
+    return { label_warnings: productLabelWarnings(f.label_warnings), label_rule: productLabelRule(f.label_rule) };
 }
 
 /**
@@ -1207,6 +1220,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     ...boxColumns(formData),
                     ...madeToOrderColumns(formData),
                     ...giftColumns(formData),
+                    ...labelColumns(formData),
                     ...ageColumns(formData),
                     short_description: formData.short_description || undefined,
                     status: formData.status,
@@ -1341,6 +1355,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     ...boxColumns(formData),
                     ...madeToOrderColumns(formData),
                     ...giftColumns(formData),
+                    ...labelColumns(formData),
                     ...ageColumns(formData),
                     short_description: formData.short_description,
                     status: formData.status,
@@ -1509,6 +1524,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 ...boxColumns(formData),
                 ...madeToOrderColumns(formData),
                 ...giftColumns(formData),
+                    ...labelColumns(formData),
                 ...ageColumns(formData),
                 short_description: formData.short_description || undefined,
                 status: "active" as const,

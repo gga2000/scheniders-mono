@@ -81,6 +81,10 @@ export interface Product {
     age_max_years?: number | null;
     /** Offered as an extra in the gift flow. */
     gift_addon?: boolean;
+    /** Shipping label tape warnings for this product; null = follow the shop, [] = none. */
+    label_warnings?: string[] | null;
+    /** Shipping label rule for this product; null = follow the shop, "none" = no rule. */
+    label_rule?: string | null;
     short_description?: string | null;
     // Funnel PDP note-highlight cards (products.feature_cards jsonb).
     // Rendered by the storefront pdp_direct_order section; empty/null = feature off.

@@ -195,6 +195,15 @@ describe("product list", () => {
         expect(nine).toContain("+4 منتج ثاني");
     });
 
+    // Orders round 2 (#1890): the shop's note on a line, for the packer.
+    it("prints a line's note under it, as text", () => {
+        const html = generateDispatchLabelHTML(order({ items: [{ name: "قميص", variant_name: "L", quantity: 1, price: 1, note: "الأسود مو الأزرق <b>" }] }));
+        expect(html).toMatch(/<\/div><div class="dl-in"><svg[^>]*>.*?<\/svg><span>الأسود مو الأزرق &lt;b&gt;<\/span><\/div>/);
+        expect(html).toContain('<div class="dl-ib"><div class="dl-it">');
+        expect(html).toContain('<span class="dl-n">قميص</span><em class="dl-sz">L</em>');
+        expect(generateDispatchLabelHTML(order())).not.toContain("dl-in");
+    });
+
     // Ali 2026-12-16: no piece count anywhere.
     it("prints no piece count", () => {
         const html = generateDispatchLabelHTML(order({ items: [{ name: "انفوي", quantity: 3, price: 1 }] }));

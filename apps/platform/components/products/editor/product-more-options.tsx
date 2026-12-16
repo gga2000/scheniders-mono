@@ -25,6 +25,7 @@ import { PhysicalFieldsSection } from "./physical-fields-section";
 import { MadeToOrderSection } from "./made-to-order-section";
 import { BoxFieldsSection } from "./box-fields-section";
 import { GiftFieldsSection } from "./gift-fields-section";
+import { LabelMarksSection } from "./label-marks-section";
 import { AgeRangeSection } from "./age-range-section";
 import { PriceHistoryChart } from "./price-history-chart";
 import { InventoryTimeline } from "./inventory-timeline";
@@ -243,6 +244,13 @@ export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, 
             value: f.occasions.length > 0 || f.gift_addon ? on : off,
             set: f.occasions.length > 0 || !!f.gift_addon,
             body: <GiftFieldsSection formData={f} updateField={updateField} bare />,
+        },
+        stocked && sellable && physical && {
+            id: "more-label",
+            label: t("products.ed.label"),
+            value: f.label_warnings !== null || f.label_rule !== null ? t("products.ed.label.custom") : t("products.ed.label.sameAsShop"),
+            set: f.label_warnings !== null || f.label_rule !== null,
+            body: <LabelMarksSection formData={f} updateField={updateField} />,
         },
         stocked && sellable && physical && {
             id: "more-ages",

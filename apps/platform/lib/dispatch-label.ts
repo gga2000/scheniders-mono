@@ -213,6 +213,7 @@ interface LabelLine {
     box_pieces?: readonly unknown[] | null;
     gift_wrap?: boolean | null;
     is_open_box?: boolean | null;
+    note?: string | null;
 }
 
 /** One row per product: count, name, its sizes in a box that is never cut, and the packer's marks. */
@@ -221,13 +222,20 @@ function productRows(items: readonly LabelLine[]): { rows: string[]; lines: numb
     const shown = entries.length > LABEL_LIST_MAX ? entries.slice(0, LABEL_LIST_MAX - 1) : entries;
     const rows = shown.map((entry) => {
         const first = entry.lines[0];
-        const name = entry.sizes.length > 0 ? entry.name : orderItemLabel(first);
-        const sizes = entry.sizes.length > 0 ? `<em class="dl-sz">${escapeHtml(foldedSizesText(entry.sizes))}</em>` : "";
+        // A size is boxed (never cut) whether the line folded with others or stands alone.
+        const size = entry.sizes.length > 0 ? foldedSizesText(entry.sizes) : (first.variant_name?.trim() ?? "");
+        const name = size ? entry.name : orderItemLabel(first);
+        const sizes = size ? `<em class="dl-sz">${escapeHtml(size)}</em>` : "";
         const marks = `${first.gift_wrap === true ? "<i>هدية</i>" : ""}${first.is_open_box === true ? "<i>اوبن بوكس</i>" : ""}`;
-        return `<div class="dl-it"><b class="dl-q">${entry.quantity}</b><span class="dl-n">${escapeHtml(name)}</span>${sizes}${marks}</div>`;
+        // The shop's note on this line (a line with a note never folds) goes right under it, for the packer.
+        const note = first.note?.trim() ? `<div class="dl-in">${NOTE_SIGN}<span>${escapeHtml(first.note.trim())}</span></div>` : "";
+        const row = `<div class="dl-it"><b class="dl-q">${entry.quantity}</b><span class="dl-n">${escapeHtml(name)}</span>${sizes}${marks}</div>`;
+        // Row and note stay one cell, so in two columns the note sits under its own product.
+        return note ? `<div class="dl-ib">${row}${note}</div>` : row;
     });
     if (shown.length < entries.length) rows.push(`<div class="dl-it dl-more"><span class="dl-n">+${entries.length - shown.length} منتج ثاني</span></div>`);
-    return { rows, lines: rows.length };
+    const notes = shown.filter((entry) => entry.lines[0].note?.trim()).length;
+    return { rows, lines: rows.length + notes };
 }
 
 /**
@@ -265,6 +273,8 @@ function dispatchSlotPill(slot: DeliverySlot, stacked: boolean): string {
     const { name, time } = deliverySlotParts(slot, "ar");
     return `<span class="dl-slot"><small>${escapeHtml(name || "الساعة")}</small><b>${escapeHtml(time)}</b></span>`;
 }
+
+const NOTE_SIGN = `<svg viewBox="0 0 24 24" class="dl-ni" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v8a3 3 0 0 0 3 3h7"/><path d="m15 12 4 4-4 4"/></svg>`;
 
 const RUN_ARROW = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>`;
 
@@ -318,9 +328,13 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     // From five rows the list goes two columns, with the shop's line under it on one row.
     const many = Boolean(list && list.lines > 4);
     // Long orders switch to a tighter type scale so nothing is cut.
+    // A rule box whose two lines wrap (a mixed parcel names the other product) takes a line more.
+    const longRule = !afterSale && Boolean(options.rule && options.rule.text.length + options.rule.subtext.length > 44);
     const dense =
         afterSale ||
         many ||
+        longRule ||
+        Boolean(list && list.lines > 3) ||
         Boolean(order.notes) ||
         contact.name.length > DENSE_NAME_CHARS ||
         (order.address_details ?? "").length > DENSE_ADDRESS_CHARS;
@@ -510,6 +524,12 @@ export const DISPATCH_LABEL_CSS = `
     .dl-many { flex-direction: column; gap: .6mm; }
     .dl-many .dl-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5mm 2.4mm; align-items: center; }
     .dl-many .dl-it { font-size: 9pt; gap: 1mm; }
+    /* A line's note sits under it, cut on one line. */
+    .dl-in { display: flex; align-items: center; gap: .8mm; margin-top: -.3mm; padding-right: 5.2mm; font-size: 8pt; font-weight: 600; line-height: 1.15; min-width: 0; }
+    .dl-in span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dl-ni { width: 2.8mm; height: 2.8mm; flex-shrink: 0; transform: scaleX(-1); }
+    .dl-ib { display: flex; flex-direction: column; min-width: 0; }
+    .dl-many .dl-in { font-size: 7.5pt; }
     .dl-many .dl-it i { font-size: 6.5pt; padding: 0 .7mm; }
     .dl-many .dl-q { min-width: 4.2mm; height: 4mm; font-size: 8.5pt; }
     /* The shop's line: name over its support number, the logo (or its first letter) at the far side. */

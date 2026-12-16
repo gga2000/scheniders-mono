@@ -2,25 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import {
-    Ban,
-    Banknote,
-    BatteryCharging,
-    ChevronsUp,
-    Clock,
-    Droplet,
-    Eye,
-    Layers,
-    Loader2,
-    Pencil,
-    Save,
-    Shirt,
-    ThermometerSnowflake,
-    Umbrella,
-    Weight,
-    Wine,
-    type LucideIcon,
-} from "lucide-react";
+import { Loader2, Save } from "lucide-react";
+import { RULE_ICONS, WARNING_ICONS } from "@/components/settings/label-mark-icons";
 import { SettingsPreviewPane, SettingsWithPreview } from "@/components/settings/settings-preview";
 import { labelBrandFromSettings, labelRuleKind, labelWarningsFromSettings, useLabelLogo } from "@/hooks/use-label-brand";
 import { useLanguage } from "@/hooks/use-language";
@@ -42,19 +25,6 @@ import { SETTINGS_SAMPLE_ORDER } from "@/lib/settings-sample-order";
 import { LABEL_PREVIEW_PX, shippingLabelsDocument, type LabelBrand } from "@/lib/shipping-labels";
 import { cn } from "@/lib/utils";
 
-const WARNING_ICONS: Record<LabelWarningKey, LucideIcon> = {
-    glass: Wine,
-    cool: ThermometerSnowflake,
-    up: ChevronsUp,
-    dry: Umbrella,
-    liquid: Droplet,
-    stack: Layers,
-    fast: Clock,
-    battery: BatteryCharging,
-    heavy: Weight,
-    own: Pencil,
-};
-const RULE_ICONS: Record<LabelRuleKind, LucideIcon> = { noopen: Ban, check: Eye, tryon: Shirt, pay: Banknote, own: Pencil };
 
 const INPUT =
     "w-full rounded-xl border border-(--card-border) bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-(--ink) focus:outline-none";
