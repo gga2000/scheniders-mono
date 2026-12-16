@@ -1,3 +1,4 @@
+import { amountOf, formatAmount, soldBy } from "@scheniders/shared";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import type { StockTodayItem } from "@/lib/orders/stock-today";
 import type { Order, OrderItem } from "@/types/order";
@@ -16,8 +17,10 @@ export interface PullLine {
     variantName: string | null;
     imageUrl: string | null;
     openBox: boolean;
-    /** Units to take off the shelf. */
+    /** Units to take off the shelf (steps, for a product sold by the kilo, metre or litre). */
     pieces: number;
+    /** What `pieces` weighs or measures («2.5 كغم»), for a product sold by an amount; null for pieces. */
+    amount: string | null;
     /** Orders that need it. */
     orders: number;
     /** On the shelf now, from Stock today; null when the shop does not count this product. */
@@ -27,7 +30,7 @@ export interface PullLine {
 }
 
 type PullOrder = Pick<Order, "id" | "items">;
-type PullItem = Pick<OrderItem, "name" | "quantity" | "product_id" | "variant_id" | "variant_name" | "image_url" | "is_open_box" | "box_pieces">;
+type PullItem = Pick<OrderItem, "name" | "quantity" | "product_id" | "variant_id" | "variant_name" | "image_url" | "is_open_box" | "box_pieces" | "unit" | "unit_step">;
 
 function quantityOf(item: Pick<OrderItem, "quantity">): number {
     return typeof item.quantity === "number" && Number.isFinite(item.quantity) && item.quantity >= 1 ? item.quantity : 1;
@@ -47,7 +50,7 @@ function shelfOf(stock: readonly StockTodayItem[], item: Pick<PullItem, "product
 
 /** The lines of the pull list, most pieces first. `stock` may be empty while Stock today loads. */
 export function buildPullList(orders: readonly PullOrder[], stock: readonly StockTodayItem[]): PullLine[] {
-    const lines = new Map<string, PullLine & { seen: Set<string> }>();
+    const lines = new Map<string, Omit<PullLine, "amount"> & { seen: Set<string>; soldBy: ReturnType<typeof soldBy> }>();
     const add = (orderId: string, item: PullItem, pieces: number) => {
         const key = pullKey(item);
         const line = lines.get(key) ?? {
@@ -57,6 +60,7 @@ export function buildPullList(orders: readonly PullOrder[], stock: readonly Stoc
             imageUrl: item.image_url || null,
             openBox: item.is_open_box === true,
             pieces: 0,
+            soldBy: soldBy(item),
             orders: 0,
             onHand: shelfOf(stock, item),
             short: false,
@@ -89,6 +93,7 @@ export function buildPullList(orders: readonly PullOrder[], stock: readonly Stoc
             imageUrl: line.imageUrl,
             openBox: line.openBox,
             pieces: line.pieces,
+            amount: line.soldBy ? formatAmount(amountOf(line.pieces, line.soldBy.step), line.soldBy.unit) : null,
             orders: line.orders,
             onHand: line.onHand,
             short: line.onHand !== null && line.onHand < line.pieces,

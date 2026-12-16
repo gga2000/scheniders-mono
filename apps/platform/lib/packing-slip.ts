@@ -10,7 +10,9 @@
  * same-origin print window as the label.
  */
 import type { Order } from "@/lib/supabase";
+import { lineQuantityText, soldBy } from "@scheniders/shared";
 import { mergeOrderItems } from "@/lib/merge-order-items";
+import { totalPieces } from "@/lib/orders/fold-lines";
 import { escapeHtml } from "@/lib/html-escape";
 import { FERMI_WORDMARK_SVG } from "@/lib/label-brand";
 import { LABEL_FOOTER_TEXT, labelReceiptNumber } from "@/lib/dispatch-label";
@@ -24,9 +26,9 @@ const MAX_TICKS = 12;
 
 type SlipOrder = Pick<Order, "items" | "is_return">;
 
-/** The pieces the packer puts in the box(es). */
+/** The pieces the packer puts in the box(es); a line sold by the kilo or metre is one piece (one bag, one roll). */
 export function slipPieces(order: SlipOrder): number {
-    return mergeOrderItems(order.items).reduce((sum, line) => sum + Math.max(1, line.quantity), 0);
+    return totalPieces(mergeOrderItems(order.items));
 }
 
 /**
@@ -56,7 +58,9 @@ export function packingSlipHTML(order: Order): string {
         const size = line.variant_name?.trim();
         const marks = `${line.gift_wrap === true ? "<b class=\"ps-m\">هدية</b>" : ""}${line.is_open_box === true ? "<b class=\"ps-m\">اوبن بوكس</b>" : ""}`;
         const note = line.note?.trim() ? `<span class="ps-note">${e(line.note.trim())}</span>` : "";
-        return `<div class="ps-row"><b class="ps-q">${line.quantity}</b><div class="ps-what"><span class="ps-n">${e(line.name)}</span>${size ? `<em class="ps-sz">${e(size)}</em>` : ""}${marks}${note}</div>${ticks(line.quantity)}</div>`;
+        // A line sold by an amount is one bag or roll: one tick, its amount in the count box.
+        const amount = soldBy(line) ? lineQuantityText(line) : null;
+        return `<div class="ps-row"><b class="ps-q${amount ? " ps-qa" : ""}">${amount ? e(amount) : line.quantity}</b><div class="ps-what"><span class="ps-n">${e(line.name)}</span>${size ? `<em class="ps-sz">${e(size)}</em>` : ""}${marks}${note}</div>${ticks(amount ? 1 : line.quantity)}</div>`;
     });
     if (shown.length < lines.length) {
         rows.push(`<div class="ps-row ps-more">+${lines.length - shown.length} منتج ثاني، شوفها بقائمة السحب</div>`);
@@ -109,6 +113,7 @@ export const PACKING_SLIP_CSS = `
     .ps-row { display: flex; align-items: center; gap: 1.6mm; padding: 1.2mm 0; border-bottom: .3mm dashed #000; min-width: 0; }
     .ps-q { flex-shrink: 0; min-width: 5.4mm; height: 5mm; display: grid; place-items: center; background: #000; color: #fff; font-family: 'IBM Plex Mono', monospace; font-size: 10.5pt;
         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ps-qa { padding: 0 1mm; font-family: inherit; font-size: 8.5pt; white-space: nowrap; }
     .ps-what { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .6mm 1.2mm; line-height: 1.2; }
     .ps-n { min-width: 0; max-width: 100%; font-size: 10pt; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ps-sz { flex-shrink: 0; font-style: normal; font-family: 'IBM Plex Mono', monospace; font-size: 8pt; font-weight: 700; border: .35mm solid #000; padding: 0 .9mm; line-height: 1.4; direction: ltr; }

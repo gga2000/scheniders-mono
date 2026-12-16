@@ -23,7 +23,7 @@ import { escapeHtml } from "@/lib/html-escape";
 import { FERMI_WORDMARK_SVG, PRIME_LOGO_SVG } from "@/lib/label-brand";
 import type { AfterSalePickup } from "@/lib/after-sale/label-pickups";
 import { deliverySlotParts, formatDeliverySlot, parseDeliverySlot, type DeliverySlot } from "@/lib/orders/delivery-slot";
-import { deliveryContact, isGiftDelivery } from "@scheniders/shared";
+import { deliveryContact, isGiftDelivery, lineQuantityText, soldBy } from "@scheniders/shared";
 
 const WARNING_SIGN = `<svg viewBox="0 0 24 22" class="dl-ico" aria-hidden="true"><path d="M12 1.2 23 20.8H1z" fill="#000"/><path d="M12 4.6 19.9 18.8H4.1z" fill="#fff"/><rect x="10.7" y="8.4" width="2.6" height="6" rx=".6" fill="#000"/><rect x="10.7" y="15.6" width="2.6" height="2.4" rx=".6" fill="#000"/></svg>`;
 const GLASS_SIGN = `<svg viewBox="0 0 20 24" class="dl-ico" aria-hidden="true"><path d="M3 1h14l-.6 6.2c-.4 4-3 6.4-6.4 6.6-3.4-.2-6-2.6-6.4-6.6z" fill="#000"/><path d="M10.6 1.6 8.8 5.4l2.4 1.6-2 4.2" fill="none" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/><rect x="9" y="13.4" width="2" height="7" fill="#000"/><rect x="5" y="20.4" width="10" height="2.2" rx=".8" fill="#000"/></svg>`;
@@ -164,8 +164,9 @@ export interface DispatchLabelOptions {
     box?: { n: number; of: number };
 }
 
-const itemList = (items: { name: string; qty: number }[]): string =>
-    items.map((i) => `${escapeHtml(i.name)}${i.qty > 1 ? ` × ${i.qty}` : ""}`).join("، ");
+/** «عسل × 1.5 كغم» for a line sold by an amount, «قميص × 2» for pieces, the bare name for one piece. */
+const itemList = (items: { name: string; qty: number; amount?: string | null }[]): string =>
+    items.map((i) => `${escapeHtml(i.name)}${i.amount ? ` × ${escapeHtml(i.amount)}` : i.qty > 1 ? ` × ${i.qty}` : ""}`).join("، ");
 
 /** The words a shop starts from for its rule box. */
 export const LABEL_NO_OPEN_TEXT = LABEL_RULES.noopen.text;
@@ -216,6 +217,8 @@ interface LabelLine {
     gift_wrap?: boolean | null;
     is_open_box?: boolean | null;
     note?: string | null;
+    unit?: string | null;
+    unit_step?: number | string | null;
 }
 
 /** One row per product: count, name, its sizes in a box that is never cut, and the packer's marks. */
@@ -231,7 +234,9 @@ function productRows(items: readonly LabelLine[]): { rows: string[]; lines: numb
         const marks = `${first.gift_wrap === true ? "<i>هدية</i>" : ""}${first.is_open_box === true ? "<i>اوبن بوكس</i>" : ""}`;
         // The shop's note on this line (a line with a note never folds) goes right under it, for the packer.
         const note = first.note?.trim() ? `<div class="dl-in">${NOTE_SIGN}<span>${escapeHtml(first.note.trim())}</span></div>` : "";
-        const row = `<div class="dl-it"><b class="dl-q">${entry.quantity}</b><span class="dl-n">${escapeHtml(name)}</span>${sizes}${marks}</div>`;
+        // A line sold by an amount prints it («1.5 كغم») in the count box; it never folds with others.
+        const count = soldBy(first) ? escapeHtml(lineQuantityText(first)) : String(entry.quantity);
+        const row = `<div class="dl-it"><b class="dl-q${soldBy(first) ? " dl-qa" : ""}">${count}</b><span class="dl-n">${escapeHtml(name)}</span>${sizes}${marks}</div>`;
         // Row and note stay one cell, so in two columns the note sits under its own product.
         return note ? `<div class="dl-ib">${row}${note}</div>` : row;
     });
@@ -246,7 +251,7 @@ function productRows(items: readonly LabelLine[]): { rows: string[]; lines: numb
  * On a refund `order.items` are the items coming back; on a replacement they
  * are the new items going out, and the old ones come from the pickup lines.
  */
-function afterSaleSteps(order: Order, items: { name: string; qty: number }[], pickup: AfterSalePickup | undefined, payout: number): string {
+function afterSaleSteps(order: Order, items: { name: string; qty: number; amount: string | null }[], pickup: AfterSalePickup | undefined, payout: number): string {
     const isRefund = Boolean(order.is_return);
     const back = pickup ? pickup.items : isRefund ? items : null;
     const backText = back === null ? "المنتج القديم (حسب الطلب الأصلي)" : back.length === 0 ? "لا شيء، الزبون يحتفظ بالمنتج" : itemList(back);
@@ -303,6 +308,7 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
     const items = merged.map((i) => ({
         name: i.gift_wrap === true ? `${orderItemLabel(i)} · تغليف هدية` : orderItemLabel(i),
         qty: i.quantity,
+        amount: soldBy(i) ? lineQuantityText(i) : null,
     }));
     const e = (value: string | null | undefined) => escapeHtml(value ?? "");
     const courierLogo = !options.courierLogo?.show || leftWithOtherCourier(order)
@@ -535,6 +541,8 @@ export const DISPATCH_LABEL_CSS = `
     .dl-it { display: flex; align-items: center; gap: 1.2mm; font-size: 10.5pt; font-weight: 700; line-height: 1.15; min-width: 0; }
     .dl-q { flex-shrink: 0; min-width: 5mm; height: 4.6mm; display: grid; place-items: center; background: #000; color: #fff; font-family: 'IBM Plex Mono', monospace; font-size: 10pt;
         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    /* An amount («1.5 كغم») instead of a count: the box widens to fit it. */
+    .dl-qa { padding: 0 1mm; font-family: inherit; font-size: 8.5pt; white-space: nowrap; }
     .dl-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .dl-sz { flex-shrink: 0; font-style: normal; font-family: 'IBM Plex Mono', monospace; font-size: 8pt; font-weight: 700; border: .35mm solid #000; padding: 0 .9mm; line-height: 1.4; direction: ltr; }
     .dl-it i { flex-shrink: 0; font-style: normal; font-size: 7pt; font-weight: 700; border: .35mm solid #000; padding: 0 1mm; line-height: 1.45; }

@@ -120,3 +120,12 @@ describe("groupForPacking: orders of several pieces", () => {
         expect(groups[0]).toMatchObject({ kind: "bundle", item: "فيوجن ×4" });
     });
 });
+
+describe("groupForPacking: lines sold by an amount", () => {
+    it("one bag is one piece: same product at the same amount groups, another amount packs with the singles", () => {
+        const honey = (quantity: number) => ({ name: "عسل", quantity, unit: "kg", unit_step: 0.25, price: 1 }) as OrderItem;
+        expect(packKey(pack("a", [honey(6)]))).toEqual({ kind: "item", item: "عسل 1.5 كغم" });
+        const groups = groupForPacking([pack("a", [honey(6)]), pack("b", [honey(6)]), pack("c", [honey(4)])]);
+        expect(groups.map((g) => g.key)).toEqual(["item:عسل 1.5 كغم", "single"]);
+    });
+});

@@ -2,6 +2,8 @@
 
 import { cn } from "@/lib/utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
+import { totalPieces } from "@/lib/orders/fold-lines";
+import { lineQuantityText, soldBy } from "@scheniders/shared";
 import { getQueueFlags, hasBlockingFlag } from "@/lib/dispatch-queue";
 import { doorCash, labelReceiptNumber } from "@/lib/dispatch-label";
 import { useLanguage } from "@/hooks/use-language";
@@ -39,8 +41,10 @@ export function OrderCard({ order, selected, focused, showItems, onToggle, onFoc
     const blocked = hasBlockingFlag(flags);
     const cash = doorCash(order);
     const lines = mergeOrderItems(order.items);
-    const items = lines.map((item) => (item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name)).join("، ");
-    const pieces = lines.reduce((sum, item) => sum + item.quantity, 0);
+    const items = lines
+        .map((item) => (soldBy(item) ? `${item.name} ${lineQuantityText(item)}` : item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name))
+        .join("، ");
+    const pieces = totalPieces(lines);
     // What the packer must not miss: a gift to wrap, an open box to take from the open-box shelf.
     const giftWrap = lines.some((item) => item.gift_wrap);
     const openBox = lines.some((item) => item.is_open_box);
