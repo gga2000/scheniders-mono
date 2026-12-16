@@ -484,9 +484,13 @@ BEGIN
         DELETE FROM public.system_parts_off WHERE part = p_part;
     END IF;
 
-    INSERT INTO public.admin_activity_logs (admin_user_id, actor_email, tenant_id, action, details)
-    VALUES (p_admin, v_email, NULL, CASE WHEN p_off THEN 'status_part_off' ELSE 'status_part_on' END,
-            jsonb_build_object('part', p_part, 'note', left(COALESCE(p_note, ''), 200)));
+    IF p_off THEN
+        INSERT INTO public.admin_activity_logs (admin_user_id, actor_email, tenant_id, action, details)
+        VALUES (p_admin, v_email, NULL, 'status_part_off', jsonb_build_object('part', p_part, 'note', left(COALESCE(p_note, ''), 200)));
+    ELSE
+        INSERT INTO public.admin_activity_logs (admin_user_id, actor_email, tenant_id, action, details)
+        VALUES (p_admin, v_email, NULL, 'status_part_on', jsonb_build_object('part', p_part, 'note', left(COALESCE(p_note, ''), 200)));
+    END IF;
 END;
 $function$;
 
