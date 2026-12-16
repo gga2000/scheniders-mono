@@ -86,6 +86,9 @@ function data(): PrimeBoardData {
     return { board: {} as PrimeBoard, views, orders, cash: new Map(), readAt: NOW };
 }
 
+/** Opens a row's «…» menu, where every step other than the main button lives. */
+const openMenu = (row: HTMLElement) => fireEvent.click(row.querySelector("[data-prime-more]") as HTMLElement);
+
 afterEach(() => {
     cleanup();
     mark.mockClear();
@@ -98,9 +101,11 @@ describe("PrimeProblemsTab", () => {
         render(<PrimeProblemsTab data={data()} onAskPrime={vi.fn()} />);
         const rows = document.querySelectorAll("[data-prime-problem]");
         expect([...rows].map((r) => r.getAttribute("data-prime-problem"))).toEqual(["o1", "o2", "o3"]);
-        expect(within(rows[0] as HTMLElement).getByText(/Prime: الزبون لا يرد/)).toBeTruthy();
+        expect(rows[0].querySelector("[data-prime-reason]")?.textContent).toBe("الزبون لا يرد");
+        // The name always shows, beside the number (round 1 fault: names squeezed out).
+        expect(rows[0].querySelector("[data-prime-name]")?.textContent).toBe("حيدر");
         expect(within(rows[2] as HTMLElement).getByText(/Handled by Noor/).textContent).toContain("Home tomorrow");
-        expect(screen.getByText("Your work now").parentElement?.textContent).toContain("· 2");
+        expect(screen.getByText("Your work now").parentElement?.textContent).toMatch(/^Your work now2/);
     });
 
     it("leaves a parcel coming back to «راجع إليك», so the count is the Orders page's «معالجة» queue", () => {
@@ -113,7 +118,7 @@ describe("PrimeProblemsTab", () => {
         render(<PrimeProblemsTab data={d} onAskPrime={vi.fn()} />);
         const rows = [...document.querySelectorAll("[data-prime-problem]")].map((r) => r.getAttribute("data-prime-problem"));
         expect(rows).not.toContain("o5");
-        expect(screen.getByText("Your work now").parentElement?.textContent).toContain("· 2");
+        expect(screen.getByText("Your work now").parentElement?.textContent).toMatch(/^Your work now2/);
     });
 
     it("says all is clear, with the last check and the oldest parcel on the road, when nothing needs anyone", () => {
@@ -132,17 +137,21 @@ describe("PrimeProblemsTab", () => {
         expect([...document.querySelectorAll("[data-prime-problem]")].map((r) => r.getAttribute("data-prime-problem"))).toEqual(["o2"]);
     });
 
-    it("calls, writes on WhatsApp and asks Prime from the row", () => {
+    it("gives each row one main button and keeps call, WhatsApp and ask Prime under «…»", () => {
         const ask = vi.fn();
         render(<PrimeProblemsTab data={data()} onAskPrime={ask} />);
         const row = document.querySelector('[data-prime-problem="o1"]') as HTMLElement;
-        expect(within(row).getByText("Call").closest("a")?.getAttribute("href")).toBe("tel:07701234567");
-        fireEvent.click(within(row).getByText("WhatsApp"));
+        expect(row.querySelector("[data-prime-main]")?.textContent).toBe("New attempt");
+        openMenu(row);
+        const menu = screen.getByRole("menu");
+        expect(within(menu).getByText("Call").closest("a")?.getAttribute("href")).toBe("tel:07701234567");
+        fireEvent.click(within(menu).getByText("WhatsApp"));
         expect(whatsapp).toHaveBeenCalledWith("07701234567", expect.stringContaining("could not reach you"), t);
-        expect(within(row).getByText("New attempt")).toBeTruthy();
-        expect(within(row).queryByText("Ask Prime")).toBeNull();
+        // A postponed parcel's main step is a WhatsApp to the customer; asking Prime sits in its menu.
         const postponed = document.querySelector('[data-prime-problem="o2"]') as HTMLElement;
-        fireEvent.click(within(postponed).getByText("Ask Prime"));
+        expect(postponed.querySelector("[data-prime-main]")?.getAttribute("data-prime-main")).toBe("whatsapp");
+        openMenu(postponed);
+        fireEvent.click(screen.getByText("Ask Prime"));
         expect(ask).toHaveBeenCalledWith("o2");
     });
 
@@ -153,13 +162,15 @@ describe("PrimeProblemsTab", () => {
         const d: PrimeBoardData = { ...data(), views };
         render(<PrimeProblemsTab data={d} onAskPrime={vi.fn()} />);
         const row = document.querySelector('[data-prime-problem="o1"]') as HTMLElement;
-        fireEvent.click(within(row).getByText("Send warning"));
+        openMenu(row);
+        fireEvent.click(screen.getByText("Send warning"));
         expect(screen.getByText(/حالته: رفض الطلب/)).toBeTruthy();
         fireEvent.click(screen.getByText("Send"));
         await waitFor(() => expect(warn).toHaveBeenCalledWith("o1"));
         // Handled parcels and ones already warned get no button.
         const handled = document.querySelector('[data-prime-problem="o3"]') as HTMLElement;
-        expect(within(handled).queryByText("Send warning")).toBeNull();
+        openMenu(handled);
+        expect(screen.queryByText("Send warning")).toBeNull();
         const warned = document.querySelector('[data-prime-problem="o2"]') as HTMLElement;
         expect(warned.querySelector("[data-prime-warned]")?.textContent).toContain("automatic");
     });
@@ -167,20 +178,23 @@ describe("PrimeProblemsTab", () => {
     it("marks a parcel handled with a note, and takes the mark off", async () => {
         render(<PrimeProblemsTab data={data()} onAskPrime={vi.fn()} />);
         const row = document.querySelector('[data-prime-problem="o1"]') as HTMLElement;
-        fireEvent.click(within(row).getByText("Handled"));
+        openMenu(row);
+        fireEvent.click(screen.getByText("Handled"));
         fireEvent.change(screen.getByPlaceholderText(/Called, customer/), { target: { value: "Will answer at 6" } });
         fireEvent.click(screen.getByText("Mark handled"));
         await waitFor(() => expect(mark).toHaveBeenCalledWith({ action: "handled", orderId: "o1", note: "Will answer at 6" }));
 
         const done = document.querySelector('[data-prime-problem="o3"]') as HTMLElement;
-        fireEvent.click(within(done).getByText("Not handled"));
+        openMenu(done);
+        fireEvent.click(screen.getByText("Not handled"));
         await waitFor(() => expect(mark).toHaveBeenCalledWith({ action: "reopen", orderId: "o3" }));
     });
 
     it("marks a parcel handled with one tap on what the customer said on the call", async () => {
         render(<PrimeProblemsTab data={data()} onAskPrime={vi.fn()} />);
         const row = document.querySelector('[data-prime-problem="o1"]') as HTMLElement;
-        fireEvent.click(within(row).getByText("Handled"));
+        openMenu(row);
+        fireEvent.click(screen.getByText("Handled"));
         fireEvent.click(document.querySelector('[data-call-result="noAnswer"]') as HTMLElement);
         await waitFor(() => expect(mark).toHaveBeenCalledWith({ action: "handled", orderId: "o1", note: "No answer" }));
     });
@@ -205,8 +219,12 @@ describe("PrimeProblemsTab", () => {
         expect(document.querySelector('[data-prime-problem="o1"] [data-problem-ticket]')).toBeNull();
     });
 
-    it("switches the automatic failed-delivery WhatsApp on", () => {
+    it("shows the automatic failed-delivery WhatsApp as a chip that opens its switch", () => {
         render(<PrimeProblemsTab data={data()} onAskPrime={vi.fn()} />);
+        const chip = document.querySelector("[data-prime-wa-chip]") as HTMLElement;
+        expect(chip.getAttribute("data-prime-wa-chip")).toBe("off");
+        expect(document.querySelector("[data-prime-failed-notice]")).toBeNull();
+        fireEvent.click(chip);
         const row = document.querySelector("[data-prime-failed-notice]") as HTMLElement;
         expect(within(row).getByText("Automatic WhatsApp on failed delivery")).toBeTruthy();
         fireEvent.click(within(row).getByRole("switch"));
@@ -218,6 +236,28 @@ describe("PrimeProblemsTab", () => {
         fireEvent.click(within(document.querySelector('[data-prime-problem="o1"]') as HTMLElement).getByText("حيدر"));
         await waitFor(() => expect(screen.getByTestId("panel")).toBeTruthy());
         expect(screen.getByText("Parcel 1261103001")).toBeTruthy();
+    });
+
+    it("names Prime's codes in words and never shows a raw code", () => {
+        const views = new Map(data().views);
+        views.set("o1", view({ stepCode: "RTN_WITHAGENT", stepName: "تعذر التوصيل", returnReason: "ST_NOT_AVAILABLE" }));
+        views.set("o2", view({ status: "POSTPONED", stepCode: "POSTPONED", stepName: "مؤجل", postponeReason: "CUST_NOT_AVAILABLE" }));
+        render(<PrimeProblemsTab data={{ ...data(), views }} onAskPrime={vi.fn()} />);
+        expect(document.querySelector('[data-prime-problem="o1"] [data-prime-reason]')?.textContent).toBe("Unknown reason");
+        expect(document.querySelector('[data-prime-problem="o2"] [data-prime-reason]')?.textContent).toBe("الزبون غير متواجد");
+        expect(document.body.textContent).not.toContain("ST_NOT_AVAILABLE");
+    });
+
+    it("shows each row's amount and wait, and sorts by the biggest amount", () => {
+        const base = data();
+        render(<PrimeProblemsTab data={{ ...base, cash: new Map([["o1", 25_000], ["o2", 60_000]]) }} onAskPrime={vi.fn()} />);
+        const ids = () => [...document.querySelectorAll("[data-prime-problem]")].map((r) => r.getAttribute("data-prime-problem"));
+        expect(document.querySelector('[data-prime-problem="o2"] [data-prime-row-money]')?.textContent).toContain("60,000IQD");
+        expect(ids()).toEqual(["o1", "o2", "o3"]);
+        fireEvent.click(document.querySelector("[data-prime-sort]") as HTMLElement);
+        fireEvent.click(document.querySelector('[data-prime-sort-option="money"]') as HTMLElement);
+        // Handled parcels stay at the bottom whatever the order.
+        expect(ids()).toEqual(["o2", "o1", "o3"]);
     });
 
     it("finds a parcel by case number, order number or phone and opens its journey", async () => {
