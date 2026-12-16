@@ -58,8 +58,7 @@ export function BuilderPhone({ draft, rule, groups, products, deliveryFee }: Pro
     const delivery = isDeliveryReward(draft.rewardKind);
     const inCart = delivery || isConditionalPrice(draft);
     const governorate = draft.governorates[0] ?? null;
-    const price = (lines: OfferCartLine[]) =>
-        rule ? evaluateOffers([rule], groups, { lines, baseDeliveryFee: deliveryFee, governorate, now }) : null;
+    const price = (lines: OfferCartLine[]) => (rule ? evaluateOffers([rule], groups, { lines, baseDeliveryFee: deliveryFee, governorate, now }) : null);
     const cart = sampleCart(products, (lines) => !price(lines)?.skipped.some((x) => x.reason === "condition"));
     const outcome = price(cart);
     // A discount with a condition comes off the cart as one row; the lines
@@ -77,19 +76,24 @@ export function BuilderPhone({ draft, rule, groups, products, deliveryFee }: Pro
         .flatMap((g) => (g ? [language === "ar" ? g.name : g.name_en] : []))
         .slice(0, 2)
         .join("، ");
-    const banner = draft.rewardKind === "free_delivery"
-        ? draft.minSubtotalIqd ? t("ob.phone.banner", { amount: formatIQD(draft.minSubtotalIqd) }) : t("ob.phone.bannerAll")
-        : draft.rewardKind === "delivery_fee" && draft.rewardValue !== null
-          ? draft.minSubtotalIqd
-              ? t("ob.phone.bannerFee", { fee: formatIQD(draft.rewardValue), amount: formatIQD(draft.minSubtotalIqd) })
-              : t("ob.phone.bannerFeeAll", { fee: formatIQD(draft.rewardValue) })
-          : !inCart || draft.rewardValue === null
-            ? null
-            : draft.minSubtotalIqd
-              ? t("ob.phone.offAmount", { reward, amount: formatIQD(draft.minSubtotalIqd) })
-              : draft.minPieces && draft.minPieces > 1
-                ? t("ob.phone.offPieces", { reward, n: draft.minPieces })
-                : t("ob.phone.offGovs", { reward, names: govNames });
+    // An amount never breaks away from its «د.ع» in the narrow banner.
+    const iqd = (v: number) => formatIQD(v).replace(/ /g, "\u00A0");
+    const banner =
+        draft.rewardKind === "free_delivery"
+            ? draft.minSubtotalIqd
+                ? t("ob.phone.banner", { amount: iqd(draft.minSubtotalIqd) })
+                : t("ob.phone.bannerAll")
+            : draft.rewardKind === "delivery_fee" && draft.rewardValue !== null
+              ? draft.minSubtotalIqd
+                  ? t("ob.phone.bannerFee", { fee: iqd(draft.rewardValue), amount: iqd(draft.minSubtotalIqd) })
+                  : t("ob.phone.bannerFeeAll", { fee: iqd(draft.rewardValue) })
+              : !inCart || draft.rewardValue === null
+                ? null
+                : draft.minSubtotalIqd
+                  ? t("ob.phone.offAmount", { reward, amount: iqd(draft.minSubtotalIqd) })
+                  : draft.minPieces && draft.minPieces > 1
+                    ? t("ob.phone.offPieces", { reward, n: draft.minPieces })
+                    : t("ob.phone.offGovs", { reward, names: govNames });
 
     return (
         <div className="flex flex-col items-center gap-3" data-testid="ob-phone">
@@ -103,11 +107,16 @@ export function BuilderPhone({ draft, rule, groups, products, deliveryFee }: Pro
                         data-testid="ob-phone-banner"
                     >
                         {delivery ? <Truck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Percent className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                        <span className="text-left">{banner}</span>
+                        <span className="text-balance text-left leading-4">{banner}</span>
                     </div>
                 )}
                 {!first ? (
-                    <div className="grid flex-1 place-items-center px-6 text-center text-xs text-[#121212]/60">{t("ob.phone.noProduct")}</div>
+                    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-xs text-[#121212]/60">
+                        <span className="grid h-12 w-12 place-items-center rounded-2xl border-2 border-dashed border-[#121212]/15" aria-hidden="true">
+                            <Package className="h-5 w-5" />
+                        </span>
+                        <span dir={dir}>{t("ob.phone.noProduct")}</span>
+                    </div>
                 ) : inCart ? (
                     <div className="flex flex-1 flex-col gap-2 p-3" data-testid="ob-phone-cart">
                         <div className="flex items-center gap-2 text-sm font-bold">
@@ -117,7 +126,7 @@ export function BuilderPhone({ draft, rule, groups, products, deliveryFee }: Pro
                         {products.slice(0, 2).map((p, i) => (
                             <div key={p.id} className="flex items-center gap-2 rounded-2xl bg-white p-2">
                                 <ProductThumb src={p.image} size={44} />
-                                <span className="min-w-0 flex-1 truncate text-xs font-semibold" dir="auto">
+                                <span className="min-w-0 flex-1 truncate text-left text-xs font-semibold" dir="auto">
                                     {p.name}
                                 </span>
                                 {(cart[i]?.quantity ?? 1) > 1 && <span className="rounded-md bg-[#121212]/5 px-1.5 text-[10px] font-bold tabular-nums">×{cart[i]?.quantity}</span>}
@@ -145,11 +154,14 @@ export function BuilderPhone({ draft, rule, groups, products, deliveryFee }: Pro
                                 <span className="tabular-nums">{formatIQD(goods - discount + fee)}</span>
                             </div>
                             {!conditionMet && (
-                                <span className="text-[10px] text-[#121212]/50" dir={dir}>
+                                <span className="text-left text-[10px] text-[#121212]/50" dir={dir}>
                                     {t("ob.phone.notMet")}
                                 </span>
                             )}
                         </div>
+                        <span className="grid h-11 shrink-0 place-items-center rounded-2xl bg-[#121212] text-sm font-bold text-white" dir={dir}>
+                            {t("ob.phone.checkout")}
+                        </span>
                     </div>
                 ) : (
                     <div className="flex flex-1 flex-col gap-2 p-3" data-testid="ob-phone-product">
@@ -167,7 +179,7 @@ export function BuilderPhone({ draft, rule, groups, products, deliveryFee }: Pro
                                 </span>
                             )}
                         </div>
-                        <span className="truncate text-sm font-bold" dir="auto">
+                        <span className="truncate text-left text-sm font-bold" dir="auto">
                             {first.name}
                         </span>
                         <div className="flex items-baseline gap-2">

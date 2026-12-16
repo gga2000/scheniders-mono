@@ -122,7 +122,8 @@ export function OfferBuilderPage() {
         if (canSeeCost) {
             list.push({
                 label: t("ob.kpi.kept"),
-                value: worst && worst.kept !== null ? formatIQD(worst.kept) : t("ob.kpi.none"),
+                // No product picked yet: a dash. Products without a saved cost: say so.
+                value: worst && worst.kept !== null ? formatIQD(worst.kept) : kept.length === 0 ? "\u2014" : t("ob.kpi.none"),
                 tone: worst && worst.kept !== null ? (worst.kept < 0 ? "loss" : "good") : "plain",
                 testId: "ob-kpi-kept",
             });
@@ -204,20 +205,26 @@ export function OfferBuilderPage() {
 
     const rows = offers.data ?? [];
     return (
-        <div className="flex w-full flex-col gap-5 px-6 py-6" data-testid="ob-page">
-            <div className="flex items-end gap-10">
+        <div className="flex w-full flex-col gap-5 px-6 pb-6 pt-4" data-testid="ob-page">
+            <div className="flex items-center gap-10">
                 <header className="flex shrink-0 items-end justify-between gap-6">
-                    <div className="flex flex-col gap-2">
-                        <Link href="/offers" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+                    <div className="flex items-center gap-4">
+                        <Link
+                            href="/offers"
+                            aria-label={t("ob.back")}
+                            title={t("ob.back")}
+                            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-muted transition-colors hover:border-[var(--ink)] hover:text-foreground"
+                        >
                             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                            {t("ob.back")}
                         </Link>
-                        <h1 className="text-left text-[34px] font-black tracking-[-0.03em]" dir={dir}>
-                            {t("ob.title")}
-                        </h1>
-                        <p className="text-left text-sm text-muted" dir={dir}>
-                            {t("ob.subtitle")}
-                        </p>
+                        <div className="flex flex-col gap-1">
+                            <h1 className="text-left text-[30px] font-black leading-tight tracking-[-0.03em]" dir={dir}>
+                                {t("ob.title")}
+                            </h1>
+                            <p className="text-left text-sm text-muted" dir={dir}>
+                                {t("ob.subtitle")}
+                            </p>
+                        </div>
                     </div>
                 </header>
 
@@ -295,7 +302,7 @@ export function OfferBuilderPage() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-6">
+            <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_360px]">
                 <section className="flex min-w-0 flex-col gap-4" data-testid="ob-editor">
                     <OfferComposer
                         key={draft.id ?? `new-${fresh}`}
@@ -361,12 +368,18 @@ export function OfferBuilderPage() {
                 <aside className="sticky top-24 flex flex-col items-center gap-4">
                     <dl className={cn(CARD, "grid w-full divide-x divide-[var(--card-border)]", kpis.length > 1 ? "grid-cols-2" : "grid-cols-1")} data-testid="ob-numbers">
                         {kpis.map((k) => (
-                            <div key={k.testId} className="flex flex-col gap-1 px-4 py-3">
+                            <div key={k.testId} className="flex min-w-0 flex-col gap-1 px-4 py-3">
                                 <dt className="text-left text-[11px] font-semibold text-muted" dir={dir}>
                                     {k.label}
                                 </dt>
                                 <dd
-                                    className={cn("text-left text-lg font-black tabular-nums", k.tone === "good" && "text-[#17803D] dark:text-[#5BD38A]", k.tone === "loss" && "text-[#E5243B]")}
+                                    className={cn(
+                                        "truncate text-left font-black tabular-nums",
+                                        /\d|\u2014/.test(k.value) ? "text-lg" : "py-1 text-xs font-bold text-muted",
+                                        k.tone === "good" && "text-[#17803D] dark:text-[#5BD38A]",
+                                        k.tone === "loss" && "text-[#E5243B]",
+                                    )}
+                                    title={k.value}
                                     data-testid={k.testId}
                                 >
                                     {k.value}

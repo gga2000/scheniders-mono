@@ -188,7 +188,7 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
     const ok = current === "review" || stepOk[current];
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
             <OfferTicket rewardIcon={delivery ? <Truck /> : <Percent />} reward={reward} rewardHint={t(`ob.hint.${draft.rewardKind}`)} facts={facts} onJump={jump} />
 
             <ol id="ob-rail" className="flex scroll-mt-28 items-center gap-2" data-testid="ob-rail">
@@ -197,13 +197,13 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
                     const here = i === at;
                     const open = i <= reached;
                     return (
-                        <li key={st} className="flex min-w-0 flex-1 items-center gap-2">
+                        <li key={st} className="flex min-w-0 flex-1 items-center gap-1.5 min-[1400px]:gap-2">
                             <button
                                 type="button"
                                 disabled={!open}
                                 onClick={() => go(st)}
                                 className={cn(
-                                    "flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-colors",
+                                    "flex min-w-0 flex-1 items-center gap-2 rounded-2xl border px-2.5 py-2.5 text-left transition-colors min-[1400px]:gap-2.5 min-[1400px]:px-3",
                                     here
                                         ? "border-[var(--ink)] bg-[var(--card-bg)] shadow-[0_10px_24px_-18px_rgba(30,30,30,0.6)] dark:border-[#EFFF00]"
                                         : open
@@ -230,7 +230,7 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
                                 </span>
                             </button>
                             {i < order.length - 1 && (
-                                <span aria-hidden="true" className={cn("h-0.5 w-6 shrink-0 rounded-full", i < at ? "bg-[var(--ink)] dark:bg-[#EFFF00]" : "bg-[var(--card-border)]")} />
+                                <span aria-hidden="true" className={cn("h-0.5 w-3 shrink-0 rounded-full min-[1400px]:w-6", i < at ? "bg-[var(--ink)] dark:bg-[#EFFF00]" : "bg-[var(--card-border)]")} />
                             )}
                         </li>
                     );
@@ -243,16 +243,23 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
                 id={`ob-step-${current}`}
                 data-testid={`ob-step-${current}`}
             >
-                <header className="flex flex-col gap-1.5 px-7 pt-7" data-testid={`ob-slot-${current}`}>
-                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-muted">{t("ob.g.stepOf", { n: at + 1, total: order.length })}</span>
-                    <h2 className="text-left text-[26px] font-black tracking-[-0.02em]" dir={dir}>
-                        {titles[current]}
-                    </h2>
+                <header className="flex flex-col gap-1.5 px-7 pt-6" data-testid={`ob-slot-${current}`}>
+                    <div className="flex items-center gap-3">
+                        <span
+                            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#EFFF00] text-sm font-black tabular-nums text-[#1E1E1E] ring-2 ring-[var(--ink)]"
+                            title={t("ob.g.stepOf", { n: at + 1, total: order.length })}
+                        >
+                            {at + 1}
+                        </span>
+                        <h2 className="text-left text-[26px] font-black tracking-[-0.02em]" dir={dir}>
+                            {titles[current]}
+                        </h2>
+                    </div>
                     <p className="max-w-2xl text-left text-sm leading-6 text-muted" dir={dir} data-testid="ob-guide">
                         {t(`ob.guide.${current}`)}
                     </p>
                 </header>
-                <fieldset disabled={readOnly} className="px-7 pb-6 pt-6" data-testid={`ob-panel-${current}`}>
+                <fieldset disabled={readOnly} className="px-7 pb-6 pt-5" data-testid={`ob-panel-${current}`}>
                     {current === "review" ? review : bodies[current]}
                 </fieldset>
                 {current !== "review" && (
@@ -291,21 +298,39 @@ const PRESETS: Partial<Record<RewardKind, number[]>> = {
 const MINUS = "\u2212";
 const down250 = (v: number): number => Math.max(250, Math.floor(v / 250) * 250);
 
-/** The big number on a reward tile: the chosen value on the picked tile, a
- *  sample from the shop's own prices on the rest. */
+/** The value a reward tile starts with: what its big number shows, taken
+ *  from the shop's own delivery fee and prices. Free delivery has none. */
+function startValue(k: RewardKind, deliveryFee: number, typical: number | null): number | null {
+    switch (k) {
+        case "free_delivery":
+            return null;
+        case "delivery_fee":
+            return deliveryFee > 0 ? down250(deliveryFee / 2) : 2_000;
+        case "percent":
+            return 10;
+        case "amount":
+            return 2_000;
+        case "fixed_price":
+            return typical ? down250(typical * 0.85) : 20_000;
+    }
+}
+
+/** The big number on a reward tile: the chosen value on the picked tile, the
+ *  starting value on the rest. */
 function rewardFigure(k: RewardKind, value: number | null, deliveryFee: number, typical: number | null): { big: string; was: string | null } {
     const fee = deliveryFee > 0 ? formatIQD(deliveryFee) : null;
+    const v = value ?? startValue(k, deliveryFee, typical) ?? 0;
     switch (k) {
         case "free_delivery":
             return { big: formatIQD(0), was: fee };
         case "delivery_fee":
-            return { big: formatIQD(value ?? (deliveryFee > 0 ? down250(deliveryFee / 2) : 2_000)), was: fee };
+            return { big: formatIQD(v), was: fee };
         case "percent":
-            return { big: `${MINUS}${value ?? 10}%`, was: null };
+            return { big: `${MINUS}${v}%`, was: null };
         case "amount":
-            return { big: `${MINUS}${(value ?? 2_000).toLocaleString("en-US")}`, was: null };
+            return { big: `${MINUS}${v.toLocaleString("en-US")}`, was: null };
         case "fixed_price":
-            return { big: formatIQD(value ?? (typical ? down250(typical * 0.85) : 20_000)), was: typical ? formatIQD(typical) : null };
+            return { big: formatIQD(v), was: typical ? formatIQD(typical) : null };
     }
 }
 
@@ -330,7 +355,9 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
                             onClick={() =>
                                 set({
                                     rewardKind: k,
-                                    rewardValue: k === draft.rewardKind ? draft.rewardValue : k === "percent" ? 10 : null,
+                                    // The tile's own number becomes the value, so the ticket, the
+                                    // phone and the Next button agree with what the tile shows.
+                                    rewardValue: k === draft.rewardKind ? draft.rewardValue : startValue(k, deliveryFee, typical),
                                     // Free delivery starts from an amount; a discount starts
                                     // with no condition, the product's own price on every page.
                                     ...(isDeliveryReward(k) !== isDeliveryReward(draft.rewardKind)
@@ -339,17 +366,25 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
                                 })
                             }
                             className={cn(
-                                "group relative flex min-h-[184px] flex-col items-start gap-3 overflow-hidden rounded-[20px] border p-4 text-left transition-[border-color,transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-28px_rgba(18,18,18,0.6)]",
-                                on ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00]" : "border-[var(--card-border)] hover:border-[var(--ink)]",
+                                "@container group relative flex min-h-[172px] flex-col items-start gap-3 overflow-hidden rounded-[20px] border p-4 text-left transition-[border-color,transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-28px_rgba(18,18,18,0.6)]",
+                                on
+                                    ? "border-[var(--ink)] bg-[#EFFF00] text-[#1E1E1E] shadow-[0_18px_36px_-26px_rgba(30,30,30,0.55)] ring-1 ring-[var(--ink)]"
+                                    : "border-[var(--card-border)] hover:border-[var(--ink)]",
                             )}
                         >
-                            {on && <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-[#EFFF00]/25 blur-2xl" />}
+                            {on && (
+                                <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute inset-0"
+                                    style={{ backgroundImage: "repeating-linear-gradient(135deg, rgba(30,30,30,0.05) 0 2px, transparent 2px 14px)" }}
+                                />
+                            )}
                             <span className="relative flex w-full items-center justify-between">
-                                <span className={cn("grid h-9 w-9 place-items-center rounded-xl [&_svg]:h-4 [&_svg]:w-4", on ? "bg-[#EFFF00] text-[#121212]" : "bg-[var(--card-border)]/60")}>
+                                <span className={cn("grid h-9 w-9 place-items-center rounded-xl [&_svg]:h-4 [&_svg]:w-4", on ? "bg-[#1E1E1E] text-[#EFFF00]" : "bg-[var(--card-border)]/60")}>
                                     {icon}
                                 </span>
                                 {on ? (
-                                    <span className="grid h-6 w-6 place-items-center rounded-full bg-[#EFFF00] text-[#121212] animate-in zoom-in-50">
+                                    <span className="grid h-6 w-6 place-items-center rounded-full bg-[#1E1E1E] text-[#EFFF00] animate-in zoom-in-50">
                                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                                     </span>
                                 ) : (
@@ -361,9 +396,12 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
                                 )}
                             </span>
                             <span className="relative flex flex-col gap-1">
-                                {fig.was && <s className={cn("text-xs tabular-nums", on ? "text-white/40" : "text-muted")}>{fig.was}</s>}
+                                {fig.was && <s className={cn("text-xs tabular-nums", on ? "text-[#1E1E1E]/45" : "text-muted")}>{fig.was}</s>}
                                 <span
-                                    className={cn("whitespace-nowrap text-[24px] font-black leading-none tracking-[-0.03em] tabular-nums", on ? "text-[#EFFF00]" : "text-foreground/75")}
+                                    className={cn(
+                                        "whitespace-nowrap text-[18px] font-black leading-none tracking-[-0.03em] tabular-nums @[120px]:text-[24px]",
+                                        on ? "text-[#1E1E1E]" : "text-foreground/75",
+                                    )}
                                     data-testid={`ob-fig-${k}`}
                                 >
                                     {fig.big}
@@ -373,7 +411,7 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
                                 <span className="text-sm font-bold" dir={dir}>
                                     {t(`ob.p.kind.${k}`)}
                                 </span>
-                                <span className={cn("text-[11px] leading-4", on ? "text-white/60" : "text-muted")} dir={dir}>
+                                <span className={cn("text-[11px] leading-4", on ? "text-[#1E1E1E]/65" : "text-muted")} dir={dir}>
                                     {t(`ob.hint.${k}`)}
                                 </span>
                             </span>
@@ -429,14 +467,42 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
 }
 
 /** A condition that can be switched on, with its field under it. */
-function CondCard({ icon, title, on, onToggle, children, testId }: { icon: ReactNode; title: string; on: boolean; onToggle: (on: boolean) => void; children: ReactNode; testId: string }) {
+function CondCard({
+    icon,
+    title,
+    on,
+    onToggle,
+    children,
+    testId,
+    wide = false,
+}: {
+    icon: ReactNode;
+    title: string;
+    on: boolean;
+    onToggle: (on: boolean) => void;
+    children: ReactNode;
+    testId: string;
+    /** Takes the whole row (the governorates list needs the room). */
+    wide?: boolean;
+}) {
     const { t } = useLanguage();
     const dir = useTextDir();
     return (
-        <div className={cn("flex flex-col gap-3 rounded-2xl border p-4 transition-colors", on ? "border-[var(--ink)] dark:border-[#EFFF00]/60" : "border-[var(--card-border)]")} data-testid={testId}>
+        <div
+            className={cn(
+                "flex flex-col gap-3 rounded-2xl border p-4 transition-colors",
+                wide && "col-span-2",
+                on ? "border-[var(--ink)] bg-[var(--card-bg)] dark:border-[#EFFF00]/60" : "border-[var(--card-border)]",
+            )}
+            data-testid={testId}
+        >
             <div className="flex items-center gap-3">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--card-border)]/60 [&_svg]:h-4 [&_svg]:w-4">{icon}</span>
-                <span className="flex-1 text-left text-sm font-bold" dir={dir}>
+                <span
+                    className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors [&_svg]:h-4 [&_svg]:w-4", on ? "bg-[#EFFF00] text-[#1E1E1E]" : "bg-[var(--card-border)]/60")}
+                >
+                    {icon}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-left text-sm font-bold" dir={dir}>
                     {title}
                 </span>
                 {!on && <span className="text-xs text-muted">{t("ob.cond.off")}</span>}
@@ -459,7 +525,7 @@ function CondStep({ draft, set, typical, skipped }: { draft: OfferDraft; set: (p
         });
     return (
         <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] items-start gap-3">
+            <div className="grid grid-cols-2 items-start gap-3">
                 <CondCard
                     icon={<ShoppingCart />}
                     title={t("ob.cond.subtotalTitle")}
@@ -474,6 +540,7 @@ function CondStep({ draft, set, typical, skipped }: { draft: OfferDraft; set: (p
                     <AmountField value={draft.minPieces} onChange={(v) => set({ minPieces: v })} testId="ob-cond-pieces" />
                 </CondCard>
                 <CondCard
+                    wide
                     icon={<MapPin />}
                     title={t("ob.cond.govsTitle")}
                     on={govsOn}
