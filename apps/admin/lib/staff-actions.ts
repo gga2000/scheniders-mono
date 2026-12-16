@@ -53,6 +53,9 @@ const TEAM_WORDS: Record<string, string> = {
   reveal_customer_phone: "Showed a customer's full number",
   customer_same_person: "Joined two customers as one person",
   customer_same_person_undone: "Split two customers joined by hand",
+  status_part_off: "Switched a part off on purpose on System status",
+  status_part_on: "Watched a part again on System status",
+  status_test_alert: "Sent a test status alert",
   support_view_end: "Stopped looking as the merchant",
 };
 

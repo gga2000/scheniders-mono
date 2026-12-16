@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isSupportOpen } from "@scheniders/shared/support-hours";
 import type { ConsoleLang } from "@/lib/console-lang";
+import { baghdadHour } from "@/lib/baghdad-day";
 import { formatTime } from "@/lib/format";
 
 /**
@@ -106,10 +107,7 @@ const MINUTE = 60_000;
 
 const minutesSince = (at: string | null, nowMs: number) => (at === null ? null : Math.max(0, Math.round((nowMs - Date.parse(at)) / MINUTE)));
 
-/** The Baghdad hour (0-23) of an instant. */
-export function baghdadHour(nowMs: number): number {
-  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Baghdad", hour: "2-digit", hourCycle: "h23" }).format(nowMs));
-}
+export { baghdadHour } from "@/lib/baghdad-day";
 
 // ---------------------------------------------------------------------------
 // The rules, one per part
@@ -293,8 +291,8 @@ function ago(minutes: number, lang: ConsoleLang): string {
   return `${Math.round(minutes / 60)} h ago`;
 }
 
-function seconds(ms: number): string {
-  return `${(ms / 1000).toFixed(1)} s`;
+function seconds(ms: number, lang: ConsoleLang = "en"): string {
+  return `${(ms / 1000).toFixed(1)}${lang === "ar" ? " ثانية" : " s"}`;
 }
 
 /** The one fact beside a part: what the check saw, written for a person. */
@@ -311,7 +309,7 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
       return ar ? "ماكو طلبات بآخر 29 يوم" : "no orders in the last 29 days";
     case "store_ok":
     case "store_slow":
-      return ar ? `تفتح بـ ${seconds(detail.ms)}` : `opens in ${seconds(detail.ms)}`;
+      return ar ? `تفتح بـ ${seconds(detail.ms, lang)}` : `opens in ${seconds(detail.ms)}`;
     case "store_failed":
       return detail.status === null ? (ar ? "ما تجاوب" : "does not answer") : ar ? `ترجع خطأ ${detail.status}` : `answers error ${detail.status}`;
     case "store_no_demo":
@@ -339,9 +337,9 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
     case "jobs_failed":
       return detail.problems === 1 ? detail.first : ar ? `${detail.problems} شغلات واكفة` : `${detail.problems} jobs failed`;
     case "lists_ok":
-      return ar ? `أبطأ وحدة ${seconds(detail.slowestMs)}` : `slowest ${seconds(detail.slowestMs)}`;
+      return ar ? `أبطأ وحدة ${seconds(detail.slowestMs, lang)}` : `slowest ${seconds(detail.slowestMs)}`;
     case "lists_slow":
-      return ar ? `${detail.slowest} تاخذ ${seconds(detail.slowestMs)}` : `${detail.slowest} takes ${seconds(detail.slowestMs)}`;
+      return ar ? `${detail.slowest} تاخذ ${seconds(detail.slowestMs, lang)}` : `${detail.slowest} takes ${seconds(detail.slowestMs)}`;
     case "lists_failed":
       return ar ? `ما تفتح: ${detail.failed.join("، ")}` : `could not load: ${detail.failed.join(", ")}`;
     case "receipts_none":

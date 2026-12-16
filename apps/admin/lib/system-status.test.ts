@@ -187,3 +187,22 @@ describe("page opens count one page per kind", () => {
     expect(pageKey(`/${"a".repeat(90)}`)).toBeNull();
   });
 });
+
+describe("the board read for the page", () => {
+  it("says how long a red stretch lasted in both languages, Iraqi counts in Arabic", async () => {
+    const { lastedWords } = await import("./system-status-board");
+    const from = Date.UTC(2026, 11, 14, 19, 53);
+    expect(lastedWords(from, from + 25 * 60_000, "en")).toBe("25 min");
+    expect(lastedWords(from, from + 27 * 3_600_000, "en")).toBe("1 day 3 h");
+    expect(lastedWords(from, from + 27 * 3_600_000, "ar")).toBe("يوم و3 ساعات");
+    expect(lastedWords(from, from + 2 * 60_000, "ar")).toBe("دقيقتين");
+  });
+
+  it("says the checks stopped when the newest is older than 15 minutes", async () => {
+    const { boardLead } = await import("./system-status-board");
+    const now = Date.UTC(2026, 11, 16, 9, 0);
+    const board = { checked_at: new Date(now - 16 * 60_000).toISOString(), parts: [], month_up_pct: null, incidents: [], off: [] };
+    expect(boardLead(board, now)).toMatchObject({ never: false, stale: true });
+    expect(boardLead({ ...board, checked_at: null }, now)).toMatchObject({ never: true, stale: false });
+  });
+});
