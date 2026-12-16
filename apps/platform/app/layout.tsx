@@ -10,6 +10,7 @@ import { SupportViewBanner } from "@/components/support/support-view-banner";
 import { SupportSheet } from "@/components/support/support-sheet";
 import { UpgradePanelHost } from "@/components/plans/upgrade-panel";
 import { MerchantGuide } from "@/components/merchant-guide/merchant-guide";
+import { GuideDebugPanel } from "@/components/merchant-guide/guide-debug-panel";
 import { PWAProvider } from "@/components/pwa/pwa-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { NewOrderAlerts } from "@/components/orders/new-order-alerts";
@@ -127,6 +128,8 @@ export default function RootLayout({
                           <UpgradePanelHost />
                           <Suspense fallback={null}>
                             <MerchantGuide />
+                            {/* Hidden checking panel for the onboarding: ?guide-debug=1 */}
+                            <GuideDebugPanel />
                           </Suspense>
                         </DashboardLayout>
                         {/* Inside the language provider so toast chrome

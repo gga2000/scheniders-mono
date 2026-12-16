@@ -44,6 +44,7 @@ vi.mock("@/components/support/support-sheet", () => ({ SupportSheet: Nothing }))
 vi.mock("@/components/plans/upgrade-panel", () => ({ UpgradePanelHost: Nothing }));
 vi.mock("@/components/support/support-view-banner", () => ({ SupportViewBanner: Nothing }));
 vi.mock("@/components/merchant-guide/merchant-guide", () => ({ MerchantGuide: Nothing }));
+vi.mock("@/components/merchant-guide/guide-debug-panel", () => ({ GuideDebugPanel: Nothing }));
 vi.mock("@/components/pwa/pwa-provider", () => ({ PWAProvider: Passthrough }));
 vi.mock("@/components/auth/auth-provider", () => ({ AuthProvider: Passthrough }));
 vi.mock("@/components/orders/new-order-alerts", () => ({ NewOrderAlerts: Nothing }));
