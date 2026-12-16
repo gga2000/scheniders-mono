@@ -1,5 +1,6 @@
 "use client";
 
+import { useLineAmount } from "@/hooks/use-line-amount";
 import { useRef, useState, type ReactNode } from "react";
 import { Package, StickyNote } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
@@ -12,6 +13,8 @@ interface PeekLine {
     quantity: number;
     image_url?: string;
     note?: string;
+    unit?: string;
+    unit_step?: number;
 }
 
 /**
@@ -22,6 +25,7 @@ interface PeekLine {
  */
 export function CardProductsPeek({ lines, hidden, offerMark }: { lines: PeekLine[]; hidden: number; offerMark?: ReactNode }) {
     const { t } = useLanguage();
+    const amount = useLineAmount();
     const [open, setOpen] = useState(false);
     const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const dir = useTextDir();
@@ -86,7 +90,7 @@ export function CardProductsPeek({ lines, hidden, offerMark }: { lines: PeekLine
                             {line.variant_name?.trim() && (
                                 <span className="flex-shrink-0 rounded-full bg-(--background) px-2 text-xs font-semibold text-(--foreground-muted)" dir="auto">{line.variant_name.trim()}</span>
                             )}
-                            <span className="flex-shrink-0 text-xs font-extrabold tabular-nums">×{line.quantity}</span>
+                            <span className="flex-shrink-0 text-xs font-extrabold tabular-nums whitespace-nowrap">{amount.qty(line)}</span>
                         </li>
                     ))}
                 </ul>

@@ -7,6 +7,33 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { parseStorefrontStock } from "@/lib/storefront-stock";
 import { cn, parseWholeNumber } from "@/lib/utils";
 import { CardTitle, EditCue, editorCard, fieldBox, fieldLabel } from "./editor-card";
+import { amountOf, productSoldBy, stepsFor } from "@scheniders/shared";
+
+/**
+ * A count typed as an amount (1.5 kg) for a product sold by the kilo: the
+ * text stays as typed while the box is in use («1.» must not snap to «1»),
+ * and every change stores whole steps.
+ */
+function AmountInput({ steps, step, onSteps, ...rest }: { steps: number; step: number; onSteps: (steps: number) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type">) {
+    const [text, setText] = useState<string | null>(null);
+    const shown = steps === 0 ? "" : String(amountOf(steps, step));
+    return (
+        <input
+            {...rest}
+            type="text"
+            inputMode="decimal"
+            value={text ?? shown}
+            onFocus={() => setText(shown)}
+            onBlur={() => setText(null)}
+            onChange={(e) => {
+                const raw = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "");
+                setText(raw);
+                const n = Number(raw);
+                if (raw === "" || Number.isFinite(n)) onSteps(raw === "" ? 0 : stepsFor(n, step));
+            }}
+        />
+    );
+}
 
 /**
  * Units on the shelf. A product sold in sizes keeps its stock on its sizes
@@ -53,6 +80,10 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
     const { stock, bySize } = shelfStock(formData);
     const available = stock - reservedQuantity;
     const setStock = (n: number) => updateField("stock_quantity", Math.max(0, n));
+    // Sold by the kilo (idea 18): counts are whole steps, read and typed as kilos.
+    const by = productSoldBy(formData);
+    const amt = (steps: number) => (by ? String(amountOf(steps, by.step)) : String(steps));
+    const unitWord = by ? t(`sellUnit.${by.unit}`) : t("productEditor.stock.pieces");
 
     // The store's own number is remembered while another choice is picked, so picking it again brings it back.
     const shows = storeShows(formData);
@@ -75,17 +106,27 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
         shows === "out"
             ? t("productEditor.stock.outHint")
             : shows === "own"
-              ? t("productEditor.stock.ownHint", { n: String(formData.storefront_stock ?? 0) })
+              ? t("productEditor.stock.ownHint", { n: amt(formData.storefront_stock ?? 0) })
               : isNew
                 ? t("productEditor.stock.shelfHintNew")
-                : t("productEditor.stock.shelfHint", { n: String(Math.max(0, available)) });
+                : t("productEditor.stock.shelfHint", { n: amt(Math.max(0, available)) });
 
     const alert = isNew ? null : alertOpen ? (
         <span className="inline-flex items-center gap-1.5">
             <label htmlFor="product-low-stock" className="text-[13px] text-muted">
                 {t("productEditor.stock.alertLabel")}
             </label>
-            <input
+            {by ? (
+                <AmountInput
+                    id="product-low-stock"
+                    autoFocus
+                    steps={formData.low_stock_threshold}
+                    step={by.step}
+                    onSteps={(n) => updateField("low_stock_threshold", n)}
+                    onBlur={() => setAlertOpen(false)}
+                    className={`h-7 w-14 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 text-[13px] tabular-nums text-foreground outline-none! focus:border-[var(--foreground)] focus:inset-ring-1 focus:inset-ring-[var(--foreground)] focus:ring-[3px] focus:ring-[var(--pastel-yellow)] ${noSpin}`}
+                />
+            ) : <input
                 id="product-low-stock"
                 type="number"
                 min={0}
@@ -94,13 +135,13 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                 onChange={(e) => updateField("low_stock_threshold", parseWholeNumber(e.target.value) ?? 0)}
                 onBlur={() => setAlertOpen(false)}
                 className={`h-7 w-14 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 text-[13px] tabular-nums text-foreground outline-none! focus:border-[var(--foreground)] focus:inset-ring-1 focus:inset-ring-[var(--foreground)] focus:ring-[3px] focus:ring-[var(--pastel-yellow)] ${noSpin}`}
-            />
+            />}
         </span>
     ) : (
         <button type="button" onClick={() => setAlertOpen(true)} className="group inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-foreground">
             <Bell className="h-3.5 w-3.5" aria-hidden />
             <span dir={textDir} className="tabular-nums">
-                {t("productEditor.stock.alert", { n: String(formData.low_stock_threshold) })}
+                {t("productEditor.stock.alert", { n: amt(formData.low_stock_threshold) })}
             </span>
             <EditCue label={t("productEditor.edit")} />
         </button>
@@ -122,7 +163,17 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                         <button type="button" onClick={() => setStock(stock - 1)} disabled={bySize || stock <= 0} aria-label={t("products.ed.stockLess")} className={step}>
                             <Minus className="h-4 w-4" />
                         </button>
-                        <input
+                        {by ? (
+                            <AmountInput
+                                id="product-stock"
+                                steps={stock}
+                                step={by.step}
+                                onSteps={(n) => updateField("stock_quantity", n)}
+                                readOnly={bySize}
+                                placeholder="0"
+                                className="w-16 min-w-0 bg-transparent text-center text-[24px] font-bold tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
+                            />
+                        ) : <input
                             id="product-stock"
                             type="number"
                             // 0 shows as the empty field with its "0" placeholder: a
@@ -134,16 +185,17 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                             placeholder="0"
                             min={0}
                             className={`w-16 min-w-0 bg-transparent text-center text-[24px] font-bold tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none! read-only:opacity-80 ${noSpin}`}
-                        />
+                        />}
                         <button type="button" onClick={() => setStock(stock + 1)} disabled={bySize} aria-label={t("products.ed.stockMore")} className={step}>
                             <Plus className="h-4 w-4" />
                         </button>
                     </div>
+                    {by && <span className="shrink-0 text-[15px] font-semibold text-muted" data-testid="stock-unit">{unitWord}</span>}
                     {reservedQuantity > 0 && (
                         <p dir={textDir} className="text-left text-[14px] leading-relaxed tabular-nums text-foreground/75">
-                            {t("productEditor.stock.available", { n: String(available) })}
+                            {t("productEditor.stock.available", { n: amt(available) })}
                             <br />
-                            {t("productEditor.stock.reserved", { n: String(reservedQuantity) })}
+                            {t("productEditor.stock.reserved", { n: amt(reservedQuantity) })}
                         </p>
                     )}
                 </div>
@@ -157,7 +209,7 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
             {!isNew && available <= formData.low_stock_threshold && (
                 <p className={cn("mt-2.5 flex items-center gap-2 text-[13px]", available <= 0 ? "text-rose-700 dark:text-rose-300" : "text-amber-700 dark:text-amber-300")}>
                     <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-                    <span dir={textDir}>{available <= 0 ? t("products.ed.outOfStockNote") : t("products.ed.lowStockNote", { n: available })}</span>
+                    <span dir={textDir}>{available <= 0 ? t("products.ed.outOfStockNote") : t("products.ed.lowStockNote", { n: amt(available) })}</span>
                 </p>
             )}
 
@@ -190,7 +242,16 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                         </div>
                         {shows === "own" && (
                             <div className={`${fieldBox} h-[38px] w-[88px] shrink-0 px-2.5`}>
-                                <input
+                                {by ? (
+                                    <AmountInput
+                                        id="storefront-stock"
+                                        aria-label={t("productEditor.stock.ownNumber")}
+                                        steps={formData.storefront_stock ?? 0}
+                                        step={by.step}
+                                        onSteps={(n) => updateField("storefront_stock", n)}
+                                        className="w-full min-w-0 bg-transparent text-[15px] font-semibold tabular-nums text-foreground outline-none!"
+                                    />
+                                ) : <input
                                     id="storefront-stock"
                                     type="number"
                                     inputMode="numeric"
@@ -199,8 +260,8 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                                     value={formData.storefront_stock ?? 0}
                                     onChange={(e) => updateField("storefront_stock", parseStorefrontStock(e.target.value) ?? 0)}
                                     className={`w-full min-w-0 bg-transparent text-[15px] font-semibold tabular-nums text-foreground outline-none! ${noSpin}`}
-                                />
-                                <span className="shrink-0 text-[13px] text-muted">{t("productEditor.stock.pieces")}</span>
+                                />}
+                                <span className="shrink-0 text-[13px] text-muted">{unitWord}</span>
                             </div>
                         )}
                     </div>

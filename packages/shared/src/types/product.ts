@@ -10,6 +10,9 @@ export interface BaseProduct {
   reserved_quantity: number;
   sku?: string | null;
   is_archived: boolean;
+  /** Sold by kg | m | l (idea 18): quantities are whole steps of unit_step, price is one step's. */
+  sell_unit?: string | null;
+  unit_step?: number | null;
 }
 
 /** Fields shared by both platform and storefront ProductVariant types. */

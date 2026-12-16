@@ -9,9 +9,10 @@
 // size's own stock moves, not the product's.
 // =============================================
 
+import { soldBy, type UnitLine } from "@scheniders/shared";
 import type { ReturnDestination, ReturnItemDestination } from "@/lib/returns/process-return";
 
-export interface CountableLine {
+export interface CountableLine extends UnitLine {
     product_id?: string;
     variant_id?: string;
     quantity: number;
@@ -24,9 +25,12 @@ export function backCount(line: CountableLine, counted: number | undefined): num
     return Math.min(all, Math.max(0, Math.round(counted)));
 }
 
-/** Pieces that did not come back, across the order. */
+/** Pieces that did not come back, across the order. A line sold by the kilo that came back short counts as one. */
 export function missingPieces(lines: readonly CountableLine[], counts: Readonly<Record<number, number>>): number {
-    return lines.reduce((sum, line, idx) => sum + Math.max(0, Math.round(line.quantity)) - backCount(line, counts[idx]), 0);
+    return lines.reduce((sum, line, idx) => {
+        const short = Math.max(0, Math.round(line.quantity)) - backCount(line, counts[idx]);
+        return sum + (soldBy(line) ? Math.min(short, 1) : short);
+    }, 0);
 }
 
 export function returnDestinations(

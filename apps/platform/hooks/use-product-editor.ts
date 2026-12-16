@@ -10,7 +10,7 @@ import { refreshProductRows } from "@/hooks/use-products-query";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
-import { cleanOccasions, isCanonicalSlug, parsePartValues, slugify, type PartValues } from "@scheniders/shared";
+import { cleanOccasions, isCanonicalSlug, parsePartValues, slugify, productSoldBy, type PartValues, type SellUnit } from "@scheniders/shared";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { productRepository } from "@/lib/repositories/product-repository";
@@ -70,6 +70,9 @@ export interface ProductEditorFormData {
     status: 'draft' | 'active' | 'archived';
     is_supply: boolean;
     is_filler: boolean;
+    /** Sold by kg | m | l (null = by the piece); unit_step = the smallest amount. price/cost/stock stay per step. */
+    sell_unit: SellUnit | null;
+    unit_step: number | null;
     tag_color: string;
 
     // Barcode
@@ -279,6 +282,8 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     status: "active",
     is_supply: false,
     is_filler: false,
+    sell_unit: null,
+    unit_step: null,
     tag_color: "#22c55e",
     barcode: "",
     cost_breakdown_json: null,
@@ -493,6 +498,8 @@ export function productToFormData(product: Product): ProductEditorFormData {
         status: product.status || (product.is_archived ? "archived" : "active"),
         is_supply: product.is_supply,
         is_filler: product.is_filler ?? false,
+        sell_unit: productSoldBy(product)?.unit ?? null,
+        unit_step: productSoldBy(product)?.step ?? null,
         tag_color: product.tag_color || "#22c55e",
         barcode: product.barcode || "",
         cost_breakdown_json: product.cost_breakdown_json ?? null,
@@ -1210,6 +1217,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     cost_breakdown_json: formData.cost_breakdown_json,
                     is_supply: formData.is_supply,
                     is_filler: formData.is_filler,
+                    sell_unit: formData.sell_unit,
+                    unit_step: formData.unit_step,
                     slug: formData.slug || undefined,
                     is_visible: formData.is_visible,
                     display_order: formData.display_order,
@@ -1345,6 +1354,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     barcode: formData.barcode.trim() || null,
                     is_supply: formData.is_supply,
                     is_filler: formData.is_filler,
+                    sell_unit: formData.sell_unit,
+                    unit_step: formData.unit_step,
                     slug: formData.slug || undefined,
                     is_visible: formData.is_visible,
                     display_order: formData.display_order,
@@ -1513,6 +1524,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 tag_color: formData.tag_color,
                 is_supply: formData.is_supply,
                 is_filler: formData.is_filler,
+                sell_unit: formData.sell_unit,
+                unit_step: formData.unit_step,
                 slug: formData.slug ? uniqueCopyValue(formData.slug, new Set(catalogue.flatMap((p) => (p.slug ? [p.slug] : [])))) : undefined,
                 is_visible: false,
                 display_order: formData.display_order,

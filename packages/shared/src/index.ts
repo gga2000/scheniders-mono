@@ -29,6 +29,7 @@ export * from "./contact-line";
 export * from "./delivery-schedule";
 export * from "./box-fill";
 export * from "./piece-size";
+export * from "./sell-unit";
 export * from "./gift";
 export * from "./kids";
 export * from "./booking";

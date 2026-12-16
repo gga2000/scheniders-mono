@@ -6,6 +6,8 @@ import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn, formatCount } from "@/lib/utils";
 import { IqdInput } from "./iqd-input";
+import { SellUnitFields } from "./sell-unit-fields";
+import { priceForStep, pricePerUnit, productSoldBy } from "@scheniders/shared";
 import { CardTitle, EditCue, FieldError, editorCard, fieldBox, fieldLabel, invalidBox } from "./editor-card";
 
 interface ProductPriceCardProps {
@@ -23,6 +25,8 @@ interface ProductPriceCardProps {
     changed?: boolean;
     /** The price is under 1,000 and nobody said it is right yet; `asked` once a save waited on it. */
     shortPrice?: { asked: boolean; onKeep: () => void } | null;
+    /** Shows «تنباع بـ» (piece, kilo, metre, litre); the string says why it cannot change now. Undefined = not offered. */
+    sellUnit?: { lockedReason: string | null };
 }
 
 /**
@@ -31,7 +35,7 @@ interface ProductPriceCardProps {
  * that opens with «عدّل» (Ali, 7 Dec). A supply has no selling price: its cost
  * is the one number.
  */
-export function ProductPriceCard({ formData, updateField, profitAmount, discountPercentage, showCost, priceError = null, onWebsitePrice, changed, shortPrice = null }: ProductPriceCardProps) {
+export function ProductPriceCard({ formData, updateField, profitAmount, discountPercentage, showCost, priceError = null, onWebsitePrice, changed, shortPrice = null, sellUnit }: ProductPriceCardProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const [open, setOpen] = useState(false);
@@ -50,7 +54,12 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
         if (focusAfter.current === "out") summaryRef.current?.focus();
         focusAfter.current = null;
     }, [open]);
-    const iqd = <span className="shrink-0 pt-2 text-[15px] font-medium text-muted">{t("products.ed.iqd")}</span>;
+    // Sold by the kilo (idea 18): the boxes show and take the price of one kilo; the stored price is one step's.
+    const by = productSoldBy(formData);
+    const shown = (stepPrice: number) => (by && stepPrice > 0 ? pricePerUnit(stepPrice, by.step) : stepPrice);
+    const stored = (unitPrice: number) => (by && unitPrice > 0 ? priceForStep(unitPrice, by.step) : unitPrice);
+    const perUnit = by ? ` / ${t(`sellUnit.${by.unit}`)}` : "";
+    const iqd = <span className="shrink-0 pt-2 text-[15px] font-medium text-muted">{t("products.ed.iqd")}{perUnit}</span>;
     // The example is light type: a grey bold number read as a price already set.
     const big = "max-w-full bg-transparent text-[32px] font-bold tabular-nums text-foreground placeholder:text-[var(--foreground-muted)]/80 placeholder:font-normal outline-none!";
 
@@ -70,23 +79,26 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
     }
 
     const refused = !!priceError && formData.price <= 0;
-    const before = formData.compare_at_price;
-    const cost = showCost ? formData.cost : 0;
+    const before = shown(formData.compare_at_price);
+    const cost = showCost ? shown(formData.cost) : 0;
     const anyExtra = before > 0 || cost > 0;
+    const profitShown = profitAmount === null ? null : by ? Math.round(profitAmount / by.step) : profitAmount;
     const profit =
-        showCost && profitAmount !== null && formData.price > 0 ? (
+        showCost && profitShown !== null && formData.price > 0 ? (
             <span
                 dir={textDir}
                 className={cn(
                     "rounded-full px-2.5 py-0.5 text-[13px] font-semibold tabular-nums",
-                    profitAmount < 0
+                    profitShown < 0
                         ? "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
                         : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
                 )}
             >
-                {profitAmount < 0
-                    ? t("productEditor.price.loss", { amount: formatCount(-profitAmount) })
-                    : t("productEditor.price.profit", { amount: formatCount(profitAmount) })}
+                {by
+                    ? t(profitShown < 0 ? "sellUnit.loss" : "sellUnit.profit", { amount: formatCount(Math.abs(profitShown)), unit: t(`sellUnit.${by.unit}`) })
+                    : profitShown < 0
+                    ? t("productEditor.price.loss", { amount: formatCount(-profitShown) })
+                    : t("productEditor.price.profit", { amount: formatCount(profitShown) })}
             </span>
         ) : null;
     const extrasTitle = showCost ? t("productEditor.price.extras") : t("productEditor.price.extrasNoCost");
@@ -122,8 +134,8 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                         autoWidth
                         // An example in the real range says it is whole dinars (57 of 59 prices are 1,000 or more, 10 Dec).
                         placeholder={t("productEditor.price.example")}
-                        value={formData.price || 0}
-                        onChange={(v) => updateField("price", v)}
+                        value={shown(formData.price) || 0}
+                        onChange={(v) => updateField("price", stored(v))}
                         aria-invalid={refused || undefined}
                         aria-describedby={refused ? "product-price-error" : undefined}
                         className={big}
@@ -137,7 +149,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     <div className={cn("mt-2 flex flex-wrap items-center gap-2", shortPrice.asked && "rounded-xl bg-amber-50 p-2.5 dark:bg-amber-500/10")}>
                         {shortPrice.asked && (
                             <span role="alert" dir={textDir} className="w-full text-left text-[14px] font-medium text-amber-900 dark:text-amber-200">
-                                {t("productEditor.price.checkFirst", { price: formatCount(formData.price) })}
+                                {t("productEditor.price.checkFirst", { price: formatCount(shown(formData.price)) })}
                             </span>
                         )}
                         <button
@@ -145,14 +157,14 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                             onClick={() => updateField("price", formData.price * 1000)}
                             className="inline-flex h-8 items-center rounded-full bg-amber-100 px-3 text-[13px] font-semibold text-amber-900 hover:bg-amber-200 dark:bg-amber-500/20 dark:text-amber-100"
                         >
-                            <span dir={textDir}>{t("productEditor.price.thousands", { price: formatCount(formData.price * 1000) })}</span>
+                            <span dir={textDir}>{t("productEditor.price.thousands", { price: formatCount(shown(formData.price) * 1000) })}</span>
                         </button>
                         <button
                             type="button"
                             onClick={shortPrice.onKeep}
                             className="inline-flex h-8 items-center rounded-full px-3 text-[13px] font-semibold text-foreground/75 hover:bg-[var(--background)] hover:text-foreground"
                         >
-                            <span dir={textDir}>{t("productEditor.price.keepSmall", { price: formatCount(formData.price) })}</span>
+                            <span dir={textDir}>{t("productEditor.price.keepSmall", { price: formatCount(shown(formData.price)) })}</span>
                         </button>
                     </div>
                 )}
@@ -206,7 +218,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                                 <IqdInput
                                     id="product-compare-at"
                                     value={before || 0}
-                                    onChange={(v) => updateField("compare_at_price", v)}
+                                    onChange={(v) => updateField("compare_at_price", stored(v))}
                                     className="min-w-0 flex-1 bg-transparent text-[16px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
                                 />
                                 <span className="shrink-0 text-[13px] text-muted">{t("products.ed.iqd")}</span>
@@ -220,8 +232,8 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                                 <div className={`${fieldBox} h-11 px-3.5`}>
                                     <IqdInput
                                         id="product-cost"
-                                        value={formData.cost || 0}
-                                        onChange={(v) => updateField("cost", v)}
+                                        value={shown(formData.cost) || 0}
+                                        onChange={(v) => updateField("cost", stored(v))}
                                         className="min-w-0 flex-1 bg-transparent text-[16px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
                                     />
                                     <span className="shrink-0 text-[13px] text-muted">{t("products.ed.iqd")}</span>
@@ -231,11 +243,12 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     </div>
                     {discountPercentage !== null && (
                         <p dir={textDir} className="mt-2.5 text-left text-[14px] tabular-nums text-foreground/85">
-                            {t("productEditor.price.discount", { amount: formatCount(before - formData.price), pct: String(discountPercentage) })}
+                            {t("productEditor.price.discount", { amount: formatCount(before - shown(formData.price)), pct: String(discountPercentage) })}
                         </p>
                     )}
                 </div>
             )}
+            {sellUnit && <SellUnitFields formData={formData} updateField={updateField} lockedReason={sellUnit.lockedReason} />}
         </section>
     );
 }

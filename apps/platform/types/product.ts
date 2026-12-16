@@ -42,6 +42,9 @@ export interface Product {
      *  real stock first. Independent of `is_supply` (never sellable),
      *  `is_visible` (hidden from the store) and `status`. */
     is_filler?: boolean;
+    /** Sold by kg | m | l instead of the piece (@scheniders/shared sell-unit). Quantities stay whole steps of unit_step; price is one step's. */
+    sell_unit?: string | null;
+    unit_step?: number | null;
     status: 'draft' | 'active' | 'archived';
     product_type: 'physical' | 'digital' | 'service' | 'bundle';
     // Physical product fields

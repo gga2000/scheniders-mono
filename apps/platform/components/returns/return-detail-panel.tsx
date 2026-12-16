@@ -1,5 +1,6 @@
 "use client";
 
+import { useLineAmount } from "@/hooks/use-line-amount";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
@@ -51,6 +52,7 @@ export function ReturnDetailPanel({
     const { profile, user, tenantId } = useAuth();
     const { can } = usePermission();
     const { t } = useLanguage();
+    const amount = useLineAmount();
     const canBlock = can(PERMISSIONS.BLOCK_CUSTOMERS);
     // The odd-return alert and blocking from this screen are Team's
     // (orders.pro, round 8). Taking the return in stays open on every plan.
@@ -178,10 +180,10 @@ export function ReturnDetailPanel({
                             <div key={idx} data-testid="return-line" className={cn("flex items-center justify-between gap-2 border rounded-xl px-3 py-1.5", short > 0 ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/40 dark:bg-rose-500/10" : "border-[var(--card-border)]")}>
                                 <span className="flex min-w-0 flex-1 items-center gap-2">
                                     <span className="text-sm truncate">
-                                        {it.name}{it.variant_name ? ` · ${it.variant_name}` : ""} ×{it.quantity}
+                                        {it.name}{it.variant_name ? ` · ${it.variant_name}` : ""} {amount.qty(it)}
                                         {!it.product_id && <span className="text-rose-500 text-xs"> {t("intake.detail.notTracked")}</span>}
                                     </span>
-                                    {short > 0 && <span data-testid="return-line-missing" className="shrink-0 whitespace-nowrap rounded-md bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold text-white">{t("intake.pieces.missing", { count: short })}</span>}
+                                    {short > 0 && <span data-testid="return-line-missing" className="shrink-0 whitespace-nowrap rounded-md bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold text-white">{amount.isAmount(it) ? t("intake.pieces.missingAmount", { amount: amount.stepper({ ...it, quantity: short }) }) : t("intake.pieces.missing", { count: short })}</span>}
                                 </span>
                                 {countPieces && (
                                     <span className="flex items-center gap-1 shrink-0" data-testid="return-line-count">
@@ -189,7 +191,7 @@ export function ReturnDetailPanel({
                                         <button type="button" onClick={() => setBack(idx, back - 1)} disabled={back === 0}
                                             aria-label={t("intake.pieces.less", { name: it.name })}
                                             className="h-6 w-6 rounded-md border border-[var(--card-border)] text-sm font-bold leading-none disabled:opacity-30">−</button>
-                                        <span className="min-w-[2.75rem] text-center text-xs font-extrabold tabular-nums">{t("intake.pieces.of", { back, all: it.quantity })}</span>
+                                        <span className="min-w-[2.75rem] whitespace-nowrap text-center text-xs font-extrabold tabular-nums">{amount.isAmount(it) ? `${amount.stepper({ ...it, quantity: back })} / ${amount.stepper(it)}` : t("intake.pieces.of", { back, all: it.quantity })}</span>
                                         <button type="button" onClick={() => setBack(idx, back + 1)} disabled={short === 0}
                                             aria-label={t("intake.pieces.more", { name: it.name })}
                                             className="h-6 w-6 rounded-md border border-[var(--card-border)] text-sm font-bold leading-none disabled:opacity-30">+</button>

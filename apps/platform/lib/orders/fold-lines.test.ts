@@ -43,4 +43,7 @@ describe("foldedSizesText / totalPieces", () => {
         expect(totalPieces([{ quantity: 10 }])).toBe(10);
         expect(totalPieces([{ quantity: 2 }, { quantity: 1 }])).toBe(3);
     });
+    it("counts a line sold by the kilo as one piece", () => {
+        expect(totalPieces([{ quantity: 6, unit: "kg", unit_step: 0.25 }, { quantity: 2 }])).toBe(3);
+    });
 });

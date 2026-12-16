@@ -1,5 +1,6 @@
 "use client";
 
+import { pricePerUnit, productSoldBy } from "@scheniders/shared";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useProductEditor, type EditorInvalidField, type EditorRefusal } from "@/hooks/use-product-editor";
@@ -147,9 +148,12 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     };
     // A price under 1,000 is asked about once before it saves («35» meant 35,000); «لا، 35 صحيح» keeps that number.
     const [smallPriceOk, setSmallPriceOk] = useState<number | null>(null);
+    // Sold by the kilo: the price people read and type is the kilo's (idea 18).
+    const soldByUnit = productSoldBy(formData);
+    const unitPrice = soldByUnit ? pricePerUnit(formData.price, soldByUnit.step) : formData.price;
     const [priceAsked, setPriceAsked] = useState(false);
     const priceToCheck =
-        !formData.is_supply && formData.price > 0 && formData.price < 1000 && smallPriceOk !== formData.price && (mode === "create" || editor.changedFields.includes("price"));
+        !formData.is_supply && formData.price > 0 && unitPrice < 1000 && smallPriceOk !== formData.price && (mode === "create" || editor.changedFields.includes("price"));
     /** `next`: a new product is added and the page clears for the one after it (shops add several in a row). */
     const saveAll = async (next = false) => {
         if (priceToCheck) {
@@ -322,6 +326,11 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 onWebsitePrice={guideFocus ? undefined : () => revealRow(MORE_ROW.storePrice, "product-website-price")}
                                 changed={anyChanged("price", "compare_at_price", "cost")}
                                 shortPrice={priceToCheck ? { asked: priceAsked, onKeep: () => setSmallPriceOk(formData.price) } : null}
+                                sellUnit={formData.product_type === "physical" && !formData.is_supply ? {
+                                    lockedReason: formData.variants.length > 0
+                                        ? t("sellUnit.lockedSizes")
+                                        : (product?.reserved_quantity ?? 0) > 0 ? t("sellUnit.lockedReserved") : null,
+                                } : undefined}
                             />
                             {hasStock && (
                                 <div id="section-stock" className="scroll-mt-36">

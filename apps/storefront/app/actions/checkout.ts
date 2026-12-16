@@ -26,7 +26,7 @@ import {
   toOmsGovernorateCode,
 } from "@scheniders/shared";
 import type { StoreConfigV2, AnalyticsConfig, BoxPieceRow } from "@scheniders/shared";
-import { GIFT_WRAP_LINE_KEY, boxLineKey, checkBoxLine, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule } from "@scheniders/shared";
+import { GIFT_WRAP_LINE_KEY, boxLineKey, checkBoxLine, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule, productSoldBy } from "@scheniders/shared";
 import { AD_ATTRIBUTION_COOKIE, deserializeAdAttribution } from "@scheniders/shared/ad-attribution";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { sendPurchaseCapi } from "@/lib/capi";
@@ -416,7 +416,7 @@ export async function submitCheckout(
   const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOn, priceTests, visitorKey, liveOffers] = await Promise.all([
     supabase
       .from("products")
-      .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id")
+      .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id, sell_unit, unit_step")
       .in("id", productIds)
       .eq("tenant_id", payload.tenantId),
     productsSoldByVariant(supabase, payload.tenantId, productIds).then(
@@ -467,8 +467,13 @@ export async function submitCheckout(
   // The orders page draws each line from the order's own items (photo and
   // chip colour), so they are snapshotted with the order. The free gift adds
   // its own below.
-  const lineLooks = new Map<string, { image_url: string | null; tag_color: string | null }>(
-    products.map((p) => [p.id, { image_url: p.image_url, tag_color: p.tag_color }]),
+  // A product sold by the kilo or metre (idea 18) also snapshots its unit: the
+  // quantity is whole steps of unit_step, and the line must read «1.5 كغم» later.
+  const lineLooks = new Map<string, { image_url: string | null; tag_color: string | null; unit?: { unit: string; unit_step: number } }>(
+    products.map((p) => {
+      const by = productSoldBy(p);
+      return [p.id, { image_url: p.image_url, tag_color: p.tag_color, ...(by ? { unit: { unit: by.unit, unit_step: by.step } } : {}) }];
+    }),
   );
   // A product under a running price test is charged at this visitor's arm
   // price — the one every page showed them (lib/price-tests) — in place of
@@ -1023,6 +1028,7 @@ export async function submitCheckout(
         quantity: i.quantity,
         ...(look?.image_url ? { image_url: look.image_url } : {}),
         ...(look?.tag_color ? { tag_color: look.tag_color } : {}),
+        ...(look?.unit ?? {}),
         // What goes in the box, named by the merchant's own short names, in
         // slot order: the kitchen packs from this.
         ...(i.box_pieces

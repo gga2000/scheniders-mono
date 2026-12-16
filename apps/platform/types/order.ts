@@ -86,6 +86,9 @@ export interface OrderItem {
     added_after_order?: string;
     /** The shop's word on this one line («الأسود مو الأزرق»), for the packer. */
     note?: string;
+    /** Sold by kg | m | l (idea 18): `quantity` is whole steps of `unit_step`, `price` one step's. Copied from the product when added. */
+    unit?: string;
+    unit_step?: number;
 }
 
 /** One line the picker hands back: a product, or one size or colour of it. */
@@ -101,6 +104,8 @@ export interface PickedOrderLine {
     image_url?: string;
     tag_color?: string;
     is_open_box?: boolean;
+    unit?: string;
+    unit_step?: number;
 }
 
 export interface Order {

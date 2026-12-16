@@ -1,5 +1,6 @@
 "use client";
 
+import { useLineAmount } from "@/hooks/use-line-amount";
 import React, { useState } from "react";
 import { Product, getAvailableStock, getStockStatus } from "@/lib/supabase";
 import { formatIQD, maskIQD } from "@/lib/utils";
@@ -65,6 +66,7 @@ export const ProductListRow = React.memo(function ProductListRow({
     isDragging,
 }: ProductListRowProps) {
     const { t } = useLanguage();
+    const amount = useLineAmount();
     const { revealed: showFinancials } = useFinancialVisibility();
     const { can } = usePermission();
     // Editing is for products.edit; everyone else sees the product, not the buttons.
@@ -73,7 +75,8 @@ export const ProductListRow = React.memo(function ProductListRow({
     const canSeeCost = can(PERMISSIONS.MANAGE_PRODUCTS);
     const [priceEditOpen, setPriceEditOpen] = useState(false);
     const [stockAdjustOpen, setStockAdjustOpen] = useState(false);
-    const quickEditable = canEdit && !product.is_archived;
+    // Sold by the kilo (idea 18): price and stock are typed in kilos on its page, not in these quick boxes (they take steps).
+    const quickEditable = canEdit && !product.is_archived && !product.sell_unit;
     const stockStatus = getStockStatus(product);
     const availableStock = getAvailableStock(product);
     const threshold = product.low_stock_threshold || 5;
@@ -229,9 +232,10 @@ export const ProductListRow = React.memo(function ProductListRow({
                     </div>
                     {/* Phone: price and stock live under the name; wider screens get their own columns. */}
                     <div className="flex items-center gap-3 mt-1 md:hidden text-xs">
-                        <span className="font-bold text-foreground tabular-nums">{formatIQD(product.price)}</span>
+                        <span className="font-bold text-foreground tabular-nums">{amount.productPrice(product)}</span>
                         <span className="sm:hidden">
-                            <StockIndicator status={stockStatus} quantity={availableStock} size="sm" />
+                            <StockIndicator status={stockStatus} quantity={availableStock}
+                                    formatQuantity={(n) => amount.productCount(product, n)} size="sm" />
                         </span>
                     </div>
                 </div>
@@ -252,6 +256,7 @@ export const ProductListRow = React.memo(function ProductListRow({
                                 <StockIndicator
                                     status={stockStatus}
                                     quantity={availableStock}
+                                    formatQuantity={(n) => amount.productCount(product, n)}
                                     size="sm"
                                 />
                             </button>
@@ -317,7 +322,7 @@ export const ProductListRow = React.memo(function ProductListRow({
                                 title={quickEditable ? t("products.actions.changePrice") : undefined}
                                 className="-mx-1 px-1 rounded-md text-lg font-bold text-foreground tabular-nums enabled:hover:bg-[var(--background)] enabled:cursor-text disabled:cursor-default"
                             >
-                                {formatIQD(product.price)}
+                                {amount.productPrice(product)}
                             </button>
                         </PopoverTrigger>
                         <PopoverContent

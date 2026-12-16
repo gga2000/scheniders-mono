@@ -1,5 +1,7 @@
 "use client";
 
+import { useLineAmount } from "@/hooks/use-line-amount";
+import { productSoldBy } from "@scheniders/shared";
 import { useState, useMemo, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Package, Search, X, Check, Plus, Minus, ChevronDown, ChevronLeft, Layers, Zap } from "lucide-react";
@@ -39,6 +41,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
     /** Products sold in sizes whose size chips are showing. */
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
     const { t } = useLanguage();
+    const amount = useLineAmount();
 
     const [fillerOpen, setFillerOpen] = useState(false);
 
@@ -178,7 +181,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
     };
 
     /** Quantity stepper and remove button of one picked line. */
-    const lineControls = (key: string, quantity: number) => (
+    const lineControls = (key: string, quantity: number, label: string = String(quantity)) => (
         <div className="flex items-center gap-2 shrink-0">
             <div className="flex items-center bg-white border border-[var(--card-border)] rounded-lg overflow-hidden">
                 <button
@@ -188,7 +191,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
                 >
                     <Minus className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-8 text-center text-sm font-bold">{quantity}</span>
+                <span className={cn("text-center text-sm font-bold", label === String(quantity) ? "w-8" : "min-w-[4.5rem] px-1 whitespace-nowrap")} data-testid="picker-line-qty">{label}</span>
                 <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); updateQuantity(key, 1); }}
@@ -318,7 +321,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
                     {/* The whole name, on two lines if it needs them: a cut name hides which of two perfumes this is. */}
                     <p dir="auto" data-testid="picker-name" className="line-clamp-2 text-left text-[13.5px] font-bold leading-snug text-foreground">{nameOf(product.name)}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="text-[13px] font-bold text-foreground tabular-nums">{formatIQD(product.price)}</span>
+                        <span className="text-[13px] font-bold text-foreground tabular-nums">{amount.price(unitLine(product, 1))}</span>
                         {!product.is_filler && <StockLeft product={product} />}
                         {sold > 0 && <span className="text-[11.5px] text-muted tabular-nums">{t("orders.productPicker.sold", { count: sold })}</span>}
                     </div>
@@ -349,7 +352,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
                 </div>
 
                 {line ? (
-                    lineControls(product.id, line.quantity)
+                    lineControls(product.id, line.quantity, amount.stepper(unitLine(product, line.quantity)))
                 ) : (
                     <button
                         type="button"
@@ -375,7 +378,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
 
     const totalSelected = selectedLines.size;
     const picked = Array.from(selectedLines.values());
-    const totalPieces = picked.reduce((sum, { quantity }) => sum + quantity, 0);
+    const totalPieces = picked.reduce((sum, { product, quantity }) => sum + (productSoldBy(product) ? 1 : quantity), 0);
     const totalValue = picked.reduce((sum, { product, variant, quantity }) => sum + ((variant?.price ?? product.price) * quantity), 0);
 
     // A Radix dialog, not a bare body portal: opened over another Radix
@@ -569,12 +572,15 @@ const STOCK_TONE = {
  */
 function StockLeft({ product }: { product: Product }) {
     const { t } = useLanguage();
+    const { stepper } = useLineAmount();
     const fresh = (product.stock_quantity ?? 0) - (product.reserved_quantity ?? 0);
     const openBox = product.open_box_quantity ?? 0;
-    const freshLabel = fresh < 0 ? t("orders.productPicker.stock.over", { count: Math.abs(fresh) })
+    // Sold by the kilo (idea 18): what is left reads in kilos, not steps.
+    const n = (steps: number): number | string => (productSoldBy(product) ? stepper(unitLine(product, steps)) : steps);
+    const freshLabel = fresh < 0 ? t("orders.productPicker.stock.over", { count: n(Math.abs(fresh)) })
         : fresh === 0 ? t("orders.productPicker.stock.out")
-            : fresh <= (product.low_stock_threshold ?? 5) ? t("orders.productPicker.stock.low", { count: fresh })
-                : t("orders.productPicker.stock.left", { count: fresh });
+            : fresh <= (product.low_stock_threshold ?? 5) ? t("orders.productPicker.stock.low", { count: n(fresh) })
+                : t("orders.productPicker.stock.left", { count: n(fresh) });
     const freshTone = fresh <= 0 ? STOCK_TONE.out : fresh <= (product.low_stock_threshold ?? 5) ? STOCK_TONE.low : STOCK_TONE.ok;
     return (
         <>
@@ -586,4 +592,9 @@ function StockLeft({ product }: { product: Product }) {
             )}
         </>
     );
+}
+
+/** A product read as an order line of `quantity` steps, for the amount and price texts. */
+function unitLine(product: Product, quantity: number) {
+    return { quantity, price: product.price, unit: product.sell_unit, unit_step: product.unit_step };
 }
