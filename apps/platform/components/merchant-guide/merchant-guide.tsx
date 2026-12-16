@@ -51,6 +51,7 @@ import {
     type FoundationStep,
 } from "@/lib/merchant-guide/foundation";
 import { FOUNDATION_LABELS, STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
+import type { OrdersBand } from "@/lib/merchant-guide/value";
 import { ownerNameGuess } from "@/lib/merchant-guide/welcome-path";
 import { GuideDone } from "./guide-done";
 import { GuideAfterBasics } from "./guide-after-basics";
@@ -59,6 +60,7 @@ import { GuideFoundationStep } from "./guide-foundation-step";
 import { GuideOpenShop } from "./guide-open-shop";
 import { GuideShopStep } from "./guide-shop-step";
 import { GuideStaffTour } from "./guide-staff-tour";
+import { GuideValueStory } from "./guide-value-story";
 import { GuideWelcome } from "./guide-welcome";
 import { useGuideSetup } from "./guide-setup-store";
 import type { GuideTrackStep } from "./guide-track";
@@ -118,6 +120,8 @@ export function MerchantGuide() {
     // «رجوع» from the first step: the welcome questions again, answers kept.
     const [askAgain, setAskAgain] = useState(false);
     const [savingName, setSavingName] = useState(false);
+    // «كم طلب يجيك باليوم؟», answered on the two-days card that opens the first visit.
+    const [ordersBand, setOrdersBand] = useState<OrdersBand | null>(null);
 
     const persist = useCallback(
         (patch: GuidePatch) => {
@@ -256,9 +260,11 @@ export function MerchantGuide() {
                 }
                 void refreshProfile();
             }
-            persist({ answers });
+            persist({ answers: { ...answers, orders: ordersBand ?? progress?.answers.orders } });
             setAskAgain(false);
         };
+        // First visit: the two days side by side, then the questions.
+        if (!welcomed && ordersBand === null) return <GuideValueStory onContinue={setOrdersBand} />;
         return (
             <GuideWelcome
                 key={askAgain ? "again" : "first"}
