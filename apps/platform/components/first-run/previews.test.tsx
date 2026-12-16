@@ -16,11 +16,22 @@ afterEach(cleanup);
 const show = (node: React.ReactNode) => render(<LanguageProvider>{node}</LanguageProvider>);
 
 describe("first-run previews: the page as it looks when the shop is running (Ali, 16 Dec)", () => {
-    it("stamps the rows as examples and hides them from screen readers; the only control is the next step", () => {
+    it("stamps the scene as an example, hides it from screen readers, and leaves one control: the next step", () => {
         show(<OrdersFirstRunPreview onNewOrder={() => {}} />);
-        const stamp = screen.getByText("Example · not your orders");
-        expect(stamp.closest("[aria-hidden='true']")).not.toBeNull();
+        expect(screen.getByText("Example · not your orders")).toBeTruthy();
+        expect(screen.getByTestId("example-orders").getAttribute("aria-hidden")).toBe("true");
         expect(screen.getByTestId("orders-first-run-preview").querySelectorAll("button, a")).toHaveLength(1);
+    });
+
+    it("draws each page's own scene", () => {
+        show(<CustomersFirstRunPreview />);
+        expect(screen.getByTestId("example-customers")).toBeTruthy();
+        cleanup();
+        show(<ProductsFirstRunPreview onAddProduct={() => {}} />);
+        expect(screen.getByTestId("example-products")).toBeTruthy();
+        cleanup();
+        show(<FinancesFirstRunPreview />);
+        expect(screen.getByTestId("example-money")).toBeTruthy();
     });
 
     it("Orders opens New order from its one button", () => {
@@ -44,28 +55,20 @@ describe("first-run previews: the page as it looks when the shop is running (Ali
     });
 
     it("has every word in both languages", () => {
-        const rows: Record<string, string[]> = {
-            "orders.firstRun": ["confirmed", "courier", "delivered"],
-            "customers.firstRun": ["vip", "steady", "risky"],
-            "products.firstRun": ["selling", "low", "out"],
-            "fin.firstRun": ["sales", "courier", "profit"],
-        };
-        const gains: Record<string, string[]> = {
-            "orders.firstRun": ["confirm", "print", "money"],
-            "customers.firstRun": ["history", "risk", "vip"],
-            "products.firstRun": ["stock", "low", "store"],
-            "fin.firstRun": ["profit", "courier", "costs"],
-        };
-        for (const prefix of Object.keys(rows)) {
-            const keys = [
-                ...["stamp", "title", "body", "cta", "hint"].map((k) => `${prefix}.${k}`),
-                ...rows[prefix].flatMap((id) => ["who", "what", "status"].map((k) => `${prefix}.row.${id}.${k}`)),
-                ...gains[prefix].map((id) => `${prefix}.gain.${id}`),
-            ];
-            for (const key of keys) {
-                expect(en[key], `en ${key}`).toBeTruthy();
-                expect(ar[key], `ar ${key}`).toBeTruthy();
-            }
+        const keys = ["orders", "customers", "products", "fin"].flatMap((page) => ["stamp", "line", "cta"].map((part) => `${page}.firstRun.${part}`));
+        for (const n of [1, 2, 3, 4, 5, 6]) keys.push(`ex.person.${n}`, `ex.city.${n}`, `ex.area.${n}`);
+        for (const n of [1, 2, 3]) keys.push(`ex.product.${n}`);
+        keys.push(
+            ...["new", "confirmed", "courier", "delivered", "newOrder"].map((id) => `ex.status.${id}`),
+            ...["profit", "sales", "courier"].map((id) => `ex.money.${id}`),
+            ...["vip", "back", "risk"].map((id) => `ex.tag.${id}`),
+            ...["selling", "low", "out"].map((id) => `ex.stock.${id}`),
+            "ex.orders",
+            "ex.left",
+        );
+        for (const key of keys) {
+            expect(en[key], `en ${key}`).toBeTruthy();
+            expect(ar[key], `ar ${key}`).toBeTruthy();
         }
     });
 });

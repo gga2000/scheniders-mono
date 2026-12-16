@@ -60,7 +60,7 @@ import { GuideFoundationStep } from "./guide-foundation-step";
 import { GuideOpenShop } from "./guide-open-shop";
 import { GuideShopStep } from "./guide-shop-step";
 import { GuideStaffTour } from "./guide-staff-tour";
-import { GuideValueStory } from "./guide-value-story";
+import { GuideIntro } from "./guide-intro";
 import { useGuideEventLog } from "./use-guide-event-log";
 import { reachedGuideEvents } from "@/lib/merchant-guide/events";
 import { GuideWelcome } from "./guide-welcome";
@@ -122,8 +122,10 @@ export function MerchantGuide() {
     // «رجوع» from the first step: the welcome questions again, answers kept.
     const [askAgain, setAskAgain] = useState(false);
     const [savingName, setSavingName] = useState(false);
-    // «كم طلب يجيك باليوم؟», answered on the two-days card that opens the first visit.
+    // «كم طلب يجيك باليوم؟», answered (or left) on the intro that opens the first visit.
     const [ordersBand, setOrdersBand] = useState<OrdersBand | null>(null);
+    // The moving intro was watched to its end (or skipped to it) in this visit.
+    const [introDone, setIntroDone] = useState(false);
 
     const persist = useCallback(
         (patch: GuidePatch) => {
@@ -189,18 +191,18 @@ export function MerchantGuide() {
 
     // The quiet record of how far this person got (owners and managers only:
     // a staff tour has no basics).
-    const storyShowing = showing && isAdmin && !welcomed && !askAgain && ordersBand === null && !!status && !(!progress && next === null);
+    const storyShowing = showing && isAdmin && !welcomed && !askAgain && !introDone && !!status && !(!progress && next === null);
     const reached = useMemo(
         () =>
             reachedGuideEvents({
                 storyShowing,
-                storyAnswered: ordersBand !== null || !!progress?.answers.orders,
+                storyAnswered: introDone || !!progress?.answers.orders,
                 welcomed,
                 status,
                 finished,
                 doneSeen: !!progress?.done_seen_at,
             }),
-        [storyShowing, ordersBand, progress?.answers.orders, welcomed, status, finished, progress?.done_seen_at],
+        [storyShowing, introDone, progress?.answers.orders, welcomed, status, finished, progress?.done_seen_at],
     );
     useGuideEventLog(tenantId, userId, enabled && isAdmin && progressQ.isSuccess, reached);
 
@@ -287,8 +289,17 @@ export function MerchantGuide() {
             persist({ answers: { ...answers, orders: ordersBand ?? progress?.answers.orders } });
             setAskAgain(false);
         };
-        // First visit: the two days side by side, then the questions.
-        if (!welcomed && ordersBand === null) return <GuideValueStory onContinue={setOrdersBand} />;
+        // First visit: the moving intro, then the questions.
+        if (!welcomed && !introDone) {
+            return (
+                <GuideIntro
+                    onContinue={(band) => {
+                        setOrdersBand(band);
+                        setIntroDone(true);
+                    }}
+                />
+            );
+        }
         return (
             <GuideWelcome
                 key={askAgain ? "again" : "first"}
