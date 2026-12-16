@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { animate, motion } from "framer-motion";
-import { CircleCheck, Clock3, MessageCircleMore, ShoppingBag, Truck, type LucideIcon } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { hoursAndMinutes } from "@/lib/merchant-guide/value";
 import { cn, formatIQD } from "@/lib/utils";
@@ -48,9 +47,19 @@ export function KineticTitle({ text, className, delay = 0.2 }: { text: string; c
 export function useRunUp(to: number, duration = 1.6, delay = 0.3): number {
     const reduced = useReducedMotion();
     const [value, setValue] = useState(0);
+    // Where the number stands now: a new target runs on from there, not from 0 again.
+    const shown = useRef(0);
     useEffect(() => {
         if (reduced) return;
-        const controls = animate(0, to, { duration, delay, ease: [0.16, 1, 0.3, 1], onUpdate: (v) => setValue(Math.round(v)) });
+        const controls = animate(shown.current, to, {
+            duration,
+            delay: shown.current === 0 ? delay : 0,
+            ease: [0.16, 1, 0.3, 1],
+            onUpdate: (v) => {
+                shown.current = v;
+                setValue(Math.round(v));
+            },
+        });
         return () => controls.stop();
     }, [to, duration, delay, reduced]);
     return reduced ? to : value;
@@ -68,11 +77,11 @@ export function OldDayClock({ minutes }: { minutes: number }) {
             initial={{ opacity: 0, y: 18, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ delay: 0.4, duration: 0.8, ease: EASE }}
-            className={cn("inline-flex items-center gap-3 rounded-full py-2 pl-2 pr-5 text-[#F4EFE9]", glass)}
+            className={cn("inline-flex items-center gap-3 rounded-full py-2.5 pl-5 pr-5 text-[#F4EFE9]", glass)}
         >
-            <span className="relative grid h-11 w-11 place-items-center rounded-full bg-[#E5243B]">
-                <span className="absolute inset-0 animate-ping rounded-full bg-[#E5243B]/50" />
-                <Clock3 className="relative h-5 w-5" />
+            {/* A ticking dot, not an icon (Ali, 16 Dec: no icons here). */}
+            <span className="relative h-2.5 w-2.5 rounded-full bg-[#E5243B]">
+                <span className="absolute inset-0 animate-ping rounded-full bg-[#E5243B]/60" />
             </span>
             <span className="text-[34px] font-extrabold leading-none tabular-nums" data-testid="intro-old-clock">
                 {shown.hours}:{String(shown.minutes).padStart(2, "0")}
@@ -83,8 +92,8 @@ export function OldDayClock({ minutes }: { minutes: number }) {
 }
 
 /**
- * Chapter 2, after the light: the app itself, rising out of the glow in
- * perspective, with orders dropping into place.
+ * Chapter 2, after the light: the Orders page itself, with the real order
+ * cards, rising out of the glow and settling flat.
  */
 export function RisingApp() {
     const { t } = useLanguage();
@@ -106,11 +115,10 @@ export function RisingApp() {
                 transition={{ duration: 1.4, ease: EASE }}
             />
             <motion.div
-                initial={{ opacity: 0, y: 160, rotateX: 38, rotateZ: -3, scale: 0.86 }}
-                animate={{ opacity: 1, y: 0, rotateX: 16, rotateZ: 0, scale: 1 }}
-                transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
-                style={{ transformStyle: "preserve-3d" }}
-                className="relative w-[1020px] max-w-[88vw] overflow-hidden rounded-[30px] border border-white/40 bg-[#F4EFE9] p-5 shadow-[0_90px_140px_-40px_rgba(0,0,0,0.9),0_0_0_1px_rgba(0,0,0,0.04)]"
+                initial={{ opacity: 0, y: 140, rotateX: 24, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+                transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
+                className="relative w-[1180px] max-w-[90vw] overflow-hidden rounded-[30px] border border-white/40 bg-[var(--background)] p-5 shadow-[0_90px_140px_-40px_rgba(0,0,0,0.9),0_0_0_1px_rgba(0,0,0,0.04)]"
             >
                 <div className="mb-4 flex items-center gap-3">
                     <Image src="/brand/fermi-symbol.svg" alt="" width={30} height={26} unoptimized />
@@ -129,7 +137,7 @@ export function RisingApp() {
                         </span>
                     ))}
                 </div>
-                <ExampleOrders count={4} />
+                <ExampleOrders count={3} />
                 <span className="fr-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
             </motion.div>
         </div>
@@ -172,12 +180,7 @@ export function MorningNotices() {
     );
 }
 
-const STEPS: readonly { id: string; icon: LucideIcon }[] = [
-    { id: "new", icon: ShoppingBag },
-    { id: "confirmed", icon: MessageCircleMore },
-    { id: "courier", icon: Truck },
-    { id: "delivered", icon: CircleCheck },
-];
+const STEPS = ["new", "confirmed", "courier", "delivered"] as const;
 
 /** Chapter 4: one order walking through its steps by itself while the courier rides. One gold line; only the end is named. */
 export function RoadTracker() {
@@ -200,15 +203,15 @@ export function RoadTracker() {
             data-testid="intro-road-tracker"
         >
             <div className="relative flex w-[440px] items-center justify-between">
-                <span className="absolute inset-x-5 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-white/20" />
+                <span className="absolute inset-x-2 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-white/20" />
                 <motion.span
-                    className="absolute left-5 top-1/2 h-[2px] -translate-y-1/2 origin-left rounded-full bg-[#ffd29a] shadow-[0_0_14px_rgba(255,210,154,0.9)]"
-                    style={{ width: "calc(100% - 40px)" }}
+                    className="absolute left-2 top-1/2 h-[2px] -translate-y-1/2 origin-left rounded-full bg-[#ffd29a] shadow-[0_0_14px_rgba(255,210,154,0.9)]"
+                    style={{ width: "calc(100% - 16px)" }}
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: lit / (STEPS.length - 1) }}
                     transition={{ duration: 0.9, ease: EASE }}
                 />
-                {STEPS.map(({ id, icon: Icon }, i) => {
+                {STEPS.map((id, i) => {
                     const on = i <= lit;
                     return (
                         <motion.span
@@ -216,12 +219,11 @@ export function RoadTracker() {
                             animate={{ scale: i === lit ? 1.15 : 1 }}
                             transition={{ duration: 0.5, ease: EASE }}
                             className={cn(
-                                "relative grid h-10 w-10 place-items-center rounded-full border transition-colors duration-500",
-                                on ? "border-[#ffd29a] bg-[#ffd29a] text-neutral-900 shadow-[0_0_24px_rgba(255,210,154,0.7)]" : "border-white/25 bg-black/40 text-white/60 backdrop-blur-md",
+                                "relative h-4 w-4 rounded-full border-2 transition-colors duration-500",
+                                on ? "border-[#ffd29a] bg-[#ffd29a] shadow-[0_0_20px_rgba(255,210,154,0.8)]" : "border-white/40 bg-black/40 backdrop-blur-md",
                             )}
                         >
-                            {i === lit && !reduced && <span className="absolute inset-0 animate-ping rounded-full bg-[#ffd29a]/40" />}
-                            <Icon className="relative h-[18px] w-[18px]" aria-hidden="true" />
+                            {i === lit && !reduced && <span className="absolute -inset-1 animate-ping rounded-full bg-[#ffd29a]/40" />}
                         </motion.span>
                     );
                 })}

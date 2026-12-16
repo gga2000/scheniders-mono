@@ -1,66 +1,91 @@
 "use client";
 
-import { Crown, Repeat, ShieldAlert, type LucideIcon } from "lucide-react";
-import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { cn, formatIQD } from "@/lib/utils";
+import { useMemo, useState } from "react";
+import { CustomerRowCard } from "@/components/customers/row-card/customer-row-card";
+import type { PaginatedCustomer } from "@/hooks/use-paginated-customers";
+import { useLanguage } from "@/hooks/use-language";
+import type { RiskLevel, ValueTier } from "@/lib/customer-reliability";
+import type { TrustTier } from "@/types/customer";
 
 interface Person {
-    n: 1 | 2 | 3 | 4 | 5 | 6;
-    orders: number;
+    n: 1 | 2 | 3 | 4;
+    delivered: number;
+    returned: number;
+    refused: number;
     spent: number;
-    /** Delivered share, for the bar. */
-    kept: number;
-    tag: "vip" | "back" | "risk";
+    score: number;
+    trust: TrustTier;
+    value: ValueTier;
+    risk: RiskLevel;
+    /** Days since the last order, and since the first. */
+    lastDays: number;
+    firstDays: number;
 }
 
+/** A VIP, a regular, one who sent a parcel back, one who refuses at the door. */
 const PEOPLE: readonly Person[] = [
-    { n: 1, orders: 7, spent: 245000, kept: 1, tag: "vip" },
-    { n: 2, orders: 3, spent: 89250, kept: 1, tag: "back" },
-    { n: 3, orders: 4, spent: 126000, kept: 0.75, tag: "back" },
-    { n: 4, orders: 3, spent: 35000, kept: 0.33, tag: "risk" },
-    { n: 5, orders: 5, spent: 148750, kept: 1, tag: "vip" },
-    { n: 6, orders: 2, spent: 84000, kept: 1, tag: "back" },
+    { n: 1, delivered: 7, returned: 0, refused: 0, spent: 245_000, score: 96, trust: "platinum", value: "vip", risk: "clean", lastDays: 2, firstDays: 140 },
+    { n: 2, delivered: 3, returned: 0, refused: 0, spent: 89_250, score: 84, trust: "gold", value: "good", risk: "clean", lastDays: 9, firstDays: 75 },
+    { n: 3, delivered: 3, returned: 1, refused: 0, spent: 126_000, score: 68, trust: "silver", value: "good", risk: "caution", lastDays: 31, firstDays: 120 },
+    { n: 4, delivered: 1, returned: 0, refused: 2, spent: 35_000, score: 31, trust: "risky", value: "newcomer", risk: "high", lastDays: 54, firstDays: 90 },
 ];
 
-const TAG: Record<Person["tag"], { tone: string; bar: string; icon: LucideIcon }> = {
-    vip: { tone: "bg-[#ffd29a] text-neutral-900", bar: "bg-[#c9924f]", icon: Crown },
-    back: { tone: "bg-neutral-900/[0.06] text-neutral-800", bar: "bg-neutral-900", icon: Repeat },
-    risk: { tone: "bg-[#E5243B]/10 text-[#c41d31]", bar: "bg-[#E5243B]", icon: ShieldAlert },
-};
+const DAY_MS = 86_400_000;
 
-/** The Customers page when a shop is running: who buys again, who is VIP, who sends parcels back. Pictures only. */
+/** An example as the row the real customer card reads. */
+function asCustomer(p: Person, t: (key: string) => string, now: number): PaginatedCustomer {
+    const total = p.delivered + p.returned + p.refused;
+    return {
+        phone: `0770000104${p.n}`,
+        name: t(`ex.person.${p.n}`),
+        has_name: true,
+        city: t(`ex.area.${p.n}`),
+        governorate: t(`ex.city.${p.n}`),
+        total_orders: total,
+        total_spent: p.spent,
+        last_order_date: new Date(now - p.lastDays * DAY_MS).toISOString(),
+        first_order_date: new Date(now - p.firstDays * DAY_MS).toISOString(),
+        calculated_status: p.value === "vip" ? "vip" : p.value === "good" ? "regular" : "new",
+        is_blacklisted: false,
+        total_items: total,
+        last_order_status: "delivered",
+        trust_score: p.score,
+        trust_tier: p.trust,
+        delivery_success_rate: Math.round((p.delivered / total) * 100),
+        community_avg_rating: 0,
+        cancelled_count: 0,
+        no_response_count: 0,
+        rejected_count: p.refused,
+        returned_count: p.returned,
+        refund_count: 0,
+        completed_count: p.delivered,
+        value_tier: p.value,
+        risk_level: p.risk,
+        severe_count: p.refused,
+        recent_severe_count: 0,
+        moderate_count: p.returned,
+        recent_moderate_count: 0,
+    };
+}
+
+const noop = (): void => undefined;
+
+/**
+ * The Customers page when a shop is running, drawn with the very card the
+ * Customers page uses (Ali, 16 Dec: "accurate to what we already have").
+ * Pictures only: the cards cannot be clicked or focused.
+ */
 export function ExampleCustomers() {
     const { t } = useLanguage();
-    const dir = useTextDir();
+    const [now] = useState(() => Date.now());
+    const people = useMemo(() => PEOPLE.map((p) => asCustomer(p, t, now)), [t, now]);
     return (
-        <div className="pointer-events-none grid select-none grid-cols-2 gap-3 xl:grid-cols-3" aria-hidden="true" data-testid="example-customers">
-            {PEOPLE.map((p, i) => {
-                const Icon = TAG[p.tag].icon;
-                return (
-                    <div key={p.n} className={cn("grid gap-3.5 rounded-3xl bg-[var(--card-bg)] p-5 shadow-[0_24px_50px_-32px_rgba(0,0,0,0.55)]", i === 0 && "fr-drop")}>
-                        <div className="flex items-center gap-3">
-                            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#15110d] text-lg font-extrabold text-[#ffd29a] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
-                                {t(`ex.person.${p.n}`).charAt(0)}
-                            </span>
-                            <span className="grid min-w-0 flex-1 justify-items-start">
-                                <span dir={dir} className="truncate text-base font-bold text-foreground">{t(`ex.person.${p.n}`)}</span>
-                                <span dir={dir} className="text-xs text-muted-foreground">{t(`ex.city.${p.n}`)}</span>
-                            </span>
-                            <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", TAG[p.tag].tone)}>
-                                <Icon className="h-3.5 w-3.5" />
-                                <span dir={dir}>{t(`ex.tag.${p.tag}`)}</span>
-                            </span>
-                        </div>
-                        <div className="flex items-end justify-between">
-                            <span dir={dir} className="text-sm font-semibold text-muted-foreground">{t("ex.orders", { count: p.orders })}</span>
-                            <span className="text-xl font-extrabold tabular-nums text-foreground">{formatIQD(p.spent)}</span>
-                        </div>
-                        <span className="h-1.5 overflow-hidden rounded-full bg-[var(--background)]">
-                            <span className={cn("block h-full rounded-full", TAG[p.tag].bar)} style={{ width: `${Math.max(8, p.kept * 100)}%` }} />
-                        </span>
-                    </div>
-                );
-            })}
+        <div className="pointer-events-none select-none space-y-3" aria-hidden="true" inert data-testid="example-customers">
+            {people.map((customer, i) => (
+                <div key={customer.phone} className={i === 0 ? "fr-drop" : undefined}>
+                    <CustomerRowCard customer={customer} onOpen={noop} onNewOrder={noop} isSelected={false} />
+                </div>
+            ))}
         </div>
     );
 }

@@ -5,7 +5,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MotionGlobalConfig } from "framer-motion";
 import { LanguageProvider, loadEnglish } from "@/components/providers/language-provider";
 import { guideTranslations } from "@/lib/i18n-guide";
+import type { OrderCardProps } from "@/components/orders/card/use-order-card-model";
 import { GuideIntro, INTRO_CHAPTERS } from "./guide-intro";
+
+// The real order card reads the signed-in shop; here it only says which order it holds.
+vi.mock("@/components/orders/order-card", () => ({
+    OrderCard: ({ order }: OrderCardProps) => <div data-testid="order-card" data-id={order.order_id} />,
+}));
 
 /** Answers the reduced-motion question for every query the intro asks. */
 function askForLessMotion(reduce: boolean): void {
@@ -76,6 +82,8 @@ describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not te
         renderIntro();
         next();
         expect(await screen.findByTestId("example-orders")).toBeTruthy();
+        // Three real order cards, newest first.
+        expect(screen.getAllByTestId("order-card").map((c) => c.dataset.id)).toEqual(["1045", "1044", "1043"]);
         next();
         next();
         expect(await screen.findByTestId("intro-road-tracker")).toBeTruthy();

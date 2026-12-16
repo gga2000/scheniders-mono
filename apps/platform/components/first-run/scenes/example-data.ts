@@ -1,47 +1,36 @@
 /**
  * The people, places and products in the moving examples. They are drawn
  * on the page and are never records: no query, count or export can meet
- * them. Names come from `ex.person.N`, `ex.city.N`, `ex.area.N`,
- * `ex.product.N`.
+ * them. Names come from `ex.person.N`, `ex.city.N`, `ex.area.N` and
+ * `ex.photo.<photo>`; photos are cut from Fermi's own film
+ * (public/onboarding/products/).
  */
-import { ShoppingBag, SprayCan, Watch, type LucideIcon } from "lucide-react";
 
-export type ExampleStatus = "new" | "confirmed" | "courier" | "delivered";
+export type ExamplePhoto = "perfume" | "fabric" | "clothes" | "gift";
 
-export const STATUS_TONE: Record<ExampleStatus, { edge: string; chip: string }> = {
-    new: { edge: "bg-neutral-900", chip: "bg-neutral-100 text-neutral-800" },
-    confirmed: { edge: "bg-emerald-500", chip: "bg-emerald-50 text-emerald-700" },
-    courier: { edge: "bg-blue-500", chip: "bg-blue-50 text-blue-700" },
-    delivered: { edge: "bg-teal-500", chip: "bg-teal-50 text-teal-700" },
-};
-
-/** Soft tiles that stand in for product photos and faces. */
-export const TILES = [
-    "bg-gradient-to-br from-orange-200 to-orange-500",
-    "bg-gradient-to-br from-emerald-200 to-emerald-600",
-    "bg-gradient-to-br from-blue-200 to-blue-600",
-    "bg-gradient-to-br from-purple-200 to-purple-600",
-    "bg-gradient-to-br from-amber-200 to-amber-500",
-    "bg-gradient-to-br from-rose-200 to-rose-500",
-] as const;
+export const examplePhotoUrl = (photo: ExamplePhoto): string => `/onboarding/products/${photo}.webp`;
 
 export interface ExampleOrder {
+    /** A well-formed id no order has: the real card's reads find nothing for it. */
+    uuid: string;
+    /** The number people read out. */
     id: string;
-    /** 1 to 6: which person, city and tile. */
+    /** 1 to 6: which person, city and area. */
     n: 1 | 2 | 3 | 4 | 5 | 6;
-    product: 1 | 2 | 3;
-    price: number;
-    status: ExampleStatus;
+    photo: ExamplePhoto;
+    quantity: number;
+    unitPrice: number;
+    status: "new" | "confirmed" | "in_transit" | "delivered";
+    source: "storefront" | "whatsapp" | "meta" | "tiktok";
+    /** How long ago it came in. */
+    minutesAgo: number;
 }
 
 export const EXAMPLE_ORDERS: readonly ExampleOrder[] = [
-    { id: "#1045", n: 1, product: 1, price: 35000, status: "new" },
-    { id: "#1044", n: 2, product: 2, price: 29750, status: "confirmed" },
-    { id: "#1043", n: 3, product: 3, price: 42000, status: "courier" },
-    { id: "#1042", n: 4, product: 1, price: 35000, status: "courier" },
-    { id: "#1041", n: 5, product: 2, price: 29750, status: "delivered" },
-    { id: "#1040", n: 6, product: 3, price: 42000, status: "delivered" },
+    { uuid: "e0000000-0000-4000-8000-000000001045", id: "1045", n: 1, photo: "perfume", quantity: 1, unitPrice: 29_750, status: "new", source: "storefront", minutesAgo: 4 },
+    { uuid: "e0000000-0000-4000-8000-000000001044", id: "1044", n: 2, photo: "clothes", quantity: 1, unitPrice: 25_000, status: "new", source: "whatsapp", minutesAgo: 26 },
+    { uuid: "e0000000-0000-4000-8000-000000001043", id: "1043", n: 3, photo: "gift", quantity: 2, unitPrice: 15_000, status: "in_transit", source: "meta", minutesAgo: 190 },
+    { uuid: "e0000000-0000-4000-8000-000000001042", id: "1042", n: 4, photo: "fabric", quantity: 1, unitPrice: 18_000, status: "in_transit", source: "tiktok", minutesAgo: 310 },
+    { uuid: "e0000000-0000-4000-8000-000000001041", id: "1041", n: 5, photo: "perfume", quantity: 1, unitPrice: 29_750, status: "delivered", source: "storefront", minutesAgo: 1_560 },
+    { uuid: "e0000000-0000-4000-8000-000000001040", id: "1040", n: 6, photo: "clothes", quantity: 2, unitPrice: 25_000, status: "delivered", source: "whatsapp", minutesAgo: 1_800 },
 ];
-
-/** The picture on each example product's tile. */
-export const PRODUCT_ICONS: Record<1 | 2 | 3, LucideIcon> = { 1: ShoppingBag, 2: SprayCan, 3: Watch };

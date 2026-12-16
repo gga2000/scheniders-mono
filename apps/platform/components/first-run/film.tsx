@@ -57,7 +57,7 @@ export function FilmClip({
             muted
             playsInline
             loop={loop}
-            preload={active ? "auto" : "metadata"}
+            preload="auto"
             onEnded={onEnded}
             aria-hidden="true"
             className={cn("h-full w-full object-cover", className)}

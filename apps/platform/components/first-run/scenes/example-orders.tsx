@@ -1,85 +1,73 @@
 "use client";
 
-import { CircleCheck, MessageCircle, Phone, SquarePen } from "lucide-react";
-import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { cn, formatIQD } from "@/lib/utils";
-import { EXAMPLE_ORDERS, PRODUCT_ICONS, STATUS_TONE, TILES, type ExampleOrder, type ExampleStatus } from "./example-data";
+import { useEffect, useMemo, useState } from "react";
+import { OrderCard } from "@/components/orders/order-card";
+import { OrdersContext, type OrdersContextType } from "@/components/providers/orders-provider";
+import { useLanguage } from "@/hooks/use-language";
+import type { Order } from "@/lib/supabase";
+import { useOrderStore } from "@/store/use-order-store";
+import { EXAMPLE_ORDERS, examplePhotoUrl, type ExampleOrder } from "./example-data";
 
-function StatusChip({ status, className }: { status: ExampleStatus; className?: string }) {
-    const { t } = useLanguage();
-    const dir = useTextDir();
-    return (
-        <span dir={dir} className={cn("rounded-full px-3 py-1 text-[13px] font-bold", STATUS_TONE[status].chip, className)}>
-            {t(`ex.status.${status}`)}
-        </span>
-    );
-}
+/** Edits from an example card go nowhere: it is a picture, not an order. */
+const NO_BOOK = { updateOrder: async () => ({ success: true }) } as unknown as OrdersContextType;
+const noop = (): void => undefined;
+/** The second order confirms itself this long after the page opens. */
+const CONFIRM_AFTER_MS = 2600;
 
-function Row({ order, first, second }: { order: ExampleOrder; first: boolean; second: boolean }) {
-    const { t } = useLanguage();
-    const dir = useTextDir();
-    const Icon = PRODUCT_ICONS[order.product];
-    return (
-        <div className={cn("relative flex items-stretch gap-4 overflow-hidden rounded-2xl bg-[var(--card-bg)] py-3 pl-6 pr-3", first && "fr-drop")}>
-            <span className={cn("absolute inset-y-0 left-0 w-1.5", STATUS_TONE[order.status].edge)} />
-            <div className="grid w-[190px] shrink-0 content-center justify-items-start gap-1.5">
-                <span dir={dir} className="text-base font-bold text-foreground">{t(`ex.person.${order.n}`)}</span>
-                <span className="flex items-center gap-1.5">
-                    <span className="rounded-lg bg-[var(--background)] px-2 py-0.5 text-xs font-bold tabular-nums text-foreground">{order.id}</span>
-                    {second ? (
-                        // The order that confirms itself while they watch.
-                        <span className="relative">
-                            <StatusChip status="new" className="fr-swap-a" />
-                            <StatusChip status="confirmed" className="fr-swap-b absolute inset-y-0 left-0 whitespace-nowrap" />
-                        </span>
-                    ) : (
-                        <StatusChip status={order.status} />
-                    )}
-                </span>
-            </div>
-            <span className="w-px shrink-0 bg-[var(--card-border)]" />
-            <div className="grid min-w-0 flex-1 content-center gap-1.5">
-                <span className="flex items-center gap-2">
-                    <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl", TILES[order.n - 1])}><Icon className="h-6 w-6 text-white/90" strokeWidth={1.75} /></span>
-                    <span dir={dir} className="truncate rounded-lg bg-[var(--background)] px-2 py-1 text-sm font-semibold text-foreground">
-                        {t(`ex.product.${order.product}`)}
-                    </span>
-                    <span className="text-xs font-bold tabular-nums text-muted-foreground">×1</span>
-                </span>
-                <span className="flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground">
-                    <Phone className="h-3.5 w-3.5" />
-                    0770 ••• ••{order.n}{order.product}
-                </span>
-            </div>
-            <span className="hidden w-px shrink-0 bg-[var(--card-border)] xl:block" />
-            <div className="hidden w-[150px] shrink-0 content-center justify-items-end gap-0.5 xl:grid">
-                <span dir={dir} className="text-base font-bold text-foreground">{t(`ex.city.${order.n}`)}</span>
-                <span dir={dir} className="text-sm text-muted-foreground">{t(`ex.area.${order.n}`)}</span>
-            </div>
-            <div className="grid w-[130px] shrink-0 content-center justify-items-end">
-                <span className="text-xl font-extrabold tabular-nums text-foreground">{formatIQD(order.price)}</span>
-            </div>
-            <span className="w-px shrink-0 bg-[var(--card-border)]" />
-            <div className="flex shrink-0 items-center gap-1.5 self-center rounded-2xl bg-[var(--background)] p-1.5">
-                <span className="grid h-10 w-12 place-items-center rounded-xl bg-neutral-900 text-white"><MessageCircle className="h-4 w-4" /></span>
-                <span className="grid h-10 w-10 place-items-center text-foreground"><SquarePen className="h-4 w-4" /></span>
-                <span className="grid h-10 w-12 place-items-center rounded-xl bg-emerald-100 text-emerald-700"><CircleCheck className="h-4 w-4" /></span>
-            </div>
-        </div>
-    );
+/**
+ * An example as the order the real card reads. Only the fields the card
+ * shows are filled; the rest of an order row means nothing to a picture.
+ */
+function asOrder(ex: ExampleOrder, t: (key: string) => string, now: number, confirmed: boolean): Order {
+    const name = t(`ex.photo.${ex.photo}`);
+    return {
+        id: ex.uuid,
+        order_id: ex.id,
+        customer_name: t(`ex.person.${ex.n}`),
+        phone: `0770000${ex.id}`,
+        city: t(`ex.city.${ex.n}`),
+        address_details: t(`ex.area.${ex.n}`),
+        items: [{ product_id: `example-${ex.photo}`, name, quantity: ex.quantity, price: ex.unitPrice, image_url: examplePhotoUrl(ex.photo) }],
+        price: ex.unitPrice * ex.quantity,
+        delivery_fee: 0,
+        status: ex.n === 2 && confirmed ? "confirmed" : ex.status,
+        source: ex.source,
+        priority: "normal",
+        payment_status: "cod",
+        is_return: false,
+        is_replacement: false,
+        is_archived: false,
+        created_at: new Date(now - ex.minutesAgo * 60_000).toISOString(),
+    } as unknown as Order;
 }
 
 /**
- * The Orders page as it looks when a shop is running: rows shaped like the
- * real order card, a new order dropping in and one confirming itself.
- * Pictures only: nothing here can be clicked, counted or saved.
+ * The Orders page as it looks when a shop is running, drawn with the very
+ * card the Orders page uses (Ali, 16 Dec: "make them accurate to what we
+ * already have"). Pictures only: the cards cannot be clicked, focused or
+ * saved, and their edits go to no book.
  */
 export function ExampleOrders({ count = 5 }: { count?: number }) {
+    const { t } = useLanguage();
+    // The button tray as this device's Orders page draws it (docked by default).
+    const actionDock = useOrderStore((s) => s.actionDock);
+    const [now] = useState(() => Date.now());
+    const [confirmed, setConfirmed] = useState(false);
+    useEffect(() => {
+        const id = window.setTimeout(() => setConfirmed(true), CONFIRM_AFTER_MS);
+        return () => window.clearTimeout(id);
+    }, []);
+    const orders = useMemo(() => EXAMPLE_ORDERS.slice(0, count).map((ex) => asOrder(ex, t, now, confirmed)), [count, t, now, confirmed]);
+
     return (
-        <div className="pointer-events-none grid select-none gap-2.5" aria-hidden="true" data-testid="example-orders">
-            {EXAMPLE_ORDERS.slice(0, count).map((order, i) => (
-                <Row key={order.id} order={order} first={i === 0} second={i === 1} />
-            ))}
+        <div className="pointer-events-none select-none space-y-3" aria-hidden="true" inert data-testid="example-orders">
+            <OrdersContext.Provider value={NO_BOOK}>
+                {orders.map((order, i) => (
+                    <div key={order.id} className={i === 0 ? "fr-drop" : undefined}>
+                        <OrderCard order={order} loadingId={null} onStatusUpdate={noop} onViewDetails={noop} actionDock={actionDock} isVirtualized />
+                    </div>
+                ))}
+            </OrdersContext.Provider>
         </div>
     );
 }

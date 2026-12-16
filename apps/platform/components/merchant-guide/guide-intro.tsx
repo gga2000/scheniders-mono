@@ -1,7 +1,7 @@
 "use client";
 
 import "@/components/first-run/first-run.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -40,6 +40,7 @@ export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersB
     const dir = useTextDir();
     const reduced = useReducedMotion();
     const [at, setAt] = useState(0);
+    const [from, setFrom] = useState(0);
     const [band, setBand] = useState<OrdersBand | null>(initial ?? null);
     const [revealed, setRevealed] = useState(false);
     const chapter = INTRO_CHAPTERS[at] ?? INTRO_CHAPTERS[0];
@@ -50,6 +51,7 @@ export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersB
     // Every chapter opens with the app not yet risen.
     const go = (to: number): void => {
         setRevealed(false);
+        setFrom(at);
         setAt(Math.max(0, Math.min(to, INTRO_CHAPTERS.length - 1)));
     };
 
@@ -58,7 +60,8 @@ export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersB
         if (reduced || chapter.ms === 0) return;
         const id = window.setTimeout(() => {
             setRevealed(false);
-            setAt((n) => Math.min(n + 1, INTRO_CHAPTERS.length - 1));
+            setFrom(at);
+            setAt(Math.min(at + 1, INTRO_CHAPTERS.length - 1));
         }, chapter.ms);
         return () => window.clearTimeout(id);
     }, [at, chapter.ms, reduced]);
@@ -78,7 +81,9 @@ export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersB
             className={cn(balooArabic.variable, "fixed inset-0 z-[60] overflow-hidden bg-[#0b0907] text-[#F4EFE9]")}
             data-testid="merchant-guide-value"
         >
-            {/* The film: every chapter's clip stacked, the current one in front. */}
+            {/* The film: the chapters around the current one stacked, the current one in front. A clip
+                keeps its player while it fades out, so it holds its last frame instead of flashing back
+                to its first. */}
             {INTRO_CHAPTERS.map((c, i) => (
                 <motion.div
                     key={c.id}
@@ -88,11 +93,7 @@ export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersB
                     animate={{ opacity: i === at ? 1 : 0 }}
                     transition={{ duration: 1, ease: "easeInOut" }}
                 >
-                    {Math.abs(i - at) <= 1 && (
-                        <div key={i === at ? `on-${at}` : "off"} className={cn("h-full w-full", i === at && "fr-push")} style={{ ["--fr-ms" as string]: `${c.ms || 14000}ms` }}>
-                            <FilmClip name={c.id} active={i === at} still={i === at ? "end" : "first"} />
-                        </div>
-                    )}
+                    {(Math.abs(i - at) <= 1 || i === from) && <ChapterFilm id={c.id} ms={c.ms} active={i === at} />}
                 </motion.div>
             ))}
 
@@ -307,6 +308,32 @@ function DuskEnd({
                     <ArrowRight className="relative h-5 w-5" />
                 </button>
             </motion.div>
+        </div>
+    );
+}
+
+/**
+ * One chapter's clip with a slow push in over the chapter's length. The
+ * push runs on the element (not a remount), so the player and its frame
+ * survive the chapter changing.
+ */
+function ChapterFilm({ id, ms, active }: { id: IntroChapter; ms: number; active: boolean }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const push = useRef<Animation | null>(null);
+    const reduced = useReducedMotion();
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || !active || reduced || typeof el.animate !== "function") return;
+        push.current?.cancel();
+        push.current = el.animate([{ transform: "scale(1.03)" }, { transform: "scale(1.13)" }], {
+            duration: ms || 14_000,
+            easing: "cubic-bezier(0.25, 0.1, 0.25, 1)",
+            fill: "forwards",
+        });
+    }, [active, ms, reduced]);
+    return (
+        <div ref={ref} className="h-full w-full scale-[1.03]">
+            <FilmClip name={id} active={active} still={active ? "end" : "first"} />
         </div>
     );
 }
