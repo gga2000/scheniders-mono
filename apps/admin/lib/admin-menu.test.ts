@@ -97,16 +97,23 @@ describe("the weekly numbers and the delivered rate", () => {
     expect(pageTitle("/weekly-numbers")).toBe("Weekly numbers");
   });
 
-  it("puts Delivered rate last under Merchants for admins only, as its read", () => {
+  it("puts Delivered rate and the All stores pages under Merchants for admins only, as their reads", () => {
     expect(linksFor(place("Merchants"), "super_admin").map((l) => l.label)).toEqual([
       "All merchants",
       "Trials",
       "Paying shops",
       "Shops at risk",
       "Delivered rate",
+      "All orders",
+      "All customers",
     ]);
-    expect(linksFor(place("Merchants"), "support_staff").map((l) => l.label)).not.toContain("Delivered rate");
+    const support = linksFor(place("Merchants"), "support_staff").map((l) => l.label);
+    expect(support).not.toContain("Delivered rate");
+    expect(support).not.toContain("All orders");
+    expect(support).not.toContain("All customers");
     expect(pageTitle("/delivered-rate")).toBe("Delivered rate");
+    expect(pageTitle("/all-orders")).toBe("All orders");
+    expect(pageTitle("/all-customers")).toBe("All customers");
   });
 });
 

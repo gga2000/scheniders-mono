@@ -23,6 +23,7 @@ import { isPausedTrial } from "@/lib/effective-status";
 import { formatDayTime } from "@/lib/format";
 import { keptRequestIds, requestKey, shopKey } from "@/lib/request-ids";
 import { adminFetch } from "@/lib/admin-fetch";
+import { useCan } from "@/hooks/use-admin-auth";
 import { failureOf, sendJson } from "@/lib/send-json";
 
 const GIVE_BACK_DAYS = [3, 7];
@@ -50,6 +51,8 @@ function DecideActions({ check }: { check: TrialCheck }) {
   const reasonOk = isStaffReason(reason);
   const queryClient = useQueryClient();
   const onTrial = check.store?.status === "trial";
+  // Giving a trial back gives trial days: super admins only (extend_trial).
+  const canGiveDays = useCan()("extend_trial");
   // One id per ask, kept in this browser: a retry after a lost answer, a
   // double click or a reload gives the days once (round 21, structure new 7).
   // The decision the row showed goes too: if someone decided it since, the server refuses.
@@ -87,6 +90,7 @@ function DecideActions({ check }: { check: TrialCheck }) {
       <StaffReasonInput value={reason} onChange={setReason} placeholder="Why? (saved in the log)" />
       <div className="flex items-center gap-1.5 flex-wrap">
         {onTrial &&
+          canGiveDays &&
           GIVE_BACK_DAYS.map((days) => (
             <button
               key={days}

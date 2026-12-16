@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
+import { AllCustomersSample, AllOrdersSample, CustomerWindowSample } from "@/components/all-stores/all-stores-sample";
 import { KitSample } from "./kit-sample";
 import { GrowSample } from "./grow-sample";
+import { Package3Sample } from "./package-3-sample";
 import { PlansSample } from "./plans-sample";
 import { StatusSample } from "./status-sample";
+import { StaffTextsSample, TrialToolsSample } from "./trial-tools-sample";
 
 /**
  * A screen on the Previews page: drawn by its real view component with
@@ -34,6 +37,48 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     pkg: "Package 1",
     note: "Prime refusing our login for 90 minutes, WhatsApp off on purpose, everything else running. The buttons change nothing here.",
     render: () => <StatusSample />,
+  },
+  {
+    key: "trial-track",
+    title: "7-day trial track",
+    pkg: "Package 2",
+    note: "Trials page: the month in the dark band, every trial shop on its 7 days (stuck and ending first), why shops left, and the reminders, all off. Invented shops; do not press the save buttons.",
+    render: () => <TrialToolsSample />,
+  },
+  {
+    key: "whatsapp-texts",
+    title: "WhatsApp texts",
+    pkg: "Package 2",
+    note: "Every text staff send owners, as the owner reads it. A super admin edits one for everyone; one is shown changed.",
+    render: () => <StaffTextsSample />,
+  },
+  {
+    key: "shop-window-new-parts",
+    title: "Shop window: four facts, calls, take back, owner login",
+    pkg: "Package 3",
+    note: "The new parts of the shop window with an invented shop: the four facts in each state, the take-back ring, the owner's login steps and the call form. Arabic first; EN on the switch.",
+    render: () => <Package3Sample />,
+  },
+  {
+    key: "all-orders",
+    title: "All orders",
+    pkg: "Package 5",
+    note: "Every shop's orders as they come in: today in the dark band, status chips, the stream with the shop on each card, busiest shops and the map. Press the chips and the map.",
+    render: () => <AllOrdersSample />,
+  },
+  {
+    key: "all-customers",
+    title: "All customers",
+    pkg: "Package 5",
+    note: "Every shop's customers as people: the band, who buys from 2+ shops, and each person's shops, delivered share and spend. Sort by a column head.",
+    render: () => <AllCustomersSample />,
+  },
+  {
+    key: "customer-window",
+    title: "Customer window",
+    pkg: "Package 5",
+    note: "One person across every shop: every order as a square, spend per shop, numbers with Show number, Same person and Undo. Type two letters in Same person.",
+    render: () => <CustomerWindowSample />,
   },
   {
     key: "plans",

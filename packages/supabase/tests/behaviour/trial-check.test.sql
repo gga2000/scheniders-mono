@@ -67,7 +67,11 @@ INSERT INTO auth.users (id, email) VALUES
   ('a0000000-0000-4000-8000-000000000002', 'helper@fermi.test'),
   ('a0000000-0000-4000-8000-000000000003', 'new.owner@example.com'),
   ('a0000000-0000-4000-8000-000000000004', 'partner@example.com');
-INSERT INTO public.admin_users (user_id, email) VALUES ('a0000000-0000-4000-8000-000000000002', 'helper@fermi.test');
+-- The helper is a super admin: only a super admin gives a trial back (Ali,
+-- 16 Dec: only he gives trial days). a...03 is support staff.
+INSERT INTO public.admin_users (user_id, email, admin_role) VALUES
+  ('a0000000-0000-4000-8000-000000000002', 'helper@fermi.test', 'super_admin'),
+  ('a0000000-0000-4000-8000-000000000003', 'support@fermi.test', 'support_staff');
 
 -- 0. The migration made a pepper, closed the tables, and checked nobody.
 SELECT pg_temp.check((SELECT count(*) = 1 FROM vault.secrets WHERE name = 'trial_fingerprint_pepper'), 'one pepper in the vault');
@@ -150,6 +154,9 @@ SELECT pg_temp.check(
 SELECT pg_temp.check(
   pg_temp.raises($q$SELECT public.admin_trial_check_decide('b0000000-0000-4000-8000-00000000000b', 'checked', 'x', NULL, 'a0000000-0000-4000-8000-000000000002')$q$) = '22023',
   'a decision needs a reason');
+SELECT pg_temp.check(
+  pg_temp.raises($q$SELECT public.admin_trial_check_decide('b0000000-0000-4000-8000-00000000000b', 'allow_trial', 'Business partner, not the same merchant', 7, 'a0000000-0000-4000-8000-000000000003')$q$) = '42501',
+  'support staff cannot give a trial back');
 SELECT pg_temp.check(
   (public.admin_trial_check_decide('b0000000-0000-4000-8000-00000000000b', 'allow_trial', 'Business partner, not the same merchant', 7,
                                    'a0000000-0000-4000-8000-000000000002', 'helper@fermi.test'))->>'success' = 'true',

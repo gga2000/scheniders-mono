@@ -18,6 +18,11 @@ vi.mock("@/hooks/use-admin-auth", () => ({
   useCan: () => (action: AdminAction) => hasPermission(role, action),
 }));
 vi.mock("@/components/trials/trial-checks-panel", () => ({ TrialChecksPanel: () => null }));
+// These checks are on the list the page always had; the 7-day track has its own.
+vi.mock("@/components/trials/trials-view-switch", () => ({
+  useTrialsView: () => ["list", () => {}],
+  TrialsViewSwitch: () => null,
+}));
 
 const { default: TrialsPage } = await import("./page");
 

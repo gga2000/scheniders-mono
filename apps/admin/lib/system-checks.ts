@@ -48,6 +48,11 @@ const LISTS: ReadonlyArray<{ name: string; call: (db: Db) => PromiseLike<{ error
   { name: "Trials", call: (db) => db.rpc("admin_trial_pipeline") },
   { name: "Weekly numbers", call: (db) => db.rpc("admin_weekly_dashboard", { p_weeks: 1 }) },
   { name: "Paying shops", call: (db) => db.rpc("admin_paying_merchants", { p_months: 1 }) },
+  {
+    name: "All orders",
+    call: (db) =>
+      db.rpc("admin_all_orders", { _tenant_id: null, _gov: null, _group: null, _search: null, _range: "all", _before_at: null, _before_id: null, _limit: 40, _now: new Date().toISOString() }),
+  },
 ];
 
 async function timeList(db: Db, list: (typeof LISTS)[number]): Promise<ListTry> {

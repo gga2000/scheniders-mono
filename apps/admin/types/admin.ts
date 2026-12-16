@@ -224,7 +224,12 @@ export type AdminAction =
   | "import_products"
   | "review_whatsapp_templates"
   | "delete_shops"
-  | "delete_any_saved_view";
+  | "delete_any_saved_view"
+  | "edit_staff_texts"
+  | "manage_trial_reminders"
+  | "take_back_money"
+  | "change_owner_login"
+  | "view_all_stores";
 
 // Merchant table column definitions
 export type MerchantColumnId =
