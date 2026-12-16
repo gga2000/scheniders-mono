@@ -16,7 +16,20 @@ import { useTenant } from "@/hooks/use-tenant";
 import { toast } from "@/hooks/use-toast";
 import { PERMISSIONS } from "@/lib/permissions";
 import { settingsHref } from "@/lib/settings-sections";
-import { NEW_DRAFT, draftAsRule, draftFromRow, draftProblem, draftProducts, isDeliveryReward, keptByProduct, offerState, type BuilderOfferRow, type OfferDraft } from "@/lib/offers/builder-model";
+import {
+    NEW_DRAFT,
+    alreadyOffered,
+    draftAsRule,
+    draftFromRow,
+    isConditionalPrice,
+    draftProblem,
+    draftProducts,
+    isDeliveryReward,
+    keptByProduct,
+    offerState,
+    type BuilderOfferRow,
+    type OfferDraft,
+} from "@/lib/offers/builder-model";
 import { offerLine } from "@/lib/offers/builder-words";
 import { offerSaveRefusal, storePrice, type OfferProduct } from "@/lib/offers/offers-view";
 import { cn, formatIQD } from "@/lib/utils";
@@ -76,6 +89,9 @@ export function OfferBuilderPage() {
     const live = useMemo(() => products.filter(sellable), [products]);
     const names = useMemo(() => new Map(products.map((p) => [p.id, p.short_name?.trim() || p.name])), [products]);
     const touched = useMemo(() => draftProducts(draft, live, groups), [draft, live, groups]);
+    // Products already at another offer's price: a conditional discount
+    // skips them in the cart (offerBasketDiscount), so the merchant is told.
+    const skipped = useMemo(() => alreadyOffered(draft, offers.data ?? [], live, groups).length, [draft, offers.data, live, groups]);
     const priced = useMemo(
         () =>
             touched.map((p) => ({
@@ -119,14 +135,15 @@ export function OfferBuilderPage() {
     const rule = problem ? null : draftAsRule(draft);
     const line = offerLine(draft, t, names, groups, language === "ar");
     const phoneProducts = useMemo(() => {
-        const list = isDeliveryReward(draft.rewardKind) ? [...priced].sort((a, b) => b.price - a.price) : priced;
+        // A cart-side offer shows its dearest products: fewer pieces meet its amount.
+        const list = isDeliveryReward(draft.rewardKind) || isConditionalPrice(draft) ? [...priced].sort((a, b) => b.price - a.price) : priced;
         return list.slice(0, 2).map((p) => ({
             id: p.id,
             name: p.short_name?.trim() || p.name,
             image: p.image_url ?? null,
             price: p.price,
         }));
-    }, [priced, draft.rewardKind]);
+    }, [priced, draft]);
 
     const commit = (active: boolean, confirmLoss: boolean) => {
         save.mutate(
@@ -281,6 +298,7 @@ export function OfferBuilderPage() {
                     <OfferComposer
                         key={draft.id ?? `new-${fresh}`}
                         startAt={draft.id ? "review" : "first"}
+                        skipped={skipped}
                         draft={draft}
                         onChange={setDraft}
                         products={live}

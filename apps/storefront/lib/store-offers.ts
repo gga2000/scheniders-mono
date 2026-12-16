@@ -3,7 +3,6 @@ import {
   NO_LIVE_OFFERS,
   OFFER_STORE_COLUMNS,
   offerRuleFromRow,
-  storeHonours,
   withOfferPrice,
   type LiveOffers,
   type OfferRow,
@@ -22,11 +21,13 @@ import { createSupabaseServiceClient, type ReadHealth } from "./supabase/server"
 //     every page, the old price kept as the struck "was" price
 //     (withOfferPrices, the same path a price test takes);
 //   - delivery offers ride on the tenant (`live_offers`) and every delivery
-//     line prices with them (quoteDelivery, the checkout's fee).
-// A price offer with a condition (an amount, a piece count, a governorate)
-// is not honoured yet: the cart does not price it, so the store does not
-// show it. Offers belong to the plans that sell offers, and the merchant's
-// pause switch stops them all (lib/offer-gate).
+//     line prices with them (quoteDelivery, the checkout's fee);
+//   - a price offer with a condition (an amount, a piece count, a
+//     governorate) rides there too: the cart, the order form and the
+//     checkout give it as one discount row once the cart meets it
+//     (offerBasketDiscount).
+// Offers belong to the plans that sell offers, and the merchant's pause
+// switch stops them all (lib/offer-gate).
 //
 // Pages read through a 60 s cache like the catalogue; the checkout reads
 // fresh. A failed read shows no offer: the shopper pays the catalogue
@@ -53,7 +54,7 @@ async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<Li
   if (!on) return NO_LIVE_OFFERS;
   const rules = ((data ?? []) as OfferRow[]).flatMap((row) => {
     const rule = offerRuleFromRow(row);
-    return rule && storeHonours(rule) ? [rule] : [];
+    return rule ? [rule] : [];
   });
   const groupIds = [...new Set(rules.flatMap((r) => (r.scope.kind === "group" ? [r.scope.groupId] : [])))];
   if (groupIds.length === 0) return { rules, groups: [] };

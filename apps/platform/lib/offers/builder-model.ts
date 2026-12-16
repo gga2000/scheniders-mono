@@ -6,9 +6,10 @@
 // pricing is the store's own: @scheniders/shared offer-engine, so the
 // preview and the kept line show exactly what the store will charge.
 //
-// Round 1 builds what the store honours: a price offer with no condition
-// (it becomes the product's price on every page), and a delivery offer
-// with any condition (an amount, a piece count, governorates).
+// Every offer can carry a condition (an amount, a piece count,
+// governorates). A price offer with none becomes the product's price on
+// every page; with one, the cart gives it as a discount once the cart
+// meets it. A delivery offer lowers the fee.
 // =====================================================================
 import { z } from "zod";
 import {
@@ -137,17 +138,16 @@ export function draftProblem(d: OfferDraft, basePrices: readonly number[]): Draf
     return null;
 }
 
-/** The row to insert or update. Price offers carry no condition (round 1). */
+/** The row to insert or update. */
 export function rowFromDraft(d: OfferDraft, name: string): Omit<BuilderOfferRow, "id" | "created_at" | "loss_confirmed_at"> {
-    const delivery = isDeliveryReward(d.rewardKind);
     return {
         name: name.slice(0, 120),
         scope_kind: d.scopeKind,
         group_id: d.scopeKind === "group" ? d.groupId : null,
         product_ids: d.scopeKind === "products" ? [...new Set(d.productIds)] : [],
-        min_subtotal_iqd: delivery && d.minSubtotalIqd ? d.minSubtotalIqd : null,
-        min_pieces: delivery && d.minPieces && d.minPieces > 1 ? d.minPieces : null,
-        governorates: delivery && d.governorates.length > 0 ? d.governorates : null,
+        min_subtotal_iqd: d.minSubtotalIqd ? d.minSubtotalIqd : null,
+        min_pieces: d.minPieces && d.minPieces > 1 ? d.minPieces : null,
+        governorates: d.governorates.length > 0 ? d.governorates : null,
         reward_kind: d.rewardKind,
         reward_value: d.rewardKind === "free_delivery" ? null : d.rewardValue,
         is_active: d.isActive,
@@ -218,11 +218,37 @@ export function keptByProduct(
         .sort((a, b) => (a.kept ?? Number.POSITIVE_INFINITY) - (b.kept ?? Number.POSITIVE_INFINITY));
 }
 
-/** The draft as the store engine reads it once saved (rowFromDraft's
- *  row: a price offer carries no condition). */
+/** The draft as the store engine reads it once saved (rowFromDraft's row). */
 export function draftAsRule(d: OfferDraft) {
     const row = rowFromDraft(d, "");
     return offerRuleFromRow({ ...row, id: d.id ?? "draft", is_active: true, starts_at: null, ends_at: null } satisfies OfferRow);
+}
+
+/** Does the draft give a price discount only when the cart meets a condition? */
+export function isConditionalPrice(d: OfferDraft): boolean {
+    return !isDeliveryReward(d.rewardKind) && (!!d.minSubtotalIqd || (!!d.minPieces && d.minPieces > 1) || d.governorates.length > 0);
+}
+
+/**
+ * The draft's products that already sell at another switched-on offer's
+ * price (a price offer with no condition). The cart never takes a second
+ * offer off such a piece, so a conditional discount skips them.
+ */
+export function alreadyOffered<P extends { id: string }>(
+    d: OfferDraft,
+    others: readonly BuilderOfferRow[],
+    products: readonly P[],
+    groups: readonly ProductGroupRow[],
+): P[] {
+    if (!isConditionalPrice(d)) return [];
+    const priced = new Set<string>();
+    for (const row of others) {
+        if (row.id === d.id || !row.is_active) continue;
+        const other = draftFromRow(row);
+        if (isDeliveryReward(other.rewardKind) || isConditionalPrice(other)) continue;
+        for (const p of draftProducts(other, products, groups)) priced.add(p.id);
+    }
+    return draftProducts(d, products, groups).filter((p) => priced.has(p.id));
 }
 
 /** Where an offer stands now. */

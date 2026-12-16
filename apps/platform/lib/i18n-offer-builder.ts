@@ -14,6 +14,9 @@ const en: Record<string, string> = {
     "ob.cond.piecesTitle": "Number of pieces",
     "ob.cond.govsTitle": "Governorates",
     "ob.cond.off": "Off",
+    "ob.cond.onPage": "No condition: the new price shows on the product page, everywhere.",
+    "ob.cond.inCart": "With a condition: shoppers see the usual price, and the discount comes off in the cart once they reach it.",
+    "ob.cond.skipped": "{n} of these products already sell at another offer's price. They count toward the condition but get no second discount.",
     "ob.when.forever": "No end",
     "ob.when.week": "One week",
     "ob.when.month": "To month end",
@@ -173,6 +176,10 @@ const en: Record<string, string> = {
     "ob.phone.bannerFeeAll": "Delivery {fee} on every order",
     "ob.phone.noProduct": "Add products to see the preview",
     "ob.phone.notMet": "This cart does not meet the condition yet",
+    "ob.phone.offAmount": "{reward} on orders from {amount}",
+    "ob.phone.offPieces": "{reward} from {n} pieces",
+    "ob.phone.offGovs": "{reward} on orders to {names}",
+    "ob.phone.discount": "Offer",
 };
 
 const ar: Record<string, string> = {
@@ -186,6 +193,9 @@ const ar: Record<string, string> = {
     "ob.cond.piecesTitle": "عدد القطع",
     "ob.cond.govsTitle": "المحافظات",
     "ob.cond.off": "مطفي",
+    "ob.cond.onPage": "بلا شرط: السعر الجديد يبين على صفحة المنتج وبكل مكان.",
+    "ob.cond.inCart": "مع شرط: الزبون يشوف السعر العادي، والخصم ينزل بالسلة أول ما يوصل للشرط.",
+    "ob.cond.skipped": "{n} من هالمنتجات عليها سعر عرض ثاني. تنحسب ويا الشرط بس ما ينزل عليها خصم ثاني.",
     "ob.when.forever": "بلا نهاية",
     "ob.when.week": "أسبوع",
     "ob.when.month": "لآخر الشهر",
@@ -345,6 +355,10 @@ const ar: Record<string, string> = {
     "ob.phone.bannerFeeAll": "التوصيل بـ {fee} لكل الطلبات",
     "ob.phone.noProduct": "ضيف منتجات حتى تشوف الشكل",
     "ob.phone.notMet": "هاي السلة بعدها ما وصلت للشرط",
+    "ob.phone.offAmount": "{reward} على الطلبات من {amount}",
+    "ob.phone.offPieces": "{reward} من {n} قطع",
+    "ob.phone.offGovs": "{reward} لطلبات {names}",
+    "ob.phone.discount": "خصم العرض",
 };
 
 export function offerBuilderTranslations(locale: Locale): Record<string, string> {

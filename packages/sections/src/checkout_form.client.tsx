@@ -22,7 +22,7 @@
 
 "use client";
 
-import { offerBasket } from "./helpers/offer-basket";
+import { offerBasket, offerDiscount } from "./helpers/offer-basket";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   resolveI18n,
@@ -479,10 +479,14 @@ export function CheckoutFormRender({
     referralState.kind === "valid" && couponAmount === 0
       ? computeReferralDiscount(subtotal, { enabled: true, friend_discount_pct: referralState.pct, friend_max_discount_iqd: referralState.max ?? undefined })
       : 0;
-  // Stacked exactly as the server stacks them — coupon → bundle → referral,
-  // each against what the previous left — so the preview total is the one
-  // that gets recorded and the sum never exceeds the subtotal.
-  const [couponApplied, bundleApplied, referralAmount] = stackDiscounts(subtotal, [
+  // The shop's offer the cart meets ("10% off from 50,000"), for the
+  // governorate picked here.
+  const offerWanted = offerDiscount(ctx.tenant, items, form.governorate_code || null).amount;
+  // Stacked exactly as the server stacks them — offer → coupon → bundle →
+  // referral, each against what the previous left — so the preview total is
+  // the one that gets recorded and the sum never exceeds the subtotal.
+  const [offerApplied, couponApplied, bundleApplied, referralAmount] = stackDiscounts(subtotal, [
+    offerWanted,
     couponAmount,
     bundleAmount,
     referralWanted,
@@ -500,11 +504,12 @@ export function CheckoutFormRender({
   const pointsRedemption = computePointsRedemption({
     balance: pointsBalance ?? 0,
     requestedPoints: redeemPoints,
-    subtotalIqd: subtotal - couponApplied - bundleApplied - referralAmount,
+    subtotalIqd: subtotal - offerApplied - couponApplied - bundleApplied - referralAmount,
     cfg: loyaltyCfg,
   });
   const pointsDiscount = pointsRedemption.discount_iqd;
   const discountAmount = stackDiscounts(subtotal, [
+    offerApplied,
     couponApplied,
     bundleApplied,
     referralAmount,

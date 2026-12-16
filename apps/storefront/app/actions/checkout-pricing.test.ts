@@ -1022,3 +1022,110 @@ describe("price test", () => {
     expect(fake.tables.price_test_orders ?? []).toEqual([]);
   });
 });
+
+// =====================================================================
+// The offer builder's offers: what the order is charged, and its marks
+// =====================================================================
+describe("offer builder offers at checkout", () => {
+  // The price-test suite above leaves its running test in place.
+  beforeEach(() => {
+    vi.mocked(runningPriceTestsFresh).mockResolvedValue([]);
+    vi.mocked(currentVisitorKey).mockResolvedValue(undefined);
+  });
+  const FUSION = "c1b2c3d4-e5f6-4789-ab12-cd34ef567890";
+  const offerRow = (id: string, patch: Row): Row => ({
+    id,
+    tenant_id: TENANT,
+    scope_kind: "store",
+    group_id: null,
+    product_ids: null,
+    min_subtotal_iqd: null,
+    min_pieces: null,
+    governorates: null,
+    reward_kind: "percent",
+    reward_value: 10,
+    is_active: true,
+    combines: true,
+    starts_at: null,
+    ends_at: null,
+    created_at: "2026-12-16T00:00:00Z",
+    ...patch,
+  });
+  const PLAIN = "0f000000-0000-4000-8000-000000000001";
+  const FROM_60K = "0f000000-0000-4000-8000-000000000002";
+  const FREE_DELIVERY = "0f000000-0000-4000-8000-000000000003";
+  const tables = (offers: Row[]) =>
+    baseTables({
+      products: [product(PERFUME, 35000), product(FUSION, 40000)],
+      product_tiered_pricing: [],
+      offers,
+    });
+
+  it("takes a conditional offer off the order once the cart meets it", async () => {
+    const fake = install(tables([offerRow(FROM_60K, { min_subtotal_iqd: 60000 })]));
+    const res = await submitCheckout({
+      tenantId: TENANT,
+      customer,
+      items: [line(PERFUME, 35000, 1), line(FUSION, 40000, 1)],
+    });
+    expect(res.success).toBe(true);
+    // 10% of 35,000 = 3,500 and of 40,000 = 4,000: 7,500 off 75,000.
+    expect(recordedOrder(fake)).toMatchObject({ discount_amount: 7500, price: 67500, delivery_fee: 5000 });
+    expect(recordedOrder(fake)?.items.map((i) => i.price)).toEqual([35000, 40000]);
+    await flushAfter();
+    expect((fake.tables.order_offers ?? []).map((r) => [r.offer_id, r.kind, r.saved_iqd])).toEqual([
+      [FROM_60K, "basket", 7500],
+    ]);
+  });
+
+  it("gives nothing below the amount, and marks nothing", async () => {
+    const fake = install(tables([offerRow(FROM_60K, { min_subtotal_iqd: 60000 })]));
+    await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)] });
+    expect(recordedOrder(fake)).toMatchObject({ discount_amount: 0, price: 35000 });
+    await flushAfter();
+    expect(fake.tables.order_offers ?? []).toEqual([]);
+  });
+
+  it("marks a plain price offer and a delivery offer with what each saved", async () => {
+    const fake = install(
+      tables([
+        offerRow(PLAIN, { scope_kind: "products", product_ids: [PERFUME] }),
+        offerRow(FREE_DELIVERY, { reward_kind: "free_delivery", reward_value: null }),
+      ]),
+    );
+    // 35,000 less 10% is 31,500: the product page showed it, the line pays it.
+    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 31500, 2)] });
+    expect(res.success).toBe(true);
+    expect(recordedOrder(fake)).toMatchObject({ price: 63000, delivery_fee: 0, discount_amount: 0 });
+    await flushAfter();
+    expect(
+      (fake.tables.order_offers ?? []).map((r) => [r.offer_id, r.kind, r.saved_iqd, r.tenant_id]),
+    ).toEqual([
+      [PLAIN, "price", 7000, TENANT],
+      [FREE_DELIVERY, "delivery", 5000, TENANT],
+    ]);
+  });
+
+  it("never takes the conditional offer off a piece already at an offer price", async () => {
+    const fake = install(
+      tables([
+        offerRow(PLAIN, { scope_kind: "products", product_ids: [PERFUME] }),
+        offerRow(FROM_60K, { min_subtotal_iqd: 60000 }),
+      ]),
+    );
+    const res = await submitCheckout({
+      tenantId: TENANT,
+      customer,
+      items: [line(PERFUME, 31500, 1), line(FUSION, 40000, 1)],
+    });
+    expect(res.success).toBe(true);
+    // Perfume (31,500) counts toward the 60,000; only Fusion gets the 10%.
+    expect(recordedOrder(fake)).toMatchObject({ discount_amount: 4000, price: 67500 });
+  });
+
+  it("ignores another shop's offers", async () => {
+    const fake = install(tables([offerRow(FROM_60K, { min_subtotal_iqd: 1, tenant_id: OTHER_TENANT })]));
+    await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 2)] });
+    expect(recordedOrder(fake)).toMatchObject({ discount_amount: 0, price: 70000 });
+  });
+});

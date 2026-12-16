@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
     NEW_DRAFT,
+    alreadyOffered,
     dayEnd,
     dayStart,
     draftAsRule,
@@ -31,9 +32,12 @@ describe("rowFromDraft", () => {
         const row = rowFromDraft(draft({ minSubtotalIqd: 50_000, governorates: ["BG"] }), "x");
         expect(row).toMatchObject({ reward_kind: "free_delivery", reward_value: null, min_subtotal_iqd: 50_000, governorates: ["BG"] });
     });
-    it("drops conditions from a price offer: the store prices it on every order", () => {
+    it("keeps conditions on a price offer: the cart gives it once met", () => {
         const row = rowFromDraft(draft({ rewardKind: "percent", rewardValue: 10, minSubtotalIqd: 50_000, minPieces: 3 }), "x");
-        expect(row).toMatchObject({ min_subtotal_iqd: null, min_pieces: null, governorates: null, reward_value: 10 });
+        expect(row).toMatchObject({ min_subtotal_iqd: 50_000, min_pieces: 3, governorates: null, reward_value: 10 });
+    });
+    it("saves one piece as no condition", () => {
+        expect(rowFromDraft(draft({ rewardKind: "percent", rewardValue: 10, minSubtotalIqd: null, minPieces: 1 }), "x").min_pieces).toBeNull();
     });
     it("sends no product list for a store offer", () => {
         expect(rowFromDraft(draft({ productIds: ["a"] }), "x").product_ids).toEqual([]);
@@ -78,8 +82,37 @@ describe("offerState", () => {
 });
 
 describe("draftAsRule", () => {
-    it("prices a discount on every order, whatever the draft held from a delivery offer", () => {
+    it("keeps a discount's condition, as the store reads it", () => {
         const rule = draftAsRule(draft({ rewardKind: "percent", rewardValue: 10, minSubtotalIqd: 50_000 }));
-        expect(rule?.condition.minSubtotalIqd).toBeNull();
+        expect(rule?.condition.minSubtotalIqd).toBe(50_000);
+        expect(draftAsRule(draft({ rewardKind: "percent", rewardValue: 10, minSubtotalIqd: null }))?.condition.minSubtotalIqd).toBeNull();
+    });
+});
+
+describe("alreadyOffered", () => {
+    const products = [{ id: "envoy" }, { id: "fusion" }, { id: "wafer" }];
+    const row = (id: string, patch: Partial<OfferDraft>) => ({
+        ...rowFromDraft(draft(patch), id),
+        id,
+        created_at: "",
+        loss_confirmed_at: null,
+    });
+    const plainOnEnvoy = row("plain", { rewardKind: "percent", rewardValue: 5, minSubtotalIqd: null, scopeKind: "products", productIds: ["envoy"] });
+    const basket = draft({ rewardKind: "percent", rewardValue: 10, minSubtotalIqd: 60_000, scopeKind: "store" });
+
+    it("names the products a conditional discount skips", () => {
+        expect(alreadyOffered(basket, [plainOnEnvoy], products, []).map((p) => p.id)).toEqual(["envoy"]);
+    });
+    it("ignores switched-off, delivery and conditional offers, and the offer itself", () => {
+        const others = [
+            { ...plainOnEnvoy, is_active: false },
+            row("free", { scopeKind: "products", productIds: ["fusion"] }),
+            row("cond", { rewardKind: "percent", rewardValue: 5, minPieces: 2, scopeKind: "products", productIds: ["wafer"] }),
+        ];
+        expect(alreadyOffered(basket, others, products, [])).toEqual([]);
+        expect(alreadyOffered({ ...basket, id: "plain" }, [plainOnEnvoy], products, [])).toEqual([]);
+    });
+    it("is empty for a plain price offer", () => {
+        expect(alreadyOffered({ ...basket, minSubtotalIqd: null }, [plainOnEnvoy], products, [])).toEqual([]);
     });
 });

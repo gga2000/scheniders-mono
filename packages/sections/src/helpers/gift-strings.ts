@@ -66,6 +66,8 @@ const STRINGS = {
   delivery: { ar: "التوصيل", en: "Delivery", ku: "گەیاندن" },
   /** The delivery line when the store's free-delivery rule applies. */
   delivery_free: { ar: "مجاني", en: "Free", ku: "بەخۆڕایی" },
+  /** The shop's offer the gift meets, taken off its total. */
+  offer: { ar: "خصم العرض", en: "Offer", ku: "داشکاندنی ئۆفەر" },
   arrives: { ar: "يوصل", en: "Arrives", ku: "دەگات" },
   total: { ar: "المجموع", en: "Total", ku: "کۆی گشتی" },
   send: { ar: "أرسل الهدية", en: "Send the gift", ku: "دیارییەکە بنێرە" },

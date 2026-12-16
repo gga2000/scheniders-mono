@@ -106,6 +106,8 @@ export const EXPRESS_STRINGS = {
   arrivalTomorrow: { en: "Tomorrow, {date}", ar: "باچر، {date}", ku: "سبەی، {date}" },
   deliveryPending: { en: "Choose governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
   savingsRow: { en: "Your saving", ar: "توفيرك", ku: "پاشەکەوتەکەت" },
+  /** The shop's offer the order meets ("each at 25,000 from 2 pieces"). */
+  offerRow: { en: "Offer", ar: "خصم العرض", ku: "داشکاندنی ئۆفەر" },
   referralRow: { en: "Friend's code", ar: "خصم رمز صديقك", ku: "داشکاندنی کۆدی هاوڕێ" },
   pointsRow: { en: "Your points", ar: "خصم نقاطك", ku: "داشکاندنی خاڵەکانت" },
   pointsEarn: { en: "This order earns you {points}", ar: "هذا الطلب يعطيك {points}", ku: "ئەم داواکارییە {points}ت پێدەدات" },

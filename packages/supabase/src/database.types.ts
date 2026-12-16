@@ -4358,6 +4358,51 @@ export type Database = {
           },
         ]
       }
+      order_offers: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          offer_id: string
+          order_id: string
+          saved_iqd: number
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          offer_id: string
+          order_id: string
+          saved_iqd: number
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          offer_id?: string
+          order_id?: string
+          saved_iqd?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_offers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_offers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_reasons: {
         Row: {
           aliases: string[]

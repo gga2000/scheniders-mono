@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { quoteDelivery, summarizeDelivery } from "./delivery-summary";
 import {
   offerDeliveryFee,
+  isBasketPriceOffer,
+  offerBasketDiscount,
   offerRuleFromRow,
-  storeHonours,
   withOfferPrice,
   type LiveOffers,
   type OfferRow,
@@ -55,11 +56,81 @@ describe("offerRuleFromRow", () => {
   });
 });
 
-describe("storeHonours", () => {
-  it("honours plain price offers and every delivery offer, not a conditional price offer yet", () => {
-    expect(storeHonours(rule("a", {}))).toBe(true);
-    expect(storeHonours(rule("b", { reward: { kind: "free_delivery" }, condition: { minSubtotalIqd: 50_000 } }))).toBe(true);
-    expect(storeHonours(rule("c", { condition: { minPieces: 2 } }))).toBe(false);
+describe("isBasketPriceOffer", () => {
+  it("is a price offer with a condition, never a plain or a delivery offer", () => {
+    expect(isBasketPriceOffer(rule("a", {}))).toBe(false);
+    expect(isBasketPriceOffer(rule("b", { reward: { kind: "free_delivery" }, condition: { minSubtotalIqd: 50_000 } }))).toBe(false);
+    expect(isBasketPriceOffer(rule("c", { condition: { minPieces: 2 } }))).toBe(true);
+    expect(isBasketPriceOffer(rule("d", { condition: { minSubtotalIqd: 50_000 } }))).toBe(true);
+    expect(isBasketPriceOffer(rule("e", { condition: { governorates: ["BG"] } }))).toBe(true);
+    // One piece is no condition: the product page shows it as the price.
+    expect(isBasketPriceOffer(rule("f", { condition: { minPieces: 1 } }))).toBe(false);
+  });
+});
+
+describe("offerBasketDiscount", () => {
+  const from50k: LiveOffers = { rules: [rule("ten", { condition: { minSubtotalIqd: 50_000 } })], groups: [] };
+  const envoy = (quantity: number) => ({ productId: "envoy", unitPrice: 29_750, quantity });
+
+  it("gives nothing under the amount, the discount once the cart reaches it", () => {
+    expect(offerBasketDiscount(from50k, [envoy(1)], null, NOW)).toEqual({ amount: 0, parts: [] });
+    // 29,750 less 10% = 26,775, rounded down to 26,750: 3,000 off each piece.
+    expect(offerBasketDiscount(from50k, [envoy(2)], null, NOW)).toEqual({
+      amount: 6_000,
+      parts: [{ offerId: "ten", saved: 6_000 }],
+    });
+  });
+
+  it("prices each piece from a piece count, at a fixed price", () => {
+    const twoAt25k: LiveOffers = {
+      rules: [rule("two", { condition: { minPieces: 2 }, reward: { kind: "fixed_price", value: 25_000 } })],
+      groups: [],
+    };
+    expect(offerBasketDiscount(twoAt25k, [envoy(1)], null, NOW).amount).toBe(0);
+    expect(offerBasketDiscount(twoAt25k, [envoy(3)], null, NOW).amount).toBe(3 * 4_750);
+  });
+
+  it("holds only in the offer's governorates", () => {
+    const basra: LiveOffers = { rules: [rule("bs", { condition: { governorates: ["BA"] } })], groups: [] };
+    expect(offerBasketDiscount(basra, [envoy(1)], null, NOW).amount).toBe(0);
+    expect(offerBasketDiscount(basra, [envoy(1)], "BG", NOW).amount).toBe(0);
+    expect(offerBasketDiscount(basra, [envoy(1)], "BA", NOW).amount).toBe(3_000);
+  });
+
+  it("measures and discounts only the lines in the offer's scope", () => {
+    const onEnvoy: LiveOffers = {
+      rules: [rule("e", { scope: { kind: "products", productIds: ["envoy"] }, condition: { minSubtotalIqd: 50_000 } })],
+      groups: [],
+    };
+    const other = { productId: "fusion", unitPrice: 40_000, quantity: 1 };
+    // Fusion does not count toward Envoy's 50,000.
+    expect(offerBasketDiscount(onEnvoy, [envoy(1), other], null, NOW).amount).toBe(0);
+    expect(offerBasketDiscount(onEnvoy, [envoy(2), other], null, NOW).amount).toBe(6_000);
+  });
+
+  it("never takes a second offer off a piece already at an offer price, but counts it", () => {
+    const both: LiveOffers = {
+      rules: [
+        rule("plain", { scope: { kind: "products", productIds: ["fusion"] } }),
+        rule("ten", { condition: { minSubtotalIqd: 50_000 } }),
+      ],
+      groups: [],
+    };
+    // Fusion sits at its offer price (36,000) and still makes the 50,000.
+    const fusion = { productId: "fusion", unitPrice: 36_000, quantity: 1 };
+    expect(offerBasketDiscount(both, [envoy(1), fusion], null, NOW)).toEqual({
+      amount: 3_000,
+      parts: [{ offerId: "ten", saved: 3_000 }],
+    });
+  });
+
+  it("gives nothing outside the dates or with no offers", () => {
+    const ended: LiveOffers = {
+      rules: [rule("old", { condition: { minPieces: 2 }, endsAt: "2026-12-19T00:00:00Z" })],
+      groups: [],
+    };
+    expect(offerBasketDiscount(ended, [envoy(3)], null, NOW).amount).toBe(0);
+    expect(offerBasketDiscount(null, [envoy(3)], null, NOW).amount).toBe(0);
   });
 });
 

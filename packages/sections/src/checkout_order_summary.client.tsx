@@ -12,7 +12,7 @@
 
 "use client";
 
-import { offerBasket } from "./helpers/offer-basket";
+import { offerBasket, offerDiscount } from "./helpers/offer-basket";
 import Image from "next/image";
 import {
   resolveI18n,
@@ -20,6 +20,7 @@ import {
   computeBundleDiscounts,
   quoteDelivery,
   resolveGovernorate,
+  stackDiscounts,
 } from "@scheniders/shared";
 import type { CartItem, DeliveryQuote, StoreConfigV2, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
@@ -79,8 +80,16 @@ export function CheckoutOrderSummaryRender({
     items,
     commerce?.bundles,
   ).total_amount_iqd;
-  const discountAmount = couponAmount + bundleAmount;
-  const total = subtotal - discountAmount + (delivery.known ? delivery.fee_iqd : 0);
+  // The shop's offer the cart meets ("10% off from 50,000"), its own row,
+  // for the governorate the form picked. Stacked as the checkout stacks
+  // them: offer, coupon, bundle.
+  const [offerAmount, couponApplied, bundleApplied] = stackDiscounts(subtotal, [
+    offerDiscount(ctx.tenant, items, governorate).amount,
+    couponAmount,
+    bundleAmount,
+  ]).applied;
+  const discountAmount = couponApplied + bundleApplied;
+  const total = subtotal - offerAmount - discountAmount + (delivery.known ? delivery.fee_iqd : 0);
   /** The default style's chrome: Arabic in every locale but English. */
   const chrome: LocaleCode = t ? "ar" : "en";
 
@@ -100,6 +109,7 @@ export function CheckoutOrderSummaryRender({
         items={items}
         subtotal={subtotal}
         delivery={delivery}
+        offerAmount={offerAmount}
         discountAmount={discountAmount}
         discountCode={discount?.code ?? null}
         total={total}
@@ -216,6 +226,14 @@ export function CheckoutOrderSummaryRender({
                 {cs("deliveryVaries", chrome)}
               </div>
             )}
+            {offerAmount > 0 && (
+              <div className="flex justify-between" data-offer-discount>
+                <dt className="text-bk-ink-soft">{t ? "خصم العرض" : "Offer"}</dt>
+                <dd className="font-display font-black text-bk-success">
+                  <bdi>−{formatPrice(offerAmount, locale)}</bdi>
+                </dd>
+              </div>
+            )}
             {discountAmount > 0 && (
               <div className="flex justify-between">
                 <dt className="text-bk-ink-soft">
@@ -273,6 +291,7 @@ function SoftOrderSummary({
   items,
   subtotal,
   delivery,
+  offerAmount,
   discountAmount,
   discountCode,
   total,
@@ -285,6 +304,8 @@ function SoftOrderSummary({
   items: CartItem[];
   subtotal: number;
   delivery: DeliveryQuote;
+  /** The shop's offer the cart met, shown on its own row. */
+  offerAmount: number;
   discountAmount: number;
   discountCode: string | null;
   total: number;
@@ -352,6 +373,13 @@ function SoftOrderSummary({
               >
                 {cs("deliveryVaries", locale)}
               </p>
+            )}
+            {offerAmount > 0 && (
+              <ReceiptRow
+                rtl={rtl}
+                label={cs("offerDiscount", locale)}
+                value={<bdi>−{formatPrice(offerAmount, locale)}</bdi>}
+              />
             )}
             {discountAmount > 0 && (
               <ReceiptRow

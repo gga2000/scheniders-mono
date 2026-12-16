@@ -5,9 +5,18 @@
 // (`live_offers`, apps/storefront lib/store-offers). A section that shows a
 // delivery fee passes them to quoteDelivery / summarizeDelivery with the
 // basket's lines, so free or cheaper delivery from an offer shows here
-// exactly as the checkout charges it.
+// exactly as the checkout charges it. A section that shows a total takes
+// the offers' discount (`offerDiscount`) off it, the number the checkout
+// takes off the order.
 // =====================================================================
-import type { DeliveryBasket, LiveOffers } from "@scheniders/shared";
+import {
+  NO_BASKET_DISCOUNT,
+  offerBasketDiscount,
+  resolveGovernorate,
+  type DeliveryBasket,
+  type LiveOffers,
+  type OfferBasketDiscount,
+} from "@scheniders/shared";
 
 /** The live offers a store page carries; null when none. */
 export function liveOffersOf(tenant: unknown): LiveOffers | null {
@@ -27,4 +36,25 @@ export function offerBasket(
     lines: items.map((i) => ({ productId: i.product_id, unitPrice: i.price, quantity: i.quantity })),
     now: new Date(),
   };
+}
+
+/**
+ * What the shop's conditional price offers take off these lines ("10% off
+ * from 50,000"). Gift wrap is not a good the offer prices, so it comes off
+ * each line first, as the checkout takes it off. `governorate` is the one
+ * the shopper picked, or null before they pick one.
+ */
+export function offerDiscount(
+  tenant: unknown,
+  items: ReadonlyArray<{ product_id: string; price: number; quantity: number; gift_wrap?: boolean; gift_wrap_price?: number }>,
+  governorate: string | null | undefined,
+): OfferBasketDiscount {
+  const live = liveOffersOf(tenant);
+  if (!live) return NO_BASKET_DISCOUNT;
+  const lines = items.map((i) => ({
+    productId: i.product_id,
+    unitPrice: i.price - (i.gift_wrap === true ? Math.max(0, i.gift_wrap_price ?? 0) : 0),
+    quantity: i.quantity,
+  }));
+  return offerBasketDiscount(live, lines, governorate ? (resolveGovernorate(governorate)?.code ?? null) : null, new Date());
 }

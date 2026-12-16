@@ -8,7 +8,7 @@ import { Switch } from "@scheniders/ui/switch";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { useSaveProductGroup } from "@/hooks/use-offer-builder";
-import { isDeliveryReward, type OfferDraft, type ProductGroupRow, type RewardKind, type ScopeKind } from "@/lib/offers/builder-model";
+import { NEW_DRAFT, isConditionalPrice, isDeliveryReward, type OfferDraft, type ProductGroupRow, type RewardKind, type ScopeKind } from "@/lib/offers/builder-model";
 import { conditionWords, rewardWords, scopeWords, whenWords } from "@/lib/offers/builder-words";
 import { settingsHref } from "@/lib/settings-sections";
 import { parseAmount, storePrice, type OfferProduct } from "@/lib/offers/offers-view";
@@ -36,6 +36,9 @@ interface Props {
     review: ReactNode;
     /** A new offer starts at step one; a saved one opens on review. */
     startAt: "first" | "review";
+    /** The offer's products already at another offer's price: a
+     *  conditional discount skips them. */
+    skipped: number;
 }
 
 type Stage = Step | "review";
@@ -99,23 +102,19 @@ function AmountField({ label, value, onChange, testId, suffix }: { label?: strin
  * whole offer is on one screen. Above them the whole offer reads back as one sentence, the
  * builder Ali picked as the main one, now as a summary line.
  */
-export function OfferComposer({ draft, onChange, products, names, groups, readOnly, deliveryFee, review, startAt }: Props) {
+export function OfferComposer({ draft, onChange, products, names, groups, readOnly, deliveryFee, review, startAt, skipped }: Props) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const set = (patch: Partial<OfferDraft>) => onChange({ ...draft, ...patch });
     const delivery = isDeliveryReward(draft.rewardKind);
-    const conds = delivery ? conditionWords(draft, t, language === "ar") : [];
+    const conds = conditionWords(draft, t, language === "ar");
     const scope = scopeWords(draft, t, names, groups);
     const reward = rewardWords(draft, t);
     const when = whenWords(draft, t);
     const typical = useMemo(() => typicalPrice(products), [products]);
-    const flow: Step[] = delivery ? ["reward", "scope", "cond", "when"] : ["reward", "scope", "when"];
-    const order: Stage[] = [...flow, "review"];
-    const [stage, setStage] = useState<Stage>(startAt === "review" ? "review" : "reward");
+    const order: Stage[] = ["reward", "scope", "cond", "when", "review"];
+    const [current, setStage] = useState<Stage>(startAt === "review" ? "review" : "reward");
     const [reached, setReached] = useState(startAt === "review" ? order.length : 0);
-    // A discount has no condition step: if the merchant switches to one
-    // while on it, the flow moves on to the dates.
-    const current: Stage = order.includes(stage) ? stage : "when";
     const at = order.indexOf(current);
     const stepOk: Record<Step, boolean> = {
         reward: draft.rewardKind === "free_delivery" || (draft.rewardValue ?? 0) > 0,
@@ -137,15 +136,13 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
 
     const imageOf = new Map(products.map((p) => [p.id, p.image_url]));
     const scopeIds = draft.scopeKind === "store" ? products.map((p) => p.id) : draft.scopeKind === "group" ? (groups.find((g) => g.id === draft.groupId)?.product_ids ?? []) : draft.productIds;
-    const cond: { big: string; line: string; target: number | null } = !delivery
-        ? { big: t("ob.f.anyBig"), line: t("ob.f.anyLine"), target: null }
-        : draft.minSubtotalIqd
-          ? { big: formatIQD(draft.minSubtotalIqd), line: conds.length > 1 ? conds.slice(1).join("، ") : t("ob.f.orMore"), target: draft.minSubtotalIqd }
-          : draft.minPieces && draft.minPieces > 1
-            ? { big: `${draft.minPieces}+`, line: [t("ob.f.pieces"), ...conds.slice(1)].join("، "), target: null }
-            : draft.governorates.length > 0
-              ? { big: String(draft.governorates.length), line: conds[0] ?? t("ob.f.govs"), target: null }
-              : { big: t("ob.f.anyBig"), line: t("ob.f.anyLine"), target: null };
+    const cond: { big: string; line: string; target: number | null } = draft.minSubtotalIqd
+        ? { big: formatIQD(draft.minSubtotalIqd), line: conds.length > 1 ? conds.slice(1).join("، ") : t("ob.f.orMore"), target: draft.minSubtotalIqd }
+        : draft.minPieces && draft.minPieces > 1
+          ? { big: `${draft.minPieces}+`, line: [t("ob.f.pieces"), ...conds.slice(1)].join("، "), target: null }
+          : draft.governorates.length > 0
+            ? { big: String(draft.governorates.length), line: conds[0] ?? t("ob.f.govs"), target: null }
+            : { big: t("ob.f.anyBig"), line: t("ob.f.anyLine"), target: null };
     const facts: TicketFact[] = [
         {
             step: "scope",
@@ -161,7 +158,7 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
             label: t("ob.f.cond"),
             visual: <TileTarget big={cond.big} typical={typical} target={cond.target} />,
             line: cond.line,
-            pending: delivery && order.indexOf("cond") > reached ? order.indexOf("cond") + 1 : null,
+            pending: order.indexOf("cond") > reached ? order.indexOf("cond") + 1 : null,
         },
         {
             step: "when",
@@ -176,7 +173,7 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
     const bodies: Record<Step, ReactNode> = {
         reward: <RewardStep draft={draft} set={set} deliveryFee={deliveryFee} typical={typical} />,
         scope: <ScopePanel draft={draft} set={set} products={products} names={names} groups={groups} />,
-        cond: <CondStep draft={draft} set={set} typical={typical} />,
+        cond: <CondStep draft={draft} set={set} typical={typical} skipped={skipped} />,
         when: <WhenStep draft={draft} set={set} />,
     };
     const titles: Record<Stage, string> = {
@@ -334,6 +331,11 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
                                 set({
                                     rewardKind: k,
                                     rewardValue: k === draft.rewardKind ? draft.rewardValue : k === "percent" ? 10 : null,
+                                    // Free delivery starts from an amount; a discount starts
+                                    // with no condition, the product's own price on every page.
+                                    ...(isDeliveryReward(k) !== isDeliveryReward(draft.rewardKind)
+                                        ? { minSubtotalIqd: isDeliveryReward(k) ? NEW_DRAFT.minSubtotalIqd : null, minPieces: null, governorates: [] }
+                                        : {}),
                                 })
                             }
                             className={cn(
@@ -445,52 +447,73 @@ function CondCard({ icon, title, on, onToggle, children, testId }: { icon: React
     );
 }
 
-function CondStep({ draft, set, typical }: { draft: OfferDraft; set: (p: Partial<OfferDraft>) => void; typical: number | null }) {
+function CondStep({ draft, set, typical, skipped }: { draft: OfferDraft; set: (p: Partial<OfferDraft>) => void; typical: number | null; skipped: number }) {
     const { t, language } = useLanguage();
+    const dir = useTextDir();
+    const discount = !isDeliveryReward(draft.rewardKind);
+    const conditional = isConditionalPrice(draft);
     const [govsOn, setGovsOn] = useState(draft.governorates.length > 0);
     const toggleGov = (code: GovernorateCode) =>
         set({
             governorates: draft.governorates.includes(code) ? draft.governorates.filter((c) => c !== code) : [...draft.governorates, code],
         });
     return (
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] items-start gap-3">
-            <CondCard
-                icon={<ShoppingCart />}
-                title={t("ob.cond.subtotalTitle")}
-                on={draft.minSubtotalIqd !== null}
-                onToggle={(on) => set({ minSubtotalIqd: on ? 50_000 : null })}
-                testId="ob-cond-subtotal-card"
-            >
-                <AmountField value={draft.minSubtotalIqd} onChange={(v) => set({ minSubtotalIqd: v })} testId="ob-cond-subtotal" suffix={language === "ar" ? "د.ع" : "IQD"} />
-                <BasketPreview threshold={draft.minSubtotalIqd} typical={typical} />
-            </CondCard>
-            <CondCard icon={<Boxes />} title={t("ob.cond.piecesTitle")} on={draft.minPieces !== null} onToggle={(on) => set({ minPieces: on ? 2 : null })} testId="ob-cond-pieces-card">
-                <AmountField value={draft.minPieces} onChange={(v) => set({ minPieces: v })} testId="ob-cond-pieces" />
-            </CondCard>
-            <CondCard
-                icon={<MapPin />}
-                title={t("ob.cond.govsTitle")}
-                on={govsOn}
-                onToggle={(on) => {
-                    setGovsOn(on);
-                    if (!on) set({ governorates: [] });
-                }}
-                testId="ob-cond-govs-card"
-            >
-                <div className="flex flex-wrap gap-1.5">
-                    {IRAQ_GOVERNORATES.map((g) => (
-                        <button
-                            key={g.code}
-                            type="button"
-                            onClick={() => toggleGov(g.code)}
-                            aria-pressed={draft.governorates.includes(g.code)}
-                            className={cn("h-8 rounded-full border px-3 text-xs font-semibold", draft.governorates.includes(g.code) ? INK_ON : "border-[var(--card-border)] text-foreground")}
-                        >
-                            {language === "ar" ? g.name : g.name_en}
-                        </button>
-                    ))}
-                </div>
-            </CondCard>
+        <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] items-start gap-3">
+                <CondCard
+                    icon={<ShoppingCart />}
+                    title={t("ob.cond.subtotalTitle")}
+                    on={draft.minSubtotalIqd !== null}
+                    onToggle={(on) => set({ minSubtotalIqd: on ? 50_000 : null })}
+                    testId="ob-cond-subtotal-card"
+                >
+                    <AmountField value={draft.minSubtotalIqd} onChange={(v) => set({ minSubtotalIqd: v })} testId="ob-cond-subtotal" suffix={language === "ar" ? "د.ع" : "IQD"} />
+                    <BasketPreview threshold={draft.minSubtotalIqd} typical={typical} />
+                </CondCard>
+                <CondCard icon={<Boxes />} title={t("ob.cond.piecesTitle")} on={draft.minPieces !== null} onToggle={(on) => set({ minPieces: on ? 2 : null })} testId="ob-cond-pieces-card">
+                    <AmountField value={draft.minPieces} onChange={(v) => set({ minPieces: v })} testId="ob-cond-pieces" />
+                </CondCard>
+                <CondCard
+                    icon={<MapPin />}
+                    title={t("ob.cond.govsTitle")}
+                    on={govsOn}
+                    onToggle={(on) => {
+                        setGovsOn(on);
+                        if (!on) set({ governorates: [] });
+                    }}
+                    testId="ob-cond-govs-card"
+                >
+                    <div className="flex flex-wrap gap-1.5">
+                        {IRAQ_GOVERNORATES.map((g) => (
+                            <button
+                                key={g.code}
+                                type="button"
+                                onClick={() => toggleGov(g.code)}
+                                aria-pressed={draft.governorates.includes(g.code)}
+                                className={cn("h-8 rounded-full border px-3 text-xs font-semibold", draft.governorates.includes(g.code) ? INK_ON : "border-[var(--card-border)] text-foreground")}
+                            >
+                                {language === "ar" ? g.name : g.name_en}
+                            </button>
+                        ))}
+                    </div>
+                </CondCard>
+            </div>
+            {discount && (
+                <p className="flex items-center gap-2 rounded-xl bg-[var(--background-soft)] px-3 py-2.5 text-left text-xs text-muted" dir={dir} data-testid="ob-cond-where">
+                    <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {t(conditional ? "ob.cond.inCart" : "ob.cond.onPage")}
+                </p>
+            )}
+            {conditional && skipped > 0 && (
+                <p
+                    className="flex items-center gap-3 rounded-2xl border border-[#F2C94C]/60 bg-[#FFF7D6] px-4 py-3 text-left text-sm text-[#6B4E00] dark:bg-[#3A3000] dark:text-[#FFE58A]"
+                    dir={dir}
+                    data-testid="ob-cond-skipped"
+                >
+                    <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {t("ob.cond.skipped", { n: skipped })}
+                </p>
+            )}
         </div>
     );
 }

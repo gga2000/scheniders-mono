@@ -330,7 +330,7 @@ export function offerRuleFromRow(row: OfferRow): OfferRule | null {
 }
 
 /** A price offer that needs nothing from the cart: the store shows it as
- *  the product's own price on every page. Round 1 prices only these. */
+ *  the product's own price on every page. */
 export function isPlainPriceOffer(offer: OfferRule): boolean {
   return (
     isPriceReward(offer.reward) &&
@@ -340,15 +340,15 @@ export function isPlainPriceOffer(offer: OfferRule): boolean {
   );
 }
 
+/** A price offer with a condition (an amount, a piece count, a
+ *  governorate): the cart gives it as a discount once the cart meets it. */
+export function isBasketPriceOffer(offer: OfferRule): boolean {
+  return isPriceReward(offer.reward) && !isPlainPriceOffer(offer);
+}
+
 /** A delivery offer (free or cheaper delivery). */
 export function isDeliveryOffer(offer: OfferRule): boolean {
   return !isPriceReward(offer.reward);
-}
-
-/** The offers the store honours today: plain price offers and delivery
- *  offers. A price offer with a condition waits for the cart to price it. */
-export function storeHonours(offer: OfferRule): boolean {
-  return isPlainPriceOffer(offer) || isDeliveryOffer(offer);
 }
 
 /**
@@ -373,6 +373,58 @@ export function offerDeliveryFee(
     now,
   });
   return { fee: outcome.deliveryFee, offerId: outcome.deliveryOfferId };
+}
+
+/** What a cart's conditional price offers take off its goods. */
+export interface OfferBasketDiscount {
+  /** Whole IQD off the goods; 0 when no offer's condition holds. */
+  amount: number;
+  /** Each offer that gave part of the amount, and its part. */
+  parts: Array<{ offerId: string; saved: number }>;
+}
+
+export const NO_BASKET_DISCOUNT: OfferBasketDiscount = { amount: 0, parts: [] };
+
+/**
+ * The discount a cart earns from the shop's conditional price offers ("10%
+ * off from 50,000", "each at 20,000 from 2 pieces", "5% off in Basra").
+ *
+ * The lines are at the price the shopper sees in the cart (plain offers and
+ * quantity breaks already in, gift wrap left out), and the condition is
+ * measured on them, as a delivery offer's is. Each touched line is priced by
+ * the offer's reward and the difference is the discount, so the cart shows
+ * one discount row and the checkout charges the same number.
+ *
+ * A line whose product already sells at a plain offer price keeps that
+ * price: it counts toward the condition, but no second offer comes off the
+ * same piece. Pure: the cart, the order form and the checkout server all
+ * call this with the same lines and get the same answer.
+ */
+export function offerBasketDiscount(
+  live: LiveOffers | null | undefined,
+  lines: readonly OfferCartLine[],
+  governorate: GovernorateCode | null | undefined,
+  now: Date,
+): OfferBasketDiscount {
+  const rules = live?.rules ?? [];
+  const basket = rules.filter(isBasketPriceOffer);
+  if (basket.length === 0 || lines.length === 0) return NO_BASKET_DISCOUNT;
+  const groups = live?.groups ?? [];
+  const groupMap = new Map(groups.map((g) => [g.id, g]));
+  const plainScopes = rules
+    .filter((r) => isPlainPriceOffer(r) && offerIsLive(r, now) === "live")
+    .map((r) => scopeProducts(r.scope, groupMap));
+  const hasOfferPrice = (productId: string): boolean => plainScopes.some((s) => s === null || s.has(productId));
+  const outcome = evaluateOffers(basket, groups, { lines, baseDeliveryFee: 0, governorate: governorate ?? null, now });
+  const byOffer = new Map<string, number>();
+  lines.forEach((l, i) => {
+    const priced = outcome.lines[i];
+    if (!priced?.offerId || hasOfferPrice(l.productId)) return;
+    const saved = (l.unitPrice - priced.unitPrice) * l.quantity;
+    if (saved > 0) byOffer.set(priced.offerId, (byOffer.get(priced.offerId) ?? 0) + saved);
+  });
+  const parts = [...byOffer].map(([offerId, saved]) => ({ offerId, saved }));
+  return { amount: parts.reduce((sum, p) => sum + p.saved, 0), parts };
 }
 
 /** A product's prices with the shop's plain price offers in: the shown
