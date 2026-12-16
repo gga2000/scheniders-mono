@@ -25,7 +25,6 @@ import { CARD, PRIMARY_BTN, Pill, QUIET_BTN } from "../offers-ui";
 import { BuilderPhone } from "./builder-phone";
 import { KeptLine } from "./kept-line";
 import { OfferComposer } from "./offer-composer";
-import type { HeroKpi } from "./offer-ticket";
 
 /** A product the shop sells today (not archived, not a supply, live). */
 const sellable = (p: OfferProduct): boolean => !p.is_archived && !p.is_supply && p.status === "active";
@@ -91,11 +90,11 @@ export function OfferBuilderPage() {
     const kept = useMemo(() => keptByProduct(draft, priced, perOrder, deliveryFee), [draft, priced, perOrder, deliveryFee]);
     const deliveryGiven = draft.rewardKind === "free_delivery" ? deliveryFee : draft.rewardKind === "delivery_fee" && draft.rewardValue !== null ? Math.max(0, deliveryFee - draft.rewardValue) : 0;
     const canSeeCost = stats.data?.can_see_cost ?? false;
-    const kpis = useMemo<HeroKpi[]>(() => {
+    const kpis = useMemo<Array<{ label: string; value: string; tone: "good" | "loss" | "plain"; testId: string }>>(() => {
         const counted = kept.filter((r) => r.kept !== null);
         const worst = counted.reduce<(typeof counted)[number] | null>((w, r) => (w === null || (r.kept ?? 0) < (w.kept ?? 0) ? r : w), null);
         const saves = isDeliveryReward(draft.rewardKind) ? deliveryGiven : kept.reduce((m, r) => Math.max(m, r.before - r.after), 0);
-        const list: HeroKpi[] = [];
+        const list: Array<{ label: string; value: string; tone: "good" | "loss" | "plain"; testId: string }> = [];
         if (canSeeCost) {
             list.push({
                 label: t("ob.kpi.kept"),
@@ -104,10 +103,9 @@ export function OfferBuilderPage() {
                 testId: "ob-kpi-kept",
             });
         }
-        list.push({ label: t("ob.kpi.saves"), value: formatIQD(saves), testId: "ob-kpi-saves" });
-        list.push({ label: t("ob.kpi.products"), value: touched.length.toLocaleString("en-US"), testId: "ob-kpi-products" });
+        list.push({ label: t("ob.kpi.saves"), value: formatIQD(saves), tone: "plain", testId: "ob-kpi-saves" });
         return list;
-    }, [kept, canSeeCost, draft.rewardKind, deliveryGiven, touched.length, t]);
+    }, [kept, canSeeCost, draft.rewardKind, deliveryGiven, t]);
     const problem = draftProblem(
         draft,
         priced.map((p) => p.price),
@@ -274,34 +272,35 @@ export function OfferBuilderPage() {
 
             <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-6">
                 <section className="flex min-w-0 flex-col gap-4" data-testid="ob-editor">
-                    <OfferComposer draft={draft} onChange={setDraft} products={live} names={names} groups={groups} readOnly={!canEdit} kpis={kpis} deliveryFee={deliveryFee} />
+                    <OfferComposer draft={draft} onChange={setDraft} products={live} names={names} groups={groups} readOnly={!canEdit} deliveryFee={deliveryFee} />
                     <div className={cn(CARD, "p-6")}>
                         <KeptLine rows={kept} canSeeCost={canSeeCost} deliveryGiven={deliveryGiven} />
                     </div>
                 </section>
 
                 <aside className="sticky top-24 flex flex-col items-center gap-4">
-                    <div
-                        className="relative flex w-full justify-center overflow-hidden rounded-[28px] border border-[var(--card-border)] bg-[var(--background-soft)] px-6 pb-7 pt-5"
-                        data-testid="ob-stage"
-                    >
-                        <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0"
-                            style={{ backgroundImage: "radial-gradient(rgba(30,30,30,0.08) 1px, transparent 1.2px)", backgroundSize: "18px 18px" }}
-                        />
-                        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#EFFF00]/60 blur-[80px]" />
-                        <div className="relative">
-                            <BuilderPhone draft={draft} rule={rule} groups={engineGroups} products={phoneProducts} deliveryFee={deliveryFee} />
-                        </div>
-                    </div>
+                    <dl className={cn(CARD, "grid w-full divide-x divide-[var(--card-border)]", kpis.length > 1 ? "grid-cols-2" : "grid-cols-1")} data-testid="ob-numbers">
+                        {kpis.map((k) => (
+                            <div key={k.testId} className="flex flex-col gap-1 px-4 py-3">
+                                <dt className="text-left text-[11px] font-semibold text-muted" dir={dir}>
+                                    {k.label}
+                                </dt>
+                                <dd
+                                    className={cn("text-left text-lg font-black tabular-nums", k.tone === "good" && "text-[#17803D] dark:text-[#5BD38A]", k.tone === "loss" && "text-[#E5243B]")}
+                                    data-testid={k.testId}
+                                >
+                                    {k.value}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
                     {problem && (
                         <p className="w-full text-left text-sm font-semibold text-[#B4540A]" dir={dir} data-testid="ob-problem">
                             {t(`ob.prob.${problem}`)}
                         </p>
                     )}
                     {canEdit && (
-                        <div className="flex w-full flex-col gap-2">
+                        <div className="grid w-full grid-cols-2 gap-2">
                             <button type="button" className={cn(PRIMARY_BTN, "w-full justify-center")} disabled={!!problem || save.isPending} onClick={() => commit(true, false)} data-testid="ob-save">
                                 {draft.id ? t("ob.update") : t("ob.save")}
                             </button>
@@ -329,6 +328,20 @@ export function OfferBuilderPage() {
                             )}
                         </div>
                     )}
+                    <div
+                        className="relative flex w-full justify-center overflow-hidden rounded-[28px] border border-[var(--card-border)] bg-[var(--background-soft)] px-6 pb-7 pt-5"
+                        data-testid="ob-stage"
+                    >
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0"
+                            style={{ backgroundImage: "radial-gradient(rgba(30,30,30,0.08) 1px, transparent 1.2px)", backgroundSize: "18px 18px" }}
+                        />
+                        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#EFFF00]/60 blur-[80px]" />
+                        <div className="relative">
+                            <BuilderPhone draft={draft} rule={rule} groups={engineGroups} products={phoneProducts} deliveryFee={deliveryFee} />
+                        </div>
+                    </div>
                 </aside>
             </div>
 

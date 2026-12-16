@@ -16,7 +16,8 @@ import { cn, formatIQD } from "@/lib/utils";
 import { FIELD, PRIMARY_BTN, ProductThumb, QUIET_BTN } from "../offers-ui";
 import { ProductSearch } from "../product-search";
 import { BasketPreview } from "./basket-preview";
-import { OfferTicket, type HeroKpi, type OfferStep, type TicketFact } from "./offer-ticket";
+import { OfferTicket, type OfferStep, type TicketFact } from "./offer-ticket";
+import { TileDates, TilePhotos, TileTarget } from "./ticket-tiles";
 import { ScopeMosaic } from "./scope-mosaic";
 import { WhenTimeline } from "./when-timeline";
 
@@ -29,8 +30,6 @@ interface Props {
     names: ReadonlyMap<string, string>;
     groups: readonly ProductGroupRow[];
     readOnly: boolean;
-    /** The numbers beside the sentence: kept, saved, products. */
-    kpis: readonly HeroKpi[];
     /** The highest delivery fee the shop charges, for the delivery tiles. */
     deliveryFee: number;
 }
@@ -94,7 +93,7 @@ function AmountField({ label, value, onChange, testId, suffix }: { label?: strin
  * whole offer is on one screen. Above them the whole offer reads back as one sentence, the
  * builder Ali picked as the main one, now as a summary line.
  */
-export function OfferComposer({ draft, onChange, products, names, groups, readOnly, kpis, deliveryFee }: Props) {
+export function OfferComposer({ draft, onChange, products, names, groups, readOnly, deliveryFee }: Props) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const set = (patch: Partial<OfferDraft>) => onChange({ ...draft, ...patch });
@@ -115,10 +114,33 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
         setFlash(step);
     };
 
+    const imageOf = new Map(products.map((p) => [p.id, p.image_url]));
+    const scopeIds = draft.scopeKind === "store" ? products.map((p) => p.id) : draft.scopeKind === "group" ? (groups.find((g) => g.id === draft.groupId)?.product_ids ?? []) : draft.productIds;
+    const cond: { big: string; line: string; target: number | null } = !delivery
+        ? { big: t("ob.f.anyBig"), line: t("ob.f.anyLine"), target: null }
+        : draft.minSubtotalIqd
+          ? { big: formatIQD(draft.minSubtotalIqd), line: conds.length > 1 ? conds.slice(1).join("، ") : t("ob.f.orMore"), target: draft.minSubtotalIqd }
+          : draft.minPieces && draft.minPieces > 1
+            ? { big: `${draft.minPieces}+`, line: [t("ob.f.pieces"), ...conds.slice(1)].join("، "), target: null }
+            : draft.governorates.length > 0
+              ? { big: String(draft.governorates.length), line: conds[0] ?? t("ob.f.govs"), target: null }
+              : { big: t("ob.f.anyBig"), line: t("ob.f.anyLine"), target: null };
     const facts: TicketFact[] = [
-        { step: "scope", icon: draft.scopeKind === "store" ? <Store /> : draft.scopeKind === "group" ? <Layers /> : <Package />, label: t("ob.f.scope"), value: scope },
-        { step: "cond", icon: <ShoppingCart />, label: t("ob.f.cond"), value: conds.length ? conds.join("، ") : t("ob.f.anyOrder"), muted: conds.length === 0 },
-        { step: "when", icon: <CalendarDays />, label: t("ob.f.when"), value: when },
+        {
+            step: "scope",
+            icon: draft.scopeKind === "store" ? <Store /> : draft.scopeKind === "group" ? <Layers /> : <Package />,
+            label: t("ob.f.scope"),
+            visual: <TilePhotos images={scopeIds.map((id) => imageOf.get(id))} />,
+            line: `${scope} · ${t("ob.f.products", { n: scopeIds.length })}`,
+        },
+        {
+            step: "cond",
+            icon: <ShoppingCart />,
+            label: t("ob.f.cond"),
+            visual: <TileTarget big={cond.big} typical={typical} target={cond.target} />,
+            line: cond.line,
+        },
+        { step: "when", icon: <CalendarDays />, label: t("ob.f.when"), visual: <TileDates startsOn={draft.startsOn} endsOn={draft.endsOn} />, line: when },
     ];
 
     const steps: Array<{
@@ -161,7 +183,7 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
 
     return (
         <div className="flex flex-col gap-5">
-            <OfferTicket rewardIcon={delivery ? <Truck /> : <Percent />} reward={reward} rewardHint={t(`ob.hint.${draft.rewardKind}`)} facts={facts} kpis={kpis} onJump={jump} />
+            <OfferTicket rewardIcon={delivery ? <Truck /> : <Percent />} reward={reward} rewardHint={t(`ob.hint.${draft.rewardKind}`)} facts={facts} onJump={jump} />
 
             <div className="grid grid-cols-2 gap-4">
                 {steps.map((s, idx) => (
