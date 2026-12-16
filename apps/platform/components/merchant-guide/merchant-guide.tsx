@@ -235,6 +235,11 @@ export function MerchantGuide() {
                 soundOn={soundOn}
                 onToggleSound={toggleSound}
                 onClose={() => persist({ done_seen_at: new Date().toISOString() })}
+                onFirstOrder={() => {
+                    // The practice orders are offered on Orders once this card is behind them.
+                    persist({ done_seen_at: new Date().toISOString() });
+                    router.push("/orders");
+                }}
             />
         );
     }
