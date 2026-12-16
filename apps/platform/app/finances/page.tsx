@@ -11,6 +11,8 @@ import { useFinancePeriod } from "@/hooks/use-finance-period";
 import { useFinanceSummary } from "@/hooks/use-finance-summary";
 import { useHydrated } from "@/hooks/use-sidebar-collapsed";
 import { useTenant } from "@/hooks/use-tenant";
+import { useTenantHasOrders } from "@/hooks/use-tenant-has-orders";
+import { FinancesFirstRunPreview } from "@/components/first-run/previews";
 import { baghdadDayKey, toBaghdadDayKey } from "@/lib/order-window";
 import { summaryCsvTable } from "@/lib/finance/summary-export";
 import { PeriodPicker } from "@/components/finances/hub/period-picker";
@@ -62,6 +64,8 @@ function FinancesContent() {
 
     // The period is restored from this browser's storage, so the page renders once it has mounted.
     const mounted = useHydrated();
+    // No order yet: the numbers below are all zero, so show what they become.
+    const hasAnyOrder = useTenantHasOrders();
 
     // Start sees this month (finance.profit); Team sees every month and comparisons.
     const profit = usePlanFeature("finance.profit");
@@ -129,6 +133,8 @@ function FinancesContent() {
                         )}
                     </div>
                 </header>
+
+                {hasAnyOrder === false && <FinancesFirstRunPreview />}
 
                 <FinanceTabs active={activeTab} onChange={openTab} />
 

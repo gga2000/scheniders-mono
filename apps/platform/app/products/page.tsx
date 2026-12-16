@@ -90,6 +90,7 @@ import { uniqueCopyValue } from "@/lib/unique-copy-value";
 import { normalizeArabicText } from "@/lib/order-filter-utils";
 import { clearsCompareAt } from "@/lib/utils/bulk-price";
 import { useProductStore, type ViewMode } from "@/store/use-product-store";
+import { ProductsFirstRunPreview } from "@/components/first-run/previews";
 
 export default function ProductsPage() {
     return (
@@ -1150,18 +1151,20 @@ function ProductsContent() {
                             )}
 
                             {/* Products Grid/List — Virtualized */}
-                            {filteredProducts.length === 0 ? (
-                                <div data-guide={products.length === 0 ? "products-empty" : undefined} className="pastel-card p-12 text-center">
+                            {products.length === 0 ? (
+                                <div data-guide="products-empty">
+                                    <ProductsFirstRunPreview onAddProduct={canEditProducts ? handleAddProduct : undefined} />
+                                </div>
+                            ) : filteredProducts.length === 0 ? (
+                                <div className="pastel-card p-12 text-center">
                                     <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[var(--background)] flex items-center justify-center">
                                         <Package className="h-8 w-8 text-muted" />
                                     </div>
                                     <p className="text-lg font-medium text-foreground mb-1">{t("products.emptyState.title")}</p>
                                     <p className="text-sm text-muted mb-4">
-                                        {products.length === 0
-                                            ? t("products.emptyState.descNew")
-                                            : t("products.emptyState.descFilter")}
+                                        {t("products.emptyState.descFilter")}
                                     </p>
-                                    {products.length > 0 && (searchQuery || advancedFilters) && (
+                                    {(searchQuery || advancedFilters) && (
                                         <button
                                             type="button"
                                             onClick={() => {
@@ -1171,15 +1174,6 @@ function ProductsContent() {
                                             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--card-border)] text-sm font-medium text-foreground hover:bg-[var(--background)] transition-colors"
                                         >
                                             {t("products.emptyState.clearFilters")}
-                                        </button>
-                                    )}
-                                    {products.length === 0 && canEditProducts && (
-                                        <button
-                                            onClick={handleAddProduct}
-                                            className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--ink)] text-white rounded-lg font-medium hover:opacity-90 transition-all"
-                                        >
-                                            <Plus className="w-4 h-4" />
-                                            {t("products.addProduct")}
                                         </button>
                                     )}
                                 </div>

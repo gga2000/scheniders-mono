@@ -4,7 +4,7 @@ import { useOrderStore } from "@/store/use-order-store";
 import { OrderListPreviewStrip } from "@/components/orders/order-list-preview-strip";
 import { OrderSearchBanner } from "@/components/orders/order-search-banner";
 import { EmptyState } from "@/components/ui/empty-states";
-import { OrdersFirstRunPreview } from "@/components/orders/first-run-preview";
+import { OrdersFirstRunPreview } from "@/components/first-run/previews";
 import { PrimeQueueEmpty } from "@/components/orders/prime-queue-empty";
 import { PrimeHandledFold } from "@/components/orders/prime-handled-fold";
 import { usePrimeQueueHandledIds, usePrimeQueuePending } from "@/hooks/use-prime-queues";
