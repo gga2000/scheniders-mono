@@ -226,7 +226,8 @@ export type AdminAction =
   | "delete_shops"
   | "delete_any_saved_view"
   | "edit_staff_texts"
-  | "manage_trial_reminders";
+  | "manage_trial_reminders"
+  | "view_all_stores";
 
 // Merchant table column definitions
 export type MerchantColumnId =
