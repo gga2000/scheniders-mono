@@ -42,7 +42,20 @@ export interface ReceiptPayload {
     recipients: string[];
 }
 
-export type Payload = SupportPushPayload | WeeklyPayload | ReceiptPayload;
+/**
+ * The system status (system_status_push): a part of Fermi stopped or works
+ * again, the 9 AM morning brief, or the status page's test alert. The
+ * database words it; the tag keeps one notification per part.
+ */
+export interface StatusPayload {
+    kind: "status";
+    title: string;
+    body: string;
+    tag: string;
+    recipients: string[];
+}
+
+export type Payload = SupportPushPayload | WeeklyPayload | ReceiptPayload | StatusPayload;
 
 /** The notification the service worker shows. */
 export interface StaffNotification {
@@ -72,6 +85,18 @@ export function parse(raw: unknown): Payload | null {
                     : null,
             solved: count(r.solved),
             ratedNo: count(r.rated_no),
+            recipients,
+        };
+    }
+    if (r.kind === "status") {
+        const title = str(r.title).slice(0, 80);
+        if (!title) return null;
+        const tag = str(r.tag);
+        return {
+            kind: "status",
+            title,
+            body: str(r.body).slice(0, 240),
+            tag: /^[a-z0-9_:-]{1,60}$/.test(tag) ? tag : "status",
             recipients,
         };
     }
@@ -130,6 +155,9 @@ export function compose(p: Payload): StaffNotification {
             tag: "support-weekly",
         };
     }
+    if (p.kind === "status") {
+        return { title: p.title, body: p.body, url: "/status", tag: p.tag };
+    }
     if (p.kind === "receipt") {
         if (p.count > 1) {
             return {
@@ -165,7 +193,11 @@ export function compose(p: Payload): StaffNotification {
     };
 }
 
-/** How long a push waits for a phone that is off: the weekly report half a day, alerts an hour. */
+/**
+ * How long a push waits for a phone that is off: the weekly report and the
+ * morning brief half a day, alerts an hour.
+ */
 export function deliveryOptions(p: Payload): { TTL: number; urgency: "normal" | "high" } {
-    return p.kind === "weekly" ? { TTL: 12 * 60 * 60, urgency: "normal" } : { TTL: 60 * 60, urgency: "high" };
+    const report = p.kind === "weekly" || (p.kind === "status" && p.tag === "morning-brief");
+    return report ? { TTL: 12 * 60 * 60, urgency: "normal" } : { TTL: 60 * 60, urgency: "high" };
 }

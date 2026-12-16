@@ -41,10 +41,13 @@ export function HeroCell({
   note,
   noteTone = "plain",
   wide = false,
+  valueTitle,
   children,
 }: {
   label: string;
   value?: ReactNode;
+  /** The whole value on hover, when the value is not plain text (a CountUp): a cut value can always be read whole. */
+  valueTitle?: string;
   note?: ReactNode;
   noteTone?: HeroNoteTone;
   /** The lead cell: twice the room, for a sentence instead of a number. */
@@ -59,7 +62,14 @@ export function HeroCell({
       )}
     >
       <p className="text-xs text-white/60">{label}</p>
-      {value !== undefined && <div className="mt-1 truncate text-[28px] font-semibold leading-tight tabular-nums">{value}</div>}
+      {value !== undefined && (
+        <div
+          className="mt-1 truncate text-[28px] font-semibold leading-tight tabular-nums"
+          title={valueTitle ?? (typeof value === "string" || typeof value === "number" ? String(value) : undefined)}
+        >
+          {value}
+        </div>
+      )}
       {children}
       {note && <p className={cn("mt-1 text-xs", NOTE_TONE[noteTone])}>{note}</p>}
     </div>
