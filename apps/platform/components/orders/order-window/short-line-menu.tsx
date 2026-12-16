@@ -49,7 +49,7 @@ export function ShortLineMenu({ line, left, stock, canAct, onSwap, onDrop, onLat
             <PopoverTrigger asChild>
                 <button type="button" aria-label={t("manyItems.short.window")}>{chip}</button>
             </PopoverTrigger>
-            <PopoverContent align="start" sideOffset={6} collisionPadding={16} className="z-[9999] w-[300px] max-w-[90vw] rounded-xl border-(--card-border) p-1.5 shadow-xl">
+            <PopoverContent align="start" sideOffset={6} collisionPadding={16} className="z-[9999] w-[300px] max-w-[90vw] rounded-xl border-(--card-border) bg-[var(--card-bg)] p-1.5 shadow-xl">
                 <p className="px-2.5 pb-1 pt-1.5 text-xs font-bold text-red-600"><bdi dir={dir}>{t("manyItems.short.left", { count: String(left) })}</bdi></p>
                 <div className="rounded-lg px-2.5 py-2">
                     <p className="flex items-center gap-2 text-sm font-bold"><ArrowLeftRight className="h-4 w-4 text-muted" aria-hidden="true" /><bdi dir={dir}>{t("manyItems.short.swap")}</bdi></p>

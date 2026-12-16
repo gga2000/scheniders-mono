@@ -57,7 +57,7 @@ export function CardProductsPeek({ lines, hidden, offerMark }: { lines: PeekLine
                 onMouseLeave={closeSoon}
                 onClick={(e) => e.stopPropagation()}
                 onOpenAutoFocus={(e) => e.preventDefault()}
-                className="z-[9999] w-[300px] max-w-[90vw] rounded-xl border-(--card-border) p-0 shadow-xl"
+                className="z-[9999] w-[300px] max-w-[90vw] rounded-xl border-(--card-border) bg-[var(--card-bg)] p-0 shadow-xl"
             >
                 <div className="flex items-center justify-between border-b border-(--card-border) px-3 py-2 text-xs font-bold">
                     <bdi dir={dir}>{t("manyItems.peek.title")}</bdi>

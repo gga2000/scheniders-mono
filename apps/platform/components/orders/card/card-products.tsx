@@ -164,7 +164,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                             </span>
                                         )}
                                         {item.variant_name?.trim() && (
-                                            <span className="text-xs font-semibold text-[var(--foreground-muted)]" data-testid="order-line-variant">
+                                            <span className="flex-shrink-0 whitespace-nowrap text-xs font-semibold text-[var(--foreground-muted)]" data-testid="order-line-variant">
                                                 {item.variant_name.trim()}
                                             </span>
                                         )}
