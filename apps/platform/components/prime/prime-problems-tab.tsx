@@ -235,7 +235,7 @@ export function PrimeProblemsTab({
                         }}
                         placeholder={t("prime.problems.search")}
                         aria-label={t("prime.problems.search")}
-                        className="h-8 w-[250px] rounded-full border border-[#E7E5E4] bg-white pl-8 pr-3 text-[13px] text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] dark:border-white/10 dark:bg-transparent"
+                        className="h-8 w-[250px] rounded-full border border-[#E7E5E4] bg-white pl-8 pr-3 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] dark:border-white/10 dark:bg-transparent"
                     />
                 </form>
                 {viewSwitch}
