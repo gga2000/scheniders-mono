@@ -1014,6 +1014,7 @@ describe("every role rule is proven from the source", () => {
   const OPEN_WRITES: Record<string, string> = {
     "admin/last-actors/route.ts POST": "a read: the ids are sent in the body",
     "admin/watchlist/route.ts POST": "each admin's own watchlist",
+    "page-opens/route.ts POST": "counts the caller's own page open; changes no shop data",
     "admin/watchlist/[tenantId]/route.ts DELETE": "each admin's own watchlist",
     "leads/route.ts POST": "sales work: add a lead",
     "leads/import/route.ts POST": "sales work: import leads",

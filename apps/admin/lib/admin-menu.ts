@@ -120,6 +120,10 @@ export const SETTINGS_SECTION: MenuSection = {
     { label: "Settings", href: "/settings" },
     { label: "Team", href: "/team" },
     { label: "Activity log", href: "/activity" },
+    // Build plan package 1: is every part of Fermi working, open to all staff.
+    { label: "System status", href: "/status" },
+    // Build plan base: new screens with sample data before they go live. Super admins only.
+    { label: "Previews", href: "/preview", needs: "update_settings" },
   ],
 };
 
