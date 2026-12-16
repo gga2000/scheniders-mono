@@ -58,6 +58,7 @@ import {
   stackDiscounts,
   qtyLabel,
   perStepLabel,
+  productSoldBy,
 } from "@scheniders/shared";
 import type { StoreConfigV2, GovernorateCode } from "@scheniders/shared";
 import {
@@ -2010,7 +2011,7 @@ export function PdpDirectOrderRender({
                   </button>
                   <output
                     aria-live="polite"
-                    className="min-w-10 px-1 whitespace-nowrap text-center font-display font-black text-lg tabular-nums"
+                    className={`${productSoldBy(product) ? "min-w-10 px-1 whitespace-nowrap" : "w-10"} text-center font-display font-black text-lg tabular-nums`}
                     style={{ fontFamily: "var(--bk-font-display, inherit)" }}
                   >
                     {qtyLabel(product, qty, locale)}
