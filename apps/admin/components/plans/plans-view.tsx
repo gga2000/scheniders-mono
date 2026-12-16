@@ -134,7 +134,7 @@ export function PlansView({
           label={t("Right now", "هسه")}
           value={
             changes.length > 0
-              ? t(`${changes.length} changes not saved yet`, `${changes.length} تغيير بعده ما انحفظ`)
+              ? t(changes.length === 1 ? "1 change not saved" : `${changes.length} changes not saved`, `${changes.length} تغيير بعده ما انحفظ`)
               : t(`${formatCount(shopsOnPlans)} shops on 3 plans`, `${formatCount(shopsOnPlans)} متجر على 3 خطط`)
           }
           note={
@@ -230,8 +230,12 @@ export function PlansView({
         <div className="fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 motion-safe:animate-in motion-safe:slide-in-from-bottom-4">
           <div className="flex w-full max-w-[720px] items-center gap-3 rounded-full bg-[#1E1E1E] py-2 pl-5 pr-2 text-white shadow-2xl shadow-black/30">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#EFFF00]" aria-hidden />
-            <p dir="auto" className="min-w-0 flex-1 truncate text-[14px]">
-              {t(`${changes.length} changes waiting`, `${changes.length} تغيير ينتظر`)}
+            <p
+              dir="auto"
+              className="min-w-0 flex-1 truncate text-[14px]"
+              title={t("Nothing changes until you save", "ما يتغير شي لحد ما تحفظ")}
+            >
+              {t(changes.length === 1 ? "1 change waiting" : `${changes.length} changes waiting`, `${changes.length} تغيير ينتظر`)}
               <span className="text-white/60"> · {t("nothing changes until you save", "ما يتغير شي لحد ما تحفظ")}</span>
             </p>
             <button type="button" onClick={() => setPending(new Map())} className="rounded-full px-3 py-2 text-[13px] font-semibold text-white/70 hover:text-white">

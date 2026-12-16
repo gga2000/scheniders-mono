@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { KitSample } from "./kit-sample";
+import { GrowSample } from "./grow-sample";
 import { PlansSample } from "./plans-sample";
 import { StatusSample } from "./status-sample";
 
@@ -40,5 +41,12 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     pkg: "Package 6",
     note: "The Team price going from 25,000 to 29,000: who it touches and when. Two shops trying Price tests. Nothing here is saved.",
     render: () => <PlansSample />,
+  },
+  {
+    key: "grow",
+    title: "Grow",
+    pkg: "Package 6",
+    note: "A goal of 50 paying shops, a message to the 3 trials ending soon on its way to Ali's phone first, and where shops come from. Nothing here is sent.",
+    render: () => <GrowSample />,
   },
 ];

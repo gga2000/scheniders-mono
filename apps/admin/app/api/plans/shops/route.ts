@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
+import { CUSTOMER_SHOP } from "@/lib/customer-shops";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +21,7 @@ export async function GET(request: NextRequest) {
     let query = createAdminClient()
       .from("tenants")
       .select("id, display_id, business_name, plan")
-      .eq("is_demo", false)
-      .eq("is_prospect", false)
+      .match(CUSTOMER_SHOP)
       .in("status", ["trial", "active"])
       .order("created_at", { ascending: false })
       .limit(8);

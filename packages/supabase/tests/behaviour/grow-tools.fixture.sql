@@ -72,3 +72,4 @@ AS $$
 $$;
 
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+ALTER TABLE public.tenants ADD COLUMN store_config_rev bigint NOT NULL DEFAULT 0;

@@ -105,7 +105,11 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
                   {row.business_name ?? t("A shop", "متجر")}
                   {row.display_id !== null && <span className="font-normal text-foreground/50"> #{row.display_id}</span>}
                 </p>
-                <p dir="auto" className="truncate text-[13px] text-foreground/65">
+                <p
+                  dir="auto"
+                  className="truncate text-[13px] text-foreground/65"
+                  title={`${toolName(row.key, t)} · ${planWord(row.plan, lang)} · ${t("ends", "تخلص")} ${formatUntilDay(row.ends_at, new Date(nowMs), lang)}`}
+                >
                   {toolName(row.key, t)} · {planWord(row.plan, lang)} · {t("ends", "تخلص")} {formatUntilDay(row.ends_at, new Date(nowMs), lang)}
                 </p>
               </div>
@@ -148,7 +152,7 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
           <span className="text-[13px] font-semibold text-foreground">{t("Also on for", "تشتغل كمان لـ")}</span>
           {shop ? (
             <div className="mt-1 flex items-center gap-2 rounded-xl border border-[var(--card-border)] bg-white px-3 py-2 dark:bg-white/5">
-              <span className="min-w-0 flex-1 truncate text-[14px]">
+              <span className="min-w-0 flex-1 truncate text-[14px]" title={shop.name ?? ""}>
                 {shop.name} {shop.display_id !== null && <span className="text-foreground/50">#{shop.display_id}</span>}
               </span>
               <button type="button" onClick={() => setShop(null)} aria-label={t("Pick another shop", "اختار متجر ثاني")} className="text-foreground/50 hover:text-foreground">
@@ -174,7 +178,7 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
                     found.map((s) => (
                       <li key={s.tenant_id}>
                         <button type="button" onClick={() => setShop(s)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[14px] hover:bg-foreground/5">
-                          <span className="truncate">
+                          <span className="truncate" title={s.name ?? ""}>
                             {s.name} {s.display_id !== null && <span className="text-foreground/50">#{s.display_id}</span>}
                           </span>
                           <span className="shrink-0 text-[13px] text-foreground/55">{planWord(s.plan, lang)}</span>
@@ -197,14 +201,14 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
               aria-checked={days === d}
               onClick={() => setDays(d)}
               className={cn(
-                "rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors",
+                "whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors",
                 days === d ? "bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E]" : "bg-white text-foreground/70 hover:bg-foreground/5 dark:bg-white/5",
               )}
             >
-              {t(`${d} days`, `${d} يوم`)}
+              {t(`${d}d`, `${d} يوم`)}
             </button>
           ))}
-          <InkButton className="ml-auto" disabled={!shop || busy} onClick={() => void add()}>
+          <InkButton className="ml-auto whitespace-nowrap" disabled={!shop || busy} onClick={() => void add()}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Plus className="h-4 w-4" />}
             {t("Turn on", "شغلها")}
           </InkButton>

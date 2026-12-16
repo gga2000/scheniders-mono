@@ -175,7 +175,11 @@ SELECT pg_temp.check(public.shop_message_next_at(now()) = now(), 'a day later a 
 INSERT INTO public.notification_user_state (notification_id, user_id, read_at)
 SELECT n.id, n.recipient_id, now() FROM public.notifications n WHERE n.recipient_id = 'f2000000-0000-4000-8000-000000000001';
 
+UPDATE public.tenants SET store_config_rev = 3 WHERE business_name = 'T1';
 CREATE TEMP TABLE b AS SELECT public.admin_grow_board() AS j;
+SELECT pg_temp.check((SELECT bool_and((x->>'published')::boolean = (x->>'name' = 'T1')) FROM b, jsonb_array_elements(j->'shops') x), 'only T1 published its store');
+SELECT pg_temp.check((SELECT x->>'orders' FROM b, jsonb_array_elements(j->'shops') x WHERE x->>'name' = 'T1') = '0', 'T1 has no order yet');
+SELECT pg_temp.check((SELECT x->>'orders' FROM b, jsonb_array_elements(j->'shops') x WHERE x->>'name' = 'T2') = '4', 'T2 shows its 4 real orders, not the test or unfinished ones');
 SELECT pg_temp.check((SELECT (j->>'paying_now')::int = 1 AND (j->>'paying_4w_ago')::int = 1 FROM b), 'one shop pays now, one paid four weeks ago');
 SELECT pg_temp.check((SELECT jsonb_array_length(j->'shops') = 4 FROM b), 'the open shops: A, T1, T2, T3');
 SELECT pg_temp.check((SELECT bool_and((x->>'paying')::boolean = (x->>'name' = 'T2')) FROM b, jsonb_array_elements(j->'shops') x), 'only T2 is paying');
