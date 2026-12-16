@@ -6,7 +6,7 @@
  * table is still complete; the page groups order fees into one line per day.
  */
 
-import { daysAr, formatCount, formatDay } from "@/lib/format";
+import { daysAr, formatCount, formatDay, formatDayTime } from "@/lib/format";
 import type { ConsoleLang } from "@/lib/console-lang";
 import { dayOf } from "@/lib/baghdad-day";
 import { giftTitle, type GiftKind } from "@/lib/gift-words";
@@ -78,6 +78,12 @@ export interface TimelineEntry {
    * either without asking again; an entry without them reads in English.
    */
   ar?: { title: string; detail: string | null };
+  /**
+   * Money added by hand in the last 30 minutes that is not taken back yet
+   * (package 3, idea 7): the timeline shows "Take back" with the time left.
+   * Only super admins see the button; the database checks every rule again.
+   */
+  takeBack?: { txId: string; until: string };
 }
 
 /** The title, detail and who of an entry in the page's language. */
@@ -300,6 +306,20 @@ export function changeTitle(action: string, details: Record<string, unknown> | n
       if (!outcome) return "Support task noted";
       return `${d.task_id ? "Called the shop for a support task" : "Called the shop"}: ${CALL_OUTCOME_LABELS[outcome]}`;
     }
+    case "support_call_edited": {
+      const outcome = callOutcomeOf(d.outcome);
+      return outcome ? `Changed a call: ${CALL_OUTCOME_LABELS[outcome]}` : "Changed a call";
+    }
+    case "take_back_topup": {
+      const amount = num(d.amount_iqd);
+      return amount === null ? "Money taken back" : `Money taken back: ${formatCount(amount)} IQD`;
+    }
+    case "owner_phone_changed":
+      return "Owner's phone changed";
+    case "owner_email_changed":
+      return "Owner's login email changed";
+    case "owner_login_link_sent":
+      return "Login link sent to the owner";
     case "trial_withheld":
       return "Free trial not given";
     case "create_demo_store":
@@ -428,6 +448,20 @@ function changeTitleAr(action: string, details: Record<string, unknown> | null):
       if (!outcome) return "انسجلت مهمة دعم";
       return `${d.task_id ? "اتصل بالمتجر لمهمة دعم" : "اتصل بالمتجر"}: ${CALL_OUTCOME_AR[outcome]}`;
     }
+    case "support_call_edited": {
+      const outcome = callOutcomeOf(d.outcome);
+      return outcome ? `تعدّل اتصال: ${CALL_OUTCOME_AR[outcome]}` : "تعدّل اتصال";
+    }
+    case "take_back_topup": {
+      const amount = num(d.amount_iqd);
+      return amount === null ? "انسحبت فلوس انضافت بالغلط" : `انسحبت فلوس انضافت بالغلط: ${formatCount(amount)} IQD`;
+    }
+    case "owner_phone_changed":
+      return "تغيّر رقم صاحب المتجر";
+    case "owner_email_changed":
+      return "تغيّر إيميل دخول صاحب المتجر";
+    case "owner_login_link_sent":
+      return "انبعث رابط دخول لصاحب المتجر";
     case "trial_withheld":
       return "ما انطينا تجربة مجانية";
     case "create_demo_store":
@@ -448,6 +482,17 @@ function changeDetail(action: string, details: Record<string, unknown> | null, l
     const tags = d.tags.filter((t): t is string => typeof t === "string");
     if (lang === "ar") return tags.length ? tags.join("، ") : "ماكو تاغات";
     return tags.length ? tags.join(", ") : "No tags";
+  }
+  if (action === "support_task_logged" || action === "support_call_edited") {
+    // A call logged from the shop window keeps its note and the promised time.
+    const at = text(d.call_back_at);
+    const promise = at ? (lang === "ar" ? `نرجع نتصل ${formatDayTime(at, new Date(), "ar")}` : `Call back ${formatDayTime(at)}`) : null;
+    return joined([promise, text(d.note)]);
+  }
+  if (action === "owner_phone_changed" || action === "owner_email_changed") {
+    const from = text(d.from) ?? (lang === "ar" ? "ماكو" : "none");
+    const to = text(d.to);
+    return joined([to ? `${from} → ${to}` : null, text(d.reason)]);
   }
   if (REASON_IS_TOPIC.test(action) || REASON_IN_TITLE.has(action)) return null;
   return text(d.reason) ?? text(d.description);
@@ -483,8 +528,13 @@ function giftWhatAr(kind: GiftKind, n: number): string {
   }
 }
 
+/** The minus line that takes back money added by mistake (admin_take_back_topup). */
+const TAKEN_BACK = "take_back:";
+const TAKEN_BACK_WORDS = /^Taken back: /;
+
 function moneyTitle(row: WalletRow, lang: ConsoleLang = "en"): string {
   const type = row.type.toLowerCase();
+  if (row.reference_id?.startsWith(TAKEN_BACK)) return lang === "ar" ? "انسحبت فلوس انضافت بالغلط" : "Money taken back";
   if (lang === "ar") {
     if (type === "gift") {
       return row.gift ? `هدية: ${giftWhatAr(row.gift.kind, row.gift.days)}، قيمتها ${formatCount(row.gift.worth_iqd)}` : "هدية أيام مجانية";
@@ -497,6 +547,12 @@ function moneyTitle(row: WalletRow, lang: ConsoleLang = "en"): string {
   if (CREDIT.has(type)) return type === "refund" ? "Refund" : "Money added";
   if (DEBIT.has(type)) return row.description === "Order charge" ? "Order fee" : "Charge";
   return type === "adjustment" ? "Wallet corrected" : capitalise(type);
+}
+
+/** A take-back line's reason without the database's "Taken back: " in front. */
+function takenBackReason(row: WalletRow): string | null {
+  if (!row.reference_id?.startsWith(TAKEN_BACK)) return row.description;
+  return row.description?.replace(TAKEN_BACK_WORDS, "") ?? null;
 }
 
 /** Parts joined with " · ", or null when there are none. */
@@ -563,8 +619,8 @@ export function toTimelineEntries(input: {
       kind: "money",
       at: row.created_at,
       title: moneyTitle(row),
-      detail: walletDetail(row.description),
-      ar: { title: moneyTitle(row, "ar"), detail: walletDetail(row.description, "ar") },
+      detail: walletDetail(takenBackReason(row)),
+      ar: { title: moneyTitle(row, "ar"), detail: walletDetail(takenBackReason(row), "ar") },
       who: (row.created_by && names.get(row.created_by)) || AUTOMATIC,
       amount: signed(row),
       walletAfter: row.balance_after_iqd,
@@ -583,6 +639,15 @@ export function toTimelineEntries(input: {
       const twin = money.find(
         (entry) => entry.amount !== null && entry.amount > 0 && entry.walletAfter === after && entry.amount === amount,
       );
+      if (twin) {
+        if (twin.who === AUTOMATIC) twin.who = logActor(row, names);
+        continue;
+      }
+    }
+    if (row.action === "take_back_topup") {
+      // The minus wallet line says it already; it gets the person from the log.
+      const line = input.wallet.find((w) => w.reference_id === `${TAKEN_BACK}${text(row.details?.tx_id) ?? ""}`);
+      const twin = line ? money.find((entry) => entry.id === `wallet-${line.id}`) : undefined;
       if (twin) {
         if (twin.who === AUTOMATIC) twin.who = logActor(row, names);
         continue;
@@ -680,4 +745,42 @@ export function groupOrderFees(entries: readonly TimelineEntry[]): TimelineEntry
     });
   }
   return out;
+}
+
+/** The reference a staff top-up's wallet line carries (lib/wallet-topup.ts). */
+export const HAND_TOP_UP = "admin_topup:";
+/** Minutes a top-up by hand may be taken back (admin_take_back_topup). */
+export const TAKE_BACK_WINDOW_MS = 30 * 60_000;
+
+/** The wallet lines added by hand that are still inside the take-back half hour. */
+export function takeBackCandidates(rows: readonly WalletRow[], now: Date): WalletRow[] {
+  return rows.filter(
+    (row) =>
+      row.type.toLowerCase() === "topup" &&
+      row.created_by !== null &&
+      row.reference_id?.startsWith(HAND_TOP_UP) === true &&
+      now.getTime() - Date.parse(row.created_at) < TAKE_BACK_WINDOW_MS,
+  );
+}
+
+/**
+ * Marks each money line that may still be taken back with the time its half
+ * hour ends. `takenBack` holds the ids already taken back. Spent money is the
+ * database's call: it refuses with the reason, and the page says it.
+ */
+export function withTakeBack(
+  entries: TimelineEntry[],
+  candidates: readonly WalletRow[],
+  takenBack: ReadonlySet<string>,
+): TimelineEntry[] {
+  const open = new Map(
+    candidates
+      .filter((row) => !takenBack.has(row.id))
+      .map((row) => [`wallet-${row.id}`, { txId: row.id, until: new Date(Date.parse(row.created_at) + TAKE_BACK_WINDOW_MS).toISOString() }]),
+  );
+  if (open.size === 0) return entries;
+  return entries.map((entry) => {
+    const takeBack = open.get(entry.id);
+    return takeBack ? { ...entry, takeBack } : entry;
+  });
 }

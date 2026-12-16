@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AllCustomersSample, AllOrdersSample, CustomerWindowSample } from "@/components/all-stores/all-stores-sample";
 import { KitSample } from "./kit-sample";
+import { Package3Sample } from "./package-3-sample";
 import { StatusSample } from "./status-sample";
 import { StaffTextsSample, TrialToolsSample } from "./trial-tools-sample";
 
@@ -48,6 +49,13 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     pkg: "Package 2",
     note: "Every text staff send owners, as the owner reads it. A super admin edits one for everyone; one is shown changed.",
     render: () => <StaffTextsSample />,
+  },
+  {
+    key: "shop-window-new-parts",
+    title: "Shop window: four facts, calls, take back, owner login",
+    pkg: "Package 3",
+    note: "The new parts of the shop window with an invented shop: the four facts in each state, the take-back ring, the owner's login steps and the call form. Arabic first; EN on the switch.",
+    render: () => <Package3Sample />,
   },
   {
     key: "all-orders",

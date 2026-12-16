@@ -122,6 +122,15 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         their own; a team view someone else made is only
  *                         taken down by a super admin, so one login cannot
  *                         empty the team's list.
+ *   take_back_money     — take back money a staff member added by hand by
+ *                         mistake (admin app package 3, idea 7): within 30
+ *                         minutes, once, only while it is not spent. Super
+ *                         admins only (Ali, 16 Dec 2026); the database
+ *                         function admin_take_back_topup checks the same.
+ *   change_owner_login  — change a shop owner's phone number or login email
+ *                         from the shop window (package 3, idea 26). Super
+ *                         admins only (Ali); admin_change_owner_contact checks
+ *                         the same and logs the old and new value.
  *   view_all_stores     — the All orders and All customers pages (build plan
  *                         package 5): every shop's orders and customers in
  *                         one place, phones half hidden, "Show number" and
@@ -162,6 +171,8 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "delete_any_saved_view",
     "edit_staff_texts",
     "manage_trial_reminders",
+    "take_back_money",
+    "change_owner_login",
     "view_all_stores",
   ]),
   support_staff: new Set([
