@@ -50,8 +50,8 @@ beforeEach(() => {
     resetRecording();
     respond((q) => {
         if (q.target === "orders") return { data: ORDER, error: null };
-        // The bot runs on Team and up (plan switch whatsapp.auto).
-        if (q.target === "tenants") return { data: { plan: "growth", status: "active", is_demo: false }, error: null };
+        // The bot runs on Team and up (plan switch whatsapp.auto): the database says yes for this Team shop.
+        if (q.target === "tenant_has_feature") return { data: true, error: null };
         if (q.target === "app_settings") return { data: { value: { enabled: true } }, error: null };
         return { data: null, error: null };
     });
