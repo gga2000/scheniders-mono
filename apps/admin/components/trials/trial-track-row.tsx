@@ -95,7 +95,7 @@ export function TrialTrackRow({
   return (
     <StripCard tone={tone} innerClassName="flex-wrap gap-x-5 gap-y-3 @min-[1000px]:flex-nowrap">
       {/* Who */}
-      <div className="flex w-[210px] shrink-0 items-center gap-2.5">
+      <div className="flex w-[180px] shrink-0 items-center gap-2.5">
         <span
           className={cn(
             "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-bold",
@@ -121,7 +121,7 @@ export function TrialTrackRow({
       {/* Day */}
       <div className="w-[64px] shrink-0">
         <p className="text-[13px] text-foreground/60">{t("Day", "اليوم")}</p>
-        <p className="text-[15px] font-bold tabular-nums text-foreground">
+        <p dir="auto" className="text-left text-[15px] font-bold tabular-nums text-foreground">
           {pastTrack ? t(`${TRACK_DAYS}+`, `${TRACK_DAYS}+`) : t(`${day} of ${TRACK_DAYS}`, `${day} من ${TRACK_DAYS}`)}
         </p>
       </div>
@@ -175,14 +175,14 @@ export function TrialTrackRow({
       </div>
 
       {/* What to do */}
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 @min-[1000px]:ml-auto">
+      <div className="flex w-[168px] shrink-0 flex-col items-stretch gap-1.5 @min-[1000px]:ml-auto">
         {number ? (
           <a
             href={whatsAppChatLink(number, trialMessage(track, now, overrides))}
             target="_blank"
             rel="noopener noreferrer"
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors",
+              "inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors",
               ended
                 ? "bg-[#1E1E1E] text-white hover:bg-black dark:bg-white dark:text-[#1E1E1E]"
                 : "bg-emerald-600 text-white hover:bg-emerald-700",
@@ -194,17 +194,21 @@ export function TrialTrackRow({
         ) : (
           <span className="text-[13px] text-foreground/60">{t("No WhatsApp number", "ماكو رقم واتساب")}</span>
         )}
-        {track.owner_phone && (
-          <a
-            href={`tel:${track.owner_phone}`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--card-border)] px-3 py-2 text-[13px] font-semibold text-foreground/80 transition-colors hover:bg-foreground/5"
-          >
-            <Phone className="h-4 w-4" aria-hidden="true" />
-            {t("Call", "اتصل")}
-          </a>
-        )}
-        {ended && canMarkLeft && (
-          <ExitReasonPicker tenantId={track.tenant_id} shopName={name} current={reason?.success ? reason.data : null} />
+        {(track.owner_phone || (ended && canMarkLeft)) && (
+          <div className="flex items-center gap-1.5">
+            {track.owner_phone && (
+              <a
+                href={`tel:${track.owner_phone}`}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--card-border)] px-2.5 py-1.5 text-[13px] font-semibold text-foreground/80 transition-colors hover:bg-foreground/5"
+              >
+                <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("Call", "اتصل")}
+              </a>
+            )}
+            {ended && canMarkLeft && (
+              <ExitReasonPicker compact tenantId={track.tenant_id} shopName={name} current={reason?.success ? reason.data : null} />
+            )}
+          </div>
         )}
       </div>
     </StripCard>

@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import * as Popover from "@radix-ui/react-popover";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DoorOpen, Loader2 } from "lucide-react";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { failureOf, sendJson } from "@/lib/send-json";
-import { EXIT_REASONS, EXIT_REASON_LABEL, type ExitReason } from "@/lib/trial-numbers";
+import {
+  EXIT_REASONS,
+  EXIT_REASON_LABEL,
+  type ExitReason,
+} from "@/lib/trial-numbers";
 import { cn } from "@/lib/utils";
 
 /** The queries a saved reason changes: the tracks (the row's line) and the numbers (the chart). */
@@ -31,22 +36,21 @@ export function ExitReasonPicker({
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ExitReason | null>(current);
   const [note, setNote] = useState("");
-  const box = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => {
-      if (box.current && !box.current.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
 
   const save = useMutation({
     mutationFn: async () => {
-      const answer = await sendJson("/api/trials/exit-reason", { tenant_id: tenantId, reason, note: note.trim() });
-      if (!answer.ok) throw failureOf(answer.status, answer.data, "Failed to save the reason");
+      const answer = await sendJson("/api/trials/exit-reason", {
+        tenant_id: tenantId,
+        reason,
+        note: note.trim(),
+      });
+      if (!answer.ok)
+        throw failureOf(
+          answer.status,
+          answer.data,
+          "Failed to save the reason",
+        );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: TRIAL_TOOLS_KEY });
@@ -57,28 +61,40 @@ export function ExitReasonPicker({
   const needsNote = reason === "other" && note.trim().length === 0;
 
   return (
-    <div ref={box} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className={cn(
-          "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors",
-          current
-            ? "border-[var(--card-border)] text-foreground/70 hover:bg-foreground/5"
-            : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-200",
-        )}
-      >
-        <DoorOpen className="h-4 w-4" aria-hidden="true" />
-        {compact ? t("Reason", "السبب") : current ? t("Change reason", "غيّر السبب") : t("Why did it leave?", "ليش طلع؟")}
-      </button>
-      {open && (
-        <div
-          role="dialog"
-          aria-label={t(`Why ${shopName} left`, `ليش ${shopName} طلع`)}
-          className="absolute right-0 top-full z-30 mt-2 w-[320px] rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4 shadow-xl"
+    // In a portal: the cards it sits on clip what spills out of them.
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[13px] font-semibold transition-colors",
+            current
+              ? "border-[var(--card-border)] text-foreground/70 hover:bg-foreground/5"
+              : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-200",
+          )}
         >
-          <p className="text-[13px] font-semibold text-foreground">{t("Why did it leave? Ask on the call.", "ليش طلع؟ اسأله بالمكالمة.")}</p>
+          <DoorOpen className="h-3.5 w-3.5" aria-hidden="true" />
+          {compact
+            ? t("Reason", "السبب")
+            : current
+              ? t("Change reason", "غيّر السبب")
+              : t("Why did it leave?", "ليش طلع؟")}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={8}
+          collisionPadding={12}
+          aria-label={t(`Why ${shopName} left`, `ليش ${shopName} طلع`)}
+          className="z-50 w-[320px] rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4 shadow-xl"
+        >
+          <p className="text-[13px] font-semibold text-foreground">
+            {t(
+              "Why did it leave? Ask on the call.",
+              "ليش طلع؟ اسأله بالمكالمة.",
+            )}
+          </p>
           <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup">
             {EXIT_REASONS.map((r) => (
               <button
@@ -104,14 +120,23 @@ export function ExitReasonPicker({
             maxLength={500}
             rows={2}
             dir="auto"
-            placeholder={reason === "other" ? t("What was it? (needed)", "شنو كان السبب؟ (لازم)") : t("A note (optional)", "ملاحظة (مو لازم)")}
+            placeholder={
+              reason === "other"
+                ? t("What was it? (needed)", "شنو كان السبب؟ (لازم)")
+                : t("A note (optional)", "ملاحظة (مو لازم)")
+            }
             className="mt-3 w-full resize-none rounded-xl border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground placeholder:text-foreground/50 focus:outline-none focus:ring-2 focus:ring-foreground/20"
           />
           <div className="mt-3 flex items-center justify-between gap-2">
-            {save.isError ? (
-              <p className="text-[13px] text-[var(--ink-red)]">{save.error.message}</p>
-            ) : (
-              <p className="text-[13px] text-foreground/60">{t("Saved in the activity log", "ينحفظ بسجل النشاطات")}</p>
+            {save.isError && (
+              <p className="text-[13px] text-[var(--ink-red)]">
+                {save.error.message}
+              </p>
+            )}
+            {!save.isError && (
+              <p className="text-[13px] text-foreground/60">
+                {t("Saved in the activity log", "ينحفظ بسجل النشاطات")}
+              </p>
             )}
             <button
               type="button"
@@ -119,12 +144,17 @@ export function ExitReasonPicker({
               onClick={() => save.mutate()}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E1E1E] px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-[#1E1E1E]"
             >
-              {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+              {save.isPending && (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
+              )}
               {t("Save", "احفظ")}
             </button>
           </div>
-        </div>
-      )}
-    </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

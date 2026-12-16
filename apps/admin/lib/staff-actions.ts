@@ -51,6 +51,9 @@ const TEAM_WORDS: Record<string, string> = {
   save_merchant_view: "Saved a Merchants view",
   delete_merchant_view: "Deleted a Merchants view",
   support_view_end: "Stopped looking as the merchant",
+  shop_exit_reason: "Wrote why a shop left",
+  staff_text_change: "Changed a WhatsApp text",
+  trial_reminder_switch: "Switched a trial reminder",
 };
 
 /** Steps on a lead, which the log names by the lead's shop name. */

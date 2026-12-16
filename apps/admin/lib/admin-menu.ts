@@ -122,6 +122,8 @@ export const SETTINGS_SECTION: MenuSection = {
     { label: "Activity log", href: "/activity" },
     // Build plan package 1: is every part of Fermi working, open to all staff.
     { label: "System status", href: "/status" },
+    // Build plan package 2: the WhatsApp texts staff send; all staff read them, a super admin edits.
+    { label: "WhatsApp texts", href: "/texts" },
     // Build plan base: new screens with sample data before they go live. Super admins only.
     { label: "Previews", href: "/preview", needs: "update_settings" },
   ],
