@@ -94,11 +94,12 @@ describe("AdminTopbar find anything", () => {
     expect(screen.queryByText(/Nothing found/)).toBeNull();
   });
 
-  it("asks for six digits before looking up a short phone, and sends nothing", async () => {
+  it("still looks up 4 or 5 digits (order and shop numbers), and asks for 6 for a phone when nothing matches", async () => {
+    fetchMock.mockImplementation(() => answer(200, found("0770", {})));
     render(wrap(<AdminTopbar user={null} />));
     search("0770");
-    expect(await screen.findByText("Type 6 digits or more to find a phone.")).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await screen.findByText(/Type 6 digits or more to find a phone\./)).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith("/api/find?q=0770", expect.anything());
   });
 
   it("groups the answer and opens an order as a read-only card with its shop", async () => {

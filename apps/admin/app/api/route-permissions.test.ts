@@ -416,8 +416,7 @@ const ANY_ADMIN: Case[] = [
       const { POST } = await import("./trial-checks/[id]/route");
       return POST(
         req(`/api/trial-checks/${TENANT}`, "POST", t, {
-          decision: "allow_trial",
-          days: 7,
+          decision: "checked",
           reason: "same owner, new brand",
           request_id: REQ,
           seen_decided_at: null,
@@ -574,6 +573,25 @@ describe("actor attribution", () => {
  * behaviour is proven in packages/supabase/tests/behaviour/billing-lock.test.sql,
  * sections 15 and 18); the routes must go through it and nothing else.
  */
+describe("giving trial days back from the one-trial check", () => {
+  it("is super admins only, like any trial days (Ali, 16 Dec); support staff may still mark a check", async () => {
+    const { POST } = await import("./trial-checks/[id]/route");
+    const res = await POST(
+      req(`/api/trial-checks/${TENANT}`, "POST", "support", {
+        decision: "allow_trial",
+        days: 7,
+        reason: "same owner, new brand",
+        request_id: REQ,
+        seen_decided_at: null,
+      }),
+      idParams,
+    );
+    expect(res.status).toBe(403);
+    expect((await res.json()).permission).toBe("extend_trial");
+    expect(createAdminClient).not.toHaveBeenCalled();
+  });
+});
+
 describe("trial extension goes through admin_extend_trial only", () => {
   const ROUTES: Case[] = [
     {
@@ -816,7 +834,7 @@ describe("one change per staff request", () => {
   const CALLS = [
     {
       name: "trial-checks",
-      role: "support",
+      role: "super",
       body: { decision: "allow_trial", days: 7, reason: "same owner, new brand", seen_decided_at: null },
       ok: { success: true, tenant_id: TENANT, decision: "allow_trial" },
       call: async (t: string, body: unknown) => {

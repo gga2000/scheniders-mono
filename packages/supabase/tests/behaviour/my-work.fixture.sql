@@ -35,6 +35,7 @@ CREATE TABLE public.tenants (
     slug text,
     city text,
     contact_phone text,
+    contact_email text,
     status public.tenant_status NOT NULL DEFAULT 'trial',
     restrictions jsonb NOT NULL DEFAULT '{}'::jsonb,
     is_demo boolean NOT NULL DEFAULT false,

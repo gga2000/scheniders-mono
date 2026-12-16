@@ -26,6 +26,7 @@ import { isPausedTrial } from "@/lib/effective-status";
 import { formatDayTime } from "@/lib/format";
 import { keptRequestIds, requestKey, shopKey } from "@/lib/request-ids";
 import { adminFetch } from "@/lib/admin-fetch";
+import { useCan } from "@/hooks/use-admin-auth";
 import { failureOf, sendJson } from "@/lib/send-json";
 
 const GIVE_BACK_DAYS = [3, 7];
@@ -88,6 +89,8 @@ function DecideActions({ check }: { check: TrialCheck }) {
   });
 
   const busy = mutation.isPending || !reasonOk;
+  // Giving days back is giving trial days: super admins only (Ali, 16 Dec).
+  const canGiveDays = useCan()("extend_trial");
   const button =
     "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-foreground/5 hover:bg-foreground/10 text-xs font-semibold text-foreground/70 hover:text-foreground transition-all border border-[var(--card-border)] disabled:opacity-50 disabled:cursor-not-allowed";
 
@@ -96,6 +99,7 @@ function DecideActions({ check }: { check: TrialCheck }) {
       <StaffReasonInput value={reason} onChange={setReason} placeholder={t("Why? (saved in the log)", "ليش؟ (ينحفظ بالسجل)")} />
       <div className="flex items-center gap-1.5 flex-wrap">
         {onTrial &&
+          canGiveDays &&
           GIVE_BACK_DAYS.map((days) => (
             <button
               key={days}

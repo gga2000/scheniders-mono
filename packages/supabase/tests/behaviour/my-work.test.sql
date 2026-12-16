@@ -250,6 +250,42 @@ $test$;
 
 RESET ROLE;
 
+-- Review round (16 Dec): work held by a removed login is nobody's; a staff
+-- row with no name still reads; the top search keeps the old box's email
+-- and partial shop number.
+UPDATE public.tenants SET contact_email = 'owner@hikma.test' WHERE display_id = 100186;
+UPDATE public.admin_users SET display_name = NULL, email = '' WHERE user_id = '00000000-0000-0000-0000-0000000000a2';
+INSERT INTO public.support_cases (id, tenant_id, status, owner_admin_id, owner_name, waiting_since, last_message_preview) VALUES
+    ('00000000-0000-0000-0000-0000000000c9', '00000000-0000-0000-0000-000000000006', 'waiting_us', '00000000-0000-0000-0000-0000000000a4', 'Gone', '2026-12-16 08:55:00+00', 'Left behind');
+INSERT INTO public.support_shop_owners (tenant_id, admin_id) VALUES
+    ('00000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-0000000000a4');
+
+SET LOCAL ROLE service_role;
+DO $review$
+DECLARE
+    w jsonb;
+    f jsonb;
+BEGIN
+    w := public.admin_my_work('00000000-0000-0000-0000-0000000000a1', current_setting('test.now')::timestamptz);
+    IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(w #> '{chats,items}') e
+                    WHERE e ->> 'id' = '00000000-0000-0000-0000-0000000000c9' AND (e ->> 'free')::boolean) THEN
+        RAISE EXCEPTION 'removed owner chat is not free: %', w -> 'chats';
+    END IF;
+    IF EXISTS (SELECT 1 FROM jsonb_array_elements(w -> 'team') e WHERE e ->> 'name' IS NULL OR e ->> 'name' = '') THEN
+        RAISE EXCEPTION 'nameless staff: %', w -> 'team';
+    END IF;
+
+    f := public.admin_find('owner@hikma');
+    IF f #>> '{shops,0,name}' IS DISTINCT FROM 'Hikma Books' THEN RAISE EXCEPTION 'shop email: %', f -> 'shops'; END IF;
+    f := public.admin_find('#0185');
+    IF f #>> '{shops,0,name}' IS DISTINCT FROM 'Dijla Watches' THEN RAISE EXCEPTION 'partial shop number: %', f -> 'shops'; END IF;
+    f := public.admin_find('fidai');
+    IF f #>> '{shops,0,name}' IS DISTINCT FROM 'Rafidain Perfumes' THEN RAISE EXCEPTION 'slug inside: %', f -> 'shops'; END IF;
+END;
+$review$;
+
+RESET ROLE;
+
 -- Grants: service role only.
 DO $grants$
 BEGIN

@@ -41,7 +41,8 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
   const canOpenOthers = role !== null && hasPermission(role, "open_anyones_work");
 
   const work = read.data;
-  const lookingAtOther = work?.person && user?.id && work.person.id !== user.id;
+  // Also while someone else's page is loading or failed to load, so the way back never disappears.
+  const lookingAtOther = person !== null || Boolean(work?.person && user?.id && work.person.id !== user.id);
   const now = work ? new Date(work.now) : new Date();
 
   return (

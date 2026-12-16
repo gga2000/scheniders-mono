@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
+import { hasPermission } from "@/lib/admin-permissions";
 import { decideTrialCheck, trialCheckDecisionSchema } from "@/lib/trial-checks";
 
 /**
@@ -28,6 +29,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       // The first problem in words: a missing reason, too many days, or a page
       // loaded before request ids ("Reload it and try again").
       return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
+    }
+
+    // Giving trial days back is giving trial days: super admins only (Ali, 16 Dec).
+    if (parsed.data.decision === "allow_trial" && !hasPermission(auth.role, "extend_trial")) {
+      return NextResponse.json(
+        { error: "Your login cannot do this. Ask a super admin.", permission: "extend_trial" },
+        { status: 403 },
+      );
     }
 
     const result = await decideTrialCheck(createAdminClient(), id, parsed.data, auth.user);

@@ -50,7 +50,8 @@ export function FindAnything({ onOpenCommandPalette }: { onOpenCommandPalette?: 
   }, [text]);
 
   const hint = findHint(asked);
-  const read = useFind(asked, hint === null);
+  // 4 or 5 digits still search order and shop numbers; the phone hint shows only when nothing matches.
+  const read = useFind(asked, hint !== "too_short");
   const typing = text.trim() !== asked;
 
   useEffect(() => {
@@ -116,12 +117,12 @@ export function FindAnything({ onOpenCommandPalette }: { onOpenCommandPalette?: 
         >
           {order ? (
             <OrderCard order={order} onBack={() => setOrder(null)} onOpenShop={() => go(`/merchants/${order.tenant_id}`)} />
-          ) : hint === "phone_short" && !typing ? (
-            <Quiet icon={Phone}>Type 6 digits or more to find a phone.</Quiet>
           ) : read.isError && !result && !typing ? (
             <LoadFailedLine className="justify-center px-4 py-4" what="the search results" onRetry={() => void read.refetch()} />
           ) : !result ? (
             <Quiet icon={Search}>Searching shops, orders and phones…</Quiet>
+          ) : nothing && hint === "phone_short" ? (
+            <Quiet icon={Phone}>Nothing found for “{result.query}”. Type 6 digits or more to find a phone.</Quiet>
           ) : nothing ? (
             <Quiet icon={Search}>
               Nothing found for “{result.query}”.{" "}

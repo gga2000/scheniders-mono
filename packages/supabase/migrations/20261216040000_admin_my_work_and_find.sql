@@ -20,7 +20,7 @@
 --     team      every active staff member's open work and steps today, so a
 --               person sees who is busy and Ali can switch to anyone.
 --   Each list holds at most 8 rows and carries its full count. Days are
---   Baghdad days. Demo and cancelled shops are left out, as on the Today desk.
+--   Baghdad days. Demo and cancelled shops are left out, as on the Today desk; receipts list every shop, like Payments to check.
 --
 --   admin_find(_query, _mask, _limit)  one search box for the whole platform:
 --     shops      by shop number, name, link name or owner phone;
@@ -76,16 +76,18 @@ AS $function$
                (date_trunc('day', _now AT TIME ZONE 'Asia/Baghdad') + interval '1 day') AT TIME ZONE 'Asia/Baghdad' AS ends
     ),
     staff AS (
-        SELECT a.user_id, coalesce(nullif(btrim(a.display_name), ''), split_part(a.email, '@', 1)) AS name, a.admin_role
+        SELECT a.user_id, coalesce(nullif(btrim(a.display_name), ''), nullif(split_part(a.email, '@', 1), ''), 'Staff') AS name, a.admin_role
           FROM public.admin_users a
          WHERE a.is_active
     ),
     shops AS (
         SELECT t.id, t.business_name, t.display_id, t.trial_ends_at,
                public.tenant_effective_status(t.status, t.restrictions)::text AS shop_status,
-               o.admin_id AS owner_id
+               -- A shop whose support person was removed has nobody.
+               st.user_id AS owner_id
           FROM public.tenants t
           LEFT JOIN public.support_shop_owners o ON o.tenant_id = t.id
+          LEFT JOIN staff st ON st.user_id = o.admin_id
          WHERE t.is_demo IS NOT TRUE
            AND t.status::text <> 'cancelled'
     ),
@@ -104,17 +106,22 @@ AS $function$
     ),
     chats_all AS (
         SELECT c.id, c.tenant_id, sh.business_name, sh.display_id, c.waiting_since, c.last_message_preview,
-               c.owner_admin_id, c.owner_name, sh.owner_id AS shop_owner_id
+               -- A chat taken by someone whose access was removed is free again.
+               st.user_id AS owner_admin_id, st.name AS owner_name, sh.owner_id AS shop_owner_id
           FROM public.support_cases c
           JOIN shops sh ON sh.id = c.tenant_id
+          LEFT JOIN staff st ON st.user_id = c.owner_admin_id
          WHERE c.status = 'waiting_us'
     ),
     receipts_all AS (
         SELECT r.id, r.tenant_id, t.business_name, t.display_id, r.amount_iqd, r.method, r.created_at,
-               k.claimed_by, k.claimed_name, k.claimed_at
+               -- A receipt held by someone whose access was removed is nobody's.
+               st.user_id AS claimed_by, st.name AS claimed_name, k.claimed_at
           FROM public.wallet_topup_requests r
+          -- Every shop, like Payments to check: a receipt is money waiting, whatever the shop's state.
           JOIN public.tenants t ON t.id = r.tenant_id
           LEFT JOIN public.wallet_topup_checks k ON k.request_id = r.id
+          LEFT JOIN staff st ON st.user_id = k.claimed_by
          WHERE r.decided_at IS NULL
     ),
     trouble_all AS (
@@ -246,7 +253,9 @@ AS $function$
                -- Persian digits too: search_fold_phone folds the Arabic ones.
                coalesce(public.search_fold_phone(translate(coalesce(_query, ''), '۰۱۲۳۴۵۶۷۸۹', '0123456789')), '') AS digits,
                translate(coalesce(_query, ''), '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789') ~ '^[\s+()0-9-]+$' AS phone_shaped,
-               greatest(1, least(coalesce(_limit, 20), 20)) AS lim
+               greatest(1, least(coalesce(_limit, 20), 20)) AS lim,
+               -- A shop number or a few of its digits ("100095", "#1000", "95").
+               CASE WHEN btrim(coalesce(_query, '')) ~ '^#?[0-9]{1,6}$' THEN ltrim(btrim(_query), '#') END AS shop_code
     ),
     by_number AS (
         SELECT o.id FROM public.orders o, q
@@ -291,8 +300,8 @@ AS $function$
                  GROUP BY k2.city ORDER BY count(*) DESC, max(k2.created_at) DESC LIMIT 1) AS city,
                count(*) FILTER (WHERE NOT coalesce(k.is_return, false) AND NOT coalesce(k.is_test, false)) AS orders,
                count(DISTINCT k.tenant_id) AS shops,
-               count(*) FILTER (WHERE k.status IN ('delivered', 'completed') AND NOT coalesce(k.is_return, false)) AS delivered,
-               coalesce(sum(k.price) FILTER (WHERE k.status IN ('delivered', 'completed') AND NOT coalesce(k.is_return, false)), 0) AS spent,
+               count(*) FILTER (WHERE k.status IN ('delivered', 'completed') AND NOT coalesce(k.is_return, false) AND NOT coalesce(k.is_test, false)) AS delivered,
+               coalesce(sum(k.price) FILTER (WHERE k.status IN ('delivered', 'completed') AND NOT coalesce(k.is_return, false) AND NOT coalesce(k.is_test, false)), 0) AS spent,
                max(k.created_at) AS last_order_at,
                (SELECT jsonb_agg(jsonb_build_object('id', t.id, 'name', t.business_name, 'number', t.display_id) ORDER BY t.business_name)
                   FROM public.tenants t
@@ -313,8 +322,10 @@ AS $function$
            AND coalesce(t.is_prospect, false) = false
            AND (t.display_id::text = q.digits
                 OR t.display_id::text = q.raw
+                OR public.merchant_code(t) LIKE '%' || q.shop_code || '%'
                 OR t.business_name ILIKE '%' || replace(replace(replace(q.raw, '\', '\\'), '%', '\%'), '_', '\_') || '%'
-                OR lower(t.slug) LIKE replace(replace(replace(q.low, '\', '\\'), '%', '\%'), '_', '\_') || '%'
+                OR lower(t.slug) LIKE '%' || replace(replace(replace(q.low, '\', '\\'), '%', '\%'), '_', '\_') || '%'
+                OR lower(t.contact_email) LIKE '%' || replace(replace(replace(q.low, '\', '\\'), '%', '\%'), '_', '\_') || '%'
                 OR (q.phone_shaped AND length(q.digits) >= 6
                     AND public.search_fold_phone(t.contact_phone) LIKE '%' || q.digits || '%'))
          ORDER BY (t.display_id::text = q.digits OR t.display_id::text = q.raw) DESC,
@@ -342,7 +353,7 @@ AS $function$
                 'courier', coalesce(nullif(o.courier_name, ''), nullif(o.delivery_company, '')),
                 'items', coalesce((SELECT jsonb_agg(jsonb_build_object(
                                      'name', i ->> 'name', 'variant', i ->> 'variant_name',
-                                     'quantity', coalesce((i ->> 'quantity')::numeric, 1)))
+                                     'quantity', CASE WHEN (i ->> 'quantity') ~ '^[0-9]+(\.[0-9]+)?$' THEN (i ->> 'quantity')::numeric ELSE 1 END))
                                    FROM jsonb_array_elements(CASE WHEN jsonb_typeof(o.items) = 'array' THEN o.items ELSE '[]'::jsonb END) i), '[]'::jsonb),
                 'created_at', o.created_at, 'delivered_at', o.delivered_at, 'cancelled_at', o.cancelled_at,
                 'number_hit', o.number_hit)

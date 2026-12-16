@@ -221,7 +221,9 @@ export async function POST(request: NextRequest) {
       // admin-console staff (a role change).
       const [{ data: alreadyStaff, error: staffErr }, { count: memberships, error: memberErr }] =
         await Promise.all([
-          supabase.from("admin_users").select("user_id").eq("user_id", userId).maybeSingle(),
+          // A removed person (row switched off) is added like a new person: the
+          // store check, the new password and the sign-in sweep all apply again.
+          supabase.from("admin_users").select("user_id").eq("user_id", userId).eq("is_active", true).maybeSingle(),
           supabase
             .from("tenant_members")
             .select("user_id", { count: "exact", head: true })
