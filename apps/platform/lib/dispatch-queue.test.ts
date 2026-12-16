@@ -55,10 +55,12 @@ describe("packKey", () => {
     it("puts a one-piece order in its product's group", () => {
         expect(packKey(pack("a", [line("فيوجن")]))).toEqual({ kind: "item", item: "فيوجن" });
     });
-    it("puts every order of more than one piece in the multi group", () => {
+    it("puts orders of 2 or 3 pieces in multi, 4 or more in big", () => {
         expect(packKey(pack("a", [line("فيوجن"), line("انفوي")])).kind).toBe("multi");
         expect(packKey(pack("b", [line("فيوجن", 2)])).kind).toBe("multi");
         expect(packKey(pack("c", [line("فيوجن"), line("فيوجن")])).kind).toBe("multi");
+        expect(packKey(pack("d", [line("فيوجن", 3)])).kind).toBe("multi");
+        expect(packKey(pack("e", [line("فيوجن", 2), line("انفوي", 2)])).kind).toBe("big");
     });
     it("separates replacements and refunds", () => {
         expect(packKey(pack("b", [line("فيوجن")], { is_replacement: true })).kind).toBe("replacement");
@@ -81,5 +83,40 @@ describe("groupForPacking", () => {
         expect(groups[0].orders.map((o) => o.id)).toEqual(["f1", "f2"]);
         expect(groups[1].orders.map((o) => o.id)).toEqual(["a1"]);
         expect(groups[2].orders.map((o) => o.id)).toEqual(["m", "f3"]);
+    });
+});
+
+describe("groupForPacking: orders of several pieces", () => {
+    it("packs the same set together, whatever order its lines were typed in", () => {
+        const groups = groupForPacking([
+            pack("x1", [line("فيوجن"), line("انفوي")]),
+            pack("solo", [line("فيوجن", 2)]),
+            pack("x2", [line("انفوي"), line("فيوجن")]),
+            pack("big", [line("بيرسيفيرون", 5)]),
+            pack("x3", [line("انفوي"), line("فيوجن")]),
+        ]);
+        expect(groups.map((g) => g.kind)).toEqual(["bundle", "multi", "big"]);
+        expect(groups[0].orders.map((o) => o.id)).toEqual(["x1", "x2", "x3"]);
+        expect(groups[0].item).toBe("انفوي + فيوجن");
+        expect(groups[1].orders.map((o) => o.id)).toEqual(["solo"]);
+        expect(groups[2].orders.map((o) => o.id)).toEqual(["big"]);
+    });
+
+    it("tells sets apart by count and size", () => {
+        const sized = (name: string, variant: string, quantity = 1) => ({ name, variant_name: variant, quantity, price: 1 }) as OrderItem;
+        const groups = groupForPacking([
+            pack("a", [sized("قميص", "XL"), sized("قميص", "L")]),
+            pack("b", [sized("قميص", "XL"), sized("قميص", "M")]),
+            pack("c", [line("فيوجن", 2)]),
+            pack("d", [line("فيوجن", 3)]),
+        ]);
+        expect(groups.map((g) => g.key)).toEqual(["multi"]);
+        expect(groups[0].orders.map((o) => o.id)).toEqual(["a", "b", "c", "d"]);
+    });
+
+    it("a big set asked twice is a bundle too, and keeps the pieces in its name", () => {
+        const groups = groupForPacking([pack("a", [line("فيوجن", 4)]), pack("b", [line("فيوجن", 4)])]);
+        expect(groups).toHaveLength(1);
+        expect(groups[0]).toMatchObject({ kind: "bundle", item: "فيوجن ×4" });
     });
 });

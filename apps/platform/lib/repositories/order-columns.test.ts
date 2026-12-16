@@ -19,7 +19,8 @@ import {
  * 20261021130000, live 2026-10-22, and the abandoned_cart_* columns,
  * 20261027230000, live 2026-10-27, prime_district, 20261104003155, live
  * 2026-11-04, and courier_name, 20261116192057, live 2026-11-16, and the gift
- * columns gift_message .. payer, 20261129120000, live 2026-12-02) with:
+ * columns gift_message .. payer, 20261129120000, live 2026-12-02, and
+ * parcel_count, 20261216075502, live 2026-12-16) with:
  *
  *   select column_name from information_schema.columns
  *   where table_schema = 'public' and table_name = 'orders'
@@ -53,6 +54,7 @@ const ORDERS_TABLE_COLUMNS = new Set([
     "abandoned_cart_at", "abandoned_cart_outcome", "abandoned_cart_resolved_at",
     "abandoned_cart_resolved_by_name", "abandoned_cart_order_id", "entered_by", "created_via", "take_kind", "taken_by",
     "reviewed_at", "reviewed_by", "prime_district", "guide_practice", "courier_name",
+    "parcel_count",
 ]);
 
 /** Masked by `v_orders_with_risk` for non-admins; the table does not mask them. */

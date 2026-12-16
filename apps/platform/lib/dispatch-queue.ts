@@ -1,4 +1,5 @@
 import { mergeOrderItems } from "@/lib/merge-order-items";
+import { orderItemLabel } from "@/lib/orders/item-label";
 import { partitionByShipDay } from "@/lib/order-bulk-scope";
 import type { Order } from "@/lib/supabase";
 
@@ -43,54 +44,83 @@ export function tickedOnDesk(order: FlagInput & Pick<Order, "is_test">, practice
 /**
  * Packing groups of the desk, in the order the team packs them: one group per
  * product shared by two or more one-piece orders (biggest first), the remaining
- * one-piece orders, orders with more than one piece (two of a product, or
- * several products), replacements, then refunds. Labels print in this order so each group comes off the printer
- * together.
+ * one-piece orders, then the orders of more than one piece: the same set of
+ * products asked by two or more orders packs together as one group (a bundle),
+ * the rest split into 2-3 pieces and 4 pieces or more, then replacements and
+ * refunds. Labels print in this order so each group comes off the printer together.
  */
-export type PackKind = "item" | "single" | "multi" | "replacement" | "refund";
+export type PackKind = "item" | "single" | "bundle" | "multi" | "big" | "replacement" | "refund";
 
 export interface PackGroup<T> {
-    /** Stable id: `item:<product>` or the kind. */
+    /** Stable id: `item:<product>`, `bundle:<what is inside>` or the kind. */
     key: string;
     kind: PackKind;
-    /** The product name of an `item` group. */
+    /** The product name of an `item` group; what a `bundle` holds, as «انفوي + فيوجن ×2». */
     item?: string;
     orders: T[];
 }
 
 type PackInput = Pick<Order, "items" | "is_return" | "is_replacement">;
 
-/** Exactly one piece puts an order in that product's group; any more is a multi-piece order. */
-export function packKey(order: PackInput): { kind: Exclude<PackKind, "single">; item?: string } {
+/** From this many pieces an order of several pieces packs with the big ones. */
+export const BIG_ORDER_PIECES = 4;
+
+/** Exactly one piece puts an order in that product's group; 2-3 pieces is `multi`, 4 or more is `big`. */
+export function packKey(order: PackInput): { kind: Exclude<PackKind, "single" | "bundle">; item?: string } {
     if (order.is_return) return { kind: "refund" };
     if (order.is_replacement) return { kind: "replacement" };
     const lines = mergeOrderItems(order.items);
     const pieces = lines.reduce((sum, line) => sum + (line.quantity ?? 1), 0);
     if (lines.length === 1 && pieces === 1) return { kind: "item", item: lines[0].name };
-    return { kind: "multi" };
+    return { kind: pieces >= BIG_ORDER_PIECES ? "big" : "multi" };
 }
 
-const KIND_RANK: Record<PackKind, number> = { item: 0, single: 1, multi: 2, replacement: 3, refund: 4 };
+/** What an order of several pieces holds, the same for every order with the same products, sizes and counts. */
+function bundleOf(order: PackInput): { id: string; name: string } {
+    const lines = mergeOrderItems(order.items)
+        .map((line) => ({ label: orderItemLabel(line), qty: line.quantity ?? 1 }))
+        .sort((a, b) => a.label.localeCompare(b.label, "ar") || a.qty - b.qty);
+    return {
+        id: lines.map((l) => `${l.label}\u0000${l.qty}`).join("\u0001"),
+        name: lines.map((l) => (l.qty > 1 ? `${l.label} ×${l.qty}` : l.label)).join(" + "),
+    };
+}
+
+const KIND_RANK: Record<PackKind, number> = { item: 0, single: 1, bundle: 2, multi: 3, big: 4, replacement: 5, refund: 6 };
 
 /** The queue split into packing groups; orders keep their incoming order inside a group. */
 export function groupForPacking<T extends PackInput>(orders: readonly T[]): PackGroup<T>[] {
     const groups = new Map<string, PackGroup<T>>();
+    const position = new Map(orders.map((order, i) => [order, i] as const));
     for (const order of orders) {
         const { kind, item } = packKey(order);
-        const key = kind === "item" ? `item:${item}` : kind;
-        const group = groups.get(key) ?? { key, kind, item, orders: [] };
+        let key: string = kind;
+        let group: PackGroup<T> | undefined;
+        if (kind === "item") key = `item:${item}`;
+        else if (kind === "multi" || kind === "big") {
+            const bundle = bundleOf(order);
+            key = `bundle:${bundle.id}`;
+            group = groups.get(key) ?? { key, kind: "bundle", item: bundle.name, orders: [] };
+        }
+        group = group ?? groups.get(key) ?? { key, kind, item, orders: [] };
         group.orders.push(order);
         groups.set(key, group);
     }
-    // A product only one order asks for is not a group: those orders pack together.
+    // A product or a set only one order asks for is not a group: those orders pack with their kind.
     const singles: PackGroup<T> = { key: "single", kind: "single", orders: [] };
+    const multi: PackGroup<T> = { key: "multi", kind: "multi", orders: [] };
+    const big: PackGroup<T> = { key: "big", kind: "big", orders: [] };
     for (const [key, group] of groups) {
-        if (group.kind === "item" && group.orders.length < 2) {
-            singles.orders.push(...group.orders);
-            groups.delete(key);
-        }
+        if (group.orders.length >= 2 || (group.kind !== "item" && group.kind !== "bundle")) continue;
+        groups.delete(key);
+        if (group.kind === "item") singles.orders.push(...group.orders);
+        else (packKey(group.orders[0]).kind === "big" ? big : multi).orders.push(...group.orders);
     }
-    if (singles.orders.length > 0) groups.set(singles.key, singles);
+    for (const rest of [singles, multi, big]) {
+        // Back in the order they came in, not the order their sets were first seen.
+        rest.orders.sort((a, b) => (position.get(a) ?? 0) - (position.get(b) ?? 0));
+        if (rest.orders.length > 0) groups.set(rest.key, rest);
+    }
     return [...groups.values()].sort(
         (a, b) =>
             KIND_RANK[a.kind] - KIND_RANK[b.kind] ||

@@ -41,13 +41,14 @@ export type CourierSheetOrder = Pick<
     | "recipient_name"
     | "recipient_phone"
     | "payer"
+    | "parcel_count"
 >;
 
 /** The columns the sheets read, for a select. */
 export const COURIER_SHEET_COLUMNS =
     "id, order_id, customer_name, phone, secondary_phone, city, governorate_code, validated_governorate_code, " +
     "address_details, items, notes, price, delivery_fee, discount_amount, payment_status, is_return, is_replacement, prime_district, is_test, " +
-    "is_gift, recipient_name, recipient_phone, payer";
+    "is_gift, recipient_name, recipient_phone, payer, parcel_count";
 
 export type CourierSheet = {
     sheetName: string;
@@ -91,11 +92,23 @@ export const productType = (order: CourierSheetOrder) =>
         .map(orderItemLabel)
         .join(" + ") || "ملابس";
 
+/**
+ * The courier's line for an order packed in more than one box. The courier has
+ * no box field (Prime's case is one receipt number), so the note says how many
+ * boxes share the receipt and the driver collects them all; one box says nothing.
+ */
+export function parcelNote(count: number | null | undefined): string {
+    const boxes = Math.trunc(Number(count) || 1);
+    if (boxes <= 1) return "";
+    return boxes === 2 ? "طردين بنفس الوصل" : `${boxes} طرود بنفس الوصل`;
+}
+
 // Prepaid orders: courier must not collect COD, so the amount is 0
 // (doorCashAmounts) and a note flags it as already paid for the courier.
+// A parcel in several boxes says so first: the driver must not leave one behind.
 export function courierNotes(order: CourierSheetOrder): string {
     const isPrepaid = order.payment_status === "prepaid" || order.payment_status === "paid";
-    return isPrepaid ? [PREPAID_NOTE, order.notes].filter(Boolean).join(" - ") : order.notes || "";
+    return [parcelNote(order.parcel_count), isPrepaid ? PREPAID_NOTE : "", order.notes ?? ""].filter(Boolean).join(" - ");
 }
 
 const payAmount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });

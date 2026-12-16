@@ -62,6 +62,7 @@ export const ORDER_READ_COLUMNS = `
   cancelled_at,
   printed_at,
   print_count,
+  parcel_count,
   last_batch_id,
   is_gift,
   gift_message,

@@ -4676,6 +4676,7 @@ export type Database = {
           order_id: string
           original_created_at: string | null
           original_order_id: string | null
+          parcel_count: number
           payment_status: string | null
           phone: string
           price: number
@@ -4784,6 +4785,7 @@ export type Database = {
           order_id: string
           original_created_at?: string | null
           original_order_id?: string | null
+          parcel_count?: number
           payment_status?: string | null
           phone: string
           price: number
@@ -4892,6 +4894,7 @@ export type Database = {
           order_id?: string
           original_created_at?: string | null
           original_order_id?: string | null
+          parcel_count?: number
           payment_status?: string | null
           phone?: string
           price?: number

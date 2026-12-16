@@ -50,6 +50,8 @@ export function labelBrandFromSettings(
                   }
                 : null,
         customerNote: text(print.customer_note, LABEL_TEXT_LIMITS.customerNote),
+        // On unless the shop turned it off: an order of three pieces or more is where a piece gets left behind.
+        packingSlip: print.packing_slip !== false,
     };
 }
 
