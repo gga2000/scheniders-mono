@@ -8967,6 +8967,8 @@ export type Database = {
           prospect_lead_id: string | null
           restrictions: Json
           settings: Json
+          signup_detail: string | null
+          signup_source: string | null
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
           store_config: Json | null
@@ -8998,6 +9000,8 @@ export type Database = {
           prospect_lead_id?: string | null
           restrictions?: Json
           settings?: Json
+          signup_detail?: string | null
+          signup_source?: string | null
           slug: string
           status?: Database["public"]["Enums"]["tenant_status"]
           store_config?: Json | null
@@ -9029,6 +9033,8 @@ export type Database = {
           prospect_lead_id?: string | null
           restrictions?: Json
           settings?: Json
+          signup_detail?: string | null
+          signup_source?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["tenant_status"]
           store_config?: Json | null

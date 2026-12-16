@@ -232,6 +232,20 @@ describe("POST /api/auth/signup", () => {
         expect(upsert?.options).toMatchObject({ onConflict: "tenant_id,key", ignoreDuplicates: true, defaultToNull: false });
     });
 
+    it("keeps the door the shop came in by: the first tagged link, Meta's landing click, or direct", async () => {
+        const first = encodeURIComponent(JSON.stringify({ channel: "tiktok", source: "tiktok", ttclid: "x" }));
+        await POST(request(base, { "x-forwarded-for": "203.0.113.9", cookie: `fermi_first=${first}` }));
+        expect(tableInserts.find((i) => i.table === "tenants")?.row).toMatchObject({ signup_source: "ad", signup_detail: "tiktok" });
+
+        tableInserts.length = 0;
+        await POST(request(base, { "x-forwarded-for": "203.0.113.10", cookie: "_fbc=fb.1.123.abc" }));
+        expect(tableInserts.find((i) => i.table === "tenants")?.row).toMatchObject({ signup_source: "ad", signup_detail: "facebook" });
+
+        tableInserts.length = 0;
+        await POST(request(base, { "x-forwarded-for": "203.0.113.11", cookie: "fermi_first=garbage" }));
+        expect(tableInserts.find((i) => i.table === "tenants")?.row).toMatchObject({ signup_source: "direct", signup_detail: null });
+    });
+
     it("refuses a trade that is not on the list", async () => {
         const res = await POST(request({ ...base, business_types: ["weapons"] }));
         expect(res.status).toBe(400);

@@ -63,6 +63,8 @@ const WITHHELD: Record<string, Record<string, string>> = {
         lock_orders_left: "billing lock, set by the billing functions",
         is_demo: "staff-only",
         business_types: "written by the signup route with the service role (20261116202423)",
+        signup_source: "written once by the signup route with the service role (20261216060300)",
+        signup_detail: "written once by the signup route with the service role (20261216060300)",
         contact_phone_verified_at: "set by the phone check",
         store_config_sync_rev: "set by the store config publish functions",
     },
