@@ -86,8 +86,8 @@ export const START_ACTIVE_CODES = 1;
 /**
  * The 20 basic sections Start adds, out of the full library (Ali's map:
  * "60+ sections, Start 20 basic"): the cover, the product grid, the trust
- * rows and reviews, the shop's story, questions, photos and video. The look
- * every new shop opens on (soft_light) is built from these.
+ * rows and reviews, the shop's story, questions, photos and video. A type
+ * the store's look already runs stays addable on Start (sectionNeedsLibrary).
  */
 export const START_SECTION_TYPES: ReadonlySet<string> = new Set([
     "hero_image",

@@ -86,8 +86,8 @@ describe("runHealthChecks — empty config", () => {
     const empty = freshEmpty();
     const report = runHealthChecks(empty);
 
-    it("evaluates 37 checks", () => {
-        expect(report.checks).toHaveLength(37);
+    it("evaluates 38 checks", () => {
+        expect(report.checks).toHaveLength(38);
     });
 
     it("scores in the needs-work band", () => {

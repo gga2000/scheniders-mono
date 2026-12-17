@@ -77,7 +77,9 @@ import {
     withActivePageSections,
     withActivePageMeta,
     customPageIndexById,
+    starterPhotosToSwap,
     type EditTarget,
+    type StarterPhotoSpot,
 } from "@scheniders/shared";
 import { useIsMobileEditor } from "@/hooks/use-is-mobile-editor";
 import {
@@ -99,6 +101,7 @@ import {
     ModeElevatedToast,
     ModeIntroPopover,
     PublishSuccessDialog,
+    StarterPhotosBanner,
     WelcomeCard,
 } from "./editor-banners";
 import {
@@ -433,6 +436,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // Section types the store already shows: on Start they stay addable
     // beside the 20 basic ones (plans phase 2, round 4).
     const sectionTypesOnStore = useMemo(() => sectionTypesInUse(builder.config), [builder.config]);
+    const starterPhotoSpots = useMemo(() => starterPhotosToSwap(builder.config), [builder.config]);
 
     // Currently editing section (null = show the section list panel).
     const [editing_section_id, set_editing_section_id] = useState<string | null>(null);
@@ -1666,6 +1670,16 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         [builder, bridge, handleEditSection],
     );
 
+    const handleSwapStarterPhoto = useCallback(
+        (spot: StarterPhotoSpot): void => {
+            handlePublishJumpToFix({
+                label: "",
+                go_to: { kind: "section", page_id: spot.page_id, section_id: spot.section_id, field: spot.field },
+            });
+        },
+        [handlePublishJumpToFix],
+    );
+
     // Apply a Command Center deep-link (?page=/&section=) once on mount, so a
     // "Fix"/"Edit" click lands on the exact page/section instead of the default.
     const deepLinkAppliedRef = useRef(false);
@@ -2063,6 +2077,11 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                 ref={preview_container_ref}
                                 className="sb-canvas relative flex flex-1 flex-col overflow-hidden"
                             >
+                                <StarterPhotosBanner
+                                    tenantId={tenant.id}
+                                    spots={setupMode ? [] : starterPhotoSpots}
+                                    onSwap={handleSwapStarterPhoto}
+                                />
                                 <FirstRunBanner
                                     tenantId={tenant.id}
                                     visible={isFirstTimeTenant && !welcome_open && !setupMode}

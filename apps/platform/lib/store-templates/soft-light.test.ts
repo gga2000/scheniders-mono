@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest";
 import { STORE_TEMPLATES } from "./index";
 import { SOFT_LIGHT_ID, softLightTemplate } from "./soft-light";
 import { signatureDirection } from "./scheniders-signature";
-import { SIGNUP_TEMPLATE_ID, buildStarterStoreConfigV2 } from "@/lib/starter-store";
+import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
 
 describe("soft light («ناعم»)", () => {
-    it("is the default: first in the picker and the look sign-up publishes", () => {
-        expect(STORE_TEMPLATES[0].id).toBe(SOFT_LIGHT_ID);
-        expect(SIGNUP_TEMPLATE_ID).toBe(SOFT_LIGHT_ID);
+    it("stays in the picker, right after the original", () => {
+        expect(STORE_TEMPLATES[1].id).toBe(SOFT_LIGHT_ID);
     });
 
     it("ships no stock photograph, only the shop's own product photos show", () => {
@@ -41,7 +40,7 @@ describe("soft light («ناعم»)", () => {
     });
 
     it("a sign-up store on it is stamped soft_light and carries the shop's name", () => {
-        const cfg = buildStarterStoreConfigV2({ templateId: SIGNUP_TEMPLATE_ID, packId: "general", businessName: "العاب السدرة", source: "signup" });
+        const cfg = buildStarterStoreConfigV2({ templateId: SOFT_LIGHT_ID, packId: "general", businessName: "العاب السدرة", source: "signup" });
         expect(cfg.template).toMatchObject({ direction_id: SOFT_LIGHT_ID, source: "signup", version: 1 });
         expect(cfg.brand_kit.identity.name).toBe("العاب السدرة");
         expect(cfg.brand_kit.colors.surface).toBe("#f7f3ec");

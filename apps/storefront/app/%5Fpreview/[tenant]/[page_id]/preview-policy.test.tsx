@@ -26,6 +26,7 @@ vi.mock("@/lib/queries", () => ({
   listCategoryProductIds: async () => ({}),
   getTenantPublicStats: async () => null,
   getMaxDiscountPercent: async () => null,
+  storeHasProducts: async () => true,
   getProductBySlug: async () => null,
   getCategoryBySlug: async () => null,
 }));

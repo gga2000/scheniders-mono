@@ -16,6 +16,7 @@ import { defaultGlobalSectionId, resolveI18n, SUPPORTED_LOCALES } from "./types/
 import { brandKitContrast } from "./brand-kit-vars";
 import { firstPlausiblePhone, isPlausiblePhone } from "./phone";
 import { policyReviewState } from "./policy-pages";
+import { starterPhotosToSwap } from "./starter-photos";
 import {
     baghdadAndProvincesHours,
     deliveryCardOwnHours,
@@ -1109,6 +1110,22 @@ export const HEALTH_CHECKS: HealthCheck[] = [
             status: "warn",
             message: `${empty.length} enabled section(s) have no text content.`,
             fix_action: fixPage("home", "Review empty sections"),
+        };
+    }),
+    check("starter_photos_swapped", "content", 1, (cfg) => {
+        // A store seeded from a template opens with its starter photos; each
+        // is someone else's picture until the merchant puts their own in.
+        const spots = starterPhotosToSwap(cfg);
+        const first = spots[0];
+        if (!first) return { status: "pass" };
+        const total = spots.reduce((n, s) => n + s.count, 0);
+        return {
+            status: "warn",
+            message: `${total} starter photo(s) from the template still show on your store.`,
+            fix_action: {
+                label: "Swap photo",
+                go_to: { kind: "section", page_id: first.page_id, section_id: first.section_id, field: first.field },
+            },
         };
     }),
     check("no_lorem_ipsum", "content", 1, (cfg) => {

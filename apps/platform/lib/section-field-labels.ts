@@ -60,6 +60,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     submit_label: { en: "Order button text", ar: "نص زر الطلب", ku: "دەقی دوگمەی داواکاری" },
     stock_urgency: { en: "Low stock message", ar: "رسالة قلة المخزون", ku: "نامەی کەمی کاڵا" },
     feature_cards_title: { en: "Feature cards title", ar: "عنوان بطاقات المزايا", ku: "ناونیشانی کارتی تایبەتمەندی" },
+    description_title: { en: "Description title", ar: "عنوان الوصف", ku: "ناونیشانی وەسف" },
     reassurance: { en: "Reassurance line", ar: "سطر الطمأنة", ku: "دێڕی دڵنیایی" },
     reassurance_text: { en: "Reassurance line", ar: "سطر الطمأنة", ku: "دێڕی دڵنیایی" },
     delivery_sla: { en: "Delivery time", ar: "مدة التوصيل", ku: "ماوەی گەیاندن" },

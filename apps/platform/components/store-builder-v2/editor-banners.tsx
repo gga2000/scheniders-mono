@@ -10,11 +10,105 @@
 // =====================================================================
 
 import { useEffect, useState } from "react";
-import { Clock, ExternalLink, PartyPopper, Sparkles } from "lucide-react";
-import type { LocaleCode } from "@scheniders/shared";
+import { Clock, ExternalLink, ImageUp, PartyPopper, Sparkles } from "lucide-react";
+import type { LocaleCode, StarterPhotoSpot } from "@scheniders/shared";
+import { getManifestEntry, sectionDisplayName } from "@/lib/sections-manifest";
+import { getPageLabel } from "./page-tree";
 import { useEditorLocale } from "@/lib/editor-locale-context";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { formatRelativeTime } from "@/lib/relative-time";
+
+/* ─────────────────────────────────────────────────────────────────── */
+/* StarterPhotosBanner                                                  */
+/* ─────────────────────────────────────────────────────────────────── */
+
+/**
+ * Asks a store that opened on a template to swap each starter photo for its
+ * own. One thumbnail per spot; tapping it opens that section on its photo
+ * field. "Later" hides it for this browser session only, so it is back on
+ * the next visit until every photo is the merchant's.
+ */
+export function StarterPhotosBanner({
+    tenantId,
+    spots,
+    onSwap,
+}: {
+    tenantId: string;
+    spots: StarterPhotoSpot[];
+    onSwap: (spot: StarterPhotoSpot) => void;
+}): React.ReactElement | null {
+    const locale = useEditorLocale();
+    const storageKey = `schneiders.builder.starter_photos.later.${tenantId}`;
+    const [later, setLater] = useState<boolean>(true);
+
+    useEffect(() => {
+        try {
+            setLater(window.sessionStorage.getItem(storageKey) === "true");
+        } catch {
+            setLater(false);
+        }
+    }, [storageKey]);
+
+    if (spots.length === 0 || later) return null;
+
+    const handleLater = (): void => {
+        setLater(true);
+        try {
+            window.sessionStorage.setItem(storageKey, "true");
+        } catch {
+            /* private mode: hidden until reload */
+        }
+    };
+
+    return (
+        <section
+            data-testid="editor-starter-photos-banner"
+            aria-label={t(STRINGS.starter_photos.title, locale)}
+            className="mx-3 mt-3 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/30 dark:bg-amber-500/10"
+        >
+            <div className="flex items-start gap-3">
+                <ImageUp aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-foreground">
+                        {tFormat(STRINGS.starter_photos.title_count, locale, { count: String(spots.reduce((n, spot) => n + spot.count, 0)) })}
+                    </p>
+                    <p className="mt-0.5 text-foreground/75">{t(STRINGS.starter_photos.body, locale)}</p>
+                </div>
+                <button
+                    type="button"
+                    onClick={handleLater}
+                    className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-foreground/70 hover:bg-amber-100 hover:text-foreground dark:hover:bg-amber-500/20"
+                >
+                    {t(STRINGS.starter_photos.later, locale)}
+                </button>
+            </div>
+            <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                {spots.map((spot) => {
+                    const entry = getManifestEntry(spot.section_type);
+                    const label = `${getPageLabel(spot.page_id, locale)} · ${entry ? sectionDisplayName(entry, locale) : spot.section_type}`;
+                    return (
+                    <li key={`${spot.section_id}:${spot.field}`} className="shrink-0">
+                        <button
+                            type="button"
+                            data-testid="editor-starter-photo"
+                            title={label}
+                            onClick={() => onSwap(spot)}
+                            className="group flex w-28 flex-col overflow-hidden rounded-lg border border-(--card-border) bg-background text-start transition-colors hover:border-amber-500"
+                        >
+                            {/* eslint-disable-next-line @next/next/no-img-element -- small thumbnail of a template photo in Supabase storage; next/image adds nothing at this size */}
+                            <img src={spot.url} alt="" className="h-16 w-full object-cover" />
+                            <span className="truncate px-2 pt-1 text-[11px] text-foreground/70">{label}</span>
+                            <span className="px-2 pb-1.5 text-xs font-semibold text-amber-700 group-hover:underline dark:text-amber-400">
+                                {t(STRINGS.starter_photos.swap, locale)}
+                            </span>
+                        </button>
+                    </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+}
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* FirstRunBanner                                                       */

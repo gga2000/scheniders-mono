@@ -29,8 +29,12 @@ vi.mock("@/lib/tenant", () => ({
   getTenantByCustomDomainForPreview: async () => currentTenant,
 }));
 
+/** Whether the store has a product of its own (false = a new store). */
+let hasProducts = true;
+
 vi.mock("@/lib/queries", () => ({
-  listProducts: async () => products,
+  listProducts: async () => (hasProducts ? products : []),
+  storeHasProducts: async () => hasProducts,
   listCategories: async () => [],
   listCategoryProductIds: async () => ({}),
   getTenantPublicStats: async () => null,
@@ -116,6 +120,7 @@ beforeEach(() => {
   window.localStorage.clear();
   useCart.setState({ items: [] });
   currentTenant = storeWithBars();
+  hasProducts = true;
 });
 
 afterEach(() => {
@@ -135,4 +140,21 @@ describe("editor preview of a sticky bar that goes to the checkout", () => {
       expect(view.querySelector('a[href="/_preview/shop/checkout"]')?.textContent).toBe("كمّل طلبك");
     });
   }
+});
+
+describe("editor preview of a store with no product yet", () => {
+  it("fills the cart with the example products and says they are examples", async () => {
+    hasProducts = false;
+    const v2 = currentTenant.store_config_v2;
+    if (!v2) throw new Error("storeWithBars builds a builder config");
+    v2.template = { direction_id: "scheniders_original", pack_id: "kids", version: 1, applied_at: "2026-12-17T00:00:00.000Z", source: "signup" };
+    const view = await mountPreview("cart");
+    expect(view.querySelector("[data-preview-examples-bar]")?.textContent).toContain("منتجات مثال");
+    expect(useCart.getState().items.map((i) => i.name)).toEqual(["مكعبات خشب ملونة", "دبدوب ناعم"]);
+  });
+
+  it("shows no examples bar once the store has a product", async () => {
+    const view = await mountPreview("cart");
+    expect(view.querySelector("[data-preview-examples-bar]")).toBeNull();
+  });
 });

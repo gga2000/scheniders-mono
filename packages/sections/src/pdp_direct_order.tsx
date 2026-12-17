@@ -87,6 +87,9 @@ const schema = z.object({
    *  default — vertical-specific copy ("what makes this scent special?")
    *  belongs to the template, not the section. */
   feature_cards_title_i18n: i18nStringOptional,
+  /** Express layout: heading over the description when the product names
+   *  none of its own. Absent = «عن العطر», the perfume store's. */
+  description_title_i18n: i18nStringOptional.catch(undefined),
   /** One reassurance line under the submit CTA (e.g. "open and try it
    *  before you pay"). Empty = hidden. */
   reassurance_i18n: i18nStringOptional,
