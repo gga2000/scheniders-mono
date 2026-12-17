@@ -149,7 +149,7 @@ describe("order packs", () => {
 describe("pullListDocument", () => {
     it("escapes product names", () => {
         const html = pullListDocument(
-            [{ key: "k", name: "<b>x</b>", variantName: null, imageUrl: null, openBox: true, pieces: 3, orders: 1, onHand: null, short: false }],
+            [{ key: "k", name: "<b>x</b>", variantName: null, imageUrl: null, openBox: true, pieces: 3, amount: null, orders: 1, onHand: null, short: false }],
             { title: "قائمة السحب", summary: "s", openBox: "علبة مفتوحة" },
         );
         expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");

@@ -18,6 +18,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { getQueueFlags, groupForPacking, hasBlockingFlag, tickedOnDesk, type PackGroup } from "@/lib/dispatch-queue";
 import { mergeOrderItems } from "@/lib/merge-order-items";
+import { totalPieces } from "@/lib/orders/fold-lines";
 import { doorCash } from "@/lib/dispatch-label";
 import { primeDeskCounts, primeDeskState, primeRunMoney } from "@/lib/prime/desk-state";
 import { ordersOfRun } from "@/lib/print-runs";
@@ -314,7 +315,7 @@ export default function PrintingPage() {
                                                     orderCount={g.orders.length}
                                                     pieces={
                                                         g.kind === "item" || g.kind === "bundle"
-                                                            ? g.orders.reduce((sum, o) => sum + mergeOrderItems(o.items).reduce((n, i) => n + i.quantity, 0), 0)
+                                                            ? g.orders.reduce((sum, o) => sum + totalPieces(mergeOrderItems(o.items)), 0)
                                                             : null
                                                     }
                                                     allTicked={allTicked}

@@ -15,7 +15,7 @@ export function pullListDocument(lines: readonly PullLine[], words: { title: str
             (line) =>
                 `<tr><td class="box"></td><td class="name">${escapeHtml(line.name)}${line.variantName ? ` · ${escapeHtml(line.variantName)}` : ""}${
                     line.openBox ? ` <small>(${escapeHtml(words.openBox)})</small>` : ""
-                }</td><td class="n">${escapeHtml(line.pieces)}</td></tr>`,
+                }</td><td class="n">${escapeHtml(line.amount ?? line.pieces)}</td></tr>`,
         )
         .join("");
     return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(words.title)}</title><style>

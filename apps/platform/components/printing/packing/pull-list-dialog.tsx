@@ -113,7 +113,7 @@ export function PullListDialog({ open, onOpenChange, orders, onStartPacking }: P
                                         </span>
                                     </span>
                                     <span className="shrink-0 text-end">
-                                        <span className="block font-mono text-2xl font-bold tabular-nums leading-none text-foreground">{numberFormat.format(line.pieces)}</span>
+                                        <span className="block font-mono text-2xl font-bold tabular-nums leading-none text-foreground">{line.amount ?? numberFormat.format(line.pieces)}</span>
                                         <span className="text-[11px] text-muted">{t("packing.pull.unit")}</span>
                                     </span>
                                 </button>

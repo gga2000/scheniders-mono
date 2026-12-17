@@ -1,5 +1,5 @@
 import type * as XLSXTypes from "xlsx";
-import { deliveryContact, toLatinDigits } from "@scheniders/shared";
+import { deliveryContact, lineQuantityText, soldBy, toLatinDigits } from "@scheniders/shared";
 import type { Order } from "@/types/order";
 import { extractGovernorate } from "@/lib/address-validator";
 import { doorCashAmounts } from "@/lib/order-money";
@@ -81,15 +81,16 @@ export function cleanPhoneForExport(phone: string): string {
     return cleaned;
 }
 
-/** Pieces in the parcel (the courier's "عدد القطع"). */
+/** Pieces in the parcel (the courier's "عدد القطع"); a line sold by the kilo or metre is one piece, whatever its amount. */
 export const totalQuantity = (order: CourierSheetOrder) =>
-    order.items?.reduce((sum, item) => sum + (item.quantity || 1), 0) || 1;
+    (order.items ?? []).reduce((sum, item) => sum + (soldBy(item) ? 1 : item.quantity || 1), 0) || 1;
 
 /** What the parcel holds, as the courier sees it, with the size or colour. */
 export const productType = (order: CourierSheetOrder) =>
     mergeOrderItems(order.items)
         .filter((item) => item.name)
-        .map(orderItemLabel)
+        // A line sold by an amount says how much: «عسل 1.5 كغم».
+        .map((item) => (soldBy(item) ? `${orderItemLabel(item)} ${lineQuantityText(item)}` : orderItemLabel(item)))
         .join(" + ") || "ملابس";
 
 /**

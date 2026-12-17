@@ -78,3 +78,20 @@ describe("labels document: boxes and slips", () => {
         expect(orderBoxes({ parcel_count: 40 })).toBe(9);
     });
 });
+
+describe("lines sold by the kilo, metre or litre", () => {
+    const honey = line("عسل", 6, { unit: "kg", unit_step: 0.25 });
+    it("count as one piece and print their amount, on the slip, the label and the courier file", async () => {
+        expect(slipPieces(order([honey, line("شمع", 2)]))).toBe(3);
+        const slip = packingSlipHTML(order([honey, line("شمع", 2)]));
+        expect(slip).toContain("1.5");
+        const ticks = [...slip.matchAll(/<span class="ps-ticks">(.*?)<\/span>/g)].map((m) => m[1].match(/<i><\/i>/g)?.length);
+        expect(ticks).toEqual([1, 2]);
+        const label = shippingLabelsDocument([order([honey])], brand);
+        expect(label).toMatch(/dl-q dl-qa">1\.5/);
+        const { totalQuantity, productType } = await import("@/lib/shipping/courier-sheets");
+        const o = order([honey, line("شمع", 2)]);
+        expect(totalQuantity(o)).toBe(3);
+        expect(productType(o)).toContain("عسل 1.5");
+    });
+});

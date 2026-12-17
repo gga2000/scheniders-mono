@@ -9,13 +9,14 @@
 //
 // Only lines that carry a variant fold. A line with a bundle (box pieces), a
 // gift wrap or the open-box flag keeps its own entry, because the packer must
-// see that difference on its own line.
+// see that difference on its own line, and so does a line sold by the kilo,
+// metre or litre: its quantity counts steps, not pieces.
 // =============================================
 
 import { soldBy, type UnitLine } from "@scheniders/shared";
 
 /** The fields the fold reads. Everything else rides along on `lines`. */
-export interface FoldableLine {
+export interface FoldableLine extends UnitLine {
     name: string;
     quantity: number;
     variant_name?: string | null;
@@ -47,6 +48,7 @@ const foldable = (line: FoldableLine): boolean =>
     line.gift_wrap !== true &&
     line.is_open_box !== true &&
     !line.note?.trim() &&
+    !soldBy(line) &&
     Number.isFinite(line.quantity);
 
 /** Same product: the product id when both lines have one, otherwise the exact name. */

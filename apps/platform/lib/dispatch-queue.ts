@@ -1,5 +1,7 @@
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { totalPieces } from "@/lib/orders/fold-lines";
+import { lineQuantityText, soldBy } from "@scheniders/shared";
 import { partitionByShipDay } from "@/lib/order-bulk-scope";
 import type { Order } from "@/lib/supabase";
 
@@ -70,19 +72,20 @@ export function packKey(order: PackInput): { kind: Exclude<PackKind, "single" | 
     if (order.is_return) return { kind: "refund" };
     if (order.is_replacement) return { kind: "replacement" };
     const lines = mergeOrderItems(order.items);
-    const pieces = lines.reduce((sum, line) => sum + (line.quantity ?? 1), 0);
-    if (lines.length === 1 && pieces === 1) return { kind: "item", item: lines[0].name };
+    const pieces = totalPieces(lines);
+    // One bag of a product sold by the kilo is one piece: it groups with the same product at the same amount.
+    if (lines.length === 1 && pieces === 1) return { kind: "item", item: soldBy(lines[0]) ? `${lines[0].name} ${lineQuantityText(lines[0])}` : lines[0].name };
     return { kind: pieces >= BIG_ORDER_PIECES ? "big" : "multi" };
 }
 
 /** What an order of several pieces holds, the same for every order with the same products, sizes and counts. */
 function bundleOf(order: PackInput): { id: string; name: string } {
     const lines = mergeOrderItems(order.items)
-        .map((line) => ({ label: orderItemLabel(line), qty: line.quantity ?? 1 }))
+        .map((line) => ({ label: orderItemLabel(line), qty: line.quantity ?? 1, amount: soldBy(line) ? lineQuantityText(line) : null }))
         .sort((a, b) => a.label.localeCompare(b.label, "ar") || a.qty - b.qty);
     return {
         id: lines.map((l) => `${l.label}\u0000${l.qty}`).join("\u0001"),
-        name: lines.map((l) => (l.qty > 1 ? `${l.label} ×${l.qty}` : l.label)).join(" + "),
+        name: lines.map((l) => (l.amount ? `${l.label} ${l.amount}` : l.qty > 1 ? `${l.label} ×${l.qty}` : l.label)).join(" + "),
     };
 }
 
