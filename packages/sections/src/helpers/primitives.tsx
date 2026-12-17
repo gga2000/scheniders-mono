@@ -8,7 +8,7 @@ import {
   doorCheckOn,
   type PromiseSettings,
 } from "@scheniders/shared/service-promises";
-import { cn } from "./utils";
+import { cn, LG_CONTENT_BOX } from "./utils";
 import { IconFontFallback } from "./icon-font-fallback.client";
 import { isListedIcon } from "./icon-names";
 import { readingAlignClass } from "./reading";
@@ -638,11 +638,9 @@ const SECTION_PY: Record<SectionDensity, string> = {
   generous: "py-bk-section-generous",
 };
 
-/** Side padding of a padded section: 16px on phones. On computer screens
- *  (lg) the padding grows so the content keeps to the page's 72rem content
- *  box (the header's and footer's width) while the section's own
- *  background still runs edge to edge. */
-const SECTION_GUTTER = "px-4 lg:px-[max(2rem,calc((100%_-_72rem)/2))]";
+/** Side padding of a padded section: 16px on phones, the content box on
+ *  computer screens. */
+const SECTION_GUTTER = `px-4 ${LG_CONTENT_BOX}`;
 
 /**
  * Shared section shell. Owns horizontal padding and vertical rhythm (density)

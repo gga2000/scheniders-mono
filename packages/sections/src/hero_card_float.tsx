@@ -29,7 +29,7 @@ import {
   Section,
   WhatsAppButton,
 } from "./helpers/primitives";
-import { cn, PRESSABLE } from "./helpers/utils";
+import { cn, LG_CONTENT_BOX, PRESSABLE } from "./helpers/utils";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { isOptimizableImageHost } from "./helpers/image";
@@ -286,7 +286,7 @@ function HeroCardFloatRender({
       : undefined;
 
   return (
-    <Section bleed className="px-0 sm:px-4 py-0 sm:py-6">
+    <Section bleed className={`px-0 sm:px-4 ${LG_CONTENT_BOX} py-0 sm:py-6`}>
       <div
         className={cn(
           "relative overflow-hidden text-bk-surface sm:flex sm:min-h-[520px] sm:items-center sm:bg-bk-ink",

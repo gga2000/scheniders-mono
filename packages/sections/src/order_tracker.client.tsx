@@ -540,7 +540,9 @@ export function OrderTrackerRender({
   return (
     <section className="px-4 py-bk-section-dense">
       <div
-        className="mx-auto max-w-2xl p-bk-lg sm:p-bk-xl"
+        // On a computer screen the card is wide enough that start-aligned
+        // Arabic reads as misplaced: there, Arabic and Kurdish sit right.
+        className={cn("mx-auto max-w-2xl p-bk-lg sm:p-bk-xl", readsRtl(locale) && "lg:text-right")}
         style={{
           backgroundColor: "var(--bk-surface, #ffffff)",
           color: "var(--bk-ink, #1a1a1a)",
@@ -557,7 +559,7 @@ export function OrderTrackerRender({
           title={heading}
           titleField="heading_i18n"
           subtitle={resolveI18n(STRINGS.intro, locale)}
-          className="mb-bk-md"
+          className={cn("mb-bk-md", readsRtl(locale) && "lg:items-end lg:text-right")}
         />
         <form onSubmit={onSubmit} className="space-y-bk-sm" noValidate>
           <label className="block">

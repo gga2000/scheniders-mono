@@ -9,3 +9,11 @@ export { cn } from "@scheniders/shared";
  *  reference when a server-rendered section imports it. */
 export const PRESSABLE =
   "transition-[transform,box-shadow,opacity] duration-bk-fast motion-reduce:transition-none hover:opacity-90 active:scale-[0.98]";
+
+/** On computer screens (lg), side padding that keeps a section's content
+ *  to the page's 72rem content box (the header's and footer's width) while
+ *  the section's own background still runs edge to edge. Card bands (the
+ *  floating hero, the about photo) use it to line up with the header. Here,
+ *  not in `primitives.tsx`, for the same reason as PRESSABLE. The spaces
+ *  around the minus are underscores: a test bans "-7" in rendered html. */
+export const LG_CONTENT_BOX = "lg:px-[max(2rem,calc((100%_-_72rem)/2))]";

@@ -186,7 +186,7 @@ function PillarsGridRender({
                   >
                     {String(row + 1).padStart(2, "0")}
                   </span>
-                  <div className="min-w-0 text-start">
+                  <div className="min-w-0 text-start lg:flex-1">
                     <h3
                       data-i18n-field={`items[${i}].title_i18n`}
                       className="font-display text-lg font-bold text-balance sm:text-xl"
