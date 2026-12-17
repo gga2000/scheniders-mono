@@ -404,6 +404,13 @@ describe("reading side and widths", () => {
       products: ["a", "b", "c", "d", "e", "f"].map((id) => product(id)),
     });
     expect(many).toContain("max-w-6xl");
-    expect(many).toContain("xl:grid-cols-5");
+    // Six on a home shelf: two even rows of three on a computer screen,
+    // not five and a lone card; phones keep two across.
+    expect(many).toContain("grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3");
+    expect(many).not.toContain("xl:grid-cols-5");
+    const seven = renderSection(product_grid, { ...props, query: { sort: "bestsellers" as const, limit: 8 } }, {
+      products: ["a", "b", "c", "d", "e", "f", "g"].map((id) => product(id)),
+    });
+    expect(seven).toContain("xl:grid-cols-5");
   });
 });

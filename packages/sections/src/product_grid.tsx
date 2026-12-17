@@ -320,6 +320,16 @@ const SHORT_ROW: Record<number, { grid: string; width: string } | undefined> = {
   3: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3", width: "max-w-4xl" },
   4: { grid: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-4", width: "max-w-6xl" },
 };
+/** A home shelf's grid: on computer screens, the column count that leaves
+ *  no row half empty (phones and tablets keep the shelf grid). Counts not
+ *  listed keep the shelf grid. */
+const EVEN_SHELF: Record<number, string | undefined> = {
+  6: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3",
+  8: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4",
+  9: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3",
+  10: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-5",
+  12: "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4",
+};
 /** Showroom's short row: one piece is not left in half of a two-column row. */
 const SHOWROOM_SHORT_ROW: Record<number, { grid: string; width: string } | undefined> = {
   1: { grid: "grid grid-cols-1 gap-3.5", width: "max-w-xl" },
@@ -448,8 +458,15 @@ function ProductGridRender({
     // The directions' cards fill from the reading side in Arabic, and their
     // "see all" points the reading way (price_pill keeps its frozen markup).
     const seeAllRtl = ownCards && readsRtl(locale);
+    // A home shelf (not the catalogue, not a category) on a computer screen
+    // takes the column count that fills its rows evenly, so a shelf of six
+    // is two rows of three instead of five and a lone card.
+    const evenShelf =
+      !showroomCards && !editorialCards && !shortRow && !category && !props.enable_filters
+        ? EVEN_SHELF[pillItems.length]
+        : undefined;
     const gridCls = cn(
-      shortRow ? shortRow.grid : pillGridCls,
+      shortRow ? shortRow.grid : evenShelf ?? pillGridCls,
       ownCards && readsRtl(locale) && "[direction:rtl]",
     );
 

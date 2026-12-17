@@ -95,6 +95,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
       : null;
   // heading_style "chapter": the lower blocks' headings at the chapter step.
   const chapter = props.heading_style === "chapter";
+  const rtl = readsRtl(locale);
 
   return (
     <section className="pb-bk-md" data-pdp-layout="express">
@@ -109,11 +110,16 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
           // columns start under it instead of beneath the photo's top edge.
           "lg:mx-auto lg:max-w-6xl lg:px-8 lg:pt-bk-md lg:[body:has(header.absolute)_&]:pt-24",
           showGallery &&
-            "lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-x-14",
+            "lg:grid lg:items-start lg:gap-x-14",
+          // The photos sit on the reading side's start: the right in Arabic.
+          showGallery &&
+            (rtl
+              ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+              : "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"),
         )}
       >
       {showGallery && (
-        <div className="lg:sticky lg:top-24">
+        <div className={cn("lg:sticky lg:top-24", rtl && "lg:col-start-2 lg:row-start-1")}>
           <HeroStage
             images={m.galleryImages}
             alt={displayNameOf(product)}
@@ -123,7 +129,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
         </div>
       )}
 
-      <div className={`mx-auto max-w-2xl space-y-bk-sm ${EXPRESS_GUTTER.pad} pt-bk-sm lg:px-0 ${showGallery ? "lg:max-w-none lg:pt-0" : ""}`}>
+      <div className={`mx-auto max-w-2xl space-y-bk-sm ${EXPRESS_GUTTER.pad} pt-bk-sm lg:px-0 ${showGallery ? `lg:max-w-none lg:pt-0${rtl ? " lg:col-start-1 lg:row-start-1" : ""}` : ""}`}>
         <IdentityLabel
           product={product}
           locale={locale}

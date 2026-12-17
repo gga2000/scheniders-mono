@@ -78,7 +78,7 @@ function AboutSpotlightRender({
 
   if (props.layout === "split") {
     return (
-      <Section bleed className="px-0 sm:px-4 py-0 sm:py-6">
+      <Section bleed className="px-0 sm:px-4 lg:px-[max(2rem,calc((100%_-_72rem)/2))] py-0 sm:py-6">
         <div
           data-about-split
           className="relative grid overflow-hidden md:grid-cols-2"
