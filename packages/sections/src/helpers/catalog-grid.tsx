@@ -159,6 +159,15 @@ export interface CatalogItem {
   card: ReactNode;
 }
 
+/** The catalogue's own grid: 2 across on phones, 4 on lg, 5 on xl. */
+const CATALOG_GRID =
+  "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+/** On computer screens the "more" tile spans what is left of its row, so
+ *  the last row of a page ends flush instead of with empty cells (literal
+ *  classes: Tailwind only builds what it can read). */
+const MORE_SPAN_LG = ["lg:col-span-4", "lg:col-span-1", "lg:col-span-2", "lg:col-span-3"] as const;
+const MORE_SPAN_XL = ["xl:col-span-5", "xl:col-span-1", "xl:col-span-2", "xl:col-span-3", "xl:col-span-4"] as const;
+
 export function CatalogGrid({
   items,
   categories,
@@ -172,7 +181,7 @@ export function CatalogGrid({
   stickyRail = false,
   partial = false,
   toolbar = true,
-  gridClassName = "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
+  gridClassName = CATALOG_GRID,
 }: {
   items: CatalogItem[];
   categories: Category[];
@@ -821,6 +830,10 @@ export function CatalogGrid({
               onClick={() => setShown((n) => n + pageSize)}
               className={cn(
                 "group flex h-full flex-col items-center justify-center gap-1 overflow-hidden text-center",
+                gridClassName === CATALOG_GRID && [
+                  MORE_SPAN_LG[(4 - (page.length % 4)) % 4],
+                  MORE_SPAN_XL[(5 - (page.length % 5)) % 5],
+                ],
                 PRESSABLE,
               )}
               style={{
