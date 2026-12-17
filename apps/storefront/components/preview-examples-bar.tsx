@@ -1,13 +1,13 @@
-// Editor preview only: tells the merchant the products on the page are
-// examples for their kind of shop, shown until they add their own. Shoppers
-// never see it (the live routes never render example products).
+// Editor preview only: tells the merchant the store is filled with example
+// products for their kind of shop until it has 4 of its own, and that
+// shoppers see them marked as examples (lib/example-products).
 
 import { PackageOpen } from "lucide-react";
 import type { LocaleCode } from "@scheniders/shared";
 
 const COPY: Record<"ar" | "en", string> = {
-  ar: "هذي منتجات مثال حتى تشوف شكل متجرك. تختفي أول ما تضيف منتجك.",
-  en: "These are example products so you can see your store. They go away when you add your own.",
+  ar: "منتجات المثال تملي متجرك لحد ما يصير عندك ٤ منتجات. الزبون يشوفها مكتوب عليها «مثال» وما يكدر يطلبها.",
+  en: "Example products fill your store until you have 4 of your own. Shoppers see them marked as examples and cannot order them.",
 };
 
 export function PreviewExamplesBar({ locale }: { locale: LocaleCode }): React.ReactElement {

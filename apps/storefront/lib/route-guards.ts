@@ -4,6 +4,7 @@ import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { resolveRenamedSlug } from "@/lib/slug-redirect";
 import { getCategoryBySlug, getProductBySlug } from "@/lib/queries";
 import { enforceRedirect } from "@/lib/redirects";
+import { liveStoreExamples } from "@/lib/example-products";
 import type { Category, Product, Tenant } from "@/lib/types";
 
 /**
@@ -105,18 +106,20 @@ export async function requireStoreTenant(tenantParam: string): Promise<Tenant> {
 }
 
 /** The product a `/products/[slug]` URL names. A missing slug first honours
- *  the merchant's published redirect (308/307), then 404s. */
+ *  the merchant's published redirect (308/307), then 404s. A new store's
+ *  example product (lib/example-products) answers too, flagged `example`,
+ *  for as long as the store still shows it. */
 export async function requireProduct(
   tenantParam: string,
   slug: string,
-): Promise<{ tenant: Tenant; product: Product }> {
+): Promise<{ tenant: Tenant; product: Product; example: boolean }> {
   const tenant = await requireStoreTenant(tenantParam);
   const product = await getProductBySlug(tenant.id, slug);
-  if (!product) {
-    await enforceRedirect(tenant.store_config_v2, tenantParam, `/products/${slug}`);
-    notFound();
-  }
-  return { tenant, product };
+  if (product) return { tenant, product, example: false };
+  const example = (await liveStoreExamples(tenant)).find((p) => p.slug === slug);
+  if (example) return { tenant, product: example, example: true };
+  await enforceRedirect(tenant.store_config_v2, tenantParam, `/products/${slug}`);
+  notFound();
 }
 
 /** The category a `/categories/[slug]` URL names, with the same redirect-

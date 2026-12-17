@@ -1,0 +1,98 @@
+import { describe, expect, it, vi } from "vitest";
+import { EXAMPLE_PRODUCT_ID_PREFIX, EXAMPLE_PRODUCT_KINDS, exampleProductsFor } from "@scheniders/shared";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
+const count = vi.hoisted(() => ({ value: 0 }));
+vi.mock("@/lib/queries", () => ({ storeProductCount: async () => count.value }));
+
+import {
+  EXAMPLE_TOP_UP,
+  exampleMaxDiscount,
+  exampleProducts,
+  examplesToShow,
+  isExampleProduct,
+  liveStoreExamples,
+} from "./example-products";
+
+const previewExampleProducts = (pack: string, tenant: string, locale: "ar" | "en") =>
+  exampleProducts(pack, tenant, locale, { live: false });
+
+const TEMPLATE = {
+  template: { direction_id: "scheniders_original", pack_id: "kids", version: 1, applied_at: "2026-12-17", source: "signup" },
+} as const;
+
+const PUBLIC = join(__dirname, "..", "public");
+
+describe("example products", () => {
+  it("gives every kind of shop four products, each with its photo on disk", () => {
+    for (const kind of EXAMPLE_PRODUCT_KINDS) {
+      const list = exampleProductsFor(kind);
+      expect(list).toHaveLength(4);
+      for (const e of list) {
+        expect(existsSync(join(PUBLIC, e.image_url))).toBe(true);
+        expect(Number.isInteger(e.price)).toBe(true);
+        expect(e.name_i18n.ar && e.name_i18n.en).toBeTruthy();
+        expect(e.description_i18n.ar && e.description_i18n.en).toBeTruthy();
+      }
+    }
+  });
+
+  it("falls back to the general examples, and beauty looks to beauty", () => {
+    expect(exampleProductsFor(undefined)).toBe(exampleProductsFor("general"));
+    expect(exampleProductsFor("nope")).toBe(exampleProductsFor("general"));
+    expect(exampleProductsFor("beauty-showcase")).toBe(exampleProductsFor("beauty"));
+  });
+
+  it("maps to storefront products in the preview's language with ids no stored product has", () => {
+    const ar = previewExampleProducts("kids", "t1", "ar");
+    const en = previewExampleProducts("kids", "t1", "en");
+    expect(ar[0].name).toBe("مكعبات خشب ملونة");
+    expect(en[0].name).toBe("Coloured wooden blocks");
+    for (const p of ar) {
+      expect(p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX)).toBe(true);
+      expect(p.tenant_id).toBe("t1");
+      expect(p.feature_cards?.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("works out the hero's biggest discount from the examples", () => {
+    expect(exampleMaxDiscount(previewExampleProducts("kids", "t1", "ar"))).toBe(18);
+    expect(exampleMaxDiscount([])).toBeNull();
+  });
+
+  it("tops a template store up to four, and stops once it has four of its own", () => {
+    expect(examplesToShow(TEMPLATE, 0, "t1", "ar", { live: true })).toHaveLength(EXAMPLE_TOP_UP);
+    expect(examplesToShow(TEMPLATE, 1, "t1", "ar", { live: true })).toHaveLength(3);
+    expect(examplesToShow(TEMPLATE, 4, "t1", "ar", { live: true })).toEqual([]);
+    expect(examplesToShow(TEMPLATE, 9, "t1", "ar", { live: true })).toEqual([]);
+  });
+
+  it("shows none in a store not started from a template", () => {
+    expect(examplesToShow({}, 0, "t1", "ar", { live: true })).toEqual([]);
+    expect(examplesToShow(null, 0, "t1", "ar", { live: true })).toEqual([]);
+  });
+
+  it("marks live examples, drops the sale price and turns off quick add", () => {
+    const live = exampleProducts("kids", "t1", "ar", { live: true });
+    const en = exampleProducts("kids", "t1", "en", { live: true });
+    expect(live[0].name).toBe("مكعبات خشب ملونة · مثال");
+    expect(en[0].name).toBe("Coloured wooden blocks (example)");
+    for (const p of live) {
+      expect(p.compare_at_price).toBeNull();
+      expect(p.sold_by_variant).toBe(true);
+      expect(isExampleProduct(p)).toBe(true);
+    }
+    expect(exampleMaxDiscount(live)).toBeNull();
+    expect(isExampleProduct({ id: "4f1c0000-real" })).toBe(false);
+  });
+
+  it("reads the store's own count for the live store", async () => {
+    const tenant = { id: "t1", store_config_v2: { ...TEMPLATE, default_locale: "ar" as const } };
+    count.value = 2;
+    expect(await liveStoreExamples(tenant)).toHaveLength(2);
+    count.value = 4;
+    expect(await liveStoreExamples(tenant)).toEqual([]);
+    expect(await liveStoreExamples({ id: "t1", store_config_v2: null })).toEqual([]);
+  });
+});

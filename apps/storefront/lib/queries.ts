@@ -492,13 +492,14 @@ export const listProducts = cache(
 );
 
 /**
- * Whether the store shows shoppers any product: the same filter as
- * listProducts, counted without reading rows. A failed read answers yes,
- * so the editor preview never swaps a store's real products for examples.
+ * How many products the store shows shoppers: the same filter as
+ * listProducts, counted without reading rows. A failed read answers a
+ * number past any top-up, so a store's own products are never padded with
+ * examples on a guess.
  */
-export const storeHasProducts = cache(
-  (tenantId: string): Promise<boolean> =>
-    publicCache(["storeHasProducts", tenantId], async (supabase) => {
+export const storeProductCount = cache(
+  (tenantId: string): Promise<number> =>
+    publicCache(["storeProductCount", tenantId], async (supabase) => {
       const { count, error } = await supabase
         .from("products")
         .select("id", { count: "exact", head: true })
@@ -508,10 +509,10 @@ export const storeHasProducts = cache(
         .eq("is_archived", false)
         .not("is_supply", "is", true);
       if (error) {
-        console.error("[queries.storeHasProducts]", error);
-        return true;
+        console.error("[queries.storeProductCount]", error);
+        return Number.MAX_SAFE_INTEGER;
       }
-      return (count ?? 0) > 0;
+      return count ?? 0;
     }),
 );
 

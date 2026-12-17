@@ -60,7 +60,7 @@ import {
   listCategoryProductIds,
   getTenantPublicStats,
   getMaxDiscountPercent,
-  storeHasProducts,
+  storeProductCount,
 } from "@/lib/queries";
 import { StoreBaseProvider } from "@/lib/store-context";
 import { pickV2Page } from "@/lib/storefront-runtime";
@@ -76,7 +76,7 @@ import { PreviewSampleCart } from "@/components/preview-sample-cart";
 import { sampleCartLines } from "@/lib/preview-sample-cart-lines";
 import { PreviewBrandSurface } from "@/components/preview-brand-surface";
 import { PreviewExamplesBar } from "@/components/preview-examples-bar";
-import { exampleMaxDiscount, previewExampleProducts } from "@/lib/preview-example-products";
+import { exampleMaxDiscount, examplesToShow } from "@/lib/example-products";
 import { getTemplate } from "@/templates/registry";
 import type { Tenant, Product, Category } from "@/lib/types";
 
@@ -349,33 +349,14 @@ export default async function PreviewPage({
     getMaxDiscountPercent(tenant.id),
   ]);
 
-  // A store with no product yet previews with example products for its kind
-  // of shop, so the merchant sees what the pages will look like filled in.
-  // Only here: the live store never shows them, and they stop the moment the
-  // store has one product of its own.
-  const examples: Product[] | null =
-    (await storeHasProducts(tenant.id))
-      ? null
-      : previewExampleProducts(v2?.template?.pack_id, tenant.id, locale);
+  // A store started from a template previews with example products for its
+  // kind of shop until it has EXAMPLE_TOP_UP of its own, so the merchant
+  // sees what the pages look like filled in (the live store shows them too,
+  // marked as examples; see lib/example-products).
+  const ownCount = await storeProductCount(tenant.id);
+  const examples = examplesToShow(v2, ownCount, tenant.id, locale, { live: false });
 
-  if (examples) {
-    switch (pageId) {
-      case "product":
-        product = examples.find((p) => p.slug === productSlug) ?? examples[0];
-        products = examples;
-        break;
-      case "category":
-      case "home":
-      case "search":
-      case "about":
-        if (categorySlug) category = await getCategoryBySlug(tenant.id, categorySlug) ?? undefined;
-        products = examples;
-        break;
-      default:
-        products = [];
-        break;
-    }
-  } else switch (pageId) {
+  switch (pageId) {
     case "product": {
       if (productSlug) {
         const p = await getProductBySlug(tenant.id, productSlug);
@@ -419,6 +400,15 @@ export default async function PreviewPage({
       break;
   }
 
+  if (examples.length > 0) {
+    if (pageId === "product") {
+      if (!product) product = examples.find((p) => p.slug === productSlug) ?? examples[0];
+      products = [...(product ? [product] : []), ...examples.filter((e) => e !== product)];
+    } else if (pageId === "home" || pageId === "search" || pageId === "about" || pageId === "category") {
+      products = [...products, ...examples];
+    }
+  }
+
   // The preview has no shopper cart, so the cart and checkout pages would
   // only ever show their empty state, and a product page's sticky bar would
   // draw its button to the checkout only if the merchant had opened the
@@ -426,7 +416,7 @@ export default async function PreviewPage({
   // start an empty preview cart with two real products, so the canvas shows
   // them the same way every time.
   const sampleCart = SAMPLE_CART_PAGES.has(pageId)
-    ? sampleCartLines(examples ? examples.slice(0, 2) : await listProducts(tenant.id, { limit: 2 }))
+    ? sampleCartLines(ownCount === 0 && examples.length > 0 ? examples.slice(0, 2) : await listProducts(tenant.id, { limit: 2 }))
     : [];
 
   /* ───── Runtime context ───── */
@@ -530,7 +520,7 @@ export default async function PreviewPage({
 
   return (
     <StoreBaseProvider base={`/_preview/${tenantParam}`}>
-      {examples && <PreviewExamplesBar locale={locale} />}
+      {examples.length > 0 && <PreviewExamplesBar locale={locale} />}
       <PreviewBrandSurface
         initialBrandKit={brandKit}
         locale={locale}
@@ -559,7 +549,7 @@ export default async function PreviewPage({
             product,
             category,
             category_product_ids: categoryProductIds,
-            max_discount_percent: (examples ? exampleMaxDiscount(examples) : maxDiscountPct) ?? undefined,
+            max_discount_percent: (ownCount === 0 && examples.length > 0 ? exampleMaxDiscount(examples) : maxDiscountPct) ?? undefined,
             public_stats: publicStats ?? undefined,
           }}
         />
