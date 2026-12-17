@@ -285,6 +285,14 @@ export const SCHENIDERS_FACTS: SignatureFacts = {
 const TRUST_ICONS = [ASSETS.trustFast, ASSETS.trustQuality, ASSETS.trustIraq, ASSETS.trustCod];
 const PILLAR_ICONS = [ASSETS.pillarQuality, ASSETS.pillarValue, ASSETS.pillarEndurance];
 const SPOTLIGHT_IMAGES = [ASSETS.catPicked, ASSETS.catTop];
+
+/** The original store's own photos in the spots a kind of shop can fill
+ *  with photos of its own trade (pack-starter-photos.ts). */
+export const SIGNATURE_STARTER_PHOTOS = {
+    hero: ASSETS.heroBg,
+    about: ASSETS.aboutBg,
+    spotlights: [ASSETS.catPicked, ASSETS.catTop] as const,
+};
 const TRIO_IMAGES = [ASSETS.trioWork, ASSETS.trioOutings, ASSETS.trioOccasions];
 
 const FOOTER_LINKS = [

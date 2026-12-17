@@ -31,6 +31,7 @@ import { GIFTS_ID } from "./store-templates/gifts";
 import { KIDS_ID } from "./store-templates/kids";
 import { BOOKING_ID } from "./store-templates/booking";
 import { applyContentPack, packCategoryRows, resolveContentPack } from "./store-templates/content-packs";
+import { applyPackStarterPhotos } from "./store-templates/pack-starter-photos";
 import type { ContentPack, PackAttribute } from "./store-templates/content-packs";
 import { applyStoreCopy, type StoreCopy } from "./store-copy";
 
@@ -233,6 +234,8 @@ export function buildStarterStoreConfigV2(
     const basePack = packForTemplate(template, resolveContentPack(input.packId ?? input.industryId));
     const pack = input.copy ? applyStoreCopy(basePack, input.copy) : basePack;
     applyContentPack(cfg, pack);
+    // The original store's perfume photos give way to the trade's own.
+    applyPackStarterPhotos(cfg, pack.id);
     // A pack's starting size chart lands unreviewed: the store suggests no
     // size from it until the merchant checks it and turns it on.
     if (pack.size_charts && !cfg.commerce?.size_charts) {
