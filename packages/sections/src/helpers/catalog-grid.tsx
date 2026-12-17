@@ -165,8 +165,14 @@ const CATALOG_GRID =
 /** On computer screens the "more" tile spans what is left of its row, so
  *  the last row of a page ends flush instead of with empty cells (literal
  *  classes: Tailwind only builds what it can read). */
-const MORE_SPAN_LG = ["lg:col-span-4", "lg:col-span-1", "lg:col-span-2", "lg:col-span-3"] as const;
-const MORE_SPAN_XL = ["xl:col-span-5", "xl:col-span-1", "xl:col-span-2", "xl:col-span-3", "xl:col-span-4"] as const;
+const MORE_SPAN_LG4 = ["lg:col-span-4", "lg:col-span-1", "lg:col-span-2", "lg:col-span-3"] as const;
+const MORE_SPAN_XL5 = ["xl:col-span-5", "xl:col-span-1", "xl:col-span-2", "xl:col-span-3", "xl:col-span-4"] as const;
+/** With the category panel beside it (lg), the catalogue's grid is one
+ *  column narrower: 3 on lg, 4 on xl. */
+const CATALOG_GRID_PANEL =
+  "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4";
+const MORE_SPAN_LG3 = ["lg:col-span-3", "lg:col-span-1", "lg:col-span-2"] as const;
+const MORE_SPAN_XL4 = ["xl:col-span-4", "xl:col-span-1", "xl:col-span-2", "xl:col-span-3"] as const;
 
 export function CatalogGrid({
   items,
@@ -456,17 +462,37 @@ export function CatalogGrid({
     if (queryFromPage) setPageNeed(null);
   };
   const page = visible.slice(0, shown);
+  // Computer screens (lg): the category chips leave the top of the page for
+  // a panel at the reading side's start (right in Arabic) that stays in
+  // view, and the cards take the rest. Only for the catalogue's own grid,
+  // and only when there are categories to list.
+  const sidePanel = toolbar && chips.length > 0 && gridClassName === CATALOG_GRID;
+  const cardsGrid = sidePanel ? CATALOG_GRID_PANEL : gridClassName;
+  const moreSpan = sidePanel
+    ? [MORE_SPAN_LG3[(3 - (page.length % 3)) % 3], MORE_SPAN_XL4[(4 - (page.length % 4)) % 4]]
+    : gridClassName === CATALOG_GRID
+      ? [MORE_SPAN_LG4[(4 - (page.length % 4)) % 4], MORE_SPAN_XL5[(5 - (page.length % 5)) % 5]]
+      : null;
+  const main = sidePanel ? "lg:col-start-2" : undefined;
 
   return (
     // The document is LTR in every locale: in Arabic the whole catalogue
     // reads right to left by its own direction (count and chips start on
     // the right, the rail scrolls from there, the first card is top right).
-    <div data-catalog-grid className={readsRtl(locale) ? "[direction:rtl]" : undefined}>
+    <div
+      data-catalog-grid
+      className={
+        cn(
+          readsRtl(locale) && "[direction:rtl]",
+          sidePanel && "lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-x-10",
+        ) || undefined
+      }
+    >
       {/* Controls. Quiet by design — the grid below is the content. */}
       {toolbar && (
-      <div className="mb-bk-md flex flex-col gap-3">
+      <div className={cn("mb-bk-md flex flex-col gap-3", sidePanel && "lg:contents")}>
         {showSearch && !queryFromPage && (
-          <div className="relative">
+          <div className={cn("relative", sidePanel && "lg:col-start-2 lg:mb-3")}>
             {/* The glyph is what makes an empty rounded box read as a search
                 field rather than a blank input. Faint on purpose: the
                 perfumes are the content. */}
@@ -513,7 +539,7 @@ export function CatalogGrid({
             )}
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className={cn("flex flex-wrap items-center justify-between gap-3", sidePanel && "lg:col-start-2 lg:mb-bk-md")}>
           {searchAllHref ? (
             <StoreLink
               href={searchAllHref}
@@ -600,6 +626,10 @@ export function CatalogGrid({
             "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0",
             // Under the sticky search bar, which publishes its own height.
             stickyRail && "sticky top-[var(--bk-sticky-search-h,0px)] z-20 py-2",
+            // The side panel: one chip per line, label at the start and
+            // count at the end, staying in view under the store header.
+            sidePanel &&
+              "lg:sticky lg:top-28 lg:col-start-1 lg:row-span-6 lg:row-start-1 lg:flex-col lg:flex-nowrap lg:self-start lg:overflow-visible lg:py-0 lg:[&>button]:w-full lg:[&>button]:justify-between",
           )}
           style={stickyRail ? { backgroundColor: "var(--bk-surface, #ffffff)" } : undefined}
         >
@@ -631,7 +661,7 @@ export function CatalogGrid({
         </div>
 
         {filtered && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={cn("flex flex-wrap items-center gap-2", main)}>
             <button
               type="button"
               data-clear-filters
@@ -790,7 +820,7 @@ export function CatalogGrid({
       )}
 
       {page.length === 0 ? (
-        <div data-catalog-empty className="flex flex-col items-center gap-3 py-bk-lg text-center">
+        <div data-catalog-empty className={cn("flex flex-col items-center gap-3 py-bk-lg text-center", main)}>
           <p
             className="font-body text-sm"
             style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
@@ -814,7 +844,7 @@ export function CatalogGrid({
           )}
         </div>
       ) : (
-        <div className={gridClassName}>
+        <div className={cn(cardsGrid, main)}>
           {page.map((product) => (
             <Fragment key={product.id}>{cardById.get(product.id)}</Fragment>
           ))}
@@ -830,10 +860,7 @@ export function CatalogGrid({
               onClick={() => setShown((n) => n + pageSize)}
               className={cn(
                 "group flex h-full flex-col items-center justify-center gap-1 overflow-hidden text-center",
-                gridClassName === CATALOG_GRID && [
-                  MORE_SPAN_LG[(4 - (page.length % 4)) % 4],
-                  MORE_SPAN_XL[(5 - (page.length % 5)) % 5],
-                ],
+                moreSpan,
                 PRESSABLE,
               )}
               style={{
@@ -885,7 +912,7 @@ export function CatalogGrid({
       {shown < visible.length && (
         <p
           data-shown-of
-          className="mt-bk-md text-center font-body text-xs tabular-nums"
+          className={cn("mt-bk-md text-center font-body text-xs tabular-nums", main)}
           style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
         >
           {t("shown_of", locale)

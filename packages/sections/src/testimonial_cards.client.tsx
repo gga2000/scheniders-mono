@@ -202,6 +202,54 @@ export function TestimonialStage({
         </div>
       </figure>
 
+      {/* Wide computer screens (xl): the quotes either side of the stage
+          stand beside it, quieter and smaller, so the row is used and the
+          next voice is in view; a click brings it to the stage. Logical
+          sides, so each sits by its own arrow below in either reading
+          direction (previous at the start, next at the end). */}
+      {total > 2 &&
+        ([
+          ["prev", active - 1],
+          ["next", active + 1],
+        ] as const).map(([side, at]) => {
+          const i = ((at % total) + total) % total;
+          const near = items[i];
+          const nearName = resolveI18n(near.name_i18n, locale);
+          return (
+            <button
+              key={side}
+              type="button"
+              data-stage-neighbour={side}
+              aria-label={`${label("goTo", locale)} ${i + 1}`}
+              onClick={() => go(i)}
+              className={cn(
+                "absolute top-[calc(50%-2.25rem)] hidden w-56 -translate-y-1/2 flex-col items-center gap-3 px-6 py-7 text-center opacity-55 transition-opacity duration-bk-base hover:opacity-90 motion-reduce:transition-none xl:flex",
+                side === "prev" ? "end-full me-4" : "start-full ms-4",
+              )}
+              style={{
+                backgroundColor: "var(--bk-surface, #ffffff)",
+                borderRadius: "var(--bk-radius-card, 1.5rem)",
+                boxShadow: "var(--bk-shadow-card, 0 24px 60px -32px rgb(26 26 26 / 0.45))",
+              }}
+            >
+              <span
+                aria-hidden="true"
+                className="line-clamp-5 font-body text-sm leading-relaxed"
+                style={{ color: "var(--bk-ink, #1a1a1a)", fontFamily: "var(--bk-font-body, inherit)" }}
+              >
+                {resolveI18n(near.quote_i18n, locale)}
+              </span>
+              <span
+                aria-hidden="true"
+                className="font-display text-xs font-bold"
+                style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))", fontFamily: "var(--bk-font-display, inherit)" }}
+              >
+                {nearName}
+              </span>
+            </button>
+          );
+        })}
+
       {total > 1 && (
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
