@@ -14,10 +14,13 @@ import { SchneidersPageShell } from "@/components/schneiders/page-shell";
 import { SchneidersProductDetailClient } from "@/components/schneiders/product-detail-client";
 import { SchneidersProductCard } from "@/components/schneiders/product-card";
 import { ScribbleHeading } from "@/components/schneiders/primitives";
-import { pickV2Page } from "@/lib/storefront-runtime";
+import { buildRuntimeContext, pickV2Page } from "@/lib/storefront-runtime";
 import { V2ProductPage } from "@/components/v2-product-page";
 import { getStorefrontBase, metaDescription, storeDisplayName } from "@/lib/seo";
 import { storeOffersOn } from "@/lib/offer-gate";
+import { liveStoreExamples } from "@/lib/example-products";
+import { V2Page } from "@/components/v2-page";
+import { ExampleProductNotice } from "@/components/example-product-notice";
 
 interface Props {
   params: Promise<{ tenant: string; slug: string }>;
@@ -33,7 +36,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!tenant) return { title: "Store not found" };
 
   const product = await getProductBySlug(tenant.id, slug);
-  if (!product) return {}; // the route's layout has already answered 404 or redirected
+  if (!product) {
+    // A new store's example product: titled, kept out of search engines.
+    const example = (await liveStoreExamples(tenant)).find((p) => p.slug === slug);
+    if (example) {
+      return { title: `${example.name} — ${storeDisplayName(tenant)}`, robots: { index: false, follow: true } };
+    }
+    return {}; // the route's layout has already answered 404 or redirected
+  }
 
   const title = `${product.name} — ${storeDisplayName(tenant)}`;
   const description = metaDescription(product.meta_description ?? product.description);
@@ -65,7 +75,27 @@ export default async function ProductPage({ params }: Props) {
   const { tenant: tenantParam, slug } = await params;
   // The layout already ran this guard above the skeleton — it set the 404 or
   // the merchant's redirect (N3) — so here it is a cached, narrowed read.
-  const { tenant, product } = await requireProduct(tenantParam, slug);
+  const { tenant, product, example } = await requireProduct(tenantParam, slug);
+
+  if (example) {
+    const cfg = tenant.store_config_v2 ?? null;
+    const [categories, { storeBase }] = await Promise.all([
+      listCategories(tenant.id),
+      getStorefrontBase(tenantParam),
+    ]);
+    const locale = cfg?.default_locale ?? "ar";
+    const notice = <ExampleProductNotice product={product} locale={locale} base={storeBase} />;
+    if (!cfg) return notice;
+    return (
+      <V2Page
+        v2={cfg}
+        page={{ page_id: "product", sections: [] }}
+        runtime={buildRuntimeContext({ pageId: "product", locale, now: new Date() })}
+        renderCtx={{ tenant, products: [], categories }}
+        lead={() => notice}
+      />
+    );
+  }
 
   const [images, variants, categories, offersOn] = await Promise.all([
     getProductImages(tenant.id, product.id),

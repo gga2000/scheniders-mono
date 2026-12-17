@@ -12,6 +12,7 @@ import {
   CATALOG_HEADING,
 } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
+import { liveStoreExamples } from "@/lib/example-products";
 import { SchneidersPageShell } from "@/components/schneiders/page-shell";
 import { PageHeader } from "@/components/schneiders/content-page";
 import { SchneidersSearchView } from "@/components/schneiders/search-view";
@@ -63,6 +64,8 @@ export default async function AllProductsPage({ params }: Props) {
       locale: v2.default_locale ?? "ar",
       now: new Date(),
     });
+    // A new store fills up with marked examples until it has its own.
+    const examples = await liveStoreExamples(tenant);
     return (
       <V2Page
         v2={v2}
@@ -70,7 +73,7 @@ export default async function AllProductsPage({ params }: Props) {
         runtime={runtime}
         renderCtx={{
           tenant,
-          products,
+          products: [...products, ...examples],
           categories,
           category_product_ids: categoryProductIds,
         }}

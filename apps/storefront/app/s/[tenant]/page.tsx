@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isBuilderConfig } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
+import { liveStoreExamples } from "@/lib/example-products";
 import {
   getProductBySlug,
   getProductImages,
@@ -148,8 +149,10 @@ export default async function StorefrontHome({
       getTenantPublicStats(tenant.id),
       getMaxDiscountPercent(tenant.id),
     ]);
-  const products = loaded.slice(0, productLimit);
+  const ownProducts = loaded.slice(0, productLimit);
   const productsPartial = loaded.length > productLimit;
+  // A new store is filled with marked examples until it has a few products.
+  const products = [...ownProducts, ...(await liveStoreExamples(tenant))];
 
   // Allow ?preview_template=<name> to temporarily override the saved template
   // (used by the admin template picker's live preview iframe).
@@ -204,7 +207,8 @@ export default async function StorefrontHome({
         phone: tenant.contact_phone ?? null,
       }),
       websiteJsonLd({ name: storeDisplayName(tenant), url: orgUrl }),
-      buildGridItemList(homePage, renderCtx, runtime, orgUrl),
+      // Examples are not the store's products: never in its structured data.
+      buildGridItemList(homePage, { ...renderCtx, products: ownProducts }, runtime, orgUrl),
       buildFaqSchema(homePage, runtime, tenant),
     ].filter((d): d is NonNullable<typeof d> => d !== null);
 

@@ -34,7 +34,7 @@ let hasProducts = true;
 
 vi.mock("@/lib/queries", () => ({
   listProducts: async () => (hasProducts ? products : []),
-  storeHasProducts: async () => hasProducts,
+  storeProductCount: async () => (hasProducts ? 99 : 0),
   listCategories: async () => [],
   listCategoryProductIds: async () => ({}),
   getTenantPublicStats: async () => null,
@@ -149,7 +149,7 @@ describe("editor preview of a store with no product yet", () => {
     if (!v2) throw new Error("storeWithBars builds a builder config");
     v2.template = { direction_id: "scheniders_original", pack_id: "kids", version: 1, applied_at: "2026-12-17T00:00:00.000Z", source: "signup" };
     const view = await mountPreview("cart");
-    expect(view.querySelector("[data-preview-examples-bar]")?.textContent).toContain("منتجات مثال");
+    expect(view.querySelector("[data-preview-examples-bar]")?.textContent).toContain("منتجات المثال");
     expect(useCart.getState().items.map((i) => i.name)).toEqual(["مكعبات خشب ملونة", "دبدوب ناعم"]);
   });
 
