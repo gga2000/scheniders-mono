@@ -17,6 +17,7 @@ import { PagePartsBlock, partsAt, withPartsAround } from "../helpers/page-parts-
 import { EXPRESS_VARIANTS_ID, useFormWatched } from "../helpers/express-order-store";
 import { formatPrice } from "../helpers/format";
 import { MaterialIcon } from "../helpers/primitives";
+import { LG_CONTENT_BOX } from "../helpers/utils";
 import { stockLeftFor } from "../helpers/variant-store";
 import { DEFAULT_DECK_ROTATE_MS } from "../pdp_constants";
 import { DIRECT_ORDER_FORM_ID } from "../pdp_direct_order.client";
@@ -106,9 +107,11 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
       <div
         data-pdp-wide
         className={cn(
-          // A floating (overlay) store header takes no space, so the
-          // columns start under it instead of beneath the photo's top edge.
-          "lg:mx-auto lg:max-w-6xl lg:px-8 lg:pt-bk-md lg:[body:has(header.absolute)_&]:pt-24",
+          // The columns keep to the header's content box. A floating
+          // (overlay) store header takes no space, so the columns start
+          // under it instead of beneath the photo's top edge.
+          LG_CONTENT_BOX,
+          "lg:pt-bk-md lg:[body:has(header.absolute)_&]:pt-24",
           showGallery &&
             "lg:grid lg:items-start lg:gap-x-14",
           // The photos sit on the reading side's start: the right in Arabic.
