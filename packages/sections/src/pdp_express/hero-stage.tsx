@@ -11,7 +11,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { cn } from "@scheniders/shared";
 import { isOptimizableImageHost } from "../helpers/image";
 import { MaterialIcon } from "../helpers/primitives";
-import { xs } from "./text";
+import { readsRtl, xs } from "./text";
 
 /** Main photo advances this often; a touch pauses it for MAIN_PAUSE_MS. */
 const MAIN_ROTATE_MS = 4500;
@@ -211,11 +211,25 @@ export function HeroStage({
   const others = images.filter((_, i) => i !== active);
   // On a computer the photo row is always out (there is room for it).
   const rowOpen = thumbsOpen || wide;
+  // On a computer the photos stand in a strip beside the big photo, on the
+  // page's outer edge (the right in Arabic), as tall as the photo and
+  // scrolling inside it, so every photo is in reach without a sideways row.
+  const strip = images.length > 1;
+  const rtl = readsRtl(locale);
 
   return (
-    <div>
+    <div
+      className={
+        strip
+          ? cn("lg:grid lg:gap-3", rtl ? "lg:grid-cols-[minmax(0,1fr)_5rem]" : "lg:grid-cols-[5rem_minmax(0,1fr)]")
+          : undefined
+      }
+    >
       <div
-        className="relative h-[50vh] w-full overflow-hidden bg-bk-surface-alt supports-[height:1svh]:h-[50svh] lg:aspect-square lg:h-auto lg:rounded-bk-card lg:supports-[height:1svh]:h-auto"
+        className={cn(
+          "relative h-[50vh] w-full overflow-hidden bg-bk-surface-alt supports-[height:1svh]:h-[50svh] lg:aspect-square lg:h-auto lg:rounded-bk-card lg:supports-[height:1svh]:h-auto",
+          strip && !rtl && "lg:col-start-2 lg:row-start-1",
+        )}
         onTouchStart={(e) => {
           pause();
           touchX.current = e.touches[0]?.clientX ?? null;
@@ -277,14 +291,20 @@ export function HeroStage({
 
       {images.length > 1 && (
         <div
-          className="grid transition-[grid-template-rows] duration-bk-base ease-out motion-reduce:transition-none lg:!grid-rows-[1fr]"
+          className={cn(
+            "grid transition-[grid-template-rows] duration-bk-base ease-out motion-reduce:transition-none lg:!grid-rows-[1fr] lg:relative",
+            !rtl && "lg:col-start-1 lg:row-start-1",
+          )}
           style={{ gridTemplateRows: rowOpen ? "1fr" : "0fr" }}
         >
-          <div className="min-h-0 overflow-hidden" inert={!rowOpen}>
+          <div className="min-h-0 overflow-hidden lg:absolute lg:inset-0" inert={!rowOpen}>
             <div
               role="group"
               aria-label={xs("morePhotos", locale, { count: images.length })}
-              className={cn("flex gap-2 overflow-x-auto px-4 py-3 lg:gap-3 lg:px-0", HIDE_SCROLLBAR)}
+              className={cn(
+                "flex gap-2 overflow-x-auto px-4 py-3 lg:h-full lg:flex-col lg:gap-3 lg:overflow-x-hidden lg:overflow-y-auto lg:px-0 lg:py-0",
+                HIDE_SCROLLBAR,
+              )}
             >
               {images.map((src, i) => (
                 <button
