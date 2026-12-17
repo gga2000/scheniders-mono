@@ -638,6 +638,12 @@ const SECTION_PY: Record<SectionDensity, string> = {
   generous: "py-bk-section-generous",
 };
 
+/** Side padding of a padded section: 16px on phones. On computer screens
+ *  (lg) the padding grows so the content keeps to the page's 72rem content
+ *  box (the header's and footer's width) while the section's own
+ *  background still runs edge to edge. */
+const SECTION_GUTTER = "px-4 lg:px-[max(2rem,calc((100%_-_72rem)/2))]";
+
 /**
  * Shared section shell. Owns horizontal padding and vertical rhythm (density)
  * so individual sections stop reinventing `<section className="px-4 py-8">`.
@@ -657,7 +663,7 @@ export function Section({
 }) {
   return (
     <section
-      className={cn(!bleed && "px-4", SECTION_PY[density], className)}
+      className={cn(!bleed && SECTION_GUTTER, SECTION_PY[density], className)}
       {...props}
     >
       {children}

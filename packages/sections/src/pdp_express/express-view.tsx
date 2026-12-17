@@ -99,16 +99,31 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
   return (
     <section className="pb-bk-md" data-pdp-layout="express">
       <ExpressMotion />
+      {/* Computer screens (lg): photos and the buying column side by side,
+          the photos staying in view while the column scrolls. Below lg this
+          wrapper adds nothing, so the phone page is unchanged. */}
+      <div
+        data-pdp-wide
+        className={cn(
+          // A floating (overlay) store header takes no space, so the
+          // columns start under it instead of beneath the photo's top edge.
+          "lg:mx-auto lg:max-w-6xl lg:px-8 lg:pt-bk-md lg:[body:has(header.absolute)_&]:pt-24",
+          showGallery &&
+            "lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-x-14",
+        )}
+      >
       {showGallery && (
-        <HeroStage
-          images={m.galleryImages}
-          alt={displayNameOf(product)}
-          locale={locale}
-          intervalMs={props.deck_rotate_ms ?? DEFAULT_DECK_ROTATE_MS}
-        />
+        <div className="lg:sticky lg:top-24">
+          <HeroStage
+            images={m.galleryImages}
+            alt={displayNameOf(product)}
+            locale={locale}
+            intervalMs={props.deck_rotate_ms ?? DEFAULT_DECK_ROTATE_MS}
+          />
+        </div>
       )}
 
-      <div className={`mx-auto max-w-2xl space-y-bk-sm ${EXPRESS_GUTTER.pad} pt-bk-sm`}>
+      <div className={`mx-auto max-w-2xl space-y-bk-sm ${EXPRESS_GUTTER.pad} pt-bk-sm lg:px-0 ${showGallery ? "lg:max-w-none lg:pt-0" : ""}`}>
         <IdentityLabel
           product={product}
           locale={locale}
@@ -392,6 +407,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
             ))}
           </div>
         )}
+      </div>
       </div>
 
       {showScrollHint && (

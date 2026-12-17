@@ -20,6 +20,23 @@ const MAIN_PAUSE_MS = 10000;
 const HIDE_SCROLLBAR =
   "[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
+/** Computer screens (Tailwind `lg`): the stage sits in its own column, the
+ *  photo row is always shown and the deck is hidden. */
+const WIDE_QUERY = "(min-width: 1024px)";
+
+function useWideScreen(): boolean {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(WIDE_QUERY);
+    setWide(mq.matches);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
 function usePrefersReducedMotion(): boolean {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
@@ -91,7 +108,7 @@ const ThumbDeck = memo(function ThumbDeck({
       onClick={onToggle}
       aria-expanded={open}
       aria-label={xs("morePhotos", locale, { count: total })}
-      className="absolute bottom-4 left-4 z-10 h-[78px] w-[60px] rounded-bk-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
+      className="absolute bottom-4 left-4 z-10 h-[78px] w-[60px] rounded-bk-input lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
     >
       {stack
         .slice()
@@ -146,6 +163,7 @@ export function HeroStage({
 }) {
   const [active, setActive] = useState(0);
   const [thumbsOpen, setThumbsOpen] = useState(false);
+  const wide = useWideScreen();
   // Photos already shown (kept mounted so the crossfade has both sides).
   const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set([0]));
   // Autoplay stays off until this timestamp (touch / manual pick pauses it).
@@ -160,7 +178,7 @@ export function HeroStage({
   useEffect(() => setArmed(true), []);
 
   useEffect(() => {
-    if (count < 2 || reduce || thumbsOpen) return;
+    if (count < 2 || reduce || thumbsOpen || wide) return;
     let id: ReturnType<typeof setTimeout> | null = null;
     const stop = () => {
       if (id !== null) clearTimeout(id);
@@ -181,7 +199,7 @@ export function HeroStage({
       stop();
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [active, count, reduce, thumbsOpen, resumeAt]);
+  }, [active, count, reduce, thumbsOpen, wide, resumeAt]);
 
   useEffect(() => {
     setSeen((s) => (s.has(active) ? s : new Set(s).add(active)));
@@ -191,11 +209,13 @@ export function HeroStage({
   if (!current) return null;
   const pause = () => setResumeAt(Date.now() + MAIN_PAUSE_MS);
   const others = images.filter((_, i) => i !== active);
+  // On a computer the photo row is always out (there is room for it).
+  const rowOpen = thumbsOpen || wide;
 
   return (
     <div>
       <div
-        className="relative h-[50vh] w-full overflow-hidden bg-bk-surface-alt supports-[height:1svh]:h-[50svh]"
+        className="relative h-[50vh] w-full overflow-hidden bg-bk-surface-alt supports-[height:1svh]:h-[50svh] lg:aspect-square lg:h-auto lg:rounded-bk-card lg:supports-[height:1svh]:h-auto"
         onTouchStart={(e) => {
           pause();
           touchX.current = e.touches[0]?.clientX ?? null;
@@ -235,7 +255,7 @@ export function HeroStage({
             on any photo. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-24"
+          className="pointer-events-none absolute inset-x-0 top-0 h-24 lg:hidden"
           style={{
             background:
               "linear-gradient(to bottom, color-mix(in srgb, var(--bk-secondary) 35%, transparent), transparent)",
@@ -257,14 +277,14 @@ export function HeroStage({
 
       {images.length > 1 && (
         <div
-          className="grid transition-[grid-template-rows] duration-bk-base ease-out motion-reduce:transition-none"
-          style={{ gridTemplateRows: thumbsOpen ? "1fr" : "0fr" }}
+          className="grid transition-[grid-template-rows] duration-bk-base ease-out motion-reduce:transition-none lg:!grid-rows-[1fr]"
+          style={{ gridTemplateRows: rowOpen ? "1fr" : "0fr" }}
         >
-          <div className="min-h-0 overflow-hidden" inert={!thumbsOpen}>
+          <div className="min-h-0 overflow-hidden" inert={!rowOpen}>
             <div
               role="group"
               aria-label={xs("morePhotos", locale, { count: images.length })}
-              className={cn("flex gap-2 overflow-x-auto px-4 py-3", HIDE_SCROLLBAR)}
+              className={cn("flex gap-2 overflow-x-auto px-4 py-3 lg:gap-3 lg:px-0", HIDE_SCROLLBAR)}
             >
               {images.map((src, i) => (
                 <button
@@ -277,7 +297,7 @@ export function HeroStage({
                   aria-pressed={i === active}
                   aria-label={xs("photoOf", locale, { n: i + 1, total: images.length })}
                   className={cn(
-                    "relative h-16 w-14 shrink-0 overflow-hidden rounded-bk-input border-bk-bold transition-[border-color,opacity] duration-bk-fast motion-reduce:transition-none",
+                    "relative h-16 w-14 shrink-0 overflow-hidden rounded-bk-input border-bk-bold lg:h-20 lg:w-20 transition-[border-color,opacity] duration-bk-fast motion-reduce:transition-none",
                     i === active ? "border-bk-ink" : "border-transparent opacity-70",
                   )}
                 >
