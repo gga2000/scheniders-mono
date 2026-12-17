@@ -4,8 +4,10 @@
 // The guide makes three practice orders (orders.guide_practice, stamped
 // «تجربة») and walks the merchant through a day's work: what each status
 // means, an order placed on their own store, confirming an order, switching
-// on the WhatsApp bot, picking who delivers, and the dispatch desk at the end
-// of the day (Fermi B11). Practice orders never reach a courier, a customer
+// on the WhatsApp bot, and the dispatch desk at the end of the day (Fermi
+// B11). Who delivers is not asked here: linking a delivery company is a later
+// step, the «التوصيل» phase in «دليلك» (Ali, 17 Dec), and the desk's ship
+// window still asks a shop without Prime which company it uses. Practice orders never reach a courier, a customer
 // or any money figure, and they are binned when the phase ends or after 24h.
 // The order from their own store is placed in draft view, so it is a test
 // order (is_test, source storefront): no WhatsApp, no fee, no trial count,
@@ -13,7 +15,7 @@
 //
 // The stops that ask the merchant to do something tick from the shop itself:
 // the store order and confirm and print from the orders, WhatsApp from the
-// auto-send switch, the courier from a Prime link or the merchant's pick.
+// auto-send switch.
 // The statuses stop only explains and ticks when the merchant moves on;
 // WhatsApp can be put off the same way.
 // =====================================================================
@@ -21,13 +23,13 @@
 import type { MenuPage } from "./route";
 import type { GuideLineId } from "./script";
 
-export const FIRST_ORDER_STOPS = ["statuses", "store_order", "confirm", "whatsapp", "courier", "dispatch"] as const;
+export const FIRST_ORDER_STOPS = ["statuses", "store_order", "confirm", "whatsapp", "dispatch"] as const;
 export type FirstOrderStop = (typeof FIRST_ORDER_STOPS)[number];
 
 /** Stops the merchant can move past without doing anything. */
 export type FirstOrderReadStop = Extract<FirstOrderStop, "statuses" | "whatsapp">;
 
-/** Who delivers: Prime (asked from the Prime page) or another company (its export layout). */
+/** Who the dispatch desk ships with: Prime, or another company (labels PDF alone). */
 export type FirstOrderCourier = "prime" | "other";
 
 /** This person's phase-2 record (merchant_guide_progress.phases.first_order). */
@@ -37,7 +39,6 @@ export interface FirstOrderRecord {
     later_at?: string;
     done_at?: string;
     seen?: FirstOrderReadStop[];
-    courier?: FirstOrderCourier;
 }
 
 /** What the guide reads from each practice order and each store test order. */
@@ -117,7 +118,6 @@ export function withNewerRows(polled: readonly PracticeOrder[], caches: readonly
 /** What the shop has switched on, read beside the orders. */
 export interface FirstOrderFacts {
     autoSendOn: boolean;
-    primeLinked: boolean;
 }
 
 /** "Later" hides the offer for this long. */
@@ -173,15 +173,6 @@ export const FIRST_ORDER_PLACES: Record<
         line: "fo.whatsapp",
         labelKey: "guide.fo.step.whatsapp",
         checkKey: "guide.fo.check.whatsapp",
-    },
-    // A choice made on the card, wherever the merchant is.
-    courier: {
-        path: "/orders",
-        menu: "orders",
-        selector: null,
-        line: "fo.courier",
-        labelKey: "guide.fo.step.courier",
-        checkKey: "guide.fo.check.courier",
     },
     dispatch: {
         path: "/printing",
@@ -239,8 +230,6 @@ function stopDone(stop: FirstOrderStop, record: FirstOrderRecord, orders: readon
             return practiceConfirmed(orders);
         case "whatsapp":
             return facts.autoSendOn || (record.seen?.includes(stop) ?? false);
-        case "courier":
-            return facts.primeLinked || record.courier !== undefined;
         case "dispatch":
             return practicePrinted(orders);
     }

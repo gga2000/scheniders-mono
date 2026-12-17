@@ -20,9 +20,9 @@ export function shipsWithPrime(prime: { checked: boolean; connected: boolean }, 
  * Who delivers the shop's orders, as the dispatch desk needs it: with "other"
  * a run hands out the labels PDF alone, with no Prime Excel file. Unset reads
  * as Prime, which is how the desk worked before the choice existed, and a
- * linked Prime always wins (the desk checks the link itself). It is set on the
- * guide's courier stop and in the ship dialog; app_settings takes writes from
- * the shop's admins only, so `canChange` is false for everyone else.
+ * linked Prime always wins (the desk checks the link itself). It is set in the
+ * ship dialog; app_settings takes writes from the shop's admins only, so
+ * `canChange` is false for everyone else.
  */
 export function useDispatchCourier() {
     const { settings, updateSetting } = useSettings();

@@ -167,10 +167,6 @@ export const GUIDE_LINES = {
         ar: "الإرسال التلقائي طافي هسه. شغّله من هنا، لو من زر الواتساب اللي فوق.",
         en: "Auto-send is off right now. Turn it on here, or with the WhatsApp button at the top.",
     },
-    "fo.courier": {
-        ar: "منو يوصل طلباتك؟ اربط Prime وتروح الطلبات للمندوب وحدها، لو اختار شركة ثانية وطلّع ملف الطلبات بشكل شركتك.",
-        en: "Who delivers your orders? Link Prime and orders go to the courier by themselves, or pick another company and export your orders in its format.",
-    },
     "fo.dispatch": {
         ar: "مكتب الشحن تجيه آخر اليوم: تطبع كل الوصولات مرة وحدة، وتسلمها للمندوب.",
         en: "Come to the dispatch desk at the end of the day: print all the labels at once and hand them to the courier.",
