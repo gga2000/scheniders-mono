@@ -10,7 +10,8 @@ const state = vi.hoisted(() => ({
     requirements: [] as string[],
     tenant: { data: null as { slug: string } | null, error: null as { message: string } | null },
     domains: { data: [] as { domain: string; created_at: string | null }[], error: null as { message: string } | null },
-    reads: [] as { table: string; filters: [string, unknown][] }[],
+    product: { data: null as { id: string; slug: string | null } | null, error: null as { message: string } | null },
+    reads: [] as { table: string; filters: [string, unknown][]; order?: [string, unknown] }[],
 }));
 
 vi.mock("@/lib/auth/require-request-caller", () => ({
@@ -27,7 +28,7 @@ vi.mock("@/lib/job-monitor", () => ({ withFailureReport: (_job: string, handler:
 vi.mock("@/lib/supabase-server", () => ({
     createSupabaseServiceClient: () => ({
         from: (table: string) => {
-            const read = { table, filters: [] as [string, unknown][] };
+            const read: { table: string; filters: [string, unknown][]; order?: [string, unknown] } = { table, filters: [] };
             state.reads.push(read);
             const chain = {
                 select: () => chain,
@@ -35,7 +36,16 @@ vi.mock("@/lib/supabase-server", () => ({
                     read.filters.push([column, value]);
                     return chain;
                 },
-                maybeSingle: async () => state.tenant,
+                not: (column: string, op: string, value: unknown) => {
+                    read.filters.push([`${column} not ${op}`, value]);
+                    return chain;
+                },
+                order: (column: string, options: unknown) => {
+                    read.order = [column, options];
+                    return chain;
+                },
+                limit: () => chain,
+                maybeSingle: async () => (table === "products" ? state.product : state.tenant),
                 then: (resolve: (value: unknown) => void) => resolve(state.domains),
             };
             return chain;
@@ -60,6 +70,7 @@ beforeEach(() => {
     state.requirements = [];
     state.tenant = { data: { slug: "zahraa" }, error: null };
     state.domains = { data: [], error: null };
+    state.product = { data: null, error: null };
     state.reads = [];
 });
 
@@ -73,7 +84,7 @@ describe("GET /api/guide/store-order-link (Fermi B11)", () => {
         const res = await GET(request());
         expect(res.status).toBe(200);
         expect(state.requirements).toEqual(["tenant-admin"]);
-        expect(state.reads.map((r) => r.table)).toEqual(["tenants", "tenant_domains"]);
+        expect(state.reads.map((r) => r.table)).toEqual(["tenants", "tenant_domains", "products"]);
         expect(state.reads[0].filters).toEqual([["id", "tenant-a"]]);
         expect(state.reads[1].filters).toEqual([
             ["tenant_id", "tenant-a"],
@@ -91,6 +102,35 @@ describe("GET /api/guide/store-order-link (Fermi B11)", () => {
         expect(token.payload.tenant_id).toBe("tenant-a");
         expect(token.payload.exp - before).toBeGreaterThanOrEqual(2 * 3600);
         expect(token.payload.exp - before).toBeLessThanOrEqual(2 * 3600 + 5);
+    });
+
+    it("lands on the first product the shop added, the one its store shows (Ali, 18 Dec)", async () => {
+        state.product = { data: { id: "p-1", slug: "lego-box" }, error: null };
+        const link = await linkFrom(await GET(request()));
+        expect(link.searchParams.get("to")).toBe("/products/lego-box");
+        const read = state.reads[2];
+        expect(read.filters).toEqual([
+            ["tenant_id", "tenant-a"],
+            ["is_visible", true],
+            ["status", "active"],
+            ["is_archived", false],
+            ["is_supply not is", true],
+        ]);
+        expect(read.order).toEqual(["created_at", { ascending: true }]);
+    });
+
+    it("links a product with no slug by its id, and an Arabic slug encoded", async () => {
+        state.product = { data: { id: "f97e0414-10a7-4af3-aac4-b9ab763bca09", slug: null }, error: null };
+        let link = await linkFrom(await GET(request()));
+        expect(link.searchParams.get("to")).toBe("/products/f97e0414-10a7-4af3-aac4-b9ab763bca09");
+        state.product = { data: { id: "p-2", slug: "مكعبات" }, error: null };
+        link = await linkFrom(await GET(request()));
+        expect(link.searchParams.get("to")).toBe(`/products/${encodeURIComponent("مكعبات")}`);
+    });
+
+    it("fails loudly when the product read fails", async () => {
+        state.product = { data: null, error: { message: "boom" } };
+        await expect(GET(request())).rejects.toThrow("product read failed: boom");
     });
 
     it("uses the shop's own verified domain before its Vercel host", async () => {
