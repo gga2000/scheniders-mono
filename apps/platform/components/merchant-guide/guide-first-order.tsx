@@ -4,17 +4,17 @@
 // GuideFirstOrder — phase 2 of the guide, on the Orders page and the desk
 // =====================================================================
 // Offers three practice orders on the first visit to Orders after the
-// basics, then walks six stops (lib/merchant-guide/first-order.ts): what
+// basics, then walks five stops (lib/merchant-guide/first-order.ts): what
 // each status means, an order from the merchant's own store, confirming one,
-// switching on the WhatsApp bot, who delivers, and printing at the dispatch
-// desk. Ending the phase bins the practice orders and the store test orders.
+// switching on the WhatsApp bot, and printing at the dispatch desk. Linking a
+// delivery company waits for the «التوصيل» phase in «دليلك» (Ali, 17 Dec). Ending the phase bins the practice orders and the store test orders.
 // The back arrow re-reads a finished stop; Next returns to the current one.
 // =====================================================================
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useIsMutating } from "@tanstack/react-query";
-import { CheckCheck, ExternalLink, FlaskConical, Loader2, MessageCircle, Truck } from "lucide-react";
+import { CheckCheck, ExternalLink, FlaskConical, Loader2, MessageCircle } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useAutoSend } from "@/hooks/use-auto-send";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -81,9 +81,9 @@ export function GuideFirstOrder({
     const [now] = useState(() => Date.now());
     // A finished stop the merchant went back to with the back arrow.
     const [viewing, setViewing] = useState<FirstOrderStop | null>(null);
-    // Both switches are read before a stop shows, so a done stop never flashes.
-    const facts: FirstOrderFacts | null =
-        autoSend.isLoading || !(prime.checked || prime.failed) ? null : { autoSendOn: autoSend.enabled, primeLinked: prime.connected };
+    // The WhatsApp switch is read before a stop shows, so a done stop never
+    // flashes; so is the Prime link, which picks the desk stop's line.
+    const facts: FirstOrderFacts | null = autoSend.isLoading || !(prime.checked || prime.failed) ? null : { autoSendOn: autoSend.enabled };
     const view = firstOrderView(record, ordersQ.isSuccess ? (ordersQ.data ?? null) : null, facts, pathname.startsWith("/orders"), now);
 
     const start = async (): Promise<void> => {
@@ -95,13 +95,6 @@ export function GuideFirstOrder({
         } catch {
             toast.error(t("guide.fo.startFailed"));
         }
-    };
-    // The pick is the guide's (which stops follow) and the shop's: the desk
-    // hands a shop on another company the labels PDF without a Prime file.
-    const pickCourier = async (courier: FirstOrderCourier): Promise<void> => {
-        onPatch({ courier });
-        const saved = await dispatch.setCourier(courier);
-        if (!saved.success) toast.error(t("guide.fo.courierSaveFailed"));
     };
     const finish = async (): Promise<void> => {
         try {
@@ -166,14 +159,13 @@ export function GuideFirstOrder({
                     review={shown !== view.stop}
                     onBack={shownIndex > 0 ? () => setViewing(FIRST_ORDER_STOPS[shownIndex - 1]) : null}
                     onReturn={() => setViewing(null)}
-                    done={firstOrderDoneCount(record ?? {}, ordersQ.data ?? [], facts ?? { autoSendOn: false, primeLinked: false })}
+                    done={firstOrderDoneCount(record ?? {}, ordersQ.data ?? [], facts ?? { autoSendOn: false })}
                     locale={locale}
                     soundOn={soundOn}
                     onToggleSound={onToggleSound}
                     pillLeft={pillLeft}
                     onSeen={(stop) => onPatch({ seen: [...(record?.seen ?? []), stop] })}
                     deskCourier={shipsWithPrime(prime, dispatch.courier) ? "prime" : "other"}
-                    onCourier={(courier) => void pickCourier(courier)}
                 />
             );
         }
@@ -192,7 +184,6 @@ function FirstOrderStopCard({
     pillLeft,
     onSeen,
     deskCourier,
-    onCourier,
 }: {
     stop: FirstOrderStop;
     /** A finished stop, re-read: it explains again but asks for nothing. */
@@ -209,7 +200,6 @@ function FirstOrderStopCard({
     onSeen: (stop: FirstOrderReadStop) => void;
     /** Who the dispatch desk will ship with: the shop's setting, or Prime when linked. */
     deskCourier: FirstOrderCourier;
-    onCourier: (courier: FirstOrderCourier) => void;
 }) {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -228,7 +218,7 @@ function FirstOrderStopCard({
     const statusSaving = useIsMutating({ mutationKey: [...ORDERS_LIST_MUTATION_KEY, "status"] }) > 0;
     const lightSelector = stop === "confirm" && !review && statusSaving ? null : target.selector;
 
-    // A stop with nothing to light up (the store order, the courier) happens on any page.
+    // A stop with nothing to light up (the store order) happens on any page.
     const onPage = target.selector === null || pathname.startsWith(place.path);
     const box = useTargetBox(onPage && !minimized ? lightSelector : null);
     const missing = useMissingAfterGrace(lightSelector, box !== null);
@@ -298,30 +288,6 @@ function FirstOrderStopCard({
             >
                 {stop === "statuses" && onPage && <StatusWalk />}
                 {stop === "store_order" && !review && <StoreOrderButton />}
-                {stop === "courier" && !review && (
-                    <div className="grid grid-cols-2 gap-2">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                onCourier("prime");
-                                router.push("/prime");
-                            }}
-                            data-testid="merchant-guide-courier-prime"
-                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
-                        >
-                            {t("guide.fo.courierPrime")}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => onCourier("other")}
-                            data-testid="merchant-guide-courier-other"
-                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
-                        >
-                            <Truck className="h-4 w-4" aria-hidden="true" />
-                            <span dir={dir}>{t("guide.fo.courierOther")}</span>
-                        </button>
-                    </div>
-                )}
                 {stop === "whatsapp" && onPage && review && <WhatsAppBubble />}
                 {stop === "whatsapp" && onPage && !review && (
                     <>

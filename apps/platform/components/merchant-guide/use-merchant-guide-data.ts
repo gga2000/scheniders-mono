@@ -32,7 +32,6 @@ const firstOrderSchema = z.object({
     later_at: z.string().optional(),
     done_at: z.string().optional(),
     seen: z.array(z.enum(["statuses", "whatsapp"])).optional(),
-    courier: z.enum(["prime", "other"]).optional(),
 });
 
 const tourRecordSchema = z.object({

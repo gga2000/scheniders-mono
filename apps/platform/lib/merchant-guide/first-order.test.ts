@@ -4,6 +4,7 @@ import { GUIDE_LINES } from "./script";
 import {
     FIRST_ORDER_LATER_MS,
     FIRST_ORDER_PLACES,
+    FIRST_ORDER_STOPS,
     STATUS_WALK,
     dispatchPlace,
     firstOrderDoneCount,
@@ -25,19 +26,24 @@ const fromStore: PracticeOrder = { id: "s", status: "new", print_count: 0, sourc
 const ordered = [...fresh, fromStore];
 const confirmed: PracticeOrder[] = [{ ...fresh[0], status: "confirmed" }, fresh[1], fresh[2], fromStore];
 const printed: PracticeOrder[] = [{ ...confirmed[0], print_count: 1 }, fresh[1], fresh[2], fromStore];
-const OFF: FirstOrderFacts = { autoSendOn: false, primeLinked: false };
-const ON: FirstOrderFacts = { autoSendOn: true, primeLinked: true };
+const OFF: FirstOrderFacts = { autoSendOn: false };
+const ON: FirstOrderFacts = { autoSendOn: true };
 const NOW = Date.parse("2026-11-08T20:00:00Z");
 
 describe("nextFirstOrderStop", () => {
-    it("walks statuses, store order, confirm, WhatsApp, courier, dispatch in order", () => {
+    it("walks statuses, store order, confirm, WhatsApp, dispatch in order", () => {
         expect(nextFirstOrderStop({ started_at: "x" }, fresh, OFF)).toBe("statuses");
         expect(nextFirstOrderStop({ seen: ["statuses"] }, fresh, OFF)).toBe("store_order");
         expect(nextFirstOrderStop({ seen: ["statuses"] }, ordered, OFF)).toBe("confirm");
         expect(nextFirstOrderStop({ seen: ["statuses"] }, confirmed, OFF)).toBe("whatsapp");
-        expect(nextFirstOrderStop({ seen: ["statuses", "whatsapp"] }, confirmed, OFF)).toBe("courier");
-        expect(nextFirstOrderStop({ seen: ["statuses", "whatsapp"], courier: "other" }, confirmed, OFF)).toBe("dispatch");
-        expect(nextFirstOrderStop({ seen: ["statuses", "whatsapp"], courier: "other" }, printed, OFF)).toBeNull();
+        expect(nextFirstOrderStop({ seen: ["statuses", "whatsapp"] }, confirmed, OFF)).toBe("dispatch");
+        expect(nextFirstOrderStop({ seen: ["statuses", "whatsapp"] }, printed, OFF)).toBeNull();
+    });
+
+    // Ali, 17 Dec: linking a delivery company is a later step («التوصيل» in
+    // «دليلك»), never part of the first order.
+    it("never asks who delivers", () => {
+        expect(FIRST_ORDER_STOPS).toEqual(["statuses", "store_order", "confirm", "whatsapp", "dispatch"]);
     });
 
     it("ticks the store order only for an order from the store, not a practice order", () => {
@@ -45,15 +51,14 @@ describe("nextFirstOrderStop", () => {
         expect(storeOrderPlaced(ordered)).toBe(true);
     });
 
-    it("ticks WhatsApp and courier from the shop: auto-send on, Prime linked", () => {
+    it("ticks WhatsApp from the shop: auto-send on", () => {
         expect(nextFirstOrderStop({ seen: ["statuses"] }, printed, ON)).toBeNull();
-        expect(nextFirstOrderStop({ seen: ["statuses"] }, printed, { autoSendOn: true, primeLinked: false })).toBe("courier");
-        expect(nextFirstOrderStop({ seen: ["statuses"], courier: "prime" }, printed, { autoSendOn: false, primeLinked: false })).toBe("whatsapp");
+        expect(nextFirstOrderStop({ seen: ["statuses"] }, printed, OFF)).toBe("whatsapp");
     });
 
     it("never skips an earlier stop because a later one is done", () => {
         expect(nextFirstOrderStop({}, printed, ON)).toBe("statuses");
-        expect(firstOrderDoneCount({}, printed, ON)).toBe(5);
+        expect(firstOrderDoneCount({}, printed, ON)).toBe(4);
         expect(firstOrderDoneCount({}, printed, OFF)).toBe(3);
     });
 });
