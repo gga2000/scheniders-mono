@@ -85,6 +85,8 @@ function liveSettings(pageId: PageId | "globals", type: string): Record<string, 
                 price_label_i18n: { ar: "السعر بعد الخصم", en: "After discount" },
                 compare_label_i18n: { ar: "السعر قبل الخصم", en: "Before discount" },
                 submit_label_i18n: { ar: "ثبّت طلبي", en: "Place my order" },
+                // The express page's default «عن العطر» is the perfume store's.
+                description_title_i18n: { ar: "عن المنتج", en: "About the product" },
             };
         case "product_reviews":
             return { layout: "highlights", show_form: true, form_entry: "hash_only", heading_style: "chapter", visible_count: 3 };

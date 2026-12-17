@@ -72,6 +72,7 @@ vi.mock("@/lib/queries", () => ({
   getMaxDiscountPercent: async () => null,
   getProductBySlug: async () => null,
   getCategoryBySlug: async () => null,
+  storeHasProducts: async () => true,
 }));
 
 vi.mock("@/lib/seo", async (importOriginal) => ({

@@ -1,0 +1,5 @@
+Example product photos shown only in the store editor's preview while a store has no products yet.
+All 48 photos were AI-made (Z Image via Higgsfield, December 2026) as 2x2 sheets on a cream studio
+background and cut into one square photo per product. No brands, logos or people.
+
+File names: <kind of shop>-<1..4>.webp, matching packages/shared/src/example-products.ts.

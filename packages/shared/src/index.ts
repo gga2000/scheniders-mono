@@ -19,6 +19,7 @@ export * from "./discount-stack";
 export * from "./free-gift";
 export * from "./image-kind";
 export * from "./starter-photos";
+export * from "./example-products";
 export type * from "./health-rules"; // values via "@scheniders/shared/health-rules"
 export * from "./line-pricing";
 export * from "./offer-engine";

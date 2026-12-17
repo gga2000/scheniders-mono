@@ -491,6 +491,30 @@ export const listProducts = cache(
     listProductsCached(tenantId, opts).then((products) => withShopperPrices(tenantId, products)),
 );
 
+/**
+ * Whether the store shows shoppers any product: the same filter as
+ * listProducts, counted without reading rows. A failed read answers yes,
+ * so the editor preview never swaps a store's real products for examples.
+ */
+export const storeHasProducts = cache(
+  (tenantId: string): Promise<boolean> =>
+    publicCache(["storeHasProducts", tenantId], async (supabase) => {
+      const { count, error } = await supabase
+        .from("products")
+        .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
+        .eq("is_visible", true)
+        .eq("status", "active")
+        .eq("is_archived", false)
+        .not("is_supply", "is", true);
+      if (error) {
+        console.error("[queries.storeHasProducts]", error);
+        return true;
+      }
+      return (count ?? 0) > 0;
+    }),
+);
+
 function listProductsCached(
   tenantId: string,
   opts: { categoryId?: string; limit?: number; offset?: number; withAttributes?: boolean },

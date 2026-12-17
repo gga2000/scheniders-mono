@@ -60,6 +60,7 @@ import {
   listCategoryProductIds,
   getTenantPublicStats,
   getMaxDiscountPercent,
+  storeHasProducts,
 } from "@/lib/queries";
 import { StoreBaseProvider } from "@/lib/store-context";
 import { pickV2Page } from "@/lib/storefront-runtime";
@@ -74,6 +75,8 @@ import { SchneidersPreviewLiveRenderer } from "@/components/schneiders-preview-l
 import { PreviewSampleCart } from "@/components/preview-sample-cart";
 import { sampleCartLines } from "@/lib/preview-sample-cart-lines";
 import { PreviewBrandSurface } from "@/components/preview-brand-surface";
+import { PreviewExamplesBar } from "@/components/preview-examples-bar";
+import { exampleMaxDiscount, previewExampleProducts } from "@/lib/preview-example-products";
 import { getTemplate } from "@/templates/registry";
 import type { Tenant, Product, Category } from "@/lib/types";
 
@@ -346,7 +349,33 @@ export default async function PreviewPage({
     getMaxDiscountPercent(tenant.id),
   ]);
 
-  switch (pageId) {
+  // A store with no product yet previews with example products for its kind
+  // of shop, so the merchant sees what the pages will look like filled in.
+  // Only here: the live store never shows them, and they stop the moment the
+  // store has one product of its own.
+  const examples: Product[] | null =
+    (await storeHasProducts(tenant.id))
+      ? null
+      : previewExampleProducts(v2?.template?.pack_id, tenant.id, locale);
+
+  if (examples) {
+    switch (pageId) {
+      case "product":
+        product = examples.find((p) => p.slug === productSlug) ?? examples[0];
+        products = examples;
+        break;
+      case "category":
+      case "home":
+      case "search":
+      case "about":
+        if (categorySlug) category = await getCategoryBySlug(tenant.id, categorySlug) ?? undefined;
+        products = examples;
+        break;
+      default:
+        products = [];
+        break;
+    }
+  } else switch (pageId) {
     case "product": {
       if (productSlug) {
         const p = await getProductBySlug(tenant.id, productSlug);
@@ -397,7 +426,7 @@ export default async function PreviewPage({
   // start an empty preview cart with two real products, so the canvas shows
   // them the same way every time.
   const sampleCart = SAMPLE_CART_PAGES.has(pageId)
-    ? sampleCartLines(await listProducts(tenant.id, { limit: 2 }))
+    ? sampleCartLines(examples ? examples.slice(0, 2) : await listProducts(tenant.id, { limit: 2 }))
     : [];
 
   /* ───── Runtime context ───── */
@@ -501,6 +530,7 @@ export default async function PreviewPage({
 
   return (
     <StoreBaseProvider base={`/_preview/${tenantParam}`}>
+      {examples && <PreviewExamplesBar locale={locale} />}
       <PreviewBrandSurface
         initialBrandKit={brandKit}
         locale={locale}
@@ -529,7 +559,7 @@ export default async function PreviewPage({
             product,
             category,
             category_product_ids: categoryProductIds,
-            max_discount_percent: maxDiscountPct ?? undefined,
+            max_discount_percent: (examples ? exampleMaxDiscount(examples) : maxDiscountPct) ?? undefined,
             public_stats: publicStats ?? undefined,
           }}
         />
