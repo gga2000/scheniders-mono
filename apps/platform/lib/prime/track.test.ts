@@ -3,10 +3,12 @@ import type { PrimeShipmentView } from "./chip-state";
 import {
     primeBandAction,
     primeBucket,
+    primeHandedBack,
     primeHistoryTime,
     primeIsStuck,
     primeLastChecked,
     primeReasonNote,
+    primeReturnStillOpen,
     primeTrack,
     PRIME_STUCK_MS,
 } from "./track";
@@ -197,5 +199,35 @@ describe("primeReasonNote", () => {
     it("says nothing for a parcel on its way, or when Prime gave no reason", () => {
         expect(primeReasonNote(view({ returnReason: "قديم" }))).toBeNull();
         expect(primeReasonNote(view({ status: "FAILED_DELIVER_RETURNED_TO_SENDER" }))).toBeNull();
+    });
+});
+
+describe("primeHandedBack", () => {
+    it("is true once Prime hands the return back to the store, false before", () => {
+        expect(primeHandedBack(view({ stepCode: "RETURNED_TO_CUSTOMER" }))).toBe(true);
+        expect(primeHandedBack(view({ stepCode: "RTNARCHV" }))).toBe(true);
+        expect(primeHandedBack(view({ stepCode: "RTN_WITH_PICKUPAGENT" }))).toBe(false);
+        expect(primeHandedBack(view({ stepCode: null }))).toBe(false);
+    });
+
+    it("never counts a parcel the store pulled back", () => {
+        expect(primeHandedBack(view({ stepCode: "RETURNED_TO_CUSTOMER", cancelledAt: "2026-12-11T09:00:00Z" }))).toBe(false);
+    });
+});
+
+describe("primeReturnStillOpen", () => {
+    const returning = { status: "FAILED_DELIVER_RETURNED_TO_SENDER" } as const;
+
+    it("is open while Prime still brings the parcel back or the driver still holds it", () => {
+        expect(primeReturnStillOpen(view({ ...returning, stepCode: "RTN_WITH_PICKUPAGENT" }))).toBe(true);
+        expect(primeReturnStillOpen(view({ ...returning, stepCode: "RTN_WITHLIAISONAGENT" }))).toBe(true);
+        expect(primeReturnStillOpen(view({ status: "CNCL", stepCode: "RTN_WITHAGENT" }))).toBe(true);
+    });
+
+    it("is closed once handed back, pulled back, or never on its way back", () => {
+        expect(primeReturnStillOpen(view({ ...returning, stepCode: "RETURNED_TO_CUSTOMER" }))).toBe(false);
+        expect(primeReturnStillOpen(view({ ...returning, stepCode: "RTN_WITH_PICKUPAGENT", cancelledAt: "2026-12-11T09:00:00Z" }))).toBe(false);
+        expect(primeReturnStillOpen(view({ status: "DELIVERED", stepCode: "DELIVERED" }))).toBe(false);
+        expect(primeReturnStillOpen(view({ status: "CNCL", stepCode: null }))).toBe(false);
     });
 });
