@@ -1,5 +1,5 @@
 // =====================================================================
-// Phases 3 to 9 of the merchant guide, and the staff tour
+// Phases 3 to 10 of the merchant guide, and the staff tour
 // =====================================================================
 // After the basics, the guide keeps a small list in the corner («دليلك»)
 // with the optional phases. Each one is a short walk over real pages: the
@@ -9,10 +9,14 @@
 //
 // Phase 2 (First order) lives in first-order.ts: it makes practice orders
 // and ticks from them, so it is not a plain walk.
+//
+// Linking Prime is the very last phase (Ali, 19 Dec): a later step, never
+// part of setting up. Delivery prices stay a phase of their own, walked
+// click by click on the store editor's delivery screen (prices-walk.ts).
 // =====================================================================
 
 import type { GuideLineId } from "./script";
-import { STORE_EDITOR_PATH } from "./steps";
+import { STORE_EDITOR_PATH, type GuideEditorScreen } from "./steps";
 
 /** What a shop has, which decides the phases and stops it is shown. */
 export interface GuideShopFacts {
@@ -34,9 +38,13 @@ export interface TourStop {
     line: GuideLineId;
     labelKey: string;
     when?: (facts: GuideShopFacts) => boolean;
+    /** On the store editor, the screen the stop happens on: opened in place, without a reload. */
+    editorScreen?: GuideEditorScreen;
+    /** A stop the merchant does, not only reads: the light walks its clicks (prices-walk.ts). */
+    walk?: "prices";
 }
 
-export const TOUR_PHASE_IDS = ["courier", "products", "money", "customers", "team", "till", "look"] as const;
+export const TOUR_PHASE_IDS = ["courier", "products", "money", "customers", "team", "till", "look", "prime"] as const;
 export type TourPhaseId = (typeof TOUR_PHASE_IDS)[number];
 
 export interface TourPhase {
@@ -56,45 +64,21 @@ export const TOUR_PHASES: readonly TourPhase[] = [
     {
         id: "courier",
         labelKey: "guide.tour.courier",
-        minutes: 4,
-        offerOn: "/prime",
+        minutes: 3,
+        offerOn: STORE_EDITOR_PATH,
         stops: [
             // Delivery prices left the basics (Ali, 28 Nov: not important at
             // the start); until they are set, checkout charges the default fee.
+            // Walked click by click: how to charge, the price, publish (Ali, 19 Dec).
             {
-                id: "rates",
+                id: "prices",
                 path: STORE_EDITOR_PATH,
                 href: `${STORE_EDITOR_PATH}?screen=shipping`,
+                editorScreen: "shipping",
+                walk: "prices",
                 selector: '[data-guide="shipping-modes"]',
                 line: "courier.rates",
                 labelKey: "guide.tour.stop.deliveryRates",
-            },
-            {
-                id: "request",
-                path: "/prime",
-                href: "/prime",
-                selector: '[data-guide="prime-request"]',
-                line: "courier.request",
-                labelKey: "guide.tour.stop.primeRequest",
-                when: notLinked,
-            },
-            {
-                id: "queues",
-                path: "/orders",
-                href: "/orders",
-                selector: '[data-chip="prime_fix"]',
-                line: "courier.queues",
-                labelKey: "guide.tour.stop.primeQueues",
-                when: linked,
-            },
-            {
-                id: "strip",
-                path: "/orders",
-                href: "/orders",
-                selector: "[data-prime-band]",
-                line: "courier.strip",
-                labelKey: "guide.tour.stop.primeStrip",
-                when: linked,
             },
         ],
     },
@@ -175,6 +159,43 @@ export const TOUR_PHASES: readonly TourPhase[] = [
             },
         ],
     },
+    // Last of all (Ali, 19 Dec): linking a delivery company comes after the
+    // shop runs, so it never holds up setting up.
+    {
+        id: "prime",
+        labelKey: "guide.tour.prime",
+        minutes: 3,
+        offerOn: "/prime",
+        stops: [
+            {
+                id: "request",
+                path: "/prime",
+                href: "/prime",
+                selector: '[data-guide="prime-request"]',
+                line: "courier.request",
+                labelKey: "guide.tour.stop.primeRequest",
+                when: notLinked,
+            },
+            {
+                id: "queues",
+                path: "/orders",
+                href: "/orders",
+                selector: '[data-chip="prime_fix"]',
+                line: "courier.queues",
+                labelKey: "guide.tour.stop.primeQueues",
+                when: linked,
+            },
+            {
+                id: "strip",
+                path: "/orders",
+                href: "/orders",
+                selector: "[data-prime-band]",
+                line: "courier.strip",
+                labelKey: "guide.tour.stop.primeStrip",
+                when: linked,
+            },
+        ],
+    },
 ];
 
 /** The staff tour: only the pages a staff member's role can open (filtered by the caller). */
@@ -231,6 +252,11 @@ export function nextTourStop(stops: readonly TourStop[], record: TourRecord | un
 export function tourDoneCount(stops: readonly TourStop[], record: TourRecord | undefined): number {
     const seen = new Set(record?.seen ?? []);
     return stops.filter((s) => seen.has(s.id)).length;
+}
+
+/** Finished: marked done, or every stop it has now already seen (a phase can lose stops: Prime left «التوصيل», 19 Dec). */
+export function tourDone(stops: readonly TourStop[], record: TourRecord | undefined): boolean {
+    return !!record?.done_at || (!!record?.started_at && nextTourStop(stops, record) === null);
 }
 
 export function tourActive(record: TourRecord | undefined): boolean {

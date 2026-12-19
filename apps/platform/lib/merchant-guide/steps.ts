@@ -15,7 +15,7 @@ import type { FoundationStep } from "./foundation";
 import type { GuideLineId } from "./script";
 
 /** Store editor screens the guide may open. */
-export type GuideEditorScreen = "brand_kit";
+export type GuideEditorScreen = "brand_kit" | "shipping";
 
 export interface GuideTarget {
     selector: string;
@@ -78,7 +78,7 @@ export const FOUNDATION_PLACES: Record<PagedFoundationStep, GuideStepPlace> = {
 export const OPEN_EDITOR_SCREEN_EVENT = "merchant-guide:open-editor-screen";
 
 export function isGuideEditorScreen(value: unknown): value is GuideEditorScreen | null {
-    return value === null || value === "brand_kit";
+    return value === null || value === "brand_kit" || value === "shipping";
 }
 
 /** Pages where the guide never shows: sign-in, the setup wizard, the till. */

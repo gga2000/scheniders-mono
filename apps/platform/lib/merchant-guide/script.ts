@@ -195,6 +195,26 @@ export const GUIDE_LINES = {
         ar: "هنا أجور التوصيل اللي يدفعها الزبون: أجرة وحدة لكل المحافظات، لو سعر لكل محافظة. لحد ما تحددها، تنحسب 5,000 دينار، ومجاني للطلب فوق 75,000.",
         en: "Here you set what customers pay for delivery: one price for every governorate, or a price for each. Until you do, it's 5,000 IQD, free on orders over 75,000.",
     },
+    "courier.pricesMode": {
+        ar: "أول شي اختار شلون يدفع الزبون التوصيل: مجاني، أجرة وحدة لكل المحافظات، لو أجرة لكل محافظة. اضغط وحدة منهن.",
+        en: "First pick how customers pay for delivery: free, one price everywhere, or a price per governorate. Click one.",
+    },
+    "courier.pricesFee": {
+        ar: "هنا اكتب أجرة التوصيل اللي يدفعها الزبون. وإذا تريد، اكتب مبلغ إذا الطلب صار أكثر منه يصير التوصيل مجاني. خلصت؟ اضغط التالي.",
+        en: "Type what the customer pays for delivery. If you like, add an order amount above which delivery is free. Done? Press Next.",
+    },
+    "courier.pricesFeeByGov": {
+        ar: "هاي الأجرة الأساسية، وجوه تكدر تكتب أجرة خاصة لأي محافظة. خلصت؟ اضغط التالي.",
+        en: "This is the base price, and below you can type a price of its own for any governorate. Done? Press Next.",
+    },
+    "courier.pricesPublish": {
+        ar: "هسه اضغط «نشر» حتى زبائنك يشوفون أجور التوصيل الجديدة.",
+        en: "Now press Publish so your customers see the new delivery prices.",
+    },
+    "courier.pricesDone": {
+        ar: "عاشت إيدك! أجور التوصيل صارت بمتجرك، وكل طلب ينحسب عليه هالسعر وحده.",
+        en: "Well done! Your delivery prices are live, and every order is charged them by itself.",
+    },
     "courier.request": {
         ar: "من هنا تكتب رقمك المسجل ببرايم ونربطه بنفس اللحظة. إذا برايم بعد ما ربط حسابك ويانا، نبلغك أول ما يصير.",
         en: "Type the phone number of your Prime account here and we link it right away. If Prime hasn't linked your account to us yet, we tell you as soon as it does.",

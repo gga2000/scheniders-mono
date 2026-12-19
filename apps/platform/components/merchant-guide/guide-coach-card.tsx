@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Compass, Minus, Sparkles } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Compass, Loader2, Minus, Sparkles } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { CARD_EDGE, cardSpot, freeArea, KEEP_CLEAR_ATTR, type CardSide } from "./card-spot";
@@ -68,6 +68,8 @@ export interface GuideCoachCardProps {
     track?: { steps: readonly GuideTrackStep[]; labels: boolean };
     /** Shown when the merchant isn't on the step's page or screen. */
     onGo?: () => void;
+    /** «ودّيني هناك» was pressed and the page is on its way. */
+    going?: boolean;
     /** A stop that only explains: the merchant moves on with this button. */
     next?: { label: string; onClick: () => void; busy?: boolean };
     /** A way to put the step off for now («بعدين» on the logo): a quiet link beside the button, or the button itself while the card waits. */
@@ -97,6 +99,7 @@ export function GuideCoachCard({
     onBack,
     track,
     onGo,
+    going = false,
     next,
     later,
     waitingFor = "step",
@@ -245,9 +248,20 @@ export function GuideCoachCard({
                             </button>
                         )}
                         {onGo ? (
-                            <button type="button" onClick={onGo} data-testid="merchant-guide-go" className={cn(primary, "px-4")}>
+                            <button
+                                type="button"
+                                onClick={onGo}
+                                disabled={going}
+                                aria-busy={going || undefined}
+                                data-testid="merchant-guide-go"
+                                className={cn(primary, "px-4 disabled:opacity-80")}
+                            >
                                 <span dir={dir}>{t("guide.takeMeThere")}</span>
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                {going ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                ) : (
+                                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                )}
                             </button>
                         ) : next ? (
                             <button

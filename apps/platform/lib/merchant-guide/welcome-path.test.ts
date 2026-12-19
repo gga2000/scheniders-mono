@@ -5,7 +5,7 @@ describe("welcomePath", () => {
     it("shows the basics and first order before any answer", () => {
         const path = welcomePath({ inShop: null, staff: null });
         expect(path.rows.map((r) => r.id)).toEqual(["basics", "first_order"]);
-        expect(path.more).toBe(5);
+        expect(path.more).toBe(6);
     });
 
     it("lists the three basics steps under the basics, in the order the guide walks them", () => {
