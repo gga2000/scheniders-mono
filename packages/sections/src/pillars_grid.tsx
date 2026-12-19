@@ -17,6 +17,7 @@ import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
 import { shownPromiseItem } from "@scheniders/shared/service-promises";
 import { CenteredSectionHeader, Section } from "./helpers/primitives";
+import { readsRtl } from "./helpers/reading";
 import { promiseSettingsOf } from "./helpers/promise-settings";
 import { i18nStringSchema, i18nStringOptional, urlString } from "./_schema";
 import { withPromiseCopy } from "./helpers/promise-copy";
@@ -186,7 +187,12 @@ function PillarsGridRender({
                   >
                     {String(row + 1).padStart(2, "0")}
                   </span>
-                  <div className="min-w-0 text-start">
+                  <div
+                    // Computer screens: the text fills the row and, in Arabic,
+                    // keeps to its right edge, so the headings share one edge
+                    // and a customer's words sit under them.
+                    className={readsRtl(locale) ? "min-w-0 text-start lg:flex-1 lg:text-right" : "min-w-0 text-start lg:flex-1"}
+                  >
                     <h3
                       data-i18n-field={`items[${i}].title_i18n`}
                       className="font-display text-lg font-bold text-balance sm:text-xl"
@@ -218,7 +224,7 @@ function PillarsGridRender({
                          Rendered only where one exists. */
                       <p
                         data-pillar-proof
-                        className="mt-3 border-s-2 ps-3 font-body text-sm italic leading-relaxed"
+                        className="mt-3 border-s-2 ps-3 font-body text-sm italic leading-relaxed lg:inline-block"
                         style={{
                           borderInlineStartColor:
                             "color-mix(in srgb, var(--bk-accent, #fbb82e) 55%, transparent)",

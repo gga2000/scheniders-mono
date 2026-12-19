@@ -12,7 +12,7 @@ import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
 import { Section } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
-import { cn, PRESSABLE } from "./helpers/utils";
+import { cn, LG_CONTENT_BOX, PRESSABLE } from "./helpers/utils";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { isOptimizableImageHost } from "./helpers/image";
 import { withPromiseCopy } from "./helpers/promise-copy";
@@ -78,7 +78,7 @@ function AboutSpotlightRender({
 
   if (props.layout === "split") {
     return (
-      <Section bleed className="px-0 sm:px-4 py-0 sm:py-6">
+      <Section bleed className={`px-0 sm:px-4 ${LG_CONTENT_BOX} py-0 sm:py-6`}>
         <div
           data-about-split
           className="relative grid overflow-hidden md:grid-cols-2"
@@ -218,7 +218,7 @@ function AboutSpotlightRender({
   }
 
   return (
-    <Section bleed className="px-0 sm:px-4 py-0 sm:py-6">
+    <Section bleed className={`px-0 sm:px-4 ${LG_CONTENT_BOX} py-0 sm:py-6`}>
       <div
         className="relative overflow-hidden"
         style={{

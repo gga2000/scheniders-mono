@@ -104,6 +104,11 @@ export function BoutiqueFooter({
       {/* The extra bottom space keeps the fine print clear of any fixed
           bottom bar (sticky CTA) and the home indicator. */}
       <div className="mx-auto max-w-6xl px-5 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-10 sm:pb-12">
+        {/* Computer screens (lg): house + reach, pages, and address + social
+            as three columns, the house on the reading side; phones keep the
+            single stack. */}
+        <div className="lg:grid lg:grid-cols-3 lg:items-start lg:gap-x-14">
+        <div className={cn("lg:row-start-1", rtl ? "lg:col-start-3" : "lg:col-start-1")}>
         {/* House */}
         <div className={cn("flex flex-col gap-3", rtl ? "items-end" : "items-start", text)}>
           <div className={cn("flex items-center gap-3", row)}>
@@ -171,9 +176,11 @@ export function BoutiqueFooter({
           </div>
         )}
 
+        </div>
+
         {/* Pages */}
         {links.length > 0 && (
-          <nav aria-label={linksHeading || undefined} className="mt-9">
+          <nav aria-label={linksHeading || undefined} className="mt-9 lg:col-start-2 lg:row-start-1 lg:mt-0">
             {linksHeading && (
               <p className={cn("mb-1 font-bk-display text-base font-black", text)}>
                 {linksHeading}
@@ -207,10 +214,11 @@ export function BoutiqueFooter({
           </nav>
         )}
 
+        <div className={cn("lg:row-start-1", rtl ? "lg:col-start-1" : "lg:col-start-3")}>
         {/* Where we are — one address, in the reader's language (the
             number is on the call button above). */}
         {address && (
-          <dl className={cn("mt-9 flex items-start gap-3", row)}>
+          <dl className={cn("mt-9 flex items-start gap-3 lg:mt-0", row)}>
             <MaterialIcon name="location_on" className="mt-0.5 text-xl text-bk-primary" />
             <div className={cn("min-w-0 flex-1", text)}>
               <dt className="font-bk-body text-xs font-bold text-bk-on-secondary/60">
@@ -258,7 +266,14 @@ export function BoutiqueFooter({
           </div>
         )}
 
+        </div>
+        </div>
+
+        {/* Computer screens (lg): the newsletter and the legal plate side by
+            side under a hairline, the newsletter on the reading side. */}
+        <div className="lg:mt-12 lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-14 lg:border-t lg:border-bk-on-secondary/10 lg:pt-10">
         {newsletter?.enabled && (
+          <div className={cn("lg:row-start-1 lg:[&>div]:mt-0", rtl ? "lg:col-start-2 lg:text-right lg:[&_form]:ms-auto" : "lg:col-start-1")}>
           <InfoPanelNewsletterForm
             locale={locale}
             copy={newsletter.copy_i18n ? resolveI18n(newsletter.copy_i18n, locale) : null}
@@ -274,12 +289,13 @@ export function BoutiqueFooter({
             }
             tenantId={ctx.tenant.id}
           />
+          </div>
         )}
 
         {/* Fine print: the legal facts as one registration plate (label over
             value, a hairline between), then the rights line centred under
             it. Only the facts the merchant entered are drawn. */}
-        <div className="mt-10 space-y-4">
+        <div className={cn("mt-10 space-y-4 lg:row-start-1 lg:mt-0", !newsletter?.enabled ? "lg:col-span-2" : rtl ? "lg:col-start-1" : "lg:col-start-2")}>
           {(props.legal?.company_name || props.legal?.business_license) && (
             <dl
               data-footer-legal=""
@@ -313,10 +329,11 @@ export function BoutiqueFooter({
               )}
             </dl>
           )}
-          <p className="text-balance text-center font-bk-body text-xs leading-relaxed text-bk-on-secondary/55">
-            {rights}
-          </p>
         </div>
+        </div>
+        <p className="mt-4 text-balance text-center font-bk-body text-xs leading-relaxed text-bk-on-secondary/55 lg:mt-8">
+          {rights}
+        </p>
       </div>
     </footer>
   );

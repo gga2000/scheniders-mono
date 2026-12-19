@@ -252,6 +252,7 @@ export default async function TenantLayout({ params, children }: Props) {
         />
       )}
       <div
+        data-store-root=""
         data-bk-motion={bkMotion}
         data-bk-expressive={bkExpressive ? "true" : "false"}
         style={{

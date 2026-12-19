@@ -17,6 +17,7 @@ import { PagePartsBlock, partsAt, withPartsAround } from "../helpers/page-parts-
 import { EXPRESS_VARIANTS_ID, useFormWatched } from "../helpers/express-order-store";
 import { formatPrice } from "../helpers/format";
 import { MaterialIcon } from "../helpers/primitives";
+import { LG_CONTENT_BOX } from "../helpers/utils";
 import { stockLeftFor } from "../helpers/variant-store";
 import { DEFAULT_DECK_ROTATE_MS } from "../pdp_constants";
 import { DIRECT_ORDER_FORM_ID } from "../pdp_direct_order.client";
@@ -95,20 +96,43 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
       : null;
   // heading_style "chapter": the lower blocks' headings at the chapter step.
   const chapter = props.heading_style === "chapter";
+  const rtl = readsRtl(locale);
 
   return (
     <section className="pb-bk-md" data-pdp-layout="express">
       <ExpressMotion />
+      {/* Computer screens (lg): photos and the buying column side by side,
+          the photos staying in view while the column scrolls. Below lg this
+          wrapper adds nothing, so the phone page is unchanged. */}
+      <div
+        data-pdp-wide
+        className={cn(
+          // The columns keep to the header's content box. A floating
+          // (overlay) store header takes no space, so the columns start
+          // under it instead of beneath the photo's top edge.
+          LG_CONTENT_BOX,
+          "lg:pt-bk-md lg:[body:has(header.absolute)_&]:pt-24",
+          showGallery &&
+            "lg:grid lg:items-start lg:gap-x-14",
+          // The photos sit on the reading side's start: the right in Arabic.
+          showGallery &&
+            (rtl
+              ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+              : "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"),
+        )}
+      >
       {showGallery && (
-        <HeroStage
-          images={m.galleryImages}
-          alt={displayNameOf(product)}
-          locale={locale}
-          intervalMs={props.deck_rotate_ms ?? DEFAULT_DECK_ROTATE_MS}
-        />
+        <div className={cn("lg:sticky lg:top-24", rtl && "lg:col-start-2 lg:row-start-1")}>
+          <HeroStage
+            images={m.galleryImages}
+            alt={displayNameOf(product)}
+            locale={locale}
+            intervalMs={props.deck_rotate_ms ?? DEFAULT_DECK_ROTATE_MS}
+          />
+        </div>
       )}
 
-      <div className={`mx-auto max-w-2xl space-y-bk-sm ${EXPRESS_GUTTER.pad} pt-bk-sm`}>
+      <div className={`mx-auto max-w-2xl space-y-bk-sm ${EXPRESS_GUTTER.pad} pt-bk-sm lg:px-0 ${showGallery ? `lg:max-w-none lg:pt-0${rtl ? " lg:col-start-1 lg:row-start-1" : ""}` : ""}`}>
         <IdentityLabel
           product={product}
           locale={locale}
@@ -392,6 +416,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
             ))}
           </div>
         )}
+      </div>
       </div>
 
       {showScrollHint && (
