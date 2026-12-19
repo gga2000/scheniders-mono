@@ -81,7 +81,7 @@ describe("GuideWelcome: the steps, left to right with one total", () => {
         expect(screen.getByTestId("merchant-guide-path-total").textContent).toContain("9");
         const more = screen.getByTestId("merchant-guide-path-more").textContent ?? "";
         expect(more).toContain("3");
-        expect(more).toContain("5 more steps");
+        expect(more).toContain("6 more steps");
         expect(more).toContain("whenever you like");
     });
 

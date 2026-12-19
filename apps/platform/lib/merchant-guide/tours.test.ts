@@ -8,6 +8,7 @@ import {
     phaseAvailable,
     phaseStops,
     seeStop,
+    tourDone,
     tourOfferFor,
     type GuideShopFacts,
 } from "./tours";
@@ -27,20 +28,22 @@ describe("which phases and stops a shop gets", () => {
         expect(phaseAvailable(phase("till"), { ...plain, inShop: true })).toBe(true);
     });
 
-    it("delivery starts with the delivery prices, left out of the basics (Ali, 28 Nov)", () => {
+    it("delivery is the delivery prices alone, walked on the editor's delivery screen (Ali, 28 Nov and 19 Dec)", () => {
         for (const facts of [plain, { ...plain, primeLinked: true }]) {
-            const [first] = phaseStops(phase("courier"), facts);
-            expect(first.id).toBe("rates");
-            expect(first.href).toBe("/store/edit?screen=shipping");
-            expect(first.selector).toBe('[data-guide="shipping-modes"]');
+            const stops = phaseStops(phase("courier"), facts);
+            expect(stops.map((s) => s.id)).toEqual(["prices"]);
+            expect(stops[0].href).toBe("/store/edit?screen=shipping");
+            expect(stops[0].editorScreen).toBe("shipping");
+            expect(stops[0].walk).toBe("prices");
         }
     });
 
-    it("then asks to link Prime when not linked, and teaches Prime on Orders once linked", () => {
-        expect(phaseStops(phase("courier"), plain).map((s) => s.id)).toEqual(["rates", "request"]);
-        const linkedStops = phaseStops(phase("courier"), { ...plain, primeLinked: true });
-        expect(linkedStops.map((s) => s.id)).toEqual(["rates", "queues", "strip"]);
-        expect(linkedStops.slice(1).every((s) => s.path === "/orders")).toBe(true);
+    it("linking Prime is the very last phase (Ali, 19 Dec)", () => {
+        expect(TOUR_PHASES.at(-1)?.id).toBe("prime");
+        expect(phaseStops(phase("prime"), plain).map((s) => s.id)).toEqual(["request"]);
+        const linkedStops = phaseStops(phase("prime"), { ...plain, primeLinked: true });
+        expect(linkedStops.map((s) => s.id)).toEqual(["queues", "strip"]);
+        expect(linkedStops.every((s) => s.path === "/orders")).toBe(true);
     });
 
     it("the ads stop only for shops with Meta ads linked", () => {
@@ -59,6 +62,16 @@ describe("walking a phase", () => {
         record = seeStop(stops, record, "expense", "t3");
         expect(nextTourStop(stops, record)).toBeNull();
         expect(record.done_at).toBe("t3");
+    });
+});
+
+describe("a finished phase", () => {
+    it("is done when marked, or when it has no stop left to see", () => {
+        const stops = phaseStops(phase("courier"), plain);
+        expect(tourDone(stops, undefined)).toBe(false);
+        expect(tourDone(stops, { started_at: "x", seen: [] })).toBe(false);
+        expect(tourDone(stops, { started_at: "x", seen: ["prices"] })).toBe(true);
+        expect(tourDone(stops, { done_at: "x" })).toBe(true);
     });
 });
 

@@ -9,16 +9,27 @@
 // in the corner and says the piece shows up once there is something to show.
 // «رجوع» re-reads the stops before, and so does a tap on a seen stop in the
 // track across the card's top; Next walks forward again.
+//
+// A stop the merchant does (the delivery prices) walks its clicks instead:
+// the light moves on by itself as the editor changes (prices-walk.ts).
+//
+// «ودّيني هناك» loads the page ahead while the card waits and shows it is
+// on its way once pressed: a page opened cold left the card sitting still
+// for seconds (Ali, 19 Dec).
 // =====================================================================
 
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Info } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { lineText, type GuideLocale } from "@/lib/merchant-guide/script";
+import { PRICES_WALK_PLACES, pricesFeeLine, pricesWalkFilled, pricesWalkPart, type PricesWalkPart } from "@/lib/merchant-guide/prices-walk";
+import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-guide/script";
+import { OPEN_EDITOR_SCREEN_EVENT, STORE_EDITOR_PATH } from "@/lib/merchant-guide/steps";
 import { nextTourStop, type TourRecord, type TourStop } from "@/lib/merchant-guide/tours";
 import { GuideCoachCard } from "./guide-coach-card";
 import { GuidePill } from "./guide-pill";
+import { GuidePricesWalk } from "./guide-prices-walk";
+import { useGuideSetup } from "./guide-setup-store";
 import { GuideSpotlight } from "./guide-spotlight";
 import type { GuideTrackStep } from "./guide-track";
 import { useGuideVoice } from "./use-guide-voice";
@@ -70,11 +81,45 @@ export function GuideTour({
     const searchParams = useSearchParams();
     const router = useRouter();
     const [minimized, setMinimized] = useState(false);
+    const [going, startGoing] = useTransition();
 
-    const onPage = pathname.startsWith(stop.path) && onStopQuery(stop.href, searchParams);
-    const box = useTargetBox(onPage && !minimized ? stop.selector : null);
-    const missing = useMissingAfterGrace(stop.selector, box !== null);
-    const voice = useGuideVoice(stop.line, lineText(stop.line, locale), locale, soundOn && !minimized);
+    // The prices walk reads the editor's delivery screen; the screen being open is "on the page".
+    const editorShipping = useGuideSetup((st) => st.editorShipping);
+    const editorUnpublished = useGuideSetup((st) => st.editorUnpublished);
+    const [feeChecked, setFeeChecked] = useState(false);
+    const walking = stop.walk === "prices";
+    const atAddress = pathname.startsWith(stop.path) && onStopQuery(stop.href, searchParams);
+    const onPage = walking ? editorShipping !== null : atAddress;
+    const part: PricesWalkPart | "done" | null =
+        walking && editorShipping !== null
+            ? pricesWalkPart({ mode: editorShipping, unpublished: editorUnpublished === true, feeChecked })
+            : null;
+    const selector = part === "done" ? null : part ? PRICES_WALK_PLACES[part].selector : stop.selector;
+    const line: GuideLineId =
+        part === "done"
+            ? "courier.pricesDone"
+            : part === "fee" && editorShipping
+              ? pricesFeeLine(editorShipping)
+              : part
+                ? PRICES_WALK_PLACES[part].line
+                : stop.line;
+
+    const box = useTargetBox(onPage && !minimized ? selector : null);
+    const missing = useMissingAfterGrace(walking ? null : stop.selector, box !== null);
+    const voice = useGuideVoice(line, lineText(line, locale), locale, soundOn && !minimized);
+
+    // Load the stop's page ahead, so «ودّيني هناك» opens it at once.
+    useEffect(() => {
+        if (!onPage) router.prefetch(stop.href);
+    }, [onPage, router, stop.href]);
+    const go = (): void => {
+        // Already in the store editor: open the screen in place, keeping unsaved edits.
+        if (stop.editorScreen && pathname.startsWith(STORE_EDITOR_PATH)) {
+            window.dispatchEvent(new CustomEvent(OPEN_EDITOR_SCREEN_EVENT, { detail: stop.editorScreen }));
+            return;
+        }
+        startGoing(() => router.push(stop.href));
+    };
 
     if (minimized) {
         return <GuidePill left={pillLeft} label={label} done={index} total={count} onOpen={() => setMinimized(false)} />;
@@ -82,6 +127,17 @@ export function GuideTour({
 
     const heading = `${label} · ${t(stop.labelKey)} · ${t("guide.progress", { done: index + 1, total: count })}`;
     const last = index === count - 1;
+    const finishStop = { label: t(last ? "guide.fo.finish" : "guide.next"), onClick: onNext, busy: saving };
+    // The prices walk waits for the merchant's own clicks; only the price, and the end, have a button.
+    const next = !onPage
+        ? undefined
+        : !walking || part === "done"
+          ? finishStop
+          : part === "fee"
+            ? { label: t("guide.next"), onClick: () => setFeeChecked(true) }
+            : undefined;
+    // Still opening the screen the address names: no «ودّيني هناك» while it loads.
+    const arriving = walking && !onPage && atAddress;
 
     return (
         <>
@@ -91,16 +147,25 @@ export function GuideTour({
                 voice={voice}
                 soundOn={soundOn}
                 onToggleSound={onToggleSound}
-                checkText={t("guide.tour.check")}
+                checkText={t(walking ? "guide.prices.check" : "guide.tour.check")}
                 box={box}
                 dockLeft={pillLeft}
                 onBack={onBack}
                 track={track}
-                onGo={!onPage ? () => router.push(stop.href) : undefined}
-                next={onPage ? { label: t(last ? "guide.fo.finish" : "guide.next"), onClick: onNext, busy: saving } : undefined}
+                onGo={!onPage && !arriving ? go : undefined}
+                going={going}
+                next={next}
+                waitingFor={walking && part !== "fee" && part !== "done" ? "click" : "step"}
+                done={part === "done"}
                 onMinimize={() => setMinimized(true)}
             >
-                {onPage && missing && (
+                {part && editorShipping && (
+                    <GuidePricesWalk
+                        part={part}
+                        filled={pricesWalkFilled({ mode: editorShipping, unpublished: editorUnpublished === true, feeChecked })}
+                    />
+                )}
+                {!walking && onPage && missing && (
                     <p dir={dir} className="inline-flex items-start gap-1.5 text-xs text-neutral-300">
                         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         {t("guide.tour.notShown")}

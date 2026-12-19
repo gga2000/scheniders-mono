@@ -22,6 +22,7 @@ import {
     phaseStops,
     seeStop,
     tourActive,
+    tourDone,
     tourOfferFor,
     type GuideShopFacts,
     type TourPhase,
@@ -79,9 +80,9 @@ export function GuideAfterBasics({
     const patchFirstOrder = (patch: FirstOrderRecord): void => onPhases({ ...phases, first_order: { ...phases.first_order, ...patch } });
 
     // Facts load after the page. Wait for Prime's answer; if the check failed, leave
-    // Courier out rather than guess which of its stops apply.
+    // the Prime phase out rather than guess which of its stops apply.
     const primeKnown = prime.checked || prime.failed;
-    const shown = (p: TourPhase): boolean => phaseAvailable(p, facts) && (p.id !== "courier" || prime.checked);
+    const shown = (p: TourPhase): boolean => phaseAvailable(p, facts) && (p.id !== "prime" || prime.checked);
     const phasesShown = primeKnown ? TOUR_PHASES.filter(shown) : [];
 
     // The till console shows only its own phase.
@@ -155,7 +156,7 @@ export function GuideAfterBasics({
             id: p.id,
             labelKey: p.labelKey,
             minutes: p.minutes,
-            done: !!phases[p.id]?.done_at,
+            done: tourDone(phaseStops(p, facts), phases[p.id]),
         })),
     ];
     const pick = (id: string): void => {

@@ -1503,6 +1503,12 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     );
     // Health no longer blocks publish — surfaced via PublishConfirmSheet.
     const publishDisabled = !builder.has_unpublished_changes;
+    // The setup guide's delivery prices walk ends once the new prices are live.
+    const setGuideUnpublished = useGuideSetup((s) => s.setEditorUnpublished);
+    useEffect(() => {
+        setGuideUnpublished(builder.has_unpublished_changes);
+    }, [builder.has_unpublished_changes, setGuideUnpublished]);
+    useEffect(() => () => setGuideUnpublished(null), [setGuideUnpublished]);
     const publishBusy = builder.is_publishing;
     // Health does NOT block publishing — these warnings are surfaced
     // (non-blocking) in the PublishConfirmSheet. The tooltip copy must say so,

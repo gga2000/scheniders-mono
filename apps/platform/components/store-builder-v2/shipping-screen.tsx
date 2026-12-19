@@ -37,7 +37,7 @@
 // the line itself (deliveryTimeLine).
 // =====================================================================
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Switch } from "@scheniders/ui/switch";
 import { AlertTriangle, Check } from "lucide-react";
 import { IRAQ_GOVERNORATES, computeDeliveryFee } from "@scheniders/shared";
@@ -59,6 +59,7 @@ import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 import { ScreenHeader, settingSwitchCls } from "./screen-header";
 import { ShippingFeeInput, iqdAmount } from "./shipping-fee-input";
 import { shippingModeOf, type ShippingMode } from "@/lib/shipping-mode";
+import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 
 export interface ShippingScreenProps {
     builder: UseStoreBuilderV2Return;
@@ -174,6 +175,13 @@ export function ShippingScreen({
         pickedByGovernorate && (storedMode === "flat" || storedMode === "free")
             ? "by_governorate"
             : storedMode;
+
+    // The setup guide's delivery prices walk moves on from the answer picked here.
+    const setGuideShipping = useGuideSetup((st) => st.setEditorShipping);
+    useEffect(() => {
+        setGuideShipping(mode);
+    }, [mode, setGuideShipping]);
+    useEffect(() => () => setGuideShipping(null), [setGuideShipping]);
 
     // Remembers the fee while the merchant is on "free", so switching back to
     // a paid mode restores what they had instead of an empty box.
@@ -428,7 +436,7 @@ export function ShippingScreen({
 
                 {/* The fee, for the two modes that charge one. */}
                 {(mode === "flat" || mode === "by_governorate") && (
-                    <section className="rounded-xl border border-(--card-border) bg-(--card-bg) p-4">
+                    <section data-guide="shipping-fee" className="rounded-xl border border-(--card-border) bg-(--card-bg) p-4">
                         <h3 className="text-left! mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                             {mode === "flat"
                                 ? t(s.ship_fee_label, locale)

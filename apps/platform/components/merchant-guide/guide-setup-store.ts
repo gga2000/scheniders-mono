@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import type { FoundationStep } from "@/lib/merchant-guide/foundation";
 import type { ProductWalkDraft } from "@/lib/merchant-guide/product-walk";
+import type { ShippingMode } from "@/lib/shipping-mode";
 
 export type GuideProductDraft = ProductWalkDraft;
 
@@ -41,11 +42,17 @@ interface GuideSetupState {
      * (new-merchant test, 29 Nov). A real order can still be ticked by hand.
      */
     practiceDesk: boolean;
+    /** The answer on the store editor's delivery screen while it is open; null otherwise (the prices walk). */
+    editorShipping: ShippingMode | null;
+    /** The open store editor holds changes customers don't see yet; null off the editor (the prices walk). */
+    editorUnpublished: boolean | null;
     setStep: (step: FoundationStep | null) => void;
     setProductDraft: (draft: GuideProductDraft | null) => void;
     setBottomInset: (px: number) => void;
     setOpenRequest: (request: GuideOpenRequest | null) => void;
     setPracticeDesk: (on: boolean) => void;
+    setEditorShipping: (mode: ShippingMode | null) => void;
+    setEditorUnpublished: (unpublished: boolean | null) => void;
 }
 
 export const useGuideSetup = create<GuideSetupState>((set) => ({
@@ -54,11 +61,15 @@ export const useGuideSetup = create<GuideSetupState>((set) => ({
     bottomInset: 0,
     openRequest: null,
     practiceDesk: false,
+    editorShipping: null,
+    editorUnpublished: null,
     setStep: (step) => set({ step }),
     setProductDraft: (productDraft) => set({ productDraft }),
     setBottomInset: (bottomInset) => set({ bottomInset }),
     setOpenRequest: (openRequest) => set({ openRequest }),
     setPracticeDesk: (practiceDesk) => set({ practiceDesk }),
+    setEditorShipping: (editorShipping) => set({ editorShipping }),
+    setEditorUnpublished: (editorUnpublished) => set({ editorUnpublished }),
 }));
 
 /** The guide's pill, notes and list rest this far above the bottom edge. */

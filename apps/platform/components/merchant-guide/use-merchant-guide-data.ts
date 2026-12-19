@@ -50,6 +50,8 @@ const phasesSchema = z.object({
     team: tourRecordSchema.optional(),
     till: tourRecordSchema.optional(),
     look: tourRecordSchema.optional(),
+    /** Linking Prime, the last phase (Ali, 19 Dec). */
+    prime: tourRecordSchema.optional(),
     /** The staff tour, for a staff member's own row. */
     staff: tourRecordSchema.optional(),
     /** The practice after the first product: from Orders to adding the second one, alone. */
