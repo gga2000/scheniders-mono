@@ -28,6 +28,12 @@ export const ROUTE_PERMISSIONS: Readonly<Record<string, RouteRule>> = {
     "/salaries": FINANCIALS,
     "/printing": { roles: STAFF },
     "/prime": { roles: STAFF },
+    // The returns page takes parcels in (stock and status): staff only.
+    "/returns": { roles: STAFF },
+    // The phone scanner the returns desk and the packing station pair with,
+    // open to every member as before the returns page existed. An exact rule,
+    // so it wins over the "/returns" prefix above.
+    "/returns/scan": { roles: EVERYONE },
     // Shops & rules, inside the till section. Staff open it to set their till PIN
     // (owner sections need shops.manage), so it is wider than the till itself.
     // An exact rule, so it wins over the "/till" prefix below.
