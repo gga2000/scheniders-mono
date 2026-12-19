@@ -4,7 +4,7 @@ import { useLineAmount } from "@/hooks/use-line-amount";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { Check, ExternalLink, Ban, ShieldAlert } from "lucide-react";
+import { ExternalLink, Ban, ShieldAlert } from "lucide-react";
 import type { Order, OrderItem } from "@/types/order";
 import type { ReturnDestination, ReturnItemDestination } from "@/lib/returns/process-return";
 import { useOrderReasons } from "@/hooks/use-order-reasons";
@@ -24,6 +24,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanTabLock } from "@/components/plans/plan-gate";
+import { ReturnReasonPicker } from "@/components/returns/return-reason-picker";
 
 const DESTS: { key: ReturnDestination; label: string }[] = [
     { key: "restock", label: "intake.dest.restock" },
@@ -65,9 +66,7 @@ export function ReturnDetailPanel({
     const orderStatusLabel = useStatusLabel();
     // The reason someone picked here wins; else the courier's; else the desk's default.
     const [picked, setPicked] = useState<string | null>(null);
-    const [changingReason, setChangingReason] = useState(false);
     const reasonLabel = picked ?? courierReason ?? defaultReasonLabel ?? "";
-    const showCourierReason = !!courierReason && picked === null && !changingReason;
     const [orderDest, setOrderDest] = useState<ReturnDestination>("restock");
     const items = useMemo<OrderItem[]>(() => order.items || [], [order]);
     const [perItem, setPerItem] = useState<Record<number, ReturnDestination>>({});
@@ -87,11 +86,7 @@ export function ReturnDetailPanel({
         QRCode.toDataURL(payload, { width: 160, margin: 1 }).then(setOrderQr).catch(() => setOrderQr(""));
     }, [qrMode, order.order_id, order.phone]);
 
-    // The courier's reason stays one tap away when someone changes it.
-    const reasonOptions = useMemo(() => {
-        const labels = reasons.map((r) => r.label_ar);
-        return courierReason && !labels.includes(courierReason) ? [courierReason, ...labels] : labels;
-    }, [reasons, courierReason]);
+    const reasonOptions = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
 
     const destFor = (idx: number): ReturnDestination => perItem[idx] ?? orderDest;
     // Many-item board, idea 15: a parcel of 2+ pieces is counted line by line.
@@ -226,38 +221,19 @@ export function ReturnDetailPanel({
                         )}
                     </div>
 
-                    {/* Reason: the courier's when it gave one, else chips (required) */}
-                    {showCourierReason ? (
-                        <div data-testid="return-courier-reason" className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm text-muted">{t("intake.detail.courierReason")}</span>
-                            <span title={t("intake.detail.courierReasonTip")} className="inline-flex items-center gap-1.5 rounded-full bg-rose-500 px-3 py-1 text-sm font-medium text-white shadow-sm">
-                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                {courierReason}
+                    {/* Reason: one picker; the courier's reason is filed without asking */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm text-muted">
+                            {t("intake.detail.reason")}{!reasonLabel && <span className="text-rose-500"> *</span>}
+                        </span>
+                        <ReturnReasonPicker value={reasonLabel} onChange={setPicked} options={reasonOptions} courierReason={courierReason} />
+                        {courierReason && reasonLabel === courierReason && (
+                            <span data-testid="return-courier-reason" title={t("intake.detail.courierReasonTip")}
+                                className="text-xs font-semibold text-muted">
+                                {t("intake.detail.courierReasonFiled")}
                             </span>
-                            <button type="button" onClick={() => setChangingReason(true)} className="text-xs font-semibold text-muted underline underline-offset-2 hover:text-foreground">
-                                {t("intake.detail.changeReason")}
-                            </button>
-                        </div>
-                    ) : (
-                    <div>
-                        <div className="text-sm text-muted mb-1.5">
-                            {t("intake.detail.reason")} {reasonLabel ? "" : <span className="text-rose-500">*</span>}
-                        </div>
-                        <div role="radiogroup" className="flex flex-wrap gap-1.5">
-                            {reasonOptions.map((label) => {
-                                const isSel = reasonLabel === label;
-                                return (
-                                    <button key={label} type="button" role="radio" aria-checked={isSel}
-                                        onClick={() => setPicked(label)}
-                                        className={cn("px-3 py-1 rounded-full text-sm font-medium border transition-colors",
-                                            isSel ? "bg-rose-500 text-white border-rose-500 shadow-sm" : "bg-rose-50/60 text-rose-700 border-rose-200 hover:bg-rose-100")}>
-                                        {label}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        )}
                     </div>
-                    )}
 
                     <div className="flex items-center justify-end gap-2 pt-1">
                         {isAnomaly && <button onClick={onSkip} className="px-3 py-2 rounded-lg text-sm border border-[var(--card-border)]">{t("intake.detail.skip")}</button>}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render as rtlRender, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render as rtlRender, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import type { Order } from "@/types/order";
@@ -31,32 +31,57 @@ afterEach(cleanup);
 
 const confirmButton = () => screen.getByRole("button", { name: /confirm|أكّد|تأكيد|ثبّت/i });
 
+const openPicker = () => fireEvent.click(screen.getByTestId("return-reason-picker"));
+// Reasons in the picker's list (the per-piece shelf menu has <option>s too).
+const reasonOptions = () => within(screen.getByRole("listbox")).queryAllByRole("option");
+
 describe("ReturnDetailPanel with the courier's reason", () => {
     it("files Prime's reason without asking for one", () => {
         const onConfirm = vi.fn();
         render(<ReturnDetailPanel order={order} isAnomaly={false} isProcessing={false} courierReason="رفض الطلب" onConfirm={onConfirm} onSkip={vi.fn()} />);
-        expect(screen.getByTestId("return-courier-reason").textContent).toContain("رفض الطلب");
-        expect(screen.queryByRole("radiogroup")).toBeNull();
+        expect(screen.getByTestId("return-reason-picker").textContent).toContain("رفض الطلب");
+        expect(screen.getByTestId("return-courier-reason")).toBeTruthy();
+        expect(screen.queryByRole("listbox")).toBeNull();
         fireEvent.click(confirmButton());
         expect(onConfirm).toHaveBeenCalledWith("رفض الطلب", [{ product_id: "p1", quantity: 1, dest: "restock" }]);
     });
 
-    it("lets the desk change it, with Prime's reason still one tap away", () => {
+    it("opens one list with Prime's reason first, and the pick replaces it", () => {
         const onConfirm = vi.fn();
         render(<ReturnDetailPanel order={order} isAnomaly={false} isProcessing={false} courierReason="رفض الطلب" onConfirm={onConfirm} onSkip={vi.fn()} />);
-        fireEvent.click(screen.getByRole("button", { name: /change it|غيّره/i }));
-        const chips = screen.getAllByRole("radio").map((c) => c.textContent);
-        expect(chips).toEqual(["رفض الطلب", "رفض العميل", "الهاتف مغلق"]);
-        fireEvent.click(screen.getByRole("radio", { name: "الهاتف مغلق" }));
+        openPicker();
+        const options = reasonOptions();
+        expect(options.map((o) => o.textContent?.startsWith("رفض الطلب") ? "رفض الطلب" : o.textContent)).toEqual(["رفض الطلب", "رفض العميل", "الهاتف مغلق"]);
+        expect(options[0].getAttribute("aria-selected")).toBe("true");
+        fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: "الهاتف مغلق" }));
+        expect(screen.queryByRole("listbox")).toBeNull();
+        expect(screen.getByTestId("return-reason-picker").textContent).toContain("الهاتف مغلق");
+        expect(screen.queryByTestId("return-courier-reason")).toBeNull();
         fireEvent.click(confirmButton());
         expect(onConfirm).toHaveBeenCalledWith("الهاتف مغلق", expect.any(Array));
+    });
+
+    it("finds a reason by typing part of it", () => {
+        render(<ReturnDetailPanel order={order} isAnomaly={false} isProcessing={false} courierReason={null} onConfirm={vi.fn()} onSkip={vi.fn()} />);
+        openPicker();
+        const search = screen.getByRole("textbox");
+        fireEvent.change(search, { target: { value: "مغلق" } });
+        expect(reasonOptions().map((o) => o.textContent)).toEqual(["الهاتف مغلق"]);
+        fireEvent.keyDown(search, { key: "Enter" });
+        expect(screen.getByTestId("return-reason-picker").textContent).toContain("الهاتف مغلق");
+        openPicker();
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "zzz" } });
+        expect(reasonOptions()).toHaveLength(0);
+        expect(screen.getByText(/no reason by that name|ماكو سبب/i)).toBeTruthy();
     });
 
     it("still asks when the courier gave no reason", () => {
         render(<ReturnDetailPanel order={order} isAnomaly={false} isProcessing={false} courierReason={null} onConfirm={vi.fn()} onSkip={vi.fn()} />);
         expect(screen.queryByTestId("return-courier-reason")).toBeNull();
-        expect(screen.getAllByRole("radio")).toHaveLength(2);
+        expect(screen.getByTestId("return-reason-picker").textContent).toMatch(/pick a reason|اختار السبب/i);
         expect((confirmButton() as HTMLButtonElement).disabled).toBe(true);
+        openPicker();
+        expect(reasonOptions()).toHaveLength(2);
     });
 
     it("says a parcel Prime is bringing back is coming back, not out for delivery", () => {
