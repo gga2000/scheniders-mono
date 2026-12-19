@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import Image from "next/image";
-import { X, RotateCcw, Trash2, Layers, ChevronDown, ChevronRight, Smartphone } from "lucide-react";
+import { X, RotateCcw, Trash2, Layers, ChevronDown, ChevronRight, Smartphone, ExternalLink } from "lucide-react";
 import QRCode from "qrcode";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -16,8 +17,10 @@ import { isOverdue } from "@/lib/after-sale/intake";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
-import type { ReturnItemDestination, ReturnDestination } from "@/lib/returns/process-return";
-import { returnDestinations } from "@/lib/returns/piece-count";
+import type { ReturnItemDestination } from "@/lib/returns/process-return";
+import { courierReturnReason } from "@/lib/returns/courier-reason";
+import { useBulkTakeIn, type TakeInResult, type TakeInTarget } from "@/hooks/use-bulk-take-in";
+import { primeTrack } from "@/lib/prime/track";
 import { extractScannedOrderId } from "@/lib/scan-utils";
 import { useOrderReasons } from "@/hooks/use-order-reasons";
 import { formatIQD, cn } from "@/lib/utils";
@@ -28,6 +31,7 @@ import { usePrimeQueues } from "@/hooks/use-prime-queues";
 import { useOrderStore } from "@/store/use-order-store";
 import { PrimeExpectedReturnsPanel } from "./prime-expected-returns-panel";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { ReturnReasonPicker } from "./return-reason-picker";
 
 const DOT: Record<string, string> = {
     needs_action: "#f0b400",
@@ -51,7 +55,9 @@ export function ReturnsCockpitModal({
     const summaryAllowed = usePlanFeature("orders.pro").allowed;
     const processReturn = useProcessReturn();
     const undoReturn = useUndoReturn();
+    const bulk = useBulkTakeIn();
     const { reasons } = useOrderReasons("reject", { enabledOnly: true });
+    const reasonOptions = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
 
     const [qr, setQr] = useState<string>("");
     const [showPair, setShowPair] = useState(false);
@@ -63,6 +69,12 @@ export function ReturnsCockpitModal({
     const [tab, setTab] = useState<"parcels" | "prime_back" | "after_sale">("parcels");
     const prime = usePrimeQueues();
     const primeBackCount = prime.queues?.back.problems.length ?? 0;
+    // What the courier says about an order's parcel: why it came back, and whether it is on its way back.
+    const courierReasonOf = (orderId: string) => courierReturnReason(prime.data?.views.get(orderId));
+    const primeReturningOf = (orderId: string) => {
+        const view = prime.data?.views.get(orderId);
+        return !!view && primeTrack(view).state === "returning";
+    };
     // A card's «وصل؟ استلمه» opens the desk with its parcel on the scanned list.
     const intakeRequest = useOrderStore((s) => s.returnIntakeRequest);
     const clearIntakeRequest = useOrderStore((s) => s.requestReturnIntake);
@@ -142,7 +154,11 @@ export function ReturnsCockpitModal({
                     </div>
                     {i.order && (
                         <div className={cn("flex items-center gap-1.5 mt-0.5 text-[10px] flex-wrap", isSel ? "text-white/70" : "text-muted")}>
-                            <span className={cn("px-1.5 py-0.5 rounded-full font-semibold", getStatusBadgeStyle(i.order.status))}>{orderStatusLabel(i.order.status, i.order.is_return)}</span>
+                            {i.order.status === "in_transit" && primeReturningOf(i.order.id) ? (
+                                <span className={cn("px-1.5 py-0.5 rounded-full font-semibold", getStatusBadgeStyle("rejected"))}>{t("intake.cockpit.returningBadge")}</span>
+                            ) : (
+                                <span className={cn("px-1.5 py-0.5 rounded-full font-semibold", getStatusBadgeStyle(i.order.status))}>{orderStatusLabel(i.order.status, i.order.is_return)}</span>
+                            )}
                             <span>{t("intake.cockpit.items", { count: itemCount })}</span>
                             {i.order.city && <span>· {i.order.city}</span>}
                             <span>· {formatIQD(i.order.price || 0)}</span>
@@ -198,25 +214,65 @@ export function ReturnsCockpitModal({
         });
     };
 
-    const bulkRestock = () => {
-        if (!defaultReason) { toast.error(t("intake.toast.pickReason")); return; }
-        const targets = session.items.filter((i) => i.result === "needs_action" && i.order);
-        if (targets.length === 0) return;
-        targets.forEach((target) => {
-            const destinations = returnDestinations(target.order!.items || [], {}, (): ReturnDestination => "restock");
-            processReturn.mutate(
-                { orderId: target.order!.id, tenantId, reasonLabel: defaultReason, changedByName, changedByAvatar, destinations },
-                {
-                    onSuccess: () => {
-                        session.markProcessed(target.orderId);
-                        void session.refreshItem(target.key); // keep the status badge in sync after bulk restock
-                        const d = tally(destinations);
-                        setSummary((s) => ({ restock: s.restock + d.restock, open_box: s.open_box + d.open_box, write_off: s.write_off + d.write_off }));
-                    }
-                }
-            );
-        });
-        toast.success(t("intake.toast.bulkRestock", { count: targets.length }));
+    /** Toasts what a bulk take-in did, by order number, and adds it to the session line. */
+    const reportBulk = (result: TakeInResult, skipped: readonly Order[]) => {
+        const add = { restock: 0, open_box: 0, write_off: 0 };
+        for (const { destinations } of result.done) {
+            const d = tally(destinations);
+            add.restock += d.restock; add.open_box += d.open_box; add.write_off += d.write_off;
+        }
+        setSummary((s) => ({ restock: s.restock + add.restock, open_box: s.open_box + add.open_box, write_off: s.write_off + add.write_off }));
+        if (result.done.length > 0) toast.success(t("intake.toast.bulkDone", { count: result.done.length }));
+        const numbers = (orders: readonly Order[]) => orders.map((o) => `#${o.order_id}`).join("، ");
+        if (result.failed.length > 0) toast.error(t("intake.toast.bulkFailed", { numbers: numbers(result.failed) }));
+        if (skipped.length > 0) toast.error(t("intake.toast.bulkNoReason", { numbers: numbers(skipped) }));
+    };
+
+    /** Each target with the reason to file: the courier's, else the desk's default; none of either is skipped. */
+    const withReasons = (orders: readonly Order[]) => {
+        const targets: TakeInTarget[] = [];
+        const skipped: Order[] = [];
+        for (const order of orders) {
+            const reasonLabel = courierReasonOf(order.id) ?? defaultReason;
+            if (reasonLabel) targets.push({ order, reasonLabel });
+            else skipped.push(order);
+        }
+        return { targets, skipped };
+    };
+
+    const waiting = session.items.filter((i) => i.result === "needs_action" && i.order);
+    // Bulk needs a reason for every waiting parcel: the courier's, or the default.
+    const bulkReady = waiting.length > 0 && (!!defaultReason || waiting.every((i) => courierReasonOf(i.order!.id) !== null));
+
+    const bulkRestock = async () => {
+        if (bulk.running) return;
+        const { targets, skipped } = withReasons(waiting.map((i) => i.order!));
+        if (targets.length === 0) { toast.error(t("intake.toast.pickReason")); return; }
+        const result = await bulk.run(targets, { name: changedByName, avatar: changedByAvatar });
+        for (const { order } of result.done) {
+            const item = waiting.find((i) => i.order?.id === order.id);
+            if (!item) continue;
+            session.markProcessed(item.orderId); // the scanned ref, which may not be the order number
+            void session.refreshItem(item.key); // keep the status badge in sync after bulk restock
+        }
+        setLastConfirm(null);
+        reportBulk(result, skipped);
+    };
+
+    /** «رجّعهن كلهن للرف» on the Prime tab: parcels already collected in Prime's app. */
+    const takeAllIn = async (orderIds: string[]) => {
+        if (bulk.running || !tenantId) return;
+        let orders: Order[];
+        try {
+            orders = await orderRepository.findByIds(tenantId, orderIds);
+        } catch {
+            toast.error(t("intake.toast.processFailed"));
+            return;
+        }
+        const { targets, skipped } = withReasons(orders);
+        const result = targets.length > 0 ? await bulk.run(targets, { name: changedByName, avatar: changedByAvatar }) : { done: [], failed: [] };
+        setLastConfirm(null);
+        reportBulk(result, skipped);
     };
 
     return (
@@ -232,7 +288,13 @@ export function ReturnsCockpitModal({
                             className={`text-xs px-2 py-0.5 rounded-full cursor-pointer ${session.phoneConnected ? "bg-[var(--pastel-green)] text-green-700" : "bg-[var(--pastel-yellow)] text-amber-700"}`}>
                             <Smartphone className="w-3 h-3 inline -mt-0.5 me-1" />{session.phoneConnected ? t("intake.cockpit.phoneConnected") : t("intake.cockpit.tapToPair")}
                         </button>
-                        <span className="text-xs text-muted ml-auto me-8">
+                        <Link href="/returns" onClick={onClose}
+                            className="text-xs inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[var(--card-border)] text-muted hover:text-foreground hover:bg-black/5">
+                            <ExternalLink className="w-3 h-3" /> {t("intake.cockpit.openPage")}
+                        </Link>
+                        {/* Counts and the undo/clear buttons sit together, clear of the close button. */}
+                        <span className="ms-auto me-10 flex items-center gap-2">
+                        <span className="text-xs text-muted">
                             {t("intake.cockpit.counts", { scanned: session.counts.scanned, processed: session.counts.processed, anomalies: session.counts.anomalies })}
                         </span>
                         {lastConfirm && (
@@ -250,6 +312,7 @@ export function ReturnsCockpitModal({
                                 <Trash2 className="w-3 h-3" /> {t("intake.cockpit.clear")}
                             </button>
                         )}
+                        </span>
                     </DialogTitle>
                 </DialogHeader>
 
@@ -298,7 +361,7 @@ export function ReturnsCockpitModal({
                 </div>
 
                 {tab === "prime_back" ? (
-                    <PrimeExpectedReturnsPanel prime={prime} onArrived={arrived} />
+                    <PrimeExpectedReturnsPanel prime={prime} onArrived={arrived} onTakeAllIn={(ids) => void takeAllIn(ids)} takingIn={bulk.progress} />
                 ) : tab === "after_sale" ? (
                     <AfterSaleIntakePanel onOpenOrder={(id) => void openOrderById(id)} />
                 ) : (<>
@@ -323,13 +386,12 @@ export function ReturnsCockpitModal({
                     <div className="flex flex-col gap-2 mb-3 text-sm">
                         <div className="flex items-center gap-2">
                             <span className="text-muted whitespace-nowrap">{t("intake.cockpit.defaultReason")}</span>
-                            <select value={defaultReason} onChange={(e) => setDefaultReason(e.target.value)}
-                                className="flex-1 border border-[var(--card-border)] rounded-lg px-2 py-1.5 bg-white text-sm">
-                                <option value="">{t("intake.cockpit.noDefaultReason")}</option>
-                                {reasons.map((r) => <option key={r.id} value={r.label_ar}>{r.label_ar}{r.label_en ? ` · ${r.label_en}` : ""}</option>)}
-                            </select>
-                            <button type="button" onClick={bulkRestock} disabled={!defaultReason}
-                                title={defaultReason ? t("intake.cockpit.restockAllTip") : t("intake.cockpit.pickReasonFirst")}
+                            {/* One picker, as on the parcel panel (board idea c3: no «بدون» line). */}
+                            <div className="flex-1">
+                                <ReturnReasonPicker value={defaultReason} onChange={setDefaultReason} options={reasonOptions} />
+                            </div>
+                            <button type="button" onClick={() => void bulkRestock()} disabled={!bulkReady || bulk.running}
+                                title={bulkReady ? t("intake.cockpit.restockAllTip") : t("intake.cockpit.pickReasonFirst")}
                                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--card-border)] disabled:opacity-50 hover:bg-black/5 whitespace-nowrap">
                                 <Layers className="w-3.5 h-3.5" /> {t("intake.cockpit.restockAll")}
                             </button>
@@ -392,6 +454,8 @@ export function ReturnsCockpitModal({
                                     isAnomaly={selected.result === "anomaly" || selected.result === "never_shipped"}
                                     isProcessing={processReturn.isPending}
                                     defaultReasonLabel={defaultReason}
+                                    courierReason={courierReasonOf(selected.order.id)}
+                                    primeReturning={primeReturningOf(selected.order.id)}
                                     onOpenOrder={onOpenOrder}
                                     onConfirm={confirm}
                                     onSkip={() => { session.removeItem(selected.key); session.setSelectedKey(null); }}

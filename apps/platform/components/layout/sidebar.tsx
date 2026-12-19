@@ -34,6 +34,7 @@ import {
     SlidersHorizontal,
     MapPinned,
     Monitor,
+    PackageOpen,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -94,6 +95,8 @@ const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
             // after the order, confirmation). Members read; products.edit writes.
             { key: "nav.offers", icon: Gift, href: "/offers" },
             { key: "nav.printing", icon: Printer, href: "/printing" },
+            // Returned parcels in three lanes (board layout A, 19 Dec); the Orders desk window stays too.
+            { key: "nav.returns", icon: PackageOpen, href: "/returns" },
             // Shown only while the tenant ships through the Prime API (see Sidebar).
             { key: "nav.prime", icon: Truck, href: "/prime" },
         ],

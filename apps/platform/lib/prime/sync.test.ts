@@ -8,11 +8,12 @@ type Call = { table: string; op: "select" | "update" | "insert"; payload?: Recor
  * A stand-in for the service client: records every query and answers selects
  * on prime_shipments with `tracked` (open orders) first, `closed` (orders a
  * person closed while still flagged) second and `refusedCancels` (cancelled
- * orders Prime already had) third, and order updates with
+ * orders Prime already had) third, `takenIn` (returns the desk took in that
+ * are still open at Prime) fourth, and order updates with
  * `orderUpdateRows` (0 = a person changed the order meanwhile, so the version
  * guard matched nothing).
  */
-function fakeDb(tracked: unknown[], orderUpdateRows = 1, closed: unknown[] = [], refusedCancels: unknown[] = []) {
+function fakeDb(tracked: unknown[], orderUpdateRows = 1, closed: unknown[] = [], refusedCancels: unknown[] = [], takenIn: unknown[] = []) {
     const calls: Call[] = [];
     let shipmentSelects = 0;
     const from = (table: string) => {
@@ -37,10 +38,11 @@ function fakeDb(tracked: unknown[], orderUpdateRows = 1, closed: unknown[] = [],
             gte: (col: string, v: unknown) => (call.filters.push(["gte", col, v]), builder),
             is: (col: string, v: unknown) => (call.filters.push(["is", col, v]), builder),
             contains: (col: string, v: unknown) => (call.filters.push(["contains", col, v]), builder),
+            or: (v: string) => (call.filters.push(["or", "", v]), builder),
             then: (resolve: (r: { data: unknown; error: null }) => void) => {
                 if (call.op === "select" && table === "prime_shipments") {
                     shipmentSelects += 1;
-                    return resolve({ data: [tracked, closed, refusedCancels][shipmentSelects - 1] ?? [], error: null });
+                    return resolve({ data: [tracked, closed, refusedCancels, takenIn][shipmentSelects - 1] ?? [], error: null });
                 }
                 if (call.op === "update" && table === "orders")
                     return resolve({ data: Array.from({ length: orderUpdateRows }, () => ({ id: "o" })), error: null });
@@ -94,7 +96,7 @@ describe("syncPrimeTenant", () => {
             steps,
         );
 
-        expect(outcome).toEqual({ checked: 1, delivered: 1, flagged: 0, conflicts: 0, cleared: 0, cancelsSettled: 0 });
+        expect(outcome).toEqual({ checked: 1, delivered: 1, flagged: 0, conflicts: 0, cleared: 0, cancelsSettled: 0, takenInMoved: 0 });
         const [orderUpdate] = updatesOf(calls, "orders");
         expect(orderUpdate.payload).toMatchObject({
             status: "delivered",
@@ -268,6 +270,53 @@ describe("syncPrimeTenant", () => {
         expect(outcome.cancelsSettled).toBe(1);
         expect(prime.shipmentsInfo).not.toHaveBeenCalled();
         expect(updatesOf(calls, "orders")[0].payload).toEqual({ needs_attention: false, attention_reasons: [] });
+    });
+});
+
+describe("returns the desk already took in", () => {
+    const takenIn = (step: string | null = "RTN_WITH_PICKUPAGENT") => ({
+        id: "ps5",
+        case_id: 52170001,
+        shipment_status: "FAILED_DELIVER_RETURNED_TO_SENDER",
+        step_code: step,
+        orders: { status: "rejected" },
+    });
+    const handedBack = { caseid: 52170001, shipmentStatus: "FAILED_DELIVER_RETURNED_TO_SENDER", stepCode: "RETURNED_TO_CUSTOMER" };
+
+    it("keeps reading Prime's step until Prime hands the parcel back, and never touches the order", async () => {
+        const { db, calls } = fakeDb([], 1, [], [], [takenIn()]);
+        const outcome = await syncPrimeTenant(db, client([handedBack]), "t1", new Map([["RETURNED_TO_CUSTOMER", "راجع للتاجر"]]));
+
+        expect(outcome.takenInMoved).toBe(1);
+        expect(updatesOf(calls, "orders")).toEqual([]);
+        const [stepUpdate, checked] = updatesOf(calls, "prime_shipments");
+        expect(stepUpdate.payload).toMatchObject({ step_code: "RETURNED_TO_CUSTOMER", step_name: "راجع للتاجر" });
+        expect(stepUpdate.filters).toEqual(expect.arrayContaining([["eq", "tenant_id", "t1"], ["eq", "id", "ps5"]]));
+        expect(checked.payload).toHaveProperty("checked_at");
+        const select = calls.filter((c) => c.table === "prime_shipments" && c.op === "select")[3];
+        expect(select.filters).toEqual(
+            expect.arrayContaining([
+                ["eq", "tenant_id", "t1"],
+                ["eq", "orders.status", "rejected"],
+                ["is", "cancelled_at", null],
+                ["or", "", "step_code.is.null,step_code.not.in.(RETURNED_TO_CUSTOMER,RTNARCHV)"],
+            ]),
+        );
+    });
+
+    it("writes nothing when Prime's step did not move", async () => {
+        const { db, calls } = fakeDb([], 1, [], [], [takenIn()]);
+        const outcome = await syncPrimeTenant(db, client([{ ...handedBack, stepCode: "RTN_WITH_PICKUPAGENT" }]), "t1", steps);
+
+        expect(outcome.takenInMoved).toBe(0);
+        expect(updatesOf(calls, "prime_shipments").map((c) => Object.keys(c.payload ?? {}))).toEqual([["checked_at"]]);
+    });
+
+    it("Prime's webhook reads the named case too", async () => {
+        const { db } = fakeDb([], 1, [takenIn()]);
+        const read = client([handedBack]);
+        await syncPrimeCases(db, read, "t1", [52170001], steps);
+        expect(read.shipmentsInfo).toHaveBeenCalledWith([52170001]);
     });
 });
 

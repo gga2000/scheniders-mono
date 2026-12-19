@@ -14,6 +14,8 @@ import {
     withoutAttention,
     withPrimeAttention,
 } from "@/lib/prime/status-map";
+import { PRIME_RETURNING } from "@/lib/prime/chip-state";
+import { PRIME_HANDED_BACK_STEPS } from "@/lib/prime/track";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 
@@ -59,6 +61,8 @@ export interface PrimeSyncOutcome {
     cleared: number;
     /** "Cancel with Prime by hand" flags dropped: Prime closed the case, or the order was reopened. */
     cancelsSettled: number;
+    /** Returns the desk already took in whose step at Prime moved (readTakenInReturns). */
+    takenInMoved: number;
 }
 
 /** The columns a status read needs of a tracked shipment and its order. */
@@ -86,7 +90,8 @@ export async function syncPrimeTenant(
     const read = await readAndApply(db, client, tenantId, rows, stepNames, now);
     const cleared = await settleClosedOrders(db, tenantId, since);
     const cancelsSettled = await settleRefusedCancels(db, client, tenantId, stepNames, now);
-    return { ...read, cleared, cancelsSettled };
+    const takenInMoved = await readTakenInReturns(db, client, tenantId, since, stepNames, now);
+    return { ...read, cleared, cancelsSettled, takenInMoved };
 }
 
 /**
@@ -103,7 +108,10 @@ export async function syncPrimeCases(
     if (caseIds.length === 0) return { checked: 0, delivered: 0, flagged: 0, conflicts: 0 };
     const since = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString();
     const rows = await trackedRows(db, tenantId, since, caseIds);
-    return readAndApply(db, client, tenantId, rows, stepNames, new Date().toISOString());
+    const now = new Date().toISOString();
+    const counts = await readAndApply(db, client, tenantId, rows, stepNames, now);
+    await readTakenInReturns(db, client, tenantId, since, stepNames, now, caseIds);
+    return counts;
 }
 
 /**
@@ -366,4 +374,75 @@ async function writeOrder(
         .select("id");
     if (error) throw new Error(error.message);
     return (data?.length ?? 0) > 0;
+}
+
+/** What Prime reports for a parcel coming back, or closed by Prime after a failed delivery. */
+const RETURN_STATUSES = [PRIME_RETURNING, "CNCL"];
+
+type TakenInRow = { id: string; case_id: number; shipment_status: string | null; step_code: string | null };
+
+/**
+ * A return the desk took in (the order is rejected) stays open in Prime's
+ * app until the store collects it there too. Its parcel is still read here,
+ * for Prime's step only and never to change the order, so the desk can list
+ * the returns still open at Prime and drop each one once Prime hands it back
+ * (lib/prime/track PRIME_HANDED_BACK_STEPS). Returns the parcels that moved.
+ */
+async function readTakenInReturns(
+    db: ServiceDb,
+    client: PrimeClient,
+    tenantId: string,
+    since: string,
+    stepNames: Map<string, string>,
+    now: string,
+    caseIds?: readonly number[],
+): Promise<number> {
+    const handedBack = [...PRIME_HANDED_BACK_STEPS].join(",");
+    let query = db
+        .from("prime_shipments")
+        .select("id, case_id, shipment_status, step_code, orders!inner(status)")
+        .eq("tenant_id", tenantId)
+        .eq("orders.tenant_id", tenantId)
+        .eq("orders.status", "rejected")
+        .is("cancelled_at", null)
+        .in("shipment_status", RETURN_STATUSES)
+        .or(`step_code.is.null,step_code.not.in.(${handedBack})`)
+        .gte("sent_at", since);
+    if (caseIds) query = query.in("case_id", [...caseIds]);
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    const rows = data as unknown as TakenInRow[];
+
+    const byCase = new Map(rows.map((r) => [Number(r.case_id), r]));
+    let moved = 0;
+    for (let i = 0; i < rows.length; i += PRIME_INFO_BATCH) {
+        const batch = rows.slice(i, i + PRIME_INFO_BATCH).map((r) => Number(r.case_id));
+        const infos = await client.shipmentsInfo(batch);
+        for (const info of infos) {
+            const row = byCase.get(info.caseid);
+            if (!row) continue;
+            const status = info.shipmentStatus ?? null;
+            const step = info.stepCode ?? null;
+            if (status === row.shipment_status && step === row.step_code) continue;
+            const { error: rowError } = await db
+                .from("prime_shipments")
+                .update({
+                    shipment_status: status,
+                    step_code: step,
+                    step_name: step ? (stepNames.get(step) ?? step) : null,
+                    status_changed_at: now,
+                })
+                .eq("tenant_id", tenantId)
+                .eq("id", row.id);
+            if (rowError) throw new Error(rowError.message);
+            moved += 1;
+        }
+        const { error: checkedError } = await db
+            .from("prime_shipments")
+            .update({ checked_at: now })
+            .eq("tenant_id", tenantId)
+            .in("case_id", batch);
+        if (checkedError) throw new Error(checkedError.message);
+    }
+    return moved;
 }
