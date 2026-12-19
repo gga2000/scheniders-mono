@@ -33,6 +33,7 @@ import { rehashSections } from "@/lib/section-ids";
 import { baseAsShown } from "@/lib/sections-manifest";
 import { getStoreTemplate, applyStoreTemplate, packForTemplate } from "./index";
 import { applyContentPack, resolveContentPack } from "./content-packs";
+import { applyPackStarterPhotos } from "./pack-starter-photos";
 import { emptyStoreConfigV2 } from "@scheniders/shared";
 
 /** One section the current template places that the store does not have. */
@@ -87,7 +88,9 @@ function buildReference(directionId: string, packId: string | undefined): StoreC
     const direction = getStoreTemplate(directionId);
     if (!direction) return null;
     const ref = applyStoreTemplate(emptyStoreConfigV2(), direction);
-    applyContentPack(ref, packForTemplate(direction, resolveContentPack(packId)));
+    const pack = packForTemplate(direction, resolveContentPack(packId));
+    applyContentPack(ref, pack);
+    applyPackStarterPhotos(ref, pack.id);
     return ref;
 }
 
