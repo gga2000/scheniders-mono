@@ -76,7 +76,7 @@ export function ReturnReasonPicker({
                         onKeyDown={(e) => { if (e.key === "Enter" && shown.length === 1) { e.preventDefault(); pick(shown[0]); } }}
                         placeholder={t("intake.detail.searchReason")}
                         aria-label={t("intake.detail.searchReason")}
-                        className="h-10 w-full bg-transparent text-sm shadow-none outline-none placeholder:text-muted focus:shadow-none! focus-visible:outline-none!"
+                        className="h-10 w-full bg-transparent text-sm shadow-none outline-none placeholder:text-muted-foreground focus:shadow-none! focus-visible:outline-none!"
                     />
                 </label>
                 <div role="listbox" aria-label={t("intake.detail.reason")} className="max-h-72 overflow-y-auto p-1">
