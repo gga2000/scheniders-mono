@@ -74,6 +74,32 @@ const RETURNING_STEPS = new Set([
     "CANCEL_DONT_DELIVER",
 ]);
 
+/**
+ * Steps after Prime handed a returned parcel back to the store: the store
+ * collected it in Prime's own app («استلم رواجعك»). Prime calls the store its
+ * customer (custReceiptNoOri, custReturnId), so RETURNED_TO_CUSTOMER is the
+ * parcel back with the store, and RTNARCHV is the return filed after that.
+ * Taken from Prime's step list; not yet seen on a real parcel (2026-12-18).
+ */
+export const PRIME_HANDED_BACK_STEPS: ReadonlySet<string> = new Set(["RETURNED_TO_CUSTOMER", "RTNARCHV"]);
+
+/** Prime says the store already collected this returned parcel in Prime's app. */
+export function primeHandedBack(view: Pick<PrimeShipmentView, "stepCode" | "cancelledAt">): boolean {
+    return view.cancelledAt === null && view.stepCode !== null && PRIME_HANDED_BACK_STEPS.has(view.stepCode);
+}
+
+/**
+ * Prime still lists the returned parcel as on its way back to the store (with
+ * the driver, or waiting at the pickup rep), so it stays open in Prime's app
+ * until someone scans it there. The returns desk lists the ones it already
+ * took in, so they get closed in Prime too.
+ */
+export function primeReturnStillOpen(view: PrimeShipmentView): boolean {
+    if (view.cancelledAt !== null || primeHandedBack(view)) return false;
+    if (view.stepCode !== null && PRIME_FAILED_STEPS.has(view.stepCode)) return true;
+    return primeTrack(view).state === "returning";
+}
+
 /** Steps where delivery failed and the customer needs a call before Prime sends the parcel back. */
 export const PRIME_FAILED_STEPS: ReadonlySet<string> = new Set(["RTN_WITHAGENT", "DLV_AGENT_REJECT", "PICKUP_REJECT"]);
 /** Steps where Prime waits on the store to confirm something: a new amount, that the customer got it, a check it is running. */
