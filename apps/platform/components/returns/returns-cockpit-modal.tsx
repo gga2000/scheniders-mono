@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import Image from "next/image";
-import { X, RotateCcw, Trash2, Layers, ChevronDown, ChevronRight, Smartphone } from "lucide-react";
+import { X, RotateCcw, Trash2, Layers, ChevronDown, ChevronRight, Smartphone, ExternalLink } from "lucide-react";
 import QRCode from "qrcode";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -30,6 +31,7 @@ import { usePrimeQueues } from "@/hooks/use-prime-queues";
 import { useOrderStore } from "@/store/use-order-store";
 import { PrimeExpectedReturnsPanel } from "./prime-expected-returns-panel";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { ReturnReasonPicker } from "./return-reason-picker";
 
 const DOT: Record<string, string> = {
     needs_action: "#f0b400",
@@ -55,6 +57,7 @@ export function ReturnsCockpitModal({
     const undoReturn = useUndoReturn();
     const bulk = useBulkTakeIn();
     const { reasons } = useOrderReasons("reject", { enabledOnly: true });
+    const reasonOptions = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
 
     const [qr, setQr] = useState<string>("");
     const [showPair, setShowPair] = useState(false);
@@ -285,6 +288,10 @@ export function ReturnsCockpitModal({
                             className={`text-xs px-2 py-0.5 rounded-full cursor-pointer ${session.phoneConnected ? "bg-[var(--pastel-green)] text-green-700" : "bg-[var(--pastel-yellow)] text-amber-700"}`}>
                             <Smartphone className="w-3 h-3 inline -mt-0.5 me-1" />{session.phoneConnected ? t("intake.cockpit.phoneConnected") : t("intake.cockpit.tapToPair")}
                         </button>
+                        <Link href="/returns" onClick={onClose}
+                            className="text-xs inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[var(--card-border)] text-muted hover:text-foreground hover:bg-black/5">
+                            <ExternalLink className="w-3 h-3" /> {t("intake.cockpit.openPage")}
+                        </Link>
                         {/* Counts and the undo/clear buttons sit together, clear of the close button. */}
                         <span className="ms-auto me-10 flex items-center gap-2">
                         <span className="text-xs text-muted">
@@ -379,11 +386,10 @@ export function ReturnsCockpitModal({
                     <div className="flex flex-col gap-2 mb-3 text-sm">
                         <div className="flex items-center gap-2">
                             <span className="text-muted whitespace-nowrap">{t("intake.cockpit.defaultReason")}</span>
-                            <select value={defaultReason} onChange={(e) => setDefaultReason(e.target.value)}
-                                className="flex-1 border border-[var(--card-border)] rounded-lg px-2 py-1.5 bg-white text-sm">
-                                <option value="">{t("intake.cockpit.noDefaultReason")}</option>
-                                {reasons.map((r) => <option key={r.id} value={r.label_ar}>{r.label_ar}{r.label_en ? ` · ${r.label_en}` : ""}</option>)}
-                            </select>
+                            {/* One picker, as on the parcel panel (board idea c3: no «بدون» line). */}
+                            <div className="flex-1">
+                                <ReturnReasonPicker value={defaultReason} onChange={setDefaultReason} options={reasonOptions} />
+                            </div>
                             <button type="button" onClick={() => void bulkRestock()} disabled={!bulkReady || bulk.running}
                                 title={bulkReady ? t("intake.cockpit.restockAllTip") : t("intake.cockpit.pickReasonFirst")}
                                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--card-border)] disabled:opacity-50 hover:bg-black/5 whitespace-nowrap">
