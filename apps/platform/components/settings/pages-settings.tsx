@@ -14,6 +14,8 @@ export const ROUTE_LABEL_KEYS: Readonly<Record<string, string>> = {
     "/offers": "nav.offers",
     "/printing": "nav.printing",
     "/prime": "nav.prime",
+    "/returns": "nav.returns",
+    "/returns/scan": "settings.pages.route.returnsScan",
     "/shipping-export": "settings.pages.route.shippingExport",
     "/till/shops": "nav.tillShops",
     "/till": "nav.till",

@@ -1,0 +1,453 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import QRCode from "qrcode";
+import { ExternalLink, Loader2, PackageCheck, PackageOpen, RotateCcw, Smartphone, Truck, Undo2, X, Zap } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
+import { Switch } from "@scheniders/ui/switch";
+import { useAuth } from "@/components/auth/auth-provider";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { toast } from "@/hooks/use-toast";
+import { useReturnsSession } from "@/hooks/use-returns-session";
+import { useProcessReturn, useUndoReturn } from "@/hooks/use-process-return";
+import { useBulkTakeIn, type TakeInResult, type TakeInTarget } from "@/hooks/use-bulk-take-in";
+import { usePrimeQueues } from "@/hooks/use-prime-queues";
+import { usePrimeOpenReturns } from "@/hooks/use-prime-open-returns";
+import { useReturnsToday } from "@/hooks/use-returns-today";
+import { useOrderReasons } from "@/hooks/use-order-reasons";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { orderRepository } from "@/lib/repositories/order-repository";
+import { primeOnFirstGesture } from "@/lib/returns/sounds";
+import { courierReturnReason } from "@/lib/returns/courier-reason";
+import { returnLanes, ageTone } from "@/lib/returns/lanes";
+import type { TodayReturn } from "@/lib/returns/today";
+import type { ReturnDestination, ReturnItemDestination } from "@/lib/returns/process-return";
+import { primeTrack } from "@/lib/prime/track";
+import { extractScannedOrderId } from "@/lib/scan-utils";
+import { formatIQD, cn } from "@/lib/utils";
+import type { Order } from "@/types/order";
+import { ReturnDetailPanel } from "@/components/returns/return-detail-panel";
+import { ReturnReasonPicker } from "@/components/returns/return-reason-picker";
+import { ReturnsLane } from "./returns-lane";
+import { ReturnsTodayLane } from "./returns-today-lane";
+
+const FAST_KEY = "returns:fastIntake";
+/** How long the fast intake's undo strip stays after a scan (board idea b3). */
+const FAST_UNDO_MS = 10_000;
+
+interface FastDone {
+    orderId: string;
+    orderNumber: string;
+}
+
+/**
+ * The returns page (board layout A, Ali 19 Dec): three lanes, «بالطريق»,
+ * «عند برايم، جاهزة تستلمها» and «استلمتها اليوم», with the scan box always
+ * on top. A scan anywhere on the page takes the parcel off the Prime lanes;
+ * with «استلام سريع» on it goes straight back on the shelf. The desk window
+ * on the Orders page stays as it is.
+ */
+export function ReturnsPage() {
+    const { t, language } = useLanguage();
+    const dir = useTextDir();
+    const { profile, user, tenantId } = useAuth();
+    const changedBy = useMemo(() => ({
+        name: profile?.display_name || user?.email || "System",
+        avatar: (profile as { avatar_url?: string | null } | null)?.avatar_url ?? null,
+    }), [profile, user]);
+
+    const session = useReturnsSession(true);
+    const prime = usePrimeQueues();
+    const stillOpen = usePrimeOpenReturns(prime.connected).data ?? [];
+    const todayQuery = useReturnsToday(true);
+    const today = useMemo(() => todayQuery.data ?? [], [todayQuery.data]);
+    const processReturn = useProcessReturn();
+    const undoReturn = useUndoReturn();
+    const bulk = useBulkTakeIn();
+    const { reasons } = useOrderReasons("reject", { enabledOnly: true });
+    const reasonOptions = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
+    const dayCardAllowed = usePlanFeature("orders.pro").allowed;
+
+    const [manual, setManual] = useState("");
+    const [fallbackReason, setFallbackReason] = useState("");
+    const [fast, setFast] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(FAST_KEY) === "true");
+    const [fastDone, setFastDone] = useState<FastDone | null>(null);
+    const [lookKey, setLookKey] = useState<string | null>(null);
+    const [ticked, setTicked] = useState<Set<string>>(() => new Set());
+    const [showPair, setShowPair] = useState(false);
+    const [qr, setQr] = useState("");
+    const [undoingId, setUndoingId] = useState<string | null>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => { primeOnFirstGesture(); }, []);
+    useEffect(() => {
+        if (!session.pairingUrl) return;
+        QRCode.toDataURL(session.pairingUrl, { width: 200, margin: 1 }).then(setQr, () => setQr(""));
+    }, [session.pairingUrl]);
+
+    const viewOf = useCallback((orderId: string) => prime.data?.views.get(orderId), [prime.data]);
+    const reasonFor = useCallback((orderId: string) => courierReturnReason(viewOf(orderId)) ?? fallbackReason, [viewOf, fallbackReason]);
+
+    // ── Lanes ──
+    const pendingScans = session.items.filter((i) => i.result !== "done");
+    const scannedIds = new Set(pendingScans.map((i) => i.order?.id).filter((id): id is string => !!id));
+    const lanes = useMemo(
+        () => (prime.data && prime.queues
+            ? returnLanes(prime.queues.back.problems, prime.data.views, prime.data.orders, prime.data.readAt)
+            : null),
+        [prime.data, prime.queues],
+    );
+    const notScanned = <T extends { orderId: string }>(list: readonly T[]) => list.filter((p) => !scannedIds.has(p.orderId));
+    const onTheWay = notScanned(lanes?.onTheWay ?? []);
+    const ready = notScanned(lanes?.ready ?? []);
+    const handedBack = notScanned(lanes?.handedBack ?? []);
+
+    // ── Scans: fast intake, else a look ──
+    // Scans already on the list when the page opened are not taken in by themselves.
+    // Each new scan is sorted once, while rendering: fast intake, else a look.
+    const [known, setKnown] = useState<ReadonlySet<string>>(() => new Set(session.items.map((i) => i.key)));
+    const [fastQueue, setFastQueue] = useState<readonly string[]>([]);
+    const fresh = session.items.filter((i) => !known.has(i.key));
+    if (fresh.length > 0) {
+        setKnown(new Set([...known, ...fresh.map((i) => i.key)]));
+        for (const item of fresh) {
+            if (item.result === "done") continue;
+            const eligible = fast && item.order && item.result === "needs_action" && reasonFor(item.order.id);
+            if (eligible) setFastQueue((q) => [...q, item.key]);
+            else setLookKey(item.key);
+        }
+    }
+
+    const fastChain = useRef<Promise<void>>(Promise.resolve());
+    const fastStarted = useRef<Set<string>>(new Set());
+    const { markProcessed } = session;
+
+    useEffect(() => {
+        for (const key of fastQueue) {
+            if (fastStarted.current.has(key)) continue;
+            fastStarted.current.add(key);
+            const item = session.items.find((i) => i.key === key);
+            const order = item?.order;
+            const reasonLabel = order ? reasonFor(order.id) : "";
+            if (!item || !order || !reasonLabel) continue;
+            fastChain.current = fastChain.current.then(async () => {
+                const result = await bulk.run([{ order, reasonLabel }], changedBy);
+                if (result.done.length > 0) {
+                    markProcessed(item.orderId);
+                    setFastDone({ orderId: order.id, orderNumber: order.order_id });
+                } else {
+                    toast.error(t("returnsPage.fastFailed", { order: order.order_id }));
+                    setLookKey(item.key);
+                }
+            });
+        }
+    }, [fastQueue, session.items, reasonFor, bulk, changedBy, markProcessed, t]);
+
+    useEffect(() => {
+        if (!fastDone) return;
+        const timer = window.setTimeout(() => setFastDone(null), FAST_UNDO_MS);
+        return () => window.clearTimeout(timer);
+    }, [fastDone]);
+
+    const look = session.items.find((i) => i.key === lookKey && i.result !== "done") ?? null;
+
+    const confirmLook = (reasonLabel: string, destinations: ReturnItemDestination[]) => {
+        if (!look?.order) return;
+        const current = look;
+        processReturn.mutate(
+            { orderId: current.order!.id, tenantId, reasonLabel, changedByName: changedBy.name, changedByAvatar: changedBy.avatar, destinations },
+            {
+                onSuccess: () => {
+                    toast.success(t("intake.toast.processed", { order: current.order!.order_id }));
+                    session.markProcessed(current.orderId);
+                    const next = session.items.find((i) => i.key !== current.key && (i.result === "needs_action" || i.result === "never_shipped"));
+                    setLookKey(next?.key ?? null);
+                    inputRef.current?.focus();
+                },
+                onError: () => toast.error(t("intake.toast.processFailed")),
+            },
+        );
+    };
+
+    const undo = (orderId: string, orderNumber: string, onDone?: () => void) => {
+        setUndoingId(orderId);
+        undoReturn.mutate(orderId, {
+            onSuccess: () => {
+                toast.success(t("returnsPage.undone", { order: orderNumber }));
+                const scanned = session.items.find((i) => i.order?.id === orderId);
+                if (scanned) session.removeItem(scanned.key);
+                onDone?.();
+            },
+            onError: () => toast.error(t("intake.toast.undoFailed")),
+            onSettled: () => setUndoingId(null),
+        });
+    };
+
+    // ── Tick many, one decision (idea b2) ──
+    const toggleTick = (orderId: string) => setTicked((prev) => {
+        const next = new Set(prev);
+        if (next.has(orderId)) next.delete(orderId); else next.add(orderId);
+        return next;
+    });
+
+    const report = (result: TakeInResult, skipped: readonly Order[]) => {
+        if (result.done.length > 0) toast.success(t("returnsPage.bulk.done", { count: result.done.length }));
+        const numbers = (orders: readonly Order[]) => orders.map((o) => `#${o.order_id}`).join("، ");
+        if (result.failed.length > 0) toast.error(t("intake.toast.bulkFailed", { numbers: numbers(result.failed) }));
+        if (skipped.length > 0) toast.error(t("intake.toast.bulkNoReason", { numbers: numbers(skipped) }));
+    };
+
+    const takeIn = async (orderIds: readonly string[], dest: ReturnDestination) => {
+        if (bulk.running || !tenantId || orderIds.length === 0) return;
+        let orders: Order[];
+        try {
+            orders = await orderRepository.findByIds(tenantId, [...orderIds]);
+        } catch {
+            toast.error(t("intake.toast.processFailed"));
+            return;
+        }
+        const targets: TakeInTarget[] = [];
+        const skipped: Order[] = [];
+        for (const order of orders) {
+            const reasonLabel = reasonFor(order.id);
+            if (reasonLabel) targets.push({ order, reasonLabel, dest });
+            else skipped.push(order);
+        }
+        const result = targets.length > 0 ? await bulk.run(targets, changedBy) : { done: [], failed: [] };
+        setTicked((prev) => {
+            const next = new Set(prev);
+            for (const { order } of result.done) next.delete(order.id);
+            return next;
+        });
+        report(result, skipped);
+    };
+
+    // A tick on a parcel that has since left the lanes does not count.
+    const laneIds = new Set([...onTheWay, ...ready, ...handedBack].map((p) => p.orderId));
+    const tickedIds = [...ticked].filter((id) => laneIds.has(id));
+
+    const atPrime = lanes?.atPrime;
+
+    return (
+        <div className="flex h-full min-h-0 flex-col gap-4 p-6">
+            <header className="flex flex-wrap items-center gap-3">
+                <div dir={dir} className="min-w-0 flex-1 text-start">
+                    <h1 className="text-2xl font-extrabold text-foreground">{t("returnsPage.title")}</h1>
+                    <p className="text-sm text-muted">{t("returnsPage.sub")}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <span className="whitespace-nowrap text-xs text-muted">{t("returnsPage.fallbackReason")}</span>
+                    <ReturnReasonPicker value={fallbackReason} onChange={setFallbackReason} options={reasonOptions} />
+                </div>
+                <button
+                    type="button"
+                    onClick={() => setShowPair((s) => !s)}
+                    title={t("intake.cockpit.pairTip")}
+                    className={cn(
+                        "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold",
+                        session.phoneConnected ? "bg-[var(--pastel-green)] text-green-700" : "bg-[var(--pastel-yellow)] text-amber-700",
+                    )}
+                >
+                    <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+                    {session.phoneConnected ? t("intake.cockpit.phoneConnected") : t("intake.cockpit.tapToPair")}
+                </button>
+                <label title={t("returnsPage.fastTip")} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-(--card-border) px-3 text-xs font-semibold text-foreground">
+                    <Zap className={cn("h-3.5 w-3.5", fast ? "text-amber-500" : "text-muted")} aria-hidden="true" />
+                    {t("returnsPage.fast")}
+                    <Switch
+                        checked={fast}
+                        onCheckedChange={(on) => { setFast(on); window.localStorage.setItem(FAST_KEY, on ? "true" : "false"); }}
+                        aria-label={t("returnsPage.fast")}
+                    />
+                </label>
+            </header>
+
+            {showPair && (
+                <div className="flex items-center gap-4 rounded-2xl border border-(--card-border) bg-white p-4 dark:bg-white/[0.03]">
+                    {qr
+                        ? <Image src={qr} alt={t("intake.cockpit.pairingQr")} width={140} height={140} unoptimized />
+                        : <div className="h-[140px] w-[140px] rounded-xl bg-(--background)" />}
+                    <p dir={dir} className="flex-1 text-start text-sm text-muted">
+                        {session.phoneConnected ? t("intake.cockpit.rescanToPair") : t("intake.cockpit.scanToStart")}
+                    </p>
+                    <button type="button" onClick={() => setShowPair(false)} aria-label={t("common.close")} className="rounded-md p-1 hover:bg-black/5">
+                        <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                </div>
+            )}
+
+            {prime.connected && (
+                <div data-returns-stats dir={dir} className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-[var(--ink)] px-5 py-3 text-white">
+                    {atPrime && atPrime.count > 0 ? (
+                        <>
+                            <span className="text-sm"><b className="text-xl font-extrabold tabular-nums">{atPrime.count}</b> {t("returnsPage.atPrime")}</span>
+                            <span className="text-sm"><b className="text-xl font-extrabold tabular-nums">{formatIQD(atPrime.value, language)}</b> <span className="text-white/70">{t("returnsPage.value")}</span></span>
+                            <span className={cn(
+                                "rounded-full px-2.5 py-0.5 text-xs font-bold",
+                                ageTone(atPrime.oldestDays) === "late" ? "bg-rose-500 text-white" : ageTone(atPrime.oldestDays) === "slow" ? "bg-amber-400 text-black" : "bg-white/15 text-white",
+                            )}>
+                                {t("returnsPage.oldest", { days: atPrime.oldestDays })}
+                            </span>
+                        </>
+                    ) : (
+                        <span className="text-sm text-white/80">{t("returnsPage.nothingAtPrime")}</span>
+                    )}
+                </div>
+            )}
+
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    const ref = extractScannedOrderId(manual);
+                    if (ref) { void session.addByOrderId(ref); setManual(""); }
+                }}
+                className="flex items-center gap-2"
+            >
+                <input
+                    ref={inputRef}
+                    autoFocus
+                    value={manual}
+                    onChange={(e) => setManual(e.target.value)}
+                    placeholder={t("intake.cockpit.manualPlaceholder")}
+                    className="h-11 min-w-0 flex-1 rounded-xl border border-(--card-border) bg-white px-4 text-sm dark:bg-white/5"
+                />
+                <button type="submit" className="h-11 rounded-xl bg-[var(--ink)] px-5 text-sm font-semibold text-white">{t("intake.cockpit.add")}</button>
+            </form>
+
+            {fastDone && (
+                <div role="status" data-fast-strip className="flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 dark:border-emerald-500/40 dark:bg-emerald-500/10">
+                    <PackageCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                    <span className="flex-1 text-sm font-semibold text-emerald-900 dark:text-emerald-200">{t("returnsPage.fastDone", { order: fastDone.orderNumber })}</span>
+                    <button
+                        type="button"
+                        disabled={undoingId !== null}
+                        onClick={() => undo(fastDone.orderId, fastDone.orderNumber, () => setFastDone(null))}
+                        className="inline-flex h-8 items-center gap-1 rounded-full border border-emerald-400 bg-white px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 dark:bg-transparent"
+                    >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t("returnsPage.undo")}
+                    </button>
+                </div>
+            )}
+
+            {/* Lanes read in the page's language: right to left in Arabic, parcels moving toward «استلمتها اليوم». */}
+            <div dir={dir} className="grid h-[calc(100vh-21rem)] min-h-[480px] grid-cols-3 gap-4">
+                <ReturnsLane
+                    title={t("returnsPage.lane.onTheWay")}
+                    hint={prime.connected ? t("returnsPage.lane.onTheWayHint") : undefined}
+                    icon={<Truck className="h-4 w-4 text-sky-600" aria-hidden="true" />}
+                    parcels={onTheWay}
+                    ticked={ticked}
+                    onTick={toggleTick}
+                    onArrived={(n) => void session.addByOrderId(n)}
+                    empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
+                />
+                <ReturnsLane
+                    title={t("returnsPage.lane.ready")}
+                    hint={prime.connected ? t("returnsPage.lane.readyHint") : undefined}
+                    icon={<PackageOpen className="h-4 w-4 text-orange-600" aria-hidden="true" />}
+                    parcels={ready}
+                    count={ready.length + handedBack.length}
+                    ticked={ticked}
+                    onTick={toggleTick}
+                    onArrived={(n) => void session.addByOrderId(n)}
+                    empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
+                    top={handedBack.length > 0 ? (
+                        <div data-lane-group="handed-back" className="flex flex-col gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/5">
+                            <div className="flex items-center gap-2">
+                                <b dir={dir} className="min-w-0 flex-1 truncate text-start text-xs text-emerald-900 dark:text-emerald-200">
+                                    {t("intake.primeBack.handedBack")} · {handedBack.length}
+                                </b>
+                                <button
+                                    type="button"
+                                    onClick={() => void takeIn(handedBack.map((p) => p.orderId), "restock")}
+                                    disabled={bulk.running}
+                                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                >
+                                    <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {t("intake.primeBack.takeAllIn")}
+                                </button>
+                            </div>
+                            {handedBack.map((p) => (
+                                <div key={p.orderId} dir={dir} className="truncate text-start text-xs text-emerald-900/80 dark:text-emerald-200/80">
+                                    #{p.order.order_id} · {p.order.customer_name}
+                                </div>
+                            ))}
+                        </div>
+                    ) : undefined}
+                />
+                <ReturnsTodayLane
+                    look={pendingScans}
+                    onLook={setLookKey}
+                    today={today}
+                    todayLoading={todayQuery.isPending}
+                    onUndo={(entry: TodayReturn) => undo(entry.orderId, entry.orderNumber)}
+                    undoingId={undoingId}
+                    showDayCard={dayCardAllowed}
+                    stillOpen={stillOpen}
+                />
+            </div>
+
+            {(tickedIds.length > 0 || bulk.progress) && (
+                <div data-bulk-bar dir={dir} className="sticky bottom-4 z-10 mx-auto flex items-center gap-2 rounded-2xl bg-[var(--ink)] px-4 py-2.5 text-white shadow-xl">
+                    {bulk.progress ? (
+                        <span className="inline-flex items-center gap-2 text-sm font-semibold">
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            {t("intake.primeBack.takingIn", { done: bulk.progress.done, total: bulk.progress.total })}
+                        </span>
+                    ) : (
+                        <>
+                            <b className="me-2 text-sm tabular-nums">{t("returnsPage.ticked", { count: tickedIds.length })}</b>
+                            <button type="button" onClick={() => void takeIn(tickedIds, "restock")} className="h-8 rounded-full bg-emerald-500 px-3 text-xs font-bold text-white hover:bg-emerald-600">{t("returnsPage.bulk.shelf")}</button>
+                            <button type="button" onClick={() => void takeIn(tickedIds, "open_box")} className="h-8 rounded-full bg-sky-500 px-3 text-xs font-bold text-white hover:bg-sky-600">{t("returnsPage.bulk.openBox")}</button>
+                            <button type="button" onClick={() => void takeIn(tickedIds, "write_off")} className="h-8 rounded-full bg-rose-500 px-3 text-xs font-bold text-white hover:bg-rose-600">{t("returnsPage.bulk.damaged")}</button>
+                            <button type="button" onClick={() => setTicked(new Set())} className="h-8 rounded-full px-3 text-xs font-semibold text-white/70 hover:text-white">{t("returnsPage.bulk.clear")}</button>
+                        </>
+                    )}
+                </div>
+            )}
+
+            <Dialog open={look !== null} onOpenChange={(o) => { if (!o) { setLookKey(null); inputRef.current?.focus(); } }}>
+                <DialogContent className="md:max-w-4xl">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-3">
+                            {t("returnsPage.lookTitle")}
+                            {look?.order && (
+                                <a
+                                    href={`/orders?order=${look.order.id}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="me-10 ms-auto inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-foreground"
+                                >
+                                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {t("returnsPage.openOrder")}
+                                </a>
+                            )}
+                        </DialogTitle>
+                    </DialogHeader>
+                    {look?.order ? (
+                        <ReturnDetailPanel
+                            key={look.order.id}
+                            order={look.order}
+                            isAnomaly={look.result === "anomaly" || look.result === "never_shipped"}
+                            isProcessing={processReturn.isPending}
+                            defaultReasonLabel={fallbackReason}
+                            courierReason={courierReturnReason(viewOf(look.order.id))}
+                            primeReturning={(() => { const v = viewOf(look.order.id); return !!v && primeTrack(v).state === "returning"; })()}
+                            onConfirm={confirmLook}
+                            onSkip={() => { session.removeItem(look.key); setLookKey(null); }}
+                        />
+                    ) : look ? (
+                        <div className="flex items-center gap-3 text-sm text-rose-600">
+                            {t("intake.cockpit.orderNotFound", { id: look.orderId })}
+                            <button type="button" onClick={() => { session.removeItem(look.key); setLookKey(null); }} className="ms-auto rounded-lg border border-(--card-border) px-3 py-1 text-xs text-foreground">
+                                {t("intake.cockpit.remove")}
+                            </button>
+                        </div>
+                    ) : null}
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+}

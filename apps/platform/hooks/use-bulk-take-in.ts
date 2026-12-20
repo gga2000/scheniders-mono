@@ -13,6 +13,8 @@ export interface TakeInTarget {
     order: Order;
     /** The reason filed on the return: the courier's, else the desk's default. */
     reasonLabel: string;
+    /** Where every piece goes; back on the shelf when not given. */
+    dest?: ReturnDestination;
 }
 
 export interface TakeInDone {
@@ -25,10 +27,9 @@ export interface TakeInResult {
     failed: Order[];
 }
 
-const toShelf = (): ReturnDestination => "restock";
-
 /**
- * Takes many returned parcels in at once, every piece back on the shelf.
+ * Takes many returned parcels in at once, every piece to the same place
+ * (back on the shelf unless the target says open box or damaged).
  * One after another, not all at once, so the caller learns which ones went
  * through before it says so; a parcel that fails stays for the desk to file
  * by hand. The order lists, the Prime parcels and the stock are read again
@@ -44,7 +45,7 @@ export function useBulkTakeIn() {
         setProgress({ done: 0, total: targets.length });
         try {
             for (const target of targets) {
-                const destinations = returnDestinations(target.order.items || [], {}, toShelf);
+                const destinations = returnDestinations(target.order.items || [], {}, () => target.dest ?? "restock");
                 try {
                     await processReturn({
                         orderId: target.order.id,
