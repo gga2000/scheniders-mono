@@ -48,8 +48,23 @@ describe("process_return", () => {
 });
 
 describe("undo_return", () => {
+    const body = newestBody("undo_return");
+
     it("locks the order row before checking it is rejected", () => {
-        const body = newestBody("undo_return");
         expect(body).toMatch(ORDER_LOCK);
+    });
+
+    // Returns desk round 1: undo always set 'confirmed', so a parcel taken in
+    // from «قيد التوصيل» or a delivered order came back in the wrong list.
+    it("puts the order back where it was before the return, from its newest move into rejected", () => {
+        expect(body).toMatch(/SELECT h\.from_status, h\.changed_at INTO v_back_to/);
+        expect(body).toMatch(/h\.to_status = 'rejected'/);
+        expect(body).toMatch(/SET status = v_back_to/);
+        expect(body).not.toMatch(/SET status = 'confirmed'/);
+    });
+
+    it("never gives the same stock back twice, judged by the ledger", () => {
+        expect(body).toMatch(/reason LIKE 'undo_return:%'/);
+        expect(body).toMatch(/has no return to undo/);
     });
 });

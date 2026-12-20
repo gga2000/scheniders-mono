@@ -24,6 +24,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanTabLock } from "@/components/plans/plan-gate";
+import { ReturnReasonPicker } from "@/components/returns/return-reason-picker";
 
 const DESTS: { key: ReturnDestination; label: string }[] = [
     { key: "restock", label: "intake.dest.restock" },
@@ -38,7 +39,7 @@ const DEST_STYLE: Record<ReturnDestination, { on: string; off: string }> = {
 };
 
 export function ReturnDetailPanel({
-    order, isAnomaly, onConfirm, onSkip, isProcessing, defaultReasonLabel, onOpenOrder,
+    order, isAnomaly, onConfirm, onSkip, isProcessing, defaultReasonLabel, courierReason, primeReturning, onOpenOrder,
 }: {
     order: Order;
     isAnomaly: boolean;
@@ -46,6 +47,10 @@ export function ReturnDetailPanel({
     onSkip: () => void;
     isProcessing: boolean;
     defaultReasonLabel?: string;
+    /** Why the courier says it came back (lib/returns/courier-reason): filed as the reason, no ask. */
+    courierReason?: string | null;
+    /** The courier is bringing the parcel back: its badge says so, not «قيد التوصيل». */
+    primeReturning?: boolean;
     onOpenOrder?: (order: Order) => void;
 }) {
     const { reasons } = useOrderReasons("reject", { enabledOnly: true });
@@ -59,7 +64,9 @@ export function ReturnDetailPanel({
     const pro = usePlanFeature("orders.pro").allowed;
     const showUpgrade = useUpgradeStore((s) => s.show);
     const orderStatusLabel = useStatusLabel();
-    const [reasonLabel, setReasonLabel] = useState<string>(defaultReasonLabel || "");
+    // The reason someone picked here wins; else the courier's; else the desk's default.
+    const [picked, setPicked] = useState<string | null>(null);
+    const reasonLabel = picked ?? courierReason ?? defaultReasonLabel ?? "";
     const [orderDest, setOrderDest] = useState<ReturnDestination>("restock");
     const items = useMemo<OrderItem[]>(() => order.items || [], [order]);
     const [perItem, setPerItem] = useState<Record<number, ReturnDestination>>({});
@@ -71,13 +78,15 @@ export function ReturnDetailPanel({
     const rawRisk = order.risk_data?.level;
     const riskLevel = (rawRisk === "medium" || rawRisk === "high" || rawRisk === "blocked"
         ? rawRisk : rawRisk === "flagged" ? "high" : "low") as RiskLevel;
-    const statusLabel = orderStatusLabel(order.status, order.is_return);
+    const statusLabel = primeReturning && order.status === "in_transit" ? t("intake.cockpit.returningBadge") : orderStatusLabel(order.status, order.is_return);
     const priorReason = order.status === "rejected" && order.rejection_reason ? order.rejection_reason : null;
 
     useEffect(() => {
         const payload = (qrMode === "phone" ? order.phone : order.order_id) || order.order_id;
         QRCode.toDataURL(payload, { width: 160, margin: 1 }).then(setOrderQr).catch(() => setOrderQr(""));
     }, [qrMode, order.order_id, order.phone]);
+
+    const reasonOptions = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
 
     const destFor = (idx: number): ReturnDestination => perItem[idx] ?? orderDest;
     // Many-item board, idea 15: a parcel of 2+ pieces is counted line by line.
@@ -122,7 +131,7 @@ export function ReturnDetailPanel({
                 <div className="min-w-0">
                     <div className="font-bold truncate">{t("intake.detail.heading", { id: order.order_id, name: order.customer_name })}</div>
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                        <span className={cn("text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wide", getStatusBadgeStyle(order.status))}>
+                        <span className={cn("text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wide", primeReturning && order.status === "in_transit" ? getStatusBadgeStyle("rejected") : getStatusBadgeStyle(order.status))}>
                             {statusLabel}
                         </span>
                         <RiskBadge level={riskLevel} customerPhone={order.phone} />
@@ -212,24 +221,18 @@ export function ReturnDetailPanel({
                         )}
                     </div>
 
-                    {/* Reason chips (required) */}
-                    <div>
-                        <div className="text-sm text-muted mb-1.5">
-                            {t("intake.detail.reason")} {reasonLabel ? "" : <span className="text-rose-500">*</span>}
-                        </div>
-                        <div role="radiogroup" className="flex flex-wrap gap-1.5">
-                            {reasons.map((r) => {
-                                const isSel = reasonLabel === r.label_ar;
-                                return (
-                                    <button key={r.id} type="button" role="radio" aria-checked={isSel}
-                                        onClick={() => setReasonLabel(r.label_ar)}
-                                        className={cn("px-3 py-1 rounded-full text-sm font-medium border transition-colors",
-                                            isSel ? "bg-rose-500 text-white border-rose-500 shadow-sm" : "bg-rose-50/60 text-rose-700 border-rose-200 hover:bg-rose-100")}>
-                                        {r.label_ar}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                    {/* Reason: one picker; the courier's reason is filed without asking */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm text-muted">
+                            {t("intake.detail.reason")}{!reasonLabel && <span className="text-rose-500"> *</span>}
+                        </span>
+                        <ReturnReasonPicker value={reasonLabel} onChange={setPicked} options={reasonOptions} courierReason={courierReason} />
+                        {courierReason && reasonLabel === courierReason && (
+                            <span data-testid="return-courier-reason" title={t("intake.detail.courierReasonTip")}
+                                className="text-xs font-semibold text-muted">
+                                {t("intake.detail.courierReasonFiled")}
+                            </span>
+                        )}
                     </div>
 
                     <div className="flex items-center justify-end gap-2 pt-1">
