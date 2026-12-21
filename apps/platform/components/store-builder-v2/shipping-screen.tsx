@@ -29,35 +29,27 @@
 // The preview strip prices a real basket with `computeDeliveryFee` itself,
 // so what this screen promises and what checkout charges cannot drift apart.
 //
-// «وقت التوصيل» sets the store's delivery time, one for Baghdad and one for
-// every other governorate (commerce.delivery_promise), whatever the fees.
-// Every line of the store reads it through the one shared rule
-// (governorateDeliveryHours), so the selects start from the times customers
-// read today — a time a rate still carries included — and the preview is
-// the line itself (deliveryTimeLine).
+// Fees only. Free delivery over an amount is an offer (the offer builder's
+// delivery offers), and the delivery time and the open-before-paying promise
+// are no longer set here: the store keeps reading whatever a store already
+// holds for them (commerce.delivery_promise, a rate's eta_hours,
+// commerce.returns_policy.inspect_before_paying), untouched by this screen.
 // =====================================================================
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Switch } from "@scheniders/ui/switch";
 import { AlertTriangle, Check } from "lucide-react";
 import { IRAQ_GOVERNORATES, computeDeliveryFee } from "@scheniders/shared";
 import type {
     GovernorateShippingConfig,
     GovernorateShippingRate,
     GovernorateCode,
-    StoreCommerceConfig,
 } from "@scheniders/shared";
-import {
-    baghdadAndProvincesHours,
-    deliveryTimeLine,
-    deliveryTimeWords,
-} from "@scheniders/shared/service-promises";
 import { cn } from "@/lib/utils";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
-import { ScreenHeader, settingSwitchCls } from "./screen-header";
-import { ShippingFeeInput, iqdAmount } from "./shipping-fee-input";
+import { ScreenHeader } from "./screen-header";
+import { ShippingFeeInput } from "./shipping-fee-input";
 import { shippingModeOf, type ShippingMode } from "@/lib/shipping-mode";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 
@@ -67,84 +59,17 @@ export interface ShippingScreenProps {
 }
 
 /**
- * The rate an answer or an edit writes: its fee, and its free-delivery
- * threshold or none, over every other field the stored rate holds. A fee
- * decides what delivery costs, not how long it takes, so the time a rate
- * carries (eta_hours, the stores' delivery time before «وقت التوصيل»)
- * stays where it is.
+ * The rate an answer or an edit writes: its fee over every other field the
+ * stored rate holds, with no free-delivery threshold. Free delivery over an
+ * amount is an offer now (the offer builder), so a fee set here leaves no
+ * hidden threshold behind that this screen could not show. A fee decides
+ * what delivery costs, not how long it takes, so the time a rate carries
+ * (eta_hours) stays where it is.
  */
-function withFee(
-    rate: GovernorateShippingRate | undefined,
-    fee: number,
-    freeThreshold: number | undefined,
-): GovernorateShippingRate {
+function withFee(rate: GovernorateShippingRate | undefined, fee: number): GovernorateShippingRate {
     const { free_threshold_iqd: _threshold, ...kept } = rate ?? { fee_iqd: fee };
     void _threshold;
-    return {
-        ...kept,
-        fee_iqd: fee,
-        ...(freeThreshold !== undefined ? { free_threshold_iqd: freeThreshold } : {}),
-    };
-}
-
-/** The rate without the delivery time it carried. */
-function withoutTime(rate: GovernorateShippingRate): GovernorateShippingRate {
-    const { eta_hours: _eta, ...kept } = rate;
-    void _eta;
-    return kept;
-}
-
-/**
- * The shipping config with no time left on its rates. Once the merchant
- * sets the store-wide times they are the only times the store holds, so
- * «ما محدد» says no time instead of handing the say back to a time a rate
- * still carries (the rule reads the rates' times while no store-wide time
- * is set).
- */
-function withoutTimes(shipping: GovernorateShippingConfig): GovernorateShippingConfig {
-    const next: GovernorateShippingConfig = { ...shipping };
-    if (shipping.default_rate) next.default_rate = withoutTime(shipping.default_rate);
-    if (shipping.rates) {
-        const rates = { ...shipping.rates };
-        for (const g of IRAQ_GOVERNORATES) {
-            const rate = rates[g.code];
-            if (rate) rates[g.code] = withoutTime(rate);
-        }
-        next.rates = rates;
-    }
-    return next;
-}
-
-type DeliveryPromise = NonNullable<StoreCommerceConfig["delivery_promise"]>;
-type TimeSide = "baghdad" | "provinces";
-
-/**
- * The store-wide setting with Baghdad's and the other governorates' times
- * as given, null for none, over every other field it holds; undefined when
- * nothing is left in it.
- */
-function withTimes(
-    promise: DeliveryPromise | undefined,
-    times: Record<TimeSide, number | null>,
-): DeliveryPromise | undefined {
-    const { baghdad_hours: _baghdad, provinces_hours: _provinces, ...kept } = promise ?? {};
-    void _baghdad;
-    void _provinces;
-    const next: DeliveryPromise = {
-        ...kept,
-        ...(times.baghdad !== null ? { baghdad_hours: times.baghdad } : {}),
-        ...(times.provinces !== null ? { provinces_hours: times.provinces } : {}),
-    };
-    return Object.keys(next).length > 0 ? next : undefined;
-}
-
-/** The times a merchant picks from, in hours: six hours to a week. */
-const DELIVERY_TIME_CHOICES: readonly number[] = [6, 12, 24, 48, 72, 96, 120, 168];
-
-/** The choices, with a stored time that is none of them as its own option. */
-function timeChoices(current: number | null): number[] {
-    if (current === null || DELIVERY_TIME_CHOICES.includes(current)) return [...DELIVERY_TIME_CHOICES];
-    return [...DELIVERY_TIME_CHOICES, current].sort((a, b) => a - b);
+    return { ...kept, fee_iqd: fee };
 }
 
 /** The baskets the preview strip prices. Small enough to read at a glance. */
@@ -208,115 +133,39 @@ export function ShippingScreen({
             if (typeof def?.fee_iqd === "number" && def.fee_iqd > 0) {
                 setLastFee(def.fee_iqd);
             }
-            // Free is a fee of zero and no other price: a threshold or a
-            // per-governorate override under a free rate would be dead config
-            // that reappears if the merchant ever switches back. The
-            // overrides go with their times: a row without a fee would
-            // charge nothing (computeDeliveryFee) and read as per-governorate.
-            setShipping({ default_rate: withFee(def, 0, undefined) });
+            // Free is a fee of zero and no other price: a per-governorate
+            // override under a free rate would be dead config that reappears
+            // if the merchant ever switches back. The overrides go with their
+            // times: a row without a fee would charge nothing
+            // (computeDeliveryFee) and read as per-governorate.
+            setShipping({ default_rate: withFee(def, 0) });
             return;
         }
         if (next === "flat") {
             setShipping({
-                default_rate: withFee(
-                    def,
-                    def?.fee_iqd && def.fee_iqd > 0 ? def.fee_iqd : lastFee,
-                    def?.free_threshold_iqd,
-                ),
+                default_rate: withFee(def, def?.fee_iqd && def.fee_iqd > 0 ? def.fee_iqd : lastFee),
             });
             return;
         }
         // by_governorate keeps the default rate and opens the per-governorate
         // table; existing overrides (if any) survive the switch.
         setShipping({
-            default_rate: withFee(def, def?.fee_iqd ?? lastFee, def?.free_threshold_iqd),
+            default_rate: withFee(def, def?.fee_iqd ?? lastFee),
             ...(Object.keys(rates).length > 0 ? { rates } : {}),
         });
     };
 
-    // Edits write over the stored rate (withFee), so a fee or a threshold
-    // typed keeps the rest of it. Only the answers above decide whether
-    // delivery is charged at all: an empty fee box writes nothing
-    // (ShippingFeeInput).
+    // Edits write over the stored rate (withFee), so a fee typed keeps the
+    // rest of it. Only the answers above decide whether delivery is charged
+    // at all: an empty fee box writes nothing (ShippingFeeInput).
     const setDefaultFee = (fee: number): void => {
-        setShipping({ ...shipping, default_rate: withFee(def, fee, def?.free_threshold_iqd) });
-    };
-
-    /** The default rate's free-delivery threshold, empty for none. Without
-     *  a default fee there is no rate for it to sit on. */
-    const setDefaultThreshold = (threshold: number | undefined): void => {
-        if (!def) return;
-        setShipping({ ...shipping, default_rate: withFee(def, def.fee_iqd, threshold) });
-    };
-
-    // "Open it before you pay" lives beside the rates because it is part of
-    // the same COD promise; the storefront reads it from
-    // commerce.returns_policy.inspect_before_paying (PDP commitments,
-    // delivery promise). Unchecking removes the key so an untouched store
-    // keeps rendering its section copy as before.
-    const inspectBeforePaying =
-        builder.config.commerce?.returns_policy?.inspect_before_paying === true;
-    const setInspectBeforePaying = (on: boolean): void => {
-        builder.setConfig(
-            (prev) => {
-                const { inspect_before_paying: _drop, ...rest } =
-                    prev.commerce?.returns_policy ?? {};
-                void _drop;
-                return {
-                    ...prev,
-                    commerce: {
-                        ...prev.commerce,
-                        returns_policy: on ? { ...rest, inspect_before_paying: true } : rest,
-                    },
-                };
-            },
-            t(on ? s.ship_door_on : s.ship_door_off, locale),
-        );
-    };
-
-    // «وقت التوصيل»: the times customers read now (the store-wide times,
-    // else a time the rates carry), and the line they read.
-    const times = baghdadAndProvincesHours(builder.config.commerce);
-    const timeLine = deliveryTimeLine(builder.config.commerce, locale);
-    /**
-     * One side's time picked, null for none. Both times are written to the
-     * store-wide setting, the other one as customers read it now, and the
-     * rates keep no time of their own.
-     */
-    const setDeliveryTime = (side: TimeSide, hours: number | null): void => {
-        builder.setConfig(
-            (prev) => {
-                const { delivery_promise: promise, shipping: stored, ...commerce } = prev.commerce ?? {};
-                const delivery_promise = withTimes(promise, {
-                    ...baghdadAndProvincesHours(prev.commerce),
-                    [side]: hours,
-                });
-                return {
-                    ...prev,
-                    commerce: {
-                        ...commerce,
-                        ...(stored ? { shipping: withoutTimes(stored) } : {}),
-                        ...(delivery_promise ? { delivery_promise } : {}),
-                    },
-                };
-            },
-            tFormat(STRINGS.history.edit_named, locale, { name: t(s.ship_time_heading, locale) }),
-        );
+        setShipping({ ...shipping, default_rate: withFee(def, fee) });
     };
 
     /** A governorate's own fee typed, over its own rate; a governorate
      *  charged the default fee gets a rate of its own. */
     const setRateFee = (code: GovernorateCode, fee: number): void => {
-        const rate = rates[code];
-        setShipping({ ...shipping, rates: { ...rates, [code]: withFee(rate, fee, rate?.free_threshold_iqd) } });
-    };
-
-    /** A governorate's own free-delivery threshold, empty for none. Its
-     *  box is off while the governorate has no fee of its own. */
-    const setRateThreshold = (code: GovernorateCode, threshold: number | undefined): void => {
-        const rate = rates[code];
-        if (!rate) return;
-        setShipping({ ...shipping, rates: { ...rates, [code]: withFee(rate, rate.fee_iqd, threshold) } });
+        setShipping({ ...shipping, rates: { ...rates, [code]: withFee(rates[code], fee) } });
     };
 
     /**
@@ -358,6 +207,11 @@ export function ShippingScreen({
             dearestCode: dearest?.code,
         }));
     }, [shipping]);
+    // With no free-delivery threshold every basket pays the same, so one
+    // line says it; the baskets only show when what is stored makes them differ.
+    const sameForAnyBasket = preview.every(
+        (row) => row.baghdad === preview[0]?.baghdad && row.dearest === preview[0]?.dearest,
+    );
 
     const govName = (g: (typeof IRAQ_GOVERNORATES)[number]): string =>
         locale === "en" ? g.name_en : locale === "ku" ? g.name_ku : g.name;
@@ -444,7 +298,10 @@ export function ShippingScreen({
                         </h3>
                         <div className="flex flex-wrap items-end gap-4">
                             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                                {t(s.ship_fee_label, locale)}
+                                {/* With one fee the heading already says it. */}
+                                <span className={mode === "flat" ? "sr-only" : undefined}>
+                                    {t(s.ship_fee_label, locale)}
+                                </span>
                                 <ShippingFeeInput
                                     testId="shipping-default-fee"
                                     fee={def?.fee_iqd}
@@ -453,22 +310,6 @@ export function ShippingScreen({
                                     className={inputCls}
                                 />
                             </label>
-                            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                                {t(s.ship_free_over_label, locale)}
-                                <input
-                                    type="number"
-                                    min={0}
-                                    dir="ltr"
-                                    data-testid="shipping-default-threshold"
-                                    value={def?.free_threshold_iqd ?? ""}
-                                    onChange={(e) => setDefaultThreshold(iqdAmount(e.target.value))}
-                                    placeholder="—"
-                                    className={inputCls}
-                                />
-                            </label>
-                            <span className="pb-1.5 text-xs text-muted-foreground">
-                                {t(s.ship_free_over_hint, locale)}
-                            </span>
                         </div>
                     </section>
                 )}
@@ -503,118 +344,12 @@ export function ShippingScreen({
                                                 className={inputCls}
                                             />
                                         </label>
-                                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                            {t(s.ship_free_over_label, locale)}
-                                            <input
-                                                type="number"
-                                                min={0}
-                                                dir="ltr"
-                                                data-testid={`shipping-threshold-${code}`}
-                                                value={rate?.free_threshold_iqd ?? ""}
-                                                onChange={(e) =>
-                                                    setRateThreshold(code, iqdAmount(e.target.value))
-                                                }
-                                                placeholder="—"
-                                                className={inputCls}
-                                                disabled={!rate}
-                                                title={
-                                                    rate
-                                                        ? undefined
-                                                        : t(s.ship_override_placeholder, locale)
-                                                }
-                                            />
-                                        </label>
                                     </li>
                                 );
                             })}
                         </ul>
                     </section>
                 )}
-
-                {/* The delivery time, store-wide, whatever the fees. */}
-                <section
-                    data-testid="shipping-time"
-                    className="rounded-xl border border-(--card-border) bg-(--card-bg) p-4"
-                >
-                    <h3 className="text-left! mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        {t(s.ship_time_heading, locale)}
-                    </h3>
-                    <div className="flex flex-wrap items-end gap-4">
-                        {(["baghdad", "provinces"] as const).map((side) => {
-                            const current = times[side];
-                            return (
-                                <label
-                                    key={side}
-                                    className="flex flex-col gap-1 text-xs text-muted-foreground"
-                                >
-                                    {t(side === "baghdad" ? s.ship_time_baghdad : s.ship_time_provinces, locale)}
-                                    <select
-                                        data-testid={`shipping-time-${side}`}
-                                        value={current === null ? "" : String(current)}
-                                        onChange={(e) =>
-                                            setDeliveryTime(
-                                                side,
-                                                e.target.value === "" ? null : Number(e.target.value),
-                                            )
-                                        }
-                                        className={cn(inputCls, "w-36")}
-                                    >
-                                        <option value="">{t(s.ship_time_none, locale)}</option>
-                                        {timeChoices(current).map((hours) => (
-                                            <option key={hours} value={String(hours)}>
-                                                {deliveryTimeWords(hours, locale)}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                            );
-                        })}
-                    </div>
-                    {timeLine ? (
-                        <p className="text-left! mt-3 text-sm text-foreground">
-                            <span className="block text-xs text-muted-foreground">
-                                {t(s.ship_time_preview, locale)}
-                            </span>
-                            <bdi data-testid="shipping-time-line">{timeLine}</bdi>
-                        </p>
-                    ) : (
-                        <p
-                            data-testid="shipping-time-unset"
-                            className="text-left! mt-3 text-xs text-muted-foreground"
-                        >
-                            {t(s.ship_time_unset, locale)}
-                        </p>
-                    )}
-                </section>
-
-                {/* Promise at the door */}
-                <section className="rounded-xl border border-(--card-border) bg-(--card-bg) p-4">
-                    <h3 className="mb-2 text-left! text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        {t(s.ship_door_heading, locale)}
-                    </h3>
-                    <label className="flex items-center justify-between gap-3 text-sm text-foreground">
-                        <span className="min-w-0 text-left!">
-                            {t(s.ship_door_label, locale)}
-                            <span className="block text-xs text-muted-foreground">
-                                {t(s.ship_door_help, locale)}
-                            </span>
-                        </span>
-                        <Switch
-                            className={settingSwitchCls}
-                            data-testid="shipping-inspect-before-paying"
-                            checked={inspectBeforePaying}
-                            onCheckedChange={(on) => setInspectBeforePaying(on)}
-                        />
-                    </label>
-                    {!inspectBeforePaying && (
-                        <p
-                            data-testid="shipping-inspect-off-note"
-                            className="text-left! mt-2 text-xs text-muted-foreground"
-                        >
-                            {t(s.ship_door_off_note, locale)}
-                        </p>
-                    )}
-                </section>
 
                 {/* Priced by computeDeliveryFee — the function checkout calls. */}
                 <section
@@ -630,18 +365,20 @@ export function ShippingScreen({
                         </p>
                     ) : (
                     <ul className="flex flex-col gap-1.5 text-sm tabular-nums">
-                        {preview.map((row) => (
+                        {(sameForAnyBasket ? preview.slice(0, 1) : preview).map((row) => (
                             <li
                                 key={row.basket}
                                 data-testid={`shipping-preview-${row.basket}`}
                                 className="flex flex-wrap items-baseline gap-x-3 gap-y-1"
                             >
-                                <span className="text-xs text-muted-foreground">
-                                    {t(s.ship_preview_basket, locale).replace(
-                                        "{n}",
-                                        fmt(row.basket),
-                                    )}
-                                </span>
+                                {!sameForAnyBasket && (
+                                    <span className="text-xs text-muted-foreground">
+                                        {t(s.ship_preview_basket, locale).replace(
+                                            "{n}",
+                                            fmt(row.basket),
+                                        )}
+                                    </span>
+                                )}
                                 <span className="font-semibold text-foreground">
                                     {IRAQ_GOVERNORATES[0] ? govName(IRAQ_GOVERNORATES[0]) : "BG"}:{" "}
                                     {row.baghdad === 0
