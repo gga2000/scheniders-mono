@@ -200,8 +200,8 @@ export const GUIDE_LINES = {
         en: "First pick how customers pay for delivery: free, one price everywhere, or a price per governorate. Click one.",
     },
     "courier.pricesFee": {
-        ar: "هنا اكتب أجرة التوصيل اللي يدفعها الزبون. وإذا تريد، اكتب مبلغ إذا الطلب صار أكثر منه يصير التوصيل مجاني. خلصت؟ اضغط التالي.",
-        en: "Type what the customer pays for delivery. If you like, add an order amount above which delivery is free. Done? Press Next.",
+        ar: "هنا اكتب أجرة التوصيل اللي يدفعها الزبون. خلصت؟ اضغط التالي.",
+        en: "Type what the customer pays for delivery. Done? Press Next.",
     },
     "courier.pricesFeeByGov": {
         ar: "هاي الأجرة الأساسية، وجوه تكدر تكتب أجرة خاصة لأي محافظة. خلصت؟ اضغط التالي.",

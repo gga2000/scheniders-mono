@@ -4,10 +4,9 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { computeDeliveryFee } from "@scheniders/shared";
-import type { StoreCommerceConfig, StoreConfigV2, GovernorateShippingConfig } from "@scheniders/shared";
+import type { StoreConfigV2, GovernorateShippingConfig } from "@scheniders/shared";
 import { deliveryTimeLine } from "@scheniders/shared/service-promises";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
-import { EditorLocaleProvider } from "@/lib/editor-locale-context";
 import { ShippingScreen } from "./shipping-screen";
 import { shippingModeOf } from "@/lib/shipping-mode";
 
@@ -19,13 +18,6 @@ function makeBuilder(shipping?: GovernorateShippingConfig) {
         schema_version: 2,
         commerce: shipping ? { shipping } : undefined,
     } as unknown as StoreConfigV2;
-    return { builder: { config, setConfig } as unknown as UseStoreBuilderV2Return, setConfig, config };
-}
-
-/** A store whose commerce settings hold `commerce`, delivery times included. */
-function makeStore(commerce: Pick<StoreCommerceConfig, "shipping" | "delivery_promise">) {
-    const setConfig = vi.fn();
-    const config = { schema_version: 2, commerce } as unknown as StoreConfigV2;
     return { builder: { config, setConfig } as unknown as UseStoreBuilderV2Return, setConfig, config };
 }
 
@@ -232,33 +224,34 @@ describe("ShippingScreen — editing rates", () => {
         expect((screen.getByTestId("shipping-fee-BA") as HTMLInputElement).value).toBe("");
     });
 
-    it("toggles the open-before-paying promise without touching the rest of returns_policy", () => {
+    it("sets fees only: no delivery time, no door promise, no free-above box", () => {
+        const { builder } = makeBuilder({ default_rate: { fee_iqd: 5000 }, rates: { BA: { fee_iqd: 6000 } } });
+        render(<ShippingScreen builder={builder} onClose={() => {}} />);
+        expect(screen.queryByTestId("shipping-time")).toBeNull();
+        expect(screen.queryByTestId("shipping-inspect-before-paying")).toBeNull();
+        expect(screen.queryByTestId("shipping-default-threshold")).toBeNull();
+        expect(screen.queryByTestId("shipping-threshold-BA")).toBeNull();
+        expect(screen.queryByText("Free above")).toBeNull();
+    });
+
+    it("leaves the delivery time and the door promise a store already holds as they are", () => {
         const setConfig = vi.fn();
         const config = {
             schema_version: 2,
-            commerce: { returns_policy: { window_days: 7 } },
+            commerce: {
+                shipping: { default_rate: { fee_iqd: 5000 } },
+                delivery_promise: { baghdad_hours: 24, provinces_hours: 72 },
+                returns_policy: { window_days: 7, inspect_before_paying: true },
+            },
         } as unknown as StoreConfigV2;
-        const builder = { config, setConfig } as unknown as UseStoreBuilderV2Return;
-        render(<ShippingScreen builder={builder} onClose={() => {}} />);
-        const box = screen.getByTestId("shipping-inspect-before-paying");
-        expect(box.getAttribute("aria-checked")).toBe("false");
-        fireEvent.click(box);
-        const on = applyLast(setConfig, config);
-        expect(on.commerce?.returns_policy).toEqual({ window_days: 7, inspect_before_paying: true });
-
-        // The mock builder never re-renders, so mount again on the "on" config to turn it off.
-        cleanup();
-        const setConfig2 = vi.fn();
         render(
-            <ShippingScreen
-                builder={{ config: on, setConfig: setConfig2 } as unknown as UseStoreBuilderV2Return}
-                onClose={() => {}}
-            />,
+            <ShippingScreen builder={{ config, setConfig } as unknown as UseStoreBuilderV2Return} onClose={() => {}} />,
         );
-        const box2 = screen.getByTestId("shipping-inspect-before-paying");
-        expect(box2.getAttribute("aria-checked")).toBe("true");
-        fireEvent.click(box2);
-        expect(applyLast(setConfig2, on).commerce?.returns_policy).toEqual({ window_days: 7 });
+        fireEvent.change(screen.getByTestId("shipping-default-fee"), { target: { value: "6000" } });
+        const next = applyLast(setConfig, config);
+        expect(next.commerce?.shipping).toEqual({ default_rate: { fee_iqd: 6000 } });
+        expect(next.commerce?.delivery_promise).toEqual({ baghdad_hours: 24, provinces_hours: 72 });
+        expect(next.commerce?.returns_policy).toEqual({ window_days: 7, inspect_before_paying: true });
     });
 });
 
@@ -291,39 +284,28 @@ describe("ShippingScreen — the delivery time a rate carries", () => {
         expect(config.commerce?.shipping).toEqual(TIMED_FREE);
     });
 
-    it("one fee keeps the default rate's threshold and time, and drops the governorate rows", () => {
+    it("one fee keeps the default rate's time, drops its free-above threshold and the governorate rows", () => {
         const { config } = makeBuilder({
             default_rate: { fee_iqd: 6000, free_threshold_iqd: 90_000, eta_hours: 48 },
             rates: { BA: { fee_iqd: 8000, eta_hours: 72 } },
         });
+        // Free delivery over an amount is an offer now (the offer builder).
         expect(choose(config, "flat").commerce?.shipping).toEqual({
-            default_rate: { fee_iqd: 6000, free_threshold_iqd: 90_000, eta_hours: 48 },
+            default_rate: { fee_iqd: 6000, eta_hours: 48 },
         });
         expect(choose(config, "free").commerce?.shipping).toEqual({ default_rate: { fee_iqd: 0, eta_hours: 48 } });
     });
 
-    it("editing a fee or a threshold keeps the rate's time", () => {
+    it("editing a fee keeps the rate's time and leaves no free-above threshold", () => {
         const { builder, setConfig, config } = makeBuilder({
-            default_rate: { fee_iqd: 5000, eta_hours: 24 },
-            rates: { BA: { fee_iqd: 6000, eta_hours: 48 } },
+            default_rate: { fee_iqd: 5000, free_threshold_iqd: 90_000, eta_hours: 24 },
+            rates: { BA: { fee_iqd: 6000, free_threshold_iqd: 50_000, eta_hours: 48 } },
         });
         render(<ShippingScreen builder={builder} onClose={() => {}} />);
         fireEvent.change(screen.getByTestId("shipping-default-fee"), { target: { value: "6000" } });
         expect(applyLast(setConfig, config).commerce?.shipping?.default_rate).toEqual({ fee_iqd: 6000, eta_hours: 24 });
-        fireEvent.change(screen.getByTestId("shipping-default-threshold"), { target: { value: "90000" } });
-        expect(applyLast(setConfig, config).commerce?.shipping?.default_rate).toEqual({
-            fee_iqd: 5000,
-            free_threshold_iqd: 90_000,
-            eta_hours: 24,
-        });
         fireEvent.change(screen.getByTestId("shipping-fee-BA"), { target: { value: "8000" } });
         expect(applyLast(setConfig, config).commerce?.shipping?.rates?.BA).toEqual({ fee_iqd: 8000, eta_hours: 48 });
-        fireEvent.change(screen.getByTestId("shipping-threshold-BA"), { target: { value: "50000" } });
-        expect(applyLast(setConfig, config).commerce?.shipping?.rates?.BA).toEqual({
-            fee_iqd: 6000,
-            free_threshold_iqd: 50_000,
-            eta_hours: 48,
-        });
     });
 
     it("a fee retyped through an empty box keeps the rate and its time, and the answer stays", () => {
@@ -343,8 +325,8 @@ describe("ShippingScreen — the delivery time a rate carries", () => {
         fireEvent.change(box, { target: { value: "7000" } });
         const shipping = written.at(-1)?.commerce?.shipping;
         expect(shipping).toEqual({ default_rate: { fee_iqd: 7000, eta_hours: 24 } });
+        // The store still tells customers the time the rate carries.
         expect(deliveryTimeLine({ shipping }, "en")).toBe("Your order arrives within 1 day");
-        expect(screen.getByTestId("shipping-time-line").textContent).toBe("Your order arrives within 1 day");
     });
 
     it("a fee box left empty shows the fee the store holds again", () => {
@@ -356,7 +338,7 @@ describe("ShippingScreen — the delivery time a rate carries", () => {
         expect(box.value).toBe("5000");
     });
 
-    it("a governorate's fee retyped through an empty box keeps its threshold and time", () => {
+    it("a governorate's fee retyped through an empty box keeps its time, not its threshold", () => {
         const written = showLive({
             default_rate: { fee_iqd: 5000, eta_hours: 72 },
             rates: { BA: { fee_iqd: 6000, free_threshold_iqd: 50_000, eta_hours: 24 } },
@@ -364,157 +346,9 @@ describe("ShippingScreen — the delivery time a rate carries", () => {
         const box = screen.getByTestId("shipping-fee-BA");
         fireEvent.change(box, { target: { value: "" } });
         expect(written).toHaveLength(0);
-        expect((screen.getByTestId("shipping-threshold-BA") as HTMLInputElement).disabled).toBe(false);
         fireEvent.change(box, { target: { value: "8000" } });
         fireEvent.blur(box);
-        expect(written.at(-1)?.commerce?.shipping?.rates?.BA).toEqual({
-            fee_iqd: 8000,
-            free_threshold_iqd: 50_000,
-            eta_hours: 24,
-        });
-    });
-});
-
-describe("ShippingScreen — «وقت التوصيل»", () => {
-    /** Times a free store's rate carried before the store-wide setting. */
-    const TIMED_FREE = { shipping: { default_rate: { fee_iqd: 0, eta_hours: 24 } } };
-
-    const select = (side: "baghdad" | "provinces") =>
-        screen.getByTestId(`shipping-time-${side}`) as HTMLSelectElement;
-
-    function show(commerce: Pick<StoreCommerceConfig, "shipping" | "delivery_promise">) {
-        const store = makeStore(commerce);
-        render(<ShippingScreen builder={store.builder} onClose={() => {}} />);
-        return store;
-    }
-
-    /** Pick `value` ("" = none) on one side; the config written and its history label. */
-    function pick(commerce: Pick<StoreCommerceConfig, "shipping" | "delivery_promise">, side: "baghdad" | "provinces", value: string) {
-        const { setConfig, config } = show(commerce);
-        fireEvent.change(select(side), { target: { value } });
-        const label = setConfig.mock.calls.at(-1)?.[1];
-        cleanup();
-        return { written: applyLast(setConfig, config), label };
-    }
-
-    it("sits between the fee settings and «وعد عند الباب», its selects 44px targets", () => {
-        show({ shipping: { default_rate: { fee_iqd: 5000 } } });
-        const block = screen.getByTestId("shipping-time");
-        const fee = screen.getByTestId("shipping-default-fee");
-        const door = screen.getByTestId("shipping-inspect-before-paying");
-        expect(fee.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(block.compareDocumentPosition(door) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(select("baghdad").className).toContain("h-11");
-        expect(select("provinces").className).toContain("h-11");
-    });
-
-    it("starts from the times customers read, a time left on the rates included", () => {
-        show(TIMED_FREE);
-        expect([select("baghdad").value, select("provinces").value]).toEqual(["24", "24"]);
-        cleanup();
-        show({ ...TIMED_FREE, delivery_promise: { baghdad_hours: 12, provinces_hours: 72 } });
-        expect([select("baghdad").value, select("provinces").value]).toEqual(["12", "72"]);
-        cleanup();
-        show({ shipping: { default_rate: { fee_iqd: 5000 } } });
-        expect([select("baghdad").value, select("provinces").value]).toEqual(["", ""]);
-    });
-
-    it("offers none, then 6 hours to 7 days in the words customers read them", () => {
-        show({});
-        expect([...select("baghdad").options].map((o) => [o.value, o.textContent])).toEqual([
-            ["", "Not set"],
-            ["6", "6h"],
-            ["12", "12h"],
-            ["24", "1 day"],
-            ["48", "2 days"],
-            ["72", "3 days"],
-            ["96", "4 days"],
-            ["120", "5 days"],
-            ["168", "7 days"],
-        ]);
-        cleanup();
-        render(
-            <EditorLocaleProvider value="ar">
-                <ShippingScreen builder={makeStore({}).builder} onClose={() => {}} />
-            </EditorLocaleProvider>,
-        );
-        expect(screen.getByTestId("shipping-time").querySelector("h3")?.textContent).toBe("وقت التوصيل");
-        expect([...select("provinces").options].map((o) => o.textContent)).toEqual([
-            "ما محدد",
-            "6 ساعات",
-            "12 ساعة",
-            "يوم واحد",
-            "يومين",
-            "3 أيام",
-            "4 أيام",
-            "5 أيام",
-            "7 أيام",
-        ]);
-    });
-
-    it("shows a stored time that is not one of the choices as its own option", () => {
-        show({ delivery_promise: { baghdad_hours: 8, provinces_hours: 144 } });
-        expect(select("baghdad").value).toBe("8");
-        expect(select("baghdad").selectedOptions[0]?.textContent).toBe("8h");
-        expect(select("provinces").value).toBe("144");
-        expect(select("provinces").selectedOptions[0]?.textContent).toBe("6 days");
-    });
-
-    it("reads a stored value that is no time as not set, as customers read none, and a choice writes whole hours over it", () => {
-        show({ delivery_promise: { baghdad_hours: -5, provinces_hours: 0 } });
-        expect([select("baghdad").value, select("provinces").value]).toEqual(["", ""]);
-        cleanup();
-        // A fraction reads rounded up, as a rate's time does; no time is no time.
-        const { written } = pick({ delivery_promise: { baghdad_hours: 5.5, provinces_hours: Number.NaN } }, "provinces", "48");
-        expect(written.commerce?.delivery_promise).toEqual({ baghdad_hours: 6, provinces_hours: 48 });
-    });
-
-    it("a choice writes both times to the store-wide setting, the other as customers read it, and no time stays on the rates", () => {
-        const { written, label } = pick(
-            { shipping: { default_rate: { fee_iqd: 0, eta_hours: 24 }, rates: { BA: { fee_iqd: 6000, eta_hours: 6 } } } },
-            "baghdad",
-            "12",
-        );
-        expect(written.commerce?.delivery_promise).toEqual({ baghdad_hours: 12, provinces_hours: 24 });
-        expect(written.commerce?.shipping).toEqual({ default_rate: { fee_iqd: 0 }, rates: { BA: { fee_iqd: 6000 } } });
-        expect(label).toBe("Edit Delivery time");
-    });
-
-    it("none removes that time, and none for both leaves the store saying no time", () => {
-        expect(
-            pick({ delivery_promise: { baghdad_hours: 12, provinces_hours: 72 } }, "baghdad", "").written.commerce
-                ?.delivery_promise,
-        ).toEqual({ provinces_hours: 72 });
-        // A field the block does not set stays.
-        expect(
-            pick({ delivery_promise: { provinces_hours: 72, governorates_covered: 18 } }, "provinces", "").written
-                .commerce?.delivery_promise,
-        ).toEqual({ governorates_covered: 18 });
-
-        // A store whose rate carried the time: none, then none again, and no time comes back.
-        const once = pick(TIMED_FREE, "baghdad", "").written.commerce;
-        expect(once?.delivery_promise).toEqual({ provinces_hours: 24 });
-        const twice = pick({ shipping: once?.shipping, delivery_promise: once?.delivery_promise }, "provinces", "")
-            .written.commerce;
-        expect(twice).not.toHaveProperty("delivery_promise");
-        expect(twice?.shipping).toEqual({ default_rate: { fee_iqd: 0 } });
-        expect(deliveryTimeLine(twice, "ar")).toBeNull();
-        show({ shipping: twice?.shipping });
-        expect([select("baghdad").value, select("provinces").value]).toEqual(["", ""]);
-    });
-
-    it("previews the line customers read, or says the store states no time", () => {
-        const store = show({ delivery_promise: { baghdad_hours: 12, provinces_hours: 24 } });
-        const line = screen.getByTestId("shipping-time-line").textContent;
-        expect(line).toBe("Baghdad within 12h, other governorates within 1 day");
-        expect(line).toBe(deliveryTimeLine(store.config.commerce, "en"));
-        expect(screen.queryByTestId("shipping-time-unset")).toBeNull();
-        cleanup();
-        show({ shipping: { default_rate: { fee_iqd: 5000 } } });
-        expect(screen.queryByTestId("shipping-time-line")).toBeNull();
-        expect(screen.getByTestId("shipping-time-unset").textContent).toBe(
-            "No delivery time is set, so your store doesn't tell customers when an order arrives.",
-        );
+        expect(written.at(-1)?.commerce?.shipping?.rates?.BA).toEqual({ fee_iqd: 8000, eta_hours: 24 });
     });
 });
 
@@ -533,6 +367,15 @@ describe("ShippingScreen — the preview", () => {
         expect(computeDeliveryFee(80_000, 1, { shipping, governorate: "BG" })).toBe(0);
         expect(under).toContain("5,000");
         expect(over).not.toContain("5,000");
+    });
+
+    it("shows one line without baskets when every basket pays the same", () => {
+        const { builder } = makeBuilder({ default_rate: { fee_iqd: 5000 } });
+        render(<ShippingScreen builder={builder} onClose={() => {}} />);
+        const line = screen.getByTestId("shipping-preview-30000").textContent ?? "";
+        expect(line).toContain("5,000");
+        expect(line).not.toContain("basket");
+        expect(screen.queryByTestId("shipping-preview-80000")).toBeNull();
     });
 
     it("says free to every governorate, not a zero figure per basket, when delivery is free", () => {
