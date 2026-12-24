@@ -250,9 +250,9 @@ export const ProductListRow = React.memo(function ProductListRow({
                                 // A product sold in sizes changes stock size by size: on its page or in the stock count.
                                 disabled={!quickEditable || product.stock_by_size}
                                 title={product.stock_by_size ? t("products.stock.bySizeHint") : undefined}
-                                aria-label={t("products.actions.adjustStock")}
                                 className="rounded-lg disabled:cursor-default"
                             >
+                                <span className="sr-only">{t("products.actions.adjustStock")}</span>
                                 <StockIndicator
                                     status={stockStatus}
                                     quantity={availableStock}

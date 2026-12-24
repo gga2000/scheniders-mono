@@ -120,9 +120,9 @@ function MenuEntry({
         <RailStackToggle
           open={stackOpen}
           onToggle={() => stacks.toggle(section.href, stackOpen)}
-          label={section.label}
+          label={stackOpen ? `Hide the pages under ${section.label}` : `Show the pages under ${section.label}`}
           accent={MARK}
-          className="bottom-0.5 right-1.5"
+          className="bottom-0 right-1"
         />
       )}
       </div>

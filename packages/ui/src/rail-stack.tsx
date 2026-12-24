@@ -82,7 +82,7 @@ export function RailStackToggle({
 }: {
     open: boolean;
     onToggle: () => void;
-    /** The place's name, for the button's spoken label. */
+    /** What the button says to a screen reader, in the app's language ("Show the pages under Products"). */
     label: string;
     /** The app's mark colour (a CSS colour or var()). */
     accent: string;
@@ -93,10 +93,11 @@ export function RailStackToggle({
             type="button"
             onClick={onToggle}
             aria-expanded={open}
-            aria-label={open ? `Hide the pages under ${label}` : `Show the pages under ${label}`}
+            aria-label={label}
             data-rail-stack-toggle=""
             className={cn(
-                "absolute bottom-0 right-0 z-10 flex h-5 w-5 items-center justify-center rounded-full",
+                // The arrow is 15px; the tap area around it is 24px, the least a finger needs.
+                "absolute bottom-0 right-0 z-10 flex h-6 w-6 items-center justify-center rounded-full",
                 className,
             )}
         >

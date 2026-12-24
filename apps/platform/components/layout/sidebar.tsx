@@ -191,9 +191,9 @@ export function Sidebar({
                     <RailStackToggle
                         open={stackOpen}
                         onToggle={() => stacks.toggle(item.href, stackOpen)}
-                        label={t(item.key)}
+                        label={t(stackOpen ? "nav.hidePages" : "nav.showPages", { place: t(item.key) })}
                         accent="var(--nav-accent)"
-                        className="bottom-0.5 right-1"
+                        className="bottom-0 right-0.5"
                     />
                 )}
                 </div>
