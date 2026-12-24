@@ -26,6 +26,9 @@ vi.mock("@/components/orders/card/prime-parcel-panel", () => ({ PrimeParcelPanel
 
 vi.mock("@/hooks/use-prime-tickets", () => ({ usePrimeTicketChat: () => ({ isPending: false, isError: false, data: { open: true, messages: [] } }) }));
 
+const addressLink = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-prime-address", () => ({ usePrimeAddressLink: () => addressLink }));
+
 import { PrimeProblemsTab } from "./prime-problems-tab";
 
 const NOW = Date.parse("2026-11-04T20:00:00Z");
@@ -298,5 +301,32 @@ describe("PrimeProblemsTab", () => {
         openMenu(document.querySelector('[data-prime-problem="o1"]') as HTMLElement);
         fireEvent.click(screen.getByText("Stop the delivery"));
         expect(ask).toHaveBeenCalledWith("o1", { text: expect.stringContaining("Please stop delivering order"), subject: "UPDATE_STATUS_RQS" });
+    });
+
+    it("asks for the right address with a link in the customer's chat, and closes the empty tab when there is no link", async () => {
+        const d = data();
+        const wrongPlace = new Map(d.views).set("o1", view({ stepCode: "RTN_WITHAGENT", returnReason: "RCV_DIFFERENT_FDE" }));
+        const chat = { closed: false, close: vi.fn(), location: { href: "" } };
+        const opened = vi.spyOn(window, "open").mockReturnValue(chat as unknown as Window);
+        render(<PrimeProblemsTab data={{ ...d, views: wrongPlace }} onAskPrime={vi.fn()} />);
+        const ask = () => screen.getByRole("button", { name: "Ask for address" }) as HTMLButtonElement;
+        addressLink.mockResolvedValueOnce("https://rose.example/address/tok");
+        fireEvent.click(ask());
+        await waitFor(() => expect(decodeURIComponent(chat.location.href)).toContain("https://rose.example/address/tok"));
+        expect(chat.location.href).toContain("wa.me/9647701234567");
+        await waitFor(() => expect(ask().disabled).toBe(false));
+        addressLink.mockRejectedValueOnce(new Error("down"));
+        fireEvent.click(ask());
+        await waitFor(() => expect(chat.close).toHaveBeenCalled());
+        opened.mockRestore();
+    });
+
+    it("shows the address the customer sent, and sends the parcel again with it", () => {
+        const answers = new Map([["o1", { orderId: "o1", address: "Hilla, near the mosque", lat: null, lng: null, answeredAt: "2026-11-04T18:00:00Z" }]]);
+        render(<PrimeProblemsTab data={data()} onAskPrime={vi.fn()} answers={answers} />);
+        const row = document.querySelector("[data-prime-problem=o1]") as HTMLElement;
+        expect(row.querySelector("[data-prime-answered]")?.textContent).toContain("Hilla, near the mosque");
+        expect(row.querySelector("[data-prime-next]")?.getAttribute("data-prime-next")).toBe("addressIn");
+        expect(row.querySelector("[data-prime-main]")?.getAttribute("data-prime-main")).toBe("resend");
     });
 });

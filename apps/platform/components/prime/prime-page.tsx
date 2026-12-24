@@ -9,6 +9,7 @@ import { usePrimeConnection } from "@/hooks/use-prime-link";
 import { usePrimeBoard, type PrimeBoardData } from "@/hooks/use-prime-board";
 import { usePrimeTicketTurns, usePrimeTickets, type PrimeTicketView } from "@/hooks/use-prime-tickets";
 import { usePrimeAreaNorms } from "@/hooks/use-prime-returns";
+import { usePrimeAddressAnswers } from "@/hooks/use-prime-address";
 import { usePrimeRefresh } from "@/hooks/use-prime-refresh";
 import { isAdminRole } from "@/lib/permissions";
 import { primeLastChecked } from "@/lib/prime/track";
@@ -96,6 +97,7 @@ export function PrimePage() {
     // «اسأل برايم» on an orders-page card links here with the order to ask about.
     const linkedAsk = params.get("ask");
     const [ticketFor, setTicketFor] = useState<{ orderId: string; draft?: PrimeTicketDraft; label?: string } | null>(linkedAsk ? { orderId: linkedAsk } : null);
+    const answers = usePrimeAddressAnswers(connection.connected);
     const refreshPrime = usePrimeRefresh();
     const [refresh, setRefresh] = useState<"idle" | "busy" | "failed">("idle");
     const statements = usePrimeStatements(admin);
@@ -273,6 +275,7 @@ export function PrimePage() {
                                             norms={norms}
                                             onAskPrime={askPrime}
                                             tickets={tickets.data?.connected ? tickets.data.tickets : undefined}
+                                            answers={answers}
                                             calm={{
                                                 checkedMinutesAgo: minutesAgo,
                                                 oldest: !ages.on_road ? null : { orderNumber: oldestOrderNumber(data, "on_road"), days: ages.on_road },

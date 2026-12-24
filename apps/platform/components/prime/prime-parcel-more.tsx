@@ -9,6 +9,7 @@ import { primeTopicDraft, type PrimeTicketDraft } from "@/lib/prime/ticket-draft
 import { primeTrack } from "@/lib/prime/track";
 import { primeWhen } from "@/lib/prime/when";
 import { cn } from "@/lib/utils";
+import { PrimeTellCustomer } from "./prime-tell-customer";
 import { PrimeNote } from "./prime-note";
 
 const DAY_MS = 86_400_000;
@@ -28,15 +29,18 @@ export function PrimeParcelMore({
     view,
     paymentId,
     tickets,
+    cash,
     readAt,
     onAskPrime,
 }: {
-    order: Pick<PrimeBoardOrder, "order_id">;
+    order: Pick<PrimeBoardOrder, "order_id" | "customer_name" | "phone">;
     view: PrimeShipmentView;
     /** The Prime payment that paid the store for it, once Prime did. */
     paymentId: number | null;
     /** This parcel's tickets with Prime, newest first. */
     tickets: readonly PrimeTicketView[];
+    /** What the driver collects at the door. */
+    cash: number;
     readAt: number;
     onAskPrime: (draft?: PrimeTicketDraft) => void;
 }) {
@@ -48,6 +52,7 @@ export function PrimeParcelMore({
 
     return (
         <div data-prime-more-panel className="flex flex-col gap-3 px-6 pb-6">
+            <PrimeTellCustomer order={order} view={view} cash={cash} readAt={readAt} />
             <PrimeNote icon={ReceiptText} title={paymentId === null ? t("prime.paidBy.none") : t("prime.paidBy.payment", { id: paymentId })}>
                 {paymentId === null ? t(state === "delivered" ? "prime.paidBy.soon" : "prime.paidBy.notDelivered") : null}
             </PrimeNote>
