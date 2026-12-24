@@ -32,6 +32,7 @@ import { useOrderFilterState } from "@/hooks/use-order-filter-state";
 import { useServerOrderSearch } from "@/hooks/use-server-order-search";
 import { usePrimeQueueOrders } from "@/hooks/use-prime-queues";
 import { useOrderStore } from "@/store/use-order-store";
+import { useOrderCodeMarks } from "@/hooks/use-order-code-marks";
 import { useInTransitOrders } from "@/hooks/use-in-transit-orders";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
@@ -150,6 +151,9 @@ export function useOrders() {
         [isMobile, inTransitRows, inTransitTodayOnly],
     );
 
+    // Which orders came with a code or a creator's link.
+    const codeMarks = useOrderCodeMarks();
+
     // 1. Filters — filter state, presets, persistence, derived lists
     const filterHook = useOrderFilters({
         orders,
@@ -161,6 +165,7 @@ export function useOrders() {
         loadedWindowKey: listLoadedKey,
         preview,
         inTransit,
+        codeMarks,
     });
 
     // The list holds the whole filtered window — now (the cache) AND in the
@@ -337,6 +342,9 @@ export function useOrders() {
         adChannelSummary: filterHook.adChannelSummary,
         adCampaignSummary: filterHook.adCampaignSummary,
         adCampaignQuality: filterHook.adCampaignQuality,
+        /** Orders per code and creator; null while no order of the shop carries one. */
+        codeSummary: filterHook.codeSummary,
+        pickedCode: filterHook.pickedCode,
 
         // Filters
         filters: filterHook.filters,
