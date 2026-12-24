@@ -13,3 +13,4 @@
 20261213193249_admin_subscription_desk.sql
 20261214195339_admin_subscription_desk_shop_facts.sql
 20261215230152_admin_subscription_desk_service_role.sql
+20261224172500_status_orders_stop_and_build_gates.sql

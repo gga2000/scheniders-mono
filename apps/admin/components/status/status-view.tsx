@@ -10,6 +10,7 @@ import type { PageOpenSummary } from "@/lib/page-open-summary";
 import { baghdadHour, factLine, partName } from "@/lib/system-status";
 import { boardLead, openSince, partsInOrder, readDetail, slotLabels, type StatusAnswer } from "@/lib/system-status-board";
 import { cn } from "@/lib/utils";
+import { GatesPanel } from "./gates-panel";
 import { PartRow, partRowId, ROW_GRID } from "./part-row";
 import { AlertsPanel, IncidentsPanel, OffPanel, PageOpensPanel, type SwitchTools, type TestAlertTools } from "./status-panels";
 
@@ -246,6 +247,7 @@ export function StatusView({
           <IncidentsPanel incidents={board.incidents} nowMs={nowMs} />
           <AlertsPanel test={admin?.testAlert} />
           <OffPanel off={board.off} nowMs={nowMs} tools={admin?.switchPart} />
+          <GatesPanel counts={answer.gates} nowMs={nowMs} />
           {admin && <PageOpensPanel summary={admin.pageOpens.summary} failed={admin.pageOpens.failed} />}
         </aside>
       </div>

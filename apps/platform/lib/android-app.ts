@@ -20,7 +20,7 @@ export const ANDROID_APK_PATH = "/downloads/fermi.apk";
  * (components/android/app-phone-line.tsx). Raise each one only when that copy is
  * really out, or phones are asked for an update they can't get.
  */
-export const ANDROID_LATEST_VERSION = { site: 8, play: 7 } as const;
+export const ANDROID_LATEST_VERSION = { site: 9, play: 7 } as const;
 
 /** The app's page on Google Play, for phones that installed it there. */
 export const ANDROID_PLAY_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
