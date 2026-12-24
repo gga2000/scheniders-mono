@@ -5,7 +5,7 @@
 // draws them its own way.
 
 import Image from "next/image";
-import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { formatIraqiPhoneDisplay, resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import type { LookFooterProps, LookHeaderProps } from "../types";
@@ -17,10 +17,10 @@ import { useCart, useCartHydrated } from "../../helpers/cart-store";
 import { chromeString } from "../../helpers/chrome-strings";
 import { isOptimizableImageHost } from "../../helpers/image";
 import { readEnabledLocales } from "../../helpers/locale-switch";
-import { MaterialIcon } from "../../helpers/primitives";
+import { MaterialIcon, WhatsAppIcon } from "../../helpers/primitives";
 import { readsRtl } from "../../helpers/reading";
 import { StoreLink } from "../../helpers/store-context";
-import { cn } from "../../helpers/utils";
+import { cn, PRESSABLE } from "../../helpers/utils";
 import { resolveTenantPhone, resolveTenantWhatsapp, whatsappDigits } from "../../helpers/whatsapp";
 
 export const waLink = (number: string | null, text?: string): string | null => {
@@ -272,5 +272,63 @@ export function FooterFinePrint({ f, className }: { f: FooterFacts; className?: 
       {f.legal.length > 0 && <p><bdi>{f.legal.join(" · ")}</bdi></p>}
       <p>{f.rights}</p>
     </div>
+  );
+}
+
+/** The way out of the store, the same calm order in every look: who the
+ *  shop is, how to reach it, where else to go, and the fine print. */
+export function LookFooterFrame({
+  p,
+  className,
+  nameClassName,
+  buttonClassName,
+  ask,
+  children,
+}: {
+  p: LookFooterProps;
+  /** The footer's ground and ink. */
+  className: string;
+  nameClassName: string;
+  buttonClassName: string;
+  /** The words on the WhatsApp button. */
+  ask: string;
+  /** Something of the look's own, above everything else. */
+  children?: ReactNode;
+}) {
+  const f = useFooterFacts(p);
+  const g = { ...f, rtl: false };
+  return (
+    <footer className={cn("overflow-hidden", className)}>
+      {children}
+      <div className={cn("mx-auto max-w-[80rem] px-6 pb-28 pt-14 lg:px-8 lg:pb-12 lg:pt-20", f.rtl ? "text-right [direction:rtl]" : "text-left")}>
+        <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
+          <div className="flex flex-col items-start">
+            <p translate="no" className={cn("font-bk-display leading-tight", nameClassName)}>{f.wordmark}</p>
+            {f.tagline && <p className="mt-2 max-w-sm leading-relaxed opacity-80">{f.tagline}</p>}
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+              {f.waHref && (
+                <a href={f.waHref} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-12 items-center gap-2.5 rounded-[var(--look-r,999px)] px-6 font-semibold", buttonClassName, PRESSABLE)}>
+                  <WhatsAppIcon className="h-5 w-5" />
+                  {ask}
+                </a>
+              )}
+              {f.phoneHref && (
+                <a href={f.phoneHref} className="flex min-h-11 items-center font-medium tabular-nums">
+                  <bdi>{f.phoneText}</bdi>
+                </a>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-col gap-6">
+            <FooterLinks f={g} className="grid grid-cols-2 gap-x-8" linkClassName="opacity-85 transition-opacity hover:opacity-100" />
+            <FooterSocials f={g} linkClassName="border-current/35" />
+          </div>
+        </div>
+        <div className="[direction:ltr]">
+          <FooterNewsletter {...p} />
+          <FooterFinePrint f={f} className="mt-12 border-t border-current/15 pt-5" />
+        </div>
+      </div>
+    </footer>
   );
 }

@@ -34,30 +34,20 @@ const defaultProps: Props = {
 
 /** Each style's list and item. Colours cycle where the look has several. */
 const STYLE: Record<Props["highlight_style"], { list: string; item: string; cycle?: string[]; title: string }> = {
-  lines: { list: "flex flex-col", item: "border-t border-current/15 py-5 last:border-b", title: "font-bk-display text-2xl font-medium" },
-  plaques: { list: "grid grid-cols-2 gap-px bg-current/20", item: "bg-bk-surface px-4 py-6", title: "font-bk-display text-xl" },
-  labels: {
-    list: "grid grid-cols-2 gap-2",
-    item: "rounded-bk-card p-4 text-bk-ink",
-    cycle: ["bg-[#fbe27a]", "bg-[#a9dcc4]", "bg-[#a8cff0]", "bg-[#f9b3a2]"],
-    title: "text-lg font-bold",
-  },
+  lines: { list: "flex flex-col", item: "border-t border-bk-ink/12 py-4 last:border-b", title: "text-lg font-semibold" },
+  plaques: { list: "grid grid-cols-2 gap-x-6", item: "border-t border-current/25 py-5", title: "font-bk-display text-xl font-semibold" },
+  labels: { list: "grid grid-cols-2 gap-3", item: "rounded-2xl bg-bk-surface-alt p-4 lg:p-5", title: "text-lg font-semibold" },
   patches: {
     list: "grid grid-cols-2",
-    item: "relative p-6 outline-2 -outline-offset-8 outline-dashed outline-current/40",
-    cycle: ["bg-[#f1d58a] text-[#1f2b4d]", "bg-[#b9c9a8] text-[#1f2b4d]", "bg-[#eec2b5] text-[#1f2b4d]", "bg-[#a9c4dd] text-[#1f2b4d]"],
+    item: "p-5 text-[#1f2b4d] lg:p-7",
+    cycle: ["bg-[#f3dfa6]", "bg-[#c9d5bb]", "bg-[#f0cdc2]", "bg-[#bfd6ea]"],
     title: "font-bk-display text-xl font-bold",
   },
   blocks: {
     list: "grid grid-cols-2 gap-3",
-    item: "rounded-2xl p-4",
-    cycle: [
-      "bg-[#1656c4] text-[#fffaf0] shadow-[0_6px_0_#0e3c8d]",
-      "bg-[#e8382b] text-[#fffaf0] shadow-[0_6px_0_#a8231a]",
-      "bg-[#2e9e53] text-[#fffaf0] shadow-[0_6px_0_#1d6f39]",
-      "bg-[#ff8fc0] text-[#0f1e4a] shadow-[0_6px_0_#cf5f91]",
-    ],
-    title: "font-bk-display text-xl font-extrabold",
+    item: "rounded-3xl p-5 text-[#14204a]",
+    cycle: ["bg-[#ffe08a]", "bg-[#bfe4fb]", "bg-[#ffc9de]", "bg-[#c6ebc4]"],
+    title: "font-bk-display text-xl font-bold",
   },
 };
 
@@ -78,8 +68,8 @@ function ProductStoryRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
         <div className="flex flex-col gap-8">
           {text && (
             <div>
-              {heading && <h2 className="mb-3 font-bk-display text-[1.9rem] font-bold leading-snug lg:text-4xl">{heading}</h2>}
-              <p className="max-w-[60ch] whitespace-pre-line text-pretty text-lg leading-[1.85]">{text}</p>
+              {heading && <h2 className="mb-3 font-bk-display text-2xl font-semibold leading-snug lg:text-4xl">{heading}</h2>}
+              <p className="max-w-[60ch] whitespace-pre-line text-pretty leading-[1.9] lg:text-lg">{text}</p>
             </div>
           )}
           {cards.length > 0 && (

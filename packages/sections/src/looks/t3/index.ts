@@ -21,10 +21,9 @@ import stageTape from "./quilt/stage_tape";
 import blisterPack from "./shelf/blister_pack";
 import { shelfGrid } from "./shelf/card";
 import { ShelfFooter, ShelfHeader } from "./shelf/chrome.lazy";
-import shelfRows from "./shelf/shelf_rows";
 
 export const t3Looks: LookPack = {
-  sections: lookSections(photoAsk, productStage, productStory, routineSwitch, textureWords, galleryHalls, torchNotes, blisterPack, shelfRows, patchQuilt, stageTape, letterBlocks, ageNumerals),
+  sections: lookSections(photoAsk, productStage, productStory, routineSwitch, textureWords, galleryHalls, torchNotes, blisterPack, patchQuilt, stageTape, letterBlocks, ageNumerals),
   grids: { t3_dawn: dawnGrid, t3_gallery: galleryGrid, t3_shelf: shelfGrid, t3_quilt: quiltGrid, t3_blocks: blocksGrid },
   headers: { t3_dawn: DawnHeader, t3_gallery: GalleryHeader, t3_shelf: ShelfHeader, t3_quilt: QuiltHeader, t3_blocks: BlocksHeader },
   footers: { t3_dawn: DawnFooter, t3_gallery: GalleryFooter, t3_shelf: ShelfFooter, t3_quilt: QuiltFooter, t3_blocks: BlocksFooter },

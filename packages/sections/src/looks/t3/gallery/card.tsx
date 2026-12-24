@@ -1,52 +1,51 @@
-// Gallery's product card: a painting on the wall and its label under it.
-// The second column hangs lower, the way a salon wall is hung.
+// Gallery's product card: a tall picture and its caption, centred, the way
+// a catalogue of an exhibition prints them.
 
 import type { LookCardProps, LookGrid } from "../../types";
 import { cardName } from "../../../helpers/product-name";
-import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
-import { cn } from "../../../helpers/utils";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, cardLine, productHref } from "../shared";
 
+// An odd number of scents would leave a hole at the end of the wall, so
+// then the first one hangs twice as wide.
 const CSS = `
-@media (max-width:767px){.wall-piece:nth-child(even){margin-top:3.5rem;margin-bottom:-3.5rem}.wall:has(>.wall-piece:nth-child(2)),[data-layer=cards] :has(>.wall-piece:nth-child(2)){padding-bottom:3.5rem}}
-@media (min-width:768px){.wall-piece:nth-child(3n+2){margin-top:5rem;margin-bottom:-5rem}[data-layer=cards] :has(>.wall-piece:nth-child(2)){padding-bottom:5rem}}
+.hung:first-child:nth-last-child(odd){grid-column:span 2}
+.hung:first-child:nth-last-child(odd) .hung-photo{aspect-ratio:1}
+@media (min-width:768px){.hung:first-child:nth-last-child(odd) .hung-frame{flex:1}.hung:first-child:nth-last-child(odd) .hung-photo{aspect-ratio:auto;height:100%}}
 `;
 
 function GalleryCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const line = cardLine(product);
   return (
-    <article className={cn("wall-piece flex flex-col", readsRtl(locale) ? "text-right [direction:rtl]" : "text-left")}>
+    <article className="hung flex flex-col text-center">
       <style href="bk-gallery-card" precedence="bk-sections">{CSS}</style>
-      <StoreLink href={productHref(product)} aria-label={product.name} className="group relative block aspect-[3/4] overflow-hidden bg-bk-surface-alt">
-        <ProductPhoto
-          product={product}
-          priority={priority}
-          sizes="(min-width:1024px) 380px, 50vw"
-          className="transition-transform duration-1000 group-hover:scale-[1.05] motion-reduce:transition-none"
-        />
-      </StoreLink>
-      <div className="flex flex-1 flex-col pt-3">
-        <StoreLink href={productHref(product)} className="flex flex-1 flex-col">
-          <span className="font-bk-display text-2xl font-bold leading-snug text-balance lg:text-3xl">{cardName(product)}</span>
-          {line && <span className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-bk-ink-soft">{line}</span>}
+      <div className="hung-frame relative">
+        <StoreLink href={productHref(product)} aria-label={product.name} className="hung-photo group relative block aspect-[3/4] overflow-hidden bg-bk-surface-alt">
+          <ProductPhoto
+            product={product}
+            priority={priority}
+            sizes="(min-width:1024px) 640px, 100vw"
+            className="object-[50%_62%] transition-transform duration-1000 group-hover:scale-[1.04] motion-reduce:transition-none"
+          />
         </StoreLink>
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <div>
-            <LookPrice product={product} locale={locale} className="text-base" />
-            <LowStock product={product} threshold={lowStockThreshold} locale={locale} />
-          </div>
+        <div className="absolute inset-x-0 bottom-3 flex justify-center">
           <CardBuy product={product} locale={locale} />
         </div>
       </div>
+      <StoreLink href={productHref(product)} className="mt-4 flex flex-col items-center px-1">
+        <span className="font-bk-display text-[1.45rem] font-semibold leading-snug text-balance lg:text-[1.65rem]">{cardName(product)}</span>
+        {line && <span className="mt-0.5 line-clamp-2 max-w-[18rem] text-sm leading-relaxed text-bk-ink-soft">{line}</span>}
+        <LookPrice product={product} locale={locale} className="mt-auto justify-center pt-2 text-[0.95rem]" />
+        <LowStock product={product} threshold={lowStockThreshold} locale={locale} />
+      </StoreLink>
     </article>
   );
 }
 
-function GalleryHeading({ heading, subheading, locale }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
+function GalleryHeading({ heading, subheading }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
   return (
-    <div className={cn("mb-9 pt-6 lg:pt-12", readsRtl(locale) ? "text-right" : "text-left")}>
-      <h2 className="font-bk-display text-[2.7rem] font-bold leading-[1.25] lg:text-6xl lg:leading-[1.25]">{heading}</h2>
+    <div className="mb-8 pt-8 text-center lg:mb-14 lg:pt-14">
+      <h2 className="font-bk-display text-[2.2rem] font-semibold leading-[1.3] lg:text-[3.4rem]">{heading}</h2>
       {subheading && <p className="mt-1 text-bk-ink-soft">{subheading}</p>}
     </div>
   );
@@ -54,6 +53,7 @@ function GalleryHeading({ heading, subheading, locale }: { heading: string; subh
 
 export const galleryGrid: LookGrid = {
   Card: GalleryCard,
-  gridClassName: "wall grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-3 md:gap-x-10 md:gap-y-16",
+  gridClassName: "grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-4 md:gap-x-5 md:gap-y-16",
+  boxClassName: "mx-auto max-w-[80rem]",
   Heading: GalleryHeading,
 };

@@ -2,7 +2,7 @@
 // into the cart from a card, and how a section finds its products. Server
 // safe: no hooks here.
 
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import type { SectionRenderContext } from "../../_types";
 import type { Product } from "../../types";
@@ -58,6 +58,45 @@ export function FillPhoto({
     />
   );
 }
+
+/** A scene that fills its box: the tall photo on a phone, the wide one on a
+ *  computer. Only the one that shows is downloaded. */
+export function ScenePhoto({
+  src,
+  wide,
+  priority = false,
+  className,
+}: {
+  src: string;
+  wide?: string;
+  priority?: boolean;
+  className?: string;
+}) {
+  const of = (url: string) =>
+    getImageProps({
+      src: url,
+      alt: "",
+      fill: true,
+      sizes: "100vw",
+      priority,
+      unoptimized: !url.startsWith("/") && !isOptimizableImageHost(url),
+    }).props;
+  const tall = of(src);
+  const broad = wide ? of(wide) : null;
+  return (
+    <picture>
+      {broad && <source media="(min-width:1024px)" srcSet={broad.srcSet ?? broad.src} sizes="100vw" />}
+      <img {...tall} alt="" className={cn("object-cover", className)} />
+    </picture>
+  );
+}
+
+const isExample = (url: string) => url.startsWith("/example-products/");
+
+/** The landscape photo that goes with a tall one. Our example landscape
+ *  leaves with our example photo: a merchant who puts one photo of their
+ *  own never keeps ours on computers. */
+export const wideOf = (tall: string, wide: string | undefined) => (wide && isExample(wide) && !isExample(tall) ? "" : (wide ?? ""));
 
 /** The product's photo, or its name's first letter while it has none. */
 export function ProductPhoto(props: { product: Product; sizes: string; priority?: boolean; className?: string }) {

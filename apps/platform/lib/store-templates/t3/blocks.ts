@@ -1,19 +1,19 @@
 // =====================================================================
 // Store template — Blocks («مكعبات»), toys
 // =====================================================================
-// A toy shop that is a toy: a pile of letter blocks the child knocks over
-// and watches build itself again, giant numbers to press for the age, and
-// every product a painted block that sinks under the finger.
+// A toy shop that is a toy: a castle of wooden blocks the child knocks
+// over and watches build itself again, wooden numbers to press for the
+// age, and every toy on its own bright colour.
 //
 // Honesty: no "educational", "safe" or age advice of our own. The ages are
 // the ones the merchant wrote; without them the numbers do not show.
 // =====================================================================
 
 import type { StoreTemplate } from "../types";
-import { commercePages, makeSectionFactory, storyPages } from "../common";
+import { makeSectionFactory, storyPages } from "../common";
 import { kidsPack } from "../content-packs/kids";
 import type { ContentPack } from "../content-packs/types";
-import { lookCategory, lookGrid, lookProduct, lookSearch, scene, withShelfTitle } from "./shared";
+import { lookCategory, lookCommerce, lookGrid, lookProduct, lookSearch, scene, withShelfTitle } from "./shared";
 
 export const BLOCKS_ID = "t3_blocks";
 
@@ -38,22 +38,22 @@ export const blocksTemplate: StoreTemplate = {
     version: 1,
     name_i18n: { en: "Blocks", ar: "مكعبات" },
     description_i18n: {
-        en: "For toy shops: a pile of letter blocks to knock over, giant numbers to pick the age, and products as painted blocks that sink when pressed.",
-        ar: "لمتاجر الألعاب: كومة مكعبات حروف توقّعها وترجع تتركب، أرقام كبيرة تختار بيها العمر، ومنتجات مثل مكعبات ملوّنة تنضغط.",
+        en: "For toy shops: a castle of wooden blocks to knock over, wooden numbers to pick the age, and every toy on its own bright colour.",
+        ar: "لمتاجر الألعاب: قلعة مكعبات خشب توقّعها وترجع تتركب، أرقام خشب تختار بيها العمر، وكل لعبة على لونها.",
     },
     adaptPack: adapt,
     brand_kit: {
         colors: {
-            primary: "#d42a1e",
-            secondary: "#0f1e4a",
-            accent: "#5cbcf6",
-            surface: "#ffd33d",
-            surface_alt: "#fff6d8",
-            ink: "#0f1e4a",
+            primary: "#d92d1b",
+            secondary: "#14204a",
+            accent: "#ffcf24",
+            surface: "#ffffff",
+            surface_alt: "#eef7fd",
+            ink: "#14204a",
             success: "#12633a",
             danger: "#b01810",
         },
-        typography: { display: "Bricolage Grotesque", body: "Outfit", display_ar: "Changa", body_ar: "Rubik", scale: "comfortable" },
+        typography: { display: "Bricolage Grotesque", body: "Outfit", display_ar: "Baloo Bhaijaan 2", body_ar: "Rubik", scale: "comfortable" },
         shape: { radius: "soft", border_thickness: "thin", shadow_style: "flat", rotation_intensity: "none" },
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "playful" },
@@ -68,8 +68,10 @@ export const blocksTemplate: StoreTemplate = {
             s("age_numerals"),
             lookGrid(s, BLOCKS_ID, { heading_i18n: BOX, subheading_i18n: BOX_SUB }),
             s("photo_ask", {
-                photo_layout: "toy_block",
+                dark: true,
+                words_top: true,
                 image_url: scene(BLOCKS_ID, "parade"),
+                image_wide_url: scene(BLOCKS_ID, "parade-wide"),
                 heading_i18n: { ar: "هدية لطفل؟", en: "A gift for a child?" },
                 body_i18n: { ar: "كلنا عمره وشنو يحب، ونرشحلك لعبة.", en: "Tell us their age and what they love, and we will suggest a toy." },
                 button_label_i18n: { ar: "اسألنا واتساب", en: "Ask us on WhatsApp" },
@@ -85,7 +87,7 @@ export const blocksTemplate: StoreTemplate = {
             whatsapp_i18n: { ar: "اطلبها عبر واتساب", en: "Order on WhatsApp", ku: "بە واتسئاپ داوا بکە" },
             more_i18n: BOX,
         }),
-        ...commercePages(s, { lookId: BLOCKS_ID, trust: pack.trust.slice(0, 2) }),
+        ...lookCommerce(s, BLOCKS_ID, pack),
         search: lookSearch(s, BLOCKS_ID),
         ...storyPages(s, pack, { link: { label_i18n: { ar: "شوف الألعاب", en: "See the toys", ku: "یارییەکان ببینە" }, href: "/products" } }),
     },

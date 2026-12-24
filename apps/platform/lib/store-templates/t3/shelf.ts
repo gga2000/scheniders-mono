@@ -1,20 +1,20 @@
 // =====================================================================
-// Store template — Shelf («الرف»), pharmacy and health
+// Store template — Capsule («كبسولة»), pharmacy and health
 // =====================================================================
-// A pharmacy counter: a search field that never leaves, one question, and
-// a blister pack whose pills open the shop's needs. Then the products
-// stand on coloured shelves with their prices on the shelf edge, and the
-// whole stock follows as a list a thumb can run down.
+// A bright pharmacy counter: one question, one large search field, and a
+// blister pack whose pills pop and open the shop's needs. Then the whole
+// stock, clean and quick to add from, and a way to ask for what is not
+// there. The id keeps its first name, "shelf".
 //
 // Honesty: no medical claim, no "doctor recommended", no licence shown
 // unless the merchant writes one; a pill no product answers is not there.
 // =====================================================================
 
 import type { StoreTemplate } from "../types";
-import { commercePages, makeSectionFactory, storyPages } from "../common";
+import { makeSectionFactory, storyPages } from "../common";
 import { generalPack } from "../content-packs/general";
 import type { ContentPack } from "../content-packs/types";
-import { lookCategory, lookGrid, lookProduct, lookSearch, scene, withShelfTitle } from "./shared";
+import { lookCategory, lookCommerce, lookGrid, lookProduct, lookSearch, scene, withShelfTitle } from "./shared";
 
 export const SHELF_ID = "t3_shelf";
 
@@ -41,22 +41,22 @@ const pill = (ar: string, en: string, wordAr: string, wordEn: string) => ({
 export const shelfTemplate: StoreTemplate = {
     id: SHELF_ID,
     version: 1,
-    name_i18n: { en: "Shelf", ar: "الرف" },
+    name_i18n: { en: "Capsule", ar: "كبسولة" },
     description_i18n: {
-        en: "For pharmacies and health shops: a search field always in sight, a blister pack that opens each need, products on real shelves with the price on the edge, and a fast list to add from.",
-        ar: "للصيدليات ومتاجر الصحة: بحث دايماً كدامك، شريط حبوب يفتح كل حاجة، منتجات على رفوف حقيقية والسعر على الحافة، وقائمة سريعة تضيف منها.",
+        en: "For pharmacies and health shops: a large search field, a blister pack whose pills pop and open each need, and clean products that are quick to add.",
+        ar: "للصيدليات ومتاجر الصحة: بحث كبير، شريط حبوب تضغط عليه ويفتحلك حاجتك، ومنتجات نظيفة وسريعة تضيف منها.",
     },
     adaptPack: adapt,
     brand_kit: {
         colors: {
-            primary: "#0b5a45",
-            secondary: "#08392c",
-            accent: "#fbe27a",
-            surface: "#f6faf8",
-            surface_alt: "#ffffff",
-            ink: "#0e2a22",
+            primary: "#1b4fc4",
+            secondary: "#10214d",
+            accent: "#ffd34d",
+            surface: "#ffffff",
+            surface_alt: "#eaf3fb",
+            ink: "#10214d",
             success: "#0b6b4c",
-            danger: "#c23420",
+            danger: "#c92a20",
         },
         typography: { display: "Manrope", body: "Manrope", display_ar: "IBM Plex Sans Arabic", body_ar: "IBM Plex Sans Arabic", scale: "comfortable" },
         shape: { radius: "soft", border_thickness: "thin", shadow_style: "flat", rotation_intensity: "none" },
@@ -82,27 +82,27 @@ export const shelfTemplate: StoreTemplate = {
                     pill("الشعر", "Hair", "شعر", "hair"),
                 ],
             }),
-            s("shelf_rows", { max_shelves: 2 }),
+            lookGrid(s, SHELF_ID, { heading_i18n: LIST, subheading_i18n: LIST_SUB }),
             s("photo_ask", {
-                photo_layout: "photo_and_panel",
+                dark: false,
                 image_url: scene(SHELF_ID, "glass"),
+                image_wide_url: scene(SHELF_ID, "glass-wide"),
                 heading_i18n: { ar: "ما لكيت اللي تدوّر عليه؟", en: "Could not find it?" },
                 body_i18n: { ar: "دزلنا اسمه أو صورته ونكلك إذا موجود.", en: "Send us its name or a photo and we will tell you if we have it." },
                 button_label_i18n: { ar: "دز اسمه واتساب", en: "Send it on WhatsApp" },
                 whatsapp_message_i18n: { ar: "مرحبا، أدوّر على هالمنتج: ", en: "Hi, I am looking for: " },
             }),
-            lookGrid(s, SHELF_ID, { heading_i18n: LIST, subheading_i18n: LIST_SUB }),
         ],
         category: lookCategory(s, SHELF_ID),
         product: lookProduct(s, pack, {
             lookId: SHELF_ID,
-            scene: "shelf_edge",
+            scene: "counter",
             highlights: "labels",
             add_i18n: { ar: "ضيف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" },
             whatsapp_i18n: { ar: "اسأل عنه واتساب", en: "Ask about it on WhatsApp", ku: "لە واتسئاپ بپرسە" },
             more_i18n: LIST,
         }),
-        ...commercePages(s, { lookId: SHELF_ID, trust: pack.trust.slice(0, 2) }),
+        ...lookCommerce(s, SHELF_ID, pack),
         search: lookSearch(s, SHELF_ID),
         ...storyPages(s, pack),
     },

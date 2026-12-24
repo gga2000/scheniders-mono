@@ -2,8 +2,8 @@
 // the product's own words) and the calm fold of delivery and payment
 // questions under it.
 
-import type { I18nString, SectionInstance } from "@scheniders/shared";
-import type { SectionFactory } from "../common";
+import type { I18nString, PageId, SectionInstance } from "@scheniders/shared";
+import { commercePages, type SectionFactory } from "../common";
 import type { ContentPack } from "../content-packs/types";
 
 export const scene = (templateId: string, name: string) => `/example-products/looks/${templateId}/${name}.webp`;
@@ -37,12 +37,23 @@ export const lookSearch = (s: SectionFactory, lookId: string) => [
     }),
 ];
 
+const SOFT = new Set(["cart_line_items", "cart_summary", "checkout_form", "checkout_order_summary"]);
+
+/** Cart, checkout and the pages after them, in the soft style: these looks
+ *  have no hard outlines anywhere else. */
+export function lookCommerce(s: SectionFactory, lookId: string, pack: ContentPack): Partial<Record<PageId, SectionInstance[]>> {
+    const pages = commercePages(s, { lookId, trust: pack.trust.slice(0, 2) });
+    const soften = (sections: SectionInstance[] = []) =>
+        sections.map((it) => (SOFT.has(it.type) ? s(it.type, { style: "soft" }) : it));
+    return { ...pages, cart: soften(pages.cart), checkout: soften(pages.checkout) };
+}
+
 export function lookProduct(
     s: SectionFactory,
     pack: ContentPack,
     opts: {
         lookId: string;
-        scene: "sky" | "museum" | "shelf_edge" | "patchwork" | "toy_box";
+        scene: "sky" | "museum" | "counter" | "patchwork" | "toy_box";
         highlights: "lines" | "plaques" | "labels" | "patches" | "blocks";
         add_i18n: I18nString;
         whatsapp_i18n: I18nString;
@@ -67,7 +78,7 @@ export function lookProduct(
             items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
         }),
         lookGrid(s, opts.lookId, {
-            query: { sort: "bestsellers", limit: 3, exclude_out_of_stock: true },
+            query: { sort: "bestsellers", limit: 4, exclude_out_of_stock: true },
             catalog_controls: false,
             heading_i18n: opts.more_i18n,
         }),

@@ -43,8 +43,8 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
     },
     {
       slug: "toner", photo: "toner", ar: "تونر ورد دمشقي", en: "Damask rose toner", price: 16000,
-      descAr: "ماي ورد بلون بنفسجي هادي. ينحط بالقطنة أو بالإيد بعد الغسول، ويحضّر البشرة للخطوة الثانية.",
-      descEn: "Rose water in a quiet violet. Pat on with cotton or hands after cleansing, ready for the next step.",
+      descAr: "ماي ورد بلون وردي هادي. ينحط بالقطنة أو بالإيد بعد الغسول، ويحضّر البشرة للخطوة الثانية.",
+      descEn: "Rose water in a quiet pink. Pat on with cotton or hands after cleansing, ready for the next step.",
       features: [["ماي ورد", "ريحة خفيفة ما تضايق", "Rose water", "A light scent that never bothers"], ["200 مل", "زجاج مثلّج", "200 ml", "Frosted glass"]],
     },
     {
@@ -63,7 +63,7 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
       slug: "cream", photo: "cream", more: ["texture"], ar: "كريم الليل", en: "Night cream", price: 29000,
       descAr: "كريم غني لآخر الليل. قوامه مثل الزبدة، وينحط طبقة وحدة على الوجه والرقبة قبل النوم.",
       descEn: "A rich cream for the end of the day. Buttery, one layer on face and neck before sleep.",
-      features: [["قوام غني", "ملعقة صغيرة تكفي", "Rich texture", "A small spoon is enough"], ["50 مل", "علبة زجاج بغطا بنفسجي", "50 ml", "Glass jar, plum lid"]],
+      features: [["قوام غني", "ملعقة صغيرة تكفي", "Rich texture", "A small spoon is enough"], ["50 مل", "علبة زجاج مثلّج", "50 ml", "Frosted glass jar"]],
     },
     {
       slug: "balm", photo: "balm", more: ["oil"], ar: "بلسم شفايف توت", en: "Berry lip balm", price: 9000,
@@ -79,7 +79,7 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
       slug: "wine", photo: "wine", more: ["hand", "note-oud"], ar: "عقيق", en: "Aqeeq", price: 95000,
       descAr: "عود، ورد مجفف، ودخان. عطر ليل ثقيل بهدوء، يبدي بالورد وينام على خشب العود.",
       descEn: "Oud, dried rose and smoke. A slow night scent that opens with rose and rests on oud wood.",
-      features: [["عود", "خشب دافي بآخر العطر", "Oud", "Warm wood at the end"], ["75 مل", "زجاج بغطا حجر", "75 ml", "Glass with a stone cap"]],
+      features: [["عود", "خشب دافي بآخر العطر", "Oud", "Warm wood at the end"], ["75 مل", "زجاج بغطا منحوت", "75 ml", "Glass with a carved cap"]],
     },
     {
       slug: "petrol", photo: "petrol", more: ["note-cardamom"], ar: "نخيل", en: "Nakheel", price: 82000,
@@ -91,7 +91,7 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
       slug: "saffron", photo: "saffron", more: ["note-saffron"], ar: "زعفران", en: "Zaafaran", price: 88000,
       descAr: "زعفران، عنبر، وجلد ناعم. دافي مثل شمس العصر، يبين من أول رشة.",
       descEn: "Saffron, amber and soft leather. Warm as late sun, clear from the first spray.",
-      features: [["زعفران", "حلو وحاد سوا", "Saffron", "Sweet and sharp at once"], ["75 مل", "غطا خشب منحوت", "75 ml", "Carved wood cap"]],
+      features: [["زعفران", "حلو وحاد سوا", "Saffron", "Sweet and sharp at once"], ["75 مل", "زجاج عنبري", "75 ml", "Amber glass"]],
     },
     {
       slug: "ink", photo: "ink", ar: "منتصف الليل", en: "Midnight", price: 90000, was: 105000,
@@ -186,8 +186,8 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
     },
     {
       slug: "rabbit", photo: "rabbit", ar: "أرنب محيّج", en: "Knitted rabbit", price: 22000, ages: [0, 4],
-      descAr: "أول صديق من الولادة. حياجة ناعمة ولفاف أحمر، وطوله 30 سم.",
-      descEn: "A first friend from birth. Soft knit, a red scarf, 30 cm tall.",
+      descAr: "أول صديق من الولادة. حياجة ناعمة ولفاف بني، وطوله 30 سم.",
+      descEn: "A first friend from birth. Soft knit, a brown scarf, 30 cm tall.",
       features: [["حياجة ناعمة", "خيط قطن", "Soft knit", "Cotton yarn"], ["30 سم", "حجم الحضن", "30 cm", "Hug size"]],
     },
     {
@@ -211,8 +211,8 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
     },
     {
       slug: "bath", photo: "bath", ar: "طقم الحمام", en: "Bath time set", price: 26000, was: 30000, ages: [0, 3],
-      descAr: "منشفة بكبوس وشامبو وفرشة. طقم من الولادة، والمنشفة سميكة وتنشف بسرعة.",
-      descEn: "Hooded towel, wash and brush. A set from birth; the towel is thick and dries fast.",
+      descAr: "منشفة بكبوس وشامبو وفرشة. طقم من 6 شهور، والمنشفة سميكة وتنشف بسرعة.",
+      descEn: "Hooded towel, wash and brush. A set from 6 months; the towel is thick and dries fast.",
       features: [["منشفة بكبوس", "تدفي الراس", "Hooded towel", "Keeps the head warm"], ["فرشة خشب", "شعيرات ناعمة", "Wood brush", "Soft bristles"]],
     },
     {

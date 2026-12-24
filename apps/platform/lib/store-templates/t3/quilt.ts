@@ -1,19 +1,20 @@
 // =====================================================================
 // Store template — Quilt («لحاف»), mother and baby
 // =====================================================================
-// A patchwork quilt: words, photos, products and printed cloth sewn edge
-// to edge. Then a tailor's tape the mother pulls to her baby's stage, and
-// every product as two patches on a checkerboard.
+// Soft linen and quilted cloth: one calm photo with the shop's words, the
+// first products sewn edge to edge under it, a tailor's tape the mother
+// pulls to her baby's stage, and every product as two patches on a
+// checkerboard.
 //
 // Honesty: no "safe", "organic" or "doctor approved" (only the merchant
 // knows); a stage no product mentions is not on the tape.
 // =====================================================================
 
 import type { StoreTemplate } from "../types";
-import { commercePages, makeSectionFactory, storyPages } from "../common";
+import { makeSectionFactory, storyPages } from "../common";
 import { kidsPack } from "../content-packs/kids";
 import type { ContentPack } from "../content-packs/types";
-import { lookCategory, lookGrid, lookProduct, lookSearch, scene, withShelfTitle } from "./shared";
+import { lookCategory, lookCommerce, lookGrid, lookProduct, lookSearch, scene, withShelfTitle } from "./shared";
 
 export const QUILT_ID = "t3_quilt";
 
@@ -42,23 +43,23 @@ export const quiltTemplate: StoreTemplate = {
     version: 1,
     name_i18n: { en: "Quilt", ar: "لحاف" },
     description_i18n: {
-        en: "For mother and baby: the whole shop is a patchwork quilt, with a tape measure to pull to the baby's stage and a stitched checkerboard of products.",
-        ar: "للأم والطفل: المتجر كله لحاف متخيّط قطعة قطعة، وشريط قياس تسحبه على عمر الطفل، ومنتجات مرتبة مثل رقعة مخيّطة.",
+        en: "For mother and baby: one calm photo, products sewn together like a quilt, and a cloth tape measure to pull to the baby's stage.",
+        ar: "للأم والطفل: صورة هادية، ومنتجات متخيطة سوة مثل اللحاف، وشريط قياس قماش تسحبه على عمر الطفل.",
     },
     adaptPack: adapt,
     brand_kit: {
         colors: {
-            primary: "#9c3a26",
+            primary: "#a8432c",
             secondary: "#1f2b4d",
             accent: "#f1d58a",
-            surface: "#dce8f1",
-            surface_alt: "#fffaf0",
+            surface: "#fdf8ee",
+            surface_alt: "#f3e9d8",
             ink: "#1f2b4d",
             success: "#2f6b45",
             danger: "#b3261e",
         },
         typography: { display: "Playfair Display", body: "DM Sans", display_ar: "Noto Naskh Arabic", body_ar: "Alexandria", scale: "comfortable" },
-        shape: { radius: "none", border_thickness: "thin", shadow_style: "flat", rotation_intensity: "none" },
+        shape: { radius: "soft", border_thickness: "thin", shadow_style: "flat", rotation_intensity: "none" },
         motion: { enabled: true, speed: "normal" },
         voice: { formality: "casual" },
     },
@@ -68,7 +69,7 @@ export const quiltTemplate: StoreTemplate = {
     },
     pages: {
         home: [
-            s("patch_quilt", { image_url: scene(QUILT_ID, "quilt") }),
+            s("patch_quilt"),
             s("stage_tape", {
                 items: [
                     stage("الولادة", "Newborn", "من الولادة", "from birth"),
@@ -78,8 +79,9 @@ export const quiltTemplate: StoreTemplate = {
                 ],
             }),
             s("photo_ask", {
-                photo_layout: "stitched_patch",
+                dark: false,
                 image_url: scene(QUILT_ID, "hands"),
+                image_wide_url: scene(QUILT_ID, "hands-wide"),
                 heading_i18n: { ar: "أول طفل؟ اسألينا.", en: "First baby? Ask us." },
                 body_i18n: { ar: "كليلنا شكد عمره ونكلج شنو يحتاج فعلاً.", en: "Tell us how old they are and we will say what they really need." },
                 button_label_i18n: { ar: "اسألينا واتساب", en: "Ask us on WhatsApp" },
@@ -96,7 +98,7 @@ export const quiltTemplate: StoreTemplate = {
             whatsapp_i18n: { ar: "اطلبيه عبر واتساب", en: "Order on WhatsApp", ku: "بە واتسئاپ داوا بکە" },
             more_i18n: ALL,
         }),
-        ...commercePages(s, { lookId: QUILT_ID, trust: pack.trust.slice(0, 2) }),
+        ...lookCommerce(s, QUILT_ID, pack),
         search: lookSearch(s, QUILT_ID),
         ...storyPages(s, pack, { link: { label_i18n: { ar: "شوف القطع", en: "See every piece", ku: "پارچەکان ببینە" }, href: "/products" } }),
     },

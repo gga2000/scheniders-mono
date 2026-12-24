@@ -5,81 +5,96 @@ import type { LocaleCode } from "@scheniders/shared";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { FillPhoto, say, spelledRtl, type SlimProduct } from "../shared";
-import { paintAt } from "./paint";
+import { FillPhoto, say, spelledRtl } from "../shared";
 
 const CSS = `
-.toy{position:absolute;width:var(--s);height:var(--s);will-change:transform;animation:toy-drop 700ms cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d)}
-.toy-face{position:absolute;inset:0;border-radius:9%;background:var(--face);box-shadow:inset 0 0 0 calc(var(--s)*.055) rgb(255 255 255/.2),inset 0 calc(var(--s)*-.05) calc(var(--s)*.09) rgb(0 0 0/.16)}
-.toy::before,.toy::after{content:"";position:absolute}
-.toy::before{left:0;bottom:calc(100% - 1px);width:100%;height:18%;background:var(--top);transform:skewX(-45deg);transform-origin:bottom left;border-radius:6% 6% 0 0/20% 20% 0 0}
-.toy::after{left:calc(100% - 1px);top:0;width:18%;height:100%;background:var(--side);transform:skewY(-45deg);transform-origin:top left;border-radius:0 6% 6% 0/0 3% 3% 0}
-@keyframes toy-drop{from{translate:0 -60vh;rotate:var(--r)}}
-.pile-shadow{background:radial-gradient(50% 50% at 50% 50%,rgb(15 30 74/.38),transparent)}
+.toy{position:absolute;will-change:transform;animation:toy-drop 760ms cubic-bezier(.3,1.35,.5,1) both;animation-delay:var(--d)}
+@keyframes toy-drop{from{translate:0 -70vh;rotate:var(--r)}}
+.toy-shade{background:radial-gradient(50% 50% at 50% 50%,rgb(20 60 100/.34),transparent)}
 @media (prefers-reduced-motion:reduce){.toy{animation:none}}
 `;
 
-interface Toy {
-  key: string;
-  /** Place in blocks: from the left, and up from the floor. */
-  col: number;
-  row: number;
-  tilt: number;
+const PHOTOS = "/example-products/looks/t3_blocks";
+/** Photographed wooden blocks and the ink that reads on each. */
+const BLOCKS = [
+  { photo: "block-red", ink: "#fff" },
+  { photo: "block-yellow", ink: "#14204a" },
+  { photo: "block-blue", ink: "#fff" },
+  { photo: "block-green", ink: "#fff" },
+  { photo: "block-pink", ink: "#14204a" },
+];
+
+/** One piece of the pile. Everything is measured in blocks: a block is one
+ *  wide, and `up` is how high the piece stands over the floor. */
+interface Piece {
+  photo: string;
+  left: number;
+  up: number;
+  wide: number;
+  high: number;
   letter?: string;
-  product?: SlimProduct;
+  ink?: string;
 }
 
-/** Letters on the floor in reading order, then toys narrowing upwards. */
-function pile(letters: string[], products: SlimProduct[], fromRight: boolean): { toys: Toy[]; width: number; height: number } {
+/** The word on the floor in reading order, and a small castle on top. */
+function pile(letters: string[], fromRight: boolean): { pieces: Piece[]; width: number; height: number } {
   const floor = fromRight ? [...letters].reverse() : letters;
   const width = Math.max(floor.length, 3);
-  const toys: Toy[] = floor.map((letter, i) => ({ key: `l${i}`, letter, col: i + (width - floor.length) / 2, row: 0, tilt: [0, -2, 1.5, 0, -1][i] ?? 0 }));
-  let left = products;
-  let row = 1;
-  for (let across = width - 1; across > 0 && left.length > 0; across--) {
-    const here = left.slice(0, across);
-    left = left.slice(across);
-    here.forEach((product, i) =>
-      toys.push({ key: product.id, product, col: i + (width - here.length) / 2 + (row === 2 ? 0.12 : 0), row, tilt: [1.5, 0, -2, 1][(i + row) % 4] }),
-    );
-    row++;
-  }
-  return { toys, width, height: row };
+  const k = width < 4 ? 0.8 : 1;
+  const start = (width - floor.length) / 2;
+  const top = floor.length > 0 ? 1 : 0;
+  const at = (centre: number, wide: number) => width * centre - (wide * k) / 2;
+  const piece = (photo: string, centre: number, up: number, wide: number, high: number): Piece => ({
+    photo,
+    left: at(centre, wide),
+    up: top + up * k,
+    wide: wide * k,
+    high: high * k,
+  });
+  const pieces: Piece[] = [
+    ...floor.map((letter, i) => ({ ...BLOCKS[i % BLOCKS.length], letter, left: start + i, up: 0, wide: 0.99, high: 1.03 })),
+    piece("drum", 0.15, 0, 0.56, 0.9),
+    piece("arch", 0.475, 0, 1.55, 1.135),
+    piece("roof", 0.84, 0, 1.12, 0.975),
+    piece("ball", 0.15, 0.87, 0.62, 0.6),
+    piece("half", 0.475, 1.08, 1.16, 0.865),
+  ];
+  return { pieces, width, height: top + 1.95 * k };
 }
 
 export function LetterBlocksClient({
   heading,
+  sub,
   letters,
   button,
   href,
-  products,
   locale,
 }: {
   heading: string;
+  sub: string;
   letters: string[];
   button: string;
   href: string;
-  products: SlimProduct[];
   locale: LocaleCode;
 }) {
   const rtl = readsRtl(locale);
-  const { toys, width, height } = pile(letters, products, spelledRtl(letters.join("")));
+  const { pieces, width, height } = pile(letters, spelledRtl(letters.join("")));
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
-  /** One knock: every block is thrown away from the hit, falls, bounces on
+  /** One knock: every piece is thrown away from the hit, falls, bounces on
    *  the floor, and after a moment is pulled back to its place. Nothing
    *  runs between knocks. */
-  const knock = (hit: Toy) => {
+  const knock = (hit: Piece) => {
     const el = box.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     cancelAnimationFrame(frame.current);
     const nodes = Array.from(el.querySelectorAll<HTMLElement>(".toy"));
-    const size = nodes[0]?.offsetWidth ?? 80;
-    const bodies = toys.map((t) => {
-      const dx = t.col - hit.col;
-      const dy = t.row - hit.row;
+    const size = el.offsetWidth / width;
+    const bodies = pieces.map((p) => {
+      const dx = p.left + p.wide / 2 - hit.left - hit.wide / 2;
+      const dy = p.up - hit.up;
       const near = 1 / (0.7 + Math.hypot(dx, dy) * 0.5);
       return {
         x: 0,
@@ -88,7 +103,7 @@ export function LetterBlocksClient({
         vx: (dx * 3.2 + (Math.random() - 0.5) * 5) * near * size,
         vy: -(7 + dy * 2.4 + Math.random() * 3) * near * size,
         va: (dx * 90 + (Math.random() - 0.5) * 420) * near,
-        floor: t.row * size,
+        floor: p.up * size,
       };
     });
     const start = performance.now();
@@ -116,60 +131,55 @@ export function LetterBlocksClient({
           b.va *= 0.55;
         }
         if (Math.abs(b.x) + Math.abs(b.y) + Math.abs(b.a) + Math.abs(b.vx) + Math.abs(b.vy) > 0.6) moving = true;
-        nodes[i].style.transform = `translate(${b.x}px,${b.y}px) rotate(${b.a + toys[i].tilt}deg)`;
+        nodes[i].style.transform = `translate(${b.x}px,${b.y}px) rotate(${b.a}deg)`;
       });
       if (moving && now - start < 3500) frame.current = requestAnimationFrame(step);
-      else nodes.forEach((n, i) => (n.style.transform = `rotate(${toys[i].tilt}deg)`));
+      else nodes.forEach((n) => (n.style.transform = ""));
     };
     frame.current = requestAnimationFrame(step);
   };
 
+  const units = (n: number) => `calc(var(--s) * ${n.toFixed(3)})`;
   return (
-    <section className="relative overflow-hidden bg-[#5cbcf6] text-[#0f1e4a]">
+    <section data-letter-blocks="" className="relative overflow-hidden bg-gradient-to-b from-[#cdebfc] to-[#e8f6fe] text-[#14204a]">
       <style href="bk-letter-blocks" precedence="bk-sections">{CSS}</style>
-      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-24 bg-[#3fa3e2] lg:h-36" />
-      <div className={cn("relative mx-auto max-w-6xl lg:flex lg:min-h-[43rem] lg:items-center lg:gap-10 lg:px-8", rtl && "lg:flex-row-reverse")}>
-        <div className={cn("flex items-end justify-between gap-3 px-5 pt-6 lg:flex-1 lg:flex-col lg:px-0 lg:pt-0", rtl ? "flex-row-reverse text-right lg:items-end" : "text-left lg:items-start")}>
-          <h1 className="max-w-[6ch] font-bk-display text-[clamp(3.9rem,21vw,5.6rem)] font-extrabold leading-[1.22] tracking-tight lg:text-[9rem]">{heading}</h1>
+      <div className={cn("relative mx-auto max-w-[80rem] lg:flex lg:min-h-[min(82svh,46rem)] lg:items-center lg:justify-between lg:gap-10 lg:px-14", rtl && "lg:flex-row-reverse")}>
+        <div className={cn("flex flex-col px-6 pt-6 lg:px-0 lg:pb-16 lg:pt-0", rtl ? "items-end text-right" : "items-start text-left")}>
+          <h1 className="font-bk-display text-[3.7rem] font-extrabold leading-[1.15] tracking-[-0.02em] lg:text-[7.25rem]">{heading}</h1>
+          {sub && <p className="mt-1 text-[1.1rem] font-medium lg:mt-3 lg:text-2xl">{sub}</p>}
           {button && (
-            <StoreLink href={href} className={cn("mb-1.5 flex min-h-12 shrink-0 items-center rounded-2xl bg-[#e8382b] px-5 font-bold text-[#fffaf0] shadow-[0_6px_0_#a8231a] lg:mt-8 lg:min-h-16 lg:px-9 lg:text-2xl", PRESSABLE)}>
+            <StoreLink href={href} className={cn("mt-5 flex min-h-14 items-center rounded-full bg-bk-primary px-8 text-[1.05rem] font-bold text-bk-on-primary lg:mt-9 lg:min-h-16 lg:px-11 lg:text-xl", PRESSABLE)}>
               {button}
             </StoreLink>
           )}
         </div>
         <div
           ref={box}
-          className="relative mx-auto mb-7 mt-14 shrink-0 [--s:calc(min(88vw,24rem)/var(--w))] lg:mb-14 lg:mt-24 lg:[--s:calc(36rem/var(--w))]"
-          style={{ "--w": width + 0.2, width: `calc(var(--s) * ${width + 0.2})`, height: `calc(var(--s) * ${height + 0.1})` } as CSSProperties}
+          className="relative mx-auto mb-9 mt-6 shrink-0 [--s:calc(min(86vw,25rem)/var(--w))] lg:mx-0 lg:mb-0 lg:mt-16 lg:[--s:calc(37rem/var(--w))]"
+          style={{ "--w": width, width: units(width), height: units(height) } as CSSProperties}
         >
-          <span aria-hidden="true" className="pile-shadow absolute -bottom-4 left-0 h-8 w-[112%]" />
-          {toys.map((t, i) => {
-            const paint = paintAt(t.letter ? i : i + 1);
+          <span aria-hidden="true" className="toy-shade absolute -bottom-[4%] -left-[4%] h-[9%] w-[108%]" />
+          {pieces.map((p, i) => {
             const style = {
-              left: `calc(var(--s) * ${t.col})`,
-              bottom: `calc(var(--s) * ${t.row})`,
-              transform: `rotate(${t.tilt}deg)`,
-              "--face": paint.face,
-              "--side": paint.side,
-              "--top": paint.top,
-              "--d": `${120 + t.row * 160 + (i % 4) * 50}ms`,
+              left: units(p.left),
+              bottom: units(p.up),
+              width: units(p.wide),
+              height: units(p.high),
+              "--d": `${100 + p.up * 170 + (i % 4) * 50}ms`,
               "--r": `${i % 2 ? 24 : -20}deg`,
             } as CSSProperties;
-            if (t.product) {
-              return (
-                <StoreLink key={t.key} href={t.product.href} aria-label={t.product.name} className="toy block" style={style}>
-                  <span className="toy-face block" />
-                  <span className="absolute inset-[7%] overflow-hidden rounded-[7%]">
-                    {t.product.image && <FillPhoto src={t.product.image} sizes="(min-width:1024px) 150px, 24vw" priority />}
-                  </span>
-                </StoreLink>
-              );
-            }
             return (
-              <button key={t.key} type="button" onClick={() => knock(t)} aria-label={say(locale, "وقّع المكعبات", "Knock the blocks")} className="toy cursor-pointer" style={style}>
-                <span aria-hidden="true" className="toy-face flex items-center justify-center font-bk-display font-extrabold leading-none" style={{ color: paint.ink, fontSize: "calc(var(--s) * .66)" }}>
-                  {t.letter}
-                </span>
+              <button key={i} type="button" onClick={() => knock(p)} aria-label={say(locale, "وقّع المكعبات", "Knock the blocks")} className="toy cursor-pointer" style={style}>
+                <FillPhoto src={`${PHOTOS}/${p.photo}.webp`} sizes="(min-width:1024px) 230px, 36vw" priority className="object-fill" />
+                {p.letter && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 top-[6%] flex items-center justify-center font-bk-display font-extrabold leading-none"
+                    style={{ color: p.ink, fontSize: "calc(var(--s) * .62)" }}
+                  >
+                    {p.letter}
+                  </span>
+                )}
               </button>
             );
           })}

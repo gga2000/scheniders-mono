@@ -1,12 +1,11 @@
 // =====================================================================
 // Store template — Dawn («فجر»), beauty and skincare
 // =====================================================================
-// One sky, two times of day. The home page opens on a sunrise; a tap on
-// «المسا» takes the sun down, brings the moon up and turns the whole store
-// to evening colours, and the routine under the sky changes with it: real
+// One shelf, two times of day. The home page opens on the products in
+// morning light; a tap on «المسا» turns the same photo to night and the
+// whole store with it, and the routine under it changes too: real
 // products, in the order they are used, one button to add them all. Then
-// the textures close up, then the shelf, where one product in five gets
-// the full width of the phone.
+// the textures close up, then the whole shelf.
 //
 // Honesty: the routine is the merchant's own products at their own prices
 // and its total is their sum, no bundle saving is claimed; no reviews, no
@@ -14,21 +13,21 @@
 // =====================================================================
 
 import type { StoreTemplate } from "../types";
-import { commercePages, makeSectionFactory, storyPages } from "../common";
+import { makeSectionFactory, storyPages } from "../common";
 import { beautyPack } from "../content-packs/beauty";
 import type { ContentPack } from "../content-packs/types";
-import { lookCategory, lookGrid, lookProduct, lookSearch, scene, withShelfTitle } from "./shared";
+import { lookCategory, lookCommerce, lookGrid, lookProduct, lookSearch, scene, withShelfTitle } from "./shared";
 
 export const DAWN_ID = "t3_dawn";
 
 const s = makeSectionFactory(DAWN_ID);
 const SHELF = { ar: "الرف كله", en: "The whole shelf", ku: "هەموو ڕەفەکە" };
 const SHELF_SUB = { ar: "كل قطعة إلها خطوة بروتينج.", en: "Every piece has its step in your routine." };
-const texture = (label: [string, string], body: [string, string], image: string, dark: boolean) => ({
+const texture = (label: [string, string], body: [string, string], image: string) => ({
     label_i18n: { ar: label[0], en: label[1] },
     body_i18n: { ar: body[0], en: body[1] },
     image_url: scene(DAWN_ID, image),
-    dark,
+    dark: false,
     href: "/products",
 });
 
@@ -56,22 +55,22 @@ export const dawnTemplate: StoreTemplate = {
     version: 1,
     name_i18n: { en: "Dawn", ar: "فجر" },
     description_i18n: {
-        en: "For skincare and beauty: a sunrise that turns to evening with one tap, a morning and an evening routine added to the cart together, and textures close up.",
-        ar: "للعناية والتجميل: شروق يصير مسا بضغطة وحدة، روتين للصبح وروتين لليل ينضاف كله للسلة، والملمس عن قرب.",
+        en: "For skincare and beauty: one photo that turns from morning to night with a tap, a morning and an evening routine added to the cart together, and textures close up.",
+        ar: "للعناية والتجميل: صورة تتحول من الصبح لليل بضغطة وحدة، روتين للصبح وروتين لليل ينضاف كله للسلة، والملمس عن قرب.",
     },
     adaptPack: adapt,
     brand_kit: {
         colors: {
-            primary: "#4a1f47",
-            secondary: "#2c1230",
-            accent: "#f5b48a",
-            surface: "#f7eeee",
-            surface_alt: "#fffafa",
-            ink: "#3a1838",
+            primary: "#a8461f",
+            secondary: "#2b1a14",
+            accent: "#f3b48c",
+            surface: "#fffaf6",
+            surface_alt: "#f8ebe1",
+            ink: "#2b1a14",
             success: "#2f6b4f",
-            danger: "#b3263a",
+            danger: "#b3261e",
         },
-        typography: { display: "Outfit", body: "DM Sans", display_ar: "Reem Kufi", body_ar: "Readex Pro", scale: "comfortable" },
+        typography: { display: "Outfit", body: "DM Sans", display_ar: "Alexandria", body_ar: "Readex Pro", scale: "comfortable" },
         shape: { radius: "soft", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none" },
         motion: { enabled: true, speed: "normal" },
         voice: { formality: "casual" },
@@ -85,15 +84,16 @@ export const dawnTemplate: StoreTemplate = {
             s("routine_switch"),
             s("texture_words", {
                 items: [
-                    texture(["جل", "Gel"], ["بارد وخفيف، يختفي قبل ما تخلصين تدليكه.", "Cool and light, gone before you finish."], "gel", false),
-                    texture(["كريم", "Cream"], ["غني ويلف البشرة، لليالي الشتا.", "Rich and wrapping, for winter nights."], "texture", false),
-                    texture(["زيت", "Oil"], ["قطرة وحدة تنفرش على الوجه كله.", "One drop covers the whole face."], "oil", true),
+                    texture(["جل", "Gel"], ["بارد وخفيف، يختفي قبل ما تخلصين تدليكه.", "Cool and light, gone before you finish."], "gel"),
+                    texture(["كريم", "Cream"], ["غني ويلف البشرة، لليالي الشتا.", "Rich and wrapping, for winter nights."], "texture"),
+                    texture(["زيت", "Oil"], ["قطرة وحدة تنفرش على الوجه كله.", "One drop covers the whole face."], "oil"),
                 ],
             }),
             lookGrid(s, DAWN_ID, { heading_i18n: SHELF, subheading_i18n: SHELF_SUB }),
             s("photo_ask", {
-                photo_layout: "words_on_photo",
+                dark: false,
                 image_url: scene(DAWN_ID, "hands"),
+                image_wide_url: scene(DAWN_ID, "hands-wide"),
                 heading_i18n: { ar: "محتارة شنو يناسبج؟", en: "Not sure what suits you?" },
                 body_i18n: { ar: "احچيلنا عن بشرتج ونساعدج تختارين.", en: "Tell us about your skin and we will help you choose." },
                 button_label_i18n: { ar: "اسألينا واتساب", en: "Ask us on WhatsApp" },
@@ -109,7 +109,7 @@ export const dawnTemplate: StoreTemplate = {
             whatsapp_i18n: { ar: "اطلبي عبر واتساب", en: "Order on WhatsApp", ku: "بە واتسئاپ داوا بکە" },
             more_i18n: { ar: "من نفس الرف", en: "From the same shelf", ku: "لە هەمان ڕەف" },
         }),
-        ...commercePages(s, { lookId: DAWN_ID, trust: pack.trust.slice(0, 2) }),
+        ...lookCommerce(s, DAWN_ID, pack),
         search: lookSearch(s, DAWN_ID),
         ...storyPages(s, pack),
     },

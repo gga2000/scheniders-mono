@@ -25,7 +25,7 @@ import { LowStock, cardLine, say } from "./shared";
 import { StageGallery } from "./product_stage.lazy";
 
 const schema = z.object({
-  scene: z.enum(["sky", "museum", "shelf_edge", "patchwork", "toy_box"]),
+  scene: z.enum(["sky", "museum", "counter", "patchwork", "toy_box"]),
   add_label_i18n: i18nStringSchema,
   whatsapp_label_i18n: i18nStringSchema,
   /** One short line under the buttons («تدفع من توصلك»). */
@@ -44,22 +44,21 @@ const defaultProps: Props = {
   low_stock_threshold: 3,
 };
 
-/** Where each scene puts the name plate, and how it sets the words. */
-const PLATE: Record<Scene, { plate: string; name: string; price: string }> = {
-  sky: { plate: "px-5 pt-7 lg:px-0 lg:pt-0", name: "text-[2.7rem] font-medium leading-[1.15] lg:text-6xl", price: "text-3xl font-semibold" },
-  museum: {
-    plate: "relative z-10 mx-5 -mt-20 bg-[#f3e6dc] p-6 text-[#2a0a0f] shadow-[0_24px_60px_rgb(0_0_0/0.5)] lg:mx-0 lg:mt-0",
-    name: "text-[2.8rem] font-bold leading-[1.2] lg:text-6xl",
-    price: "text-2xl",
-  },
-  shelf_edge: { plate: "px-5 pt-6 lg:px-0 lg:pt-0", name: "text-[1.9rem] font-bold leading-tight lg:text-5xl", price: "text-4xl font-bold" },
-  patchwork: {
-    plate: "relative bg-[#f1d58a] px-7 py-8 text-[#1f2b4d] outline-2 -outline-offset-[10px] outline-dashed outline-[#1f2b4d]/40",
-    name: "text-[2.3rem] font-bold leading-[1.35] lg:text-5xl lg:leading-[1.35]",
-    price: "text-2xl font-bold",
-  },
-  toy_box: { plate: "px-5 pt-7 lg:px-0 lg:pt-0", name: "text-[2.8rem] font-extrabold leading-[1.08] lg:text-7xl", price: "text-3xl font-extrabold" },
+/** How each scene sets its words. */
+const PLATE: Record<Scene, { name: string; price: string }> = {
+  sky: { name: "text-[2.1rem] font-semibold leading-[1.25] lg:text-5xl", price: "text-2xl font-medium" },
+  museum: { name: "text-[2.6rem] font-semibold leading-[1.3] lg:text-6xl", price: "text-2xl" },
+  counter: { name: "text-[1.8rem] font-bold leading-[1.3] lg:text-[2.75rem]", price: "text-[1.9rem] font-bold" },
+  patchwork: { name: "text-[2.1rem] font-bold leading-[1.4] lg:text-5xl lg:leading-[1.35]", price: "text-2xl font-semibold" },
+  toy_box: { name: "text-[2.4rem] font-bold leading-[1.15] lg:text-6xl", price: "text-[1.8rem] font-bold" },
 };
+
+/** The shared buy box with its hard outlines off: the counter is a soft
+ *  pill, and the bar that follows the shopper has a hairline over it. */
+const CSS = `
+.stage-buy .bg-bk-surface-alt{border:0!important;border-radius:var(--look-r,999px)!important;box-shadow:none!important}
+.stage-buy .fixed{background:var(--bk-surface)!important;border-top:1px solid var(--bk-divider)!important;box-shadow:none!important}
+`;
 
 function ProductStageRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const p = ctx.product;
@@ -77,6 +76,7 @@ function ProductStageRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
   const Add = addToCart.render;
   return (
     <section data-product-stage={props.scene} className="text-bk-ink">
+      <style href="bk-product-stage" precedence="bk-sections">{CSS}</style>
       <div className={cn("mx-auto lg:grid lg:max-w-[84rem] lg:grid-cols-[1.15fr_1fr] lg:items-start lg:gap-14 lg:px-8 lg:py-8", rtl && "lg:[direction:rtl]")}>
         <div className="[direction:ltr] lg:sticky lg:top-6">
           <StageGallery
@@ -89,11 +89,11 @@ function ProductStageRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
           />
         </div>
         <div className="[direction:ltr] lg:pt-6">
-          <div className={cn(plate.plate, rtl ? "text-right" : "text-left")}>
+          <div className={cn("px-5 pt-6 lg:px-0 lg:pt-0", rtl ? "text-right" : "text-left")}>
             <h1 className={cn("font-bk-display text-balance", plate.name)}>{cardName(p)}</h1>
-            {line && <p className="mt-2 text-pretty text-base leading-relaxed opacity-75 lg:text-lg">{line}</p>}
+            {line && <p className="mt-1.5 text-pretty leading-relaxed text-bk-ink-soft lg:mt-3 lg:text-lg">{line}</p>}
             <p className={cn("mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums", rtl && "flex-row-reverse", plate.price)}>
-              <span className={cn("inline-flex items-baseline gap-1.5", rtl && "flex-row-reverse", props.scene === "shelf_edge" && "bg-bk-accent px-3 py-1 text-bk-on-accent")}>
+              <span className={cn("inline-flex items-baseline gap-1.5", rtl && "flex-row-reverse")}>
                 <bdi>{now.amount}</bdi>
                 <span className="text-[0.55em] font-normal">{now.currency}</span>
               </span>
@@ -102,11 +102,11 @@ function ProductStageRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
                   <bdi>{formatPriceParts(p.compare_at_price ?? 0, locale).amount}</bdi>
                 </s>
               )}
-              {saved && <span className="text-base font-bold">{say(locale, `توفّر ${saved}`, `Save ${saved}`)}</span>}
+              {saved && <span className="text-base font-semibold text-bk-danger">{say(locale, `توفّر ${saved}`, `Save ${saved}`)}</span>}
             </p>
             <LowStock product={p} threshold={p.sold_by_variant ? 0 : props.low_stock_threshold} locale={locale} />
           </div>
-          <div className="pt-3 lg:[&_section]:px-0 [&_section>div]:max-w-none">
+          <div className="stage-buy pt-3 lg:[&_section]:px-0 [&_section>div]:max-w-none">
             <Variants props={{ ...variants.defaultProps, layout: "axes" }} ctx={ctx} />
             <Add
               props={{

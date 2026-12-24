@@ -1,10 +1,10 @@
 // =====================================================================
 // Store template — Gallery («رواق»), luxury perfume
 // =====================================================================
-// A museum at night. Each scent has a hall in its own colour that fills
-// the screen, its name hanging in the light and a wall label under it;
-// the next hall slides over the last. Then the raw materials in the dark
-// with a lamp the shopper holds, then every scent hung like paintings.
+// A colonnade at night. Each scent stands under its own arch in its own
+// colour, with its name on the wall over it, and a swipe walks to the next
+// one. Then the raw materials in the dark with a lamp the shopper holds,
+// then every scent on one wall.
 //
 // Honesty: names, notes and prices are the merchant's; a material no
 // product mentions is left out; nothing is "limited" or "the last piece"
@@ -12,10 +12,10 @@
 // =====================================================================
 
 import type { StoreTemplate } from "../types";
-import { commercePages, makeSectionFactory, storyPages } from "../common";
+import { makeSectionFactory, storyPages } from "../common";
 import { perfumePack } from "../content-packs/perfume";
 import type { ContentPack } from "../content-packs/types";
-import { lookCategory, lookGrid, lookProduct, lookSearch, scene, withShelfTitle } from "./shared";
+import { lookCategory, lookCommerce, lookGrid, lookProduct, lookSearch, scene, withShelfTitle } from "./shared";
 
 export const GALLERY_ID = "t3_gallery";
 
@@ -52,18 +52,18 @@ export const galleryTemplate: StoreTemplate = {
     version: 1,
     name_i18n: { en: "Gallery", ar: "رواق" },
     description_i18n: {
-        en: "For perfume and anything precious: every scent is a museum hall in its own colour, a lamp to explore the notes in the dark, and a wall where all of them hang.",
-        ar: "للعطور والأشياء الثمينة: كل عطر قاعة متحف بلونه، ضو تكتشف بيه المكونات بالظلمة، وحايط تتعلق عليه كلها.",
+        en: "For perfume and anything precious: every scent stands under an arch in its own colour, a swipe walks to the next, and a lamp explores the notes in the dark.",
+        ar: "للعطور والأشياء الثمينة: كل عطر جوة قوس بلونه، تسحب وتمشي للي بعده، وضو تكتشف بيه المكونات بالظلمة.",
     },
     adaptPack: adapt,
     brand_kit: {
         colors: {
-            primary: "#f3d9cb",
-            secondary: "#120304",
-            accent: "#6d1a26",
-            surface: "#1f080a",
-            surface_alt: "#321216",
-            ink: "#fbece1",
+            primary: "#f4e4d4",
+            secondary: "#0d0605",
+            accent: "#6b1f22",
+            surface: "#150a08",
+            surface_alt: "#26130f",
+            ink: "#fbeee2",
             success: "#8fd0ad",
             danger: "#ff9a8a",
         },
@@ -89,8 +89,9 @@ export const galleryTemplate: StoreTemplate = {
             }),
             lookGrid(s, GALLERY_ID, { heading_i18n: WALL, subheading_i18n: WALL_SUB }),
             s("photo_ask", {
-                photo_layout: "words_on_photo",
+                dark: true,
                 image_url: scene(GALLERY_ID, "hand"),
+                image_wide_url: scene(GALLERY_ID, "hand-wide"),
                 heading_i18n: { ar: "ما تدري ياهو ريحتك؟", en: "Not sure which one is you?" },
                 body_i18n: { ar: "كلنا شنو تحب ونرشحلك عطر.", en: "Tell us what you like and we will suggest one." },
                 button_label_i18n: { ar: "اسألنا واتساب", en: "Ask us on WhatsApp" },
@@ -106,7 +107,7 @@ export const galleryTemplate: StoreTemplate = {
             whatsapp_i18n: { ar: "اطلبه عبر واتساب", en: "Order on WhatsApp", ku: "بە واتسئاپ داوا بکە" },
             more_i18n: WALL,
         }),
-        ...commercePages(s, { lookId: GALLERY_ID, trust: pack.trust.slice(0, 2) }),
+        ...lookCommerce(s, GALLERY_ID, pack),
         search: lookSearch(s, GALLERY_ID),
         ...storyPages(s, pack),
     },

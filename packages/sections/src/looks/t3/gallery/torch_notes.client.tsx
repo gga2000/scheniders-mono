@@ -43,8 +43,8 @@ export function TorchNotesClient({
   return (
     <section className="bg-bk-secondary pt-14 text-[#fbece1] lg:pt-24">
       <style href="bk-torch-notes" precedence="bk-sections">{CSS}</style>
-      <div className={cn("mx-auto max-w-6xl px-5 pb-7 lg:px-8", rtl ? "text-right" : "text-left")}>
-        <h2 className="font-bk-display text-[2.7rem] font-bold leading-[1.25] text-balance lg:text-6xl lg:leading-[1.25]">{heading}</h2>
+      <div className="mx-auto max-w-6xl px-5 pb-8 text-center lg:px-8 lg:pb-12">
+        <h2 className="font-bk-display text-[2.2rem] font-semibold leading-[1.3] text-balance lg:text-[3.4rem]">{heading}</h2>
         {sub && <p className="mt-1 opacity-75">{sub}</p>}
       </div>
       <div ref={ref} onPointerMove={move} onPointerDown={move} className="lamp relative">
@@ -60,7 +60,7 @@ export function TorchNotesClient({
           {items.map((it) => (
             <li key={it.label} className={tile}>
               <StoreLink href={it.href} className={cn("flex h-full items-end p-4 lg:p-6", rtl ? "text-right" : "text-left")}>
-                <span className="font-bk-display text-4xl font-bold leading-tight lg:text-6xl">{it.label}</span>
+                <span className="font-bk-display text-[1.7rem] font-semibold leading-tight lg:text-4xl">{it.label}</span>
               </StoreLink>
             </li>
           ))}
