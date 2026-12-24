@@ -852,6 +852,27 @@ BEGIN
     'each staff member''s receipts, at what came in: ' || (r->'by_staff')::text);
 END $$;
 
+-- A top-up by hand that staff took back never came in, and is on nobody's name.
+INSERT INTO public.wallet_transactions (id, tenant_id, type, amount_iqd, balance_after_iqd, payment_method, reference_id, created_by, created_at) VALUES
+  ('d9000000-0000-4000-8000-000000000051', 'f3000000-0000-4000-8000-000000000402', 'topup', 5000, 0, 'manual', 'admin_topup:tb:1', 'e3000000-0000-4000-8000-000000000001', '2025-11-24 09:00+00'),
+  ('d9000000-0000-4000-8000-000000000052', 'f3000000-0000-4000-8000-000000000402', 'topup', 7000, 0, 'manual', 'admin_topup:tb:2', 'e3000000-0000-4000-8000-000000000001', '2025-11-24 10:00+00'),
+  ('d9000000-0000-4000-8000-000000000053', 'f3000000-0000-4000-8000-000000000402', 'adjustment', -5000, 0, NULL, 'take_back:d9000000-0000-4000-8000-000000000051', 'e3000000-0000-4000-8000-000000000001', '2025-11-24 09:10+00');
+BEGIN;
+SET LOCAL ROLE service_role;
+DO $$
+DECLARE
+  r jsonb := public.admin_money_in_day('2025-11-24');
+BEGIN
+  PERFORM pg_temp.check((SELECT count(*) = 1 AND sum(m.amount_iqd) = 7000
+                           FROM public.admin_money_in_rows('2025-11-24 00:00+03', '2025-11-25 00:00+03') m),
+    'the rows behind it leave the taken-back one out too');
+  PERFORM pg_temp.check((r->>'total_iqd')::int = 7000
+                        AND r->'by_source' = '[{"source": "by_hand", "count": 1, "iqd": 7000}]'::jsonb
+                        AND (r->'by_staff'->0->>'by_hand_count')::int = 1 AND (r->'by_staff'->0->>'by_hand_iqd')::int = 7000,
+    'a top-up taken back is not money in: ' || r::text);
+END $$;
+COMMIT;
+
 -- ---------------------------------------------------------------------------
 -- 10. Two staff at once. A claim or a transfer number holds the receipt row
 --     against a decision and another claim, but never against the key lock

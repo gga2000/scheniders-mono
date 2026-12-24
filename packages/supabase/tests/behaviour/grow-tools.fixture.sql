@@ -12,6 +12,8 @@ ALTER TABLE public.tenants ADD COLUMN created_at timestamptz NOT NULL DEFAULT no
 ALTER TABLE public.subscriptions ADD COLUMN auto_renew boolean NOT NULL DEFAULT true;
 ALTER TABLE public.tenant_members ADD COLUMN joined_at timestamptz;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS guide_practice boolean;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS take_kind text;
 
 CREATE TABLE public.prime_shipments (order_id uuid NOT NULL);
 
