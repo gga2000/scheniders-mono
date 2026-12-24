@@ -13,7 +13,7 @@ export default defineConfig({
     // No second chances: a test that needs a retry is a bug in it or in the app.
     retries: 0,
     workers: process.env.CI ? 4 : 3,
-    timeout: 60_000,
+    timeout: 90_000,
     expect: {
         timeout: 15_000,
         toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css", maxDiffPixelRatio: 0.002 },

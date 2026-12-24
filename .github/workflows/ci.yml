@@ -107,7 +107,23 @@ jobs:
             (cd "$dir" && echo "$files" | xargs pnpm exec vitest run)
           done
 
-      # The staff console runs its whole suite on every PR (about 20 s), its
+  console-tests:
+    name: staff console tests (always)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The staff console runs its whole suite on every PR (about 90 s), its
       # guards among them: they read every API route file (sign-in check,
       # permission, staff log row) and the migrations (log names), so a new
       # staff route or SQL log name must fail on the PR that adds it. Changed
@@ -144,7 +160,10 @@ jobs:
         with:
           node-version: 20
 
-      - run: packages/supabase/tests/behaviour/run.sh
+      # Nothing here outlives the job, so nothing is flushed to disk.
+      - run: |
+          psql -q -c "alter system set fsync = off" -c "alter system set full_page_writes = off" -c "alter system set synchronous_commit = off" -c "select pg_reload_conf()"
+          packages/supabase/tests/behaviour/run.sh
 
   lint:
     name: lint changed files
