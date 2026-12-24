@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLineAmount } from "@/hooks/use-line-amount";
 import { Banknote, Minus, Package, Plus, Trash2, ZoomIn } from "lucide-react";
 import type { OrderItem } from "@/types/order";
@@ -140,7 +141,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                 title={t("orderWindow.items.zoom")}
                                 aria-label={`${t("orderWindow.items.zoom")}: ${orderItemLabel(item)}`}
                             >
-                                <img loading="lazy" decoding="async" src={item.image_url} alt="" className={cn("h-full w-full object-cover", dense ? "rounded-[10px]" : "rounded-[13px]")} />
+                                <ThumbImg size={56} loading="lazy" decoding="async" src={item.image_url} alt="" className={cn("h-full w-full object-cover", dense ? "rounded-[10px]" : "rounded-[13px]")} />
                                 <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-muted transition-colors group-hover:text-foreground">
                                     <ZoomIn className="h-3 w-3" />
                                 </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLineAmount } from "@/hooks/use-line-amount";
 import { CodRiskChip } from "@/components/orders/cod-risk-chip";
 import { Fragment, type CSSProperties } from "react";
@@ -75,7 +76,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                     style={{ left: idx * 6, top: behind === 0 ? 0 : 5, zIndex: idx + 1, transform: behind === 0 ? undefined : `rotate(${-8 * behind}deg)` }}
                                 >
                                     {url ? (
-                                        <img src={url} alt={item.name} onError={() => markImageFailed(url)} className="h-full w-full object-cover" />
+                                        <ThumbImg size={44} src={url} alt={item.name} onError={() => markImageFailed(url)} className="h-full w-full object-cover" />
                                     ) : (
                                         <div className="flex h-full w-full items-center justify-center"><Package className="h-4 w-4 text-muted dark:text-white/40" /></div>
                                     )}
@@ -88,7 +89,8 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                 {compact === 0 && items.length <= 1 && (
                     <div className="relative flex-shrink-0">
                     {thumbnailUrl ? (
-                    <img
+                    <ThumbImg
+                        size={48}
                         src={thumbnailUrl}
                         alt={items[0].name}
                         onError={() => markImageFailed(thumbnailUrl)}

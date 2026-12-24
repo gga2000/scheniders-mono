@@ -23,7 +23,8 @@ export type EarlyField = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElem
 
 interface EarlyFormRecord {
   fields: EarlyField[];
-  live: HTMLFormElement[];
+  /** Weak: a form the shopper has left must not keep its whole page in memory. */
+  live: WeakSet<HTMLFormElement>;
 }
 
 declare global {
@@ -34,16 +35,19 @@ declare global {
 
 /**
  * Self-contained on purpose: `earlyFormScript` serialises it into the page,
- * so it may not use anything declared outside its own body. ES5 only.
+ * so it may not use anything declared outside its own body. ES5 syntax only.
  */
 export function recordEarlyForms(attr: string): void {
-  const record: EarlyFormRecord = { fields: [], live: [] };
+  const record: EarlyFormRecord = { fields: [], live: new WeakSet() };
   window.__earlyForm = record;
 
   function onTyped(event: Event): void {
     const field = event.target as EarlyField;
-    if (!field.form || record.live.indexOf(field.form) !== -1) return;
-    if (record.fields.indexOf(field) === -1) record.fields.push(field);
+    const form = field.form;
+    if (!form || form.hasAttribute("action") || record.live.has(form)) return;
+    // Fields of a page the shopper has left go, and their page with them.
+    record.fields = record.fields.filter(function (known) { return known.isConnected && known !== field; });
+    record.fields.push(field);
   }
   document.addEventListener("input", onTyped, true);
 
@@ -53,7 +57,7 @@ export function recordEarlyForms(attr: string): void {
       const form = event.target as HTMLFormElement;
       if (form.hasAttribute("action")) return;
       event.preventDefault();
-      if (record.live.indexOf(form) === -1) form.setAttribute(attr, "");
+      if (!record.live.has(form)) form.setAttribute(attr, "");
     },
     true,
   );
@@ -67,8 +71,8 @@ export function earlyFormScript(): string {
 /** Marks the form alive and returns what happened to it before that. */
 export function takeEarlyInput(form: HTMLFormElement): { fields: EarlyField[]; submitted: boolean } {
   const record = window.__earlyForm;
-  if (!record || record.live.includes(form)) return { fields: [], submitted: false };
-  record.live.push(form);
+  if (!record || record.live.has(form)) return { fields: [], submitted: false };
+  record.live.add(form);
   const fields = record.fields.filter((field) => field.form === form);
   record.fields = record.fields.filter((field) => field.form !== form);
   const submitted = form.hasAttribute(EARLY_SUBMIT_ATTR);

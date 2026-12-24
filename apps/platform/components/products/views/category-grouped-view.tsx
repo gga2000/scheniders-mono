@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "@/hooks/use-toast";
@@ -520,7 +521,8 @@ export function CategoryGroupedView({
                             <div className="relative flex items-center gap-3 p-3 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl opacity-95 max-w-xs">
                                 <div className="w-12 h-12 flex-shrink-0 rounded-lg overflow-hidden bg-[var(--background)] flex items-center justify-center">
                                     {activeProduct.image_url ? (
-                                        <img
+                                        <ThumbImg
+                                            size={48}
                                             src={activeProduct.image_url}
                                             alt={activeProduct.name}
                                             className="w-full h-full object-cover"
@@ -640,7 +642,8 @@ function CategorySection({
 
                     {/* Category image or icon */}
                     {group.imageUrl ? (
-                        <img
+                        <ThumbImg
+                            size={32}
                             src={group.imageUrl}
                             alt={group.name}
                             className="w-8 h-8 rounded-lg object-cover"

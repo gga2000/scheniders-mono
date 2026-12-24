@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { partsForCategory, showsForCategory, withBuiltIns, type PagePart, type PartValue } from "@scheniders/shared";
@@ -210,7 +211,7 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
                             {photos.length > 0 && (
                                 <span className="flex shrink-0 ps-2">
                                     {photos.map((c, i) => (
-                                        <img key={i} src={c.image_url} alt="" className="-ms-2 h-10 w-10 rounded-full border-2 border-[var(--card-bg)] object-cover" />
+                                        <ThumbImg size={40} key={i} src={c.image_url} alt="" className="-ms-2 h-10 w-10 rounded-full border-2 border-[var(--card-bg)] object-cover" />
                                     ))}
                                 </span>
                             )}

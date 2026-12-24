@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -656,7 +657,7 @@ export function DuplicateComparisonModal({
                                                                     )
                                                             )}>
                                                                 {item.image_url ? (
-                                                                    <img loading="lazy" decoding="async" src={item.image_url} alt={item.name}
+                                                                    <ThumbImg size={28} loading="lazy" decoding="async" src={item.image_url} alt={item.name}
                                                                         className="w-7 h-7 rounded-md object-cover" />
                                                                 ) : (
                                                                     <div className="w-7 h-7 rounded-md bg-gray-200 dark:bg-[#333333] flex items-center justify-center flex-shrink-0">

@@ -28,6 +28,7 @@
     "./prompt-dialog": "./src/prompt-dialog.tsx",
     "./turnstile": "./src/turnstile.tsx",
     "./google-mark": "./src/google-mark.tsx",
+    "./thumb-img": "./src/thumb-img.tsx",
     "./rail-stack": "./src/rail-stack.tsx",
     "./styles": "./src/styles/index.css"
   },
@@ -42,6 +43,7 @@
     "lucide-react": "^0.468.0"
   },
   "peerDependencies": {
+    "next": "^16.4.6",
     "react": ">=18",
     "react-dom": ">=18"
   },

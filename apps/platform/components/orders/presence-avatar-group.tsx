@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { usePresence } from "@/hooks/use-presence";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
@@ -46,10 +47,8 @@ function PresenceAvatars({ orderId, showLimit = 3, className }: PresenceAvatarGr
                     <div className="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800 bg-gray-100 flex items-center justify-center overflow-hidden shadow-sm">
                         {user.avatar_url ? (
                             <picture>
-                                {/* Next-Gen media logic: Let browser pick the best format if available via CDN */}
-                                <source srcSet={`${user.avatar_url}?format=avif`} type="image/avif" />
-                                <source srcSet={`${user.avatar_url}?format=webp`} type="image/webp" />
-                                <img
+                                <ThumbImg
+                                    size={32}
                                     loading="lazy"
                                     decoding="async"
                                     // High priority for avatars as they represent live presence

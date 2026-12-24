@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState } from "react";
 import { Star, Check, X, Trash2 } from "lucide-react";
 import { Button, Badge } from "@scheniders/ui";
@@ -132,8 +133,8 @@ export function ReviewsBoard({ reviews, isLoading, isError, busyId, onSetStatus,
                             {r.photo_urls.length > 0 && (
                                 <div className="mt-3 flex flex-wrap gap-2">
                                     {r.photo_urls.map((url) => (
-                                        // eslint-disable-next-line @next/next/no-img-element -- customer-uploaded photos live on arbitrary storage hosts that next/image cannot be configured for
-                                        <img
+                                        <ThumbImg
+                                            size={80}
                                             key={url}
                                             src={url}
                                             alt={r.product_name ?? t("reviews.unknownProduct")}
