@@ -61,6 +61,14 @@ export const en: Record<string, string> = {
     "androidApp.play.branchLimit": "Your plan has no room for another POS branch.",
     "androidApp.play.branchLimitStarter": "The Start plan has no POS.",
     "androidApp.play.open": "Open",
+
+    // The line at the top of the app on a phone (app-phone-line.tsx).
+    "androidApp.line.updateTitle": "A newer Fermi app is ready",
+    "androidApp.line.updateBody": "Update it to get every alert.",
+    "androidApp.line.updateButton": "Update",
+    "androidApp.line.mutedTitle": "This phone doesn't ring for orders",
+    "androidApp.line.mutedBody": "Open your phone's Settings, then Apps, Fermi, Notifications, and switch them on.",
+    "androidApp.line.later": "Not now",
 };
 
 export const ar: Record<string, string> = {
@@ -116,4 +124,11 @@ export const ar: Record<string, string> = {
     "androidApp.play.branchLimit": "ما بقى مكان لفرع كاشير بباقتك.",
     "androidApp.play.branchLimitStarter": "باقة البداية ما بيها كاشير.",
     "androidApp.play.open": "افتح",
+
+    "androidApp.line.updateTitle": "أكو نسخة أجدد من تطبيق Fermi",
+    "androidApp.line.updateBody": "حدّثه حتى توصلك كل التنبيهات.",
+    "androidApp.line.updateButton": "حدّث",
+    "androidApp.line.mutedTitle": "هذا الموبايل ما يرن للطلبات",
+    "androidApp.line.mutedBody": "افتح إعدادات الموبايل، بعدين التطبيقات، Fermi، الإشعارات، وشغّلها.",
+    "androidApp.line.later": "مو هسه",
 };
