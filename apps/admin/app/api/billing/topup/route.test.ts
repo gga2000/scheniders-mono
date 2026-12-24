@@ -91,7 +91,7 @@ describe("POST /api/billing/topup", () => {
     const res = await POST(req({ tenant_id: TENANT, amount: 5000, description: "Zain cash receipt 12" }));
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ success: true, newBalance: 30000, duplicate: false });
+    expect(await res.json()).toEqual({ success: true, newBalance: 30000, walletNow: 30000, duplicate: false });
     expect(rpc).toHaveBeenCalledWith("admin_topup_wallet", {
       _tenant_id: TENANT,
       _amount: 5000,
@@ -114,6 +114,15 @@ describe("POST /api/billing/topup", () => {
         action: "top_up_wallet",
         details: expect.objectContaining({ amount_iqd: 5000, new_balance_iqd: 30000 }),
       }),
+    );
+  });
+
+  it("answers what the wallet holds once the credit paid a waiting month, and logs the ledger row's balance", async () => {
+    rpc.mockResolvedValue({ data: { success: true, new_balance: 25000, wallet_now: 16000 }, error: null });
+    const res = await POST(req({ tenant_id: TENANT, amount: 25000 }));
+    expect(await res.json()).toEqual({ success: true, newBalance: 25000, walletNow: 16000, duplicate: false });
+    expect(logAdminActivity).toHaveBeenCalledWith(
+      expect.objectContaining({ details: expect.objectContaining({ new_balance_iqd: 25000 }) }),
     );
   });
 
@@ -167,7 +176,7 @@ describe("POST /api/billing/topup", () => {
     rpc.mockResolvedValue({ data: { success: true, new_balance: 30000, duplicate: true }, error: null });
     const res = await POST(req({ tenant_id: TENANT, amount: 5000 }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ success: true, newBalance: 30000, duplicate: true });
+    expect(await res.json()).toEqual({ success: true, newBalance: 30000, walletNow: 30000, duplicate: true });
     expect(logAdminActivity).not.toHaveBeenCalled();
   });
 

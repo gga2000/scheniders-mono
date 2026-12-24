@@ -29,6 +29,7 @@ describe("rollback_delivery_import", () => {
 
     it("restores price and delivery time from the server-side snapshot", () => {
         expect(body).toMatch(/price\s+= CASE WHEN v_prev \? 'price' THEN \(v_prev->>'price'\)::numeric ELSE price END/);
+        expect(body).toMatch(/discount_amount\s+= CASE WHEN v_prev \? 'discount_amount'/);
         expect(body).toMatch(/delivered_at\s+= CASE WHEN v_prev \? 'delivered_at'/);
     });
 

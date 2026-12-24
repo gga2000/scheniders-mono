@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { withFailureReport } from "@/lib/job-monitor";
+import { doorPricePatch } from "@/lib/orders/order-total";
 import { isStatementLimitError, planLimitBody } from "@/lib/plan-allowance";
 
 const MAX_ROWS = 2000;
@@ -57,15 +58,23 @@ const confirmSchema = z.object({
 });
 
 /** The order fields an import may overwrite, read before it writes them (for the undo). */
-const SNAPSHOT_COLUMNS = "id, status, price, delivered_at, needs_attention, attention_reasons, delivery_note";
+const SNAPSHOT_COLUMNS =
+    "id, status, price, discount_amount, needs_attention, attention_reasons, delivery_note, items, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer";
 type OrderSnapshot = {
     id: string;
     status: string;
     price: number | null;
-    delivered_at: string | null;
+    discount_amount: number | null;
     needs_attention: boolean | null;
     attention_reasons: string[] | null;
     delivery_note: string | null;
+    items: { price: number; quantity: number }[] | null;
+    delivery_fee: number | null;
+    payment_status: string | null;
+    is_return: boolean | null;
+    is_replacement: boolean | null;
+    is_gift: boolean | null;
+    payer: string | null;
 };
 
 /**
@@ -154,7 +163,6 @@ async function handlePOST(request: NextRequest) {
         // 2. Work out every order's change and its undo data before writing
         // anything. Every audit row carries the caller's tenant:
         // delivery_import_items is tenant-scoped by RLS (NEW-P1-13).
-        const now = new Date().toISOString();
         const errors: string[] = [];
         type AuditRow = {
             tenant_id: string;
@@ -224,13 +232,12 @@ async function handlePOST(request: NextRequest) {
             }
             const previousStatus = before.status;
 
-            // An order already delivered (e.g. by the Prime link) or already
-            // completed keeps its real delivery time, and a completed one stays
-            // completed: moving it back to delivered and re-dating it moved its
-            // revenue into another month (audit R3-1).
-            const alreadyDelivered = previousStatus === "delivered" || previousStatus === "completed";
+            // The sale day is the database's to stamp (orders_stamp_delivered_at):
+            // now for an order still open, unchanged for one already delivered. A
+            // completed order stays completed: moving it back to delivered moved
+            // its revenue into another month (audit R3-1).
             const deliveredStatus = previousStatus === "completed" ? "completed" : "delivered";
-            const orderUpdate: Record<string, unknown> = alreadyDelivered ? {} : { delivered_at: now };
+            const orderUpdate: Record<string, unknown> = {};
 
             const deliveryNotes: string[] = [];
             const attentionReasons: string[] = [];
@@ -243,18 +250,25 @@ async function handlePOST(request: NextRequest) {
             } else if (resAction === "mark_refund_failed") {
                 newStatus = "refund_failed";
                 orderUpdate.status = "refund_failed";
-                delete orderUpdate.delivered_at;
                 deliveryNotes.push(`Refund failed via delivery import: ${pdfRow?.netToMerchant?.toLocaleString("en-US")} IQD`);
                 attentionReasons.push("refund_failed");
             } else if (resAction === "acknowledge_refund") {
                 newStatus = previousStatus;
-                delete orderUpdate.delivered_at;
                 deliveryNotes.push(`Refund acknowledged: ${pdfRow?.netToMerchant?.toLocaleString("en-US")} IQD`);
             } else if (resAction === "process_with_pdf_price" && pdfRow) {
                 // The amount comes from the receipt row itself, which is stored as raw_data.
-                orderUpdate.price = pdfRow.shipmentAmount;
+                // It is the cash at the door, so the order's price is that less its delivery fee.
+                const money = doorPricePatch(before, pdfRow.shipmentAmount);
+                if (!money) {
+                    const msg = "the statement amount cannot be this order's price; process it with the system price";
+                    failedCount++;
+                    errors.push(`Row #${item.pdfRowNumber}: ${msg}`);
+                    auditRows.push(failedRow(item, msg));
+                    continue;
+                }
+                Object.assign(orderUpdate, money);
                 orderUpdate.status = deliveredStatus;
-                deliveryNotes.push(`Price updated from delivery PDF: ${pdfRow.shipmentAmount.toLocaleString("en-US")} IQD`);
+                deliveryNotes.push(`Price updated from delivery PDF: ${money.price.toLocaleString("en-US")} IQD`);
                 attentionReasons.push(`delivery_price_changed`);
             } else if (resAction === "force_deliver") {
                 orderUpdate.status = deliveredStatus;

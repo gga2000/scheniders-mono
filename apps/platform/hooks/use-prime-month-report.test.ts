@@ -12,6 +12,9 @@ import { primeMonthParcel, type PrimeMonthRow } from "./use-prime-month-report";
 const row = (orderNumber: string, receipt: number | null, orders: Partial<PrimeMonthRow["orders"]> = {}): PrimeMonthRow => ({
     sent_at: "2026-11-04T06:00:00Z",
     step_name: "تم التسليم",
+    step_code: "DLEIVERD",
+    shipment_status: "DELIVERED",
+    cancelled_at: null,
     receipt_amount_iqd: receipt,
     shipment_charge: 5_000,
     orders: {

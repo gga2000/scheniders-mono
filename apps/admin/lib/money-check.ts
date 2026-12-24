@@ -3,7 +3,8 @@ import type { createAdminClient } from "@/lib/admin-supabase";
 
 /**
  * What admin_money_check reports (20261129161651_admin_money_check.sql, with
- * the gift checks of 20261129225951_free_days_gift_rows.sql), in the words the
+ * the gift checks of 20261129225951_free_days_gift_rows.sql and the month and
+ * total checks of 20261224150600_money_check_months_and_totals.sql), in the words the
  * bell and Sentry use. money-check.test.ts keeps this list and
  * the SQL's kinds the same.
  */
@@ -15,10 +16,13 @@ export const MONEY_PROBLEM_WORDS = {
   fee_wrong_amount: "Fees at the wrong price",
   month_unexplained: "Open months nobody paid or gave",
   month_from_lead: "Free months from a converted lead",
+  month_wrong_amount: "Months at the wrong price",
+  month_twice: "Months charged twice",
   gift_without_step: "Gifts with no staff step",
   gift_wrong_days: "Gifts that do not match their staff step",
   step_without_gift: "Free days with no gift row",
   wallet_sum: "Wallets that do not add up",
+  wallet_totals: "Wallet totals that do not match the history",
   message_unpaid: "WhatsApp messages not charged",
   trial_over_cap: "Trial messages past the cap",
   transfer_not_credited: "Approved transfers not credited",
@@ -38,10 +42,13 @@ export const MONEY_PROBLEM_WORDS_AR: Readonly<Record<MoneyProblemKind, string>> 
   fee_wrong_amount: "أجور بسعر غلط",
   month_unexplained: "أشهر مفتوحة محد دفعها أو انطاها",
   month_from_lead: "أشهر مجانية من عميل محتمل تحوّل",
+  month_wrong_amount: "أشهر بسعر غلط",
+  month_twice: "أشهر انسحبت مرتين",
   gift_without_step: "هدايا بلا خطوة من الموظفين",
   gift_wrong_days: "هدايا ما تطابق خطوة الموظفين",
   step_without_gift: "أيام مجانية بلا سطر هدية",
   wallet_sum: "محافظ حسابها ما يطلع صح",
+  wallet_totals: "محافظ مجموعها ما يطابق سجلها",
   message_unpaid: "رسائل واتساب ما انحسبت",
   trial_over_cap: "رسائل تجربة فاتت الحد",
   transfer_not_credited: "تحويلات انقبلت وما انضافت",
