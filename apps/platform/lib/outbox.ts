@@ -32,6 +32,7 @@ const ChangeSchema = z.discriminatedUnion("kind", [
         status: z.custom<Order["status"]>((value) => typeof value === "string"),
         rejectionReason: z.string().optional(),
         rejectionReasonId: z.string().optional(),
+        keepReason: z.boolean().optional(),
         changedByName: z.string().optional(),
         changedByAvatar: z.string().optional(),
         expectedVersion: z.number(),

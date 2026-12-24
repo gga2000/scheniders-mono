@@ -1,6 +1,6 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { resolveStatusForOrder } from "@/lib/order-status-machine";
-import { buildStatusUpdate } from "@/lib/orders/status-update";
+import { buildStatusUpdate, keepsReason } from "@/lib/orders/status-update";
 import { primeAmountAgrees, primeDeliveredOtherwise } from "@/lib/prime/delivered-amount";
 import type { PrimeClient } from "@/lib/prime/client";
 import { finishDayPatch, primeFinishedAt } from "@/lib/prime/finish-day";
@@ -47,7 +47,7 @@ export async function closePrimeDelivered(db: ServiceDb, client: PrimeClient | n
     const { data: written, error: writeError } = await db
         .from("orders")
         .update({
-            ...buildStatusUpdate(status, { changedByName: (await actorName(db, userId)) ?? undefined }),
+            ...buildStatusUpdate(status, { changedByName: (await actorName(db, userId)) ?? undefined, keepReason: keepsReason(order) }),
             ...(client ? finishDayPatch(order, await primeFinishedAt(client, row.case_id)) : {}),
             ...clearPrimeAttention(order.attention_reasons),
         })

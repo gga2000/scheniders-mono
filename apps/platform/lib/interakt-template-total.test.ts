@@ -2,14 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Order } from "@/types/order";
 
 /*
- * {{7}} on cod_order_confirm_v3 (and on the staff new-order alert) quotes what
- * the courier will collect.
+ * Every order message quotes what the courier will collect.
  *
- * Every source stores `price` net of the discount (lib/order-money). A
- * storefront order also records its delivery_fee at checkout
- * (apps/storefront/app/actions/checkout.ts), so its collectible amount is
- * price + delivery_fee; discount_amount is only a record and is never
- * subtracted again. Every other source and every other message quotes the
+ * Every source stores `price` net of the discount (lib/order-money), so the
+ * amount is price + delivery_fee; discount_amount is only a record and is never
+ * subtracted again. The staff alert quotes the
  * same total (audit OR-3: a reminder said 40,000 and the courier asked 45,000).
  */
 
@@ -147,24 +144,35 @@ describe("{{7}} on every other source: the same total", () => {
     });
 });
 
-describe("the reminder and the offer quote the same total as the confirmation", () => {
-    it("reminder {{5}} includes the delivery", async () => {
-        await sendTemplateMessage(order({ source: "storefront", price: 40000, delivery_fee: 5000 }), "reminder");
-        expect(sentBody().bodyValues[4]).toBe("45,000 د.ع");
+describe("the reminder and the offer quote the confirmation's amount", () => {
+    const withDelivery = { source: "storefront", price: 36000, discount_amount: 4000, delivery_fee: 5000 };
+
+    it("the reminder", async () => {
+        await sendTemplateMessage(order(withDelivery), "reminder");
+        expect(sentBody().bodyValues[4]).toBe("41,000 د.ع");
     });
 
-    it("offer {{5}} and {{6}} include the delivery, and the percent comes off the items only", async () => {
-        const result = await sendTemplateMessage(order({ source: "storefront", price: 40000, discount_amount: 2000, delivery_fee: 5000 }), "discount", undefined, 10);
-        expect(sentBody().bodyValues[4]).toBe("45,000 د.ع");
-        expect(sentBody().bodyValues[5]).toBe("41,000 د.ع");
-        // What a tap on «تأكيد بالخصم» will apply.
-        expect(result.offer).toEqual({ order_price: 40000, order_discount: 2000, delivery_fee: 5000, offered_price: 36000 });
+    it("the offer: the percent comes off the products, delivery stays on both amounts", async () => {
+        const result = await sendTemplateMessage(order(withDelivery), "discount", undefined, 10);
+        expect(sentBody().bodyValues.slice(4, 6)).toEqual(["41,000 د.ع", "37,400 د.ع"]);
+        expect(result.offer).toEqual({ order_price: 36000, order_discount: 4000, delivery_fee: 5000, offered_price: 32400 });
     });
 
-    it("a price staff typed is the items' price", async () => {
-        const result = await sendTemplateMessage(order({ source: "whatsapp", price: 40000, delivery_fee: 5000 }), "discount", undefined, 10, 32000);
-        expect(sentBody().bodyValues[5]).toBe("37,000 د.ع");
-        expect(result.offer?.offered_price).toBe(32000);
+    it("the offer at a price staff typed", async () => {
+        const result = await sendTemplateMessage(order(withDelivery), "discount", undefined, undefined, 30000);
+        expect(sentBody().bodyValues[5]).toBe("35,000 د.ع");
+        expect(result.offer).toMatchObject({ offered_price: 30000 });
+    });
+
+    it.each([
+        ["a paid order", { payment_status: "paid" }],
+        ["a gift its sender pays for", { is_gift: true, payer: "sender" }],
+    ])("%s is not told an amount to pay", async (_name, values) => {
+        await sendTemplateMessage(order({ ...withDelivery, ...values }), "confirmation");
+        expect(sentTotal()).toBe("ما تدفع شي عند الاستلام");
+        fetchMock.mockClear();
+        await sendTemplateMessage(order({ ...withDelivery, ...values }), "reminder");
+        expect(sentBody().bodyValues[4]).toBe("ما تدفع شي عند الاستلام");
     });
 });
 

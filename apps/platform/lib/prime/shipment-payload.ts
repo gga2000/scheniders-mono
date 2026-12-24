@@ -50,15 +50,6 @@ function numericCaseId(orderId: string): number | undefined {
     return n > 0 && n <= 2_147_483_647 ? n : undefined;
 }
 
-/**
- * The status an order waits in for the desk to hand it to Prime: a refund is
- * created as return_pending, every other order (replacements too) as confirmed.
- * Taking a parcel back from Prime returns the order to it.
- */
-export function primeReadyStatus(order: { is_return?: boolean | null }): "return_pending" | "confirmed" {
-    return order.is_return ? "return_pending" : "confirmed";
-}
-
 const iqd = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 /** The note's first line on a parcel where the driver pays the customer: the amount, collect nothing, bring the item back. */

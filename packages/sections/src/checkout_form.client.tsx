@@ -44,16 +44,24 @@ import {
   resolveGovernorate,
 } from "@scheniders/shared";
 import { doorCheckSlot, shownLabel } from "@scheniders/shared/service-promises";
-import { trackPixel, newPixelEventId, handOffPurchase } from "./helpers/pixels";
+import { trackPixel, handOffPurchase } from "./helpers/pixels";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
+import {
+  orderFieldMessage,
+  orderKeyFor,
+  readOrderRefusal,
+  refusalMessage,
+  useAgreedTotal,
+  type CheckoutIssue,
+  type OrderKey,
+} from "./helpers/order-submission";
+import { NOTES_MAX_LENGTH } from "./helpers/order-notes";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import {
-  cartSignature,
   clearCheckoutDraft,
   mergeCheckoutDraft,
   readCheckoutDraft,
   writeCheckoutDraft,
-  type UnansweredOrder,
 } from "./helpers/checkout-draft";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
 import {
@@ -201,25 +209,6 @@ const STRINGS = {
   },
 } as const;
 
-/** A collision-free idempotency key for one checkout submission. Prefers
- *  crypto.randomUUID (available in the storefront's secure contexts, incl.
- *  localhost); falls back to a timestamp+random string if ever unavailable. */
-function newIdempotencyKey(): string {
-  const c = globalThis.crypto;
-  if (c && typeof c.randomUUID === "function") return c.randomUUID();
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
-/** EC24: the subset of the server's checkout-issue shape the form acts on. */
-interface CheckoutIssue {
-  product_id: string;
-  variant_id: string | null;
-  /** Set for a box line: which of the product's box lines it is. */
-  line_key?: string;
-  reason: "unavailable" | "price_changed" | "invalid_quantity";
-  new_price?: number;
-}
-
 /** One human sentence per server issue, using the cart's own line names
  *  (the server only echoes ids) and the old → new price where it moved. */
 function describeIssue(
@@ -307,13 +296,11 @@ export function CheckoutFormRender({
   const [phoneError, setPhoneError] = useState(false);
   /** Required fields the shopper tried to send empty (by field name). */
   const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
-  // EC17: one stable idempotency key per cart submission — reused across retries
-  // (flaky-3G re-tap where the first response was lost) so the server dedupes,
-  // then cleared on success so the next order gets a fresh key.
-  const idempotencyKeyRef = useRef<string | null>(null);
-  // One Purchase event_id per submission — minted before the POST so the browser
-  // pixel and the server CAPI twin share it (dedup); cleared on success.
-  const purchaseEventIdRef = useRef<string | null>(null);
+  // EC17: one stable idempotency key per order: reused while the order stays
+  // the same (a re-tap after a lost answer) so the server dedupes, replaced
+  // once anything in it changes, cleared on success. The Purchase event_id
+  // the browser pixel and the server CAPI twin share travels with it.
+  const orderKeyRef = useRef<OrderKey | null>(null);
   // Loyalty: the previous order number that proves the phone is the
   // customer's (the balance route answers nothing without it) + how many
   // points they redeem.
@@ -393,20 +380,19 @@ export function CheckoutFormRender({
   // What was typed before a reload of this tab, and the key of an order that
   // was sent and never answered (helpers/checkout-draft). Declared before the
   // customer-memory prefill, which only fills what is still blank.
-  const unansweredRef = useRef<UnansweredOrder | null>(null);
   useEffect(() => {
     const draft = readCheckoutDraft(tenantId);
     if (!draft) return;
-    unansweredRef.current = draft.unanswered;
+    orderKeyRef.current = draft.orderKey;
     setForm((prev) => mergeCheckoutDraft(prev, draft.form));
   }, [tenantId]);
   useEffect(() => {
-    writeCheckoutDraft(tenantId, { form, unanswered: unansweredRef.current });
+    writeCheckoutDraft(tenantId, { form, orderKey: orderKeyRef.current });
   }, [tenantId, form]);
   /** Remember (or, with null, drop) the order that is waiting for its answer. */
-  function keepUnanswered(order: UnansweredOrder | null): void {
-    unansweredRef.current = order;
-    writeCheckoutDraft(tenantId, { form, unanswered: order });
+  function keepOrderKey(key: OrderKey | null): void {
+    orderKeyRef.current = key;
+    writeCheckoutDraft(tenantId, { form, orderKey: key });
   }
 
   // A returning shopper's details, from THIS browser only — see
@@ -563,6 +549,13 @@ export function CheckoutFormRender({
   // the button names no total then (below), and the WhatsApp order marks
   // it «بدون التوصيل».
   const total = subtotal - discountAmount + (delivery.known ? delivery.fee_iqd : 0);
+  // The server found the order costs more than this page worked out (a fee,
+  // an offer or a code changed since it loaded): once told, the shopper
+  // agrees to the server's total with the next tap.
+  const { agreed, setAgreed } = useAgreedTotal(
+    JSON.stringify([items, form.governorate_code, redeemPoints, normalizeReferralCode(referralCode)]),
+  );
+  const payTotal = agreed ? agreed.total : total;
   // The window the policy pages name, by the same rule (returnWindowDays).
   const returnsLabel = returnWindowLabel(commerce, locale);
   // The line under the payment block is a door-check slot (doorCheckSlot):
@@ -605,7 +598,7 @@ export function CheckoutFormRender({
           area: form.city || undefined,
           address: form.address_details || undefined,
         },
-        total: { amount: formatPrice(total, locale), withDelivery: delivery.known },
+        total: { amount: formatPrice(payTotal, locale), withDelivery: delivery.known },
       },
       locale,
     ) ?? "#";
@@ -624,6 +617,12 @@ export function CheckoutFormRender({
     e.preventDefault();
     if (items.length === 0 || status === "submitting") return;
     if (!validatePhone()) return;
+    const badField = form.customer_name.trim() === "" ? "customer_name" : form.notes.length > NOTES_MAX_LENGTH ? "notes" : null;
+    if (badField) {
+      setErrorLines([orderFieldMessage(badField, locale)]);
+      setStatus("error");
+      return;
+    }
     if (needsDelivery && !deliveryPick) {
       setDeliveryMissing(true);
       setErrorLines([s("errDeliveryWhen")]);
@@ -633,22 +632,29 @@ export function CheckoutFormRender({
     setDeliveryMissing(false);
     setStatus("submitting");
     setErrorLines([]);
-    // An order sent before a reload and never answered may have been placed:
-    // the same cart sends its key again and gets that order back.
-    const cart = cartSignature(items, couponCode);
-    if (!idempotencyKeyRef.current && unansweredRef.current?.cart === cart) {
-      idempotencyKeyRef.current = unansweredRef.current.idempotencyKey;
-      purchaseEventIdRef.current = unansweredRef.current.purchaseEventId;
-    }
-    // Reuse the existing key on a retry; mint one on the first attempt.
-    if (!idempotencyKeyRef.current) {
-      idempotencyKeyRef.current = newIdempotencyKey();
-    }
-    if (!purchaseEventIdRef.current) {
-      purchaseEventIdRef.current = newPixelEventId();
-    }
+    // What the shopper is ordering: the same again keeps its key, a change
+    // gets a new one (orderKeyFor).
+    const order = {
+      tenant_id: ctx.tenant.id,
+      ...form,
+      // The server's `email` is `z.string().email().optional()` — an
+      // empty string fails the format check (zod 4), so the field must
+      // be ABSENT when the shopper leaves it blank.
+      ...(form.email.trim() === "" ? { email: undefined } : {}),
+      items,
+      ...(couponCode ? { coupon_code: couponCode } : {}),
+      // The server re-checks the proving order number before it spends.
+      ...(redeemPoints > 0
+        ? { redeem_points: redeemPoints, loyalty_order_number: pointsOrderNumber.trim() }
+        : {}),
+      ...(referralState.kind === "valid" && normalizeReferralCode(referralCode)
+        ? { referral_code: normalizeReferralCode(referralCode) }
+        : {}),
+      ...(deliveryPick ? { delivery: { date: deliveryPick.date, window_id: deliveryPick.window_id } } : {}),
+    };
+    const orderKey = orderKeyFor(orderKeyRef.current, JSON.stringify(order));
     // Written before the request, so a reload while it runs still knows it.
-    keepUnanswered({ idempotencyKey: idempotencyKeyRef.current, purchaseEventId: purchaseEventIdRef.current, cart });
+    keepOrderKey(orderKey);
     // A deadline per attempt and one resend of this same body, so the same
     // key, when an attempt is not answered (helpers/submit-order). A bare
     // fetch here had no deadline: on a stalled connection the spinner ran
@@ -656,28 +662,13 @@ export function CheckoutFormRender({
     const outcome = await postOrderWithResubmit(
       ORDER_ENDPOINT,
       JSON.stringify({
-        tenant_id: ctx.tenant.id,
-        ...form,
-        // The server's `email` is `z.string().email().optional()` — an
-        // empty string fails the format check (zod 4), so the field must
-        // be ABSENT when the shopper leaves it blank.
-        ...(form.email.trim() === "" ? { email: undefined } : {}),
-        items,
+        ...order,
         subtotal,
+        // The total on the button: an order that costs more is not placed.
+        ...(delivery.known ? { shown_total: payTotal } : {}),
         locale,
-        idempotency_key: idempotencyKeyRef.current,
-        ...(couponCode ? { coupon_code: couponCode } : {}),
-        ...(purchaseEventIdRef.current
-          ? { event_id: purchaseEventIdRef.current }
-          : {}),
-        // The server re-checks the proving order number before it spends.
-        ...(redeemPoints > 0
-          ? { redeem_points: redeemPoints, loyalty_order_number: pointsOrderNumber.trim() }
-          : {}),
-        ...(referralState.kind === "valid" && normalizeReferralCode(referralCode)
-          ? { referral_code: normalizeReferralCode(referralCode) }
-          : {}),
-        ...(deliveryPick ? { delivery: { date: deliveryPick.date, window_id: deliveryPick.window_id } } : {}),
+        idempotency_key: orderKey.key,
+        event_id: orderKey.eventId,
         ab_test_arms: ctx.runtime.ab_test_arms,
       }),
     );
@@ -694,34 +685,30 @@ export function CheckoutFormRender({
       // cart (remove unavailable lines, re-price changed ones) so the shopper
       // can review + re-confirm instead of looping on a generic error. A new
       // idempotency key marks the corrected cart as a fresh order.
-      const data = outcome.data as {
-        error?: string;
-        issues?: CheckoutIssue[];
-        couponRefused?: unknown;
-        pointsRefused?: unknown;
-      } | null;
+      const refusal = readOrderRefusal(outcome.data);
       // The discount code was refused (submitCheckout's couponRefused): take
       // it off the cart, keep everything else, and let the next tap place the
       // order without it. Nothing was placed, so the corrected cart is a fresh
       // order with a new idempotency key.
-      const couponRefused = data?.couponRefused;
-      if (couponRefused === "used_by_phone" || couponRefused === "used_up") {
+      const { couponRefused, pointsRefused, issues, totalChanged } = refusal;
+      if (couponRefused) {
         setCoupon(null);
-        idempotencyKeyRef.current = null;
-        keepUnanswered(null);
+        keepOrderKey(null);
         setErrorLines([s(couponRefused === "used_by_phone" ? "errCouponUsedByPhone" : "errCouponUsedUp")]);
         setStatus("error");
         return;
       }
-      if (data?.pointsRefused === true) {
+      if (pointsRefused) {
         setRedeemPoints(0);
-        idempotencyKeyRef.current = null;
+        keepOrderKey(null);
         setErrorLines([s("errPointsChanged")]);
         setStatus("error");
         return;
       }
-      const reported = data?.issues;
-      const issues = Array.isArray(reported) ? reported : [];
+      if (totalChanged) {
+        if (totalChanged.couponEnded) setCoupon(null);
+        setAgreed(totalChanged);
+      }
       // Describe before mutating: once a line is removed its name is gone.
       const lines = issues.map((it) =>
         describeIssue(
@@ -746,16 +733,13 @@ export function CheckoutFormRender({
         }
       }
       if (issues.length > 0) {
-        idempotencyKeyRef.current = null;
-        keepUnanswered(null);
+        keepOrderKey(null);
         setErrorLines([
           namedSubmit ? s("errReviewAction").replace("{action}", () => namedSubmit) : s("errReview"),
           ...lines,
         ]);
       } else {
-        // The server's own messages are Arabic; show them to Arabic-script
-        // locales and the localised generic line to English readers.
-        setErrorLines([(t && data?.error) || s("errGeneric")]);
+        setErrorLines([refusalMessage(refusal, locale) ?? s("errGeneric")]);
       }
       setStatus("error");
       return;
@@ -765,9 +749,7 @@ export function CheckoutFormRender({
       // That order was counted when it was placed, so no Purchase fires
       // and there is no new order for the thank-you page; the cart stays
       // as it is because nothing new was placed.
-      idempotencyKeyRef.current = null;
-      purchaseEventIdRef.current = null;
-      keepUnanswered(null);
+      keepOrderKey(null);
       setStatus("duplicate");
       return;
     }
@@ -819,25 +801,20 @@ export function CheckoutFormRender({
     }
     // The order is placed: settle the cart and keys now, before anything
     // async, so nothing later (a slow hash below) can leave them half-done.
-    const purchaseEventId = purchaseEventIdRef.current;
     clearCart();
     // EC17: order placed — retire the key so a future order isn't deduped
     // against this one.
-    idempotencyKeyRef.current = null;
-    purchaseEventIdRef.current = null;
-    unansweredRef.current = null;
+    orderKeyRef.current = null;
     clearCheckoutDraft(tenantId);
     // Pixel Purchase — same event_id the server sent to CAPI (dedup),
     // handed to the thank-you page so the navigation below cannot cancel
     // it (helpers/pixels handOffPurchase).
-    if (purchaseEventId) {
-      await handOffPurchase({
-        tenantId,
-        phone: form.phone,
-        data: pixelContentsFromItems(items),
-        eventId: purchaseEventId,
-      });
-    }
+    await handOffPurchase({
+      tenantId,
+      phone: form.phone,
+      data: pixelContentsFromItems(items),
+      eventId: orderKey.eventId,
+    });
     setStatus("ok");
     // Navigate to the celebratory thank-you page (full nav keeps the stash).
     window.location.href = `${base}/checkout/success${
@@ -1507,7 +1484,7 @@ export function CheckoutFormRender({
                   labelField={namedSubmit ? "submit_label_i18n" : undefined}
                   sub={
                     !submitting && items.length > 0 && delivery.known ? (
-                      <bdi>{formatPrice(total, locale)}</bdi>
+                      <bdi>{formatPrice(payTotal, locale)}</bdi>
                     ) : undefined
                   }
                   rtl={rtl}
@@ -1545,7 +1522,7 @@ export function CheckoutFormRender({
                       <>
                         {" — "}
                         <bdi className="tabular-nums">
-                          {formatPrice(total, locale)}
+                          {formatPrice(payTotal, locale)}
                         </bdi>
                       </>
                     )}

@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import type { Order } from "@/types/order";
 import { classifyScannedOrder } from "./classify-scan";
 
-type ClassifyInput = Pick<Order, "status" | "refund_status"> | null;
-const o = (status: Order["status"], refund_status?: Order["refund_status"]): ClassifyInput => ({ status, refund_status });
+type ClassifyInput = Parameters<typeof classifyScannedOrder>[0];
+const o = (status: Order["status"], refund_status?: Order["refund_status"]): ClassifyInput => ({ status, refund_status, is_return: false, is_replacement: false });
 
 describe("classifyScannedOrder", () => {
     it("returns not_found when nothing resolved", () => {
@@ -38,5 +38,16 @@ describe("classifyScannedOrder", () => {
         for (const s of ["new", "contacted", "pending_checkout", "no_response"] as Order["status"][]) {
             expect(classifyScannedOrder(o(s))).toBe("never_shipped");
         }
+    });
+
+    it("keeps a refund or replacement order out of the reject path, whatever its status", () => {
+        for (const status of ["in_transit", "delivered", "refund_delivered"] as const) {
+            expect(classifyScannedOrder({ status, is_return: true, is_replacement: false }, true)).toBe("after_sale");
+            expect(classifyScannedOrder({ status, is_return: false, is_replacement: true }, false)).toBe("after_sale");
+        }
+    });
+
+    it("treats the returned half of a split like any parcel", () => {
+        expect(classifyScannedOrder({ status: "in_transit", is_return: true, is_replacement: false }, false)).toBe("needs_action");
     });
 });

@@ -98,6 +98,15 @@ const COPY = {
         templateRejectedBody: "افتح القوالب وشوف السبب",
         primeReturning: "طرد راجع",
         primeReturningBody: (n: string) => `طرد ${n} راجع للمحل`,
+        primeAttempt: "ما انسلم الطرد",
+        primeAttemptBody: (n: string) => `ما كدر المندوب يسلّم طرد ${n} · اتصل بالزبون`,
+        customerReply: "الزبون رد بالواتساب",
+        customerReplyBody: {
+            reply_wants_cancel: (n: string) => `${n} يريد يلغي بعد ما تأكد طلبه · اتصل بيه`,
+            reply_wants_confirm: (n: string) => `${n} أكّد بعد ما انسد طلبه · راجعه`,
+            reply_discount_check: (n: string) => `${n} وافق على الخصم · راجع سعر الطلب`,
+            reply_deliver_again: (n: string) => `${n} يريد التوصيل مرة ثانية`,
+        } as Record<string, (n: string) => string>,
         primeCancelled: "Prime لغت طرد",
         primeCancelledBody: (n: string) => `طرد ${n} · شوف شنو صار`,
         primePriceChanged: "وصل بسعر غير",
@@ -168,6 +177,15 @@ const COPY = {
         templateRejectedBody: "Open templates to see why",
         primeReturning: "Parcel coming back",
         primeReturningBody: (n: string) => `${n}'s parcel is coming back`,
+        primeAttempt: "Parcel not delivered",
+        primeAttemptBody: (n: string) => `Delivery to ${n} failed · call the customer`,
+        customerReply: "Customer replied on WhatsApp",
+        customerReplyBody: {
+            reply_wants_cancel: (n: string) => `${n} wants to cancel a confirmed order · call them`,
+            reply_wants_confirm: (n: string) => `${n} confirmed after the order was closed · check it`,
+            reply_discount_check: (n: string) => `${n} accepted the discount · check the order's price`,
+            reply_deliver_again: (n: string) => `${n} wants the order delivered again`,
+        } as Record<string, (n: string) => string>,
         primeCancelled: "Prime cancelled a parcel",
         primeCancelledBody: (n: string) => `${n}'s parcel · check what happened`,
         primePriceChanged: "Delivered at a new price",
@@ -297,11 +315,16 @@ export function compose(n: DispatchPayload, locale: Locale = "ar", order: OrderF
         case "prime.price_changed":
         case "prime.partial": {
             const name = str(p.customer) || ref;
-            const [title, body] = n.type === "prime.returning" ? [t.primeReturning, t.primeReturningBody(name)]
+            const [title, body] = n.type === "prime.returning" && p.attempt_failed === true ? [t.primeAttempt, t.primeAttemptBody(name)]
+                : n.type === "prime.returning" ? [t.primeReturning, t.primeReturningBody(name)]
                 : n.type === "prime.cancelled" ? [t.primeCancelled, t.primeCancelledBody(name)]
                 : n.type === "prime.price_changed" ? [t.primePriceChanged, t.primePriceChangedBody(name)]
                 : [t.primePartial, t.primePartialBody(name)];
             return { title, body, url: orderUrl, actions: open };
+        }
+        case "order.customer_reply": {
+            const name = str(p.customer) || ref;
+            return { title: t.customerReply, body: t.customerReplyBody[str(p.reason)]?.(name) ?? name, url: orderUrl, actions: open };
         }
         case "prime.ticket_reply":
             return { title: t.primeTicket, body: str(p.preview) || t.primeTicketBody, url: "/prime", actions: open };

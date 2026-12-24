@@ -19,13 +19,17 @@ const row = (id: string, status: string, over: Partial<Row> = {}, deleted_at: st
     ...over,
 });
 
+const LONG_AGO: Partial<Row> = { sent_at: new Date(Date.now() - 61 * 86_400_000).toISOString() };
+
 describe("chipViews", () => {
-    it("keeps parcels out with Prime or cancelled, trashed orders too, and drops closed and old ones", () => {
+    it("keeps parcels out with Prime or cancelled, trashed orders too, and drops closed and old cancelled ones", () => {
         const rows = [
             row("out", "in_transit"), row("ready", "confirmed"), row("cancelled", "cancelled"), row("trashed", "in_transit", {}, "2026-12-20T00:00:00Z"),
-            row("delivered", "delivered"), row("old", "in_transit", { sent_at: new Date(Date.now() - 61 * 86_400_000).toISOString() }),
+            row("delivered", "delivered"), row("old cancelled", "cancelled", LONG_AGO),
+            // Still out after 60 days is the parcel that most needs a chip.
+            row("old", "in_transit", LONG_AGO),
         ];
-        expect([...chipViews(rows).keys()]).toEqual(["out", "ready", "cancelled", "trashed"]);
+        expect([...chipViews(rows).keys()]).toEqual(["out", "ready", "cancelled", "trashed", "old"]);
     });
 
     it("builds the map once per read, however many cards ask", () => {

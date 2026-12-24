@@ -1,6 +1,7 @@
 "use client";
 
 import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
+import { CustomerReplyFlag } from "@/components/orders/card/customer-reply-flag";
 import { CodRiskChip } from "@/components/orders/cod-risk-chip";
 import { type VirtualItem } from '@tanstack/react-virtual';
 import { useRef, memo, type CSSProperties } from 'react';
@@ -188,6 +189,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                     needsAttention={order.needs_attention}
                     attentionReasons={order.attention_reasons}
                 />
+                <CustomerReplyFlag order={order} t={t} size="icon" />
                 {order.needs_attention && order.attention_reasons?.some((r: string) => r.startsWith('whatsapp_')) && (
                     <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-600 border border-red-200" title={order.delivery_note || t("orders.card.attn.whatsappFailed")}>
                         <AlertTriangle className="w-3 h-3" />
