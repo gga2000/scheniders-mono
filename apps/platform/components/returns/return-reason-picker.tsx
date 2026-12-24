@@ -49,7 +49,7 @@ export function ReturnReasonPicker({
                     data-testid="return-reason-picker"
                     aria-haspopup="listbox"
                     className={cn(
-                        "inline-flex h-10 min-w-64 max-w-sm items-center gap-2 rounded-xl border px-3 text-sm transition-colors",
+                        "inline-flex h-10 min-w-64 max-w-sm max-md:w-full max-md:min-w-0 max-md:max-w-none items-center gap-2 rounded-xl border px-3 text-sm transition-colors",
                         value
                             ? "border-rose-300 bg-rose-50 font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200"
                             : "border-dashed border-rose-300 bg-white text-muted hover:bg-rose-50/60 dark:bg-white/5",

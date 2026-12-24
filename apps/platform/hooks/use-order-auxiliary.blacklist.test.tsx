@@ -3,8 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { queriesOn, resetRecording, respond } from "@/lib/__fixtures__/recording-supabase";
+import { resetRecording } from "@/lib/__fixtures__/recording-supabase";
 
+const H = vi.hoisted(() => ({ sideRead: vi.fn<(name: string, tenantId: string) => Promise<unknown[]>>() }));
+
+vi.mock("@/lib/side-read", () => ({ sideRead: H.sideRead }));
 vi.mock("@/lib/supabase", async () =>
     (await import("@/lib/__fixtures__/recording-supabase")).recordingSupabaseModule());
 vi.mock("@/components/auth/auth-provider", () => ({
@@ -23,24 +26,26 @@ function setup(retry: number) {
     return renderHook(() => useOrderAuxiliary({ orders: [], archivedOrders: [], searchOrders: null }), { wrapper });
 }
 
-beforeEach(resetRecording);
+beforeEach(() => {
+    resetRecording();
+    H.sideRead.mockReset();
+});
 
 describe("the blocked list", () => {
     it("is read again by itself after one failed read", async () => {
-        let reads = 0;
-        respond(() => (reads++ === 0 ? { data: null, error: { message: "fetch failed" } } : { data: [blocked], error: null }));
+        H.sideRead.mockRejectedValueOnce(new Error("fetch failed")).mockResolvedValue([blocked]);
         const hook = setup(2);
         await waitFor(() => expect(hook.result.current.isBlacklisted("07701234567")).toBe(true));
         expect(hook.result.current.blacklistFailed).toBe(false);
     });
 
     it("says it could not be loaded, and a retry brings the marks back", async () => {
-        respond(() => ({ data: null, error: { message: "fetch failed" } }));
+        H.sideRead.mockRejectedValue(new Error("fetch failed"));
         const hook = setup(0);
         await waitFor(() => expect(hook.result.current.blacklistFailed).toBe(true));
         expect(hook.result.current.isBlacklisted("07701234567")).toBe(false);
 
-        respond(() => ({ data: [blocked], error: null }));
+        H.sideRead.mockResolvedValue([blocked]);
         act(() => hook.result.current.retryBlacklist());
         await waitFor(() => expect(hook.result.current.isBlacklisted("07701234567")).toBe(true));
         expect(hook.result.current.blacklistFailed).toBe(false);
@@ -48,9 +53,9 @@ describe("the blocked list", () => {
 
     it("marks a customer blocked here without waiting for the next read", async () => {
         const rows: unknown[] = [];
-        respond(() => ({ data: [...rows], error: null }));
+        H.sideRead.mockImplementation(async () => [...rows]);
         const hook = setup(0);
-        await waitFor(() => expect(queriesOn("blacklist")).toHaveLength(1));
+        await waitFor(() => expect(H.sideRead).toHaveBeenCalledTimes(1));
         rows.push(blocked);
         await act(() => hook.result.current.addToBlacklist("07701234567", "يرفض الطلبات"));
         await waitFor(() => expect(hook.result.current.getBlacklistEntry("07701234567")?.reason).toBe("يرفض الطلبات"));

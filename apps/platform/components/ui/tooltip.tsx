@@ -140,7 +140,8 @@ export function Tooltip({
                     "pointer-events-none absolute z-50 whitespace-normal transition-opacity duration-150",
                     SIDE[fallbackSides ? placed : side],
                     ALIGN[fallbackSides ? placed : side][align],
-                    open ? "opacity-100" : "opacity-0",
+                    // Laid out while closed, so it can fade; on a phone that hidden box would widen the page.
+                    open ? "opacity-100" : "opacity-0 max-md:hidden",
                     contentClassName ?? "rounded-lg bg-(--ink,#0a0a0a) text-white text-[11px] px-2 py-1 shadow-lg max-w-xs",
                 )}
             >

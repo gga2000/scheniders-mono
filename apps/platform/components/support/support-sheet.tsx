@@ -126,7 +126,7 @@ export function SupportSheet() {
     const { t, language } = useLanguage();
     const pathname = usePathname();
     const openOrder = useOrderStore((s) => (s.isModalOpen ? s.selectedOrder : null));
-    const { data: thread, isLoading, isError } = useSupportThread(isOpen);
+    const { data: thread, isLoading, isError } = useSupportThread(isOpen, isOpen);
     const action = useSupportAction();
     const { mutate: markRead } = useSupportMarkRead();
     const [draft, setDraft] = useState("");

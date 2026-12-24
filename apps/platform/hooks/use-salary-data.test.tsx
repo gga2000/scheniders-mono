@@ -35,7 +35,10 @@ function builder(table: string) {
     return chain;
 }
 
-vi.mock("@/lib/supabase", () => ({ supabase: { from: (table: string) => builder(table) } }));
+const facts = { settled: {}, late: {}, returned: {}, till_days: {} };
+vi.mock("@/lib/supabase", () => ({
+    supabase: { from: (table: string) => builder(table), rpc: async () => ({ data: facts, error: null }) },
+}));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: TENANT }) }));
 
 import { useSalaries } from "./use-salaries";

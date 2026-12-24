@@ -90,7 +90,7 @@ export interface PublishConfirmSheetProps {
     /** Why the last publish attempt failed. "failed": the sheet stays open and
      *  the action button becomes a Retry. "conflict": someone else published
      *  first, so a retry cannot work; the action becomes Reload. */
-    error?: "failed" | "conflict" | null;
+    error?: "failed" | "conflict" | "locked" | null;
     /** Required for the diff section. */
     config?: StoreConfigV2;
     /**
@@ -314,7 +314,9 @@ export function PublishConfirmSheet({
                             {t(
                                 error === "conflict"
                                     ? STRINGS.publish.conflict_message
-                                    : STRINGS.publish.failed,
+                                    : error === "locked"
+                                      ? STRINGS.publish.locked_message
+                                      : STRINGS.publish.failed,
                                 locale,
                             )}
                         </span>

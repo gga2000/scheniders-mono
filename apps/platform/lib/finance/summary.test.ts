@@ -79,6 +79,21 @@ describe("buildStatement", () => {
         expect(withFiles.netProfit).toBe(statement.netProfit - 25_000);
     });
 
+    it("takes the delivery the customers paid off the courier's fee, and adds the refund trips", () => {
+        const s = summary();
+        const paid = buildStatement({ ...s, courier: { ...s.courier, customer_fee: 12_000, customer_orders: 3, refund_trip_fee: 1_000, refund_trips: 1 } });
+        const delivery = paid.lines.find((l) => l.id === "delivery");
+        expect(delivery?.amount).toBe(45_000 - 12_000 + 1_000);
+        expect(delivery?.parts).toContainEqual({ key: "customer_fee", amount: -12_000 });
+        expect(delivery?.parts).toContainEqual({ key: "refund_trip_fee", amount: 1_000 });
+        expect(paid.netProfit).toBe(statement.netProfit + 11_000);
+    });
+
+    it("reads a summary from a database that does not send the new parts yet", () => {
+        const { customer_fee: _f, customer_orders: _o, refund_trip_fee: _r, refund_trips: _t, ...courier } = summary().courier;
+        expect(FinanceSummarySchema.parse({ ...summary(), courier }).courier).toEqual(summary().courier);
+    });
+
     it("subtracts every cost from sales exactly once", () => {
         // 400,000 - 150,000 - 60,000 - 45,000 - 40,000 - 20,000 - 20,000
         expect(statement.totalCosts).toBe(335_000);

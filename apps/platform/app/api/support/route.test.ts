@@ -102,6 +102,28 @@ describe("GET /api/support", () => {
         ]);
     });
 
+    it("counts only unread staff replies and names the live notice for the Help button", async () => {
+        const OTHER = "44444444-4444-4444-8444-444444444444";
+        state.queue.push(
+            // The two first reads leave together; the notice's answer is taken first.
+            { data: { id: "n1" }, error: null },
+            { data: [caseRow, { id: OTHER, merchant_last_read_at: "2026-11-16T12:00:00Z" }], error: null },
+            {
+                data: [
+                    { case_id: CASE, created_at: "2026-11-16T10:06:00Z" },
+                    // Newer than the first case's mark, already read in its own case.
+                    { case_id: OTHER, created_at: "2026-11-16T11:00:00Z" },
+                ],
+                error: null,
+            },
+        );
+        const res = await GET(new NextRequest("http://x/api/support?part=badge", { headers: { Authorization: "Bearer t" } }));
+        expect(await res.json()).toEqual({ success: true, data: { unread: 1, noticeId: "n1" } });
+        expect(state.calls.filter((c) => c.method === "from").map((c) => c.args[0])).toEqual(["support_cases", "support_notices", "support_messages"]);
+        expect(eqCalls()).toEqual([["tenant_id", TENANT], ["opened_by", USER], ["tenant_id", TENANT], ["sender_kind", "staff"]]);
+        expect(state.calls.filter((c) => c.method === "gt").at(-1)?.args).toEqual(["created_at", "2026-11-16T10:05:00Z"]);
+    });
+
     it("shows the shop's open call-back and its own mobile, read from the session's shop", async () => {
         state.queue.push(
             { data: [], error: null },

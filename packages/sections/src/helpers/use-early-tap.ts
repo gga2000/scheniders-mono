@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useState } from "react";
 import { useCartHydrated } from "./cart-store";
 import { EARLY_TAP_ATTR, takeEarlyTap } from "./early-form";
 
@@ -19,7 +19,7 @@ export function useEarlyTap(add: () => void): { [EARLY_TAP_ATTR]: string } {
     add();
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (takeEarlyTap(id)) setWaiting(true);
   }, [id]);
 

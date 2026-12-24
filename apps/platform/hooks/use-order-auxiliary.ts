@@ -2,7 +2,8 @@
 
 import { useState, useCallback, useMemo, useEffect, useRef, useLayoutEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase, type Order, type MessageTemplate } from "@/lib/supabase";
+import type { Order, MessageTemplate } from "@/lib/supabase";
+import { sideRead } from "@/lib/side-read";
 import { normalizePhoneForSearch } from "@/lib/order-utils";
 import { useAuth } from "@/components/auth/auth-provider";
 import { computeCustomerOrderCounts, findOrderDuplicates } from "@/lib/order-duplicates";
@@ -68,15 +69,7 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
         // A number blocked on the customers pages must be marked on the way back here.
         refetchOnMount: "always",
         refetchOnWindowFocus: true,
-        queryFn: async (): Promise<BlacklistEntry[]> => {
-            if (!tenantId) return [];
-            const { data, error } = await supabase
-                .from("blacklist")
-                .select("phone, reason, notes, added_by")
-                .eq("tenant_id", tenantId);
-            if (error) throw error;
-            return data ?? [];
-        },
+        queryFn: async (): Promise<BlacklistEntry[]> => (tenantId ? sideRead("blacklist", tenantId) : []),
     });
     // ARCH-4: keyed on the normalized phone, not the raw stored string. Lookups
     // come from the New order window via normalizeIraqiPhone ("07…") while
@@ -100,13 +93,13 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
 
     useEffect(() => {
         const mounted = { value: true };
-        async function fetchTemplates() {
+        async function fetchTemplates(shop: string) {
             try {
-                const { data } = await supabase.from("message_templates").select("*").eq("is_active", true).order("sort_order");
+                const data = await sideRead("messageTemplates", shop);
                 if (mounted.value) {
                     setAuxData(prev => ({
                         ...prev,
-                        messageTemplates: data || [],
+                        messageTemplates: data,
                     }));
                 }
             } catch (err) {
@@ -115,7 +108,7 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
         }
 
         if (tenantId && listSettled) {
-            fetchTemplates();
+            fetchTemplates(tenantId);
         }
 
         return () => { mounted.value = false; };

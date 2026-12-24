@@ -18,6 +18,10 @@ describe("payslipRequestSchema", () => {
     it("accepts a real payslip", () => {
         expect(payslipRequestSchema.safeParse(valid).success).toBe(true);
     });
+    it("accepts a saved record, which has null for what is not filled in", () => {
+        const saved = { ...valid.record, status: "paid", notes: null, pdf_url: null, paid_by: null, amount_paid: null, paid_at: "2026-10-31T00:00:00Z", orders_counted: "all" };
+        expect(payslipRequestSchema.safeParse({ ...valid, record: saved }).success).toBe(true);
+    });
     it("needs the employee id, which the role check uses", () => {
         const { employee_id: _omit, ...record } = valid.record;
         expect(payslipRequestSchema.safeParse({ ...valid, record }).success).toBe(false);

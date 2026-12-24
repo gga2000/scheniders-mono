@@ -11,7 +11,8 @@ import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useLanguage } from "@/hooks/use-language";
 import { useExpenseCategoryLabel } from "@/hooks/use-expense-category-label";
-import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/auth/auth-provider";
+import { readExpenses } from "@/lib/finance/read-expenses";
 import {
     Expense, ExpenseCategory,
     expenseCategoryColors, isAutoExpense,
@@ -47,6 +48,7 @@ function diffDays(a: Date, b: Date): number {
 
 export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: ExpensesTabProps) {
     const { t } = useLanguage();
+    const { tenantId } = useAuth();
     const categoryLabel = useExpenseCategoryLabel();
     // Start keeps the ledger; the breakdown, the repeating-costs radar and the export are Team's (expenses.pro).
     const expensesPro = usePlanFeature("expenses.pro");
@@ -66,18 +68,18 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
     const prevStartDay = comparePeriod ? fmtDate(comparePeriod.start) : null;
     const prevEndDay = comparePeriod ? fmtDate(comparePeriod.end) : null;
     useEffect(() => {
-        if (!prevStartDay || !prevEndDay) return;
+        if (!tenantId || !prevStartDay || !prevEndDay) return;
         let cancelled = false;
-        (async () => {
-            const { data, error } = await supabase
-                .from("expenses")
-                .select("*")
-                .gte("expense_date", prevStartDay)
-                .lte("expense_date", prevEndDay);
-            if (!cancelled && !error) setPrevExpenses(data || []);
-        })();
+        readExpenses(tenantId, { startDate: prevStartDay, endDate: prevEndDay }).then(
+            (rows) => { if (!cancelled) setPrevExpenses(rows); },
+            (err: unknown) => {
+                console.error("Error fetching the previous period's expenses:", err);
+                // Nothing to compare with, rather than another period's rows.
+                if (!cancelled) setPrevExpenses([]);
+            },
+        );
         return () => { cancelled = true; };
-    }, [prevStartDay, prevEndDay]);
+    }, [tenantId, prevStartDay, prevEndDay]);
 
     const periodStartDay = baghdadDayKey(period.start);
     const periodEndDay = baghdadDayKey(period.end);

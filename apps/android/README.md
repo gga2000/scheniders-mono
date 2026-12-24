@@ -24,7 +24,9 @@ Signed build (the APK people install): set `FERMI_KEYSTORE_FILE` (path to the
 upload key `.jks`, alias `fermi`) and `FERMI_KEYSTORE_PASSWORD`, then run the
 same command. Copy `app/build/outputs/apk/release/app-release.apk` to
 `apps/platform/public/downloads/fermi.apk` and raise `versionCode` in
-`app/build.gradle` for every release.
+`app/build.gradle` for every release, and raise `ANDROID_LATEST_VERSION`
+(`apps/platform/lib/android-app.ts`) for each copy that is really out: older
+phones then show a line to update.
 
 The upload key's SHA-256 must stay in `ANDROID_SIGNING_SHA256`
 (`apps/platform/lib/android-app.ts`), which serves
