@@ -1,9 +1,8 @@
 // The Fermi Android app (Ali, 4 Dec 2026): the install page (/android), the
 // Settings card with its QR, and the per-phone ringing switch. Merged into
 // lib/i18n.ts like the other split dictionaries.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     // Settings, on a computer or a browser: get the app.
     "androidApp.card.title": "Fermi app for Android",
     "androidApp.card.body": "Every new order rings on your phone with its own sound, and its card follows the order to delivery.",
@@ -12,6 +11,13 @@ const en: Record<string, string> = {
     "androidApp.card.openLink": "Open the download page",
 
     // Settings, inside the app: this phone's switch.
+    // Asked before a phone the app did not vouch for starts to ring.
+    "androidApp.link.title": "Ring this phone for new orders?",
+    "androidApp.link.body": "It will show every new order with the customer's details. Say yes only if you just opened the Fermi app on your own phone. If you came here from a link someone sent you, press No.",
+    "androidApp.link.yes": "Yes, it's my phone",
+    "androidApp.link.no": "No",
+    "androidApp.link.failed": "We couldn't link the phone. Try again.",
+
     "androidApp.ring.title": "Ring for new orders on this phone",
     "androidApp.ring.desc": "Everyone in the team rings. This turns it off for you only.",
     "androidApp.ring.failed": "We couldn't save that. Try again.",
@@ -57,12 +63,18 @@ const en: Record<string, string> = {
     "androidApp.play.open": "Open",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "androidApp.card.title": "تطبيق Fermi للأندرويد",
     "androidApp.card.body": "كل طلب جديد يرن على موبايلك بصوته الخاص، وبطاقته تتبع الطلب لحد ما يوصل.",
     "androidApp.card.scan": "صوّر الرمز بكامرة موبايلك",
     "androidApp.card.qrLabel": "رمز يفتح تنزيل تطبيق Fermi",
     "androidApp.card.openLink": "افتح صفحة التنزيل",
+
+    "androidApp.link.title": "تريد هذا الموبايل يرن للطلبات الجديدة؟",
+    "androidApp.link.body": "راح تطلع بيه كل الطلبات الجديدة ومعلومات الزبائن. وافق بس إذا هسه فتحت تطبيق Fermi من موبايلك. إذا وصلت هنا من رابط دزّه إلك أحد، اضغط لا.",
+    "androidApp.link.yes": "إي، هذا موبايلي",
+    "androidApp.link.no": "لا",
+    "androidApp.link.failed": "ما كدرنا نربط الموبايل. جرّب مرة ثانية.",
 
     "androidApp.ring.title": "رنّ الطلبات الجديدة على هذا الموبايل",
     "androidApp.ring.desc": "الكل بالفريق يرنلهم. هذا يطفيه عندك بس.",
@@ -105,7 +117,3 @@ const ar: Record<string, string> = {
     "androidApp.play.branchLimitStarter": "باقة البداية ما بيها كاشير.",
     "androidApp.play.open": "افتح",
 };
-
-export function androidAppTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

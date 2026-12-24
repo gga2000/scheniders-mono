@@ -99,6 +99,9 @@ const openRequestSchema = z.object({
     outcome: z.string().nullable().transform((o) => PRIME_LINK_OUTCOMES.find((known) => known === o) ?? null),
     prime_shops: z.unknown(),
     kind: z.enum(["existing", "new"]),
+    new_name: z.string().nullable(),
+    new_state: z.string().nullable(),
+    new_shop_name: z.string().nullable(),
     new_login_id: z.string().nullable(),
     approved_at: z.string().nullable(),
     /** The account the check found, the phone on it the code goes to, and the account a code proved. */
@@ -144,7 +147,7 @@ async function openRequest(db: ServiceDb, tenantId: string): Promise<OpenRequest
     const { data, error } = await db
         .from("prime_link_requests")
         .select(
-            "id, tenant_id, prime_phone, created_at, checked_at, outcome, prime_shops, kind, new_login_id, approved_at, prime_login_id, code_phone, code_verified_login",
+            "id, tenant_id, prime_phone, created_at, checked_at, outcome, prime_shops, kind, new_name, new_state, new_shop_name, new_login_id, approved_at, prime_login_id, code_phone, code_verified_login",
         )
         .eq("tenant_id", tenantId)
         .is("linked_at", null)
@@ -365,7 +368,14 @@ async function handlePOST(request: NextRequest) {
         });
         if (savedError) throw new Error(`prime_saved_logins write failed: ${savedError.message}`);
         // A login Prime refused after approval goes again as approved; anything else waits for our team.
-        const approvedAt = open?.kind === "new" && open.outcome === "login_taken" ? open.approved_at : null;
+        // Only the login may differ: our team approved this person and shop.
+        const sameAccount =
+            open?.kind === "new" &&
+            open.prime_phone === phone &&
+            open.new_name === account.name &&
+            open.new_state === account.state &&
+            open.new_shop_name === (account.shopName ?? account.name);
+        const approvedAt = sameAccount && open?.outcome === "login_taken" ? open.approved_at : null;
         const fresh = {
             kind: "new",
             prime_phone: phone,

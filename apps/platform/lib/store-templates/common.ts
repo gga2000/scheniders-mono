@@ -4,7 +4,7 @@
 // Cart, checkout, order-tracking and the four policy pages are functional
 // rather than expressive: every direction needs the same sections there,
 // and the visual difference comes from the brand kit, not the stack. They
-// live here so the five template files stay focused on the pages that
+// live here so the template files stay focused on the pages that
 // actually carry the direction (home, category, product, about, faq).
 // =====================================================================
 
@@ -26,15 +26,6 @@ export function makeSectionFactory(
 }
 
 export type SectionFactory = ReturnType<typeof makeSectionFactory>;
-
-/** Trust marquee copy shared by the directions that use a marquee: only
- *  what the platform itself keeps (cash on delivery, every governorate),
- *  never a return window or a reply speed the shop has not set. */
-export const TRUST_MESSAGES = [
-    { en: "Cash on delivery", ar: "الدفع عند الاستلام" },
-    { en: "Delivery to every governorate", ar: "توصيل لكل المحافظات" },
-    { en: "Message us on WhatsApp", ar: "راسلنا على واتساب" },
-];
 
 /** WhatsApp-wired secondary CTA for hero sections. */
 export const WHATSAPP_CTA = {

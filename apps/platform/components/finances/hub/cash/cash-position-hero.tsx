@@ -85,12 +85,11 @@ export function CashPositionHero({ data, primeHeld }: Props) {
             transition={{ duration: 0.2 }}
             className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3"
         >
-            {tiles.map((tile, i) => (
+            {tiles.map((tile) => (
                 <motion.div
                     key={tile.id}
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.04 }}
                     className={cn(
                         "relative rounded-2xl border p-4 overflow-hidden",
                         "bg-[var(--card-bg)] border-[var(--card-border)]",

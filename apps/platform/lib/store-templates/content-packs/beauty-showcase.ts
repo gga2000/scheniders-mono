@@ -29,14 +29,14 @@ export const BEAUTY_SHOWCASE_ATTRIBUTES: PackAttribute[] = [
     },
     {
         key: "how_to_am",
-        name_i18n: { ar: "طريقة الاستخدام الصبح", en: "How to use (morning)" },
+        name_i18n: { ar: "طريقة الاستعمال الصبح", en: "How to use (morning)" },
         kind: "text",
         is_filterable: false,
         display_order: 21,
     },
     {
         key: "how_to_pm",
-        name_i18n: { ar: "طريقة الاستخدام بالليل", en: "How to use (night)" },
+        name_i18n: { ar: "طريقة الاستعمال بالليل", en: "How to use (night)" },
         kind: "text",
         is_filterable: false,
         display_order: 22,

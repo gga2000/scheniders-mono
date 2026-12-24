@@ -19,6 +19,7 @@ import { useId, useState } from "react";
 import { isValidIraqiMobile, resolveI18n } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon } from "./helpers/primitives";
 import { useStoreBase } from "./helpers/store-context";
+import { FIELD_BORDER } from "./helpers/utils";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./track_order_lookup";
 
@@ -115,7 +116,7 @@ export function TrackOrderLookupRender({
     "w-full px-3 py-3 font-body text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus";
   const inputStyle: React.CSSProperties = {
     backgroundColor: "var(--bk-surface, #ffffff)",
-    border: INK_BORDER,
+    border: FIELD_BORDER,
     borderRadius: "var(--bk-radius-input, 0.75rem)",
     color: "var(--bk-ink, #1a1a1a)",
   };

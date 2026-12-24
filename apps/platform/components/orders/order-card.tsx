@@ -111,7 +111,7 @@ function FullOrderCard(props: OrderCardProps) {
                     className={cn(
                         "relative overflow-hidden w-2 flex-shrink-0 rounded-l-[20px]",
                         getStatusColor(order.status, isReturn),
-                        !(isReturn || order.status === 'rejected') && isNew && "w-3"
+                        !(isReturn || order.status === 'rejected') && isNew && "w-3 -mr-1"
                     )}
                 >
                     <AbandonedCartAccent order={order} orientation="vertical" />

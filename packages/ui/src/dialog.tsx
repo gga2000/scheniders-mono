@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { cn } from "@scheniders/shared";
 import { createContext, forwardRef, ComponentPropsWithoutRef, ElementRef, useContext, useState, useRef, useEffect } from "react";
 import { motion, useMotionValue, useTransform, PanInfo, AnimatePresence } from "framer-motion";
+import { DEFAULT_TRANSITION, SPRING_MOVE } from "./motion";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -23,6 +24,8 @@ function CloseButtonLabel() {
     return <span className="sr-only">{useContext(DialogCloseLabelContext)}</span>;
 }
 
+// The blur is for computers only: redrawing a full-screen blur on every frame
+// of the entrance is the one thing here a cheap phone can't keep up with.
 const DialogOverlay = forwardRef<
     ElementRef<typeof DialogPrimitive.Overlay>,
     ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
@@ -30,7 +33,7 @@ const DialogOverlay = forwardRef<
     <DialogPrimitive.Overlay
         ref={ref}
         className={cn(
-            "fixed inset-0 z-50 bg-black/40 backdrop-blur-sm data-[state=open]:animate-fade-in",
+            "fixed inset-0 z-50 bg-black/40 md:backdrop-blur-sm data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out data-[state=closed]:pointer-events-none",
             className
         )}
         {...props}
@@ -51,12 +54,14 @@ function keepOpenForPortals(e: { target: EventTarget | null; preventDefault: () 
 // Standard dialog content (existing behavior)
 interface DialogContentProps extends ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
     hideCloseButton?: boolean;
+    /** The window's own parts set their padding and run to its edges (a footer band, a side panel). */
+    flush?: boolean;
 }
 
 const DialogContent = forwardRef<
     ElementRef<typeof DialogPrimitive.Content>,
     DialogContentProps
->(({ className, children, hideCloseButton = false, ...props }, ref) => (
+>(({ className, children, hideCloseButton = false, flush = false, ...props }, ref) => (
     <DialogPortal>
         <DialogOverlay />
         <DialogPrimitive.Content
@@ -77,17 +82,17 @@ const DialogContent = forwardRef<
                 // CRITICAL: overflow-hidden clips scrollbar to rounded corners
                 "overflow-hidden flex flex-col",
                 // Animation
-                "data-[state=open]:animate-slide-in-up",
+                "data-[state=open]:animate-window-in",
                 className
             )}
             {...props}
         >
             {/* Inner scrollable area — stays inside the rounded clip */}
             <div
-                className="flex-1 overflow-y-auto p-4 md:p-6"
+                className={cn("flex-1 overflow-y-auto", !flush && "p-4 md:p-6")}
                 style={{
-                    paddingTop: "max(1rem, env(safe-area-inset-top))",
-                    paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
+                    paddingTop: `max(${flush ? "0px" : "1rem"}, env(safe-area-inset-top))`,
+                    paddingBottom: `max(${flush ? "0px" : "1rem"}, env(safe-area-inset-bottom))`,
                 }}
             >
                 {children}
@@ -126,7 +131,7 @@ const DialogWindowContent = forwardRef<
             onInteractOutside={keepOpenForPortals}
             className={cn(
                 "fixed z-50 flex flex-col overflow-hidden bg-[var(--card-bg)] duration-200",
-                "data-[state=open]:animate-fade-in",
+                "data-[state=open]:animate-window-in",
                 className
             )}
             {...props}
@@ -225,11 +230,7 @@ const BottomSheetContent = forwardRef<
                     initial={{ y: "100%" }}
                     animate={{ y: 0 }}
                     exit={{ y: "100%" }}
-                    transition={{
-                        type: "spring",
-                        damping: 30,
-                        stiffness: 300,
-                    }}
+                    transition={SPRING_MOVE}
                     drag="y"
                     dragConstraints={{ top: 0, bottom: 0 }}
                     dragElastic={{ top: 0, bottom: 0.5 }}
@@ -292,7 +293,7 @@ const SheetContent = forwardRef<
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
+                transition={DEFAULT_TRANSITION}
             />
         </DialogPrimitive.Overlay>
         <DialogPrimitive.Content ref={ref} forceMount asChild aria-modal="true" {...props}>
@@ -306,7 +307,7 @@ const SheetContent = forwardRef<
                 initial={{ x: "100%" }}
                 animate={{ x: 0 }}
                 exit={{ x: "100%" }}
-                transition={{ type: "spring", stiffness: 380, damping: 40 }}
+                transition={SPRING_MOVE}
             >
                 {children}
             </motion.div>

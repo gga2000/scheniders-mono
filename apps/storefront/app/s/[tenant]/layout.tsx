@@ -14,6 +14,7 @@ import { resolveStoreTenant, requireStoreTenant } from "@/lib/route-guards";
 import { getRequestOrigin, htmlLangFor, ogLocaleFor, getStorefrontBase, storeDisplayName, storeOgImage } from "@/lib/seo";
 import { StoreBaseProvider } from "@/lib/store-context";
 import { resolveV2PageMetadata } from "@/lib/storefront-runtime";
+import { BrokenImageGuard } from "@/components/broken-image-guard";
 import { CartHydrator } from "@/components/cart-hydrator";
 import { HtmlLang } from "@/components/html-lang";
 import { SchneidersAnalyticsPixels } from "@/components/schneiders/analytics-pixels";
@@ -294,6 +295,7 @@ export default async function TenantLayout({ params, children }: Props) {
             floats over page content any more. */}
         {children}
       </div>
+      <BrokenImageGuard />
       <SchneidersNewsletterPopup config={schn.newsletter_popup} />
     </StoreBaseProvider>
   );

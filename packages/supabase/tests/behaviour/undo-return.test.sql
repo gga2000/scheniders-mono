@@ -9,7 +9,9 @@
 --   * an order refused before the desk took it in stays refused and gets its
 --     old reason back; a second undo cannot give the same stock back twice;
 --   * an order with no history keeps the old answer, 'confirmed';
---   * a person from another shop cannot undo.
+--   * a person from another shop cannot undo;
+--   * the desk takes in only what the order holds, and undoing a write-off
+--     never leaves more stock than before (security audit, 24 Dec 2026).
 -- Each statement runs in its own transaction, as each desk click does, so
 -- the history rows get their own times.
 
@@ -29,6 +31,9 @@ INSERT INTO public.orders (id, tenant_id, order_id, status, rejection_reason) VA
   ('a0000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '1002', 'in_transit', NULL),
   ('a0000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001', '1003', 'completed',  NULL),
   ('a0000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001', '1004', 'rejected',   'قديم بلا سجل');
+
+-- Every order holds two of the product.
+UPDATE public.orders SET items = '[{"product_id":"c0000000-0000-4000-8000-000000000001","quantity":2}]'::jsonb;
 
 -- 1002 was refused on a call before it reached the desk.
 UPDATE public.orders SET status = 'rejected', rejection_reason = 'الزبون رفض بالتلفون' WHERE order_id = '1002';
@@ -119,3 +124,38 @@ EXCEPTION WHEN insufficient_privilege THEN
   NULL;
 END $$;
 SELECT pg_temp.check((SELECT status = 'rejected' FROM public.orders WHERE order_id = '1001'), '1001 untouched by another shop');
+
+-- 6. More pieces than the order holds, over two lines, or a product that is not on it.
+INSERT INTO public.products (id, tenant_id, stock_quantity) VALUES
+  ('c0000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 5);
+INSERT INTO public.orders (id, tenant_id, order_id, status, items) VALUES
+  ('a0000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001', '1006', 'in_transit',
+   '[{"product_id":"c0000000-0000-4000-8000-000000000002","quantity":8}]');
+DO $$
+DECLARE v_bad jsonb;
+BEGIN
+  FOR v_bad IN SELECT * FROM jsonb_array_elements('[
+    [{"product_id":"c0000000-0000-4000-8000-000000000002","quantity":5,"dest":"write_off"},
+     {"product_id":"c0000000-0000-4000-8000-000000000002","quantity":4,"dest":"restock"}],
+    [{"product_id":"c0000000-0000-4000-8000-000000000001","quantity":1,"dest":"write_off"}]]'::jsonb) LOOP
+    BEGIN
+      PERFORM public.process_return('a0000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001', 'x', 'desk', NULL, v_bad);
+      RAISE EXCEPTION 'FAIL the desk took in what is not on the order: %', v_bad;
+    EXCEPTION WHEN invalid_parameter_value THEN NULL;
+    END;
+  END LOOP;
+END $$;
+SELECT pg_temp.check((SELECT status = 'in_transit' FROM public.orders WHERE order_id = '1006'), '1006 not taken in');
+
+-- 7. Eight written off with five on the shelf, then undone: five again, not eight.
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT public.process_return('a0000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001', 'x', 'desk', NULL,
+  '[{"product_id":"c0000000-0000-4000-8000-000000000002","quantity":8,"dest":"write_off"}]'::jsonb);
+COMMIT;
+SELECT pg_temp.check((SELECT stock_quantity = 0 FROM public.products WHERE id = 'c0000000-0000-4000-8000-000000000002'), 'shelf empty');
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT public.undo_return('a0000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001');
+COMMIT;
+SELECT pg_temp.check((SELECT stock_quantity = 5 FROM public.products WHERE id = 'c0000000-0000-4000-8000-000000000002'), 'undo gives back only what was taken');

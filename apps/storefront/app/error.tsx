@@ -26,8 +26,10 @@ export default function Error({
         <h1 className="text-4xl font-bold text-zinc-900 mb-2">صار خطأ</h1>
         <p className="text-zinc-600 mb-6">ما كدرنا نفتح هاي الصفحة. جرّب مرة ثانية.</p>
         <button
-          onClick={retry}
-          className="inline-block bg-brand-primary text-white px-6 py-2 rounded-lg font-medium hover:opacity-90"
+          // A script the connection dropped is only fetched again by a real
+          // reload; re-rendering would ask for the same failed module.
+          onClick={() => (error.name === "ChunkLoadError" ? window.location.reload() : retry())}
+          className="inline-flex min-h-12 items-center rounded-lg bg-zinc-900 px-8 font-medium text-white hover:bg-zinc-800"
         >
           جرّب مرة ثانية
         </button>

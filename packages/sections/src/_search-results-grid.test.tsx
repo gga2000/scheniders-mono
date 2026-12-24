@@ -103,8 +103,18 @@ describe("filterProductsByQuery", () => {
     ).toEqual(["ROSE-1"]);
   });
   it("returns everything for an empty query", () => {
-    expect(filterProductsByQuery(products, "")).toBe(products);
-    expect(filterProductsByQuery(products, "   ")).toBe(products);
+    expect(filterProductsByQuery(products, "")).toEqual(products);
+    expect(filterProductsByQuery(products, "   ")).toEqual(products);
+  });
+
+  it("puts what can be bought first and keeps the order within each half", () => {
+    const [rose, hand, oud] = products as [Product, Product, Product];
+    const soldOut = { ...rose, stock_quantity: 0 };
+    expect(filterProductsByQuery([soldOut, hand, oud], "").map((p) => p.id)).toEqual([
+      hand.id,
+      oud.id,
+      rose.id,
+    ]);
   });
 });
 
@@ -135,8 +145,10 @@ describe("search_results_grid — server-side filtering", () => {
 
   it("renders the empty state with the searched term when nothing matches", () => {
     const html = render("zzz");
-    expect(html).toContain("لا توجد منتجات تطابق بحثك.");
-    expect(html).toContain("بحثت عن: &quot;zzz&quot;");
+    expect(html).toContain("ما لكينا منتج بهذا الاسم. جرّب كلمة أقصر.");
+    expect(html).toContain("دوّرت على: &quot;zzz&quot;");
+    // One way on that always works, and only one "nothing found" card.
+    expect(html).toContain('href="/s/acme/products"');
     expect(html).not.toContain("عطر الورد");
   });
 });

@@ -95,6 +95,7 @@ import {
   WhatsAppIcon,
   Stars,
 } from "./helpers/primitives";
+import { readingRowClass, readingTextClass } from "./helpers/reading";
 import { PRESSABLE } from "./helpers/utils";
 import { useStoreBase } from "./helpers/store-context";
 import { resolveTenantWhatsapp, whatsappCartLink } from "./helpers/whatsapp";
@@ -1288,9 +1289,11 @@ export function PdpDirectOrderRender({
   const invalidStyle: React.CSSProperties = {
     borderColor: "var(--bk-danger, #dc2626)",
   };
-  const labelCls =
-    "block font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft mb-bk-2xs";
-  const hintCls = "text-bk-ink-faint normal-case tracking-normal";
+  const labelCls = cn(
+    "block font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft mb-bk-2xs",
+    readingTextClass(locale),
+  );
+  const hintCls = "text-bk-ink-soft normal-case tracking-normal";
   const errorCls = "mt-bk-2xs font-label font-bold text-xs text-bk-danger";
   const stepperBtnCls =
     "flex h-11 w-11 items-center justify-center transition-opacity duration-bk-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus";
@@ -1694,7 +1697,7 @@ export function PdpDirectOrderRender({
               data-layer="form"
               data-layer-label="Order form"
             >
-              <div className="flex items-center gap-bk-xs">
+              <div className={cn("flex items-center gap-bk-xs", readingRowClass(locale))}>
                 <StepChip n={1} />
                 <h2 className="font-display font-black text-base sm:text-lg">
                   {formTitle}
@@ -1702,8 +1705,11 @@ export function PdpDirectOrderRender({
               </div>
 
               {recognised && (
-                <p data-testid="welcome-back" className="flex items-center justify-between gap-bk-xs rounded-bk-input bg-bk-decor-a/40 px-3 py-2 text-xs sm:text-sm text-bk-ink">
-                  <span className="inline-flex items-center gap-1.5">
+                <p
+                  data-testid="welcome-back"
+                  className={cn("flex items-center justify-between gap-bk-xs rounded-bk-input bg-bk-decor-a/40 px-3 py-2 text-xs sm:text-sm text-bk-ink", readingRowClass(locale))}
+                >
+                  <span className={cn("inline-flex items-center gap-1.5", readingRowClass(locale))}>
                     <MaterialIcon name="waving_hand" className="text-sm" />
                     {s("welcomeBack")}
                   </span>
@@ -1882,7 +1888,7 @@ export function PdpDirectOrderRender({
                 <p className="font-label text-xs font-bold uppercase tracking-[0.2em] text-bk-ink-soft">
                   {s("chooseVariant")}
                 </p>
-                <div className="flex flex-wrap gap-bk-xs">
+                <div className={cn("flex flex-wrap gap-bk-xs", readingRowClass(locale))}>
                   {chosen.variants.map((v) => {
                     const left = stockLeftFor(product, v);
                     const active = chosen.variant?.id === v.id;
@@ -1928,7 +1934,7 @@ export function PdpDirectOrderRender({
               data-layer="qty"
               data-layer-label="Quantity stepper"
             >
-              <div className="flex items-center gap-bk-xs">
+              <div className={cn("flex items-center gap-bk-xs", readingRowClass(locale))}>
                 <StepChip n={2} />
                 <h2 className="font-display font-black text-base sm:text-lg">
                   {qtyTitle}
@@ -1973,7 +1979,7 @@ export function PdpDirectOrderRender({
                           <bdi>{formatPrice(rung.unit_price, locale)}</bdi>
                         </span>
                         {rung.saves > 0 && (
-                          <span className="font-label text-[10px] font-bold tabular-nums text-bk-primary">
+                          <span className="font-label text-[11px] font-bold tabular-nums text-bk-primary-text">
                             <bdi>
                               {locale === "en" ? "save " : locale === "ku" ? "دەپارێزیت " : "توفّر "}
                               {formatPrice(rung.saves, locale)}
@@ -1986,13 +1992,13 @@ export function PdpDirectOrderRender({
                 </div>
               )}
               <div
-                className="flex items-center justify-between bg-bk-surface-alt px-2 py-1.5"
+                className={cn("flex items-center justify-between bg-bk-surface-alt px-2 py-1.5", readingRowClass(locale))}
                 style={{
                   border: "1px solid var(--bk-divider, rgb(26 26 26 / 0.14))",
                   borderRadius: "var(--bk-radius-input, 0.75rem)",
                 }}
               >
-                <span className="pl-2 font-body text-sm text-bk-ink-soft">
+                <span className="px-2 font-body text-sm text-bk-ink-soft">
                   {s("quantity")}
                 </span>
                 {/* 44 px targets; at the bounds the button stays in the tab
@@ -2050,7 +2056,7 @@ export function PdpDirectOrderRender({
                 {paymentTitle}
               </h2>
               <div
-                className="flex items-center gap-3 px-4 py-3"
+                className={cn("flex items-center gap-3 px-4 py-3", readingRowClass(locale))}
                 style={{
                   backgroundColor:
                     "color-mix(in srgb, var(--bk-primary, #ff5a8a) 7%, var(--bk-surface, #ffffff))",
@@ -2059,7 +2065,7 @@ export function PdpDirectOrderRender({
                 }}
               >
                 <MaterialIcon name="payments" className="text-2xl" />
-                <div className="flex-1 leading-tight">
+                <div className={cn("flex-1 leading-tight", readingTextClass(locale))}>
                   <p className="font-display font-black text-sm">{s("cod")}</p>
                   <p className="font-body text-xs text-bk-ink-soft">
                     {s("codNote")}
@@ -2072,7 +2078,7 @@ export function PdpDirectOrderRender({
                     <ul className="mt-1 space-y-0.5 font-body text-xs text-bk-ink-soft">
                       {classicSla && (
                         <li
-                          className="flex items-center gap-1"
+                          className={cn("flex items-center gap-1", readingRowClass(locale))}
                           data-i18n-field={ownDeliverySla ? "delivery_sla_i18n" : undefined}
                         >
                           <MaterialIcon
@@ -2083,19 +2089,19 @@ export function PdpDirectOrderRender({
                         </li>
                       )}
                       {returnsLabel && (
-                        <li className="flex items-center gap-1">
+                        <li className={cn("flex items-center gap-1", readingRowClass(locale))}>
                           <MaterialIcon name="cached" className="text-sm" />
                           {returnsLabel}
                         </li>
                       )}
                       {pointsToEarn > 0 && (
-                        <li className="flex items-center gap-1" data-points-to-earn={pointsToEarn}>
+                        <li className={cn("flex items-center gap-1", readingRowClass(locale))} data-points-to-earn={pointsToEarn}>
                           <MaterialIcon name="loyalty" className="text-sm" />
                           {s("earnOnDelivery").replace("{points}", formatPoints(pointsToEarn, locale))}
                         </li>
                       )}
                       {inspectBeforePaying && (
-                        <li className="flex items-center gap-1" data-inspect-before-paying>
+                        <li className={cn("flex items-center gap-1", readingRowClass(locale))} data-inspect-before-paying>
                           <MaterialIcon name="visibility" className="text-sm" />
                           {DOOR_CHECK_LINE[locale]}
                         </li>
@@ -2123,7 +2129,7 @@ export function PdpDirectOrderRender({
                 borderRadius: "var(--bk-radius-input, 0.75rem)",
               }}
             >
-              <div className="flex items-center justify-between font-body text-sm text-bk-ink-soft">
+              <div className={cn("flex items-center justify-between font-body text-sm text-bk-ink-soft", readingRowClass(locale))}>
                 <span>{s("delivery")}</span>
                 <span className="tabular-nums" data-delivery-fee>
                   {!quote.known ? (
@@ -2143,7 +2149,7 @@ export function PdpDirectOrderRender({
                 </span>
               </div>
               {offerAmount > 0 && (
-                <div className="flex items-center justify-between font-body text-sm text-bk-ink-soft" data-offer-discount>
+                <div className={cn("flex items-center justify-between font-body text-sm text-bk-ink-soft", readingRowClass(locale))} data-offer-discount>
                   <span>{s("offerOff")}</span>
                   <span className="tabular-nums font-bold text-bk-success">
                     <bdi>−{formatPrice(offerAmount, locale)}</bdi>
@@ -2177,7 +2183,7 @@ export function PdpDirectOrderRender({
                     .join(" · ")}
                 </p>
               ) : null}
-              <div className="flex items-center justify-between">
+              <div className={cn("flex items-center justify-between", readingRowClass(locale))}>
                 <span className="font-display font-black text-base">
                   {s("total")}
                   {totalExcludesDelivery && (
@@ -2246,7 +2252,7 @@ export function PdpDirectOrderRender({
                     </span>
                   )}
                   <span className="mt-0.5 flex items-baseline gap-1.5">
-                    <span className="font-display text-sm font-black tabular-nums text-bk-primary">
+                    <span className="font-display text-sm font-black tabular-nums text-bk-primary-text">
                       <bdi>{formatPrice(bumpPrice, locale)}</bdi>
                     </span>
                     {bumpPrice < bumpBasePrice && (
