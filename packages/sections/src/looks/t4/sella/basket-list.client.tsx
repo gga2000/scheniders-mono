@@ -9,10 +9,11 @@ import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { splitList } from "../shell/split-list";
 import { t4String } from "../shell/strings";
 import { useAddAll } from "../shell/use-add-all";
 import { BASKET_LIST_CSS } from "./basket-list.styles";
-import { amountIn, matchLine, splitList, type ListItem } from "./match-list";
+import { amountIn, matchLine, type ListItem } from "./match-list";
 
 /** One field over a photo of the season's fruit: the shopper writes what the
  *  house needs, each thing finds its product and price in the sheet above

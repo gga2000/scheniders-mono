@@ -6,14 +6,6 @@ export interface ListItem extends ProductTile {
   words: string;
 }
 
-/** The lines of what a shopper typed or pasted: one thing each. */
-export function splitList(text: string): string[] {
-  return text
-    .split(/[\n,،؛;]+/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
-
 /** Amounts and joining words people write beside a thing's name
  *  («2 طماطة», «كيلو خيار»): they are not part of what is searched. */
 const AMOUNT = /^(?:[\d٠-٩.]+|كيلو|نص|ربع|كغم|غم|لتر|علبة|حبة|و|kg|g|kilo|a|an|some|of)$/iu;

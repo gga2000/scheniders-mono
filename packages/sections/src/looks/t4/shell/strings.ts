@@ -27,9 +27,9 @@ const STRINGS = {
   card_lines: { ar: "جمل جاهزة", en: "Ready lines", ku: "ڕستەی ئامادە" },
   card_hint: { ar: "اكتب اللي بقلبك…", en: "Write what you feel…", ku: "ئەوەی لە دڵتدایە بنووسە…" },
   card_label: { ar: "كلام الكارت", en: "The words on the card", ku: "قسەی سەر کارتەکە" },
-  write_here: { ar: "اضغط واكتب هنا", en: "Tap and write here", ku: "دەست لێ بدە و لێرە بنووسە" },
-  wipe: { ar: "امسح الورقة", en: "Clear the page", ku: "پەڕەکە بسڕەوە" },
-  ink: { ar: "لون الحبر", en: "Ink colour", ku: "ڕەنگی مەرەکەب" },
+  budget: { ar: "المبلغ", en: "Budget", ku: "بڕی پارە" },
+  add_gift: { ar: "ضيف الهدية للسلة", en: "Add the gift to cart", ku: "دیارییەکە بخە ناو سەبەتە" },
+  another_idea: { ar: "فكرة ثانية", en: "Another idea", ku: "بیرۆکەیەکی تر" },
   size: { ar: "القياس", en: "Size", ku: "قەبارە" },
   on_delivery: { ar: "كاش عند الاستلام", en: "Cash on delivery", ku: "کاش لە کاتی وەرگرتن" },
 } as const satisfies Record<string, I18nString>;

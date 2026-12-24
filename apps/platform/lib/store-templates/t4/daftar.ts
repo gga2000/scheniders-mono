@@ -1,7 +1,8 @@
 // Store template — Daftar («دفتر»), books, stationery and handmade.
-// A pile of cloth-bound books whose spines are the products, a real open
-// book that is the shop's contents, a sheet of paper to try the pen on and a
-// room of shelves to end in: lilac, oxblood, marigold and cream.
+// The shop is one big pop-up book on a strong blue: a paper city stands up
+// out of it under a gold moon, each category is a pair of pages in its own
+// colour that turn as you scroll, what is new is a strip folded like a
+// screen, and a slider puts a gift together for what the shopper can spend.
 
 import { buildT4 } from "./build";
 import { generalPack } from "../content-packs/general";
@@ -10,23 +11,23 @@ export const daftarTemplate = buildT4({
     id: "t4_daftar",
     name_i18n: { en: "Daftar", ar: "دفتر" },
     description_i18n: {
-        en: "For books, stationery and handmade: products are cloth-bound books in a pile, and the whole shop is the contents page of an open book.",
-        ar: "للكتب والقرطاسية وشغل الإيد: المنتجات كتب بغلاف قماش فوق بعضها، والمتجر كله فهرس بكتاب مفتوح.",
-        ku: "بۆ کتێب و قرتاسییە و کاری دەست: بەرهەمەکان کتێبی بەرگ قوماشن لەسەر یەک، و هەموو فرۆشگاکە ناوەڕۆکی کتێبێکی کراوەیە.",
+        en: "For books, stationery and handmade: a paper city stands up out of a book, every category is a page that turns, and a slider finds a gift for any budget.",
+        ar: "للكتب والقرطاسية وشغل الإيد: مدينة ورق تطلع من كتاب، كل قسم صفحة تنقلب، والزبون يحدد المبلغ ويطلعله هدية تناسبه.",
+        ku: "بۆ کتێب و قرتاسییە و کاری دەست: شارێکی کاغەزی لە کتێبەوە هەڵدەستێت، هەر بەشێک لاپەڕەیەکە هەڵدەدرێتەوە، و بۆ هەر بڕە پارەیەک دیارییەک دەدۆزێتەوە.",
     },
     brand_kit: {
         colors: {
-            primary: "#6b1224",
-            secondary: "#f5a30a",
-            accent: "#bfa6e6",
-            surface: "#f9f5fd",
-            surface_alt: "#ebe1f7",
-            ink: "#2a0d2e",
-            success: "#1c6b45",
-            danger: "#c22415",
+            primary: "#ffc72c",
+            secondary: "#fa5a63",
+            accent: "#0fbad0",
+            surface: "#004cc7",
+            surface_alt: "#003a9e",
+            ink: "#ffffff",
+            success: "#8ff0b4",
+            danger: "#ffc2b8",
         },
-        typography: { display: "Alyamama", body: "DM Sans", display_ar: "Alyamama", body_ar: "IBM Plex Sans Arabic", scale: "comfortable" },
-        shape: { radius: "soft", border_thickness: "thin", shadow_style: "flat", rotation_intensity: "subtle" },
+        typography: { display: "Estedad", body: "DM Sans", display_ar: "Estedad", body_ar: "IBM Plex Sans Arabic", scale: "comfortable" },
+        shape: { radius: "pill", border_thickness: "thin", shadow_style: "flat", rotation_intensity: "none" },
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },
     },
@@ -40,18 +41,18 @@ export const daftarTemplate = buildT4({
             ku: "دوکانێکی بچووک کە کاغەزی خۆش دەوێت. دەفتەر و قەڵەم و کاری دەست هەڵدەبژێرین و دەیگەیەنینە بەر دەرگات.",
         },
     },
-    aboutPhoto: "/example-products/looks/t4_daftar/bookcase.webp",
+    aboutPhoto: "/example-products/looks/t4_daftar/city-photo.webp",
     shopLabel: { ar: "شوف كل المنتجات", en: "See all products", ku: "هەموو بەرهەمەکان ببینە" },
     productPhoto: "portrait",
     relatedCount: 4,
     story_style: "page",
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
-        s("book_stack"),
-        s("open_book"),
-        grid({ heading_i18n: { ar: "على الميز", en: "On the desk", ku: "لەسەر مێزەکە" }, query: { sort: "newest", limit: 8, sold_out_last: true } }),
-        s("pen_test"),
-        s("book_room"),
+        s("book_world"),
+        s("world_pages"),
+        grid({ heading_i18n: { ar: "وصل جديد", en: "Just in", ku: "تازە گەیشتوو" }, query: { sort: "newest", limit: 6, sold_out_last: true } }),
+        s("gift_budget"),
+        s("desk_skyline"),
         s("cart_bar"),
     ],
 });

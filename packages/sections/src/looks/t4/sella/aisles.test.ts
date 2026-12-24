@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { sceneFor } from "../shell/scene";
 import marketAisles from "./market-aisles";
-import { sceneFor } from "./aisles";
 
 const { scenes } = marketAisles.defaultProps;
 const photoOf = (...names: string[]) => sceneFor(names, scenes)?.image_url.match(/aisle-(\w+)\./)?.[1] ?? null;

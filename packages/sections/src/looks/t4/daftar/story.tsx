@@ -5,7 +5,7 @@ import { StoryExtras } from "../shell/story-extras";
 import type { StoryProps } from "../shell/story-types";
 import { DAFTAR_STORY_CSS } from "./story.styles";
 
-/** What the shop wrote, set like the first page of a chapter: the opening
+/** What the shop wrote, on a white page with its corner folded: the opening
  *  line large, the rest under it. */
 export function DaftarStory({ story, heading, locale }: StoryProps) {
   return (

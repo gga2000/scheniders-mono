@@ -1,11 +1,12 @@
 import { lookSections, type LookPack } from "../types";
-import bookRoom from "./daftar/book-room";
-import bookStack from "./daftar/book-stack";
+import bookWorld from "./daftar/book-world";
 import { DaftarCard } from "./daftar/card";
+import { DaftarCategoryHead } from "./daftar/category-head";
+import deskSkyline from "./daftar/desk-skyline";
 import { DaftarFooter } from "./daftar/footer.lazy";
+import giftBudget from "./daftar/gift-budget";
 import { DaftarHeader } from "./daftar/header.lazy";
-import openBook from "./daftar/open-book";
-import penTest from "./daftar/pen-test";
+import worldPages from "./daftar/world-pages";
 import { DarCard } from "./dar/card";
 import { DarFooter } from "./dar/footer.lazy";
 import { DarHeader } from "./dar/header.lazy";
@@ -45,23 +46,23 @@ export const t4Looks: LookPack = {
     marketAisles,
     bouquetStage,
     ribbonSteps,
-    bookStack,
-    openBook,
-    bookRoom,
+    bookWorld,
+    worldPages,
+    giftBudget,
+    deskSkyline,
     productStory,
     roomFit,
     guestTable,
     doilySteps,
     dishBasket,
     cardWriter,
-    penTest,
   ),
   grids: {
     t4_dar: lookGridOf("t4d", DarCard),
     t4_siniya: lookGridOf("t4s", SiniyaCard, "mx-auto max-w-6xl"),
     t4_sella: { ...lookGridOf("t4m", SellaCard, "mx-auto max-w-[84rem]"), CategoryHead: SellaCategoryHead },
     t4_warda: lookGridOf("t4w", WardaCard, "mx-auto max-w-[76rem]"),
-    t4_daftar: lookGridOf("t4n", DaftarCard, "mx-auto max-w-[80rem]"),
+    t4_daftar: { ...lookGridOf("t4n", DaftarCard, "mx-auto max-w-[80rem]"), CategoryHead: DaftarCategoryHead },
   },
   headers: { t4_dar: DarHeader, t4_siniya: SiniyaHeader, t4_sella: SellaHeader, t4_warda: WardaHeader, t4_daftar: DaftarHeader },
   footers: { t4_dar: DarFooter, t4_siniya: SiniyaFooter, t4_sella: SellaFooter, t4_warda: WardaFooter, t4_daftar: DaftarFooter },

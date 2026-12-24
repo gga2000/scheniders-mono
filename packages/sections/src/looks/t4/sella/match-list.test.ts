@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { amountIn, matchLine, splitList, type ListItem } from "./match-list";
+import { splitList } from "../shell/split-list";
+import { amountIn, matchLine, type ListItem } from "./match-list";
 
 const item = (name: string, left = 5): ListItem => ({
   id: name,

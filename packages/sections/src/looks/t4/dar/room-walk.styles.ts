@@ -9,13 +9,13 @@ export const ROOM_WALK_CSS = `
 .t4rw-room>picture{transform:scale(calc(1 + var(--z,0)*.22));transform-origin:38% 70%;will-change:transform}
 .t4rw-blank{position:absolute;inset:0;background:var(--bk-surface-alt)}
 .t4rw-words{position:absolute;inset-inline:1.25rem;top:calc(4.75rem + env(safe-area-inset-top,0px));display:grid;justify-items:start;gap:.35rem}
-.t4rw-words h1,.t4rw-words h2{font-family:var(--bk-font-display);font-weight:300;font-size:clamp(3rem,14.5vw,8.5rem);line-height:1.22;text-wrap:balance}
+.t4rw-words h1,.t4rw-words h2{font-family:var(--bk-font-display);font-weight:700;font-size:clamp(3.8rem,19.5vw,9rem);line-height:1.12;text-wrap:balance}
 .t4rw-words a{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;font-size:1.0625rem;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.45em}
 .t4rw-foot{position:absolute;inset-inline:0;bottom:0;background:var(--bk-surface);color:var(--bk-ink);padding-bottom:env(safe-area-inset-bottom,0px)}
 .t4rw-foot ul{display:grid;grid-template-columns:1fr 1fr}
 .t4rw-foot li+li{border-inline-start:1px solid color-mix(in srgb,var(--bk-ink) 20%,transparent)}
 .t4rw-foot a{display:grid;gap:.1rem;align-content:center;min-height:5rem;padding:.7rem 1.25rem}
-.t4rw-foot span:first-child{font-weight:500;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t4rw-foot span:first-child{font-weight:600;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t4rw-foot [data-t4-price]{font-size:.95rem;color:var(--bk-ink-soft)}
 .t4rw-foot small{font-size:.75em}
 .t4rw-foot s{display:none}
@@ -35,7 +35,7 @@ export const ROOM_WALK_CSS = `
 @media (min-width:900px){
 .t4rw-words{inset-inline:2.5rem;top:7.5rem;width:46%}
 .t4rw-room[data-side=end] .t4rw-words{margin-inline-start:auto;inset-inline-start:auto}
-.t4rw-words h1,.t4rw-words h2{font-size:clamp(4rem,7.6vw,8.5rem)}
+.t4rw-words h1,.t4rw-words h2{font-size:clamp(5rem,10vw,11.5rem)}
 .t4rw-foot{inset-inline-end:auto;min-width:min(38rem,50%)}
 .t4rw-room[data-side=end] .t4rw-foot{inset-inline-start:auto;inset-inline-end:0}
 .t4rw-foot a{padding:1rem 2.5rem}

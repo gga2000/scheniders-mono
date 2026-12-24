@@ -27,6 +27,8 @@ export const T4_LABELS: LookLabels = {
         ingredients: { en: "Ingredients, with commas", ar: "المكونات، بيناتها فارزة", ku: "پێکهاتەکان، بە فاریزە" },
         lines: { en: "Ready lines", ar: "الجمل الجاهزة", ku: "ڕستە ئامادەکان" },
         gifts_label: { en: "Line above the gifts", ar: "السطر فوق الهدايا", ku: "دێڕی سەرووی دیارییەکان" },
+        moon_url: { en: "What rises behind it", ar: "الصورة اللي تطلع من وراها", ku: "ئەوەی لە پشتییەوە هەڵدێت" },
+        start_budget: { en: "Amount at the start", ar: "المبلغ بالبداية", ku: "بڕی پارە لە سەرەتادا" },
         max_gifts: { en: "Gifts shown", ar: "عدد الهدايا", ku: "ژمارەی دیاری" },
     },
     options: {
@@ -36,7 +38,7 @@ export const T4_LABELS: LookLabels = {
         syrup: { en: "Poured syrup", ar: "شيرة مصبوبة", ku: "شیلەی ڕژاو" },
         panel: { en: "Round panel", ar: "لوحة مدوّرة", ku: "تابلۆی خڕ" },
         tags: { en: "Paper tags", ar: "بطاقات ورق", ku: "کارتی کاغەز" },
-        page: { en: "Open book", ar: "كتاب مفتوح", ku: "کتێبی کراوە" },
+        page: { en: "White page", ar: "صفحة بيضة", ku: "لاپەڕەی سپی" },
         light: { en: "Light words", ar: "كلام فاتح", ku: "وشەی ڕووناک" },
         dark: { en: "Dark words", ar: "كلام غامق", ku: "وشەی تاریک" },
         straight: { en: "Straight", ar: "عدلة", ku: "ڕاست" },

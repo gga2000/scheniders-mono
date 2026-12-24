@@ -713,6 +713,7 @@ export const ARABIC_GOOGLE_FONTS: readonly string[] = [
     "Tajawal",
     "Alyamama",
     "Almarai",
+    "Beiruti",
     "IBM Plex Sans Arabic",
     "Readex Pro",
     "Noto Kufi Arabic",

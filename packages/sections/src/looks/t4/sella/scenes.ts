@@ -1,4 +1,4 @@
-import type { Scene } from "./aisles";
+import type { AisleScene } from "./aisles";
 
 const photo = (name: string) => ({
   image_url: `/example-products/looks/t4_sella/aisle-${name}.webp`,
@@ -6,7 +6,7 @@ const photo = (name: string) => ({
 });
 
 /** The colour each kind of goods is photographed on, and the photos of it. */
-export const SCENES: Scene[] = [
+export const SCENES: AisleScene[] = [
   { match: "خضرة، خضروات، خضار، فواكه، فاكهة، vegetables, fruit, سەوزە، میوە", ...photo("fresh"), tone: "#f23a12", text: "light" },
   { match: "ألبان، حليب، أجبان، بيض، dairy, milk, eggs, شیر، هێلکە", ...photo("dairy"), tone: "#a3c8e2", text: "dark" },
   { match: "خبز، صمون، معجنات، مخبز، bread, bakery, نان", ...photo("bread"), tone: "#b45c17", text: "light" },

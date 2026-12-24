@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { SectionRenderContext } from "../../../_types";
 import { categoryName } from "../shell/category-name";
-import { namesOf, sceneFor } from "./aisles";
+import { namesOf, sceneFor } from "../shell/scene";
 import { SCENES } from "./scenes";
 
 /** The top of a category's page, in the colour its room has on the home page. */

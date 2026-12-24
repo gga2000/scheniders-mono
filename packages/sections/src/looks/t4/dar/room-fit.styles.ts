@@ -4,7 +4,7 @@ export const ROOM_FIT_CSS = `
 .t4rf{background:var(--bk-surface);color:var(--bk-ink);padding-top:4.5rem;--paint:var(--bk-accent);--mark:var(--bk-on-accent)}
 .t4rf[data-paint=dark]{--paint:var(--bk-secondary);--mark:var(--bk-on-secondary)}
 .t4rf[data-paint=light]{--paint:color-mix(in srgb,var(--bk-surface) 45%,white);--mark:var(--bk-ink)}
-.t4rf h2{font-family:var(--bk-font-display);font-weight:300;font-size:clamp(2.6rem,11.5vw,5.25rem);line-height:1.25;padding:0 1rem 1.5rem;text-wrap:balance}
+.t4rf h2{font-family:var(--bk-font-display);font-weight:700;font-size:clamp(3.2rem,15.5vw,7rem);line-height:1.12;padding:0 1rem 1.5rem;text-wrap:balance}
 .t4rf-stage{position:relative;height:min(24rem,56svh);container-type:size;overflow:hidden}
 .t4rf-room{position:absolute;inset:0;--s:min(100cqw/(var(--wall) + 70),84cqh/(var(--tall) + 15));--half:calc(var(--wall)*var(--s)/2);--floor:15cqh;--top:calc(100% - var(--floor) - var(--tall)*var(--s));background:color-mix(in srgb,var(--paint) 55%,white)}
 .t4rf-room::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--paint) 84%,black);clip-path:polygon(0 0,calc(50% - var(--half)) var(--top),calc(50% - var(--half)) calc(100% - var(--floor)),0 100%,0 100%,100% 100%,calc(50% + var(--half)) calc(100% - var(--floor)),calc(50% + var(--half)) var(--top),100% 0,100% 100%,0 100%)}
@@ -23,7 +23,7 @@ export const ROOM_FIT_CSS = `
 .t4rf-tape{position:absolute;z-index:2;left:calc(50% - var(--half));width:calc(var(--half)*2);bottom:calc(var(--floor) - 2.35rem);height:1.7rem;color:var(--bk-ink);background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px calc(50*var(--s))) 0 0/100% 100%,repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px calc(10*var(--s))) 0 0/100% 38% no-repeat,color-mix(in srgb,var(--bk-surface) 30%,white);box-shadow:0 .3rem .5rem -.2rem rgb(0 0 0/.4)}
 .t4rf-tape bdi{position:absolute;inset-inline-end:0;inset-block:0;display:grid;place-items:center;padding-inline:.6rem;background:var(--bk-primary);color:var(--bk-on-primary);font-size:.8125rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .t4rf-panel{display:grid;gap:1.5rem;padding:1.75rem 1rem 3.5rem}
-.t4rf-verdict{font-family:var(--bk-font-display);font-weight:400;font-size:clamp(1.6rem,7vw,2.4rem);line-height:1.5;font-variant-numeric:tabular-nums}
+.t4rf-verdict{font-family:var(--bk-font-display);font-weight:600;font-size:clamp(1.9rem,8.4vw,2.8rem);line-height:1.3;font-variant-numeric:tabular-nums}
 .t4rf-verdict[data-over]{color:var(--bk-danger)}
 .t4rf-slide{display:grid;grid-template-columns:1fr auto;gap:.1rem 1rem;font-weight:500}
 .t4rf-slide input{grid-column:1/-1;appearance:none;width:100%;height:2.9rem;background:none;cursor:pointer;touch-action:pan-y}
@@ -52,7 +52,7 @@ export const ROOM_FIT_CSS = `
 /* the room and its controls side by side, every piece on one row under
    them, all of it inside one screen */
 .t4rf{display:grid;grid-template-columns:minmax(24rem,1fr) 2fr;grid-template-rows:1fr repeat(4,auto);padding-top:0}
-.t4rf h2{padding:3.5rem 2.5rem 1rem;font-size:clamp(2.75rem,5vw,5.25rem)}
+.t4rf h2{padding:3.5rem 2.5rem 1rem;font-size:clamp(3.4rem,6.4vw,7rem)}
 .t4rf-stage{grid-column:2;grid-row:1/span 4;height:clamp(28rem,100svh - 21rem,46rem)}
 .t4rf-panel{display:contents}
 .t4rf-verdict,.t4rf-slide,.t4rf-paints{margin-inline:2.5rem}

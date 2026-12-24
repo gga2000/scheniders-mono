@@ -26,7 +26,7 @@ export const darTemplate = buildT4({
             success: "#2f6b4f",
             danger: "#9b2c1c",
         },
-        typography: { display: "Alexandria", body: "Alexandria", display_ar: "Alexandria", body_ar: "Alexandria", scale: "comfortable" },
+        typography: { display: "Beiruti", body: "DM Sans", display_ar: "Beiruti", body_ar: "IBM Plex Sans Arabic", scale: "comfortable" },
         shape: { radius: "none", border_thickness: "thin", shadow_style: "flat", rotation_intensity: "none" },
         motion: { enabled: true, speed: "slow" },
         voice: { formality: "casual" },

@@ -15,8 +15,8 @@ import { useChrome } from "../shell/use-chrome";
 import { DAFTAR_SKIN_CSS } from "./skin.styles";
 import { DAFTAR_CSS } from "./styles";
 
-/** One quiet lilac line, the same ground the page opens on: menu, name,
- *  cart. */
+/** The top edge of the book, and the cart is its gold bookmark: it hangs
+ *  out of the edge, and longer once something is in it. */
 export function DaftarHeader(props: LookHeaderProps) {
   const chrome = useChrome(props);
   return (
@@ -54,8 +54,14 @@ export function DaftarHeader(props: LookHeaderProps) {
             </StoreLink>
           )}
           {chrome.showCart && (
-            <StoreLink href="/cart" className="t4n-cart" aria-label={chrome.cartLabel} data-bump={chrome.bump || undefined}>
-              <MaterialIcon name="shopping_bag" className="text-3xl" />
+            <StoreLink
+              href="/cart"
+              className="t4n-ribbon"
+              aria-label={chrome.cartLabel}
+              data-full={chrome.count > 0 || undefined}
+              data-bump={chrome.bump || undefined}
+            >
+              <MaterialIcon name="shopping_bag" className="text-2xl" />
               {chrome.count > 0 && <b>{chrome.count}</b>}
             </StoreLink>
           )}

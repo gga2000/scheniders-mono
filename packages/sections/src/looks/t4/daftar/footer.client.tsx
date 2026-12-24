@@ -7,8 +7,8 @@ import { FooterExtras } from "../shell/footer-extras";
 import { footerData } from "../shell/footer-data";
 import { t4String } from "../shell/strings";
 
-/** A book's last page: the name, what the shop is, how to reach and pay it,
- *  all set on the middle line. */
+/** Night over the paper city: the name large, what the shop is, how to reach
+ *  and pay it. */
 export function DaftarFooter(props: LookFooterProps) {
   const f = footerData(props);
   return (

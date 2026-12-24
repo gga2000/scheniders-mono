@@ -1,5 +1,6 @@
 import type { I18nString } from "@scheniders/shared";
-import { matchLine, splitList, type ListItem } from "./match-list";
+import { splitList } from "../shell/split-list";
+import { matchLine, type ListItem } from "./match-list";
 
 /** One thing a dish needs, and the shop's product for it when it has one. */
 export interface Ingredient {

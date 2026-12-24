@@ -5,15 +5,24 @@ import { PDP, photoToEdge } from "../shell/product-page.styles";
 // walls, thin rules, no boxes and one solid button.
 const S = "[data-store-root]:has(.t4d-head)";
 
-export const DAR_SKIN_CSS = `
-${S}{--t4-head:300}
+// The look's letters are drawn small and set close: the big ones get air
+// between words, and where the shared pages set them at reading size they
+// are a step larger.
+const LETTERS = `
+${S} :is(h1,h2,h3,.t4d-mark,.t4-menu-cats,.t4-menu-name,.t4d-foot-in>p,.t4d-st-lead,.t4rf-verdict,.font-bk-display,.font-display){word-spacing:.11em}
+${S} :is([data-section-type=cart_summary],[data-section-type=checkout_order_summary],[data-section-type=checkout_form]) :is(h1,h2){font-size:clamp(2.1rem,9vw,2.6rem);line-height:1.2}
+${S} :is([data-section-type=pdp_add_to_cart],[data-section-type=checkout_form],[data-section-type=cart_summary],[data-section-type=sticky_cta_bar],[data-brand-story=plain]) :is(button,a):is(.font-display,.font-bk-display),${S} [data-section-type=checkout_form] button .font-bk-display{font-size:1.3rem;line-height:1.3}
+`;
+
+export const DAR_SKIN_CSS = `${LETTERS}${S}{--t4-head:700}
 ${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:4/5;margin-inline:-1rem;border-radius:0!important}
 @media (min-width:900px){${S} [data-section-type=brand_story] section{padding:0;max-width:none}${S} [data-section-type=brand_story] [data-brand-story=plain]{max-width:none;gap:0;padding:0}${S} [data-brand-story=plain]>div:first-child{padding-inline:max(2.5rem,12%)}${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:auto;height:calc(100svh - 4.5rem);margin:0}}
 ${S} :is(.bento-card,input,textarea,select,[data-catalog-rail] button){border-radius:0!important;box-shadow:none!important}
 ${S} button.border,${S} .t4d-grid-box .border{border-radius:0!important}
-${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important;font-weight:500!important}
+${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important;font-weight:700!important}
 ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important}
-${S} [data-section-type=pdp_info_block] h1{font-weight:400}
+${S} [data-section-type=pdp_info_block] h1{font-weight:700;font-size:clamp(2.6rem,12vw,3.75rem);line-height:1.15}
+${S} :is([data-brand-story=plain],[data-section-type=faq_contact_split],[data-section-type=policy_content],[data-section-type=order_tracker],[data-section-type=cart_line_items]) h1{font-size:clamp(3.2rem,15vw,6.5rem);line-height:1.12}
 ${S} [data-section-type=pdp_info_block] p{color:var(--bk-ink-soft)}
 ${S} [data-catalog-grid]>:not(.t4d-grid){margin-inline:1rem}
 ${S} [data-catalog-rail] button[aria-pressed=true]{background:none!important;color:var(--bk-ink)!important;border-color:var(--bk-ink)!important;box-shadow:inset 0 -2px var(--bk-ink)!important}
@@ -27,6 +36,6 @@ ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S}${PDP} [data-section-type=pdp_gallery] .bento-card{max-width:none;aspect-ratio:auto;height:max(34rem,calc(100svh - 4.5rem))}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important;object-position:50% 72%}
 ${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(3rem,20svh,12rem)}
-${S} [data-section-type=pdp_info_block] h1{font-weight:300;font-size:3.5rem;line-height:1.3}
+${S} [data-section-type=pdp_info_block] h1{font-size:4.75rem;line-height:1.12}
 }
 `;

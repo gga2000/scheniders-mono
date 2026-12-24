@@ -1,7 +1,7 @@
 export const DAR_STORY_CSS = `
 .t4d-st{--rule:color-mix(in srgb,var(--bk-on-accent) 32%,transparent);display:grid;gap:2.75rem;margin-top:2.5rem;padding:3.75rem 1.25rem 4.25rem;background:var(--bk-accent);color:var(--bk-on-accent)}
 .t4d-st h2{font-weight:500;font-size:1.0625rem;line-height:1.7;margin-bottom:-1.75rem}
-.t4d-st-lead{font-family:var(--bk-font-display);font-weight:300;font-size:clamp(1.75rem,7.7vw,3.9rem);line-height:1.62;text-wrap:pretty}
+.t4d-st-lead{font-family:var(--bk-font-display);font-weight:700;font-size:clamp(2.1rem,9.4vw,4.75rem);line-height:1.3;text-wrap:pretty}
 .t4d-st-side{display:grid;gap:2rem;align-content:start}
 .t4d-st li{display:grid;grid-template-columns:minmax(7rem,1fr) 1.6fr;gap:.25rem 1.25rem;padding-block:1.1rem;border-top:1px solid var(--rule);line-height:1.75}
 .t4d-st li:last-child{border-bottom:1px solid var(--rule)}
