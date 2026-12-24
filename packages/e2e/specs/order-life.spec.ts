@@ -85,6 +85,12 @@ test("many orders move at once, and the page says so", async ({ people }) => {
     await expect(page.getByText("3 طلبات صارت مؤكد", { exact: true })).toBeVisible();
     for (const order of [one, two, three]) await expectStatus(order.id, "confirmed");
     await expect.poll(() => stockOf(product)).toMatchObject({ stock_quantity: 10, reserved_quantity: 3 });
+
+    // Again without a reload: the page must know the orders as its own first move left them.
+    await page.getByTitle("تحديد الكل").click();
+    await bar.getByRole("button", { name: "قيد التوصيل", exact: true }).click();
+    await expect(page.getByText("3 طلبات صارت قيد التوصيل", { exact: true })).toBeVisible();
+    for (const order of [one, two, three]) await expectStatus(order.id, "in_transit");
 });
 
 test("many orders move at once, but not one a colleague just changed", async ({ people }) => {
