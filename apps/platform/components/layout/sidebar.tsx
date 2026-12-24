@@ -193,7 +193,7 @@ export function Sidebar({
                         label={t(item.key)}
                         actionLabel={t(stackOpen ? "nav.hidePages" : "nav.showPages", { place: t(item.key) })}
                         accent="var(--nav-accent)"
-                        className="bottom-0.5 right-1"
+                        className="bottom-0 right-0.5"
                     />
                 )}
                 </div>

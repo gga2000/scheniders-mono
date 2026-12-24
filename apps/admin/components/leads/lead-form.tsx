@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import { cn } from "@/lib/utils";
 import { formatCount, formatIQD } from "@/lib/format";
 import type { LeadFormData, LeadSourcePlatform } from "@/types/leads";
@@ -46,6 +46,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { FocusReturnContent } from "@scheniders/ui/focus-return";
 import { normalizeIraqiPhone } from "./lead-phone";
 import { useCan } from "@/hooks/use-admin-auth";
 import { LeadIndustryManager } from "./lead-industry-manager";
@@ -142,14 +143,16 @@ const KIND_META: Record<string, { icon: LucideIcon; color: string }> = {
 };
 
 function FieldLabel({
+  htmlFor,
   children,
   required,
 }: {
+  htmlFor: string;
   children: React.ReactNode;
   required?: boolean;
 }) {
   return (
-    <label className="mb-1.5 block text-xs font-semibold text-[var(--muted)]">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-semibold text-[var(--muted)]">
       {children}
       {required && <span className="text-[var(--ink-red)]"> *</span>}
     </label>
@@ -189,11 +192,12 @@ function InputField({
   inputRef?: React.Ref<HTMLInputElement>;
   onHide?: () => void;
 }) {
+  const id = useId();
   const meta = KIND_META[kind];
   const Icon = icon ?? meta.icon;
   return (
     <div>
-      {label !== undefined && <FieldLabel required={required}>{label}</FieldLabel>}
+      {label !== undefined && <FieldLabel htmlFor={id} required={required}>{label}</FieldLabel>}
       <div className="relative">
         <span
           className={cn(
@@ -204,6 +208,7 @@ function InputField({
           <Icon className="h-4 w-4" />
         </span>
         <input
+          id={id}
           ref={inputRef}
           type={kind === "number" ? "number" : kind}
           inputMode={
@@ -246,6 +251,7 @@ function InputField({
 }
 
 function SelectField({
+  id: ownId,
   label,
   value,
   onChange,
@@ -253,6 +259,8 @@ function SelectField({
   required,
   leading,
 }: {
+  /** Set when the label sits outside this field. */
+  id?: string;
   label?: React.ReactNode;
   value: string;
   onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
@@ -260,14 +268,17 @@ function SelectField({
   required?: boolean;
   leading?: React.ReactNode;
 }) {
+  const autoId = useId();
+  const id = ownId ?? autoId;
   return (
     <div>
-      {label !== undefined && <FieldLabel required={required}>{label}</FieldLabel>}
+      {label !== undefined && <FieldLabel htmlFor={id} required={required}>{label}</FieldLabel>}
       <div className="relative">
         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
           {leading ?? <List className="h-4 w-4 text-[var(--ink-violet)]" />}
         </span>
         <select
+          id={id}
           value={value}
           onChange={onChange}
           className={cn(
@@ -298,10 +309,11 @@ function TextAreaField({
   rows?: number;
   onHide?: () => void;
 }) {
+  const id = useId();
   return (
     <div>
       <div className="flex items-center justify-between">
-        <FieldLabel>{label}</FieldLabel>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
         {onHide && (
           <button
             type="button"
@@ -314,6 +326,7 @@ function TextAreaField({
         )}
       </div>
       <textarea
+        id={id}
         value={value}
         onChange={onChange}
         rows={rows}
@@ -521,7 +534,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm lead-overlay-in" />
-        <Dialog.Content
+        <FocusReturnContent
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
@@ -606,7 +619,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
               {/* Industry + inline management + optional niche detail */}
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <FieldLabel>Industry</FieldLabel>
+                  <FieldLabel htmlFor="lead-industry">Industry</FieldLabel>
                   {canManageIndustries && (
                     <button
                       type="button"
@@ -618,6 +631,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                   )}
                 </div>
                 <SelectField
+                  id="lead-industry"
                   value={form.industry_id ?? ""}
                   onChange={(e) => update("industry_id", e.target.value || null)}
                 >
@@ -808,7 +822,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                   placeholder="Owner / Manager"
                 />
                 <div>
-                  <FieldLabel>Page Phone</FieldLabel>
+                  <FieldLabel htmlFor="lead-page-phone">Page Phone</FieldLabel>
                   {form.contact_via_dm ? (
                     <div
                       className={cn(
@@ -825,6 +839,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                         <Phone className="h-4 w-4" />
                       </span>
                       <input
+                        id="lead-page-phone"
                         type="tel"
                         inputMode="tel"
                         dir="ltr"
@@ -892,6 +907,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                           <button
                             type="button"
                             onClick={() => removePhone(idx)}
+                            aria-label="Remove number"
                             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--ink-red)] transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -990,12 +1006,13 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                   ] as const
                 ).map(([key, label]) => (
                   <div key={key}>
-                    <FieldLabel>{label}</FieldLabel>
+                    <FieldLabel htmlFor={`lead-${key}`}>{label}</FieldLabel>
                     <div className="relative">
                       <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-blue)]">
                         <Hash className="h-3.5 w-3.5" />
                       </span>
                       <input
+                        id={`lead-${key}`}
                         type="number"
                         min={0}
                         value={form[key] || ""}
@@ -1067,7 +1084,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
             >
               {form.is_online_only ? (
                 <div>
-                  <FieldLabel>Location</FieldLabel>
+                  <span className="mb-1.5 block text-xs font-semibold text-[var(--muted)]">Location</span>
                   <div
                     className={cn(
                       BASE_INPUT,
@@ -1112,11 +1129,11 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                   />
 
                   {/* Branches — additional physical locations, each with its own phone(s) */}
-                  <div>
+                  <div role="group" aria-labelledby="lead-branches">
                     <div className="mb-1.5 flex items-center justify-between">
-                      <label className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]">
+                      <span id="lead-branches" className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]">
                         <Building2 className="h-3 w-3" /> Branches
-                      </label>
+                      </span>
                       <button
                         type="button"
                         onClick={addBranch}
@@ -1214,6 +1231,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                                       <button
                                         type="button"
                                         onClick={() => removeBranchPhone(bi, pi)}
+                                        aria-label="Remove number"
                                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--ink-red)] transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
                                       >
                                         <Trash2 className="h-4 w-4" />
@@ -1298,7 +1316,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
               </button>
             </div>
           </div>
-        </Dialog.Content>
+        </FocusReturnContent>
       </Dialog.Portal>
 
       {canManageIndustries && (

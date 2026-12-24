@@ -10,6 +10,7 @@
 // =====================================================================
 
 import { useEffect, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { Clock, ExternalLink, ImageUp, PartyPopper, Sparkles } from "lucide-react";
 import type { LocaleCode, StarterPhotoSpot } from "@scheniders/shared";
 import { getManifestEntry, sectionDisplayName } from "@/lib/sections-manifest";
@@ -199,6 +200,7 @@ export function WelcomeCard({
     locale: LocaleCode;
     onDismiss: () => void;
 }): React.ReactElement {
+    const modalRef = useModalFocus<HTMLElement>(true, onDismiss);
     const bullets = [
         STRINGS.welcome.bullet_edit,
         STRINGS.welcome.bullet_autosave,
@@ -207,6 +209,7 @@ export function WelcomeCard({
     return (
         <div
             data-testid="editor-welcome-card"
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-label={t(STRINGS.welcome.title, locale)}
@@ -334,6 +337,7 @@ export function PublishSuccessDialog({
     onClose: () => void;
     storeUrl: string;
 }): React.ReactElement | null {
+    const modalRef = useModalFocus<HTMLElement>(open);
     const locale = useEditorLocale();
     const [copied, setCopied] = useState<boolean>(false);
 
@@ -363,6 +367,7 @@ export function PublishSuccessDialog({
     return (
         <div
             data-testid="publish-success-dialog"
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-label={t(STRINGS.publish.success_title, locale)}

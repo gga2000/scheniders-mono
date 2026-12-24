@@ -649,7 +649,8 @@ body {
    ============================================ */
 
 /* Page background: subtle cyan grid pattern applied globally to main to put grid at the top */
-.dark main {
+.dark main,
+.dark .page-grid {
   background-image:
     linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
@@ -2522,7 +2523,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
    Focus States
    ============================================ */
 
-*:focus-visible {
+/* A window that holds the focus itself (shared/focus-trap.ts) keeps its own look. */
+:where(:not([data-modal-focus])):focus-visible {
   outline: 2px solid var(--pastel-yellow);
   outline-offset: 2px;
   border-radius: 0.375rem;

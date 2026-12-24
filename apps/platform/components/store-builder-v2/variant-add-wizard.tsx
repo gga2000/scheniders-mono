@@ -20,6 +20,7 @@ import {
     useState,
     type ReactElement,
 } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import {
     ArrowLeft,
     ArrowRight,
@@ -326,6 +327,7 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
         onCreateExperimentForPreset,
         addConditionMode,
     } = props;
+    const modalRef = useModalFocus<HTMLElement>(open);
 
     const locale = useEditorLocale();
 
@@ -549,6 +551,7 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
     return (
         <div
             data-testid="variant-add-wizard"
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-label="Add a variant"

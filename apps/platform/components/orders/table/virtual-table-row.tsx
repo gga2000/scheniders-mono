@@ -4,7 +4,7 @@ import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
 import { CodRiskChip } from "@/components/orders/cod-risk-chip";
 import { type VirtualItem } from '@tanstack/react-virtual';
 import { useRef, memo, type CSSProperties } from 'react';
-import { cn, formatIQD } from '@/lib/utils';
+import { cn, formatIQD, getBaseOrderId } from '@/lib/utils';
 import { formatPhoneGrouped, validatePhoneDetailed } from '@/lib/order-utils';
 import { isWhatsAppSlot } from '@/lib/whatsapp-contact';
 import type { Order, OrderStatus } from '@/lib/supabase';
@@ -150,6 +150,8 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                     )}
                     <span className={cn(onRowDrop && "group-hover/num:hidden")}>{order.sequence_number || displayIndex || virtualRow.index + 1}</span>
                     <button
+                        aria-label={t("orders.select.pin", { order: getBaseOrderId(order.order_id) })}
+                        aria-pressed={!!order.is_pinned}
                         onClick={(e) => {
                             e.stopPropagation();
                             // Pinning is Team's (orders.pro); unpinning stays open.
@@ -165,7 +167,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
 
             {/* Checkbox */}
             <div role="cell" className={cn(`px-3 ${cellPy} h-full flex items-center justify-center border-r border-gray-100/60`, isCancelled && "bg-gray-50")}>
-                <input type="checkbox" checked={isSelected} onChange={() => toggleOrderSelection(order.id)} onClick={(e) => e.stopPropagation()} className="w-4 h-4 rounded border-gray-300" />
+                <input type="checkbox" aria-label={t("orders.select.order", { order: getBaseOrderId(order.order_id) })} checked={isSelected} onChange={() => toggleOrderSelection(order.id)} onClick={(e) => e.stopPropagation()} className="w-4 h-4 rounded border-gray-300" />
             </div>
 
             {/* Order ID */}

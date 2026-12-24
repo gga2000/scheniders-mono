@@ -584,15 +584,15 @@ img[data-broken] {
 
 /* Cart and checkout on computer screens (lg): the cart lines / delivery
    form and the order summary side by side, the summary staying in view.
-   The page sections are siblings under the store root, so the root becomes
-   the grid on these two pages only; every other child (bars, header,
+   The page sections sit in the page's <main>, which draws no box, so the
+   root becomes the grid on these two pages only; every other child (bars, header,
    footer) keeps the full width. Arabic and Kurdish read from the right, so
    the main column sits on the right there. `dense` lets the summary take
    the row beside the lines whichever side it sits on. An empty cart draws no
    summary, so the page stays one column. Phones are untouched. */
 @media (min-width: 1024px) {
-  [data-store-root]:has(> div > [data-section-type="cart_summary"]:not(:empty)),
-  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]:not(:empty)) {
+  [data-store-root]:has(> :where(main) > div > [data-section-type="cart_summary"]:where(:not(:empty))),
+  [data-store-root]:has(> :where(main) > div > [data-section-type="checkout_order_summary"]:where(:not(:empty))) {
     display: grid;
     grid-auto-flow: row dense;
     align-content: start;
@@ -603,8 +603,8 @@ img[data-broken] {
       [side-start] minmax(0, 25.5rem) [side-end]
       minmax(1rem, 1fr) [full-end];
   }
-  [data-store-root]:is(:lang(ar), :lang(ckb), :lang(ku)):has(> div > [data-section-type="cart_summary"]:not(:empty)),
-  [data-store-root]:is(:lang(ar), :lang(ckb), :lang(ku)):has(> div > [data-section-type="checkout_order_summary"]:not(:empty)) {
+  [data-store-root]:is(:lang(ar), :lang(ckb), :lang(ku)):has(> :where(main) > div > [data-section-type="cart_summary"]:where(:not(:empty))),
+  [data-store-root]:is(:lang(ar), :lang(ckb), :lang(ku)):has(> :where(main) > div > [data-section-type="checkout_order_summary"]:where(:not(:empty))) {
     grid-template-columns:
       [full-start] minmax(1rem, 1fr)
       [side-start] minmax(0, 25.5rem) [side-end]
@@ -612,25 +612,27 @@ img[data-broken] {
       [main-start] minmax(0, 44rem) [main-end]
       minmax(1rem, 1fr) [full-end];
   }
-  [data-store-root]:has(> div > [data-section-type="cart_summary"]:not(:empty)) > *,
-  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]:not(:empty)) > * {
+  [data-store-root]:has(> :where(main) > div > [data-section-type="cart_summary"]:where(:not(:empty))) > *,
+  [data-store-root]:has(> :where(main) > div > [data-section-type="cart_summary"]:where(:not(:empty))) > :where(main) > *,
+  [data-store-root]:has(> :where(main) > div > [data-section-type="checkout_order_summary"]:where(:not(:empty))) > *,
+  [data-store-root]:has(> :where(main) > div > [data-section-type="checkout_order_summary"]:where(:not(:empty))) > :where(main) > * {
     grid-column: full;
     min-width: 0;
   }
-  [data-store-root] > div:has(> [data-section-type="cart_line_items"]),
-  [data-store-root]:has(> div > [data-section-type="cart_summary"]:not(:empty)) > div:has(> [data-section-type="trust_strip"]),
-  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]:not(:empty)) > div:has(> [data-section-type="trust_strip"]),
-  [data-store-root] > div:has(> [data-section-type="checkout_form"]) {
+  [data-store-root] > :where(main) > div:has(> [data-section-type="cart_line_items"]),
+  [data-store-root]:has(> :where(main) > div > [data-section-type="cart_summary"]:where(:not(:empty))) > :where(main) > div:has(> [data-section-type="trust_strip"]),
+  [data-store-root]:has(> :where(main) > div > [data-section-type="checkout_order_summary"]:where(:not(:empty))) > :where(main) > div:has(> [data-section-type="trust_strip"]),
+  [data-store-root] > :where(main) > div:has(> [data-section-type="checkout_form"]) {
     grid-column: main;
   }
   /* In the main column a trust strip keeps the phone gutter, so its pills
      line up with the cart lines' card instead of sitting 1rem further in. */
-  [data-store-root]:has(> div > [data-section-type="cart_summary"]:not(:empty)) > div > [data-section-type="trust_strip"] > section,
-  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]:not(:empty)) > div > [data-section-type="trust_strip"] > section {
+  [data-store-root]:has(> :where(main) > div > [data-section-type="cart_summary"]:where(:not(:empty))) > :where(main) > div > [data-section-type="trust_strip"] > section,
+  [data-store-root]:has(> :where(main) > div > [data-section-type="checkout_order_summary"]:where(:not(:empty))) > :where(main) > div > [data-section-type="trust_strip"] > section {
     padding-inline: 1rem;
   }
-  [data-store-root] > div:has(> [data-section-type="cart_summary"]:not(:empty)),
-  [data-store-root] > div:has(> [data-section-type="checkout_order_summary"]:not(:empty)) {
+  [data-store-root] > :where(main) > div:has(> [data-section-type="cart_summary"]:where(:not(:empty))),
+  [data-store-root] > :where(main) > div:has(> [data-section-type="checkout_order_summary"]:where(:not(:empty))) {
     grid-column: side;
     grid-row: span 2;
     align-self: start;

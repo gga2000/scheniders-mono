@@ -44,7 +44,7 @@ const defaultProps: Props = {
 
 function Stars({ rating }: { rating: number }) {
   return (
-    <div className="flex items-center gap-0.5" aria-label={`${rating} of 5`}>
+    <div role="img" className="flex items-center gap-0.5" aria-label={`${rating} of 5`}>
       {Array.from({ length: 5 }).map((_, i) => (
         <span
           key={i}

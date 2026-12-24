@@ -11,6 +11,7 @@ import { User, Phone, MapPin, Banknote, CreditCard, Clock, Ban, Mic, AlertTriang
 import { OrderCustomerRiskPanel } from "../order-customer-risk-panel";
 import { GovernorateOptions } from "../governorate-options";
 import type { CreateOrderModel } from "./use-create-order-model";
+import { FieldError, invalidField } from "./field-error";
 import { PrimeDistrictField } from "../prime-district-field";
 import { PrimePhoneHint } from "./prime-phone-hint";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
@@ -33,9 +34,10 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {/* Customer Name */}
                         <div className="space-y-1">
-                            <Label className="text-[11px] text-muted">{t("orders.create.customerName")} <span className="text-red-500">*</span></Label>
+                            <Label htmlFor="create-order-name" className="text-[11px] text-muted">{t("orders.create.customerName")} <span className="text-red-500">*</span></Label>
                             <div className="relative isolate">
                                 <Input
+                                    id="create-order-name"
                                     value={formData.customer_name}
                                     onChange={(e) => updateField("customer_name", e.target.value)}
                                     placeholder={t("orders.create.namePlaceholder")}
@@ -46,6 +48,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                         errors.customer_name && "field-error animate-shake"
                                     )}
                                     data-error={!!errors.customer_name}
+                                    {...invalidField("customer_name", errors.customer_name)}
                                 />
                                 <FillMark field="customer_name" />
                                 <VoiceMicButton
@@ -54,17 +57,18 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                     className="right-1 top-1"
                                 />
                             </div>
-                            {errors.customer_name && <p className="field-error-text">{errors.customer_name}</p>}
+                            <FieldError field="customer_name" error={errors.customer_name} />
                         </div>
 
                         {/* Primary Phone */}
                         <div className="space-y-1">
-                            <Label className="text-[11px] text-muted flex items-center gap-1">
+                            <Label htmlFor="create-order-phone" className="text-[11px] text-muted flex items-center gap-1">
                                 <Phone className="h-3 w-3" />
                                 {t("orders.create.phone")} {orderType === "delivery" ? <span className="text-red-500">*</span> : <span className="text-gray-400">{t("orders.create.optional")}</span>}
                             </Label>
                             <div className="relative isolate">
                                 <Input
+                                    id="create-order-phone"
                                     {...phoneInput}
                                     onBlur={() => {
                                         // Only a changed number clears its error: leaving the
@@ -81,10 +85,11 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                         errors.phone && "field-error animate-shake"
                                     )}
                                     data-error={!!errors.phone}
+                                    {...invalidField("phone", errors.phone)}
                                 />
                                 <FillMark field="phone" />
                             </div>
-                            {errors.phone ? <p className="field-error-text">{errors.phone}</p> : <PrimePhoneHint phone={formData.phone} delivery={orderType === "delivery"} />}
+                            {errors.phone ? <FieldError field="phone" error={errors.phone} /> : <PrimePhoneHint phone={formData.phone} delivery={orderType === "delivery"} />}
                             {/* Blacklist warning */}
                             {(() => {
                                 const normalizedPhone = normalizeIraqiPhone(formData.phone);
@@ -109,12 +114,14 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
 
                         {/* Secondary Phone */}
                         <div className="space-y-1">
-                            <Label className="text-[11px] text-muted flex items-center gap-1">
+                            <Label htmlFor="create-order-phone-2" className="text-[11px] text-muted flex items-center gap-1">
                                 <Phone className="h-3 w-3" />
                                 {t("orders.create.secondPhone")} <span className="text-gray-400">{t("orders.create.optional")}</span>
                             </Label>
                             <div className="relative isolate">
                                 <Input
+                                    id="create-order-phone-2"
+                                    {...invalidField("secondary_phone", errors.secondary_phone)}
                                     {...secondaryPhoneInput}
                                     onBlur={() => {
                                         const normalized = normalizeIraqiPhone(formData.secondary_phone ?? "");
@@ -133,20 +140,19 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                             </div>
                             {/* Set only by a voice or screenshot fill whose second number is not
                                 an Iraqi mobile: a warning, since the second number is optional. */}
-                            {errors.secondary_phone && (
-                                <p className="flex items-center gap-1 text-[11px] font-semibold text-[#8A4B00] dark:text-amber-300">
+                                <FieldError field="secondary_phone" error={errors.secondary_phone} className="flex items-center gap-1 text-[11px] font-semibold text-[#8A4B00] dark:text-amber-300">
                                     <AlertTriangle aria-hidden="true" className="h-3 w-3 shrink-0" />
                                     <span dir={textDir}>{errors.secondary_phone}</span>
-                                </p>
-                            )}
+                                </FieldError>
                         </div>
 
                         {/* Governorate (City) - Hidden for shop orders */}
                         {orderType === "delivery" && (
                             <div className="space-y-1">
-                                <Label className="text-[11px] text-muted">{t("orders.create.governorate")}</Label>
+                                <Label htmlFor="create-order-city" className="text-[11px] text-muted">{t("orders.create.governorate")}</Label>
                                 <div className="relative isolate">
                                     <select
+                                        id="create-order-city"
                                         value={formData.city}
                                         onChange={(e) => updateField("city", e.target.value)}
                                         className={cn(
@@ -155,12 +161,13 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                             errors.city && "field-error animate-shake"
                                         )}
                                         data-error={!!errors.city}
+                                    {...invalidField("city", errors.city)}
                                     >
                                         <option value="" disabled>{t("orders.create.pickGovernorate")}</option>
                                         <GovernorateOptions />
                                     </select>
                                     <FillMark field="city" />
-                                    {errors.city && <p className="field-error-text">{errors.city}</p>}
+                                    <FieldError field="city" error={errors.city} />
                                     <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
                                     </div>
@@ -172,12 +179,13 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                     {/* Address - Hidden for shop orders */}
                     {orderType === "delivery" && (
                         <div className="space-y-1">
-                            <Label className="text-[11px] text-muted flex items-center gap-1">
+                            <Label htmlFor="create-order-address" className="text-[11px] text-muted flex items-center gap-1">
                                 <MapPin className="h-3 w-3" />
                                 {t("orders.create.fullAddress")}
                             </Label>
                             <div className="relative isolate">
                                 <Textarea
+                                    id="create-order-address"
                                     value={formData.address_details}
                                     onChange={(e) => updateField("address_details", e.target.value)}
                                     placeholder={t("orders.create.addressPlaceholder")}
@@ -187,6 +195,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                         errors.address_details && "field-error animate-shake"
                                     )}
                                     data-error={!!errors.address_details}
+                                    {...invalidField("address_details", errors.address_details)}
                                 />
                                 <FillMark field="address_details" />
                                 <VoiceMicButton
@@ -195,7 +204,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                     className="right-1.5 top-1.5"
                                 />
                             </div>
-                            {errors.address_details && <p className="field-error-text">{errors.address_details}</p>}
+                            <FieldError field="address_details" error={errors.address_details} />
                         </div>
                     )}
 

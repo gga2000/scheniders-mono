@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { lastReportedEventId } from "@/lib/report-error";
@@ -121,6 +122,7 @@ function SeenLine({ seen }: { seen: SupportSeen }) {
  */
 export function SupportSheet() {
     const { isOpen, close, errorPrefill, clearErrorPrefill } = useSupportStore();
+    const modalRef = useModalFocus<HTMLElement>(isOpen);
     const { t, language } = useLanguage();
     const pathname = usePathname();
     const openOrder = useOrderStore((s) => (s.isModalOpen ? s.selectedOrder : null));
@@ -249,6 +251,7 @@ export function SupportSheet() {
                     />
                     <motion.aside
                         data-support-ui=""
+                        ref={modalRef}
                         role="dialog"
                         aria-modal="true"
                         aria-label={t("support.title")}

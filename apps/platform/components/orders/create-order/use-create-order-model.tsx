@@ -977,14 +977,15 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         if (Object.keys(newErrors).length > 0) {
             setErrors(newErrors);
 
-            // Autoscroll to the first error
+            // Scroll to the first error and put the cursor in it.
             setTimeout(() => {
-                const firstErrorField = document.querySelector('.field-error, [data-error="true"]');
-                if (firstErrorField) {
-                    firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    // Trigger shake animation by adding then removing a class if needed, 
-                    // or just rely on the class we already have.
-                }
+                const firstErrorField = document.querySelector<HTMLElement>('.field-error, [data-error="true"]');
+                if (!firstErrorField) return;
+                firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // The governorate marks the box around its button, not the button itself.
+                const control = 'input, select, textarea, button';
+                const target = firstErrorField.matches(control) ? firstErrorField : firstErrorField.querySelector<HTMLElement>(control);
+                target?.focus({ preventScroll: true });
             }, 100);
             return;
         }
