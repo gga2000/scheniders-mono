@@ -49,7 +49,7 @@ CREATE TABLE public.order_merge_log (
 );
 CREATE TABLE public.order_split_log (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, original_order_id uuid, return_order_id uuid,
-    original_before jsonb, undone_at timestamptz
+    original_before jsonb, split_at timestamptz NOT NULL DEFAULT now(), undone_at timestamptz
 );
 CREATE TABLE public.after_sale_items (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, order_id uuid, original_order_id uuid, direction text,
