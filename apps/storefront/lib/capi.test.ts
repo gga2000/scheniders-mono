@@ -139,6 +139,35 @@ describe("sendPurchaseCapi", () => {
     expect(err).toHaveBeenCalledWith(expect.stringContaining("[capi] meta rejected: 400"));
   });
 
+  const metaOnly = { ...base, analytics: { meta_pixel_id: "123456789012345", meta_capi_token: "tok" } };
+
+  it.each([
+    ["no answer", () => Promise.reject(new DOMException("timed out", "TimeoutError"))],
+    ["a server error", () => Promise.resolve(new Response("", { status: 503 }))],
+  ])("tries once more after %s, with the same event id and a time limit", async (_what, fail) => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementationOnce(fail)
+      .mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await sendPurchaseCapi(metaOnly);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [first, second] = fetchMock.mock.calls.map((c) => c[1]);
+    expect(second?.body).toBe(first?.body);
+    expect(String(first?.body)).toContain('"event_id":"evt-123"');
+    expect(first?.signal).toBeInstanceOf(AbortSignal);
+    expect(err).not.toHaveBeenCalled();
+  });
+
+  it("gives up after the second try, and logs it", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await expect(sendPurchaseCapi(metaOnly)).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(err).toHaveBeenCalledTimes(1);
+  });
+
   it("sends nothing without tokens", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
     await sendPurchaseCapi({ ...base, analytics: { meta_pixel_id: "123456789012345", tiktok_pixel_id: "D6K0A2BC77U5VG9U2BRG" } });
