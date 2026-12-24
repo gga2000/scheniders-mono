@@ -162,7 +162,7 @@ export function AttributesTab() {
                                     {complete ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
                                     <span>{resolveI18n(tpl.name_i18n, language)}</span>
                                     {mine && !complete && (
-                                        <span className="rounded-full bg-[var(--pastel-yellow)] px-1.5 text-[11px] font-medium text-foreground">
+                                        <span className="rounded-full bg-[var(--pastel-yellow)] px-1.5 text-[11px] font-medium text-[var(--ink)]">
                                             {t("attributes.templates.yours")}
                                         </span>
                                     )}

@@ -282,7 +282,7 @@ export function CategoryQuickAssignPanel({
                                                 className={cn(
                                                     "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors",
                                                     isActive
-                                                        ? "bg-[var(--pastel-yellow)] text-foreground font-semibold"
+                                                        ? "bg-[var(--pastel-yellow)] text-[var(--ink)] font-semibold"
                                                         : "text-muted hover:text-foreground bg-[var(--background)]"
                                                 )}
                                             >

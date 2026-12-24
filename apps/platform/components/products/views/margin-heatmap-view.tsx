@@ -155,7 +155,7 @@ export function MarginHeatmapView({
           {/* Summary stats */}
           <div
             className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
-            style={{ color: "var(--ink)" }}
+            style={{ color: "var(--foreground)" }}
           >
             <bdi>
               {t("products.views.heatmap.avgMargin")}{" "}
@@ -178,7 +178,7 @@ export function MarginHeatmapView({
             {/* Low margin filter */}
             <label
               className="flex cursor-pointer items-center gap-2 text-sm"
-              style={{ color: "var(--ink)" }}
+              style={{ color: "var(--foreground)" }}
             >
               <input
                 type="checkbox"
@@ -197,7 +197,7 @@ export function MarginHeatmapView({
                 style={{
                   background: "var(--background)",
                   borderColor: "var(--card-border)",
-                  color: "var(--ink)",
+                  color: "var(--foreground)",
                 }}
               >
                 {sortLabels[sortBy]}
@@ -228,7 +228,7 @@ export function MarginHeatmapView({
                           "w-full px-3 py-1.5 text-start text-sm transition-colors hover:opacity-70",
                           sortBy === option && "font-semibold"
                         )}
-                        style={{ color: "var(--ink)" }}
+                        style={{ color: "var(--foreground)" }}
                       >
                         {sortLabels[option]}
                       </button>
@@ -247,7 +247,7 @@ export function MarginHeatmapView({
               <div className={cn("h-3 w-5 rounded-sm", item.color)} />
               <span
                 className="text-xs"
-                style={{ color: "var(--ink)", opacity: 0.7 }}
+                style={{ color: "var(--foreground)", opacity: 0.7 }}
               >
                 {item.label}
               </span>
@@ -257,7 +257,7 @@ export function MarginHeatmapView({
             <div className="h-3 w-5 rounded-sm bg-gray-200" />
             <span
               className="text-xs"
-              style={{ color: "var(--ink)", opacity: 0.7 }}
+              style={{ color: "var(--foreground)", opacity: 0.7 }}
             >
               {t("products.views.heatmap.noCost")}
             </span>
@@ -357,7 +357,7 @@ export function MarginHeatmapView({
           style={{
             background: "var(--card-bg)",
             borderColor: "var(--card-border)",
-            color: "var(--ink)",
+            color: "var(--foreground)",
           }}
         >
           {t(showLowMarginOnly ? "products.views.heatmap.emptyLow" : "products.emptyState.title")}

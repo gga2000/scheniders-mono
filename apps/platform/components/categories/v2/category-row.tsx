@@ -164,7 +164,7 @@ export function CategoryRow({
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-medium truncate">{category.name}</span>
           {category.status === "draft" && (
-            <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+            <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
               {t("categories.status.draft")}
             </span>
           )}

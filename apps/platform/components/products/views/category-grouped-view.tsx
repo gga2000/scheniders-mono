@@ -658,15 +658,15 @@ function CategorySection({
 
                     {/* Stats */}
                     <div className="flex items-center gap-2 ml-auto text-xs text-muted">
-                        <span className="px-2 py-0.5 rounded-md bg-[var(--pastel-blue)] text-foreground font-medium">
+                        <span className="px-2 py-0.5 rounded-md bg-[var(--pastel-blue)] text-[var(--ink)] font-medium">
                             {group.products.length}{" "}
                             {t("products.views.category.products")}
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-[var(--pastel-yellow)] text-foreground font-medium">
+                        <span className="px-2 py-0.5 rounded-md bg-[var(--pastel-yellow)] text-[var(--ink)] font-medium">
                             {formatCount(group.totalStock)}{" "}
                             {t("products.views.category.units")}
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-[var(--pastel-green)] text-foreground font-medium">
+                        <span className="px-2 py-0.5 rounded-md bg-[var(--pastel-green)] text-[var(--ink)] font-medium">
                             {maskIQD(group.totalRevenue, showFinancials)}
                         </span>
 
@@ -688,7 +688,7 @@ function CategorySection({
 
                 {/* Drop-here floating label */}
                 {isOver && (
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none px-3 py-1 rounded-full bg-[var(--pastel-yellow)] text-foreground text-xs font-semibold shadow-md">
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none px-3 py-1 rounded-full bg-[var(--pastel-yellow)] text-[var(--ink)] text-xs font-semibold shadow-md">
                         <bdi>{t("products.views.category.dropHere", { name: group.name })}</bdi>
                     </div>
                 )}
