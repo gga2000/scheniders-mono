@@ -34,7 +34,6 @@ vi.mock("@/components/computer-setup/computer-setup-gate", () => ({
 }));
 vi.mock("./sidebar", () => ({ Sidebar: () => <nav data-testid="oms-sidebar" /> }));
 vi.mock("./global-search", () => ({ TopBar: () => <header data-testid="oms-topbar" /> }));
-vi.mock("./order-ring-card", () => ({ OrderRingCard: () => null }));
 
 import { DashboardLayout } from "./dashboard-layout";
 
