@@ -18,14 +18,15 @@ import { supabase } from "@/lib/supabase";
 export function PasswordReminderBanner() {
     const { t } = useLanguage();
     const dir = useTextDir();
-    const { user } = useAuth();
+    const { user, profileLoaded } = useAuth();
     const userId = user?.id ?? null;
     const queryClient = useQueryClient();
     const [laterFailed, setLaterFailed] = useState(false);
 
     const { data: due } = useQuery({
         queryKey: passwordReminderKey(userId),
-        enabled: userId !== null,
+        // The first-load answer (lib/boot) carries this read and lands with the profile.
+        enabled: userId !== null && profileLoaded,
         staleTime: 10 * 60 * 1000,
         queryFn: () => readPasswordReminderDue(supabase),
     });
