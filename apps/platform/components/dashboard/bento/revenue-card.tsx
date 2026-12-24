@@ -74,7 +74,7 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
     }, [fig, measure, t]);
 
     return (
-        <BentoCard label={t("dashboard.bento.revenue")} order={0} className="flex flex-col">
+        <BentoCard label={t("dashboard.bento.revenue")} className="flex flex-col">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="m-0 text-[13px] font-medium tracking-[-0.01em] text-[var(--foreground-muted)]">
                     {measure === "revenue" ? t("dashboard.bento.revenue") : t("dashboard.bento.orders")}

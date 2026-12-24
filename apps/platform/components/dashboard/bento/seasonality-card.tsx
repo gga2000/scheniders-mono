@@ -59,7 +59,7 @@ export function SeasonalityCard() {
     const unit = measure === "revenue" ? <span className="ms-1.5 font-sans text-xs font-normal tracking-normal text-[var(--foreground-muted)]">{t("common.iqd")}</span> : null;
 
     return (
-        <BentoCard label={t("dashboard.bento.seasonTitle")} order={3}>
+        <BentoCard label={t("dashboard.bento.seasonTitle")}>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h3 className="m-0 text-[17px] font-semibold tracking-[-0.02em] text-foreground">{t("dashboard.bento.seasonTitle")}</h3>

@@ -35,7 +35,7 @@ export function OrderWavesCard() {
     }), [waves, t]);
 
     return (
-        <BentoCard label={t("dashboard.bento.hourlyTitle")} order={1} className="flex flex-col gap-5 lg:flex-row">
+        <BentoCard label={t("dashboard.bento.hourlyTitle")} className="flex flex-col gap-5 lg:flex-row">
             <div className="shrink-0 lg:w-[220px]">
                 <h3 className="m-0 text-[13px] font-medium tracking-[-0.01em] text-[var(--foreground-muted)]">{t("dashboard.bento.hourlyTitle")}</h3>
                 {waves ? (

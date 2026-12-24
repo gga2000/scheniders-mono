@@ -102,7 +102,7 @@ export function GovernorateCard({ range }: { range: DateRangeKey }) {
     }), [period, t]);
 
     return (
-        <BentoCard label={t("dashboard.bento.govTitle")} order={2}>
+        <BentoCard label={t("dashboard.bento.govTitle")}>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="m-0 text-[17px] font-semibold tracking-[-0.02em] text-foreground">{t("dashboard.bento.govTitle")}</h3>
                 <ul className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-xs tracking-[-0.01em] text-[var(--foreground-muted)]">

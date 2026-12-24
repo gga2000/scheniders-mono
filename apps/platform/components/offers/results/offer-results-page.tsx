@@ -62,7 +62,7 @@ export function OfferResultsPage() {
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                        <div className="inline-flex h-12 items-center gap-1 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1" role="group" aria-label={t("offers.res.period")}>
+                        <div className="inline-flex h-12 items-center gap-1 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:#EFFF00] [--pick-radius:12px]" role="group" data-slide-pick="" aria-label={t("offers.res.period")}>
                             {RESULT_PERIODS.map((p) => (
                                 <button
                                     key={p}

@@ -329,7 +329,7 @@ function ShopWindowLoaded({
             kept="page"
             gone={t("This shop is no longer there.", "هذا المتجر ما بقى موجود.")}
           />
-          <div className="flex w-fit max-w-full gap-1 rounded-[14px] bg-foreground/[0.05] p-1" role="tablist" aria-label={t("Shop sections", "أقسام المتجر")}>
+          <div data-slide-pick="" className="flex w-fit max-w-full gap-1 rounded-[14px] bg-foreground/[0.05] p-1 [--pick-bg:var(--card-bg)] [--pick-radius:10px] [--pick-shadow:var(--pick-soft)]" role="tablist" aria-label={t("Shop sections", "أقسام المتجر")}>
             {tabs.map((name) => (
               <button
                 key={name}
