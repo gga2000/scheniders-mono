@@ -5,6 +5,7 @@ import type { WaseetMerchantOrder } from "@/types/waseet";
 import { requireCronAuth } from "@/lib/cron-auth";
 import { waseetAccountAllows } from "@/lib/waseet-caller";
 import { CRON_MONITORS, withCronMonitor } from "@/lib/job-monitor";
+import { writeOrReport } from "@/lib/write-or-report";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -146,18 +147,17 @@ async function runScheduled(request: NextRequest) {
 
                 // Log status change if our status changed
                 if (statusUpdate.ourStatus && statusUpdate.ourStatus !== order.status) {
-                    try {
-                        await supabaseAdmin.from("order_status_history").insert({
+                    await writeOrReport(
+                        supabaseAdmin.from("order_status_history").insert({
                             order_id: order.id,
                             from_status: order.status,
                             to_status: statusUpdate.ourStatus,
                             changed_by: "waseet_sync",
                             notes: `Al-Waseet status: ${waseetOrder.status} (id: ${waseetOrder.status_id})`,
                             tenant_id: order.tenant_id,
-                        });
-                    } catch (err) {
-                        console.error("[Waseet Sync] History log failed:", err);
-                    }
+                        }),
+                        `Waseet timeline row of order ${order.id}`,
+                    );
                 }
 
                 totalUpdated++;

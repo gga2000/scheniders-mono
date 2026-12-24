@@ -112,4 +112,5 @@ A code map of this repo (graphify, code only, no AI) lives in `graphify-out/`. U
 ## Docs & CI
 
 - Standing audits live in [docs/audits/](docs/audits/) (production-readiness, QC matrices, builder audit).
-- CI (`.github/workflows/ci.yml`) runs `turbo lint type-check build` on PRs to `main` plus `test` for affected packages (`--affected`). CI needs no secrets for tests; still run the relevant ones locally before pushing.
+- CI (`.github/workflows/ci.yml`) on a PR: type-check, lint and tests of what changed, every guard test, the staff console suite and the database tests. After the merge, on `main`: the full suite, the three builds and the bundle budget. A PR does not build, so run `next build` locally after changing imports between server and browser code.
+- Rollback, backups and what to do when something breaks: [docs/RUNBOOK.md](docs/RUNBOOK.md).

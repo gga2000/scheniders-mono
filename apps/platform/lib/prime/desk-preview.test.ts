@@ -70,6 +70,15 @@ describe("previewPrimeRun", () => {
         expect(filters).toEqual(expect.arrayContaining(["orders.tenant_id=t1", "prime_shipments.tenant_id=t1", "orders.deleted_at is null"]));
     });
 
+    it("a reopened order does not read as sent because of its old, finished parcel", async () => {
+        const { db } = fakeDb(
+            [order("o1"), order("o2")],
+            [{ order_id: "o1", case_id: 55, shipment_status: "DELIVERED", cancelled_at: null }, { order_id: "o2", case_id: 56, shipment_status: "ONWAY", cancelled_at: null }],
+        );
+        const rows = await previewPrimeRun(db, clientWith(vi.fn(async () => 5000)), "t1", merchant, ["o1", "o2"]);
+        expect(rows.map((r) => r.caseId)).toEqual([null, 56]);
+    });
+
     it("asks per picked district, and leaves out a district of another governorate", async () => {
         const { db } = fakeDb([
             order("o1", { prime_district: { id: 41, name: "العشار", state: "BAS" } }),

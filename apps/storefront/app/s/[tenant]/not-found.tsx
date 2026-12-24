@@ -4,6 +4,7 @@ import { isBuilderConfig, normalizeIraqiMobile, resolveI18n } from "@scheniders/
 import type { I18nString, LocaleCode } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories, listProducts } from "@/lib/queries";
+import { optionalPart } from "@/lib/catalog-lookup";
 import {
   buildRuntimeContext,
   pickV2Page,
@@ -160,7 +161,7 @@ export default async function NotFound() {
   }
 
   const [products, categories] = await Promise.all([
-    listProducts(tenant.id, { limit: NOT_FOUND_PRODUCT_POOL }),
+    optionalPart(listProducts(tenant.id, { limit: NOT_FOUND_PRODUCT_POOL }), []),
     listCategories(tenant.id),
   ]);
   const runtime = buildRuntimeContext({

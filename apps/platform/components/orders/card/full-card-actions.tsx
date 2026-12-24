@@ -487,7 +487,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 }}
                                 disabled={isLoading}
                                 className={cn(fill, "h-10 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all flex items-center justify-center disabled:opacity-50")}
-                                title={t("orders.card.noResponse")}
+                                title={t("orders.status.no_response")}
                             >
                                 <PhoneCall className="w-4 h-4" />
                             </button>

@@ -92,7 +92,7 @@ const product = (id: string, tenantId: string, name: string, price: number): Row
   is_supply: false,
 });
 
-function install(options: FakeSupabaseOptions = {}): FakeSupabase {
+function install(options: FakeSupabaseOptions = {}, more: Record<string, Row[]> = {}): FakeSupabase {
   const fake = createFakeSupabase(
     {
       products: [
@@ -112,6 +112,7 @@ function install(options: FakeSupabaseOptions = {}): FakeSupabase {
         },
       ],
       abandoned_carts: [],
+      ...more,
     },
     {
       ...options,
@@ -416,9 +417,73 @@ describe("POST /api/cart/abandoned", () => {
     const res = await POST(req({ phone: "07701234567", items: [line] }));
     expect(res.status).toBe(500);
     expect(errorSpy).toHaveBeenCalledWith(
-      "[cart/abandoned] capture write failed:",
+      "[cart-capture] write failed:",
       expect.objectContaining({ message: "boom" }),
     );
+    errorSpy.mockRestore();
+  });
+
+  // A4: the cart may become an order, so it carries what the checkout would
+  // have charged.
+  it("prices a line at its quantity break and the shop's plain price offer", async () => {
+    const fake = install({}, {
+      tenants: [{ id: TENANT_ID, plan: "growth", status: "active" }],
+      product_tiered_pricing: [
+        { tenant_id: TENANT_ID, product_id: PRODUCT_ID, min_quantity: 2, max_quantity: null, price: 22000 },
+      ],
+      offers: [
+        {
+          id: "0ff00000-0000-4000-8000-000000000001",
+          tenant_id: TENANT_ID,
+          scope_kind: "products",
+          product_ids: [SIZED_PRODUCT_ID],
+          group_id: null,
+          reward_kind: "percent",
+          reward_value: 10,
+          min_subtotal_iqd: null,
+          min_pieces: null,
+          governorates: null,
+          is_active: true,
+          combines: true,
+          starts_at: null,
+          ends_at: null,
+          created_at: "2026-12-16T00:00:00Z",
+        },
+      ],
+    });
+    await POST(
+      req({ phone: "07701234567", items: [line, { product_id: SIZED_PRODUCT_ID, variant_id: VARIANT_ID, quantity: 1 }] }),
+    );
+    expect(captures(fake)[0]).toMatchObject({
+      _items: [{ price: 22000, quantity: 2 }, { price: 27000, quantity: 1 }],
+      _subtotal_iqd: 71000,
+    });
+  });
+
+  it("stores the governorate's delivery fee, and none while no governorate is known", async () => {
+    const fake = install();
+    vi.mocked(resolveStoreTenant).mockResolvedValue(
+      tenant({
+        store_config_v2: {
+          commerce: { shipping: { default_rate: { fee_iqd: 5000 }, rates: { BA: { fee_iqd: 7000 } } } },
+        },
+      } as unknown as Partial<Tenant>),
+    );
+    await POST(req({ phone: "07701234567", items: [line], governorate: "BG" }));
+    await POST(req({ phone: "07701234567", items: [line], governorate: "BA" }));
+    await POST(req({ phone: "07701234567", items: [line] }));
+    const [baghdad, basra, unknown] = captures(fake);
+    expect(baghdad._delivery_fee_iqd).toBe(5000);
+    expect(basra._delivery_fee_iqd).toBe(7000);
+    expect(unknown).not.toHaveProperty("_delivery_fee_iqd");
+  });
+
+  it("500s when the offers cannot be read, rather than storing a price the shopper never saw", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fake = install({ failingTables: ["offers"] });
+    const res = await POST(req({ phone: "07701234567", items: [line] }));
+    expect(res.status).toBe(500);
+    expect(captures(fake)).toEqual([]);
     errorSpy.mockRestore();
   });
 });

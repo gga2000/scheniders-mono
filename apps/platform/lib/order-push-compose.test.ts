@@ -20,7 +20,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
 const STATUS_CODE = /in_transit|return_pending|no_response|pending_checkout|→/;
 
 const RINGING_TYPES = [
-    "order.created", "order.status_changed", "order.bulk_status_changed", "order.sla_breached",
+    "order.created", "order.status_changed", "order.bulk_status_changed", "order.sla_breached", "order.customer_reply",
     "inventory.out_of_stock", "inventory.low_stock", "inventory.bulk_low",
     "delivery.export_failed", "finance.wallet_empty", "finance.wallet_low",
     "wallet.auto_refill_failed", "whatsapp.custom_rejected",
@@ -97,5 +97,12 @@ describe("order push wording", () => {
     it("Prime problems open the order they are about", () => {
         const shown = compose({ type: "prime.cancelled", entity_type: "order", entity_id: UUID, entity_label: "#4261206002", payload: { customer: "يونس" } });
         expect(shown).toMatchObject({ title: "Prime لغت طرد", body: "طرد يونس · شوف شنو صار", url: `/orders?order=${UUID}` });
+    });
+    it("a failed delivery and a late customer reply say what to do", () => {
+        const order = { entity_type: "order", entity_id: UUID, entity_label: "#4261206002" };
+        expect(compose({ ...order, type: "prime.returning", payload: { customer: "يونس", attempt_failed: true } }))
+            .toMatchObject({ title: "ما انسلم الطرد", body: "ما كدر المندوب يسلّم طرد يونس · اتصل بالزبون" });
+        expect(compose({ ...order, type: "order.customer_reply", payload: { customer: "يونس", reason: "reply_wants_cancel" } }))
+            .toMatchObject({ title: "الزبون رد بالواتساب", body: "يونس يريد يلغي بعد ما تأكد طلبه · اتصل بيه", url: `/orders?order=${UUID}` });
     });
 });

@@ -21,6 +21,11 @@ const RETRY_WINDOW_MS = 10 * 60 * 1000;
 
 const pending = new Map<string, PendingSave>();
 
+/** The id `saveOnce(kind, content)` sends with, for keeping the same save on the device (lib/outbox). */
+export function saveIdFor(kind: string, content: unknown): string {
+    return idFor(hashKey([kind, content]), Date.now());
+}
+
 function idFor(key: string, now: number): string {
     const known = pending.get(key);
     if (known && now - known.at < RETRY_WINDOW_MS) return known.id;

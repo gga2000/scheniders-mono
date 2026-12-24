@@ -12,10 +12,8 @@ import { reportError } from "@/lib/report-error";
  */
 export default function GlobalError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
 }) {
   useEffect(() => {
     reportError(error, "global-error");
@@ -39,8 +37,10 @@ export default function GlobalError({
         <div style={{ textAlign: "center", maxWidth: "28rem" }}>
           <h1 style={{ fontSize: "1.75rem", fontWeight: 700, margin: "0 0 0.5rem" }}>Something went wrong</h1>
           <p style={{ color: "#52525b", margin: "0 0 1.5rem", lineHeight: 1.6 }}>The error was reported. Try again.</p>
+          {/* A full load: the root layout is what broke, so nothing in the
+              page is worth keeping. */}
           <button
-            onClick={reset}
+            onClick={() => window.location.reload()}
             style={{
               padding: "0.625rem 1.5rem",
               borderRadius: "0.75rem",

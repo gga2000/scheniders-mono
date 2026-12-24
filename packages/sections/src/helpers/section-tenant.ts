@@ -52,6 +52,10 @@
 //                           delivery_promise, pdp_buy_box (CodCard)
 //   store_config_v2.enabled_locales
 //                           helpers/locale-switch (site_header locale switch)
+//   live_offers             cart_summary, checkout_form, checkout_order_summary,
+//                           pdp_direct_order, gift_flow, through
+//                           helpers/offer-basket (free delivery and discounts
+//                           with a condition; the checkout charges by them)
 //   slug, status, contact_email, city
 //                           not read by any section today; kept because they
 //                           are public scalars on `BaseTenant` (a few bytes) and
@@ -100,5 +104,6 @@ export function toSectionTenant(
           enabled_locales: v2.enabled_locales,
         }
       : null,
+    live_offers: tenant.live_offers ?? null,
   };
 }

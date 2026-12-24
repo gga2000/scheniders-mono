@@ -2,6 +2,7 @@ import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { COURIER_SHEET_COLUMNS, type CourierSheetOrder } from "@/lib/shipping/courier-sheets";
 import type { PrimeClient } from "@/lib/prime/client";
 import { buildPrimeShipment, type PrimeMerchant, type PrimeSkipReason } from "@/lib/prime/shipment-payload";
+import { primeCaseClosed } from "@/lib/prime/status-map";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 
@@ -11,7 +12,8 @@ type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
  *    Prime has no price for the governorate or did not answer).
  *  - fix: the order holds something Prime refuses (a 10-digit phone, no
  *    governorate…); it would go in the Excel file unless fixed first.
- * `caseId` is set when Prime already has the parcel.
+ * `caseId` is set when Prime already has the parcel; a case it finished with
+ * (delivered, returned, cancelled) is an earlier parcel, not this one.
  */
 export type PrimeDeskRow =
     | { orderId: string; kind: "ready"; fee: number | null; caseId: number | null }
@@ -42,13 +44,13 @@ export async function previewPrimeRun(
 ): Promise<PrimeDeskRow[]> {
     const [ordersRes, sentRes] = await Promise.all([
         db.from("orders").select(COURIER_SHEET_COLUMNS).eq("tenant_id", tenantId).in("id", orderIds).is("deleted_at", null),
-        db.from("prime_shipments").select("order_id, case_id, cancelled_at").eq("tenant_id", tenantId).in("order_id", orderIds),
+        db.from("prime_shipments").select("order_id, case_id, shipment_status, cancelled_at").eq("tenant_id", tenantId).in("order_id", orderIds),
     ]);
     if (ordersRes.error) throw new Error(ordersRes.error.message);
     if (sentRes.error) throw new Error(sentRes.error.message);
 
     const caseOf = new Map(
-        sentRes.data.filter((r) => r.cancelled_at == null).map((r) => [r.order_id as string, Number(r.case_id)]),
+        sentRes.data.filter((r) => r.cancelled_at == null && !primeCaseClosed(r.shipment_status)).map((r) => [r.order_id as string, Number(r.case_id)]),
     );
 
     const ready: { orderId: string; key: string; state: string; amount: number; district?: number }[] = [];

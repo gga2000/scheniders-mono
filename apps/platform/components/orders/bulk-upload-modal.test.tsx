@@ -152,4 +152,13 @@ describe("bulk upload: Start's photo reads", () => {
         expect(upgrade.show).toHaveBeenCalledTimes(1);
         await waitFor(() => expect(invalidated).toHaveBeenCalledWith({ queryKey: ["plan-allowance", "t1", "screenshot_reads"] }));
     });
+
+    it("lets go of the screenshots left in it when the page is left", async () => {
+        answer(read({ customer_name: "زينب علي", phone: "07700000003" }));
+        open(vi.fn());
+        await pick(1);
+        expect(revoked).toEqual([]);
+        cleanup();
+        expect(revoked).toEqual(["blob:shot-1"]);
+    });
 });

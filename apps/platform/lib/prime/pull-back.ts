@@ -1,7 +1,7 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
-import { buildStatusUpdate } from "@/lib/orders/status-update";
+import { buildStatusUpdate, keepsReason } from "@/lib/orders/status-update";
 import { isPrimeUnreachable, PRIME_ERROR, PrimeApiError, type PrimeClient } from "@/lib/prime/client";
-import { primeReadyStatus } from "@/lib/prime/shipment-payload";
+import { primeReadyStatus } from "@/lib/prime/status-map";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 
@@ -45,7 +45,7 @@ export async function pullBackPrimeShipment(
 
     const { data: order, error: orderError } = await db
         .from("orders")
-        .select("status, is_return")
+        .select("status, is_return, is_replacement")
         .eq("tenant_id", tenantId)
         .eq("id", orderId)
         .is("deleted_at", null)
@@ -69,7 +69,7 @@ export async function pullBackPrimeShipment(
     if (order.status === ready) return { ok: true };
     const { data: moved, error: moveError } = await db
         .from("orders")
-        .update(buildStatusUpdate(ready, { changedByName }))
+        .update(buildStatusUpdate(ready, { changedByName, keepReason: keepsReason(order) }))
         .eq("tenant_id", tenantId)
         .eq("id", orderId)
         .eq("status", String(order.status))
