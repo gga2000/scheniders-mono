@@ -13,7 +13,7 @@
 // not the screen, the home of a `position: fixed` child, so without the
 // portal the deal stayed invisible until the shopper scrolled down to it.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
@@ -21,6 +21,7 @@ import { formatPrice, formatPriceParts } from "../helpers/format";
 import { isOptimizableImageHost } from "../helpers/image";
 import { readsRtl } from "../helpers/reading";
 import { cn, PRESSABLE } from "../helpers/utils";
+import { useFocusTrap } from "../helpers/use-focus-trap";
 import { buildDealView, clockText } from "./deal-model";
 import { ds } from "./deal-strings";
 import type { Offer } from "./offer";
@@ -129,6 +130,13 @@ export function DealOverlay({
     };
   }, []);
 
+  // Escape is the "no thanks" (or, once added, the way out).
+  const dialog = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialog, screen.kind, () => {
+    if (added) onDone();
+    else if (!busy) onDecline();
+  });
+
   const rtl = readsRtl(locale);
   const view = buildDealView(offer, locale);
   const clock = clockText(msLeft);
@@ -191,6 +199,7 @@ export function DealOverlay({
 
   return createPortal(
     <div
+      ref={dialog}
       role="dialog"
       aria-modal="true"
       aria-labelledby="deal-headline"

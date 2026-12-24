@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Ban, Clock, Crown, Loader2, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
+import { AlertTriangle, Ban, Clock, Crown, Loader2, RotateCw, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
@@ -66,13 +66,13 @@ export function OrderCustomerRiskPanel({ phone }: { phone: string }) {
     const norm = normDigits(phone);
     const enabled = norm.length >= 9;
 
-    const { data, isFetching } = useQuery({
+    const { data, isPending, isLoadingError, refetch } = useQuery({
         queryKey: ["order-customer-reliability", norm],
         enabled,
         staleTime: 60 * 1000,
         queryFn: async (): Promise<ReliabilityRow | null> => {
             const { data, error } = await supabase.rpc("get_customer_reliability", { p_phone: norm });
-            if (error) { console.error("reliability lookup failed:", error); return null; }
+            if (error) throw error;
             const rows = (data as ReliabilityRow[]) ?? [];
             return rows[0] ?? null;
         },
@@ -80,7 +80,22 @@ export function OrderCustomerRiskPanel({ phone }: { phone: string }) {
 
     if (!enabled) return null;
 
-    if (isFetching && !data) {
+    // A check that failed is not a new customer: this panel is what warns
+    // before cash-on-delivery goes to someone who refuses parcels.
+    if (isLoadingError) {
+        return (
+            <div role="alert" className="flex items-center gap-2 mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                <AlertTriangle className="w-3 h-3 shrink-0" />
+                {t("orders.cod.checkFailed")}
+                <button type="button" onClick={() => void refetch()} className="inline-flex items-center gap-1 font-bold underline">
+                    <RotateCw className="w-3 h-3" />
+                    {t("orders.ui.tryAgain")}
+                </button>
+            </div>
+        );
+    }
+
+    if (isPending) {
         return (
             <div className="flex items-center gap-2 mt-1 text-[11px] text-muted-foreground">
                 <Loader2 className="w-3 h-3 animate-spin" />

@@ -14,6 +14,7 @@ import {
     type GovernorateShippingConfig,
 } from "@scheniders/shared";
 import { useAuth } from "@/components/auth/auth-provider";
+import { WidgetLoadError } from "@/components/dashboard/widget-query-state";
 import { SettingsPreviewPane, SettingsWithPreview } from "@/components/settings/settings-preview";
 import { useLanguage } from "@/hooks/use-language";
 import { supabase } from "@/lib/supabase";
@@ -90,11 +91,23 @@ export function useStoreShipping() {
  */
 export function DeliveryFeesSummary() {
     const { t, language } = useLanguage();
-    const { data: shipping, isLoading } = useStoreShipping();
+    const { data: shipping, isPending, isLoadingError, refetch } = useStoreShipping();
     const [picked, setPicked] = useState<GovernorateCode>("BA");
     const [cart, setCart] = useState<number>(PREVIEW_CARTS_IQD[0]);
 
-    if (isLoading) {
+    // Never the platform's default fees in place of the shop's own.
+    if (isLoadingError) {
+        return (
+            <WidgetLoadError
+                className=""
+                title={t("common.loadFailedTitle")}
+                detail={t("common.loadFailedHint")}
+                onRetry={() => void refetch()}
+            />
+        );
+    }
+
+    if (isPending) {
         return (
             <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />

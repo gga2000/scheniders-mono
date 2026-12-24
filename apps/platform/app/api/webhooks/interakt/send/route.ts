@@ -12,6 +12,7 @@ import { normalizePhoneForSearch } from "@/lib/order-utils";
 import { followUpStamp, senderDisplayName } from "@/lib/follow-up-state";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { withFailureReport } from "@/lib/job-monitor";
+import { writeOrReport } from "@/lib/write-or-report";
 
 /**
  * Hand sends per store per hour. The busiest real hour so far was 33
@@ -186,8 +187,8 @@ async function handlePost(request: NextRequest) {
         const templateName = result.templateName ?? TEMPLATE_NAMES[templateType];
 
         // Log the outbound message to supabase
-        try {
-            await supabaseAdmin().from("whatsapp_logs").insert({
+        await writeOrReport(
+            supabaseAdmin().from("whatsapp_logs").insert({
                 order_id: order.order_id,
                 order_uuid: order.id,
                 tenant_id: order.tenant_id,
@@ -209,10 +210,9 @@ async function handlePost(request: NextRequest) {
                     source: "interakt-send",
                     sentByUserId: caller.userId,
                 },
-            });
-        } catch (logErr) {
-            console.error("[Interakt Send API] Failed to log outbound message:", logErr);
-        }
+            }),
+            `${templateType} log of order ${order.id}`,
+        );
 
         if (!result.success) {
             // Flag order for manual review
@@ -255,27 +255,29 @@ async function handlePost(request: NextRequest) {
             // A confirmation sent by hand gets the same automatic follow-ups as the
             // automatic one. The follow-up job re-checks everything when it fires.
             if (templateType === "confirmation") {
-                const { data: autoSend } = await supabaseAdmin()
+                const { data: autoSend, error: autoSendError } = await supabaseAdmin()
                     .from("app_settings")
                     .select("value")
                     .eq("key", AUTO_SEND_SETTINGS_KEY)
                     .eq("tenant_id", order.tenant_id)
                     .maybeSingle();
-                if (parseAutoSendSettings(autoSend?.value).enabled) {
+                if (autoSendError) {
+                    console.error(`[Interakt Send API] Settings read failed, no follow-up queued for order ${order.id}:`, autoSendError);
+                } else if (parseAutoSendSettings(autoSend?.value).enabled) {
                     await scheduleFollowUpAfterConfirmation(order, autoSend?.value);
                 }
             }
 
             // Log status change in order_status_history (only if status changed)
             if (movedToContacted) {
-                await supabaseAdmin().from("order_status_history").insert({
+                await writeOrReport(supabaseAdmin().from("order_status_history").insert({
                     order_id: order.id,
                     from_status: previousStatus,
                     to_status: "contacted",
                     changed_by: "whatsapp_bot",
                     tenant_id: order.tenant_id,
                     notes: `اندز قالب ${templateType === 'confirmation' ? 'التأكيد' : templateType === 'reminder' ? 'التذكير' : 'العرض الخاص'} على واتساب`,
-                });
+                }), `timeline row of order ${order.id}`);
             }
 
             console.log(`[Interakt Send API] Order ${order.order_id}: contact_count → ${newContactCount}${movedToContacted ? `, status: ${previousStatus} → contacted` : ''}`);

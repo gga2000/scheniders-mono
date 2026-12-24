@@ -189,8 +189,13 @@ export async function V2Page({
         renderCtx={sectionCtx}
         slots={["promo_bar", "header"]}
       />
-      {lead ? lead(enrichedRuntime) : null}
-      <RenderPage page={page} runtime={enrichedRuntime} renderCtx={sectionCtx} />
+      {/* The landmark a screen reader jumps to. `contents`: it draws no box,
+          so every section lays out as a direct child of the store root
+          (globals.css puts the cart and checkout sections on its grid). */}
+      <main id="main" className="contents">
+        {lead ? lead(enrichedRuntime) : null}
+        <RenderPage page={page} runtime={enrichedRuntime} renderCtx={sectionCtx} />
+      </main>
       <StorefrontGlobals
         globals={v2.globals}
         runtime={enrichedRuntime}
