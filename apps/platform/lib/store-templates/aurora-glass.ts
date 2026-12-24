@@ -1,24 +1,27 @@
 // =====================================================================
 // Store template — Aurora Glass
 // =====================================================================
-// A light page where the background is the artwork: teal and coral
-// gradient blooms with frosted panels floating on top. No hard borders.
-// The founder note sits above the catalogue, so a store with zero reviews
-// still has something to earn trust with.
+// Cool light page with white panels. The home opens on the store's own
+// products, each on a soft field of its colour. For care, wellness and home.
+//
+// Version 2 (Dec 2026): rebuilt on the catalogue sections. Version 1 stacked
+// two top bars, two size pickers and two buy bars, and opened on empty
+// gradient panels.
 // =====================================================================
 
 import type { StoreTemplate } from "./types";
-import { commercePages, makeSectionFactory, WHATSAPP_CTA } from "./common";
+import { catalogueLook, makeSectionFactory } from "./common";
+import { generalPack } from "./content-packs/general";
 
 const s = makeSectionFactory("aurora_glass");
 
 export const auroraGlassTemplate: StoreTemplate = {
     id: "aurora_glass",
-    version: 1,
+    version: 2,
     name_i18n: { en: "Aurora Glass", ar: "زجاج الشفق" },
     description_i18n: {
-        en: "Light gradient blooms behind frosted panels. Trust-first: the founder note comes before the catalogue.",
-        ar: "تدرّجات فاتحة خلف بطاقات زجاجية. الثقة أولاً: كلمة المؤسِّس قبل المنتجات.",
+        en: "Cool light page and white panels; each product opens on a soft colour of its own. For care, wellness and home.",
+        ar: "خلفية فاتحة هادئة وكروت بيضة، وكل منتج يطلع على لون ناعم يناسبه. تناسب العناية والصحة والبيت.",
     },
     brand_kit: {
         colors: {
@@ -50,36 +53,13 @@ export const auroraGlassTemplate: StoreTemplate = {
         motion: { enabled: true, speed: "normal" },
         voice: { formality: "casual" },
     },
-    globals: {
-        header: s("site_header"),
-        footer: s("site_footer"),
-    },
-    pages: {
-        home: [
-            s("announcement_bar"),
-            s("hero_split", WHATSAPP_CTA),
-            s("trust_strip"),
-            s("founder_note"),
-            s("category_grid"),
-            s("product_grid"),
-            s("feature_grid"),
-            s("faq_accordion"),
-            s("newsletter_inline"),
-        ],
-        category: [s("category_grid"), s("product_grid"), s("newsletter_inline")],
-        product: [
-            s("pdp_gallery"),
-            s("pdp_variants"),
-            s("pdp_buy_box"),
-            s("delivery_promise"),
-            s("pdp_info_block"),
-            s("product_reviews"),
-            s("faq_accordion"),
-            s("pdp_related_products"),
-            s("sticky_cta_bar"),
-        ],
-        about: [s("founder_note"), s("brand_story"), s("image_gallery")],
-        faq: [s("faq_accordion")],
-        ...commercePages(s),
-    },
+    ...catalogueLook(s, generalPack, {
+        hero: s("hero_color_field", {
+            slides: [],
+            cta_label_i18n: { ar: "شوف المنتج", en: "See the product", ku: "بەرهەمەکە ببینە" },
+            show_price: true,
+        }),
+        card: "catalog",
+        departments: "tiles",
+    }),
 };

@@ -297,7 +297,7 @@ export function CartSummaryRender({
                 </span>
               )}
             </dt>
-            <dd className="font-display font-black text-xl text-bk-primary">
+            <dd className="font-display font-black text-xl text-bk-primary-text">
               <bdi>{formatPrice(total, locale)}</bdi>
             </dd>
           </div>

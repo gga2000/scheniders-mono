@@ -7,7 +7,7 @@
 // root `<div>`; downstream components consume the tokens via the
 // `bk-*` Tailwind theme tokens or by reading the vars directly.
 //
-// 37 variables emitted, namespaced `--bk-*`:
+// 41 variables emitted, namespaced `--bk-*`:
 //   - 22 colors (8 base + 11 derived + 3 fixed candy accents)
 //   -  4 typography
 //   -  7 shape (radius, borders, shadows)
@@ -134,6 +134,8 @@ function mix(a: Rgb, b: Rgb, t: number): Rgb {
 /** Secondary text must clear WCAG AA (4.5:1); a hair over so rounding in
  *  the browser's compositing never lands it at 4.49. */
 const SOFT_INK_MIN_CONTRAST = 4.6;
+/** Ordinary text on a filled swatch: WCAG AA. */
+const TEXT_MIN_CONTRAST = 4.5;
 /** De-emphasised marks (placeholders, decorative counts): WCAG 1.4.11's 3:1. */
 const FAINT_INK_MIN_CONTRAST = 3;
 
@@ -160,6 +162,22 @@ function readableInkAlpha(
     }
   }
   return 1;
+}
+
+/**
+ * The main colour as TEXT (prices, totals) on every one of `grounds`: itself
+ * where it is readable, darkened toward ink where it nearly is (3:1 and up
+ * keeps its hue), and plain ink where it is not a text colour at all, such
+ * as a yellow on a cream page (1.2:1).
+ */
+function readablePrimary(primary: Rgb, ink: Rgb, grounds: readonly Rgb[]): Rgb {
+  const worst = (c: Rgb) => Math.min(...grounds.map((g) => contrastRatio(c, g)));
+  if (worst(primary) < 3) return ink;
+  for (let t = 0; t < 1; t += 0.05) {
+    const c = mix(primary, ink, t);
+    if (worst(c) >= TEXT_MIN_CONTRAST) return c;
+  }
+  return ink;
 }
 
 /** `rgb(r g b / a)` string with `a` clamped to [0, 1]. */
@@ -418,7 +436,7 @@ export function fontStack(
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
-/* The 40 emitted variable names — exported for tests & debugging       */
+/* The emitted variable names — exported for tests & debugging       */
 /* ─────────────────────────────────────────────────────────────────── */
 
 export const BK_VAR_NAMES = [
@@ -436,6 +454,11 @@ export const BK_VAR_NAMES = [
   "--bk-decor-b",
   "--bk-decor-c",
   "--bk-on-decor",
+  // Colors — text that is safe on a filled swatch or as a price (4)
+  "--bk-ink-on-decor",
+  "--bk-ink-on-accent",
+  "--bk-ink-on-primary",
+  "--bk-primary-text",
   // Colors — derived (11)
   "--bk-on-primary",
   "--bk-on-secondary",
@@ -542,6 +565,14 @@ export function buildBrandKitVars(
   ) as [string, string, string];
   const onDecor = decorForeground(accent);
 
+  // The kit's own ink on a coloured block while it reads there, else the
+  // block's measured partner. A dark kit's ink is near-white, so ink on its
+  // light tints was 1.1 to 1.9:1; every light kit keeps its ink unchanged.
+  const inkOn = (grounds: readonly string[], partner: string): string =>
+    grounds.every((g) => contrastRatio(ink, safeColor(g, inkHex).rgb) >= TEXT_MIN_CONTRAST)
+      ? inkHex
+      : partner;
+
   const primaryHoverHex = toHex(mix(primary, ink, 0.1));
   const primaryActiveHex = toHex(mix(primary, ink, 0.18));
   const primarySoft = rgba(primary, 0.12);
@@ -623,6 +654,11 @@ export function buildBrandKitVars(
     "--bk-decor-b": decorB,
     "--bk-decor-c": decorC,
     "--bk-on-decor": onDecor,
+    // Colors — text on a filled swatch, and the main colour as text
+    "--bk-ink-on-decor": inkOn([decorA, decorB, decorC], onDecor),
+    "--bk-ink-on-accent": inkOn([accentHex], onColor(accent)),
+    "--bk-ink-on-primary": inkOn([primaryHex], onColor(primary)),
+    "--bk-primary-text": toHex(readablePrimary(primary, ink, [surface, surfaceAltC.rgb])),
     // Colors — derived
     "--bk-on-primary": onColor(primary),
     "--bk-on-secondary": onColor(secondary),

@@ -203,10 +203,10 @@ describe("applyTemplateUpgrade", () => {
     });
 
     it("upgrades a store on a generic direction with its own pack's words", () => {
-        const old = without(seeded("kinetic_ink", "Coffee"), "home", "delivery_promise");
-        const add = required(plan(old).additions.find((a) => a.type === "delivery_promise"), "delivery_promise");
-        // The re-added section carries the coffee pack's copy, not the perfume default.
-        const inspection = (add.section.base as { inspection_text_i18n?: { ar?: string } }).inspection_text_i18n;
-        expect(inspection?.ar).toBe("افتح الطلب وتأكد قبل ما تدفع");
+        const old = without(seeded("kinetic_ink", "Coffee"), "home", "trust_strip");
+        const add = required(plan(old).additions.find((a) => a.type === "trust_strip"), "trust_strip");
+        // The re-added section carries the coffee pack's copy, not the template's.
+        const pills = (add.section.base as { pills: { label_i18n: { ar?: string } }[] }).pills;
+        expect(pills.map((p) => p.label_i18n.ar)).toContain("مطحونة على طلبك");
     });
 });

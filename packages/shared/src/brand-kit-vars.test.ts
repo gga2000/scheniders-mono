@@ -44,6 +44,9 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-font-display-ar": "var(--font-bricolage, 'Bricolage Grotesque'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
         "--bk-ink": "#1a1a1a",
         "--bk-ink-faint": "rgb(26 26 26 / 0.47)",
+        "--bk-ink-on-accent": "#1a1a1a",
+        "--bk-ink-on-decor": "#1a1a1a",
+        "--bk-ink-on-primary": "#1a1a1a",
         "--bk-ink-soft": "rgb(26 26 26 / 0.7)",
         "--bk-motion": "auto",
         "--bk-on-accent": "#1a1a1a",
@@ -55,6 +58,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-primary-disabled": "rgb(255 90 138 / 0.4)",
         "--bk-primary-hover": "#e8547f",
         "--bk-primary-soft": "rgb(255 90 138 / 0.12)",
+        "--bk-primary-text": "#1a1a1a",
         "--bk-radius-card": "16px",
         "--bk-radius-input": "12px",
         "--bk-radius-pill": "9999px",
@@ -436,5 +440,31 @@ describe("decorative surfaces", () => {
     for (const d of DECOR) {
       expect(contrast(v["--bk-on-decor"], v[d])).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe("text on coloured blocks, and the main colour as text", () => {
+  const withColors = (colors: Partial<BrandKit["colors"]>): Record<string, string> =>
+    buildBrandKitVars({ ...EMPTY_BRAND_KIT, colors: { ...EMPTY_BRAND_KIT.colors, ...colors } });
+
+  it("keeps a light kit's own ink on its tints, so existing shops look the same", () => {
+    const vars = withColors({ primary: "#f7db17", accent: "#fbb82e", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36" });
+    for (const name of ["--bk-ink-on-decor", "--bk-ink-on-accent", "--bk-ink-on-primary"]) {
+      expect(vars[name], name).toBe(vars["--bk-ink"]);
+    }
+  });
+
+  it("does not put a dark kit's light ink on a light block", () => {
+    const vars = withColors({ primary: "#d6dce4", accent: "#eceef1", surface: "#141619", surface_alt: "#1d2126", ink: "#eceef1" });
+    expect(vars["--bk-ink-on-accent"]).toBe(vars["--bk-on-accent"]);
+    expect(vars["--bk-ink-on-primary"]).toBe(vars["--bk-on-primary"]);
+    expect(vars["--bk-ink-on-decor"]).toBe(vars["--bk-on-decor"]);
+  });
+
+  it("reads a yellow main colour as ink in a total, and leaves a readable one alone", () => {
+    const yellow = withColors({ primary: "#f7db17", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36" });
+    expect(yellow["--bk-primary-text"]).toBe(yellow["--bk-ink"]);
+    const green = withColors({ primary: "#1f4d3a", surface: "#fbfaf7", surface_alt: "#e9e7e1", ink: "#15171a" });
+    expect(green["--bk-primary-text"]).toBe("#1f4d3a");
   });
 });

@@ -235,14 +235,15 @@ describe("buildStarterStoreConfigV2", () => {
 
 describe("industry seed copy", () => {
     function seededStory(industryId?: string) {
-        // cobalt_broadsheet is a direction that carries a brand_story section.
+        // cobalt_broadsheet carries the pack's story on its About page.
         const cfg = buildStarterStoreConfigV2({
             templateId: "cobalt_broadsheet",
             industryId,
             businessName: "متجر فاطمة للتجميل",
         });
-        const home = cfg.pages.find((p) => p.page_id === "home");
-        const story = home?.sections.find((s) => s.type === "brand_story");
+        const about = cfg.pages.find((p) => p.page_id === "about");
+        const story = about?.sections.find((s) => s.type === "brand_story");
+        expect(story).toBeDefined();
         return (story?.base ?? {}) as Record<
             string,
             Record<string, string> | undefined
@@ -255,7 +256,9 @@ describe("industry seed copy", () => {
         // No leaked fashion copy or old brand backstory.
         expect(paragraphs).not.toContain("سنرتديها");
         expect(paragraphs).not.toContain("شنايدرز");
-        expect(paragraphs).toContain("أصلي");
+        expect(paragraphs).toContain("عناية ومكياج");
+        // A new shop has not said its stock is authentic.
+        expect(paragraphs).not.toContain("أصلي");
     });
 
     it("unknown industries get the neutral de-branded default pack", () => {
@@ -303,18 +306,20 @@ describe("industry seed copy", () => {
             industryId: "Beauty & Cosmetics",
             businessName: "X",
         });
-        const home = cfg.pages.find((p) => p.page_id === "home");
-        const story = home?.sections.find((s) => s.type === "brand_story");
+        const about = cfg.pages.find((p) => p.page_id === "about");
+        const story = about?.sections.find((s) => s.type === "brand_story");
         const paragraphs = (
             (story?.base as Record<string, Record<string, string>>).paragraphs_i18n ?? {}
         ).ar ?? "";
-        expect(paragraphs).toContain("أصلي");
+        expect(paragraphs).toContain("عناية ومكياج");
+        // A new shop has not said its stock is authentic.
+        expect(paragraphs).not.toContain("أصلي");
     });
 
 describe("buildStarterStoreConfigV2 — content packs (W6.1)", () => {
     it("stamps the direction × pack the store was seeded from", () => {
         const cfg = buildStarterStoreConfigV2({ templateId: "kinetic_ink", industryId: "Coffee roastery", businessName: "بن" });
-        expect(cfg.template).toMatchObject({ direction_id: "kinetic_ink", pack_id: "coffee", version: 1 });
+        expect(cfg.template).toMatchObject({ direction_id: "kinetic_ink", pack_id: "coffee", version: 2 });
         expect(typeof cfg.template?.applied_at).toBe("string");
     });
 

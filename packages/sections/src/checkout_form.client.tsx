@@ -238,7 +238,8 @@ function describeIssue(
 }
 
 const INK_BORDER =
-  "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)";
+  // A kit without borders still shows where to type.
+  "max(1px, var(--bk-border-thickness, 3px)) solid var(--bk-ink, #1a1a1a)";
 const ACCENT_TINT =
   "color-mix(in srgb, var(--bk-accent, #ffd84a) 16%, transparent)";
 

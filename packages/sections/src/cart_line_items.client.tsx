@@ -165,7 +165,7 @@ export function CartLineItemsRender({
                     {boxSummary(item.box_pieces)}
                   </p>
                 )}
-                <p className="mt-bk-2xs font-display font-black text-sm tabular-nums text-bk-primary">
+                <p className="mt-bk-2xs font-display font-black text-sm tabular-nums text-bk-primary-text">
                   <bdi>{formatPrice(lineTotal, locale)}</bdi>
                 </p>
                 {wrapToggle(item)}

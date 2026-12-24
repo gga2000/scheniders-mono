@@ -32,6 +32,8 @@ const bkPalette: Record<string, AlphaColorValue> = {
         "decor-b": bk("bk-decor-b"),
         "decor-c": bk("bk-decor-c"),
         "on-decor": bk("bk-on-decor"),
+        // The main colour as text: a yellow or a pale kit colour reads as ink.
+        "primary-text": bk("bk-primary-text"),
       };
 
 /**

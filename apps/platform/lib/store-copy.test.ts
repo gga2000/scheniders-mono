@@ -19,7 +19,6 @@ const copy: StoreCopy = {
     hero: { headline: i("قهوتك محمصة طازج", "Coffee roasted fresh"), sub: i("حبوب مختارة ونطحنها على كيفك.", "Chosen beans, ground your way."), cta: i("شوف الحبوب", "See the beans") },
     story: { title: i("منو احنا", "Who we are"), body: i("محمصة صغيرة نشتري حبوبنا بأنفسنا.", "A small roastery that buys its own beans.") },
     about: { title: i("محمصة صغيرة", "A small roastery"), body: i("نحمّص بكميات صغيرة.", "We roast in small batches.") },
-    founder: { quote: i("ما نبيع قهوة ما نشربها.", "We don't sell coffee we wouldn't drink.") },
     pillars: [
         { title: i("تحميص طازج", "Fresh roast"), body: i("نحمّص كل أسبوع.", "We roast every week.") },
         { title: i("مطحنة على كيفك", "Ground your way"), body: i("حبوب كاملة أو مطحونة.", "Whole bean or ground.") },
@@ -91,7 +90,6 @@ describe("the length of each field", () => {
         hero: { headline: at("title"), sub: at("sentence"), cta: at("label") },
         story: { title: at("title"), body: at("story") },
         about: { title: at("title"), body: at("paragraph") },
-        founder: { quote: at("sentence") },
         pillars: [0, 1, 2].map(() => ({ title: at("title"), body: at("sentence") })),
         trust: [0, 1, 2, 3].map(() => at("label")),
         faq: [0, 1, 2].map(() => ({ q: at("sentence"), a: at("paragraph") })),
@@ -106,10 +104,10 @@ describe("the length of each field", () => {
         return Object.values(value).reduce<number>((sum, part) => sum + chars(part, lang), 0);
     };
 
-    it("accepts every field at its longest: 7,660 characters in each language", () => {
+    it("accepts every field at its longest: 7,360 characters in each language", () => {
         expect(parseStoreCopy(JSON.stringify(longest))).toEqual(longest);
-        expect(chars(longest, "ar")).toBe(7_660);
-        expect(chars(longest, "en")).toBe(7_660);
+        expect(chars(longest, "ar")).toBe(7_360);
+        expect(chars(longest, "en")).toBe(7_360);
     });
 
     it("refuses a field one character past its length, in either language", () => {

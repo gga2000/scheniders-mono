@@ -1,23 +1,28 @@
 // =====================================================================
 // Store template — Kinetic Ink
 // =====================================================================
-// Deep indigo-black ground, one signal-orange accent, oversized Arabic
-// display type. A lit gradient hero, a running trust marquee, dense dark
-// product tiles. Confident and current without the neon-on-black cliché.
+// Near-black ground and one signal orange. The home opens on a big orange
+// block with the store's own headline, then the pieces on dense dark cards.
+// For streetwear, gaming, phones and car parts.
+//
+// Version 2 (Dec 2026): rebuilt on the catalogue sections. Version 1 stacked
+// two top bars, two size pickers and two buy bars, and opened on empty
+// gradient panels.
 // =====================================================================
 
 import type { StoreTemplate } from "./types";
-import { commercePages, makeSectionFactory, TRUST_MESSAGES, WHATSAPP_CTA } from "./common";
+import { catalogueLook, makeSectionFactory, WHATSAPP_CTA } from "./common";
+import { generalPack } from "./content-packs/general";
 
 const s = makeSectionFactory("kinetic_ink");
 
 export const kineticInkTemplate: StoreTemplate = {
     id: "kinetic_ink",
-    version: 1,
+    version: 2,
     name_i18n: { en: "Kinetic Ink", ar: "حبر متحرك" },
     description_i18n: {
-        en: "Dark indigo ground, one orange accent, oversized headlines and a running trust marquee.",
-        ar: "خلفية داكنة، لون برتقالي واحد، عناوين كبيرة وشريط ثقة متحرك.",
+        en: "Near-black page, one orange colour and a big headline. For streetwear, gaming, phones and car parts.",
+        ar: "خلفية غامقة، لون برتقالي واحد، وعنوان كبير. تناسب الملابس الشبابية والألعاب والموبايلات وقطع السيارات.",
     },
     brand_kit: {
         colors: {
@@ -46,35 +51,9 @@ export const kineticInkTemplate: StoreTemplate = {
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },
     },
-    globals: {
-        header: s("site_header"),
-        footer: s("site_footer"),
-    },
-    pages: {
-        home: [
-            s("announcement_bar"),
-            s("hero_image", WHATSAPP_CTA),
-            s("marquee_strip", { messages_i18n: TRUST_MESSAGES }),
-            s("category_grid"),
-            s("product_grid"),
-            s("delivery_promise"),
-            s("testimonials_carousel"),
-            s("newsletter_inline"),
-        ],
-        category: [s("promo_banner"), s("category_grid"), s("product_grid"), s("trust_strip")],
-        product: [
-            s("pdp_gallery"),
-            s("pdp_variants"),
-            s("pdp_buy_box"),
-            s("trust_strip"),
-            s("delivery_promise"),
-            s("pdp_info_tabs"),
-            s("product_reviews"),
-            s("pdp_related_products"),
-            s("sticky_cta_bar"),
-        ],
-        about: [s("brand_story"), s("numbers_stat_strip"), s("founder_note")],
-        faq: [s("faq_accordion")],
-        ...commercePages(s),
-    },
+    ...catalogueLook(s, generalPack, {
+        hero: s("hero_image", { ...WHATSAPP_CTA, eyebrow_i18n: undefined }),
+        card: "catalog",
+        departments: "tiles",
+    }),
 };

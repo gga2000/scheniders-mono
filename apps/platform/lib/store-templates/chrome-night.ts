@@ -1,23 +1,28 @@
 // =====================================================================
 // Store template — Chrome Night
 // =====================================================================
-// Cold luxury instead of the usual black-and-gold: graphite ground,
-// brushed-silver accent, thin hairlines, slow motion. Built for perfume,
-// jewellery, watches and gifting without reading as costume heritage.
+// Graphite and brushed silver, slow and quiet. The home opens on full-screen
+// stories of the store's own products, then tall departments and
+// tall cards. For watches, jewellery, perfume and gifts.
+//
+// Version 2 (Dec 2026): rebuilt on the catalogue sections. Version 1 stacked
+// two top bars, two size pickers and two buy bars, and opened on empty
+// gradient panels.
 // =====================================================================
 
 import type { StoreTemplate } from "./types";
-import { commercePages, makeSectionFactory, WHATSAPP_CTA } from "./common";
+import { catalogueLook, makeSectionFactory } from "./common";
+import { generalPack } from "./content-packs/general";
 
 const s = makeSectionFactory("chrome_night");
 
 export const chromeNightTemplate: StoreTemplate = {
     id: "chrome_night",
-    version: 1,
+    version: 2,
     name_i18n: { en: "Chrome Night", ar: "ليل معدني" },
     description_i18n: {
-        en: "Graphite and brushed silver. Quiet, slow and expensive-looking, for premium and gifting stores.",
-        ar: "رمادي معدني وفضي. هادئ وفخم، مناسب للمتاجر الراقية والهدايا.",
+        en: "Graphite and silver, quiet and slow, opening on full-screen product photos. For watches, jewellery, perfume and gifts.",
+        ar: "رمادي غامق وفضي، هادئ وفخم، يفتح على صور منتجاتك بكامل الشاشة. يناسب الساعات والمجوهرات والعطور والهدايا.",
     },
     brand_kit: {
         colors: {
@@ -33,11 +38,9 @@ export const chromeNightTemplate: StoreTemplate = {
         typography: {
             display: "Jost",
             body: "Manrope",
-            display_ar: "Reem Kufi",
-            // Not Tajawal: it skips 600, which this direction uses for labels.
-            // Noto Kufi Arabic ships 400-900 and sits closer to Reem Kufi's
-            // geometry anyway.
-            body_ar: "Noto Kufi Arabic",
+            // Not Reem Kufi: its small sizes are hard to read on a dark page.
+            display_ar: "Noto Kufi Arabic",
+            body_ar: "Noto Sans Arabic",
             scale: "comfortable",
         },
         shape: {
@@ -49,35 +52,14 @@ export const chromeNightTemplate: StoreTemplate = {
         motion: { enabled: true, speed: "slow" },
         voice: { formality: "luxe" },
     },
-    globals: {
-        header: s("site_header"),
-        footer: s("site_footer"),
-    },
-    pages: {
-        home: [
-            s("announcement_bar"),
-            s("hero_video", WHATSAPP_CTA),
-            s("logo_strip"),
-            s("category_grid"),
-            s("product_grid"),
-            s("numbers_stat_strip"),
-            s("brand_story"),
-            s("cta_banner"),
-        ],
-        category: [s("category_grid"), s("product_grid"), s("trust_strip")],
-        product: [
-            s("pdp_gallery"),
-            s("pdp_variants"),
-            s("pdp_buy_box"),
-            s("pdp_info_tabs"),
-            s("trust_strip"),
-            s("delivery_promise"),
-            s("product_reviews"),
-            s("pdp_related_products"),
-            s("sticky_cta_bar"),
-        ],
-        about: [s("brand_story"), s("numbers_stat_strip"), s("press_quotes")],
-        faq: [s("faq_accordion")],
-        ...commercePages(s),
-    },
+    ...catalogueLook(s, generalPack, {
+        hero: s("hero_stories", {
+            slides: [],
+            interval_seconds: 5,
+            products_fallback: true,
+            cta_label_i18n: { ar: "شوف المنتجات", en: "See the products", ku: "بەرهەمەکان ببینە" },
+        }),
+        card: "editorial",
+        departments: "rooms",
+    }),
 };

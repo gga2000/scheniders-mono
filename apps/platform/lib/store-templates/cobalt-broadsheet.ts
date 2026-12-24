@@ -1,23 +1,28 @@
 // =====================================================================
 // Store template — Cobalt Broadsheet
 // =====================================================================
-// Bone paper, square corners, no shadows anywhere, serif display carrying
-// the page, and one saturated cobalt used sparingly. Whitespace is the
-// loudest element — which means this direction punishes weak photography.
+// Newspaper paper, sharp corners, hairline rules and one cobalt blue. The
+// home opens on a headline set like a front page, then tall pictures with
+// the words under them. For books, art, stationery and home.
+//
+// Version 2 (Dec 2026): rebuilt on the catalogue sections. Version 1 stacked
+// two top bars, two size pickers and two buy bars, and opened on empty
+// gradient panels.
 // =====================================================================
 
 import type { StoreTemplate } from "./types";
-import { commercePages, makeSectionFactory, TRUST_MESSAGES, WHATSAPP_CTA } from "./common";
+import { catalogueLook, makeSectionFactory, WHATSAPP_CTA } from "./common";
+import { generalPack } from "./content-packs/general";
 
 const s = makeSectionFactory("cobalt_broadsheet");
 
 export const cobaltBroadsheetTemplate: StoreTemplate = {
     id: "cobalt_broadsheet",
-    version: 1,
+    version: 2,
     name_i18n: { en: "Cobalt Broadsheet", ar: "صحيفة كوبالت" },
     description_i18n: {
-        en: "Editorial paper layout: serif headlines, hairline rules, no shadows, one cobalt accent.",
-        ar: "تصميم تحريري: عناوين كلاسيكية، خطوط رفيعة، بلا ظلال، ولون كوبالت واحد.",
+        en: "Laid out like a newspaper: classic headlines, thin lines, sharp corners and one blue. For books, art, stationery and home.",
+        ar: "تصميم مثل الجريدة: عناوين كلاسيكية، خطوط رفيعة، زوايا حادة، ولون أزرق واحد. يناسب الكتب واللوحات والقرطاسية والبيت.",
     },
     brand_kit: {
         colors: {
@@ -46,34 +51,10 @@ export const cobaltBroadsheetTemplate: StoreTemplate = {
         motion: { enabled: true, speed: "slow" },
         voice: { formality: "formal" },
     },
-    globals: {
-        header: s("site_header"),
-        footer: s("site_footer"),
-    },
-    pages: {
-        home: [
-            s("announcement_bar"),
-            s("hero_image", WHATSAPP_CTA),
-            s("marquee_strip", { messages_i18n: TRUST_MESSAGES }),
-            s("category_grid"),
-            s("brand_story"),
-            s("product_grid"),
-            s("press_quotes"),
-            s("newsletter_inline"),
-        ],
-        category: [s("category_grid"), s("product_grid")],
-        product: [
-            s("pdp_gallery"),
-            s("pdp_variants"),
-            s("pdp_buy_box"),
-            s("pdp_info_block"),
-            s("delivery_promise"),
-            s("product_reviews"),
-            s("pdp_related_products"),
-            s("sticky_cta_bar"),
-        ],
-        about: [s("brand_story"), s("founder_note"), s("press_quotes")],
-        faq: [s("faq_accordion")],
-        ...commercePages(s),
-    },
+    ...catalogueLook(s, generalPack, {
+        hero: s("hero_image", { ...WHATSAPP_CTA, eyebrow_i18n: undefined }),
+        card: "editorial",
+        departments: "tiles",
+        shelf: { card_stagger: true },
+    }),
 };
