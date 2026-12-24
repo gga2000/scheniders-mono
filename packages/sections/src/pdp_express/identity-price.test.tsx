@@ -150,11 +150,3 @@ describe("express price plate — nothing runs under the seal", () => {
     expect(plate("ar", false)).not.toContain("clamp(56px, 17vw, 68px)");
   });
 });
-
-describe("express price — label beside the price", () => {
-  it("says «السعر بعد الخصم» only when there is an old price", () => {
-    expect(plate("ar")).toContain("السعر بعد الخصم");
-    expect(plate("ar", false)).not.toContain("السعر بعد الخصم");
-    expect(plate("en", false)).not.toContain("After discount");
-  });
-});

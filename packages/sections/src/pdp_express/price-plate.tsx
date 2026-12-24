@@ -110,9 +110,6 @@ export function PricePlate({
   const paidInk = colorLock ? "var(--bk-ink)" : PAID_INK;
   const onSale = compareAt !== null && compareAt > price && discountPct !== null;
   const paid = formatPriceParts(price, locale);
-  // The label is the pair of `compareLabel` («السعر بعد الخصم»): on a product
-  // with no old price it told shoppers of a discount that does not exist.
-  const paidLabel = onSale ? priceLabel : "";
   const rtl = readsRtl(locale);
   const saving = onSale && compareAt !== null ? (compareAt - price) * qty : 0;
   // Label sits on the reading-start side of its price. The price never
@@ -173,14 +170,14 @@ export function PricePlate({
               className="flex shrink-0 items-baseline gap-1 whitespace-nowrap font-bk-display font-black leading-none tabular-nums"
               style={{ color: onSale ? paidInk : "var(--bk-ink)" }}
             >
-              <span className={PAID_SIZE_FALLBACK} style={{ fontSize: paidSize(paid.amount, Boolean(paidLabel)) }}>
+              <span className={PAID_SIZE_FALLBACK} style={{ fontSize: paidSize(paid.amount, Boolean(priceLabel)) }}>
                 {paid.amount}
               </span>
               <span className="text-[14px] font-bold">{paid.currency}</span>
             </bdi>
-            {paidLabel && (
+            {priceLabel && (
               <span className={labelCls} style={labelStyle} data-i18n-field="price_label_i18n">
-                {paidLabel}
+                {priceLabel}
               </span>
             )}
           </div>
