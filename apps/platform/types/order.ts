@@ -345,6 +345,8 @@ export interface OrderFilters {
     adChannel?: string;
     /** Normalized campaign name (lib/ad-campaign-filter) the list is pinned to, or NO_CAMPAIGN; undefined = every campaign. */
     adCampaign?: string;
+    /** The code, link or creator the list is pinned to (lib/orders/code-marks); undefined = every order. */
+    offerCode?: string;
 }
 
 /**

@@ -9,6 +9,8 @@
     "./helpers/icon-names": "./src/helpers/icon-names.ts",
     "./helpers/early-form": "./src/helpers/early-form.ts",
     "./helpers/format": "./src/helpers/format.ts",
+    "./helpers/offer-basket": "./src/helpers/offer-basket.ts",
+    "./helpers/store-code": "./src/helpers/store-code.ts",
     "./helpers/product-tint": "./src/helpers/product-tint.ts",
     "./helpers/primitives": "./src/helpers/primitives.tsx",
     "./helpers/reading": "./src/helpers/reading.ts",

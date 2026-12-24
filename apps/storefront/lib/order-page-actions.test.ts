@@ -6,6 +6,7 @@ vi.mock("@/lib/price-tests", () => ({
   visitorPrices: vi.fn(() => new Map()),
 }));
 vi.mock("@/lib/store-offers", () => ({ liveOffersFresh: vi.fn(async () => ({ rules: [], groups: [] })) }));
+vi.mock("@/lib/offer-key", () => ({ visitorOffers: vi.fn(async () => ({ code: null, off: new Set() })) }));
 
 import { createFakeSupabase, type Row } from "@/lib/testing/fake-supabase";
 import { orderPageActionSchema, runOrderPageAction, type OrderPageAction } from "./order-page-actions";

@@ -3,6 +3,7 @@
 import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
 import { DeliverySlotChip } from "./delivery-slot-chip";
 import { GiftChip } from "./gift-chip";
+import { OrderCodeChip } from "./order-code-chip";
 import { OfferChip } from "./offer-chip";
 import { TakeChip } from "./take-chip";
 import { SelfConfirmedChip } from "./self-confirmed-chip";
@@ -123,6 +124,7 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                         <DeliverySlotChip slot={order.delivery_slot} className="px-1.5" />
                         <GiftChip isGift={order.is_gift} className="px-1.5" />
                         <OfferChip items={order.items} className="px-1.5" />
+                        <OrderCodeChip orderId={order.id} short className="h-5 max-w-[92px] px-1.5" />
                         <TakeChip kind={order.take_kind} className="px-1.5" />
                         <SelfConfirmedChip order={order} />
                         <ShopperRequestChip request={order.shopper_request} className="px-1.5" />

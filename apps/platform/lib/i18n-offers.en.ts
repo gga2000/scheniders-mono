@@ -260,6 +260,8 @@ export const en: Record<string, string> = {
     "offers.stat.with": "With an offer",
     "offers.stat.without": "Without",
     "offers.bo.orders": "{n} orders",
+    "offers.bo.byCode": "With a code",
+    "offers.bo.first": "First {n}",
     "offers.bo.every": "Every order",
     "offers.bo.from": "From {amount}",
     "offers.bo.pieces": "From {n} pieces",

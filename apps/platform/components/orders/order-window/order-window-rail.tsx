@@ -14,6 +14,7 @@ import { AfterSaleLossChip } from "../after-sale-loss-chip";
 import { SelfConfirmedChip } from "../card/self-confirmed-chip";
 import { OrderPageLink } from "../order-page-link";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
+import { OrderWindowCode } from "./order-window-code";
 import { OrderWindowSource } from "./order-window-source";
 import { OW_CARD, OW_CHIP_BTN, OW_ICON_BTN, revealOnOpen } from "./ui";
 import { editAt, QUICK_EDIT, SectionTitle } from "./order-window-section";
@@ -190,6 +191,7 @@ export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
                     <SectionTitle tone="source" icon={<Megaphone />} className="mb-2.5">{t("orderWindow.rail.source")}</SectionTitle>
                     <OrderWindowSource order={order} />
                 </div>
+                <OrderWindowCode orderId={order.id} />
                 <div className="border-t border-[var(--card-border)]">
                     <button
                         type="button"

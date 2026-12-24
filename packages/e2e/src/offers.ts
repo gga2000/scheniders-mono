@@ -11,16 +11,30 @@ interface OfferParts {
     is_active?: boolean;
     starts_at?: string;
     ends_at?: string;
+    /** "key": only a code or a link opens it. */
+    access?: "auto" | "key";
 }
 
 /** An offer the shop already runs, saved by its owner under the same rules as the builder. On everything, unless products are named. */
-export async function haveOffer(shop: Shop, parts: OfferParts): Promise<void> {
-    await rows(
+export async function haveOffer(shop: Shop, parts: OfferParts): Promise<string> {
+    const [made]: { id: string }[] = await rows(
         shop.owner.api
             .from("offers")
             .insert({ tenant_id: shop.id, scope_kind: parts.product_ids ? "products" : "store", is_active: true, ...parts })
             .select("id"),
     );
+    return made.id;
+}
+
+/** A creator with a code for one of the shop's offers, earning a fixed amount per delivered order. */
+export async function haveCreatorCode(shop: Shop, code: string, offerId: string, commission: number): Promise<void> {
+    const [creator]: { id: string }[] = await rows(
+        shop.owner.api
+            .from("offer_partners")
+            .insert({ tenant_id: shop.id, name: "سارة", commission_kind: "fixed", commission_value: commission })
+            .select("id"),
+    );
+    await rows(shop.owner.api.from("offer_codes").insert({ tenant_id: shop.id, code, offer_id: offerId, partner_id: creator.id }).select("id"));
 }
 
 interface Code {
