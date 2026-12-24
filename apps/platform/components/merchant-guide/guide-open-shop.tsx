@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ImageIcon } from "lucide-react";
@@ -105,8 +106,7 @@ export function GuideOpenShop({
                             <div className="flex items-center gap-2.5 border-t border-neutral-200 pt-2" data-testid="merchant-guide-open-product">
                                 <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-neutral-100">
                                     {firstProduct.imageUrl ? (
-                                        // eslint-disable-next-line @next/next/no-img-element -- product photos live on any host; next/image would need each one allow-listed
-                                        <img src={firstProduct.imageUrl} alt="" className="h-full w-full object-cover" />
+                                        <ThumbImg size={40} src={firstProduct.imageUrl} alt="" className="h-full w-full object-cover" />
                                     ) : (
                                         <ImageIcon className="h-4 w-4 text-neutral-400" aria-hidden="true" />
                                     )}

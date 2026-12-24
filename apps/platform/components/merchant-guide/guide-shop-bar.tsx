@@ -1,3 +1,4 @@
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import type { ReactNode } from "react";
 import { ImagePlus, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -25,8 +26,7 @@ export function GuideShopBar({
             <div className="flex items-center gap-2.5" aria-hidden="true">
                 <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-neutral-100">
                     {logo ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- blob: previews and merchant hosts aren't loadable by next/image
-                        <img src={logo} alt="" className="h-full w-full object-contain" />
+                        <ThumbImg size={28} src={logo} alt="" className="h-full w-full object-contain" />
                     ) : (
                         <ImagePlus className="h-3.5 w-3.5 text-neutral-400" />
                     )}

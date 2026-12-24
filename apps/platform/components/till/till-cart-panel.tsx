@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { reportError } from "@/lib/report-error";
 import { AlertTriangle, ArrowUp, Bookmark, FlaskConical, Minus, Package, Pencil, Plus, ScanBarcode, ShieldCheck, Trash2, UserRound } from "lucide-react";
@@ -227,7 +228,7 @@ export function TillCartPanel({ tickets, activeId, onSwitch, onNew, onChange, on
                         <li key={l.key} className="border-b border-[var(--card-border)]">
                         <div className="flex items-center gap-3 px-4 py-3">
                             <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--card-border)]/25 text-muted">
-                                {l.image_url ? <img src={l.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="h-5 w-5" aria-hidden="true" />}
+                                {l.image_url ? <ThumbImg size={48} src={l.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="h-5 w-5" aria-hidden="true" />}
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm font-semibold text-foreground" dir="auto">

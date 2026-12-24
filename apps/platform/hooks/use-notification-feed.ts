@@ -21,11 +21,12 @@ import {
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
+import { sideRead } from "@/lib/side-read";
 import { diag } from "@/lib/diag";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useNotificationChime } from "@/hooks/use-notification-chime";
-import { countBellUnread } from "@/lib/notification-feed-sections";
+import { countBellUnread, FEED_PAGE_SIZE } from "@/lib/notification-feed-sections";
 import { isNotificationKind, notificationKind, type NotificationKind } from "@/lib/notification-kinds";
 import { parseOrderEdit, type OrderEdit } from "@/lib/order-edit";
 
@@ -103,8 +104,6 @@ export interface FeedNotification {
     order: FeedOrder | null;
 }
 
-const PAGE_SIZE = 30;
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -170,6 +169,13 @@ function toFeedNotification(row: Record<string, unknown>): FeedNotification | nu
         order: toFeedOrder(row),
     };
 }
+
+const toFeedPage = (rows: Record<string, unknown>[]): FeedNotification[] =>
+    rows.map(toFeedNotification).filter((n): n is FeedNotification => n !== null);
+
+/** The bell as it opens: every kind, no search and no filter. */
+const isPlainFeed = (q: Required<FeedQuery>): boolean =>
+    q.filter === "all" && !q.actor && !q.search && !q.since && !q.unreadOnly;
 
 export interface NotificationFeedOptions {
     /**
@@ -262,12 +268,16 @@ export function useNotificationFeed(
         isFetchingNextPage,
     } = useInfiniteQuery({
         queryKey: feedKey,
-        enabled: !!userId && !held,
+        enabled: !!userId && !!tenantId && !held,
         staleTime: 30_000,
         initialPageParam: null as string | null,
         queryFn: async ({ pageParam }): Promise<FeedNotification[]> => {
+            // What every page load asks for goes with the other small reads.
+            if (tenantId && pageParam === null && isPlainFeed(feedQuery)) {
+                return toFeedPage(await sideRead("notificationFeed", tenantId));
+            }
             const { data: rows, error } = await supabase.rpc("notification_feed", {
-                p_limit: PAGE_SIZE,
+                p_limit: FEED_PAGE_SIZE,
                 p_before: pageParam ?? undefined,
                 p_filter: feedQuery.filter,
                 ...(feedQuery.actor ? { p_actor: feedQuery.actor } : {}),
@@ -276,14 +286,11 @@ export function useNotificationFeed(
                 ...(feedQuery.unreadOnly ? { p_unread: true } : {}),
             });
             if (error) throw error;
-            const raw = (rows ?? []) as unknown as Record<string, unknown>[];
-            return raw
-                .map(toFeedNotification)
-                .filter((n): n is FeedNotification => n !== null);
+            return toFeedPage((rows ?? []) as unknown as Record<string, unknown>[]);
         },
         // The cursor is the oldest row we've seen; a short page means the end.
         getNextPageParam: (lastPage) =>
-            lastPage.length < PAGE_SIZE
+            lastPage.length < FEED_PAGE_SIZE
                 ? undefined
                 : lastPage[lastPage.length - 1]?.created_at ?? undefined,
     });
@@ -297,13 +304,9 @@ export function useNotificationFeed(
     // the badge at the page size once paging exists.
     const { data: unreadCount = 0 } = useQuery({
         queryKey: unreadKey,
-        enabled: !!userId && !held,
+        enabled: !!userId && !!tenantId && !held,
         staleTime: 30_000,
-        queryFn: async (): Promise<number> => {
-            const { data: count, error } = await supabase.rpc("notification_unread_count");
-            if (error) throw error;
-            return typeof count === "number" ? count : 0;
-        },
+        queryFn: async (): Promise<number> => (tenantId ? sideRead("notificationUnread", tenantId) : 0),
     });
 
     /**

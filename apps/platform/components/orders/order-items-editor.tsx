@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLanguage } from "@/hooks/use-language";
 import type { Order, OrderItem } from "@/types/order";
 import { formatIQD } from "@/lib/utils";
@@ -99,7 +100,7 @@ export function OrderItemsEditor({
                         <div key={index} className="flex items-center gap-3 p-3 hover:bg-[var(--background)] transition-colors group">
                             {/* Product image */}
                             {item.image_url ? (
-                                <img loading="lazy" decoding="async" src={item.image_url} alt={item.name} className="w-12 h-12 rounded-lg object-cover" />
+                                <ThumbImg size={48} loading="lazy" decoding="async" src={item.image_url} alt={item.name} className="w-12 h-12 rounded-lg object-cover" />
                             ) : (
                                 <div className="w-12 h-12 rounded-lg bg-[var(--background)] flex items-center justify-center">
                                     <Package className="w-5 h-5 text-muted" />

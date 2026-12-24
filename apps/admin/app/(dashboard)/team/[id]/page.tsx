@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -99,7 +100,8 @@ export default function TeamMemberDetailPage() {
       <div className="pastel-card p-5 md:p-6">
         <div className="flex items-center gap-4">
           {employee.avatar_url ? (
-            <img
+            <ThumbImg
+              size={56}
               src={employee.avatar_url}
               alt={employee.display_name ?? ""}
               className="w-14 h-14 rounded-2xl object-cover shrink-0"
