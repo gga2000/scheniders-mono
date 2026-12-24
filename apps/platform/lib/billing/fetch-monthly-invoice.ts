@@ -1,9 +1,34 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
-import { buildMonthlyInvoice, monthRange, type InvoiceTransaction, type MonthlyInvoice } from "./monthly-invoice";
+import { buildMonthlyInvoice, monthRange, openingBalanceFrom, type BalanceRow, type InvoiceTransaction, type MonthlyInvoice } from "./monthly-invoice";
 
 const PAGE = 1000;
+/** Rows read back from the month's start for its opening balance; one page is enough unless a bulk delivery shares one time. */
+const OPENING_PAGE = 200;
 const COLUMNS = "type, amount_iqd, balance_after_iqd, description, reference_id, payment_method, created_at";
+
+/** The shop's balance when the month began. */
+async function fetchOpeningBalance(client: SupabaseClient, tenantId: string, start: string): Promise<number> {
+    const rows: BalanceRow[] = [];
+    for (;;) {
+        const { data, error } = await client
+            .from("wallet_transactions")
+            .select("amount_iqd, balance_after_iqd, created_at")
+            .eq("tenant_id", tenantId)
+            // A gift row (free days) moves no money and keeps the balance it read
+            // when staff gave it, which a fee writing at that moment can make stale.
+            .neq("type", "gift")
+            .lt("created_at", start)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .range(rows.length, rows.length + OPENING_PAGE - 1);
+        if (error) throw error;
+        const page = (data ?? []) as BalanceRow[];
+        rows.push(...page);
+        const opening = openingBalanceFrom(rows, page.length < OPENING_PAGE);
+        if (opening !== null) return opening;
+    }
+}
 
 /**
  * Reads one Baghdad month of the tenant's wallet rows (RLS limits them to the
@@ -17,22 +42,11 @@ export async function fetchMonthlyInvoice(
 ): Promise<MonthlyInvoice> {
     const { start, end } = monthRange(month);
 
-    const [{ data: store, error: storeError }, { data: before, error: beforeError }] = await Promise.all([
+    const [{ data: store, error: storeError }, openingBalance] = await Promise.all([
         client.from("tenants").select(SHOP_IDENTITY_COLUMNS).eq("id", tenant.id).single(),
-        client
-            .from("wallet_transactions")
-            .select("balance_after_iqd")
-            .eq("tenant_id", tenant.id)
-            // A gift row (free days) moves no money and keeps the balance it read
-            // when staff gave it, which a fee writing at that moment can make stale.
-            .neq("type", "gift")
-            .lt("created_at", start)
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle(),
+        fetchOpeningBalance(client, tenant.id, start),
     ]);
     if (storeError) throw storeError;
-    if (beforeError) throw beforeError;
 
     const transactions: InvoiceTransaction[] = [];
     for (let from = 0; ; from += PAGE) {
@@ -57,6 +71,6 @@ export async function fetchMonthlyInvoice(
         storeName: shopIdentityFromRow(store as ShopIdentityRow).name,
         displayId: tenant.displayId,
         transactions,
-        openingBalance: before ? Number((before as { balance_after_iqd: number }).balance_after_iqd) : 0,
+        openingBalance,
     });
 }

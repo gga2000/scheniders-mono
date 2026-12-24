@@ -14,6 +14,8 @@ import {
     withoutAttention,
     withPrimeAttention,
 } from "@/lib/prime/status-map";
+import type { DoorCashFields } from "@/lib/order-money";
+import { finishDayPatch, primeFinishedAt } from "@/lib/prime/finish-day";
 import { PRIME_RETURNING } from "@/lib/prime/chip-state";
 import { PRIME_HANDED_BACK_STEPS } from "@/lib/prime/track";
 
@@ -32,7 +34,7 @@ type TrackedRow = {
     case_id: number;
     shipment_status: string | null;
     step_code: string | null;
-    orders: Pick<Order, "id" | "order_id" | "customer_name" | "city" | "status" | "version" | "is_return" | "attention_reasons">;
+    orders: Pick<Order, "id" | "order_id" | "customer_name" | "city" | "status" | "version" | "attention_reasons"> & DoorCashFields & Pick<Order, "is_return">;
 };
 
 /** The order a Prime notice is about, as the notice reads it. */
@@ -49,7 +51,7 @@ type SettledRow = {
     orders: Pick<Order, "id" | "status" | "version" | "attention_reasons">;
 };
 
-type RefusedCancelRow = SettledRow & { case_id: number; shipment_status: string | null };
+type RefusedCancelRow = SettledRow & { case_id: number; shipment_status: string | null; orders: DoorCashFields };
 
 export interface PrimeSyncOutcome {
     checked: number;
@@ -65,9 +67,11 @@ export interface PrimeSyncOutcome {
     takenInMoved: number;
 }
 
+/** The order columns the cash at the door depends on (lib/order-money DoorCashFields). */
+const DOOR_CASH_COLUMNS = "price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer";
+
 /** The columns a status read needs of a tracked shipment and its order. */
-const TRACKED_SELECT =
-    "id, case_id, shipment_status, step_code, orders!inner(id, order_id, customer_name, city, status, version, is_return, attention_reasons)";
+const TRACKED_SELECT = `id, case_id, shipment_status, step_code, orders!inner(id, order_id, customer_name, city, status, version, attention_reasons, ${DOOR_CASH_COLUMNS})`;
 
 /** What a status read did to the parcels it read. */
 type ReadCounts = Pick<PrimeSyncOutcome, "checked" | "delivered" | "flagged" | "conflicts">;
@@ -177,7 +181,7 @@ async function readAndApply(
         for (const info of infos) {
             const row = byCase.get(info.caseid);
             if (!row) continue;
-            const applied = await applyInfo(db, tenantId, row, info, stepNames, now);
+            const applied = await applyInfo(db, client, tenantId, row, info, stepNames, now);
             if (applied.kind === "delivered") counts.delivered += 1;
             else if (applied.kind === "flagged") {
                 counts.flagged += 1;
@@ -197,6 +201,7 @@ async function readAndApply(
 
 async function applyInfo(
     db: ServiceDb,
+    client: PrimeClient,
     tenantId: string,
     row: TrackedRow,
     info: PrimeShipmentInfo,
@@ -209,12 +214,15 @@ async function applyInfo(
 
     let result: Applied = { kind: "moved" };
     if (status !== row.shipment_status) {
-        const action = primeStatusAction(status);
         const order = row.orders;
+        const action = primeStatusAction(status, { order, receiptIqd: info.receiptAmtIqd });
         let patch: Partial<Order> | null = null;
         if (action.kind === "deliver") {
             patch = {
                 ...buildStatusUpdate(resolveStatusForOrder(order, "delivered"), { changedByName: PRIME_ACTOR }),
+                // A sale's plain delivery is stamped by the database as it lands; the
+                // other endings are often read late, so they take Prime's own day.
+                ...(status === "DELIVERED" && !order.is_return && !order.is_replacement ? {} : finishDayPatch(order, await primeFinishedAt(client, row.case_id))),
                 ...clearPrimeAttention(order.attention_reasons),
             };
             result = { kind: "delivered" };
@@ -310,7 +318,7 @@ async function settleRefusedCancels(
 ): Promise<number> {
     const { data, error } = await db
         .from("prime_shipments")
-        .select("id, case_id, shipment_status, orders!inner(id, status, version, attention_reasons)")
+        .select(`id, case_id, shipment_status, orders!inner(id, status, version, attention_reasons, ${DOOR_CASH_COLUMNS})`)
         .eq("tenant_id", tenantId)
         .eq("orders.tenant_id", tenantId)
         .not("cancel_refused_at", "is", null)
@@ -332,7 +340,7 @@ async function settleRefusedCancels(
         for (const info of infos) {
             const row = byCase.get(info.caseid);
             if (!row) continue;
-            const action = primeStatusAction(info.shipmentStatus);
+            const action = primeStatusAction(info.shipmentStatus, { order: row.orders, receiptIqd: info.receiptAmtIqd });
             if (action.kind === "none") continue;
             // The select only reads orders that carry the flag, so there is always one to drop.
             const without = withoutAttention(row.orders.attention_reasons, [PRIME_CANCEL_BY_HAND]);

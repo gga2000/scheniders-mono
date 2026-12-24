@@ -1,13 +1,19 @@
+import { doorCashAmounts, type DoorCashFields } from "@/lib/order-money";
+import { primeCollectIqd } from "@/lib/prime/pay-placeholder";
+
 /**
  * What a Prime shipment status means for our order.
  *
- * Only a plain delivery moves the order: everything else that needs a person
- * raises the order's delivery attention flag and leaves the status alone.
+ * A finished trip moves the order: a plain delivery, a refund or replacement
+ * trip Prime calls "partly delivered" (it hands an item over and takes one
+ * back, so that is its normal end), and a "new price" delivery that collected
+ * exactly what we expect. Everything else that needs a person raises the
+ * order's delivery attention flag and leaves the status alone.
  *  - A return is NOT set to `rejected` here: the returns desk does that when
  *    the parcel is scanned back in, and routes the stock (process_return). A
  *    rejected order arriving at the returns desk reads as an anomaly there.
- *  - Partial deliveries and courier price changes change the money; the Prime
- *    payment PDF import resolves them, as it does today.
+ *  - A sale's partial delivery and a price the courier really changed change
+ *    the money; a person settles them.
  */
 
 export type PrimeAttentionReason =
@@ -29,14 +35,25 @@ export const PRIME_ATTENTION_REASONS: readonly PrimeAttentionReason[] = [
     "delivery_courier_cancelled",
 ];
 
-export function primeStatusAction(status: string | null | undefined): PrimeOrderAction {
+/** The order a status is about and the amount on Prime's receipt, for the two statuses whose meaning depends on them. */
+export interface PrimeTrip {
+    order: DoorCashFields;
+    receiptIqd: number | null | undefined;
+}
+
+/** Whether Prime's receipt holds exactly the cash our books expect at the door (its 1 IQD placeholder where the driver pays). */
+export function primeCollectedAsExpected({ order, receiptIqd }: PrimeTrip): boolean {
+    return typeof receiptIqd === "number" && primeCollectIqd(receiptIqd, order) === doorCashAmounts(order).collect;
+}
+
+export function primeStatusAction(status: string | null | undefined, trip?: PrimeTrip): PrimeOrderAction {
     switch (status) {
         case "DELIVERED":
             return { kind: "deliver" };
         case "PART_DELIVERED":
-            return { kind: "flag", reason: "delivery_partial_delivery" };
+            return trip?.order.is_return || trip?.order.is_replacement ? { kind: "deliver" } : { kind: "flag", reason: "delivery_partial_delivery" };
         case "DELIVERED_CHANGE_PRICE":
-            return { kind: "flag", reason: "delivery_price_changed" };
+            return trip && primeCollectedAsExpected(trip) ? { kind: "deliver" } : { kind: "flag", reason: "delivery_price_changed" };
         case "FAILED_DELIVER_RETURNED_TO_SENDER":
             return { kind: "flag", reason: "delivery_returning" };
         case "CNCL":

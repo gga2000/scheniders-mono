@@ -9,7 +9,6 @@
 \ir plan-control.fixture.sql
 
 ALTER TABLE public.tenants ADD COLUMN created_at timestamptz NOT NULL DEFAULT now();
-ALTER TABLE public.subscriptions ADD COLUMN auto_renew boolean NOT NULL DEFAULT true;
 ALTER TABLE public.tenant_members ADD COLUMN joined_at timestamptz;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
 

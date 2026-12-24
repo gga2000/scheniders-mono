@@ -66,7 +66,11 @@ export function BillingSettings() {
     }
 
     const exempt = isBillingExempt(tenant?.plan ?? null);
-    const plan = allPlans.find((p) => p.plan === (subscription?.plan ?? tenant?.plan)) ?? null;
+    // This shop's own plan says the order fee it pays now, not the list's: a price
+    // change reaches it at its next renewal.
+    const orderFee = lock?.order_fee_iqd ?? null;
+    const plans = orderFee === null ? allPlans : allPlans.map((p) => (p.plan === tenant?.plan ? { ...p, order_price_iqd: orderFee } : p));
+    const plan = plans.find((p) => p.plan === (subscription?.plan ?? tenant?.plan)) ?? null;
     const balance = wallet?.balance_iqd ?? 0;
     // Below zero the shop owes Fermi (money desk n3): fees for delivered orders
     // and messages are recorded whatever the balance, and the next top-up pays them first.
@@ -83,7 +87,7 @@ export function BillingSettings() {
     const mode: PlanMode = inTrial ? "trial" : paidMonth ? "paid" : "locked";
     const canChange = lock?.can_pay ?? false;
     const addonPlanKey = subscription ? (paidMonth ? subscription.plan : (subscription.pending_plan ?? subscription.plan)) : null;
-    const addonPlan = allPlans.find((p) => p.plan === addonPlanKey) ?? null;
+    const addonPlan = plans.find((p) => p.plan === addonPlanKey) ?? null;
     // Only a paying shop that is not locked hears that its wallet runs low: in
     // the trial nothing is charged, and the lock screen already says what to pay.
     const runway = !exempt && tenant?.status === "active" && !lock?.locked ? walletRunway(balance, dailySpend) : null;
@@ -139,6 +143,7 @@ export function BillingSettings() {
                         trialOrders={trialOrders ?? null}
                         nextPrice={lock?.price_iqd ?? null}
                         paidMonth={paidMonth}
+                        renewalOff={lock?.renewal_off ?? false}
                         playApp={playApp}
                     />
                     </div>
@@ -216,7 +221,7 @@ export function BillingSettings() {
             {!exempt && !playApp && subscription && (
                 <>
                     <PlanPicker
-                        plans={allPlans}
+                        plans={plans}
                         currentPlan={subscription.plan}
                         pendingPlan={subscription.pending_plan}
                         pendingAt={subscription.plan_change_at}

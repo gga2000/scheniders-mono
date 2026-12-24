@@ -19,8 +19,10 @@
 --   Per shop: all-time count, first order, 90-day count and sales, 7-day line.
 --   Usage: 365 Baghdad days, Baghdad hours, one shop or all.
 --   Fees:
---     * subscription:, delivered: and whatsapp: charges are fees; a reversal
---       or a charge with no reference is "other" and never a fee;
+--     * subscription:, delivered: and whatsapp: charges are fees, and so is a
+--       shop's own message (custom_wa:) less its refund; a reversal or a
+--       charge with no reference is "other" and never a fee;
+--     * a top-up taken back or a reversed Qi test payment is no top-up;
 --     * a charge at 23:30 on the last day of a month stays in that month, and
 --       one at 00:30 Baghdad on the 1st belongs to the new month;
 --     * fees per plan, per shop and per signup cohort; top-ups per weekday.
@@ -102,6 +104,7 @@ DECLARE
     _b uuid := gen_random_uuid();
     _c uuid := gen_random_uuid();
     _p uuid := gen_random_uuid();
+    _mistake uuid := gen_random_uuid();
     _gov1 text := 'TT1-' || left(gen_random_uuid()::text, 8);
     _gov2 text := 'TT2-' || left(gen_random_uuid()::text, 8);
     _city text := 'tt-city-' || left(gen_random_uuid()::text, 8);
@@ -190,7 +193,18 @@ BEGIN
         (_a, 'charge', -3000, 0, 'tt add-on', 'addon:pos_branch:tt-' || _a || ':20261104T120000.000000', '2026-11-04 12:00:00+03'),
         -- A delivered order's fee, given back when the order came back.
         (_a, 'charge', -55, 0, 'tt delivered order', 'delivered:tt-back-' || _a, '2026-11-05 12:00:00+03'),
-        (_a, 'refund', 55, 0, 'tt delivered order undone', 'delivered:tt-back-' || _a || '#1', '2026-11-06 12:00:00+03');
+        (_a, 'refund', 55, 0, 'tt delivered order undone', 'delivered:tt-back-' || _a || '#1', '2026-11-06 12:00:00+03'),
+        -- Two messages of its own for 15,000 each, the second refused and given back.
+        (_a, 'charge', -15000, 0, 'tt own message', 'custom_wa:tt1-' || _a, '2026-11-03 13:00:00+03'),
+        (_a, 'charge', -15000, 0, 'tt own message', 'custom_wa:tt2-' || _a, '2026-11-03 14:00:00+03'),
+        (_a, 'refund', 15000, 0, 'tt own message refused', 'custom_wa_refund:tt2-' || _a, '2026-11-04 14:00:00+03');
+    -- The same Monday: 40,000 added by mistake and taken back, and a Qi test
+    -- payment of 1,000 that was reversed. Neither is a top-up.
+    INSERT INTO public.wallet_transactions (id, tenant_id, type, amount_iqd, balance_after_iqd, description, reference_id, created_at) VALUES
+        (_mistake, _a, 'topup', 40000, 90000, 'tt mistake', 'admin_topup:tt-' || _a, '2026-11-16 08:00:00+03'),
+        (gen_random_uuid(), _a, 'adjustment', -40000, 50000, 'tt taken back', 'take_back:' || _mistake, '2026-11-16 08:05:00+03'),
+        (gen_random_uuid(), _a, 'topup', 1000, 51000, 'tt qi test', 'qi_payment:tt-' || _a, '2026-11-16 08:06:00+03'),
+        (gen_random_uuid(), _a, 'charge', -1000, 50000, 'tt qi test back', 'qi_sandbox_reverse_tt2-' || _a, '2026-11-16 08:07:00+03');
     -- Free days staff gave (a gift row, 20261129225951) on the same Monday as
     -- the top-up: time, not money. No fee, no other charge and no top-up, so
     -- every fee and top-up number below stays as it is (Revenue r3).
@@ -336,11 +350,11 @@ BEGIN
     PERFORM pg_temp.check('fees: twelve months, oldest first',
         jsonb_array_length(_i1->'monthly') = 12 AND _i1->'monthly'->11->>'month' = '2026-11' AND _i1->'monthly'->0->>'month' = '2025-12');
     -- The prospect store's 9,000 is a fee like any other here (shop a's 20,000 plus it); only the cohorts leave it out.
-    PERFORM pg_temp.check('fees: November by kind; upgrade and add-on are plan money, the refunded fee is taken off, the reversal and the bare charge are other',
+    PERFORM pg_temp.check('fees: November by kind; upgrade and add-on are plan money, a shop''s own message is message money, the refunded fee is taken off, the reversal and the bare charge are other',
         pg_temp.num(_i1->'monthly'->11, 'subscription') - pg_temp.num(_i0->'monthly'->11, 'subscription') = 29000
         AND pg_temp.num(_i1->'monthly'->11, 'orders') - pg_temp.num(_i0->'monthly'->11, 'orders') = 55
-        AND pg_temp.num(_i1->'monthly'->11, 'whatsapp') - pg_temp.num(_i0->'monthly'->11, 'whatsapp') = 30
-        AND pg_temp.num(_i1->'monthly'->11, 'other') - pg_temp.num(_i0->'monthly'->11, 'other') = 26100);
+        AND pg_temp.num(_i1->'monthly'->11, 'whatsapp') - pg_temp.num(_i0->'monthly'->11, 'whatsapp') = 15030
+        AND pg_temp.num(_i1->'monthly'->11, 'other') - pg_temp.num(_i0->'monthly'->11, 'other') = 27100);
     PERFORM pg_temp.check('fees: 23:30 on 30 June stays in June',
         pg_temp.num(pg_temp.pick(_i1->'monthly', 'month', '2026-06'), 'subscription')
         - pg_temp.num(pg_temp.pick(_i0->'monthly', 'month', '2026-06'), 'subscription') = 9000);
@@ -350,14 +364,14 @@ BEGIN
         AND pg_temp.num(pg_temp.pick(_i1->'monthly', 'month', '2026-06'), 'orders')
         - pg_temp.num(pg_temp.pick(_i0->'monthly', 'month', '2026-06'), 'orders') = 0);
     PERFORM pg_temp.check('fees: per shop, all time, fees only',
-        (pg_temp.pick(_i1->'byTenant', 'tenantId', _a::text)->>'amount')::numeric = 20085
+        (pg_temp.pick(_i1->'byTenant', 'tenantId', _a::text)->>'amount')::numeric = 35085
         AND (pg_temp.pick(_i1->'byTenant', 'tenantId', _b::text)->>'amount')::numeric = 9055);
     PERFORM pg_temp.check('fees: by plan, 90 days',
         coalesce((pg_temp.pick(_i1->'byPlan90', 'plan', 'starter')->>'amount')::numeric, 0)
-        - coalesce((pg_temp.pick(_i0->'byPlan90', 'plan', 'starter')->>'amount')::numeric, 0) = 20085);
+        - coalesce((pg_temp.pick(_i0->'byPlan90', 'plan', 'starter')->>'amount')::numeric, 0) = 35085);
     PERFORM pg_temp.check('fees: by plan and month',
         (SELECT coalesce(sum((e->>'amount')::numeric), 0) FROM jsonb_array_elements(_i1->'byPlan') AS e WHERE e @> '{"month": "2026-11", "plan": "starter"}'::jsonb)
-        - (SELECT coalesce(sum((e->>'amount')::numeric), 0) FROM jsonb_array_elements(_i0->'byPlan') AS e WHERE e @> '{"month": "2026-11", "plan": "starter"}'::jsonb) = 20085);
+        - (SELECT coalesce(sum((e->>'amount')::numeric), 0) FROM jsonb_array_elements(_i0->'byPlan') AS e WHERE e @> '{"month": "2026-11", "plan": "starter"}'::jsonb) = 35085);
     PERFORM pg_temp.check('fees: 7-day line',
         ((_i1->'feesDaily7'->>5)::numeric - (_i0->'feesDaily7'->>5)::numeric) = 55
         AND ((_i1->'feesDaily7'->>6)::numeric - (_i0->'feesDaily7'->>6)::numeric) = 30);
@@ -366,7 +380,7 @@ BEGIN
         pg_temp.num(pg_temp.pick(_i1->'cohorts', 'cohort', '2026-11'), 'tenants')
         - pg_temp.num(pg_temp.pick(_i0->'cohorts', 'cohort', '2026-11'), 'tenants') = 2
         AND (pg_temp.pick(_i1->'cohorts', 'cohort', '2026-11')->'months'->>0)::numeric
-        - coalesce((pg_temp.pick(_i0->'cohorts', 'cohort', '2026-11')->'months'->>0)::numeric, 0) = 20085);
+        - coalesce((pg_temp.pick(_i0->'cohorts', 'cohort', '2026-11')->'months'->>0)::numeric, 0) = 35085);
     IF pg_temp.pick(_i1->'cohorts', 'cohort', '2026-06') IS NOT NULL AND pg_temp.pick(_i0->'cohorts', 'cohort', '2026-06') IS NULL THEN
         PERFORM pg_temp.check('cohorts: June shop pays in month 0 and month 1',
             pg_temp.pick(_i1->'cohorts', 'cohort', '2026-06')->'months' = '[9000, 55, 0, 0, 0, 0]'::jsonb);

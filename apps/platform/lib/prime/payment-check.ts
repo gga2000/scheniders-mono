@@ -1,10 +1,16 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { PrimeClient } from "@/lib/prime/client";
 import type { PrimeConnection } from "@/lib/prime/connection";
+import { giftPaidBySender } from "@scheniders/shared";
 import { doorCashAmounts, isPrepaid } from "@/lib/order-money";
-import type { PrimeStatement, PrimeStatementSummary } from "@/lib/prime/statement";
+import { resolveStatusForOrder } from "@/lib/order-status-machine";
+import { pricePatch } from "@/lib/orders/order-total";
+import { buildStatusUpdate } from "@/lib/orders/status-update";
+import { finishDayPatch, primeFinishedAt } from "@/lib/prime/finish-day";
+import { primeRowClosable, type PrimeStatement, type PrimeStatementRow, type PrimeStatementSummary } from "@/lib/prime/statement";
 import { matchPrimeCases, primeStatementEntry, PRIME_STATEMENTS_PAGE } from "@/lib/prime/statement-load";
-import { withoutAttention } from "@/lib/prime/status-map";
+import { PRIME_ACTOR } from "@/lib/prime/actor";
+import { clearPrimeAttention, withoutAttention } from "@/lib/prime/status-map";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 
@@ -106,6 +112,24 @@ async function actorName(db: ServiceDb, userId: string): Promise<string | null> 
     return (data as { display_name: string | null } | null)?.display_name ?? null;
 }
 
+/** How many parcels' histories are read from Prime at once. */
+const HISTORY_BATCH = 5;
+
+/** The day Prime finished each parcel the approval moves straight from the road; a delivered order already has its day. */
+async function finishDays(client: PrimeClient, rows: readonly PrimeStatementRow[]): Promise<Map<string, string>> {
+    const days = new Map<string, string>();
+    const onTheRoad = rows.filter((r) => primeRowClosable(r) && r.ours?.status === "in_transit");
+    for (let i = 0; i < onTheRoad.length; i += HISTORY_BATCH) {
+        await Promise.all(
+            onTheRoad.slice(i, i + HISTORY_BATCH).map(async (row) => {
+                const at = row.caseId === null ? null : await primeFinishedAt(client, row.caseId);
+                if (at && row.ours) days.set(row.ours.orderId, at);
+            }),
+        );
+    }
+    return days;
+}
+
 export type PrimeApproveOutcome =
     | { kind: "approved"; completed: number }
     | { kind: "already"; approval: PrimeApproval }
@@ -117,7 +141,10 @@ export type PrimeApproveOutcome =
  * payment in the delivery history (where it can be rolled back). Prime's
  * fees are not booked as an expense: the store already counts its courier
  * cost on every delivered order. Parcels that differ, or are not ours, are
- * listed but left alone.
+ * listed but left alone. A payment approved here before can be approved again
+ * once such a parcel has been settled: only the orders still open move, on
+ * the same history record. A parcel closed straight from the road counts on
+ * the day Prime finished it, not on the day of the approval.
  */
 export async function approvePrimePayment(
     db: ServiceDb,
@@ -128,13 +155,15 @@ export async function approvePrimePayment(
     userId: string,
 ): Promise<PrimeApproveOutcome> {
     const known = (await loadPrimeApprovals(db, tenantId, [paymentId])).get(paymentId);
-    if (known) return { kind: "already", approval: known };
+    if (known?.source === "pdf") return { kind: "already", approval: known };
 
     const receipt = (await client.paymentReceipts(connection.merchantLoginId, 0, PRIME_STATEMENTS_PAGE)).find((r) => r.id === paymentId);
     if (!receipt) return { kind: "unknown_payment" };
     const entry = primeStatementEntry(receipt);
 
     const statement = await checkPayment(db, client, tenantId, connection, paymentId);
+    if (known && !statement.rows.some(primeRowClosable)) return { kind: "already", approval: known };
+    const days = await finishDays(client, statement.rows);
     const rows = statement.rows.map((row) => ({
         order_id: row.ours?.orderId ?? null,
         case_id: row.caseId !== null ? String(row.caseId) : row.receipt,
@@ -144,6 +173,7 @@ export async function approvePrimePayment(
         kind: row.kind,
         status: row.ours?.status ?? null,
         diff: row.diff,
+        ...(row.ours && days.has(row.ours.orderId) ? { finished_at: days.get(row.ours.orderId) } : {}),
     }));
 
     const { data, error } = await db.rpc("prime_approve_payment", {
@@ -172,11 +202,30 @@ export type PrimeAcceptPriceOutcome =
     | { kind: "pays_customer" }
     | { kind: "conflict" };
 
+/** Order statuses that say the parcel is still out with Prime. */
+const OPEN_ORDER_STATUSES: ReadonlySet<string> = new Set(["confirmed", "in_transit"]);
+
+/** The order's parcel when Prime reported it delivered at a new price; null otherwise. */
+async function newPriceDelivery(db: ServiceDb, tenantId: string, orderId: string): Promise<{ caseId: number } | null> {
+    const { data, error } = await db
+        .from("prime_shipments")
+        .select("case_id")
+        .eq("tenant_id", tenantId)
+        .eq("order_id", orderId)
+        .eq("shipment_status", "DELIVERED_CHANGE_PRICE")
+        .is("cancelled_at", null)
+        .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? { caseId: Number(data.case_id) } : null;
+}
+
 /**
  * Takes the amount Prime collected for one parcel of a payment as the order's
  * price (Prime's collection is the order's price plus its delivery fee), so
  * the parcel matches. Read from Prime again here, never from the request.
- * A "delivered at a new price" flag on the order has then done its job.
+ * A "delivered at a new price" flag on the order has then done its job, and
+ * an order that was only waiting for this answer is delivered on the day
+ * Prime finished it.
  */
 export async function acceptPrimePrice(
     db: ServiceDb,
@@ -194,14 +243,14 @@ export async function acceptPrimePrice(
 
     const { data: order, error } = await db
         .from("orders")
-        .select("id, price, delivery_fee, payment_status, is_return, is_replacement, version, attention_reasons, delivery_note")
+        .select("id, status, items, price, discount_amount, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer, version, attention_reasons, delivery_note")
         .eq("tenant_id", tenantId)
         .eq("id", orderId)
         .is("deleted_at", null)
         .maybeSingle();
     if (error) throw new Error(error.message);
     if (!order) return { kind: "not_on_payment" };
-    if (isPrepaid(order.payment_status)) return { kind: "prepaid" };
+    if (isPrepaid(order.payment_status) || giftPaidBySender(order)) return { kind: "prepaid" };
     // Where the driver pays the customer, Prime's collection is the 1 IQD
     // placeholder, not the order's price: taking it would turn a refund into
     // a +1 IQD order (Money M4-01).
@@ -210,12 +259,19 @@ export async function acceptPrimePrice(
     const price = row.primeCollect - Math.round(Number(order.delivery_fee) || 0);
     if (price < 0) return { kind: "not_on_payment" };
     const note = `Prime payment #${paymentId}: price ${Math.round(Number(order.price) || 0)} → ${price}`;
+    const delivered = OPEN_ORDER_STATUSES.has(String(order.status)) ? await newPriceDelivery(db, tenantId, orderId) : null;
     const { data: written, error: writeError } = await db
         .from("orders")
         .update({
-            price,
+            ...pricePatch(order, price),
             delivery_note: order.delivery_note ? `${order.delivery_note} | ${note}` : note,
-            ...withoutAttention(order.attention_reasons, ["delivery_price_changed"]),
+            ...(delivered
+                ? {
+                      ...buildStatusUpdate(resolveStatusForOrder(order, "delivered"), { changedByName: PRIME_ACTOR }),
+                      ...finishDayPatch(order, await primeFinishedAt(client, delivered.caseId)),
+                      ...clearPrimeAttention(order.attention_reasons),
+                  }
+                : withoutAttention(order.attention_reasons, ["delivery_price_changed"])),
         })
         .eq("tenant_id", tenantId)
         .eq("id", orderId)

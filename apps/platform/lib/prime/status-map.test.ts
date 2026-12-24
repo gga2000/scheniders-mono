@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { clearPrimeAttention, primeStatusAction, withPrimeAttention } from "./status-map";
 
 describe("primeStatusAction", () => {
-    it("only a plain delivery moves the order", () => {
+    it("a plain delivery moves the order", () => {
         expect(primeStatusAction("DELIVERED")).toEqual({ kind: "deliver" });
     });
 

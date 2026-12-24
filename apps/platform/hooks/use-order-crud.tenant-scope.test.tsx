@@ -22,6 +22,7 @@ const TENANT = "22222222-2222-4222-8222-222222222222";
 const H = vi.hoisted(() => ({
     tenantId: "22222222-2222-4222-8222-222222222222" as string | null,
     checkOrderIdExists: vi.fn(),
+    createOrder: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase", async () =>
@@ -36,7 +37,7 @@ vi.mock("@/components/auth/auth-provider", () => ({
     }),
 }));
 vi.mock("@/app/actions/orders", () => ({
-    createOrderAction: vi.fn(),
+    createOrderAction: H.createOrder,
     splitOrderAction: vi.fn(),
     unsplitOrderAction: vi.fn(),
     checkOrderIdExists: H.checkOrderIdExists,
@@ -148,5 +149,23 @@ describe("useOrderCrud tenant scope", () => {
         const { result } = setup();
 
         await expect(result.current.checkOrderIdExists("7309")).rejects.toThrow("Unauthorized");
+    });
+});
+
+describe("useOrderCrud cloneOrder", () => {
+    it("copies the discount and delivery, and leaves the copy unpaid (audit OR-7)", async () => {
+        const paid = {
+            ...order, customer_name: "Zahraa", city: "بغداد", address_details: "Karrada", price: 36_000, discount_amount: 4_000, delivery_fee: 5_000, payment_status: "prepaid",
+            items: [{ product_id: "p1", name: "Serum", quantity: 1, price: 40_000 }],
+        } as unknown as Order;
+        H.createOrder.mockResolvedValue({ success: true, data: { ...paid, id: "o2" } });
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        client.setQueryData(orderKeys.lists(), [paid]);
+        const { result } = renderHook(() => useOrderCrud({ orders: [paid] }), {
+            wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+        });
+        await act(async () => { await result.current.cloneOrder("o1"); });
+        expect(H.createOrder).toHaveBeenCalledTimes(1);
+        expect(H.createOrder.mock.calls[0][0]).toMatchObject({ price: 36_000, discount_amount: 4_000, delivery_fee: 5_000, payment_status: "cod" });
     });
 });

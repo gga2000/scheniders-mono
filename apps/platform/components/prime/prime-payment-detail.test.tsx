@@ -107,6 +107,11 @@ describe("PrimePaymentDetail", () => {
         expect(screen.getByText(/Already entered from Prime's PDF/)).toBeTruthy();
     });
 
+    it("offers the approval again on a payment approved here that left orders open", () => {
+        show({ at: new Date().toISOString(), source: "app" });
+        expect(screen.getByRole("button", { name: "Approve 2 matching" })).toBeTruthy();
+    });
+
     it("exports every parcel with its numbers", () => {
         show();
         fireEvent.click(screen.getByRole("button", { name: "Export" }));

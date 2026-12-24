@@ -1,3 +1,5 @@
+import { primeTrack } from "@/lib/prime/track";
+
 /** One Prime parcel as the monthly report reads it. */
 export interface PrimeMonthParcel {
     orderNumber: string;
@@ -13,12 +15,16 @@ export interface PrimeMonthParcel {
     fee: number | null;
     /** Prime's last status line (step name), for the accountant's eye. */
     primeStatus: string | null;
+    /** Prime's own status and step code, and whether we pulled the parcel back: what primeTrack reads. */
+    shipmentStatus: string | null;
+    stepCode: string | null;
+    primeCancelled: boolean;
 }
 
 export interface PrimeMonthReport {
     /** Parcels handed to Prime in the month. */
     sent: number;
-    /** Our order says delivered or completed. */
+    /** Prime delivered it, or our order says delivered or completed. */
     delivered: number;
     /** Rejected at the door or coming back. */
     returned: number;
@@ -38,12 +44,29 @@ const OPEN = new Set(["confirmed", "in_transit"]);
 
 export type PrimeMonthOutcome = "delivered" | "returned" | "cancelled" | "open" | "other";
 
-/** What became of a parcel, by its order's status. */
-export function primeMonthOutcome(orderStatus: string): PrimeMonthOutcome {
-    if (DELIVERED.has(orderStatus)) return "delivered";
-    if (RETURNED.has(orderStatus)) return "returned";
-    if (orderStatus === "cancelled") return "cancelled";
-    if (OPEN.has(orderStatus)) return "open";
+/**
+ * What became of a parcel. Once Prime finished it (delivered, coming back,
+ * cancelled) its word counts, read with the order card's own rule as the home
+ * card does: the order can stay "in transit" after that. Until then the
+ * order's status in our books says it.
+ */
+export function primeMonthOutcome(
+    parcel: Pick<PrimeMonthParcel, "orderStatus" | "sentAt" | "shipmentStatus" | "stepCode" | "primeCancelled">,
+): PrimeMonthOutcome {
+    const { state } = primeTrack({
+        status: parcel.shipmentStatus,
+        stepCode: parcel.stepCode,
+        cancelledAt: parcel.primeCancelled ? parcel.sentAt : null,
+        pushError: null,
+        cancelRefusedAt: null,
+    });
+    if (state === "delivered" || state === "cancelled") return state;
+    if (state === "returning") return "returned";
+
+    if (DELIVERED.has(parcel.orderStatus)) return "delivered";
+    if (RETURNED.has(parcel.orderStatus)) return "returned";
+    if (parcel.orderStatus === "cancelled") return "cancelled";
+    if (OPEN.has(parcel.orderStatus)) return "open";
     return "other";
 }
 
@@ -51,7 +74,7 @@ export function primeMonthOutcome(orderStatus: string): PrimeMonthOutcome {
 export function primeMonthReport(parcels: readonly PrimeMonthParcel[]): PrimeMonthReport {
     const report: PrimeMonthReport = { sent: parcels.length, delivered: 0, returned: 0, cancelled: 0, open: 0, collected: 0, fees: 0 };
     for (const p of parcels) {
-        const outcome = primeMonthOutcome(p.orderStatus);
+        const outcome = primeMonthOutcome(p);
         if (outcome === "delivered") {
             report.delivered += 1;
             report.collected += Math.round(p.collected ?? 0);

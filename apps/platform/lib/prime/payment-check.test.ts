@@ -48,6 +48,10 @@ const primeClient = (receipts: PrimePaymentReceipt[] = [receipt(88014, 61_000)])
     ({
         paymentReceipts: vi.fn().mockResolvedValue(receipts),
         paymentCases: vi.fn().mockResolvedValue([{ caseid: 1 }, { caseid: 2 }, { caseid: 3 }]),
+        caseHistory: vi.fn().mockResolvedValue([
+            { stepCode: "ONWAY", enteredAt: "2026-11-01 09:00:00", status: "ONWAY" },
+            { stepCode: "D", enteredAt: "2026-11-02 18:30:00", status: "DELIVERED_CHANGE_PRICE" },
+        ]),
     }) as unknown as PrimeClient;
 
 const row = (over: Partial<PrimeStatementRow> & { orderId?: string | null; status?: string; collect?: number; fee?: number }): PrimeStatementRow => {
@@ -144,6 +148,32 @@ describe("approvePrimePayment", () => {
         expect(rpc).not.toHaveBeenCalled();
     });
 
+    const APPROVED_HERE = [{ receipt_number: "88014", confirmed_at: "2026-11-03T10:00:00Z", created_at: null, source: "prime_api" }];
+
+    it("approves again a payment approved here that still holds an open parcel (audit OR-2)", async () => {
+        useRows([row({ status: "completed" }), row({ caseId: 2, orderId: "o2", status: "in_transit" })]);
+        const { db, rpc } = fakeDb({ delivery_imports: APPROVED_HERE, user_profiles: { display_name: "علي" } }, { rpc: { data: { completed: 1 }, error: null } });
+        expect(await approvePrimePayment(db, primeClient(), "t1", connection, 88014, "user-1")).toEqual({ kind: "approved", completed: 1 });
+        expect(rpc).toHaveBeenCalledTimes(1);
+    });
+
+    it("does nothing for a payment approved here with no parcel left open", async () => {
+        useRows([row({ status: "completed" }), row({ kind: "different", status: "in_transit" })]);
+        const { db, rpc } = fakeDb({ delivery_imports: APPROVED_HERE });
+        expect(await approvePrimePayment(db, primeClient(), "t1", connection, 88014, "user-1")).toMatchObject({ kind: "already" });
+        expect(rpc).not.toHaveBeenCalled();
+    });
+
+    it("sends the day Prime finished a parcel that closes straight from the road, and asks for no other", async () => {
+        useRows([row({}), row({ caseId: 2, orderId: "o2", status: "in_transit" }), row({ caseId: 3, orderId: "o3", kind: "different", status: "in_transit" })]);
+        const { db, rpc } = fakeDb({ delivery_imports: [] });
+        const prime = primeClient();
+        await approvePrimePayment(db, prime, "t1", connection, 88014, "user-1");
+        const [, args] = rpc.mock.calls[0] as unknown as [string, { p_rows: { order_id: string; finished_at?: string }[] }];
+        expect(args.p_rows.map((r) => [r.order_id, r.finished_at])).toEqual([["o1", undefined], ["o2", "2026-11-02T15:30:00.000Z"], ["o3", undefined]]);
+        expect(prime.caseHistory).toHaveBeenCalledTimes(1);
+    });
+
     it("answers a payment Prime no longer lists without touching anything", async () => {
         const { db, rpc } = fakeDb({ delivery_imports: [] });
         expect(await approvePrimePayment(db, primeClient([receipt(1, 10)]), "t1", connection, 88014, "user-1")).toEqual({ kind: "unknown_payment" });
@@ -169,7 +199,10 @@ describe("approvePrimePayment", () => {
 describe("acceptPrimePrice", () => {
     const order = (over: Record<string, unknown> = {}) => ({
         id: "o1",
+        status: "delivered",
+        items: [{ name: "عطر", price: 36_000, quantity: 1 }],
         price: 36_000,
+        discount_amount: 0,
         delivery_fee: 0,
         payment_status: "cod",
         version: 4,
@@ -186,6 +219,8 @@ describe("acceptPrimePrice", () => {
         const update = calls.find((c) => c.table === "orders" && c.op === "update");
         expect(update?.payload).toEqual({
             price: 30_000,
+            // The change is on record as a discount, so the next line edit keeps it (OR-8).
+            discount_amount: 6_000,
             delivery_note: "Prime payment #88014: price 36000 → 30000",
             needs_attention: true,
             attention_reasons: ["address_unclear"],
@@ -199,7 +234,36 @@ describe("acceptPrimePrice", () => {
         const { db, calls } = fakeDb({ orders: order({ delivery_fee: 5_000, delivery_note: "door 2", attention_reasons: [] }) });
 
         expect(await acceptPrimePrice(db, primeClient(), "t1", connection, 88014, "o1")).toEqual({ kind: "accepted", price: 30_000 });
-        expect(calls.find((c) => c.table === "orders" && c.op === "update")?.payload).toEqual({ price: 30_000, delivery_note: "door 2 | Prime payment #88014: price 36000 → 30000" });
+        expect(calls.find((c) => c.table === "orders" && c.op === "update")?.payload).toEqual({ price: 30_000, discount_amount: 6_000, delivery_note: "door 2 | Prime payment #88014: price 36000 → 30000" });
+    });
+
+    it("delivers an order that was only waiting for its new price, on Prime's finish day (audit OR-2)", async () => {
+        useRows([row({ kind: "different", primeCollect: 30_000, status: "in_transit" })]);
+        const { db, calls } = fakeDb({ orders: order({ status: "in_transit" }), prime_shipments: { case_id: 1 } });
+        await acceptPrimePrice(db, primeClient(), "t1", connection, 88014, "o1");
+        expect(calls.find((c) => c.table === "prime_shipments")?.filters).toEqual(
+            expect.arrayContaining([["eq", "tenant_id", "t1"], ["eq", "order_id", "o1"], ["eq", "shipment_status", "DELIVERED_CHANGE_PRICE"]]),
+        );
+        expect(calls.find((c) => c.table === "orders" && c.op === "update")?.payload).toMatchObject({
+            price: 30_000,
+            status: "delivered",
+            delivered_at: "2026-11-02T15:30:00.000Z",
+            last_status_changed_by_name: "Prime",
+            attention_reasons: ["address_unclear"],
+        });
+    });
+
+    it("leaves an order still on the road there: only its price changes", async () => {
+        useRows([row({ kind: "different", primeCollect: 30_000, status: "in_transit" })]);
+        const { db, calls } = fakeDb({ orders: order({ status: "in_transit" }) });
+        await acceptPrimePrice(db, primeClient(), "t1", connection, 88014, "o1");
+        expect(calls.find((c) => c.table === "orders" && c.op === "update")?.payload).not.toHaveProperty("status");
+    });
+
+    it("reads a gift its sender pays for as already paid (audit OR-13)", async () => {
+        useRows([row({ kind: "different", primeCollect: 30_000, collect: 0 })]);
+        const { db } = fakeDb({ orders: order({ is_gift: true, payer: "sender" }) });
+        expect(await acceptPrimePrice(db, primeClient(), "t1", connection, 88014, "o1")).toEqual({ kind: "prepaid" });
     });
 
     it("never takes Prime's 1 IQD placeholder as the price of a refund or a cheaper replacement (M4-01)", async () => {

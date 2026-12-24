@@ -14,9 +14,10 @@ import { env, providerBaseUrls } from "./env";
 import type { Order } from "@/types/order";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
-import { discountedPriceText } from "@/lib/whatsapp-message-text";
+import { discountedPriceText, offeredPrice, offerTotal } from "@/lib/whatsapp-message-text";
+import type { WhatsAppOfferQuote } from "@/lib/whatsapp-offer";
 import { SHOP_DAILY_CAP_REACHED, SHOP_DEMO_NOT_SENT, takeDailySendSlot, whatsappSendRefusal } from "@/lib/whatsapp-wallet";
-import { normalizeIraqiMobile, resolveShopIdentity } from "@scheniders/shared";
+import { lineQuantityText, normalizeIraqiMobile, resolveShopIdentity, soldBy } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { ORDER_TEMPLATES, WHATSAPP_TEMPLATES, type PlatformWhatsAppTemplate, type WhatsAppCategory, type WhatsAppTemplate } from "@scheniders/shared/whatsapp-templates";
 import { CUSTOM_TEMPLATE_LANGUAGE, customTemplateVariables, type CustomTemplateField } from "@scheniders/shared/whatsapp-custom-templates";
@@ -118,6 +119,12 @@ export interface SendTemplateResult {
      * shop's paid custom one. Callers log it in whatsapp_logs.template_name.
      */
     templateName?: string;
+    /**
+     * The price a discount message quoted. Callers log it in
+     * whatsapp_logs.payload.offer: a tap on «تأكيد بالخصم» applies exactly
+     * that price (lib/whatsapp-offer).
+     */
+    offer?: WhatsAppOfferQuote;
 }
 
 // =============================================
@@ -247,35 +254,33 @@ export function formatPhoneForInterakt(phone: string): {
 // =============================================
 
 /**
- * The total a confirmation {{8}} quotes: what the courier will collect.
- *
- * Every source stores `price` net of the discount (lib/order-money). A
- * storefront order also carries its `delivery_fee` from checkout, so its
- * total is price + delivery_fee, the same as computeCodAmount. Every other
- * source keeps quoting `price` exactly as before: a Lightfunnels order carries
- * no delivery fee when its confirmation goes out.
+ * The total every order message quotes: the items after the discount plus the
+ * delivery, the order's own total. All messages and every source say the same
+ * number, so a customer is never told one amount and asked for another at the
+ * door (audit OR-3).
  */
 function templateTotal(order: Order): number {
-    if (order.source !== "storefront") return order.price;
-    const price = Number(order.price) || 0;
-    const deliveryFee = Number(order.delivery_fee) || 0;
-    return Math.max(0, Math.round(price + deliveryFee));
+    return offerTotal(Number(order.price) || 0, order.delivery_fee);
+}
+
+/** «عطر», «عطر × 2», or «لوز 750 غم» for a line sold by an amount. */
+function itemsText(order: Order): string {
+    return mergeOrderItems(order.items)
+        .map((item) => {
+            if (soldBy(item)) return `${item.name} ${lineQuantityText(item, "ar")}`;
+            return item.quantity > 1 ? `${item.name} × ${item.quantity}` : item.name;
+        })
+        .join("، ");
 }
 
 function getOrderHelpers(order: Order, overridePhone?: string) {
     const targetPhone = overridePhone || order.phone;
     const { countryCode, phoneNumber } = formatPhoneForInterakt(targetPhone);
 
-    const itemsList = mergeOrderItems(order.items)
-        .map((item) => {
-            if (item.quantity > 1) return `${item.name} × ${item.quantity}`;
-            return item.name;
-        })
-        .join("، ");
+    const itemsList = itemsText(order);
 
     // The v3 templates are Arabic, so amounts read the Arabic way: "25,000 د.ع".
-    const totalPrice = `${order.price.toLocaleString("en-US")} د.ع`;
-    const collectibleTotal = `${templateTotal(order).toLocaleString("en-US")} د.ع`;
+    const total = `${templateTotal(order).toLocaleString("en-US")} د.ع`;
 
     const addressParts = [
         order.city || order.governorate_code,
@@ -288,7 +293,7 @@ function getOrderHelpers(order: Order, overridePhone?: string) {
 
     const displayPhone = formatPhoneForDisplay(targetPhone);
 
-    return { countryCode, phoneNumber, itemsList, totalPrice, collectibleTotal, address, customerName, displayPhone };
+    return { countryCode, phoneNumber, itemsList, total, address, customerName, displayPhone };
 }
 
 const NAME_MAX = 60;
@@ -373,7 +378,7 @@ function buildConfirmationBody(order: Order, store: StoreContact, overridePhone?
                 h.itemsList,                  // {{4}} — Products
                 h.address,                    // {{5}} — Address
                 h.displayPhone,               // {{6}} — Phone
-                h.collectibleTotal,           // {{7}} — What the courier collects
+                h.total,                      // {{7}} — Order total with delivery
                 store.name,                   // {{8}} — Store name (contact line)
                 store.whatsapp,               // {{9}} — Store WhatsApp
             ],
@@ -414,7 +419,7 @@ function buildReminderBody(order: Order, store: StoreContact, overridePhone?: st
                 store.name,                   // {{2}} — Store name
                 h.itemsList,                  // {{3}} — Products
                 h.address,                    // {{4}} — Address
-                h.totalPrice,                 // {{5}} — Total price
+                h.total,                      // {{5}} — Order total with delivery
                 store.name,                   // {{6}} — Store name (contact line)
                 store.whatsapp,               // {{7}} — Store WhatsApp
             ],
@@ -443,7 +448,7 @@ function buildReminderBody(order: Order, store: StoreContact, overridePhone?: st
 function buildDiscountBody(order: Order, store: StoreContact, discountPercent: number, overridePhone?: string, customPrice?: number): InteraktTemplateBody {
     const h = getOrderHelpers(order, overridePhone);
 
-    const discountedPrice = discountedPriceText(order.price, discountPercent, customPrice);
+    const discountedPrice = discountedPriceText({ price: order.price, deliveryFee: order.delivery_fee, percent: discountPercent, customPrice });
 
     return {
         countryCode: h.countryCode,
@@ -458,8 +463,8 @@ function buildDiscountBody(order: Order, store: StoreContact, discountPercent: n
                 store.name,                   // {{2}} — Store name
                 `${discountPercent}%`,         // {{3}} — Discount (e.g. "10%")
                 h.itemsList,                  // {{4}} — Products
-                h.totalPrice,                 // {{5}} — Original price
-                discountedPrice,              // {{6}} — Discounted price
+                h.total,                      // {{5}} — Order total before the offer
+                discountedPrice,              // {{6}} — Order total after the offer
                 store.name,                   // {{7}} — Store name (contact line)
                 store.whatsapp,               // {{8}} — Store WhatsApp
             ],
@@ -507,8 +512,8 @@ export async function loadCustomTemplate(tenantId: string, templateType: Templat
 
 /**
  * Every field a custom message may use, filled for this order with the same
- * values Fermi's own message of this kind sends ("total" is what the courier
- * collects on a confirmation, the order price on a reminder or an offer).
+ * values Fermi's own message of this kind sends ("total" and
+ * "discounted_price" both include the delivery).
  */
 export function orderTemplateValues(
     order: Order,
@@ -526,10 +531,10 @@ export function orderTemplateValues(
         products: h.itemsList,
         address: h.address,
         phone: h.displayPhone,
-        total: templateType === "confirmation" ? h.collectibleTotal : h.totalPrice,
+        total: h.total,
         store_whatsapp: store.whatsapp,
         discount: `${discountPercent}%`,
-        discounted_price: discountedPriceText(order.price, discountPercent, customPrice),
+        discounted_price: discountedPriceText({ price: order.price, deliveryFee: order.delivery_fee, percent: discountPercent, customPrice }),
     };
 }
 
@@ -659,7 +664,16 @@ export async function sendTemplateMessage(
     console.log(
         `[Interakt] Sending template "${templateName}" to +${body.countryCode}${body.phoneNumber} for order ${order.order_id}`
     );
-    return { ...(await postTemplate(apiKey, body, order.order_id)), templateName };
+    const result = await postTemplate(apiKey, body, order.order_id);
+    if (templateType !== "discount") return { ...result, templateName };
+    const percent = discountPercent || DEFAULT_DISCOUNT_PERCENT;
+    const offer: WhatsAppOfferQuote = {
+        order_price: order.price,
+        order_discount: order.discount_amount ?? 0,
+        delivery_fee: order.delivery_fee ?? 0,
+        offered_price: offeredPrice(order.price, percent, customPrice),
+    };
+    return { ...result, templateName, offer };
 }
 
 /**
@@ -849,9 +863,7 @@ export async function sendPlatformTemplate(input: PlatformTemplateInput): Promis
 function buildStaffAlertBody(order: Order, staffPhone: string): InteraktTemplateBody {
     const { countryCode, phoneNumber } = formatPhoneForInterakt(staffPhone);
 
-    const itemsList = mergeOrderItems(order.items)
-        .map((item) => (item.quantity > 1 ? `${item.name} × ${item.quantity}` : item.name))
-        .join("، ");
+    const itemsList = itemsText(order);
 
     const totalPrice = `IQD ${templateTotal(order).toLocaleString("en-US")}`;
     const addressParts = [order.city || order.governorate_code, order.address_details].filter(Boolean);

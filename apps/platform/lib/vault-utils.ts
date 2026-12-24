@@ -27,6 +27,7 @@ import { VaultError, type VaultProgress } from "./vault-progress";
 import { fromSheetRows, toSheetRows } from "./vault-sheets";
 import { vaultFileSchema, type VaultData, type VaultRow } from "./vault-schema";
 import * as XLSX from "xlsx";
+import { baghdadDayKey } from "@/lib/order-window";
 
 export type ExportFormat = "vault" | "excel" | "csv";
 
@@ -162,7 +163,7 @@ export async function generateVaultBackup(
         throw new VaultError("weakKey", "Vault key is too short");
     }
     const vaultData = await fetchAllData(opts, onProgress);
-    const names = backupFileNames(new Date().toISOString().split("T")[0]);
+    const names = backupFileNames(baghdadDayKey());
     await recordVaultEvent("VAULT_EXPORT", { format, ...vaultData.metadata.counts });
 
     if (format === "vault") {

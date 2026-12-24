@@ -44,6 +44,8 @@ export interface MonthlyInvoice {
     feeRefunds: { count: number; total: number };
     /** Credits that are not top-ups or fee refunds, such as an admin correction. */
     otherCredits: number;
+    /** Top-ups our staff added by mistake and took back, as a positive number: money that left, not a fee. */
+    takenBack: number;
     openingBalance: number;
     closingBalance: number;
 }
@@ -95,14 +97,37 @@ export function chargeKind(description: string | null): InvoiceLineKind {
     return "other";
 }
 
+/** A wallet row as openingBalanceFrom reads it. */
+export type BalanceRow = Pick<InvoiceTransaction, "amount_iqd" | "balance_after_iqd" | "created_at">;
+
+/**
+ * The wallet's balance after `rows` (newest first). Rows of one transaction
+ * share their time when written before 20261224150100, so which of them came
+ * last, and whose balance_after counts, cannot be told: the newest row with a
+ * time of its own does, plus the amounts of the rows after it. `complete` says
+ * the rows reach the start of the ledger; without it the last row may be tied
+ * with one not read yet, and null means: read further back.
+ */
+export function openingBalanceFrom(rows: readonly BalanceRow[], complete: boolean): number | null {
+    let after = 0;
+    for (const [i, row] of rows.entries()) {
+        const next = rows[i + 1];
+        const alone = rows[i - 1]?.created_at !== row.created_at && (next ? next.created_at !== row.created_at : complete);
+        if (alone) return Number(row.balance_after_iqd) + after;
+        after += Number(row.amount_iqd);
+    }
+    return complete ? after : null;
+}
+
 /** The note charge_delivered_order writes when it gives a delivery's fee back. */
 const DELIVERY_UNDONE = /^Delivered order \S+ undone$/;
 
 const LINE_ORDER: InvoiceLineKind[] = ["monthly", "planChange", "delivered", "whatsappConfirm", "whatsappOffer", "whatsapp", "whatsappCustom", "orderCharge", "other"];
 
 /**
- * Sums one month of wallet rows. `before` is the shop's balance when the month
- * began (the balance after its last earlier row, 0 for a new wallet).
+ * Sums one month of wallet rows. `openingBalance` is the shop's balance when
+ * the month began (openingBalanceFrom, 0 for a new wallet); the month closes on
+ * it plus every amount, so the page always adds up.
  */
 export function buildMonthlyInvoice(input: {
     month: string;
@@ -116,11 +141,16 @@ export function buildMonthlyInvoice(input: {
     const topups: InvoiceTopup[] = [];
     const feeRefunds = { count: 0, total: 0 };
     let otherCredits = 0;
+    let takenBack = 0;
+    let closingBalance = input.openingBalance;
 
     for (const tx of rows) {
         const amount = Number(tx.amount_iqd);
+        closingBalance += amount;
         if (tx.type === "topup") {
             topups.push({ at: tx.created_at, amount, method: tx.payment_method });
+        } else if (tx.reference_id?.startsWith("take_back:")) {
+            takenBack -= amount;
         } else if (amount < 0) {
             const kind = chargeKind(tx.description);
             const line = byKind.get(kind) ?? { kind, count: 0, total: 0 };
@@ -136,9 +166,6 @@ export function buildMonthlyInvoice(input: {
     }
 
     const lines = LINE_ORDER.flatMap((k) => byKind.get(k) ?? []);
-    // Free days (a gift row, amount 0) move no money, and their balance can be a
-    // moment stale: the month closes on the last row that moved money.
-    const last = rows.filter((tx) => tx.type !== "gift").at(-1);
     return {
         month: input.month,
         number: `${input.displayId ?? "0"}-${input.month}`,
@@ -149,8 +176,9 @@ export function buildMonthlyInvoice(input: {
         topups,
         feeRefunds,
         otherCredits,
+        takenBack,
         openingBalance: input.openingBalance,
-        closingBalance: last ? Number(last.balance_after_iqd) : input.openingBalance,
+        closingBalance,
     };
 }
 
@@ -228,6 +256,7 @@ export function monthlyInvoiceDocument(inv: MonthlyInvoice, legalName: string | 
             ? row(`رسوم طلبات رجعت بعد التسليم (${inv.feeRefunds.count.toLocaleString("en-US")})`, iqd(inv.feeRefunds.total))
             : "",
         inv.otherCredits > 0 ? row("إضافات أخرى للرصيد", iqd(inv.otherCredits)) : "",
+        inv.takenBack > 0 ? row("شحن رجعناه", iqd(-inv.takenBack)) : "",
     ].join("");
     const store = inv.displayId ? `${escapeHtml(inv.storeName)} (#${inv.displayId})` : escapeHtml(inv.storeName);
 

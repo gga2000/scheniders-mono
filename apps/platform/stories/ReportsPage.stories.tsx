@@ -99,7 +99,7 @@ const batches: BatchMetrics[] = Array.from({ length: 5 }, (_, i) => ({
 }));
 const summary: BatchAnalyticsSummary = {
     totalBatches: 5, totalOrders: 270, totalValue: 10_000_000, avgOrdersPerBatch: 54, avgBatchValue: 2_000_000, avgDeliveryRate: 64,
-    topCities: [{ city: "Baghdad", count: 120 }, { city: "Basra", count: 80 }, { city: "Erbil", count: 70 }], batchesByDay: [],
+    topCities: [{ city: "Baghdad", count: 120 }, { city: "Basra", count: 80 }, { city: "Erbil", count: 70 }],
 };
 function Operations() {
     return (

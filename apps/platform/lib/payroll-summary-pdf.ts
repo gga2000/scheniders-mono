@@ -31,7 +31,8 @@ export async function generatePayrollSummaryPDF(
     data: EmployeePayrollData[],
     periodStart: string,
     periodEnd: string,
-    companyName = "SCHNEIDER",
+    /** The shop's name; "" when it has none yet. */
+    shopName: string,
     periodBreakdown?: OrderBreakdown
 ): Promise<Blob> {
     const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
@@ -49,6 +50,9 @@ export async function generatePayrollSummaryPDF(
         hour: "2-digit", minute: "2-digit",
     });
 
+    // The PDF's built-in font has Latin letters only: an Arabic name would print as noise.
+    const title = /^[\x20-\xFF]+$/.test(shopName) ? shopName : "Payroll";
+
     const periodLabel = `${fmtDate(periodStart)} — ${fmtDate(periodEnd)}`;
 
     // ── Header band ──
@@ -61,7 +65,7 @@ export async function generatePayrollSummaryPDF(
     doc.setFont("helvetica", "bold");
     doc.setFontSize(20);
     doc.setTextColor(...C.accent);
-    doc.text(companyName, M, 18);
+    doc.text(title, M, 18);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
@@ -78,6 +82,7 @@ export async function generatePayrollSummaryPDF(
     // ── Summary stat cards ──
     const totalNet = data.reduce((s, d) => s + d.calculation.netSalary, 0);
     const totalGross = data.reduce((s, d) => s + d.calculation.grossSalary, 0);
+    const totalCarriedIn = data.reduce((s, d) => s + d.calculation.carriedIn, 0);
     const totalDeductions = data.reduce((s, d) =>
         s + d.calculation.absenceDeduction + d.calculation.advancesTotal + d.calculation.penaltiesTotal, 0);
 
@@ -134,6 +139,7 @@ export async function generatePayrollSummaryPDF(
             String(b.replacements + b.refunds),
             formatIqdNumber(c.performanceBonusesTotal),
             formatIqdNumber(c.grossSalary),
+            formatIqdNumber(c.carriedIn),
             formatIqdNumber(totalDed),
             formatIqdNumber(c.netSalary),
             "", // signature blank
@@ -152,6 +158,7 @@ export async function generatePayrollSummaryPDF(
         String(excludedTotal),
         formatIqdNumber(data.reduce((s, d) => s + d.calculation.performanceBonusesTotal, 0)),
         formatIqdNumber(totalGross),
+        formatIqdNumber(totalCarriedIn),
         formatIqdNumber(totDed),
         formatIqdNumber(totalNet),
         "",
@@ -162,7 +169,7 @@ export async function generatePayrollSummaryPDF(
         head: [[
             "Employee", "Role", "Period",
             "Base", "Order Bonus", "Compl.", "Pay.", "Excl.",
-            "Perf. Bonus", "Gross", "Deductions", "Net Payable", "Signature"
+            "Perf. Bonus", "Gross", "Owed Before", "Deductions", "Net Payable", "Signature"
         ]],
         body: tableRows,
         margin: { left: M, right: M },
@@ -189,16 +196,17 @@ export async function generatePayrollSummaryPDF(
             7: { halign: "center" as const, cellWidth: 12, textColor: C.red },
             8: { halign: "right" as const },
             9: { halign: "right" as const },
-            10: { halign: "right" as const, textColor: C.red },
-            11: { halign: "right" as const, fontStyle: "bold", textColor: C.green },
-            12: { cellWidth: 20 },
+            10: { halign: "right" as const },
+            11: { halign: "right" as const, textColor: C.red },
+            12: { halign: "right" as const, fontStyle: "bold", textColor: C.green },
+            13: { cellWidth: 20 },
         },
         didParseCell: (hookData) => {
             // Style the totals row
             if (hookData.row.index === tableRows.length - 1) {
                 hookData.cell.styles.fillColor = C.lightGray;
                 hookData.cell.styles.fontStyle = "bold";
-                if (hookData.column.index === 11) {
+                if (hookData.column.index === 12) {
                     hookData.cell.styles.textColor = C.green;
                 }
             }
@@ -216,7 +224,7 @@ export async function generatePayrollSummaryPDF(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
     doc.setTextColor(...C.midGray);
-    doc.text(`${companyName} — Confidential Payroll Register`, M, H - 4.5);
+    doc.text(`${title} — Confidential Payroll Register`, M, H - 4.5);
     doc.text(`${periodLabel} · ${data.length} employees · ${formatIqdNumber(totalNet)} IQD total`, W - M, H - 4.5, { align: "right" });
 
     return doc.output("blob");

@@ -14,6 +14,7 @@ import { BIG_ORDER_PIECES } from "@/lib/orders/big-order";
 import { CardProductsPeek } from "./card-products-peek";
 import { useShortLines } from "@/hooks/use-short-lines";
 import { stockLineKey } from "@/lib/orders/short-lines";
+import { OFFER_CHECK } from "@/lib/orders/offer-check";
 
 /**
  * The products line of the full card: photo (or the fanned stack of a
@@ -275,6 +276,13 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                                                 attention.includes('delivery_courier_cancelled') ? t("orders.card.attn.delivery_courier_cancelled") :
                                                                     attention.includes('delivery_returning') ? t("orders.card.attn.delivery_returning") :
                                                                         t("orders.card.attn.deliveryReview")}
+                                </span>
+                            )}
+                            {/* The customer took a WhatsApp offer the bot could not apply by itself (lib/whatsapp-offer) */}
+                            {attention.includes(OFFER_CHECK) && (
+                                <span title={t("orders.card.attn.offerPriceTip")} className={flag("bg-amber-100 text-amber-700 animate-pulse border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20")}>
+                                    <AlertTriangle className={oneLine ? "w-3 h-3" : "w-3.5 h-3.5"} />
+                                    {t("orders.card.attn.offerPrice")}
                                 </span>
                             )}
                             {/* COD risk signals stamped by the storefront at checkout (cod_risk_signals) */}

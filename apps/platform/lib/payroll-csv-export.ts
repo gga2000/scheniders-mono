@@ -1,5 +1,6 @@
 import type { EmployeePayrollData } from "@/types/salary";
 import type { PayrollRecord } from "@/types/salary";
+import { baghdadDayKey } from "@/lib/order-window";
 
 function escape(v: string | number | null | undefined): string {
     if (v === null || v === undefined) return "";
@@ -90,7 +91,7 @@ export function exportHistoryCSV(
     ));
 
     const csv = [headers, ...rows].join("\n");
-    download(csv, `Payroll_History_${new Date().toISOString().split("T")[0]}.csv`);
+    download(csv, `Payroll_History_${baghdadDayKey()}.csv`);
 }
 
 function download(csv: string, filename: string) {

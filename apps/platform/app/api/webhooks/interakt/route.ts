@@ -10,7 +10,9 @@ import { env } from "@/lib/env";
 import { constantTimeEqual } from "@/lib/webhook-auth";
 import { sharedSenderAllows } from "@/lib/interakt";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
+import { acceptWhatsAppOffer } from "@/lib/whatsapp-offer";
 import {
+    acceptsOffer,
     extractCallbackData,
     extractPhone,
     extractResponseText,
@@ -37,6 +39,7 @@ const supabaseAdmin = () => (_supabaseAdmin ??= createSupabaseServiceClient());
  *
  * Flow:
  * 1. Customer taps "تأكيد ✅"  → Order status → confirmed
+ *    "تأكيد بالخصم"            → confirmed at the price the offer quoted (lib/whatsapp-offer)
  * 2. Customer taps "إلغاء ❌"  → Order status → cancelled
  * 3. Any other reply            → No status change (team handles manually)
  */
@@ -294,6 +297,17 @@ async function handlePost(request: NextRequest) {
         }
 
         console.log(`[Interakt Webhook] ✅ Found order: ${order.order_id} (UUID: ${order.id}, current status: ${order.status})`);
+
+        // A yes to a discount offer also carries the offer's price.
+        if (acceptsOffer(responseText)) {
+            const taken = await acceptWhatsAppOffer(supabaseAdmin(), { order, tenantId: order.tenant_id, phone, payload });
+            return NextResponse.json({
+                success: true,
+                message: taken.outcome ? `Offer on ${order.order_id}: ${taken.outcome}` : "Offer was already handled",
+                order_id: order.order_id,
+                ...(taken.confirmed ? { new_status: "confirmed" } : {}),
+            });
+        }
 
         // 7. Only update if order is in "contacted" status
         if (order.status !== "contacted") {

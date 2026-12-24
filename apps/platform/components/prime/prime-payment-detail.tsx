@@ -11,7 +11,7 @@ import {
 } from "@/hooks/use-prime-statements";
 import { downloadCsv } from "@/lib/export-utils";
 import { PRIME_PAY_PLACEHOLDER_IQD } from "@/lib/prime/pay-placeholder";
-import { primePaidButNotDelivered } from "@/lib/prime/statement";
+import { primePaidButNotDelivered, primeRowClosable } from "@/lib/prime/statement";
 import { primeWhen } from "@/lib/prime/when";
 import { cn } from "@/lib/utils";
 import { useActionProblem } from "./use-action-problem";
@@ -77,7 +77,7 @@ export function PrimePaymentDetail({ paymentId, onAskPrime }: { paymentId: numbe
     const rows = [...statement.rows].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
     const expected = summary.net - summary.diff;
     const off = summary.different + summary.unknown;
-    const closable = statement.rows.filter((r) => r.kind === "match" && (r.ours?.status === "delivered" || r.ours?.status === "in_transit")).length;
+    const closable = statement.rows.filter(primeRowClosable).length;
     const paidNotDelivered = statement.rows.filter(primePaidButNotDelivered).length;
 
     const exportCsv = () =>
@@ -252,7 +252,7 @@ export function PrimePaymentDetail({ paymentId, onAskPrime }: { paymentId: numbe
                     <button type="button" onClick={exportCsv} className={button}>
                         {t("prime.cash.export")}
                     </button>
-                    {!approval &&
+                    {(!approval || (approval.source === "app" && closable > 0)) &&
                         (confirming ? (
                             <>
                                 <span dir={dir} className="text-sm font-semibold text-foreground">

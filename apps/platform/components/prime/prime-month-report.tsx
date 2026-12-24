@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePrimeMonthReport } from "@/hooks/use-prime-month-report";
 import { downloadCsv } from "@/lib/export-utils";
+import { baghdadDayKey } from "@/lib/order-window";
 import { primeMonthKey, primeMonthOutcome, primeRecentMonths } from "@/lib/prime/month-report";
 
 const amount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -13,7 +14,7 @@ const MONTHS_SHOWN = 6;
  * «تقرير الشهر»: one month of Prime parcels in numbers (sent, delivered,
  * returned, cancelled, still moving, and the cash and fees on the delivered
  * ones) with a CSV of every parcel for the accountant. It reads the parcels
- * handed to Prime in the Baghdad month and files each by its order's status.
+ * handed to Prime in the Baghdad month and files each by what became of it (primeMonthOutcome).
  * It changes no profit rule.
  */
 export function PrimeMonthReport() {
@@ -44,8 +45,8 @@ export function PrimeMonthReport() {
                 p.orderNumber,
                 p.customerName,
                 p.city ?? "",
-                p.sentAt.slice(0, 10),
-                t(`prime.month.${primeMonthOutcome(p.orderStatus)}`),
+                baghdadDayKey(Date.parse(p.sentAt)),
+                t(`prime.month.${primeMonthOutcome(p)}`),
                 p.primeStatus ?? "",
                 p.collected ?? "",
                 p.fee ?? "",

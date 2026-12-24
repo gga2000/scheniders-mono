@@ -103,7 +103,7 @@ INSERT INTO public.finance_answers (tenant_id, from_day, to_day, answer) VALUES
      '{"sales": {"orders": 2, "revenue": 100000, "product_cost": 30000, "missing_cost_units": 1},
        "refunds": {"count": 1, "amount": 5000},
        "salaries_paid": 10000,
-       "courier": {"file_fee": 4000, "prime_fee": 3000},
+       "courier": {"file_fee": 4000, "prime_fee": 3000, "customer_fee": 2000, "refund_trip_fee": 500},
        "failed": {"prime_returned_fee": 1000},
        "expenses": [{"category": "marketing", "amount": 7000}, {"category": "shipping", "amount": 2000},
                     {"category": "rent", "amount": 1500}, {"category": "product_cost", "amount": 50000}],
@@ -135,8 +135,8 @@ BEGIN
         RAISE EXCEPTION 'on trial, counts: %', a;
     END IF;
     -- 100,000 less 30,000 goods, 5,000 refunds, 10,000 salaries, 4,000 + 3,000 + 1,000
-    -- courier, and 7,000 ads + 2,000 courier bills + 1,500 rent; the 50,000 of stock bought is not a cost.
-    IF (a->>'profit_iqd')::numeric <> 36500 THEN
+    -- courier (2,000 of it paid by the customers, 500 more for a refund's trip), and 7,000 ads + 2,000 courier bills + 1,500 rent; the 50,000 of stock bought is not a cost.
+    IF (a->>'profit_iqd')::numeric <> 38000 THEN
         RAISE EXCEPTION 'on trial, profit: %', a->>'profit_iqd';
     END IF;
     -- Start's 9,000 a month plus one extra team member at 5,000.

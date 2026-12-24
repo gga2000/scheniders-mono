@@ -42,6 +42,7 @@ import { useBorderBoxHeight } from "@/hooks/use-border-box-height";
 import { useAppHeaderOffset } from "@/hooks/use-app-header-offset";
 import { useNewCardRoom } from "@/hooks/use-card-look";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
+import { baghdadDayKey } from "@/lib/order-window";
 
 const PAGE_LIMIT = 24;
 const EXPORT_PAGE = 1000;
@@ -176,7 +177,7 @@ function CustomersPageContent() {
         const rows = Array.from(selected.values());
         downloadCsv(
             toCsv([customerCsvHeader(), ...rows.map(customerCsvRow)]),
-            `customers-selected-${new Date().toISOString().slice(0, 10)}.csv`,
+            `customers-selected-${baghdadDayKey()}.csv`,
         );
     }, [selected, customerCsvHeader, customerCsvRow]);
 
@@ -231,7 +232,7 @@ function CustomersPageContent() {
             const rows = await fetchAllMatching();
             downloadCsv(
                 toCsv([customerCsvHeader(), ...rows.map(customerCsvRow)]),
-                `customers-${new Date().toISOString().slice(0, 10)}.csv`,
+                `customers-${baghdadDayKey()}.csv`,
             );
         } catch {
             toast({ variant: "error", title: t("customers.export.failed") });

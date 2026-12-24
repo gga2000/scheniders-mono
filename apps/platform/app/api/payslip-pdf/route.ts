@@ -6,6 +6,8 @@ import { buildPayslipHTML } from "@/lib/payslip-html";
 import { payslipRequestSchema } from "@/lib/payslip-schema";
 import { withFailureReport } from "@/lib/job-monitor";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
+import { createSupabaseServiceClient } from "@/lib/supabase-server";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,7 +55,13 @@ async function handlePOST(req: NextRequest) {
         const locked = await billingLockRefusal(auth.tenantId);
         if (locked) return locked;
 
-        const html = buildPayslipHTML(data);
+        const { data: tenant, error: tenantError } = await createSupabaseServiceClient()
+            .from("tenants")
+            .select(SHOP_IDENTITY_COLUMNS)
+            .eq("id", auth.tenantId)
+            .maybeSingle();
+        if (tenantError) throw new Error(tenantError.message);
+        const html = buildPayslipHTML(data, shopIdentityFromRow(tenant as ShopIdentityRow | null).name);
 
         let browser;
         if (IS_DEV) {

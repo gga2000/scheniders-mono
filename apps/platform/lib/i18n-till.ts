@@ -538,6 +538,8 @@ const en: Record<string, string> = {
     "till.sale.error.product": "A product in the cart was removed or archived. Take it out and try again.",
     "till.sale.error.paused": "New orders are paused for this store.",
     "till.sale.error.failed": "Couldn't save the sale. Nothing was charged. Try again.",
+    "till.sale.error.already_saved": "The first sale was already saved",
+    "till.sale.alreadySavedBody": "Order {order}, {total} IQD. Take its items out of this cart and sell only what is new.",
     "till.sale.error.locked": "The till locked itself. Type your PIN to carry on.",
     "till.lock.tooMany": "Too many wrong tries. Wait 5 minutes.",
 };
@@ -1115,6 +1117,8 @@ const ar: Record<string, string> = {
     "till.sale.error.product": "منتج بالسلة انحذف أو انأرشف. شيله وجرّب مرة ثانية.",
     "till.sale.error.paused": "الطلبات الجديدة متوقفة لهذا المتجر.",
     "till.sale.error.failed": "ما كدرنا نحفظ البيعة. ما انسجّل شي. جرّب مرة ثانية.",
+    "till.sale.error.already_saved": "البيعة الأولى محفوظة",
+    "till.sale.alreadySavedBody": "طلب {order}، {total} د.ع. شيل منتجاتها من السلة وبيع الجديد بس.",
     "till.sale.error.locked": "الكاشير قفل نفسه. اكتب رمزك للمتابعة.",
     "till.lock.tooMany": "محاولات خاطئة كثيرة. انتظر 5 دقائق.",
 };

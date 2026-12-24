@@ -52,6 +52,7 @@ CREATE TABLE public.tenant_addons (
     tenant_id uuid NOT NULL,
     kind text NOT NULL,
     quantity integer NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (tenant_id, kind)
 );
 
@@ -102,6 +103,7 @@ CREATE TABLE public.subscriptions (
     status public.subscription_status NOT NULL,
     current_period_start timestamptz NOT NULL,
     current_period_end timestamptz NOT NULL,
+    auto_renew boolean NOT NULL DEFAULT true,
     created_at timestamptz NOT NULL DEFAULT now()
 );
 

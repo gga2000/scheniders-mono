@@ -107,3 +107,8 @@ const NOT_DELIVERED = new Set(["rejected", "return_pending", "cancelled"]);
 export function primePaidButNotDelivered(row: Pick<PrimeStatementRow, "primeCollect" | "ours">): boolean {
     return row.primeCollect > 0 && row.ours !== null && NOT_DELIVERED.has(row.ours.status);
 }
+
+/** Whether approving the payment closes this parcel's order: it matched and the order is still open or not yet paid. */
+export function primeRowClosable(row: Pick<PrimeStatementRow, "kind" | "ours">): boolean {
+    return row.kind === "match" && (row.ours?.status === "in_transit" || row.ours?.status === "delivered");
+}

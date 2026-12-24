@@ -31,6 +31,14 @@ function setup(onConfirm: () => Promise<boolean>) {
 }
 
 describe("SplitOrderDialog", () => {
+    it("shares a price the courier lowered without a recorded discount (audit OR-8)", () => {
+        const lowered = { ...order, price: 60000 } as unknown as Order;
+        const { container } = render(<LanguageProvider><SplitOrderDialog order={lowered} open onClose={vi.fn()} onConfirm={vi.fn()} /></LanguageProvider>);
+        fireEvent.click(screen.getByText("Serum"));
+        // 15,000 off, shared by price: Cream keeps 40,000 of its 50,000.
+        expect((container.ownerDocument.body.textContent ?? "")).toContain("40,000");
+    });
+
     it("closes once the split goes through", async () => {
         const { onClose } = setup(async () => true);
         await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));

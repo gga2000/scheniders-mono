@@ -54,6 +54,10 @@ describe("mapOrderToWaseet: the cash at the door", () => {
         ...over,
     }) as Order;
 
+    it("takes a gift its sender pays for, with nothing to collect (audit OR-13)", () => {
+        expect(mapOrderToWaseet(order({ is_gift: true, payer: "sender" }), mappings, 1).data).toMatchObject({ price: 0 });
+    });
+
     it("asks the courier to collect price + delivery on a sale", () => {
         const mapped = mapOrderToWaseet(order({}), mappings, 1);
         expect(mapped.success).toBe(true);

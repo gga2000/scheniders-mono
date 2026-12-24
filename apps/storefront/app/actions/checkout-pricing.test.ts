@@ -1106,6 +1106,25 @@ describe("offer builder offers at checkout", () => {
     ]);
   });
 
+  it("claims only what a plain offer saved over the quantity price it beat (audit OR-16)", async () => {
+    const place = async (tierPrice: number, paid: number) => {
+      const fake = install({
+        ...tables([offerRow(PLAIN, { scope_kind: "products", product_ids: [PERFUME] })]),
+        product_tiered_pricing: [
+          { id: "t1", tenant_id: TENANT, product_id: PERFUME, variant_id: null, min_quantity: 2, max_quantity: null, price: tierPrice, is_active: true },
+        ],
+      });
+      const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, paid, 2)] });
+      expect(res.success).toBe(true);
+      await flushAfter();
+      return (fake.tables.order_offers ?? []).map((r) => r.saved_iqd);
+    };
+    // The offer sells at 31,500. A quantity price of 30,000 is lower: the offer saved nothing.
+    expect(await place(30000, 30000)).toEqual([]);
+    // Against a quantity price of 33,000 it saved 1,500 on each of two pieces.
+    expect(await place(33000, 31500)).toEqual([3000]);
+  });
+
   it("never takes the conditional offer off a piece already at an offer price", async () => {
     const fake = install(
       tables([

@@ -118,14 +118,16 @@ DECLARE
     _days jsonb;
 BEGIN
     -- Wallet 10,000. Order fees of 1,000 on 5 days, the first 9 days ago:
-    -- 5,000 over 10 days = 500 a day = 20 days. A plan charge today and a
-    -- fee 20 days ago (before the 14 days) do not count.
+    -- 5,000 over 10 days = 500 a day = 20 days. A plan charge today, the
+    -- shop's own WhatsApp message bought today (once, 15,000) and a fee 20
+    -- days ago (before the 14 days) do not count.
     INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES (_shop, 10000), (_young, 4000);
     INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id, created_at)
     SELECT _shop, 'charge', -1000, 0, 'delivered:' || d, _noon - (d || ' days')::interval
       FROM unnest(ARRAY[9, 6, 4, 2, 0]) AS d;
     INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id, created_at) VALUES
         (_shop, 'charge', -25000, 0, 'subscription:x', _noon),
+        (_shop, 'charge', -15000, 0, 'custom_wa:x', _noon),
         (_young, 'charge', -55, 0, 'delivered:y', _noon - interval '1 day'),
         (_young, 'charge', -55, 0, 'whatsapp:y', _noon);
 
@@ -288,6 +290,8 @@ DECLARE
     _receipt uuid := gen_random_uuid();
     _big uuid := gen_random_uuid();
     _res jsonb;
+    _debtor constant uuid := '11111111-0000-4000-8000-000000000002';
+    _debt_topup uuid := gen_random_uuid();
     _w public.wallet;
     _n integer;
 BEGIN
@@ -298,7 +302,7 @@ BEGIN
         (_ok, _shop, 'topup', 10000, 30000, 'manual', _boss, 'admin_topup:r1:' || _shop, now() - interval '20 minutes'),
         (_old, _shop, 'topup', 5000, 20000, 'manual', _boss, 'admin_topup:r2:' || _shop, now() - interval '31 minutes'),
         (_receipt, _shop, 'topup', 5000, 15000, 'manual', _boss, 'topup_request:x', now() - interval '5 minutes'),
-        (_big, _shop, 'topup', 40000, 30000, 'manual', _boss, 'admin_topup:r3:' || _shop, now() - interval '2 minutes');
+        (_big, _shop, 'topup', 40000, 45000, 'manual', _boss, 'admin_topup:r3:' || _shop, now() - interval '2 minutes');
 
     SET LOCAL ROLE service_role;
     PERFORM pg_temp.check('take back: support staff were not refused',
@@ -343,6 +347,22 @@ BEGIN
     PERFORM pg_temp.check('take back: money that paid a month was taken back',
         pg_temp.refusal(format('SELECT public.admin_take_back_topup(%L, %L, %L, %L)', _shop, _old, _boss, 'typo')) = 'take_back_spent');
     RESET ROLE;
+
+    -- A shop 8,000 in debt got 50,000 by mistake and spent none of it: the
+    -- money comes back and the debt stands. Once 1,000 of it is spent, no.
+    UPDATE public.wallet w SET balance_iqd = 42000, total_topped_up_iqd = 50000 WHERE w.tenant_id = _debtor;
+    INSERT INTO public.wallet_transactions (id, tenant_id, type, amount_iqd, balance_after_iqd, payment_method, created_by, reference_id, created_at) VALUES
+        (_debt_topup, _debtor, 'topup', 50000, 42000, 'manual', _boss, 'admin_topup:r5:' || _debtor, now() - interval '5 minutes');
+    UPDATE public.wallet w SET balance_iqd = 41000 WHERE w.tenant_id = _debtor;
+    SET LOCAL ROLE service_role;
+    PERFORM pg_temp.check('take back: money a shop in debt has spent was taken back',
+        pg_temp.refusal(format('SELECT public.admin_take_back_topup(%L, %L, %L, %L)', _debtor, _debt_topup, _boss, 'typo')) IS NOT DISTINCT FROM 'take_back_spent');
+    RESET ROLE;
+    UPDATE public.wallet w SET balance_iqd = 42000 WHERE w.tenant_id = _debtor;
+    SET LOCAL ROLE service_role;
+    _res := public.admin_take_back_topup(_debtor, _debt_topup, _boss, 'Wrong shop');
+    RESET ROLE;
+    PERFORM pg_temp.check('take back: the debt of 8,000 stands again, got ' || _res::text, (_res ->> 'new_balance')::numeric = -8000);
 END $$;
 
 -- ── Owner phone and email ────────────────────────────────────────────────────

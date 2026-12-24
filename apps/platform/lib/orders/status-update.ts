@@ -9,9 +9,12 @@ export type StatusUpdateContext = {
 };
 
 /**
- * The column set a status change writes: the status, its timestamps, the
+ * The column set a status change writes: the status, the cancel time, the
  * rejection reason (cleared when moving to a non-rejecting status) and the
  * actor. Shared by the single-order and batched paths so they cannot drift.
+ * The sale day (delivered_at) is the database's to stamp: orders_stamp_delivered_at
+ * sets it when the order enters delivered or completed and never re-dates it
+ * between the two (audit OR-9).
  */
 export function buildStatusUpdate(status: Order["status"], ctx: StatusUpdateContext): Partial<Order> {
     const updateData: Partial<Order> = { status };
@@ -26,7 +29,6 @@ export function buildStatusUpdate(status: Order["status"], ctx: StatusUpdateCont
     } else if (status !== "cancelled" && status !== "rejected") {
         loose.reason_id = null;
     }
-    if (status === "delivered") updateData.delivered_at = new Date().toISOString();
     if (status === "cancelled") updateData.cancelled_at = new Date().toISOString();
     if (ctx.changedByName) updateData.last_status_changed_by_name = ctx.changedByName;
     if (ctx.changedByAvatar) updateData.last_status_changed_by_avatar = ctx.changedByAvatar;
