@@ -118,6 +118,7 @@ const STRINGS = {
   cod: { en: "Cash on delivery", ar: "الدفع عند الاستلام", ku: "پارەدان لە کاتی وەرگرتن" },
   /** Same words as the express form's balance line. */
   youHavePoints: { en: "You have {points}", ar: "عندك {points}", ku: "{points}ت هەیە" },
+  pointsToUse: { en: "Points to use", ar: "شكد نقطة تستعمل", ku: "چەند خاڵ بەکاردەهێنیت" },
   useAll: { en: "Use all", ar: "استعمل الكل", ku: "هەمووی بەکاربهێنە" },
   earnOnDelivery: { en: "Earn {points} when it is delivered", ar: "تكسب {points} لما يوصلك الطلب", ku: "{points} بەدەست دەهێنیت کاتێک داواکارییەکەت دەگاتە دەستت" },
   pointsOrderLabel: { en: "Have points? Enter a previous order number", ar: "عندك نقاط؟ اكتب رقم طلب سابق", ku: "خاڵت هەیە؟ ژمارەی داواکارییەکی پێشووت بنووسە" },
@@ -586,7 +587,10 @@ export function CheckoutFormRender({
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (items.length === 0 || status === "submitting") return;
-    if (!validatePhone()) return;
+    if (!validatePhone()) {
+      e.currentTarget.querySelector<HTMLInputElement>('input[name="phone"]')?.focus();
+      return;
+    }
     if (needsDelivery && !deliveryPick) {
       setDeliveryMissing(true);
       setErrorLines([s("errDeliveryWhen")]);
@@ -1369,6 +1373,7 @@ export function CheckoutFormRender({
                     inputMode="numeric"
                     value={redeemPoints || ""}
                     placeholder="0"
+                    aria-label={s("pointsToUse")}
                     onChange={(e) => {
                       const n = Math.max(
                         0,

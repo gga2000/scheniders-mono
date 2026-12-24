@@ -95,6 +95,7 @@ import {
   WhatsAppIcon,
   Stars,
 } from "./helpers/primitives";
+import { TotalStatus } from "./helpers/total-status";
 import { PRESSABLE } from "./helpers/utils";
 import { useStoreBase } from "./helpers/store-context";
 import { resolveTenantWhatsapp, whatsappCartLink } from "./helpers/whatsapp";
@@ -2192,6 +2193,7 @@ export function PdpDirectOrderRender({
                 >
                   <bdi>{formatPrice(total, locale)}</bdi>
                 </span>
+                <TotalStatus label={s("total")} total={formatPrice(total, locale)} />
               </div>
             </div>
 

@@ -21,6 +21,7 @@ import { formatPrice, formatPriceParts } from "../helpers/format";
 import { isOptimizableImageHost } from "../helpers/image";
 import { readsRtl } from "../helpers/reading";
 import { cn, PRESSABLE } from "../helpers/utils";
+import { useFocusTrap } from "../helpers/use-focus-trap";
 import { buildDealView, clockText } from "./deal-model";
 import { ds } from "./deal-strings";
 import type { DealCopy, DealScreen } from "./deal-view";
@@ -139,6 +140,13 @@ export function DealCard({
     };
   }, []);
 
+  // Escape is the "no thanks" (or, once added, the way out).
+  const dialog = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialog, screen.kind, () => {
+    if (added) onDone();
+    else if (!busy) onDecline();
+  });
+
   const rtl = readsRtl(locale);
   const row = cn("flex items-center", rtl && "flex-row-reverse");
   const text = rtl ? "text-right" : "text-left";
@@ -169,6 +177,7 @@ export function DealCard({
 
   const sheet = (
     <div
+      ref={dialog}
       role="dialog"
       aria-modal="true"
       aria-labelledby="deal-card-title"
