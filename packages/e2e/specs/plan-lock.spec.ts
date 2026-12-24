@@ -1,6 +1,6 @@
-import { db, rows, storeUrl } from "../lib/backend";
-import { addProduct, balanceOf, openShop, topUp } from "../lib/shop";
-import { expect, test } from "../lib/test";
+import { db, rows, storeUrl } from "../src/backend";
+import { addProduct, balanceOf, openShop, topUp } from "../src/shop";
+import { expect, test } from "../src/test";
 
 async function endTrial(tenantId: string): Promise<void> {
     const yesterday = new Date(Date.now() - 86_400_000).toISOString();

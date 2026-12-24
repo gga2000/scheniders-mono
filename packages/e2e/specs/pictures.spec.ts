@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
-import { db, storeUrl } from "../lib/backend";
-import { cardOf, haveOrder } from "../lib/orders";
-import { CONSOLE_OWNER, addProduct, openPaidShop, openShop, personFor, type Shop } from "../lib/shop";
-import { steady } from "../lib/steady";
-import { expect, test } from "../lib/test";
+import { db, storeUrl } from "../src/backend";
+import { cardOf, haveOrder } from "../src/orders";
+import { CONSOLE_OWNER, addProduct, openPaidShop, openShop, personFor, type Shop } from "../src/shop";
+import { steady } from "../src/steady";
+import { expect, test } from "../src/test";
 
 /** The browser skips drawing the sections further down until they come into view; a full picture needs them all. */
 async function drawWholePage(page: Page): Promise<void> {

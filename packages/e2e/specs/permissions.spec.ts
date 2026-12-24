@@ -1,7 +1,7 @@
-import { anonymous, db, rows } from "../lib/backend";
-import { haveOrder, orderById } from "../lib/orders";
-import { PASSWORD, addProduct, openShop, personFor, uniqueSlug, type Person, type Shop } from "../lib/shop";
-import { expect, test } from "../lib/test";
+import { anonymous, db, rows } from "../src/backend";
+import { haveOrder, orderById } from "../src/orders";
+import { PASSWORD, addProduct, openShop, personFor, uniqueSlug, type Person, type Shop } from "../src/shop";
+import { expect, test } from "../src/test";
 
 async function hire(shop: Shop, role: "employee" | "viewer"): Promise<Person> {
     const email = `${uniqueSlug()}@fermi.test`;

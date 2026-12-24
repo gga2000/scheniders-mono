@@ -34,7 +34,7 @@ case "${1:?build, start, stop or key}" in
 key)
     # Two commits with the same value build the same app, so CI reuses the build.
     (cd "$ROOT" && git ls-files -s "apps/${2:?app}" packages package.json pnpm-lock.yaml pnpm-workspace.yaml |
-        grep -vE $'\t(packages/e2e/(specs|pictures|lib)|packages/supabase/(migrations|tests))/' | sha256sum | cut -c1-32)
+        grep -vE $'\t(packages/e2e/(specs|pictures|src)|packages/supabase/(migrations|tests))/' | sha256sum | cut -c1-32)
     ;;
 build)
     shift

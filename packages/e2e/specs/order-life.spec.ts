@@ -1,7 +1,7 @@
-import { db, rows } from "../lib/backend";
-import { expectStatus, haveOrder, orderById, ordersOf, setStatus, stockOf } from "../lib/orders";
-import { addProduct, balanceOf, openPaidShop, openShop, uniquePhone } from "../lib/shop";
-import { expect, test, type } from "../lib/test";
+import { db, rows } from "../src/backend";
+import { expectStatus, haveOrder, orderById, ordersOf, setStatus, stockOf } from "../src/orders";
+import { addProduct, balanceOf, openPaidShop, openShop, uniquePhone } from "../src/shop";
+import { expect, test, type } from "../src/test";
 
 const FEE = 55;
 

@@ -60,3 +60,12 @@ export async function type(field: Locator, value: string): Promise<void> {
     await field.click();
     await field.fill(value);
 }
+
+/**
+ * Waits until the page's scripts have taken this button over. For a button whose
+ * press before that moment does nothing, as «أضف للسلة» in the store does today.
+ */
+export async function alive(button: Locator): Promise<Locator> {
+    await expect.poll(() => button.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps$")))).toBe(true);
+    return button;
+}

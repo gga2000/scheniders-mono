@@ -1,6 +1,6 @@
-import { ADMIN_URL, db, rows } from "../lib/backend";
-import { CONSOLE_OWNER, balanceOf, openShop, personFor } from "../lib/shop";
-import { expect, test, type } from "../lib/test";
+import { ADMIN_URL, db, rows } from "../src/backend";
+import { CONSOLE_OWNER, balanceOf, openShop, personFor } from "../src/shop";
+import { expect, test, type } from "../src/test";
 
 test("staff add money to a shop's wallet from the console, once", async ({ people }) => {
     const shop = await openShop();

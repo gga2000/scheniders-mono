@@ -1,7 +1,7 @@
-import { db, rows } from "../lib/backend";
-import { cardOf, expectStatus, haveOrder, orderById, stockOf, type OrderRow } from "../lib/orders";
-import { addProduct, balanceOf, openPaidShop } from "../lib/shop";
-import { expect, test } from "../lib/test";
+import { db, rows } from "../src/backend";
+import { cardOf, expectStatus, haveOrder, orderById, stockOf, type OrderRow } from "../src/orders";
+import { addProduct, balanceOf, openPaidShop } from "../src/shop";
+import { expect, test } from "../src/test";
 import type { Page } from "@playwright/test";
 
 /** Types the parcel's number at the returns desk and gives its reason. */

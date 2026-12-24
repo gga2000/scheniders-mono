@@ -6,5 +6,5 @@
     "types": ["node"],
     "incremental": false
   },
-  "include": ["lib/**/*.ts", "specs/**/*.ts", "playwright.config.ts"]
+  "include": ["src/**/*.ts", "specs/**/*.ts", "playwright.config.ts"]
 }

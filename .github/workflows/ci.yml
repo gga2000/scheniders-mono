@@ -16,14 +16,17 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Superseded PR runs are stale; main runs are never cancelled so a failed
-  # build can't be hidden by the next merge.
+  # Superseded PR runs are stale. A main run that started is never cancelled,
+  # but GitHub keeps only one waiting: when merges come faster than runs, those
+  # between are dropped. The next run therefore checks everything since the last
+  # green one ("Everything since main was last green" below), not just its own.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # CI only reads the code. A read-only token means a compromised dependency
 # or action running in CI cannot push to the repo or edit releases.
 permissions:
   contents: read
+  actions: read # which main run was last green
 
 env:
   TURBO_CACHE_DIR: .turbo
@@ -67,6 +70,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm exec turbo ${{ matrix.task }} --affected ${{ matrix.args }}
+        env:
+          # Without it turbo cannot find the base branch here and runs everything.
+          TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha }}
 
   guards:
     name: guard tests (always)
@@ -182,7 +188,7 @@ jobs:
 
   e2e:
     name: browser tests + page pictures
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # the newest one this Playwright has a browser for
     timeout-minutes: 20
     # A real browser against the three built apps and a throwaway copy of the
     # backend (packages/e2e/README.md): signup, orders, printing, returns,
@@ -302,6 +308,15 @@ jobs:
           key: turbo-${{ matrix.task }}-${{ github.sha }}
           restore-keys: turbo-${{ matrix.task }}-
 
+      - &since-green
+        name: Everything since main was last green
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          if [ -n "$green" ] && git merge-base --is-ancestor "$green" HEAD; then echo "TURBO_SCM_BASE=$green" | tee -a "$GITHUB_ENV"; fi
+
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm exec turbo ${{ matrix.task }} --affected ${{ matrix.args }}
@@ -329,6 +344,8 @@ jobs:
             apps/*/.next/cache
           key: build-${{ github.sha }}
           restore-keys: build-
+
+      - *since-green
 
       - run: pnpm install --frozen-lockfile
 

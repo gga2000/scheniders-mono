@@ -1,6 +1,6 @@
-import { PLATFORM_URL, db, rows, storeUrl } from "../lib/backend";
-import { PASSWORD, balanceOf, openShop, personFor, uniqueAddress, uniquePhone, uniqueSlug } from "../lib/shop";
-import { expect, test, type } from "../lib/test";
+import { PLATFORM_URL, db, rows, storeUrl } from "../src/backend";
+import { PASSWORD, balanceOf, openShop, personFor, uniqueAddress, uniquePhone, uniqueSlug } from "../src/shop";
+import { expect, test, type } from "../src/test";
 
 const DAY = 86_400_000;
 

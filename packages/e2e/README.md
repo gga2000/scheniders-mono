@@ -6,7 +6,7 @@ CI runs all of it on every pull request and on main (`browser tests + page pictu
 
 ## The live database is never touched
 
-`stack/up.sh` starts a throwaway copy of the backend in Docker (Postgres, sign-in, storage, API). `lib/backend.ts` knows only that address and never reads keys from the environment, `stack/apps.sh` starts the apps with an empty environment, and neither the apps nor the browser can reach another machine. No courier, WhatsApp or payment service is ever called.
+`stack/up.sh` starts a throwaway copy of the backend in Docker (Postgres, sign-in, storage, API). `src/backend.ts` knows only that address and never reads keys from the environment, `stack/apps.sh` starts the apps with an empty environment, and neither the apps nor the browser can reach another machine. No courier, WhatsApp or payment service is ever called.
 
 ## Run it
 
@@ -34,9 +34,9 @@ Look at them, then commit them with your change. Take them from CI rather than f
 ## Write a test
 
 - Every test makes its own shop (`openShop`, `openPaidShop`), so tests run side by side and in any order.
-- Set the scene through `lib/`, do the step under test in the browser, and check the row it leaves in the database.
+- Set the scene through `src/`, do the step under test in the browser, and check the row it leaves in the database.
 - There are no retries. A test that fails now and then is a bug, in the test or in the app.
-- `lib/steady.ts` writes over times, dates and order numbers before a picture. Something else that changes by itself goes there or in the `mask` list.
+- `src/steady.ts` writes over times, dates and order numbers before a picture. Something else that changes by itself goes there or in the `mask` list.
 
 ## The backend copy
 
