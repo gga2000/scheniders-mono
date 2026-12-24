@@ -126,19 +126,19 @@ export function PageGuard({
 
     if (!allowed) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
+            <div className="min-h-screen flex items-center justify-center bg-[var(--background)] p-4">
                 <div className="max-w-md w-full">
                     <AccessDenied />
                     {/* Show retry button if user exists but no role (auth might have failed) */}
                     {user && !role && (
                         <div className="mt-6 text-center">
-                            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                            <p className="text-sm text-muted mb-4">
                                 <bdi>{t("auth.denied.retryHint")}</bdi>
                             </p>
                             <button
                                 onClick={handleRetry}
                                 disabled={isRetrying}
-                                className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white rounded-lg font-medium transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="px-6 py-3 bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 <bdi>{isRetrying ? t("auth.denied.retrying") : t("auth.denied.retry")}</bdi>
                             </button>

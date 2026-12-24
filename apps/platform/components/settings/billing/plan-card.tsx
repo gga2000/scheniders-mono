@@ -101,7 +101,9 @@ export function PlanCard({
                             />
                         )}
                         <p className="text-xs text-muted-foreground leading-relaxed">
-                            <bdi>{trialCap > 0
+                            <bdi>{trialEnded
+                                ? t("billing.trial.noteEnded", { amount: formatIQD(next) })
+                                : trialCap > 0
                                 ? t("billing.trial.note", { days: trialDays, cap: trialCap, amount: formatIQD(next) })
                                 : t("billing.trial.noteNoCap", { days: trialDays, amount: formatIQD(next) })}</bdi>
                         </p>

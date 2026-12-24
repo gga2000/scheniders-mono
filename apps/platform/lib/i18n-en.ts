@@ -2,57 +2,61 @@
 // the app loads only the language in use (components/providers/language-provider.tsx).
 
 import { orderStatusTranslations } from "@/lib/order-status-labels";
-import { teamTranslations } from "@/lib/i18n-team";
-import { orderHistoryTranslations } from "@/lib/i18n-order-history";
-import { orderWhatsAppTranslations } from "@/lib/i18n-order-whatsapp";
-import { autoSendTranslations } from "@/lib/i18n-auto-send";
-import { shieldTranslations } from "@/lib/i18n-shield";
-import { stepUpTranslations } from "@/lib/i18n-step-up";
-import { tillTranslations } from "@/lib/i18n-till";
-import { guideTranslations } from "@/lib/i18n-guide";
-import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
-import { androidAppTranslations } from "@/lib/i18n-android-app";
-import { manyItemsTranslations } from "@/lib/i18n-many-items";
-import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
-import { financeAdvancedTranslations } from "@/lib/i18n-finance-advanced";
-import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
-import { adsTranslations } from "@/lib/i18n-ads";
-import { planTranslations } from "@/lib/i18n-plans";
-import { planGateTranslations } from "@/lib/i18n-plan-gates";
-import { whatsappTranslations } from "@/lib/i18n-whatsapp";
-import { shipExportTranslations } from "@/lib/i18n-ship-export";
-import { bookingsTranslations } from "@/lib/i18n-bookings";
-import { notificationCenterTranslations } from "@/lib/i18n-notification-center";
-import { offersTranslations } from "@/lib/i18n-offers";
-import { packingTranslations } from "@/lib/i18n-packing";
-import { productEditorTranslations } from "@/lib/i18n-product-editor";
+import { en as teamEn } from "@/lib/i18n-team";
+import { en as orderHistoryEn } from "@/lib/i18n-order-history";
+import { en as orderWhatsAppEn } from "@/lib/i18n-order-whatsapp";
+import { en as autoSendEn } from "@/lib/i18n-auto-send";
+import { en as shieldEn } from "@/lib/i18n-shield";
+import { en as stepUpEn } from "@/lib/i18n-step-up";
+import { en as tillEn } from "@/lib/i18n-till";
+import { en as guideEn } from "@/lib/i18n-guide";
+import { en as computerSetupEn } from "@/lib/i18n-computer-setup";
+import { en as androidAppEn } from "@/lib/i18n-android-app";
+import { en as manyItemsEn } from "@/lib/i18n-many-items";
+import { en as financeSummaryEn } from "@/lib/i18n-finance-summary";
+import { en as financeAdvancedEn } from "@/lib/i18n-finance-advanced";
+import { en as reportsSummaryEn } from "@/lib/i18n-reports-summary";
+import { en as adsEn } from "@/lib/i18n-ads";
+import { en as planEn } from "@/lib/i18n-plans";
+import { en as planGateEn } from "@/lib/i18n-plan-gates";
+import { en as whatsappEn } from "@/lib/i18n-whatsapp";
+import { en as shipExportEn } from "@/lib/i18n-ship-export";
+import { en as bookingsEn } from "@/lib/i18n-bookings";
+import { en as notificationCenterEn } from "@/lib/i18n-notification-center";
+import { en as offersEn } from "@/lib/i18n-offers";
+import { en as offerBuilderEn } from "@/lib/i18n-offer-builder";
+import { en as offerResultsEn } from "@/lib/i18n-offer-results";
+import { en as packingEn } from "@/lib/i18n-packing";
+import { en as productEditorEn } from "@/lib/i18n-product-editor";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
-    ...teamTranslations("en"),
-    ...orderHistoryTranslations("en"),
-    ...orderWhatsAppTranslations("en"),
-    ...autoSendTranslations("en"),
-    ...shieldTranslations("en"),
-    ...stepUpTranslations("en"),
-    ...tillTranslations("en"),
-    ...guideTranslations("en"),
-    ...computerSetupTranslations("en"),
-    ...androidAppTranslations("en"),
-    ...manyItemsTranslations("en"),
-    ...financeSummaryTranslations("en"),
-    ...financeAdvancedTranslations("en"),
-    ...reportsSummaryTranslations("en"),
-    ...adsTranslations("en"),
-    ...planTranslations("en"),
-    ...planGateTranslations("en"),
-    ...whatsappTranslations("en"),
-    ...shipExportTranslations("en"),
-    ...bookingsTranslations("en"),
-    ...notificationCenterTranslations("en"),
-    ...offersTranslations("en"),
-    ...packingTranslations("en"),
-    ...productEditorTranslations("en"),
+    ...teamEn,
+    ...orderHistoryEn,
+    ...orderWhatsAppEn,
+    ...autoSendEn,
+    ...shieldEn,
+    ...stepUpEn,
+    ...tillEn,
+    ...guideEn,
+    ...computerSetupEn,
+    ...androidAppEn,
+    ...manyItemsEn,
+    ...financeSummaryEn,
+    ...financeAdvancedEn,
+    ...reportsSummaryEn,
+    ...adsEn,
+    ...planEn,
+    ...planGateEn,
+    ...whatsappEn,
+    ...shipExportEn,
+    ...bookingsEn,
+    ...notificationCenterEn,
+    ...offersEn,
+    ...offerBuilderEn,
+    ...offerResultsEn,
+    ...packingEn,
+    ...productEditorEn,
     // ── Navigation ──
     "nav.dashboard": "Dashboard",
     "nav.orders": "Orders",
@@ -6441,6 +6445,7 @@ export const en: Record<string, string> = {
     "billing.trial.orders": "Orders",
     "billing.trial.ordersUsed": "{used} of {count} orders",
     "billing.trial.note": "The trial ends after {days} days or {cap} orders, whichever comes first. Then {amount} is taken from your wallet for the first month.",
+    "billing.trial.noteEnded": "Your free trial ended. Your first month starts once {amount} is taken from your wallet.",
     "billing.trial.noteNoCap": "Your trial is free for {days} days on the full Team plan, with no order limit. Then {amount} is taken from your wallet for the first month.",
     "billing.period.next": "Next renewal",
     "billing.period.nextNote": "{amount} is taken from your wallet on {date}",
@@ -6910,6 +6915,10 @@ export const en: Record<string, string> = {
     "common.edit": "Edit",
     "common.close": "Close",
     "common.loading": "Loading...",
+    "auth.missing.title": "Your account isn't linked to a shop yet",
+    "auth.missing.body": "You signed in with this email, but we found no shop on it.",
+    "auth.missing.help": "If you work with a shop, ask its owner to send you an invite from the Team page. If your internet is weak, try again.",
+    "auth.missing.signOut": "Sign out and use another account",
     "auth.denied.title": "You can't open this page",
     "auth.denied.body": "Your account doesn't have access to it. Ask the shop owner to give you access on the Team page.",
     "auth.denied.back": "Back to orders",

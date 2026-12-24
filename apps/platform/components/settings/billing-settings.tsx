@@ -84,7 +84,8 @@ export function BillingSettings() {
         subscription?.status === "active" &&
         !hasPassed(subscription.current_period_end) &&
         !lock?.locked;
-    const mode: PlanMode = inTrial ? "trial" : paidMonth ? "paid" : "locked";
+    // A trial that ran out keeps status "trial" until it is paid; by then a plan is paid for now, not later.
+    const mode: PlanMode = inTrial && !(tenant?.trial_ends_at && hasPassed(tenant.trial_ends_at)) ? "trial" : paidMonth ? "paid" : "locked";
     const canChange = lock?.can_pay ?? false;
     const addonPlanKey = subscription ? (paidMonth ? subscription.plan : (subscription.pending_plan ?? subscription.plan)) : null;
     const addonPlan = plans.find((p) => p.plan === addonPlanKey) ?? null;

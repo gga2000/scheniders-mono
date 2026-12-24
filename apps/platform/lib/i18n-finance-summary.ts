@@ -1,8 +1,7 @@
 // Strings of the new Finances summary page (/finances), merged into both
 // dictionaries like the Shield and order-history strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "fin.title": "Finances",
     "fin.subtitle": "Each order counts on the day its status changed to delivered.",
     "fin.advanced": "Advanced page",
@@ -324,7 +323,7 @@ const en: Record<string, string> = {
     "fin.ads.noLiftTipBulk": "Your ads were almost zero in the period before. The figure above assumes all your sales came from the ads, so do not judge by it alone. The comparison is rough: many orders were marked delivered at once.",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "fin.title": "المالية",
     "fin.subtitle": "كل طلب ينحسب باليوم اللي صارت حالته «مُسلَّم».",
     "fin.advanced": "الصفحة المتقدّمة",
@@ -765,7 +764,3 @@ const ar: Record<string, string> = {
     "fin.ads.noLiftTip": "إعلاناتك كانت تقريباً صفر بالفترة اللي قبلها. الرقم اللي فوق يفترض كل مبيعاتك من الإعلان، فلا تحكم بيه وحده.",
     "fin.ads.noLiftTipBulk": "إعلاناتك كانت تقريباً صفر بالفترة اللي قبلها. الرقم اللي فوق يفترض كل مبيعاتك من الإعلان، فلا تحكم بيه وحده. والمقارنة تقريبية لأن هواية طلبات صارت «مُسلَّم» مرة وحدة.",
 };
-
-export function financeSummaryTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

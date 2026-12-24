@@ -1,8 +1,7 @@
 // Shop Till strings (Shops & rules page now, the till screen later), merged
 // into lib/i18n.ts like the Shield strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "till.shops.title": "Shops & rules",
     "till.live.title": "Shops now",
     "till.live.subtitle": "Today in each shop, refreshed every 30 seconds",
@@ -544,7 +543,7 @@ const en: Record<string, string> = {
     "till.lock.tooMany": "Too many wrong tries. Wait 5 minutes.",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "till.shops.title": "المحلات والقواعد",
     "till.live.title": "المحلات هسه",
     "till.live.subtitle": "اليوم في كل محل، يتحدّث كل 30 ثانية",
@@ -1122,7 +1121,3 @@ const ar: Record<string, string> = {
     "till.sale.error.locked": "الكاشير قفل نفسه. اكتب رمزك للمتابعة.",
     "till.lock.tooMany": "محاولات خاطئة كثيرة. انتظر 5 دقائق.",
 };
-
-export function tillTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

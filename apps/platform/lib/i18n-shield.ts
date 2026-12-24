@@ -1,8 +1,7 @@
 // Shield (cross-store customer risk) strings, merged into lib/i18n.ts like
 // the order-history strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "shield.slider.button": "Danger level",
     "shield.slider.title": "Danger level",
     "shield.slider.all": "All orders",
@@ -88,8 +87,6 @@ const en: Record<string, string> = {
     "shield.seq.C": "Cancelled",
     "shield.seq.O": "Other problem",
 
-
-
     "shield.report.kicker": "Shield report",
     "shield.report.action.red": "Do not ship before a clear call. Check the name, the address and when they can receive it.",
     "shield.report.action.yellow": "Call the customer and check the address before you ship.",
@@ -145,7 +142,7 @@ const en: Record<string, string> = {
     "shield.report.failed": "Could not send the report.",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "shield.slider.button": "مستوى الخطورة",
     "shield.slider.title": "مستوى الخطورة",
     "shield.slider.all": "كل الطلبات",
@@ -243,8 +240,6 @@ const ar: Record<string, string> = {
     "shield.seq.C": "ألغى",
     "shield.seq.O": "مشكلة ثانية",
 
-
-
     "shield.report.kicker": "تقرير الدرع",
     "shield.report.action.red": "لا تشحن قبل مكالمة واضحة. تأكد من الاسم والعنوان ووقت الاستلام.",
     "shield.report.action.yellow": "اتصل بالزبون وتأكد من العنوان قبل الشحن.",
@@ -310,7 +305,3 @@ const ar: Record<string, string> = {
     "shield.report.sent": "البلاغ اندز. راح نراجعه، والسجل يبقى مثل ما هو لحد ذاك الوقت.",
     "shield.report.failed": "ما كدرنا ندز البلاغ.",
 };
-
-export function shieldTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

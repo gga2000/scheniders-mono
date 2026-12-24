@@ -1,9 +1,8 @@
 // Moving a new shop's setup from the phone to a computer (Ali, 28 Nov 2026):
 // the phone screen that waits for setup, the computer's scan-to-sign-in card,
 // and the phone's yes/no page. Merged into lib/i18n.ts like the guide strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     // Computer: the code on the sign-in page.
     "computerSignIn.title": "Fermi on your phone?",
     "computerSignIn.body": "Scan this code with your phone's camera and you're in here at once. No email, no password.",
@@ -94,7 +93,7 @@ const en: Record<string, string> = {
     "computerSetup.scanner.retry": "Try again",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "computerSignIn.title": "عندك فيرمي بموبايلك؟",
     "computerSignIn.body": "صوّر هذا الرمز بكامرة الموبايل وتدخل هنا فوراً، بلا إيميل ولا كلمة مرور.",
     "computerSignIn.loading": "دا نجهّز الرمز…",
@@ -179,7 +178,3 @@ const ar: Record<string, string> = {
     "computerSetup.scanner.notOurs": "هذا مو رمز فيرمي. صوّر الرمز اللي بصفحة الدخول بالكمبيوتر.",
     "computerSetup.scanner.retry": "جرّب مرة ثانية",
 };
-
-export function computerSetupTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

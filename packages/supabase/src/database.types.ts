@@ -6811,6 +6811,7 @@ export type Database = {
           is_filler: boolean
           sell_unit: string | null
           unit_step: number | null
+          track_serials: boolean
           is_supply: boolean
           is_visible: boolean
           license_key_pattern: string | null
@@ -6875,6 +6876,7 @@ export type Database = {
           is_filler?: boolean
           sell_unit?: string | null
           unit_step?: number | null
+          track_serials?: boolean
           is_supply?: boolean
           is_visible?: boolean
           license_key_pattern?: string | null
@@ -6939,6 +6941,7 @@ export type Database = {
           is_filler?: boolean
           sell_unit?: string | null
           unit_step?: number | null
+          track_serials?: boolean
           is_supply?: boolean
           is_visible?: boolean
           license_key_pattern?: string | null
