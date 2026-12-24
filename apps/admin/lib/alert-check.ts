@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { createAdminClient } from "@/lib/admin-supabase";
 
-/** What alert_delivery_problems returns (20261224191500_alert_delivery_problems.sql). */
+/** What alert_delivery_problems returns (20261224204742_alert_delivery_problems.sql). */
 const problemsSchema = z.object({
   failed: z.object({ count: z.number().int(), tenant_ids: z.array(z.string()), sample: z.string().nullable() }),
   refused: z.object({ count: z.number().int(), sample: z.string().nullable() }),
