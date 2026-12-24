@@ -349,7 +349,7 @@ export function useOrderBulkOperations() {
                 onClick: async () => {
                     const res = await restoreDeletedOrders(deletedIds);
                     if (!res.success) {
-                        toast.error(t("toast.updateFailed"), res.error);
+                        toast.error(t("toast.updateFailed"), res.takenBack ? t("orders.status.secondRefund") : res.error);
                         return;
                     }
                     await refreshOrders();

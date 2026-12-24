@@ -16,6 +16,7 @@ import { FutureOrderDateError, isFutureCreatedAtViolation } from "@/lib/order-da
 import { ExchangedOrderStatusError, isExchangedOriginalStatusViolation } from "@/lib/order-status-guard";
 import { EXPORT_COLUMNS, LIST_COLUMNS, ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
+import { OPEN_RETURN_STATUSES } from "@/lib/refunds/refund-reporting";
 import { runInSequentialBatches, type BatchOutcome, type BulkProgress } from "@/lib/order-bulk-batches";
 import { normalizePhoneForSearch } from "@/lib/order-utils";
 import { cleanSerial, serialKey } from "@/lib/serials/serials";
@@ -467,6 +468,24 @@ export const orderRepository = {
                 .gte("refund_paid_at", fromTs)
                 .lt("refund_paid_at", untilTs)
                 .order("refund_paid_at", { ascending: false })
+                .order("id", { ascending: false })
+                .range(from, to),
+        );
+        return rows.map((row) => normalizeOrder(row as Order));
+    },
+
+    /** Every return of the shop that has not paid the customer yet, whatever day it was made. */
+    async findOpenReturns(tenantId: string): Promise<Order[]> {
+        const rows = await fetchAllPages<unknown>((from, to) =>
+            supabase
+                .from("orders")
+                .select(LIST_COLUMNS)
+                .eq("tenant_id", tenantId)
+                .is("deleted_at", null)
+                .eq("is_archived", false)
+                .eq("is_return", true)
+                .in("status", OPEN_RETURN_STATUSES)
+                .order("created_at", { ascending: false })
                 .order("id", { ascending: false })
                 .range(from, to),
         );

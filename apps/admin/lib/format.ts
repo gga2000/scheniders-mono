@@ -200,3 +200,8 @@ export function countAr(n: number, word: ArabicCount): string {
 export function minutesAr(minutes: number): string {
   return countAr(minutes, MINUTES_AR);
 }
+
+/** "ساعة"، "ساعتين"، "5 ساعات"، "12 ساعة": a count of hours in Iraqi Arabic. */
+export function hoursAr(hours: number): string {
+  return countAr(hours, HOURS_AR);
+}

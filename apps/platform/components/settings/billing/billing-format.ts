@@ -1,11 +1,12 @@
 import { baghdadDayKey } from "@/lib/order-window";
 
-/** A day like "10 Nov 2026", in the app's language with Latin digits. */
+/** The Baghdad day like "10 Nov 2026", in the app's language with Latin digits. */
 export function formatBillingDate(iso: string, language: string): string {
     return new Date(iso).toLocaleDateString(language === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", {
         day: "numeric",
         month: "short",
         year: "numeric",
+        timeZone: "Asia/Baghdad",
     });
 }
 

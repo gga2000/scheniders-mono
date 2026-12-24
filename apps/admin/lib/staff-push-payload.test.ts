@@ -43,13 +43,13 @@ function postedBodies(definition: string): string[] {
   return bodies;
 }
 
-const NUMBERS = new Set(["count", "waited_min", "amount_iqd", "opened", "solved", "rated_no", "first_reply_median_s"]);
+const NUMBERS = new Set(["count", "waited_min", "amount_iqd", "opened", "solved", "rated_no", "first_reply_median_s", "tasks", "calls", "chats", "receipts", "shops"]);
 
 /** A body of the same keys, with a value of the shape each key carries. */
 function sampleOf(body: string): Record<string, unknown> {
   const sample: Record<string, unknown> = {};
   for (const [, key] of body.matchAll(/'([a-z_]+)'\s*,/g)) {
-    if (key === "case_id" || key === "request_id" || key === "task_id") sample[key] = UUID;
+    if (key === "case_id" || key === "request_id" || key === "task_id" || key === "tenant_id") sample[key] = UUID;
     else if (key === "recipients") sample[key] = [STAFF];
     else if (NUMBERS.has(key)) sample[key] = 3;
     else sample[key] = "qi_card";
@@ -65,7 +65,7 @@ describe("every push the database sends, the edge function reads", () => {
 
   it("finds the senders: support messages, late replies, the weekly report, receipts and the system status", () => {
     expect(senders).toEqual(
-      expect.arrayContaining(["admin_staff_task_add", "support_alert_late", "support_weekly_report", "system_status_push", "topup_alert_waiting", "topup_notify_staff"]),
+      expect.arrayContaining(["admin_staff_task_add", "staff_calls_ring", "staff_day_list", "support_alert_late", "support_notify_staff", "support_ring_team", "support_weekly_report", "system_status_push", "topup_alert_waiting", "topup_notify_staff"]),
     );
   });
 
@@ -79,6 +79,28 @@ describe("every push the database sends, the edge function reads", () => {
       expect(read?.kind).toBe(typeof sample.kind === "string" ? sample.kind : "new");
       expect(read?.recipients).toEqual([STAFF]);
     }
+  });
+});
+
+describe("a call due and the 9 AM list (round 1, 24 Dec)", () => {
+  const call = { kind: "call", task_id: UUID, tenant_id: UUID, call_kind: "call_back", shop: "ساعات دجلة", topic: "Prime", due_time: "11:30", recipients: [STAFF] };
+
+  it("names the time, the shop and what the call is about", () => {
+    const read = parse(call);
+    expect(read && compose(read)).toEqual({ title: "Call at 11:30 · ساعات دجلة", body: "Prime", url: "/my-work", tag: `call:${UUID}` });
+  });
+
+  it("opens the set-up desk for a new shop's welcome call", () => {
+    const read = parse({ ...call, call_kind: "welcome_call" });
+    expect(read && compose(read)).toMatchObject({ title: "New shop · ساعات دجلة", url: `/setup?shop=${UUID}` });
+  });
+
+  it("lists the day with the empty kinds left out, and keeps it half a day for a phone that is off", () => {
+    const read = parse({ kind: "day", name: "Karrar", tasks: 0, calls: 1, chats: 0, receipts: 2, shops: 0, recipients: [STAFF] });
+    expect(read).not.toBeNull();
+    if (!read) return;
+    expect(compose(read)).toEqual({ title: "Good morning Karrar: 3 things today", body: "1 call, 2 receipts", url: "/my-work", tag: "day-list" });
+    expect(deliveryOptions(read)).toEqual({ TTL: 43200, urgency: "normal" });
   });
 });
 

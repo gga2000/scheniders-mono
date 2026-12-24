@@ -6,6 +6,7 @@ import type { Order } from "@/types/order";
 
 const findWindow = vi.fn();
 const findRefundsPaidBetween = vi.fn();
+const findOpenReturns = vi.fn();
 const findOnTheRoad = vi.fn();
 const findConfirmedForFinances = vi.fn();
 const rpc = vi.fn();
@@ -16,6 +17,7 @@ vi.mock("@/lib/repositories/order-repository", () => ({
     orderRepository: {
         findWindow: (...a: unknown[]) => findWindow(...a),
         findRefundsPaidBetween: (...a: unknown[]) => findRefundsPaidBetween(...a),
+        findOpenReturns: (...a: unknown[]) => findOpenReturns(...a),
         findOnTheRoad: (...a: unknown[]) => findOnTheRoad(...a),
         findConfirmedForFinances: (...a: unknown[]) => findConfirmedForFinances(...a),
     },
@@ -32,6 +34,8 @@ describe("useFinanceOrders", () => {
         findWindow.mockReset();
         findRefundsPaidBetween.mockReset();
         findRefundsPaidBetween.mockResolvedValue([]);
+        findOpenReturns.mockReset();
+        findOpenReturns.mockResolvedValue([]);
         vi.useFakeTimers({ toFake: ["Date"] });
         vi.setSystemTime(new Date("2026-10-31T09:00:00.000Z"));
     });

@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { SlotState } from "@/components/shared/kit/slot-strip";
 import type { ConsoleLang } from "@/lib/console-lang";
 import { formatTime } from "@/lib/format";
+import { gatesSchema } from "@/lib/build-gates";
 import { detailSchema, PARTS, partSchema, stateSchema, signalsSchema, type Part, type PartState } from "@/lib/system-status";
 
 /** One part as the page draws it: newest check, 96 slots of 15 minutes (oldest first, null = not checked), this month's share up. */
@@ -31,10 +32,12 @@ export const boardSchema = z.object({
   off: z.array(z.object({ part: partSchema, off_since: z.string(), note: z.string() })),
 });
 
-/** GET /api/system-status: the board, and the orders numbers for the dark band. */
+/** GET /api/system-status: the board, the orders numbers for the dark band, and what the waiting ideas wait for. */
 export const statusAnswerSchema = z.object({
   board: boardSchema,
   orders: signalsSchema.shape.orders,
+  /** null: the counts could not be read; the status itself still shows. */
+  gates: gatesSchema.nullable(),
   now: z.string(),
 });
 export type StatusAnswer = z.infer<typeof statusAnswerSchema>;

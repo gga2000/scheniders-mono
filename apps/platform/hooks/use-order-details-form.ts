@@ -99,7 +99,8 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
             is_gift: order.is_gift ?? false,
             prime_district: order.prime_district ?? null,
             delivery_order_id: order.delivery_order_id || "",
-            items: order.items ? [...order.items] : [],
+            // Sold above its lines: the lines carry that price, so an edit keeps it.
+            items: isAfterSale ? [...(order.items ?? [])] : linesForTotal(order.items ?? [], Number(order.price) || 0),
             created_at: order.created_at,
             scheduled_date: order.scheduled_date ?? null,
         };

@@ -79,7 +79,7 @@ export function buildFinanceInsights(data: FinanceOverviewResult, onTheRoad: num
                 id: "margin_negative", severity: "critical", hasSuggestion: true, metric,
                 vars: {
                     profit: iqd(data.net_profit), cogs: iqd(data.product_cost),
-                    refunds: iqd(data.refund_value), expenses: iqd(data.expenses),
+                    refunds: iqd(data.refund_value), expenses: iqd(data.expenses + data.delivery_cost + data.salaries),
                 },
             });
         } else if (data.margin_pct > 0 && data.margin_pct < 10) {
