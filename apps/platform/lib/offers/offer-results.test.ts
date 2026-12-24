@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compared, dayBars, resultRows, sortRows, tabsOf, type OfferResults, type ResultGroup } from "./offer-results";
+import { bestRow, compared, dayBars, resultRows, sortRows, tabsOf, type OfferResults, type ResultGroup } from "./offer-results";
 import type { BuilderOfferRow } from "./builder-model";
 import { groupBumps, type BumpRow, type DealRow } from "./offers-view";
 
@@ -169,6 +169,18 @@ describe("sortRows", () => {
         expect(ids("kept")).toEqual(["high", "none", "low"]);
         expect(ids("orders")).toEqual(["low", "none", "high"]);
         expect(ids("saved")).toEqual(["high", "low", "none"]);
+    });
+});
+
+describe("bestRow", () => {
+    const code = (id: string, c: Parameters<typeof counts>[0]) => ({ kind: "code" as const, id, name: null, ...counts(c) });
+    const best = (...sources: ReturnType<typeof code>[]) => bestRow(resultRows(results({ sources }), NO_SHOP, NOW))?.ids[0] ?? null;
+    it("is the one that kept the most, not the one with most orders", () => {
+        expect(best(code("busy", { orders: 9, kept: 100 }), code("rich", { orders: 2, kept: 700 }))).toBe("rich");
+    });
+    it("names none when there is nothing to beat, or nothing was won", () => {
+        expect(best(code("only", { orders: 9, kept: 100 }))).toBeNull();
+        expect(best(code("a", { orders: 2, kept: 0 }), code("b", { orders: 3, kept: -50 }))).toBeNull();
     });
 });
 
