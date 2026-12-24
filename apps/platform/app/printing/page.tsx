@@ -30,6 +30,7 @@ import { DispatchActionBar } from "@/components/printing/dispatch-action-bar";
 import { RunHistory } from "@/components/printing/run-history";
 import { PackGroupHeader } from "@/components/printing/pack-group-header";
 import { ReprintWarningModal } from "@/components/printing/reprint-warning-modal";
+import { DeskSkeleton } from "@/components/printing/desk-skeleton";
 import { ShipRunDialog } from "@/components/printing/ship-run-dialog";
 import { PrimeDeskStrip } from "@/components/printing/prime-desk-strip";
 import { PrimeConnectedPill } from "@/components/printing/prime-connected-pill";
@@ -223,7 +224,7 @@ export default function PrintingPage() {
     }).format(new Date());
 
     return (
-        <div className="min-h-screen p-6 md:p-8">
+        <div className="bidi-text min-h-screen p-6 md:p-8">
             <div className="mx-auto flex max-w-[1400px] flex-col gap-5">
                 <header className="flex flex-wrap items-end justify-between gap-4">
                     <div>
@@ -261,9 +262,7 @@ export default function PrintingPage() {
                         onPrimeFile={withPrime ? (batch) => void fromRun(batch, run.primeFileAgain) : undefined}
                     />
                 ) : queue.isPending ? (
-                    <div className="grid h-64 place-items-center rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] text-sm text-muted">
-                        {t("printing.loading")}
-                    </div>
+                    <DeskSkeleton label={t("printing.loading")} />
                 ) : queue.isError ? (
                     <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center dark:border-rose-900 dark:bg-rose-950/40">
                         <p className="font-semibold text-rose-900 dark:text-rose-200">{t("printing.errorTitle")}</p>

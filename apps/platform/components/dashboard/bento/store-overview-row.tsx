@@ -96,7 +96,7 @@ function MetricCard({ metric, order, moneyOn, range, period }: { metric: Overvie
                         {hidden ? FINANCIAL_MASK : <CountUp value={metric.value} format={FORMAT[metric.key]} />}
                     </p>
                     {/* A money delta would leak the hidden figure, so it hides with it (COR-D7). */}
-                    <p className="m-0 mt-2 flex items-center gap-1.5 text-[12px] text-[var(--foreground-muted)]">
+                    <p className="m-0 mt-2 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[var(--foreground-muted)]">
                         {!hidden && <Delta pct={metric.deltaPct} />}
                         {!hidden && metric.deltaPct !== null && <span>{t(VERSUS[range])}</span>}
                     </p>

@@ -27,7 +27,7 @@ vi.mock("@/hooks/use-auth", () => ({ useAuth: () => auth.current }));
 vi.mock("@/hooks/use-products-query", () => ({ usePrefetchProducts: () => () => {} }));
 vi.mock("@/hooks/use-bookings", () => ({ useIsBookingStore: () => booking.store }));
 vi.mock("@/hooks/use-prime-link", () => ({ usePrimeConnection: () => ({ connected: false, branchName: null, checked: true }) }));
-vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k }) }));
+vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string, v?: { place?: string }) => (v?.place ? `${k} ${v.place}` : k) }) }));
 vi.mock("@/components/ui/notification-center", () => ({ NotificationCenter: () => null }));
 vi.mock("@/hooks/use-settings-attention", () => ({ useSettingsAttention: () => [] }));
 vi.mock("./transition-link", () => ({
@@ -102,14 +102,14 @@ describe("Sidebar folded page stacks", () => {
         const { getByRole, queryByRole, container } = render(<Sidebar collapsed={true} setCollapsed={() => {}} />);
         const arrows = Array.from(container.querySelectorAll("[data-rail-stack-toggle]")).map((b) => b.getAttribute("aria-label"));
         expect(arrows).toEqual([
-            "Show the pages under nav.products",
-            "Show the pages under nav.finances",
-            "Show the pages under nav.till",
+            "nav.showPages nav.products",
+            "nav.showPages nav.finances",
+            "nav.showPages nav.till",
         ]);
         // On /orders no stack is open, so no page link shows.
         expect(navLinks(container)).not.toContain("/finances?tab=expenses");
 
-        fireEvent.click(getByRole("button", { name: "Show the pages under nav.finances" }));
+        fireEvent.click(getByRole("button", { name: "nav.showPages nav.finances" }));
         const stack = getByRole("group", { name: "nav.finances" });
         expect(Array.from(stack.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual([
             "/finances",
@@ -121,7 +121,7 @@ describe("Sidebar folded page stacks", () => {
         // Remembered on this computer.
         expect(JSON.parse(window.localStorage.getItem("sidebar-stacks") ?? "{}")).toEqual({ "/finances": true });
 
-        fireEvent.click(getByRole("button", { name: "Hide the pages under nav.finances" }));
+        fireEvent.click(getByRole("button", { name: "nav.hidePages nav.finances" }));
         expect(queryByRole("group", { name: "nav.finances" })).toBeNull();
     });
 

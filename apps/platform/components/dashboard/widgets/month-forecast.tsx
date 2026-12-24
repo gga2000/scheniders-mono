@@ -23,13 +23,13 @@ export function MonthForecast({ forecast }: MonthForecastProps) {
                 </div>
                 <div>
                     <h3 className="text-sm font-bold text-purple-950">{t("dashboard.forecast.title")}</h3>
-                    <p className="text-xs text-purple-900/50">{t("dashboard.forecast.atCurrentPace")} · {monthName}</p>
+                    <p className="text-xs text-purple-900/75">{t("dashboard.forecast.atCurrentPace")} · {monthName}</p>
                 </div>
             </div>
 
             {/* Progress bar */}
             <div className="mb-4">
-                <div className="flex justify-between text-[10px] text-purple-900/50 mb-1">
+                <div className="flex justify-between text-[10px] text-purple-900/75 mb-1">
                     <span>{t("dashboard.forecast.day")} {daysElapsed}</span>
                     <bdi>{progressPct}% {t("dashboard.forecast.throughMonth")}</bdi>
                     <span>{t("dashboard.forecast.day")} {daysInMonth}</span>
@@ -45,33 +45,33 @@ export function MonthForecast({ forecast }: MonthForecastProps) {
             <div className="flex flex-col gap-4 flex-1 justify-center">
                 {/* Orders */}
                 <div>
-                    <p className="text-[10px] font-bold text-purple-900/50 uppercase tracking-wider mb-0.5">{t("dashboard.forecast.projectedOrders")}</p>
+                    <p className="text-[10px] font-bold text-purple-900/75 uppercase tracking-wider mb-0.5">{t("dashboard.forecast.projectedOrders")}</p>
                     <div className="flex items-baseline gap-2">
                         <span className="text-3xl font-bold text-purple-950">{projectedOrders.toLocaleString("en-US")}</span>
-                        <bdi className="text-xs text-purple-900/40">({ordersThisMonth} {t("dashboard.forecast.soFar")} · {ordersPerDay.toFixed(1)}{t("dashboard.forecast.perDay")})</bdi>
+                        <bdi className="text-xs text-purple-900/75">({ordersThisMonth} {t("dashboard.forecast.soFar")} · {ordersPerDay.toFixed(1)}{t("dashboard.forecast.perDay")})</bdi>
                     </div>
                 </div>
 
                 <div>
                     <p
-                        className="text-[10px] font-bold text-purple-900/50 uppercase tracking-wider mb-0.5"
+                        className="text-[10px] font-bold text-purple-900/75 uppercase tracking-wider mb-0.5"
                         title={t("dashboard.revenue.definition")}
                     >
                         {t("dashboard.forecast.projectedRevenue")}{" "}
-                        <span className="normal-case font-normal text-purple-900/40">
+                        <span className="normal-case font-normal text-purple-900/75">
                             {t("dashboard.revenue.short")}
                         </span>
                     </p>
                     <div className="flex items-baseline gap-2 flex-wrap">
                         <FinancialValue amount={projectedRevenue} className="text-2xl font-bold text-purple-950" iconSize={15} />
-                        <span className="text-xs text-purple-900/40 inline-flex items-center gap-1">
-                            (<FinancialValue amount={revenueThisMonth} hideToggle className="text-xs text-purple-900/40" /> {t("dashboard.forecast.soFar")})
+                        <span className="text-xs text-purple-900/75 inline-flex items-center gap-1">
+                            (<FinancialValue amount={revenueThisMonth} hideToggle className="text-xs text-purple-900/75" /> {t("dashboard.forecast.soFar")})
                         </span>
                     </div>
                 </div>
             </div>
 
-            <div className="flex items-center gap-1.5 mt-3 text-[10px] text-purple-900/40">
+            <div className="flex items-center gap-1.5 mt-3 text-[10px] text-purple-900/75">
                 <TrendingUp className="w-3 h-3" />
                 {/* The days the pace is taken over: since the 1st, or since the shop opened when that was later. */}
                 <span>{t("dashboard.forecast.basis", { count: daysOfData })}</span>

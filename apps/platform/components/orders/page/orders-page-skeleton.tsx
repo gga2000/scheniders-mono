@@ -1,4 +1,4 @@
-import { OrderRowsSkeleton, SKELETON_BLOCK } from "./order-rows-skeleton";
+import { OrderRowsSkeleton, SKELETON_BLOCK, SKELETON_LINE } from "./order-rows-skeleton";
 
 /**
  * The orders page's shape while the first load runs (board O3): the summary
@@ -16,7 +16,14 @@ export function OrdersPageSkeleton() {
                     ))}
                 </div>
                 <div className={`${block} h-[84px] rounded-3xl`} />
-                <div className={`${block} h-[200px] rounded-3xl`} />
+                <div className={`${block} space-y-5 rounded-3xl p-6`}>
+                    <div className={`${SKELETON_LINE} h-[50px] rounded-2xl`} />
+                    <div className="flex gap-2 overflow-hidden">
+                        {[0, 1, 2, 3, 4].map(i => (
+                            <div key={i} className={`${SKELETON_LINE} h-10 w-32 shrink-0 rounded-full`} />
+                        ))}
+                    </div>
+                </div>
                 <OrderRowsSkeleton variant="cards" />
             </div>
         </div>
