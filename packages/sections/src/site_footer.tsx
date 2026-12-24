@@ -15,6 +15,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { SiteFooterRender } from "./site_footer.client";
 import { toClientContext } from "./helpers/client-context";
+import { lookFooter } from "./looks";
 
 const navLinkSchema = z.object({
   label_i18n: i18nStringSchema,
@@ -86,6 +87,9 @@ const schema = z.object({
   social_links: socialLinksSchema.optional(),
   /** info_panel: email-capture row above the rights line. */
   newsletter: newsletterSchema.optional(),
+  /** A store template's own drawing of this section (looks/). Set by the
+   *  template; an unknown id draws the section's own layout. */
+  look_id: z.string().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -154,6 +158,8 @@ function SiteFooterWithoutReward({
   props: Props;
   ctx: SectionRenderContext;
 }) {
+  const Look = lookFooter(props.look_id);
+  if (Look) return <Look props={withoutNewsletterReward(props)} ctx={toClientContext(ctx)} />;
   return <SiteFooterRender props={withoutNewsletterReward(props)} ctx={toClientContext(ctx)} />;
 }
 

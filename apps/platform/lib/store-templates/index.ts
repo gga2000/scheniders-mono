@@ -30,10 +30,22 @@ import { showroomTemplate } from "./showroom";
 import { giftsTemplate } from "./gifts";
 import { kidsTemplate } from "./kids";
 import { bookingTemplate } from "./booking";
+import { T1_TEMPLATES } from "./t1";
+import { T2_TEMPLATES } from "./t2";
+import { T3_TEMPLATES } from "./t3";
+import { T4_TEMPLATES } from "./t4";
 import type { StoreTemplate } from "./types";
 
 export type { StoreTemplate, BrandKitPreset } from "./types";
 export { packForTemplate } from "./types";
+
+/** Templates that draw their own header, footer and cards (sections/src/looks). */
+export const LOOK_TEMPLATES: StoreTemplate[] = [
+    ...T1_TEMPLATES,
+    ...T2_TEMPLATES,
+    ...T3_TEMPLATES,
+    ...T4_TEMPLATES,
+];
 
 /** First is the default: sign-up publishes it and the wizard starts on it. */
 export const STORE_TEMPLATES: StoreTemplate[] = [
@@ -54,6 +66,7 @@ export const STORE_TEMPLATES: StoreTemplate[] = [
     chromeNightTemplate,
     sunbleachTemplate,
     signatureDirection,
+    ...LOOK_TEMPLATES,
 ];
 
 /**

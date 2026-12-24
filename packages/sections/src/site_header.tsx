@@ -21,6 +21,7 @@ import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { SiteHeaderRender } from "./site_header.client";
 import { buildDrawerCategories } from "./site_header.drawer-data";
 import { toClientContext } from "./helpers/client-context";
+import { lookHeader } from "./looks";
 
 const navLinkSchema = z.object({
   label_i18n: i18nStringSchema,
@@ -62,6 +63,9 @@ const schema = z.object({
    *  «الدفع عند الاستلام» on a one-product page that has no menu, search or
    *  cart. Empty = no chip (unchanged). */
   badge_i18n: i18nStringOptional.catch(undefined),
+  /** A store template's own drawing of this section (looks/). Set by the
+   *  template; an unknown id draws the section's own layout. */
+  look_id: z.string().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -82,6 +86,16 @@ const defaultProps: Props = {
  *  with a photo and a count, read off the catalogue here so that only those
  *  few rows (never the product records) reach the browser. */
 function SiteHeader({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
+  const Look = lookHeader(props.look_id);
+  if (Look) {
+    return (
+      <Look
+        props={props}
+        ctx={toClientContext(ctx)}
+        categories={buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids)}
+      />
+    );
+  }
   const overlay = (props.layout ?? "bento") === "floating_pill" && props.surface === "overlay";
   const drawerCategories = overlay
     ? buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids)
