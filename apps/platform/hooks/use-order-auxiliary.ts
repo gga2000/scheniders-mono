@@ -163,16 +163,31 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
         ).length;
     }, [archivedOrders]);
 
+    // The loaded orders by phone and by id. Every card the list scrolls in asks
+    // for its customer's history and duplicates; walking the whole list (and
+    // normalizing every phone in it) per card was a third of the time a scroll
+    // spent drawing cards.
+    const ordersByPhone = useMemo(() => {
+        const byPhone = new Map<string, Order[]>();
+        for (const order of orders) {
+            const phone = normalizePhoneForSearch(order.phone);
+            const same = byPhone.get(phone);
+            if (same) same.push(order);
+            else byPhone.set(phone, [order]);
+        }
+        return byPhone;
+    }, [orders]);
+    const ordersById = useMemo(() => new Map(orders.map((order) => [order.id, order])), [orders]);
+
     // Test orders (the guide's practice, the merchant's own store tests) carry
     // made-up numbers like 0770 000 0001 that a merchant's hand-typed tries
     // reuse, so a test order never stands for a real customer's earlier order,
     // nor the other way round (new-merchant test, 29 Nov: a real order showed
     // «طلب سابق #TEST-…»).
     function getCustomerHistory(order: Pick<Order, "phone" | "is_test">): Order[] {
-        const normalizedPhone = normalizePhoneForSearch(order.phone);
         const isTest = order.is_test === true;
-        return orders
-            .filter((o) => normalizePhoneForSearch(o.phone) === normalizedPhone && !o.is_return && (o.is_test === true) === isTest)
+        return (ordersByPhone.get(normalizePhoneForSearch(order.phone)) ?? [])
+            .filter((o) => !o.is_return && (o.is_test === true) === isTest)
             .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     }
 
@@ -200,12 +215,13 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
     }, [customerOrderCountsMap, serverOrderCounts]);
 
     function getDuplicatesForOrder(orderId: string): Order[] {
-        const order = orders.find((o) => o.id === orderId);
+        const order = ordersById.get(orderId);
         if (!order) return [];
         // Algorithm lives in lib/order-duplicates.ts so it is unit-testable and
         // provably equivalent to public.get_order_duplicate_flags, which takes
         // over once the order fetch is windowed.
-        return findOrderDuplicates(order, orders) as Order[];
+        // A duplicate has the same phone, so only that customer's orders are compared.
+        return findOrderDuplicates(order, ordersByPhone.get(normalizePhoneForSearch(order.phone)) ?? []) as Order[];
     }
 
     function hasDuplicates(orderId: string): boolean {
@@ -215,7 +231,7 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
     function getCustomerOrders(phone: string): Order[] {
         const normalizedPhone = normalizePhoneForSearch(phone);
         if (!normalizedPhone) return [];
-        return orders.filter(o => normalizePhoneForSearch(o.phone) === normalizedPhone);
+        return [...(ordersByPhone.get(normalizedPhone) ?? [])];
     }
 
     // =============================================

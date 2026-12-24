@@ -9,6 +9,7 @@ import { OrderDialogs } from "@/components/orders/order-dialogs";
 import { OrderBulkDialogs } from "@/components/orders/order-bulk-dialogs";
 import { EASE_PANEL, EASE_CROSSFADE } from "@/components/layout/page-transition";
 import { motion, AnimatePresence } from "framer-motion";
+import { markOrdersScreen } from "@/lib/screen-mark";
 import { ScrollToTopButton, BackupPrompt, IraqMap } from "@/components/orders/page/lazy";
 import { useOrdersPageModel } from "@/components/orders/page/use-orders-page-model";
 import { OrdersPageToolbar } from "@/components/orders/page/orders-page-toolbar";
@@ -60,7 +61,7 @@ export default function OrdersPage() {
                         },
                     }}
                 >
-                    <div className="min-h-screen p-4 md:p-6 lg:p-8 orders-page relative">
+                    <div ref={markOrdersScreen} className="min-h-screen p-4 md:p-6 lg:p-8 orders-page relative">
                         <div className="space-y-4 md:space-y-6">
                             <OrdersPageToolbar m={m} />
 
