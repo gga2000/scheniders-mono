@@ -2,6 +2,7 @@
 
 import { useMemo, useCallback } from "react";
 import { Order, Product } from "@/lib/supabase";
+import { lineRevenues } from "@/lib/finance/line-revenue";
 import { resolveOrderLineCost, type CostSnapshots } from "@/lib/finance/item-cost";
 import { NO_ORDER_COSTS, type OrderCostDefaults } from "@/lib/finance/order-cost-defaults";
 import {
@@ -16,13 +17,16 @@ import {
  * Hook for calculating per-order profits and customer analytics
  */
 export function useOrderProfits(
-    orders: Order[],
+    allOrders: Order[],
     products: Product[],
     marketingCost: number = 0,
     snapshots?: CostSnapshots,
     /** The store's own per-order costs (courier, bag, vial, sweets). None unless it set them. */
     costDefaults: OrderCostDefaults = NO_ORDER_COSTS,
 ) {
+    // A test order is never a sale, a parcel to deliver or a customer.
+    const orders = useMemo(() => allOrders.filter((o) => !o.is_test), [allOrders]);
+
     /**
      * Find product by name, SKU, or alias
      */
@@ -322,6 +326,7 @@ export function useOrderProfits(
             const originalOrder = orders.find(o => o.id === order.orderId);
             if (!originalOrder?.items) return;
 
+            const paid = lineRevenues(originalOrder);
             originalOrder.items.forEach((item, index) => {
                 const product = findProduct(item.name, item.sku, item.product_id);
                 const key = product?.name || item.name;
@@ -335,7 +340,7 @@ export function useOrderProfits(
                 };
 
                 existing.sold += item.quantity;
-                existing.revenue += item.price * item.quantity;
+                existing.revenue += paid[index];
                 existing.cost += lineCost(originalOrder, index, item);
                 existing.profit = existing.revenue - existing.cost;
 

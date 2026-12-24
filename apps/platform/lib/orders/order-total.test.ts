@@ -48,6 +48,8 @@ describe("orderDiscount and pricePatch (audit OR-8)", () => {
 
     it("records what a new price takes off the lines, except on a refund or replacement", () => {
         expect(pricePatch({ items, discount_amount: 0 }, 42_000)).toEqual({ price: 42_000, discount_amount: 8_000 });
+        // Sold for more: the lines carry the new price, so no later edit or split loses it.
+        expect(pricePatch({ items, discount_amount: 2_000 }, 60_000)).toEqual({ price: 60_000, discount_amount: 0, items: [{ price: 30_000, quantity: 2 }] });
         expect(pricePatch({ items, is_return: true }, -42_000)).toEqual({ price: -42_000 });
     });
 });

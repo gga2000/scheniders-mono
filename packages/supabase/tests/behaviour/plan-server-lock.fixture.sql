@@ -46,7 +46,8 @@ CREATE TABLE public.price_tests (id uuid PRIMARY KEY, tenant_id uuid);
 CREATE TABLE public.user_profiles (id uuid PRIMARY KEY, role text);
 CREATE TABLE public.orders (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, status text, price numeric, is_archived boolean DEFAULT false,
-    created_at timestamptz DEFAULT now(), delivered_at timestamptz, completed_at timestamptz, deleted_at timestamptz
+    created_at timestamptz DEFAULT now(), delivered_at timestamptz, completed_at timestamptz, deleted_at timestamptz,
+    is_test boolean DEFAULT false, take_kind text
 );
 GRANT SELECT ON public.orders, public.user_profiles TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.team_goals, public.purchase_orders, public.chat_messages, public.expenses, public.tenants TO authenticated;

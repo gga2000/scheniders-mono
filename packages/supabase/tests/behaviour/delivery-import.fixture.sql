@@ -30,5 +30,6 @@ CREATE TABLE public.orders (
     needs_attention boolean DEFAULT false,
     attention_reasons text[],
     delivery_note text,
-    discount_amount numeric DEFAULT 0
+    discount_amount numeric DEFAULT 0,
+    items jsonb
 );

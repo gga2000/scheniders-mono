@@ -3,13 +3,14 @@
 import { bucketsBetween, periodBucket } from "@/lib/finance/buckets";
 import { useMemo } from "react";
 import type { Order, Product } from "@/lib/supabase";
-import type { Expense } from "@/types/expense";
 import type { Granularity } from "./use-finance-period";
 import { isRealizedRevenue, isSaleOrder, NON_SALE_STATUSES } from "@/lib/order-revenue";
+import { lineRevenues } from "@/lib/finance/line-revenue";
 import { resolveOrderLineCost, type CostSnapshots } from "@/lib/finance/item-cost";
 import { isRefundRow, reportDate } from "@/lib/refunds/refund-reporting";
 import { deliveryRatePct } from "@/lib/analytics/delivery-rate";
-import { addDaysToDayKey, baghdadDayKey, baghdadDayStart, toBaghdadDayKey } from "@/lib/order-window";
+import { baghdadDayStart } from "@/lib/order-window";
+import { buildStatement, dayProfit, type CostLineId, type FinanceSummary } from "@/lib/finance/summary";
 
 export interface DateInterval {
     start: Date;
@@ -28,7 +29,14 @@ interface BucketPoint {
     discount: number;
     refunds: number;
     expenses: number;
+    salaries: number;
     profit: number;
+}
+
+/** The Finances summary (get_finance_summary) of the picked period and of the one it is compared to. */
+export interface OverviewSummaries {
+    current: FinanceSummary | null;
+    previous: FinanceSummary | null;
 }
 
 export type Dimension = "day" | "channel" | "city" | "product" | "paymentMethod";
@@ -37,14 +45,18 @@ export interface FinanceOverviewResult {
     // Scalar KPIs for current period
     gross_revenue: number;
     net_revenue: number; // excludes rejected + returns
+    /** From here to margin_pct: the Finances statement (buildStatement), by delivery day. */
     delivered_revenue: number;
     refund_value: number;
     product_cost: number;
     /** Delivered units with no cost on file; COGS and profit exclude them. */
     missing_cost_units: number;
+    /** What the courier kept less what the customers paid for delivery, plus courier bills. */
     delivery_cost: number;
     discount: number;
+    /** Ads and other costs. Delivery and salaries have their own lines; stock purchases are not a cost of the period. */
     expenses: number;
+    salaries: number;
     marketing_cost: number;
     gross_profit: number;
     net_profit: number;
@@ -84,12 +96,6 @@ export interface FinanceOverviewResult {
     top_loser_channel: { name: string; delta: number; revenue: number } | null;
 }
 
-/** An expense is dated by calendar day; file it at the start of that Baghdad day, not UTC midnight. */
-function expenseInstant(e: Expense): Date {
-    const day = toBaghdadDayKey(e.expense_date);
-    return day ? new Date(baghdadDayStart(day)) : new Date(NaN);
-}
-
 function withinInterval(date: Date, i: DateInterval): boolean {
     return date >= i.start && date <= i.end;
 }
@@ -112,10 +118,44 @@ const PAYMENT_LABELS: Record<string, string> = {
     pending: "Pending",
 };
 
+const NO_FIGURES = {
+    delivered_revenue: 0, refund_value: 0, product_cost: 0, missing_cost_units: 0, delivery_cost: 0,
+    expenses: 0, salaries: 0, marketing_cost: 0, gross_profit: 0, net_profit: 0, margin_pct: 0,
+};
+
+/**
+ * The profit figures, from the same statement as the Finances page and never
+ * added up here a second time: a sale counts on the day it was delivered, and
+ * the courier's fees and the salaries paid are costs too.
+ */
+function profitFigures(summary: FinanceSummary | null): typeof NO_FIGURES {
+    if (!summary) return NO_FIGURES;
+    const statement = buildStatement(summary);
+    const line = (id: CostLineId) => statement.lines.find((l) => l.id === id)?.amount ?? 0;
+    return {
+        delivered_revenue: statement.sales,
+        refund_value: line("refunds"),
+        product_cost: line("product_cost"),
+        missing_cost_units: summary.sales.missing_cost_units,
+        delivery_cost: line("delivery"),
+        expenses: line("ads") + line("other"),
+        salaries: line("salaries"),
+        marketing_cost: line("ads"),
+        gross_profit: statement.sales - line("product_cost"),
+        net_profit: statement.netProfit,
+        margin_pct: (statement.margin ?? 0) * 100,
+    };
+}
+
+/**
+ * The Advanced Overview. What was sold (orders placed, channels, cities, the
+ * basket) is read from the orders by the day they were placed; every profit
+ * figure comes from the Finances summaries, so both pages show one profit.
+ */
 export function useFinanceOverview(
     orders: Order[],
     products: Product[],
-    expenses: Expense[],
+    summaries: OverviewSummaries,
     current: DateInterval,
     previous: DateInterval | null,
     granularity: Granularity,
@@ -132,24 +172,9 @@ export function useFinanceOverview(
         };
         const currOrders = orders.filter((o) => inInterval(o, current));
         const prevOrders = previous ? orders.filter((o) => inInterval(o, previous)) : [];
-        const currExpenses = expenses.filter((e) => {
-            const d = expenseInstant(e);
-            return withinInterval(d, current);
-        });
 
-        // The comparison period is netted of its own expenses, like the current one,
-        // otherwise the hero delta compares profit-after-expenses to profit-before.
-        const prevExpenses = previous
-            ? expenses.filter((e) => withinInterval(expenseInstant(e), previous))
-            : [];
-
-        const calc = (oList: Order[], eList: Expense[], interval: DateInterval) => {
+        const calc = (oList: Order[], summary: FinanceSummary | null, interval: DateInterval) => {
             let gross = 0;
-            let delivered_revenue = 0;
-            let refund_value = 0;
-            let product_cost = 0;
-            let missing_cost_units = 0;
-            let delivery_cost_sum = 0;
             let discount_sum = 0;
             let cash_realized = 0;
             let cash_float = 0;
@@ -161,30 +186,17 @@ export function useFinanceOverview(
                 if (o.is_test) continue;
                 const value = o.price || 0;
                 const disc = o.discount_amount || 0;
-                const dfee = o.delivery_fee || o.delivery_cost || 0;
-                delivery_cost_sum += dfee;
 
                 // Never became a sale: not revenue, and its discount was never given.
                 if (NON_SALE_STATUSES.includes(o.status)) continue;
                 discount_sum += disc;
-                if (isRefundRow(o)) {
-                    refund_value += Math.abs(value);
-                    continue;
-                }
+                if (isRefundRow(o)) continue;
 
                 non_rejected.push(o);
                 gross += value;
 
                 if (o.status === "delivered" || o.status === "completed") {
-                    delivered_revenue += value;
                     delivered_count++;
-                    if (o.items) {
-                        for (const [i, it] of o.items.entries()) {
-                            const line = resolveOrderLineCost(o, i, it, products, snapshots);
-                            product_cost += line.cost;
-                            if (!line.known) missing_cost_units += it.quantity;
-                        }
-                    }
                     if (o.payment_status === "paid" || o.payment_status === "cod") {
                         cash_realized += value;
                     }
@@ -194,14 +206,6 @@ export function useFinanceOverview(
                 }
             }
 
-            const expense_total = eList.reduce((s, e) => s + e.amount, 0);
-            const marketing_cost = eList.filter((e) => e.category === "marketing").reduce((s, e) => s + e.amount, 0);
-
-            const gross_profit = delivered_revenue - product_cost;
-            // Courier bills are entered as `shipping` expenses, and a delivery fee is the courier's, so
-            // neither is subtracted here; refunds are. The Finances statement (lib/finance/summary.ts) is the full sum.
-            const net_profit = gross_profit - refund_value - expense_total;
-            const margin_pct = delivered_revenue > 0 ? (net_profit / delivered_revenue) * 100 : 0;
             const orders_count = non_rejected.length;
             const aov = orders_count > 0 ? gross / orders_count : 0;
             // Same definition as Reports and the dashboard (lib/analytics/delivery-rate.ts).
@@ -211,69 +215,44 @@ export function useFinanceOverview(
 
             // time series
             const map = new Map<string, BucketPoint>();
+            const bucketAt = (at: Date): BucketPoint => {
+                const { key, ts } = periodBucket(at, granularity);
+                const known = map.get(key);
+                if (known) return known;
+                const empty: BucketPoint = {
+                    bucket: key, ts, revenue: 0, delivered_revenue: 0, orders: 0, delivered: 0,
+                    product_cost: 0, delivery_cost: 0, discount: 0, refunds: 0, expenses: 0, salaries: 0, profit: 0,
+                };
+                map.set(key, empty);
+                return empty;
+            };
             for (const o of oList) {
-                // Same rule as the totals above: a test order is never a sale.
-                if (o.is_test) continue;
-                const d = reportDate(o) ?? toDate(o.created_at);
-                const { key, ts } = periodBucket(d, granularity);
-                if (!map.has(key)) {
-                    map.set(key, {
-                        bucket: key, ts, revenue: 0, delivered_revenue: 0, orders: 0, delivered: 0,
-                        product_cost: 0, delivery_cost: 0, discount: 0, refunds: 0, expenses: 0, profit: 0,
-                    });
-                }
-                const b = map.get(key)!;
-                if (isSaleOrder(o)) {
-                    b.revenue += o.price || 0;
-                    b.orders++;
-                }
-                if (o.status === "delivered" || o.status === "completed") {
-                    b.delivered_revenue += o.price || 0;
-                    b.delivered++;
-                    if (o.items) {
-                        for (const [i, it] of o.items.entries()) b.product_cost += resolveOrderLineCost(o, i, it, products, snapshots).cost;
-                    }
-                }
-                if (o.status === "refund_delivered") b.refunds += Math.abs(o.price || 0);
-                b.delivery_cost += o.delivery_fee || o.delivery_cost || 0;
+                // isSaleOrder leaves test orders out, as the totals above do.
+                if (!isSaleOrder(o)) continue;
+                const b = bucketAt(reportDate(o) ?? toDate(o.created_at));
+                b.revenue += o.price || 0;
+                b.orders++;
                 b.discount += o.discount_amount || 0;
             }
-            for (const e of eList) {
-                const d = expenseInstant(e);
-                const { key, ts } = periodBucket(d, granularity);
-                if (!map.has(key)) {
-                    map.set(key, {
-                        bucket: key, ts, revenue: 0, delivered_revenue: 0, orders: 0, delivered: 0,
-                        product_cost: 0, delivery_cost: 0, discount: 0, refunds: 0, expenses: 0, profit: 0,
-                    });
-                }
-                map.get(key)!.expenses += e.amount;
+            for (const day of summary?.daily ?? []) {
+                const b = bucketAt(new Date(baghdadDayStart(day.day)));
+                b.delivered_revenue += day.revenue;
+                b.delivered += day.orders;
+                b.product_cost += day.product_cost;
+                b.delivery_cost += day.courier + day.courier_file;
+                b.refunds += day.refunds;
+                b.expenses += day.expenses;
+                b.salaries += day.salaries;
+                b.profit += dayProfit(day);
             }
-            // fill zero buckets across the interval (nicer charts)
-            for (const { key, ts } of bucketsBetween(interval.start, interval.end, granularity)) {
-                if (!map.has(key)) {
-                    map.set(key, {
-                        bucket: key, ts, revenue: 0, delivered_revenue: 0, orders: 0, delivered: 0,
-                        product_cost: 0, delivery_cost: 0, discount: 0, refunds: 0, expenses: 0, profit: 0,
-                    });
-                }
-            }
+            // Empty buckets across the interval, so the chart has no holes.
+            for (const { ts } of bucketsBetween(interval.start, interval.end, granularity)) bucketAt(new Date(ts));
             const series = Array.from(map.values()).sort((a, b) => a.ts - b.ts);
-            for (const s of series) s.profit = s.delivered_revenue - s.product_cost - s.refunds - s.expenses;
 
             return {
                 gross_revenue: gross,
-                delivered_revenue,
-                refund_value,
-                product_cost,
-                missing_cost_units,
-                delivery_cost: delivery_cost_sum,
+                ...profitFigures(summary),
                 discount: discount_sum,
-                expenses: expense_total,
-                marketing_cost,
-                gross_profit,
-                net_profit,
-                margin_pct,
                 orders_count,
                 delivered_count,
                 aov,
@@ -284,9 +263,9 @@ export function useFinanceOverview(
             };
         };
 
-        const curr = calc(currOrders, currExpenses, current);
+        const curr = calc(currOrders, summaries.current, current);
         const prev = previous
-            ? calc(prevOrders, prevExpenses, previous)
+            ? calc(prevOrders, summaries.previous, previous)
             : null;
 
         // Breakdowns on current period
@@ -319,13 +298,14 @@ export function useFinanceOverview(
             payEntry.revenue += val;
             payEntry.orders++;
             byPayment.set(pay, payEntry);
-            // product
+            // product: each line's part of what the customer paid, so an order discount comes off its products too
+            const paid = lineRevenues(o);
             for (const [i, it] of (o.items || []).entries()) {
                 const key = it.name || "Unknown";
                 const cost = resolveOrderLineCost(o, i, it, products, snapshots).cost;
-                const profit = (it.price || 0) * it.quantity - cost;
+                const profit = paid[i] - cost;
                 const prod = byProduct.get(key) || { revenue: 0, units: 0, profit: 0 };
-                prod.revenue += (it.price || 0) * it.quantity;
+                prod.revenue += paid[i];
                 prod.units += it.quantity;
                 if (isRealizedRevenue(o)) prod.profit += profit;
                 byProduct.set(key, prod);
@@ -336,9 +316,10 @@ export function useFinanceOverview(
             if (!isSaleOrder(o)) continue;
             const ch = o.source || "other";
             prevByChannel.set(ch, (prevByChannel.get(ch) || 0) + (o.price || 0));
-            for (const it of o.items || []) {
+            const paid = lineRevenues(o);
+            for (const [i, it] of (o.items || []).entries()) {
                 const key = it.name || "Unknown";
-                prevByProduct.set(key, (prevByProduct.get(key) || 0) + (it.price || 0) * it.quantity);
+                prevByProduct.set(key, (prevByProduct.get(key) || 0) + paid[i]);
             }
         }
 
@@ -417,6 +398,7 @@ export function useFinanceOverview(
             delivery_cost: curr.delivery_cost,
             discount: curr.discount,
             expenses: curr.expenses,
+            salaries: curr.salaries,
             marketing_cost: curr.marketing_cost,
             gross_profit: curr.gross_profit,
             net_profit: curr.net_profit,
@@ -444,5 +426,5 @@ export function useFinanceOverview(
             top_gainer_channel: topGainerChannel,
             top_loser_channel: topLoserChannel,
         };
-    }, [orders, products, expenses, current, previous, granularity, snapshots]);
+    }, [orders, products, summaries, current, previous, granularity, snapshots]);
 }
