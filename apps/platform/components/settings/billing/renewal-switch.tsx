@@ -83,9 +83,9 @@ export function RenewalSwitch({ on, amount, periodEnd }: { on: boolean; amount: 
                                 </button>
                             ))}
                         </div>
-                        <p className="text-xs text-muted-foreground">{t("billing.renewal.weCall")}</p>
+                        <p className="text-xs text-muted-foreground"><bdi>{t("billing.renewal.weCall")}</bdi></p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="mt-2 flex gap-2">
                         <button
                             type="button"
                             onClick={close}
