@@ -31,7 +31,7 @@ export function PageHeader({
                 </div>
                 <div>
                     <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">{t("finances.header.title")}</h1>
-                    <p className="text-[13px] text-muted mt-0.5">{t("finances.header.subtitle")}</p>
+                    <p className="text-[13px] text-muted mt-0.5"><bdi>{t("finances.header.subtitle")}</bdi></p>
                 </div>
             </div>
 

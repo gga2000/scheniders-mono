@@ -106,7 +106,7 @@ export function PayslipPreviewModal({
                                 />
                             ) : (
                                 <div className="flex items-center justify-center h-full py-20 text-muted text-sm">
-                                    {t("payroll.payslip.loading")}
+                                    <bdi>{t("payroll.payslip.loading")}</bdi>
                                 </div>
                             )}
                         </div>

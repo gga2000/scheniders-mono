@@ -360,21 +360,21 @@ export function VaultSettings() {
                                 <FormatCard
                                     active={exportFormat === "vault"}
                                     onClick={() => setExportFormat("vault")}
-                                    icon={<Lock className={cn("w-5 h-5", exportFormat === "vault" ? "text-[var(--vault-accent)]" : "text-[var(--foreground-subtle)]")} />}
+                                    icon={<Lock className={cn("w-5 h-5", exportFormat === "vault" ? "text-[var(--vault-accent)]" : "text-[var(--foreground-muted)]")} />}
                                     label={t("vault.format.vault", "Encrypted Vault")}
                                     ext={VAULT_FILE_EXTENSION}
                                 />
                                 <FormatCard
                                     active={exportFormat === "excel"}
                                     onClick={() => setExportFormat("excel")}
-                                    icon={<FileSpreadsheet className={cn("w-5 h-5", exportFormat === "excel" ? "text-green-600 dark:text-green-400" : "text-[var(--foreground-subtle)]")} />}
+                                    icon={<FileSpreadsheet className={cn("w-5 h-5", exportFormat === "excel" ? "text-green-600 dark:text-green-400" : "text-[var(--foreground-muted)]")} />}
                                     label="Excel"
                                     ext=".xlsx"
                                 />
                                 <FormatCard
                                     active={exportFormat === "csv"}
                                     onClick={() => setExportFormat("csv")}
-                                    icon={<FileText className={cn("w-5 h-5", exportFormat === "csv" ? "text-blue-600 dark:text-blue-400" : "text-[var(--foreground-subtle)]")} />}
+                                    icon={<FileText className={cn("w-5 h-5", exportFormat === "csv" ? "text-blue-600 dark:text-blue-400" : "text-[var(--foreground-muted)]")} />}
                                     label={t("vault.format.csv", "CSV Raw")}
                                     ext=".csv"
                                 />
@@ -382,7 +382,7 @@ export function VaultSettings() {
                             {exportFormat !== "vault" && (
                                 <p className="text-sm rounded-xl border border-amber-500/40 bg-amber-500/10 text-[var(--foreground)] px-4 py-3 flex gap-2">
                                     <ShieldAlert className="w-4 h-4 mt-0.5 flex-shrink-0 text-amber-600 dark:text-amber-400" />
-                                    <span>{t("vault.format.plainWarning", "This file is not encrypted. It holds customer names, phone numbers and addresses: keep it somewhere private.")}</span>
+                                    <span><bdi>{t("vault.format.plainWarning", "This file is not encrypted. It holds customer names, phone numbers and addresses: keep it somewhere private.")}</bdi></span>
                                 </p>
                             )}
                         </div>
@@ -406,18 +406,18 @@ export function VaultSettings() {
                                             value={vaultKey}
                                             onChange={(e) => setVaultKey(e.target.value)}
                                             placeholder={t("vault.key.placeholder", "Enter a strong password to lock this backup")}
-                                            className="w-full bg-[var(--background)] border border-[var(--card-border)] rounded-xl ps-4 pe-11 py-3 text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--vault-ring)] focus:border-[var(--vault-accent)] transition-all"
+                                            className="w-full bg-[var(--background)] border border-[var(--card-border)] rounded-xl ps-4 pe-11 py-3 text-[var(--foreground)] placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--vault-ring)] focus:border-[var(--vault-accent)] transition-all"
                                         />
                                         <button
                                             onClick={() => setShowVaultKey(!showVaultKey)}
-                                            className="absolute end-3 top-1/2 -translate-y-1/2 p-1 text-[var(--foreground-subtle)] hover:text-[var(--foreground)] transition-colors"
+                                            className="absolute end-3 top-1/2 -translate-y-1/2 p-1 text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
                                             aria-label={showVaultKey ? t("vault.key.hide", "Hide vault key") : t("vault.key.show", "Show vault key")}
                                         >
                                             {showVaultKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                         </button>
                                     </div>
                                     {vaultKey && !isVaultKeyLongEnough(vaultKey) && (
-                                        <p className="mt-2 text-xs text-red-600 dark:text-red-400">{t("vault.key.minLength", "At least 10 characters.")}</p>
+                                        <p className="mt-2 text-xs text-red-600 dark:text-red-400"><bdi>{t("vault.key.minLength", "At least 10 characters.")}</bdi></p>
                                     )}
                                     {keyStrength >= 0 && (
                                         <div className="mt-3 space-y-1.5">
@@ -452,11 +452,11 @@ export function VaultSettings() {
                                         )}
                                     />
                                     {keyMismatch && (
-                                        <p className="mt-2 text-xs text-red-600 dark:text-red-400">{t("vault.key.mismatch", "The two keys do not match.")}</p>
+                                        <p className="mt-2 text-xs text-red-600 dark:text-red-400"><bdi>{t("vault.key.mismatch", "The two keys do not match.")}</bdi></p>
                                     )}
                                     <p className="text-sm mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-[var(--foreground)] px-4 py-3 flex gap-2">
                                         <ShieldAlert className="w-4 h-4 mt-0.5 flex-shrink-0 text-amber-600 dark:text-amber-400" />
-                                        <span>{t("vault.key.warning", "This key does not leave your browser. If you lose it, the backup cannot be restored.")}</span>
+                                        <span><bdi>{t("vault.key.warning", "This key does not leave your browser. If you lose it, the backup cannot be restored.")}</bdi></span>
                                     </p>
                                 </motion.div>
                             )}
@@ -483,7 +483,7 @@ export function VaultSettings() {
                                                 className="flex items-center gap-2"
                                             >
                                                 <Loader2 className="w-5 h-5 animate-spin" />
-                                                {t("vault.sync.busy", "Syncing to Cloud...")}
+                                                <bdi>{t("vault.sync.busy", "Syncing to Cloud...")}</bdi>
                                             </motion.div>
                                         ) : (
                                             <motion.div
@@ -504,7 +504,7 @@ export function VaultSettings() {
                     </div>
 
                     {exportFormat === "vault" && !keyReady && (
-                        <p className="mt-6 text-xs text-[var(--foreground-subtle)]">{t("vault.hint.needKey", "Type the key twice (at least 10 characters) to continue.")}</p>
+                        <p className="mt-6 text-xs text-[var(--foreground-muted)]"><bdi>{t("vault.hint.needKey", "Type the key twice (at least 10 characters) to continue.")}</bdi></p>
                     )}
                     <button
                         onClick={handleGenerateBackup}
@@ -513,7 +513,7 @@ export function VaultSettings() {
                             exportFormat === "vault" && !keyReady ? "mt-2" : "mt-8",
                             "w-full py-4 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all duration-300 relative overflow-hidden",
                             isGenerating || (exportFormat === "vault" && !keyReady)
-                                ? "bg-[var(--card-border)] text-[var(--foreground-subtle)] cursor-not-allowed"
+                                ? "bg-[var(--card-border)] text-[var(--foreground-muted)] cursor-not-allowed"
                                 : "bg-[var(--primary)] text-[var(--primary-fg)] hover:bg-[var(--button-primary-hover)] hover:shadow-lg"
                         )}
                     >
@@ -527,7 +527,7 @@ export function VaultSettings() {
                                     className="flex items-center gap-2"
                                 >
                                     <Loader2 className="w-5 h-5 animate-spin" />
-                                    {generationStep || t("vault.processing", "Processing...")}
+                                    <bdi>{generationStep || t("vault.processing", "Processing...")}</bdi>
                                 </motion.div>
                             ) : (
                                 <motion.div
@@ -538,7 +538,7 @@ export function VaultSettings() {
                                     className="flex items-center gap-2"
                                 >
                                     {exportFormat === "vault" ? <Lock className="w-5 h-5" /> : <Download className="w-5 h-5" />}
-                                    {exportFormat === "vault" ? t("vault.export.vault", "Export Encrypted Vault") : t("vault.export.other", "Export {format}", { format: exportFormat.toUpperCase() })}
+                                    <bdi>{exportFormat === "vault" ? t("vault.export.vault", "Export Encrypted Vault") : t("vault.export.other", "Export {format}", { format: exportFormat.toUpperCase() })}</bdi>
                                 </motion.div>
                             )}
                         </AnimatePresence>
@@ -582,11 +582,11 @@ export function VaultSettings() {
                                 className="hidden"
                             />
                             <div className="w-16 h-16 rounded-full bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-center mb-4 group-hover:scale-110 group-hover:border-[var(--vault-border)] transition-all duration-300">
-                                <UploadCloud className="w-8 h-8 text-[var(--foreground-subtle)] group-hover:text-[var(--vault-accent)] transition-colors" />
+                                <UploadCloud className="w-8 h-8 text-[var(--foreground-muted)] group-hover:text-[var(--vault-accent)] transition-colors" />
                             </div>
                             <h3 className="font-medium mb-1">{t("vault.restore.upload", "Upload Vault File")}</h3>
                             <p className="text-sm text-[var(--foreground-muted)] text-center max-w-[220px]">
-                                {t("vault.restore.drop", "Drag & drop your .fermi or .xlsx file here, or click to browse. Older .scheniders backups restore too.")}
+                                <bdi>{t("vault.restore.drop", "Drag & drop your .fermi or .xlsx file here, or click to browse. Older .scheniders backups restore too.")}</bdi>
                             </p>
                         </div>
                     ) : (
@@ -594,7 +594,7 @@ export function VaultSettings() {
                             <div className="bg-[var(--background)] border border-[var(--card-border)] rounded-2xl p-6 relative">
                                 <button
                                     onClick={clearRestore}
-                                    className="absolute top-4 right-4 text-[var(--foreground-subtle)] hover:text-[var(--foreground)] transition-colors text-sm"
+                                    className="absolute top-4 right-4 text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors text-sm"
                                 >
                                     {t("vault.cancel", "Cancel")}
                                 </button>
@@ -626,11 +626,11 @@ export function VaultSettings() {
                                                         value={restoreKey}
                                                         onChange={(e) => setRestoreKey(e.target.value)}
                                                         placeholder={t("vault.restore.passwordPlaceholder", "Enter password...")}
-                                                        className="w-full bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl ps-4 pe-11 py-3 text-[var(--foreground)] placeholder:text-[var(--foreground-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--vault-ring)] focus:border-[var(--vault-accent)] transition-all"
+                                                        className="w-full bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl ps-4 pe-11 py-3 text-[var(--foreground)] placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--vault-ring)] focus:border-[var(--vault-accent)] transition-all"
                                                     />
                                                     <button
                                                         onClick={() => setShowRestoreKey(!showRestoreKey)}
-                                                        className="absolute end-3 top-1/2 -translate-y-1/2 p-1 text-[var(--foreground-subtle)] hover:text-[var(--foreground)] transition-colors"
+                                                        className="absolute end-3 top-1/2 -translate-y-1/2 p-1 text-[var(--foreground-muted)] hover:text-[var(--foreground)] transition-colors"
                                                         aria-label={showRestoreKey ? t("vault.key.hide", "Hide vault key") : t("vault.key.show", "Show vault key")}
                                                     >
                                                         {showRestoreKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -641,15 +641,15 @@ export function VaultSettings() {
                                         {restoreIsExcel && (
                                             <div className="bg-[var(--vault-soft)] border border-[var(--vault-border)] p-4 rounded-xl">
                                                 <p className="text-sm text-[var(--foreground-muted)]">
-                                                    {t("vault.restore.excelReady", "Excel backup ready for analysis. No password required.")}
+                                                    <bdi>{t("vault.restore.excelReady", "Excel backup ready for analysis. No password required.")}</bdi>
                                                 </p>
                                             </div>
                                         )}
                                         {(!restoreFile || (!restoreIsExcel && !restoreKey)) && (
-                                            <p className="text-xs text-[var(--foreground-subtle)]">
-                                                {!restoreFile
+                                            <p className="text-xs text-[var(--foreground-muted)]">
+                                                <bdi>{!restoreFile
                                                     ? t("vault.hint.needFile", "Choose a backup file first.")
-                                                    : t("vault.hint.needRestoreKey", "Enter the vault key to open this file.")}
+                                                    : t("vault.hint.needRestoreKey", "Enter the vault key to open this file.")}</bdi>
                                             </p>
                                         )}
                                         <button
@@ -659,7 +659,7 @@ export function VaultSettings() {
                                                 "w-full py-4 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all duration-300",
                                                 restoreFile && (restoreIsExcel || restoreKey)
                                                     ? "bg-[var(--primary)] text-[var(--primary-fg)] hover:bg-[var(--button-primary-hover)] shadow-lg"
-                                                    : "bg-[var(--card-border)] text-[var(--foreground-subtle)] cursor-not-allowed",
+                                                    : "bg-[var(--card-border)] text-[var(--foreground-muted)] cursor-not-allowed",
                                                 isAnalyzing && "opacity-70 cursor-not-allowed"
                                             )}
                                         >
@@ -718,23 +718,23 @@ export function VaultSettings() {
                                                         onChange={(e) => { setRestoreScope({ ...restoreScope, extras: e.target.checked }); setRestoreAcknowledged(false); }}
                                                         className="mt-0.5 h-3.5 w-3.5 accent-[var(--vault-accent)]"
                                                     />
-                                                    <span>{t("vault.restore.extras", "Also in this file: {categories} categories, {tags} tags, {assignments} tag assignments, {notes} notes, {expenses} expenses.", {
+                                                    <span><bdi>{t("vault.restore.extras", "Also in this file: {categories} categories, {tags} tags, {assignments} tag assignments, {notes} notes, {expenses} expenses.", {
                                                         categories: diffResult.extras.categories,
                                                         tags: diffResult.extras.customer_tags,
                                                         assignments: diffResult.extras.customer_tag_assignments,
                                                         notes: diffResult.extras.customer_notes,
                                                         expenses: diffResult.extras.expenses,
-                                                    })}</span>
+                                                    })}</bdi></span>
                                                 </label>
                                             )}
                                             <div className="text-xs text-[var(--foreground-muted)] mb-2">
-                                                {t("vault.restore.pickHint", "Untick anything you do not want to restore.")}
+                                                <bdi>{t("vault.restore.pickHint", "Untick anything you do not want to restore.")}</bdi>
                                             </div>
                                             <div className="text-xs text-[var(--foreground-muted)]">
-                                                {t("vault.restore.stockNote", "Stock counts come from the file and replace today's counts. Costs are not restored.")}
+                                                <bdi>{t("vault.restore.stockNote", "Stock counts come from the file and replace today's counts. Costs are not restored.")}</bdi>
                                             </div>
                                             <div className="text-xs text-[var(--foreground-muted)] mt-2">
-                                                {t("vault.restore.createdOn", "Backup created on:")} <span className="text-[var(--foreground)] font-medium">{formatVaultDate(diffResult.timestamp)}</span>
+                                                <bdi>{t("vault.restore.createdOn", "Backup created on:")}</bdi> <span className="text-[var(--foreground)] font-medium">{formatVaultDate(diffResult.timestamp)}</span>
                                             </div>
                                         </div>
 
@@ -746,20 +746,20 @@ export function VaultSettings() {
                                                 className="mt-0.5 h-4 w-4 accent-red-600"
                                             />
                                             <span>
-                                                {t("vault.restore.acknowledge", "I understand this overwrites {count} existing rows in my live store.", {
+                                                <bdi>{t("vault.restore.acknowledge", "I understand this overwrites {count} existing rows in my live store.", {
                                                     count:
                                                         (restoreScope.orders ? diffResult.orders.overwrite : 0)
                                                         + (restoreScope.products ? diffResult.products.overwrite : 0)
                                                         + (restoreScope.customers ? diffResult.customers.overwrite : 0),
-                                                })}
+                                                })}</bdi>
                                             </span>
                                         </label>
 
                                         {(!restoreAcknowledged || scopeEmpty) && (
-                                            <p className="text-xs text-[var(--foreground-subtle)]">
-                                                {scopeEmpty
+                                            <p className="text-xs text-[var(--foreground-muted)]">
+                                                <bdi>{scopeEmpty
                                                     ? t("vault.hint.needScope", "Pick at least one table to restore.")
-                                                    : t("vault.hint.needAcknowledge", "Tick the box above to confirm.")}
+                                                    : t("vault.hint.needAcknowledge", "Tick the box above to confirm.")}</bdi>
                                             </p>
                                         )}
                                         <button

@@ -38,14 +38,14 @@ export function ShopInsightsCard({ shops }: { shops: Shop[] }) {
                                 days === d ? "bg-[var(--ink)] text-white dark:bg-[#E5243B] dark:text-white" : "text-foreground",
                             )}
                         >
-                            {t("till.insights.days", { count: d })}
+                            <bdi>{t("till.insights.days", { count: d })}</bdi>
                         </button>
                     ))}
                 </div>
             </div>
 
             {insights.isError ? (
-                <p className="text-sm text-muted">{t("till.insights.failed")}</p>
+                <p className="text-sm text-muted"><bdi>{t("till.insights.failed")}</bdi></p>
             ) : insights.isPending ? (
                 <div className="h-64 animate-pulse rounded-2xl bg-[var(--card-border)]/40" aria-busy="true" />
             ) : (

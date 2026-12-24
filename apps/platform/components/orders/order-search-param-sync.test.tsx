@@ -53,3 +53,13 @@ describe("?order=<id>", () => {
         expect(findById).not.toHaveBeenCalled();
     });
 });
+
+describe("?new=1", () => {
+    it("opens the New order window and removes only its own parameter", () => {
+        useOrderStore.getState().setIsCreateModalOpen(false);
+        params = new URLSearchParams({ new: "1", status: "new" });
+        render(<OrderSearchParamSync />);
+        expect(useOrderStore.getState().isCreateModalOpen).toBe(true);
+        expect(replace).toHaveBeenCalledWith("/orders?status=new", { scroll: false });
+    });
+});

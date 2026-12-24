@@ -110,16 +110,16 @@ export function ConfirmPayrollDialog({
                             </div>
                             {carriedOver > 0 && (
                                 <p className="text-xs text-amber-700 dark:text-amber-400 pt-1 border-t border-[var(--card-border)]">
-                                    {t("payroll.confirm.carryOver", { amount: formatIqdNumber(carriedOver), currency: iqd })}
+                                    <bdi>{t("payroll.confirm.carryOver", { amount: formatIqdNumber(carriedOver), currency: iqd })}</bdi>
                                 </p>
                             )}
                             {calculation.orderBreakdown.replacements + calculation.orderBreakdown.refunds > 0 && (
                                 <p className="text-xs text-muted pt-1 border-t border-[var(--card-border)]">
-                                    {t("payroll.confirm.excluded", {
+                                    <bdi>{t("payroll.confirm.excluded", {
                                         count: calculation.orderBreakdown.completedTotal,
                                         replacements: calculation.orderBreakdown.replacements,
                                         refunds: calculation.orderBreakdown.refunds,
-                                    })}
+                                    })}</bdi>
                                 </p>
                             )}
                         </div>
@@ -190,7 +190,7 @@ export function ConfirmPayrollDialog({
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-foreground mb-2">{t("payroll.confirm.notes")}</label>
+                            <label className="block text-sm font-medium text-foreground mb-2"><bdi>{t("payroll.confirm.notes")}</bdi></label>
                             <input
                                 type="text"
                                 value={notes}
@@ -201,7 +201,7 @@ export function ConfirmPayrollDialog({
                         </div>
 
                         <p className="text-xs text-muted bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 rounded-xl p-3">
-                            {t("payroll.confirm.warning")}
+                            <bdi>{t("payroll.confirm.warning")}</bdi>
                         </p>
 
                         <div className="flex gap-3">

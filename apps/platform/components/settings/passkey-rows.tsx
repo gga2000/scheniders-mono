@@ -89,7 +89,7 @@ export function PasskeyRows() {
                     <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground">{t("settings.signin.passkey")}</p>
                         <p className="text-xs text-muted-foreground">
-                            {available ? t("settings.signin.passkeyHint") : t("settings.signin.passkeyUnavailable")}
+                            <bdi>{available ? t("settings.signin.passkeyHint") : t("settings.signin.passkeyUnavailable")}</bdi>
                         </p>
                     </div>
                 </div>
@@ -108,7 +108,7 @@ export function PasskeyRows() {
                     <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground">{passkey.label || t("settings.signin.passkeyDevice")}</p>
                         <p className="text-xs text-muted-foreground">
-                            {t("settings.signin.passkeyAddedOn", { date: formatDate(passkey.created_at) })}
+                            <bdi>{t("settings.signin.passkeyAddedOn", { date: formatDate(passkey.created_at) })}</bdi>
                         </p>
                     </div>
                     <button

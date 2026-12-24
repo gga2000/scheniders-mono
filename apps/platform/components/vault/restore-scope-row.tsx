@@ -27,7 +27,7 @@ export function RestoreScopeRow({ label, total, counts, checked, onChange }: Res
             />
             <span className="flex-1 min-w-0">
                 <span className="block text-sm font-medium">{label}</span>
-                <span className="block text-xs text-[var(--foreground-subtle)]">{counts}</span>
+                <span className="block text-xs text-[var(--foreground-muted)]">{counts}</span>
             </span>
             <span className="text-lg font-semibold tabular-nums">{total}</span>
         </label>

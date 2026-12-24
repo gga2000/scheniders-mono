@@ -46,6 +46,7 @@ import {
 import { doorCheckSlot, shownLabel } from "@scheniders/shared/service-promises";
 import { trackPixel, newPixelEventId, handOffPurchase } from "./helpers/pixels";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
+import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
 import {
   clearCustomerMemory,
@@ -383,6 +384,9 @@ export function CheckoutFormRender({
     setForm((prev) => prefillFromMemory(prev, memory).next);
     setRecognised(true);
   }, [tenantId]);
+  // Declared after the prefill: what was typed before the scripts ran wins.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEarlyFormInput(formRef);
   function forgetMe(): void {
     clearCustomerMemory(tenantId);
     setRecognised(false);
@@ -920,7 +924,12 @@ export function CheckoutFormRender({
             className="mb-bk-md"
           />
           )}
-          <form onSubmit={onSubmit} className="space-y-bk-sm">
+          <form
+            ref={formRef}
+            suppressHydrationWarning // data-early-submit (helpers/early-form)
+            onSubmit={onSubmit}
+            className="space-y-bk-sm"
+          >
             {recognised && (
               <p data-testid="welcome-back" className="flex items-center justify-between gap-bk-xs rounded-bk-input bg-bk-decor-a/40 px-3 py-2 text-xs sm:text-sm text-bk-ink">
                 <span className="inline-flex items-center gap-1.5">

@@ -52,7 +52,7 @@ export function BackupHealth({ activity, isLoading, failed }: BackupHealthProps)
                     <Loader2 className="w-5 h-5 animate-spin text-[var(--vault-accent)]" />
                 </div>
             ) : failed ? (
-                <p className="text-sm text-[var(--foreground-muted)]">{t("vault.health.loadFailed", "Could not load backup activity.")}</p>
+                <p className="text-sm text-[var(--foreground-muted)]"><bdi>{t("vault.health.loadFailed", "Could not load backup activity.")}</bdi></p>
             ) : (
                 <>
                     <div className="flex items-start gap-3 mb-5">
@@ -63,14 +63,14 @@ export function BackupHealth({ activity, isLoading, failed }: BackupHealthProps)
                         )}
                         <div>
                             <p className="text-base font-medium">
-                                {lastAuto
+                                <bdi>{lastAuto
                                     ? autoOk
                                         ? t("vault.health.autoOk", "Last automatic backup: {when}", { when: formatVaultDate(lastAuto.createdAt) })
                                         : t("vault.health.autoPartial", "Last automatic backup had problems: {when}", { when: formatVaultDate(lastAuto.createdAt) })
-                                    : t("vault.health.autoNone", "No automatic backup has run for this store yet.")}
+                                    : t("vault.health.autoNone", "No automatic backup has run for this store yet.")}</bdi>
                             </p>
-                            <p className="text-xs text-[var(--foreground-subtle)] mt-0.5">
-                                {t("vault.health.autoHint", "Runs every night and keeps the newest 14 copies.")}
+                            <p className="text-xs text-[var(--foreground-muted)] mt-0.5">
+                                <bdi>{t("vault.health.autoHint", "Runs every night and keeps the newest 14 copies.")}</bdi>
                             </p>
                         </div>
                     </div>
@@ -82,7 +82,7 @@ export function BackupHealth({ activity, isLoading, failed }: BackupHealthProps)
                                 return (
                                     <li key={entry.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm bg-[var(--background)]">
                                         <span className="truncate">{label}</span>
-                                        <span className="text-xs text-[var(--foreground-subtle)] flex-shrink-0">{formatVaultDate(entry.createdAt)}</span>
+                                        <span className="text-xs text-[var(--foreground-muted)] flex-shrink-0">{formatVaultDate(entry.createdAt)}</span>
                                     </li>
                                 );
                             })}

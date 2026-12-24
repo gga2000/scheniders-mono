@@ -43,7 +43,7 @@ describe("isOwnPageWrite", () => {
 
 describe("a read that starts something", () => {
   it("comes from a console page", () => {
-    expect(isOwnPageRead(headers({ "sec-fetch-site": "same-origin" }))).toBe(true);
+    expect(isOwnPageRead(headers({ "sec-fetch-site": "same-origin", "sec-fetch-dest": "document" }))).toBe(true);
   });
 
   it("is refused from another site, a sibling site, an app outside the browser, or no browser page", () => {
@@ -51,5 +51,13 @@ describe("a read that starts something", () => {
     expect(isOwnPageRead(headers({ "sec-fetch-site": "none" }))).toBe(false);
     expect(isOwnPageRead(headers({ "sec-fetch-site": "same-site" }))).toBe(false);
     expect(isOwnPageRead(headers({}))).toBe(false);
+    expect(isOwnPageRead(headers({ "sec-fetch-site": "cross-site", "sec-fetch-dest": "document" }))).toBe(false);
+  });
+
+  it("is refused for a picture, frame or script inside a console page: a merchant's logo link cannot start a download", () => {
+    for (const dest of ["image", "iframe", "script", "empty"]) {
+      expect(isOwnPageRead(headers({ "sec-fetch-site": "same-origin", "sec-fetch-dest": dest })), dest).toBe(false);
+    }
+    expect(isOwnPageRead(headers({ "sec-fetch-site": "same-origin" }))).toBe(false);
   });
 });

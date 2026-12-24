@@ -368,9 +368,14 @@ export function useOrderProfits(
 
         // Calculate estimated costs for pipeline orders
         let estimatedCosts = 0;
+        const costParts = { product: 0, delivery: 0, packaging: 0, extras: 0 };
         pipelineOrders.forEach(order => {
             const breakdown = calculateOrderCost(order);
             estimatedCosts += breakdown.totalCost;
+            costParts.product += breakdown.productCost;
+            costParts.delivery += breakdown.deliveryCost;
+            costParts.packaging += breakdown.packagingCost;
+            costParts.extras += breakdown.vialCost + breakdown.samplePerfumeCost + breakdown.sweetsCost;
         });
 
         // Projected profit
@@ -389,6 +394,7 @@ export function useOrderProfits(
             projectedProfit,
             projectedProfitMargin,
             estimatedCosts,
+            costParts,
             avgOrderValue,
         };
     }, [orders, calculateOrderCost]);

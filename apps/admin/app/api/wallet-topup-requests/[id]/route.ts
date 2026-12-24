@@ -31,6 +31,9 @@ const REFUSALS: Record<string, { status: number; error: string }> = {
   override_reason_required: { status: 400, error: "Say why it is added again (3 to 300 characters)" },
 };
 
+/** The receipt's checks row, at most one: the number staff read off it, for the staff log. */
+const checksSchema = z.object({ transfer_no: z.string().nullable() }).nullable();
+
 /** The private bucket the shops' receipts are stored in. */
 const RECEIPT_BUCKET = "wallet-receipts";
 
@@ -91,7 +94,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // stops the request while nothing has moved, never after the money has.
     const { data: asked, error: askedError } = await supabase
       .from("wallet_topup_requests")
-      .select("tenant_id, amount_iqd, method, receipt_path")
+      .select("tenant_id, amount_iqd, method, receipt_path, checks:wallet_topup_checks(transfer_no)")
       .eq("id", id)
       .maybeSingle();
     if (askedError) throw askedError;
@@ -137,6 +140,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             ? {
                 credited_iqd: result.credited ?? null,
                 receipt_no: result.receipt_no ?? null,
+                transfer_no: checksSchema.parse(asked?.checks ?? null)?.transfer_no ?? null,
                 // Why a receipt already credited was credited again, in the staff log.
                 ...(result.overridden ? { repeat_override_reason: decision.override_reason ?? null } : {}),
               }
