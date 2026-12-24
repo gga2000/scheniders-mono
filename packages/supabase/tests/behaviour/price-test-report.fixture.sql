@@ -29,3 +29,6 @@ CREATE TABLE public.subscriptions (
 CREATE FUNCTION public.get_user_tenant_ids() RETURNS SETOF uuid LANGUAGE sql STABLE AS $$ SELECT NULL::uuid WHERE false $$;
 CREATE FUNCTION public.has_tenant_permission(uuid, text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
 -- refresh_tenant_public_stats is in the same migration; it is only created here.
+
+-- The plan's lock has its own suite (plan-server-lock); this shop's plan opens price tests.
+CREATE FUNCTION public.require_plan_feature(p_tenant_id uuid, VARIADIC p_keys text[]) RETURNS void LANGUAGE sql STABLE AS $$ SELECT $$;
