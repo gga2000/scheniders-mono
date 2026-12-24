@@ -83,14 +83,13 @@ function ScenarioStrip({
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            {cards.map((c, i) => {
+            {cards.map((c) => {
                 const Icon = c.icon;
                 return (
                     <motion.div
                         key={c.label}
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.04 }}
                         className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4 ring-1 ring-violet-500/10"
                     >
                         <div className="flex items-center gap-2 mb-2">

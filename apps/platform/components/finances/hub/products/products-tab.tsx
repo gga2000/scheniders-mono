@@ -165,7 +165,7 @@ function QuadrantOverview({
 
     return (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {tiles.map((tile, i) => {
+            {tiles.map((tile) => {
                 const Icon = tile.icon;
                 const ring = tile.tone === "emerald" ? "ring-emerald-500/20"
                     : tile.tone === "violet" ? "ring-violet-500/20"
@@ -180,7 +180,6 @@ function QuadrantOverview({
                         key={tile.key}
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.04 }}
                         className={cn(
                             "rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4 ring-1",
                             ring

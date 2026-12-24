@@ -2478,6 +2478,14 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   transition-duration: 200ms;
 }
 
+/* The rule above sits outside any layer, so it beats every Tailwind transition
+   class and the button press from the motion system. This lets the press ease
+   without turning the rest on. */
+:is(button, [role="button"]):active {
+  transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow, scale;
+  transition-duration: var(--motion-fast);
+}
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -3115,12 +3123,8 @@ body:has(.till-screen) .toast-card {
 }
 
 @keyframes toast-progress {
-  from {
-    width: 100%;
-  }
-
   to {
-    width: 0%;
+    transform: scaleX(0);
   }
 }
 
