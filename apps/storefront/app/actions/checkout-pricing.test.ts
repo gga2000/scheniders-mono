@@ -1120,8 +1120,7 @@ describe("offer builder offers at checkout", () => {
       });
       const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, paid, 2)] });
       expect(res.success).toBe(true);
-      await flushAfter();
-      return (fake.tables.order_offers ?? []).map((r) => r.saved_iqd);
+      return (recordedOrder(fake)?.offer_rows ?? []).map((r) => r.saved_iqd);
     };
     // The offer sells at 31,500. A quantity price of 30,000 is lower: the offer saved nothing.
     expect(await place(30000, 30000)).toEqual([]);
