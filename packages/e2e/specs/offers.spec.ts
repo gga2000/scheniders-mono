@@ -85,6 +85,41 @@ test("an offer below cost asks the merchant first", async ({ people }) => {
     expect(await offers()).toEqual([{ is_active: true, loss_confirmed_at: expect.any(String) }]);
 });
 
+test("a discount from 50,000 comes off at 50,000 and not before", async ({ people }) => {
+    for (const { pieces, total, saved } of [
+        { pieces: 1, total: "30,000", saved: { price: 25_000, discount_amount: 0 } },
+        { pieces: 2, total: "50,000", saved: { price: 45_000, discount_amount: 5_000 } },
+    ]) {
+        const shop = await openShop();
+        const product = await addProduct(shop, { price: 25_000 });
+        await haveOffer(shop, { reward_kind: "percent", reward_value: 10, min_subtotal_iqd: 50_000 });
+        const page = await people.shopper();
+        await fillCart(page, shop, product, pieces);
+        await checkOut(page, shop, uniquePhone(), total);
+        expect(await onlyOrder(page, shop)).toMatchObject({ ...saved, delivery_fee: 5_000 });
+    }
+});
+
+test("free delivery on one product leaves the others' fee alone", async ({ people }) => {
+    const shop = await openShop();
+    const free = await addProduct(shop, { name: "عطر الورد", price: 25_000 });
+    const other = await addProduct(shop, { name: "عطر العود", price: 40_000 });
+    await haveOffer(shop, { reward_kind: "free_delivery", product_ids: [free.id] });
+
+    const page = await people.shopper();
+    await fillCart(page, shop, free);
+    await checkOut(page, shop, uniquePhone(), "25,000");
+    const order = await onlyOrder(page, shop);
+    expect(order).toMatchObject({ price: 25_000, delivery_fee: 0 });
+    expect(await savedByOffers(order)).toEqual([{ kind: "delivery", saved_iqd: 5_000 }]);
+
+    const second = await people.shopper();
+    await fillCart(second, shop, other);
+    await checkOut(second, shop, uniquePhone(), "45,000");
+    await expect(second).toHaveURL(/\/checkout\/success/);
+    expect((await ordersOf(shop))[1]).toMatchObject({ price: 40_000, delivery_fee: 5_000 });
+});
+
 test("offers that ended, start later, are off or belong to another shop change nothing", async ({ people }) => {
     const shop = await openShop();
     const product = await addProduct(shop, { price: 25_000 });
