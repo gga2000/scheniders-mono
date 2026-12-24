@@ -1,157 +1,157 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import { AlertTriangle, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
-import { useOrderCrud } from "@/hooks/use-order-crud";
-import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
-import { workQueueFromStatusCounts } from "@/lib/analytics/dashboard-work-queue";
-import { baghdadHour, ordersDrillQuery } from "@/lib/analytics/dashboard-calculations";
-import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-query-state";
-import { useDashboardMetricsQuery } from "@/hooks/use-dashboard-metrics-query";
-import { useLanguage } from "@/hooks/use-language";
-import { useAuth } from "@/hooks/use-auth";
-import { PageSkeleton } from "@scheniders/ui/skeletons";
-import { Plus } from "lucide-react";
-
-import { MobileDashboardCards } from "./MobileDashboardCards";
-import { TodayStrip } from "@/components/dashboard/widgets/today-strip";
-import { OrderPipeline } from "@/components/dashboard/widgets/order-pipeline";
+import { useMemo } from "react";
 import { WidgetBoundary } from "@/components/dashboard/widget-boundary";
-import { CreateOrderModal } from "@/components/orders/create-order-modal";
+import { OrderPipeline } from "@/components/dashboard/widgets/order-pipeline";
+import { QuietLink } from "@/components/layout/quiet-link";
+import { FinancialValue } from "@/components/ui/financial-value";
+import { useAuth } from "@/hooks/use-auth";
+import { useDashboardMetricsQuery } from "@/hooks/use-dashboard-metrics-query";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
+import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
+import { baghdadHour, ordersDrillQuery } from "@/lib/analytics/dashboard-calculations";
+import { workQueueFromStatusCounts } from "@/lib/analytics/dashboard-work-queue";
+import { cn } from "@/lib/utils";
+import { PageSkeleton } from "@scheniders/ui/skeletons";
 
-const UrgencyTriad = dynamic(() => import("@/components/dashboard/widgets/urgency-triad").then(mod => ({ default: mod.UrgencyTriad })), { ssr: false });
-const DeliverySuccessRate = dynamic(() => import("@/components/dashboard/widgets/delivery-success-rate").then(mod => ({ default: mod.DeliverySuccessRate })), { ssr: false });
+interface Need {
+    id: string;
+    count: number;
+    labelKey: string;
+    href: string;
+    /** The first line is the one to start on. */
+    actionKey: "phone.home.start" | "phone.home.open";
+}
 
+/**
+ * The phone app's Home: what needs the merchant now, each line with its own
+ * button, then today's two numbers and where the orders are. Server numbers
+ * only (ORD-2): the work counts are the Orders chips' own counts, so a line
+ * and the list it opens always agree.
+ */
 export function MobileDashboardPage() {
-    // Creating an order needs no loaded book; the dashboard does not mount one.
-    const { createOrder } = useOrderCrud();
-    // ORD-2: server numbers only — see app/page.tsx. Skeleton until they arrive,
-    // an error with a retry if they do not; never figures from the orders window.
-    const metricsQuery = useDashboardMetricsQuery('all');
-    const dashboardMetrics = metricsQuery.data;
+    const metricsQuery = useDashboardMetricsQuery("all");
+    const metrics = metricsQuery.data;
     const aggregatesQuery = useOrdersAggregates({});
-    const workQueue = useMemo(
-        () => aggregatesQuery.data ? workQueueFromStatusCounts(aggregatesQuery.data.status_counts) : undefined,
-        [aggregatesQuery.data],
-    );
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
+    const dir = useTextDir();
     const { profile } = useAuth();
+    const shop = useTenantBrand();
     const router = useRouter();
+    const Chevron = language === "ar" ? ChevronLeft : ChevronRight;
 
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const needs = useMemo<Need[] | undefined>(() => {
+        if (!aggregatesQuery.data || !metrics) return undefined;
+        const queue = workQueueFromStatusCounts(aggregatesQuery.data.status_counts);
+        const drill = (status: string) => `/orders?${ordersDrillQuery(status, "all")}`;
+        const lines: Omit<Need, "actionKey">[] = [
+            { id: "new", count: queue.newOrders, labelKey: "phone.home.need.new", href: drill("new") },
+            { id: "contacted", count: queue.contactedOrders, labelKey: "phone.home.need.contacted", href: drill("contacted") },
+            { id: "confirmed", count: queue.confirmedOrders, labelKey: "phone.home.need.confirmed", href: drill("confirmed") },
+            { id: "stuck", count: metrics.urgency.stuckInTransit, labelKey: "phone.home.need.stuck", href: drill("in_transit") },
+        ];
+        return lines
+            .filter((line) => line.count > 0)
+            .map((line, index) => ({ ...line, actionKey: index === 0 ? "phone.home.start" : "phone.home.open" }));
+    }, [aggregatesQuery.data, metrics]);
 
-    if (!dashboardMetrics && !metricsQuery.isError) {
+    if (!metrics && !metricsQuery.isError) return <PageSkeleton />;
+
+    if (!metrics) {
         return (
-            <div className="min-h-screen bg-[var(--background)]">
-                <PageSkeleton />
-            </div>
-        );
-    }
-
-    if (!dashboardMetrics) {
-        return (
-            <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--background)]">
-                <div className="pastel-card pastel-card-pink p-6 text-center w-full space-y-3" role="alert">
-                    <h2 className="text-xl font-bold text-rose-900">{t("dashboard.errorTitle")}</h2>
-                    <p className="text-rose-700">{t("dashboard.loadError.detail")}</p>
+            <div className="grid min-h-[60vh] place-items-center p-6" role="alert">
+                <div className="w-full space-y-4 rounded-3xl bg-[var(--card-bg)] p-6 text-center">
+                    <p className="text-base font-semibold text-foreground">{t("phone.home.loadFailed")}</p>
                     <button
                         type="button"
                         onClick={() => void metricsQuery.refetch()}
                         disabled={metricsQuery.isFetching}
-                        className="px-5 py-2 rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] font-semibold text-foreground disabled:opacity-60"
+                        className="min-h-[48px] w-full rounded-2xl bg-foreground px-5 text-base font-bold text-background disabled:opacity-60"
                     >
-                        {t("dashboard.retry")}
+                        {t("phone.home.retry")}
                     </button>
                 </div>
             </div>
         );
     }
 
-    const getGreeting = () => {
-        const hour = baghdadHour(new Date());
-        if (hour < 12) return t("dashboard.greeting.morning");
-        if (hour < 18) return t("dashboard.greeting.afternoon");
-        return t("dashboard.greeting.evening");
-    };
+    const hour = baghdadHour(new Date());
+    const greeting = t(hour < 12 ? "dashboard.greeting.morning" : hour < 18 ? "dashboard.greeting.afternoon" : "dashboard.greeting.evening");
+    const today = metrics.todayStrip;
 
     return (
-        <div className="flex flex-col min-h-screen bg-background pb-[calc(6rem+var(--safe-area-bottom))]">
-            {/* Header */}
-            {/* MOB-D2: without the inset the sticky header sits under the notch and the FAB
-                under the home indicator. globals.css already defines these vars. */}
-            <div className="px-4 py-6 pt-[calc(1.5rem+var(--safe-area-top))] bg-background sticky top-0 z-30 bg-opacity-90 backdrop-blur-md">
-                <div className="flex items-center justify-between mb-2">
-                    <h1 className="text-2xl font-bold text-foreground tracking-tight">
-                        {getGreeting()}{profile?.display_name ? `, ${profile.display_name}` : ''}
-                    </h1>
-                    {/* DV-D2: dead Search/Bell duplicates removed — see app/page.tsx. */}
+        <div data-testid="phone-home" dir={dir} className="space-y-4 px-4 pb-6 pt-1">
+            <header>
+                <p className="text-sm text-[var(--foreground-muted)]">{greeting}</p>
+                <h1 className="truncate text-[28px] font-bold leading-tight text-foreground">{shop.name ?? profile?.display_name ?? ""}</h1>
+            </header>
+
+            {needs === undefined ? (
+                <div aria-hidden className="h-40 animate-pulse rounded-3xl bg-[var(--card-bg)]" />
+            ) : needs.length === 0 ? (
+                <section className="flex items-center gap-3 rounded-3xl bg-[var(--card-bg)] p-5">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--nav-accent)] text-[var(--nav-accent-fg)]">
+                        <Check className="h-6 w-6" strokeWidth={2.4} />
+                    </span>
+                    <div>
+                        <h2 className="text-base font-bold text-foreground">{t("phone.home.allClear")}</h2>
+                        <p className="text-sm text-[var(--foreground-muted)]">{t("phone.home.allClearBody")}</p>
+                    </div>
+                </section>
+            ) : (
+                <section aria-labelledby="phone-home-needs" className="rounded-3xl bg-[#1B1917] p-2 text-white">
+                    <h2 id="phone-home-needs" className="flex items-center gap-2 px-3 pb-1 pt-2.5 text-sm font-bold text-[#EFFF00]">
+                        <AlertTriangle className="h-4 w-4" />
+                        {t("phone.home.needsYou")}
+                    </h2>
+                    <ul>
+                        {needs.map((need, index) => (
+                            <li key={need.id}>
+                                <QuietLink
+                                    href={need.href}
+                                    data-testid={`phone-home-need-${need.id}`}
+                                    className="flex min-h-[60px] items-center gap-3 rounded-2xl px-3 active:bg-white/10"
+                                >
+                                    <span className="w-9 shrink-0 text-center text-2xl font-bold tabular-nums">{need.count}</span>
+                                    <span className="min-w-0 flex-1 text-[15px] font-medium leading-snug">{t(need.labelKey)}</span>
+                                    <span
+                                        className={cn(
+                                            "flex h-10 shrink-0 items-center gap-1 rounded-full px-4 text-sm font-bold",
+                                            index === 0 ? "bg-[#EFFF00] text-[#111111]" : "bg-white/12 text-white",
+                                        )}
+                                    >
+                                        {t(need.actionKey)}
+                                        <Chevron className="h-4 w-4" />
+                                    </span>
+                                </QuietLink>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+
+            <section aria-label={t("phone.home.today")} className="grid grid-cols-2 gap-3">
+                <div className="rounded-3xl bg-[var(--card-bg)] p-4">
+                    <p className="text-sm text-[var(--foreground-muted)]">{t("phone.home.ordersToday")}</p>
+                    <p className="mt-1 text-[32px] font-bold leading-none text-foreground tabular-nums">{today.ordersToday}</p>
+                    <p className="mt-2 text-xs text-[var(--foreground-muted)]">{t("phone.home.yesterday", { count: today.ordersYesterday })}</p>
                 </div>
-                <p className="text-muted text-sm border-l-2 border-[var(--primary)] pl-2">
-                    {t("dashboard.subtitle")}
-                </p>
-            </div>
-
-            <div className="px-4 flex-1 space-y-6">
-                {/* MOB-D1: today's numbers, the pipeline and the delivery rate were
-                    missing from mobile entirely — classified in the audit as
-                    accidental holes rather than deliberate simplification. All three
-                    already ship mobile layouts (OrderPipeline has had a `md:hidden`
-                    stacked list that nothing rendered) and are fed by the same server
-                    metrics as desktop, so there is no second calculation to drift. */}
-                <WidgetBoundary label="mobile-today-strip">
-                    <TodayStrip metrics={dashboardMetrics.todayStrip} />
-                </WidgetBoundary>
-
-                {/* 1. Mobile Cards */}
-                {workQueue ? (
-                    <MobileDashboardCards
-                        counts={workQueue}
-                        ordersToday={dashboardMetrics.todayStrip.ordersToday}
-                        revenueThisMonth={dashboardMetrics.monthForecast.revenueThisMonth}
-                    />
-                ) : aggregatesQuery.isError ? (
-                    <WidgetLoadError onRetry={() => void aggregatesQuery.refetch()} className="h-64" />
-                ) : (
-                    <WidgetPending className="h-64" />
-                )}
-
-                <WidgetBoundary label="mobile-order-pipeline">
-                    <OrderPipeline
-                        stages={dashboardMetrics.pipeline}
-                        period="all"
-                        onStageClick={(status) => router.push(`/orders?${ordersDrillQuery(status, "all")}`)}
-                    />
-                </WidgetBoundary>
-
-                <WidgetBoundary label="mobile-delivery-rate">
-                    <DeliverySuccessRate metrics={dashboardMetrics.deliveryRate} />
-                </WidgetBoundary>
-
-                {/* 2. Urgency Triad */}
-                <div className="space-y-3">
-                    <h2 className="text-sm font-bold tracking-wider text-muted-foreground uppercase px-1">{t("dashboard.mobile.attentionRequired")}</h2>
-                    <UrgencyTriad
-                        metrics={dashboardMetrics.urgency}
-                        onAction={() => { }}
-                    />
+                <div className="rounded-3xl bg-[var(--card-bg)] p-4">
+                    <p className="text-sm text-[var(--foreground-muted)]">{t("phone.home.salesToday")}</p>
+                    <FinancialValue amount={today.revenueToday} className="mt-1 block text-[22px] font-bold leading-tight text-foreground tabular-nums" iconSize={18} />
                 </div>
+            </section>
 
-            </div>
-
-            {/* Create Order FAB */}
-            <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="fixed bottom-[calc(6rem+var(--safe-area-bottom))] right-[calc(1rem+var(--safe-area-right))] w-14 h-14 rounded-full bg-[var(--button-success)] text-white shadow-lg shadow-green-500/30 flex items-center justify-center z-40 hover:scale-105 active:scale-95 transition-all"
-            >
-                <Plus className="w-6 h-6" />
-            </button>
-
-            <CreateOrderModal
-                open={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
-                onCreate={createOrder}
-            />
+            <WidgetBoundary label="mobile-order-pipeline">
+                <OrderPipeline
+                    stages={metrics.pipeline}
+                    period="all"
+                    onStageClick={(status) => router.push(`/orders?${ordersDrillQuery(status, "all")}`)}
+                />
+            </WidgetBoundary>
         </div>
     );
 }

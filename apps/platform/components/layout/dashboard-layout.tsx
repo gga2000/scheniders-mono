@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback, Suspense } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "./sidebar";
 import { TopBar } from "./global-search";
@@ -17,6 +18,11 @@ import { ComputerSetupGate } from "@/components/computer-setup/computer-setup-ga
 import { AmbientBackdrop } from "./ambient-backdrop";
 import { usePageTabTitle } from "@/hooks/use-page-tab-title";
 import { useJustChanged } from "@/hooks/use-just-changed";
+import { PhonePageGate } from "@/components/mobile/shell/phone-page-gate";
+
+// The phone app's bottom bar (lib/phone-app.ts). Only phones render it, so the
+// computer view never downloads it.
+const PhoneTabBar = dynamic(() => import("@/components/mobile/shell/phone-tab-bar").then((m) => ({ default: m.PhoneTabBar })), { ssr: false });
 
 // Sidebar state context — lets child pages know if the sidebar is expanded
 const SidebarContext = createContext<{ sidebarExpanded: boolean; setMobileMenuOpen?: (open: boolean) => void }>({ sidebarExpanded: false });
@@ -99,7 +105,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                         <TenantPausedBanner />
                     </div>
                     <div key={pathname} className="min-h-0 flex-1">
-                        <BillingLockGate>{children}</BillingLockGate>
+                        <BillingLockGate>
+                            <PhonePageGate pathname={pathname ?? ""} isPhone={isMobile}>{children}</PhonePageGate>
+                        </BillingLockGate>
                     </div>
                 </div>
             </PageGuard>
@@ -147,7 +155,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     )}
                     style={{
                         marginLeft: getMainMargin(),
-                        paddingBottom: "0",
+                        // Room for the phone app's bottom bar; a computer has none.
+                        paddingBottom: isMobile ? "calc(var(--mobile-nav-height) + var(--safe-area-bottom))" : "0",
                         // Exposes the sidebar offset to the sticky header so its
                         // surface can bleed full-width behind the floating sidebar.
                         ["--app-sidebar-gutter" as string]: getMainMargin(),
@@ -157,17 +166,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     <TenantPausedBanner />
                     <PasswordReminderBanner />
                     <AppPhoneLine />
-                    <TopBar
-                        onMenuClick={() => handleSetMobileMenuOpen(true)}
-                        isMobile={isMobile}
-                    />
+                    {/* On a phone every place is in the bottom bar or its More tab, so the
+                        top bar has no menu button; the phone Orders page still opens the
+                        drawer from its own bar. */}
+                    <TopBar isMobile={isMobile} />
 
                     <div key={pathname} className={cn("max-w-[1800px] mx-auto", moved && "motion-page-in")}>
                         <PageGuard>
-                            <BillingLockGate>{children}</BillingLockGate>
+                            <BillingLockGate>
+                                <PhonePageGate pathname={pathname ?? ""} isPhone={isMobile}>{children}</PhonePageGate>
+                            </BillingLockGate>
                         </PageGuard>
                     </div>
                 </main>
+                {isMobile && <PhoneTabBar />}
             </div>
         </SidebarContext.Provider>
         </ComputerSetupGate>
