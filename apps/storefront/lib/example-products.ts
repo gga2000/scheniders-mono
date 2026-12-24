@@ -82,6 +82,7 @@ function toProduct(e: LookExample, tenantId: string, locale: LocaleCode, order: 
     image_url: e.image_url,
     gallery_urls: e.gallery_urls ?? [],
     ...exampleOptions(e, locale),
+    ...(e.ages ? { age_min_years: e.ages[0], age_max_years: e.ages[1] } : {}),
     ...(e.size_cm ? { dimensions: e.size_cm } : {}),
     feature_cards: e.features.map((f) => ({
       title: pick(f.title_i18n, locale),

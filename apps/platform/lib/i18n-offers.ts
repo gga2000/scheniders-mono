@@ -269,6 +269,8 @@ export const ar: Record<string, string> = {
     "offers.stat.with": "بعرض",
     "offers.stat.without": "بدون عرض",
     "offers.bo.orders": "{n} طلب",
+    "offers.bo.byCode": "بكود أو رابط",
+    "offers.bo.first": "لأول {n}",
     "offers.bo.every": "كل طلب",
     "offers.bo.from": "من {amount}",
     "offers.bo.pieces": "من {n} قطع",
