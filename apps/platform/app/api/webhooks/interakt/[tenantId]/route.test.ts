@@ -14,7 +14,9 @@ const state = vi.hoisted(() => ({
     updateFilters: [] as Array<[string, unknown]>,
     stillContacted: true,
     /** whatsapp_logs rows the duplicate check finds. */
-    seen: [] as Array<{ id: string }>,
+    seen: [] as unknown[],
+    /** The order as `maybeSingle` answers it. */
+    orderRow: { id: "order-uuid", order_id: "#1001" } as Record<string, unknown>,
 }));
 
 /**
@@ -34,9 +36,10 @@ function fakeClient() {
                 is: () => builder,
                 neq: () => builder,
                 gte: () => builder,
-                maybeSingle: async () => ({ data: { id: "order-uuid", order_id: "#1001" }, error: null }),
+                not: () => builder,
+                maybeSingle: async () => ({ data: state.orderRow, error: null }),
                 // Awaiting the chain itself: the duplicate check on whatsapp_logs.
-                then: (resolve: (value: { data: Array<{ id: string }>; error: null }) => unknown) => resolve({ data: state.seen, error: null }),
+                then: (resolve: (value: { data: unknown[]; error: null }) => unknown) => resolve({ data: state.seen, error: null }),
                 insert: async (values: Record<string, unknown>) => {
                     state.inserts.push({ table, ...values });
                     return { error: null };
@@ -262,5 +265,33 @@ describe("POST /api/webhooks/interakt/[tenantId] — a reply that is not a butto
         const res = await send(TYPED);
         expect(res.status).toBe(200);
         expect(saved()).toHaveLength(0);
+    });
+});
+
+describe("POST /api/webhooks/interakt/[tenantId] — «تأكيد بالخصم» (audit OR-1)", () => {
+    afterEach(() => {
+        state.seen = [];
+        state.orderRow = { id: "order-uuid", order_id: "#1001" };
+        vi.restoreAllMocks();
+    });
+
+    it("confirms at the price the offer quoted", async () => {
+        for (const method of ["info", "warn", "error"] as const) vi.spyOn(console, method).mockImplementation(() => {});
+        configure({ WEBHOOK_AUTH_MODE: "monitor" }, { api_key: "k" });
+        state.updates = [];
+        state.updateFilters = [];
+        state.stillContacted = true;
+        state.orderRow = { id: "order-uuid", status: "contacted", version: 2, price: 40000, discount_amount: 0, delivery_fee: 5000, payment_status: "cod" };
+        state.seen = [{ interakt_message_id: "m1", payload: { offer: { order_price: 40000, order_discount: 0, delivery_fee: 5000, offered_price: 36000 } } }];
+        const res = await POST(
+            new NextRequest(`https://app.example.com/api/webhooks/interakt/${TENANT}`, {
+                method: "POST",
+                body: BODY.replace("تأكيد ✅", "تأكيد بالخصم"),
+            }),
+            { params: Promise.resolve({ tenantId: TENANT }) },
+        );
+        expect(await res.json()).toMatchObject({ success: true, new_status: "confirmed" });
+        expect(state.updates).toEqual([expect.objectContaining({ status: "confirmed", price: 36000, discount_amount: 4000 })]);
+        expect(state.updateFilters).toEqual(expect.arrayContaining([["tenant_id", TENANT], ["version", 2]]));
     });
 });

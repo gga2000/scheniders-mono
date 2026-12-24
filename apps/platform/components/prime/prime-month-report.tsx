@@ -7,6 +7,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useStoreName } from "@/hooks/use-store-name";
 import { usePrimeMonthReport } from "@/hooks/use-prime-month-report";
 import { downloadCsv } from "@/lib/export-utils";
+import { baghdadDayKey } from "@/lib/order-window";
 import { formatBaghdadDate } from "@/lib/customer-format";
 import { primeMonthKey, primeMonthOutcome, primeMonthPayments, primeRecentMonths } from "@/lib/prime/month-report";
 import { primeMonthPrintPage } from "@/lib/prime/payment-print";
@@ -20,7 +21,7 @@ const MONTHS_SHOWN = 6;
  * «تقرير الشهر»: one month of Prime parcels in numbers (sent, delivered,
  * returned, cancelled, still moving, and the cash and fees on the delivered
  * ones) with a CSV of every parcel and a printed page for the accountant. It reads the parcels
- * handed to Prime in the Baghdad month and files each by its order's status.
+ * handed to Prime in the Baghdad month and files each by what became of it (primeMonthOutcome).
  * It changes no profit rule.
  */
 export function PrimeMonthReport({ payments }: { payments: readonly { id: number; at: string | null; amount: number }[] }) {
@@ -53,8 +54,8 @@ export function PrimeMonthReport({ payments }: { payments: readonly { id: number
                 p.orderNumber,
                 p.customerName,
                 p.city ?? "",
-                p.sentAt.slice(0, 10),
-                t(`prime.month.${primeMonthOutcome(p.orderStatus)}`),
+                baghdadDayKey(Date.parse(p.sentAt)),
+                t(`prime.month.${primeMonthOutcome(p)}`),
                 p.primeStatus ?? "",
                 p.collected ?? "",
                 p.fee ?? "",

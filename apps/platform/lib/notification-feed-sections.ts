@@ -18,6 +18,9 @@ import { countsOnBell } from "@/lib/notification-kinds";
  */
 const localDayKey = (date: Date) => date.toLocaleDateString("en-CA");
 
+/** Lines per page of the bell. */
+export const FEED_PAGE_SIZE = 30;
+
 const STATUS_CHANGED = "order.status_changed";
 const HOUR_MS = 3_600_000;
 

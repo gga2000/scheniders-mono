@@ -29,5 +29,6 @@ CREATE TABLE public.orders (
     delivered_at timestamptz,
     needs_attention boolean DEFAULT false,
     attention_reasons text[],
-    delivery_note text
+    delivery_note text,
+    discount_amount numeric DEFAULT 0
 );

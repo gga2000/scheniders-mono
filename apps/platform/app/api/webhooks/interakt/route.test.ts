@@ -139,3 +139,35 @@ describe("POST /api/webhooks/interakt (legacy) tenant stamping", () => {
         expect(res.status).toBe(401);
     });
 });
+
+describe("«تأكيد بالخصم» (audit OR-1)", () => {
+    it("confirms at the price the offer quoted", async () => {
+        respond((q) => {
+            const has = (op: string) => q.ops.some((o) => o.op === op);
+            if (q.target === "orders") {
+                if (has("update")) return { data: [{ id: ORDER_UUID }], error: null };
+                return { data: { id: ORDER_UUID, order_id: "#1001", status: "contacted", tenant_id: TENANT, version: 2, price: 40000, discount_amount: 0, delivery_fee: 5000, payment_status: "cod" }, error: null };
+            }
+            if (q.target === "whatsapp_logs" && has("select")) {
+                return { data: [{ interakt_message_id: "m1", payload: { offer: { order_price: 40000, order_discount: 0, delivery_fee: 5000, offered_price: 36000 } } }], error: null };
+            }
+            return { data: null, error: null };
+        });
+        const res = await POST(
+            new NextRequest("https://app.example.com/api/webhooks/interakt", {
+                method: "POST",
+                headers: { "x-webhook-secret": "legacy-secret" },
+                body: JSON.stringify({
+                    type: "message_api_clicked",
+                    data: {
+                        customer: { phone_number: "7700000000", country_code: "+964" },
+                        message: { id: "m1", button_text: "تأكيد بالخصم", context: { callback_data: ORDER_UUID } },
+                    },
+                }),
+            }),
+        );
+        expect(await res.json()).toMatchObject({ success: true, new_status: "confirmed" });
+        const patch = queriesOn("orders").flatMap((q) => q.ops.filter((o) => o.op === "update").map((o) => o.args[0]));
+        expect(patch).toEqual([expect.objectContaining({ status: "confirmed", price: 36000, discount_amount: 4000 })]);
+    });
+});

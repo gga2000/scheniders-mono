@@ -15,6 +15,7 @@ import {
     withoutAttention,
     withPrimeAttention,
 } from "@/lib/prime/status-map";
+import { finishDayPatch, primeFinishedAt } from "@/lib/prime/finish-day";
 import { PRIME_RETURNING } from "@/lib/prime/chip-state";
 import { PRIME_HANDED_BACK_STEPS } from "@/lib/prime/track";
 
@@ -182,7 +183,7 @@ async function readAndApply(
         for (const info of infos) {
             const row = byCase.get(info.caseid);
             if (!row) continue;
-            const applied = await applyInfo(db, tenantId, row, info, stepNames, now);
+            const applied = await applyInfo(db, client, tenantId, row, info, stepNames, now);
             if (applied.kind === "delivered") counts.delivered += 1;
             else if (applied.kind === "flagged") {
                 counts.flagged += 1;
@@ -202,6 +203,7 @@ async function readAndApply(
 
 async function applyInfo(
     db: ServiceDb,
+    client: PrimeClient,
     tenantId: string,
     row: TrackedRow,
     info: PrimeShipmentInfo,
@@ -221,6 +223,9 @@ async function applyInfo(
         if (action.kind === "deliver") {
             patch = {
                 ...buildStatusUpdate(resolveStatusForOrder(order, "delivered"), { changedByName: PRIME_ACTOR }),
+                // A sale's plain delivery is stamped by the database as it lands; the
+                // other endings are often read late, so they take Prime's own day.
+                ...(status === "DELIVERED" && !order.is_return && !order.is_replacement ? {} : finishDayPatch(order, await primeFinishedAt(client, row.case_id))),
                 ...clearPrimeAttention(order.attention_reasons),
             };
             result = { kind: "delivered" };

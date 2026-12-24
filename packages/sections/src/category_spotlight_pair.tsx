@@ -335,10 +335,10 @@ function CategorySpotlightPair({
 const definition: SectionDefinition<Props> = {
   type: "category_spotlight_pair",
   category: "content",
-  name: { en: "Two featured categories", ar: "فئتين مميزتين" },
+  name: { en: "Two featured categories", ar: "تصنيفين مميزين" },
   description: {
     en: "Eyebrow chip + title over large photo cards linking to categories, with a pill label on each photo.",
-    ar: "نص صغير وعنوان فوق بطاقات صور كبيرة تفتح الفئات، واسم واضح على كل صورة.",
+    ar: "نص صغير وعنوان فوق بطاقات صور كبيرة تفتح التصنيفات، واسم واضح على كل صورة.",
   },
   thumbnail: "/sections/category_spotlight_pair.svg",
   valid_on: ["home", "category"],

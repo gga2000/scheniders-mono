@@ -35,18 +35,19 @@ export function AutoSendToggle({ variant = "mobile" }: AutoSendToggleProps) {
             onClick={handleToggle}
             disabled={toggling}
             className={cn(
-                "h-full px-3 flex items-center justify-center gap-1.5 transition-all shrink-0 border-l border-[var(--card-border)]",
+                "h-full px-3 max-[430px]:px-2.5 flex items-center justify-center gap-1.5 transition-all shrink-0 border-l border-[var(--card-border)]",
                 enabled
                     ? "bg-gradient-to-l from-green-500/15 to-green-500/5 text-green-600 hover:from-green-500/25"
                     : "text-muted-foreground hover:bg-muted/50",
                 toggling && "opacity-60"
             )}
             title={title}
+            aria-label={title}
         >
             <WhatsAppGlyph className={cn("w-4 h-4 transition-all", enabled && "drop-shadow-sm")} fill={enabled ? "#25D366" : "currentColor"} />
 
             <span className={cn(
-                "text-[11px] font-bold tracking-wide uppercase",
+                "text-[11px] font-bold tracking-wide uppercase max-[430px]:hidden",
                 enabled ? "text-green-600" : "text-muted-foreground"
             )}>
                 Auto

@@ -30,7 +30,7 @@ export function primeStatementEntry(r: PrimePaymentReceipt): PrimeStatementEntry
 }
 
 /** The order fields both matches read: what receiptCollect and the statement row need. */
-const ORDER_COLUMNS = "id, order_id, customer_name, price, delivery_fee, payment_status, status, is_return, is_replacement";
+const ORDER_COLUMNS = "id, order_id, customer_name, price, delivery_fee, payment_status, status, is_return, is_replacement, is_gift, payer";
 
 /**
  * Our side of a manifest's parcels, in the caller's tenant only: by case id
@@ -138,6 +138,8 @@ export interface OrderRow {
     status: string;
     is_return: boolean | null;
     is_replacement?: boolean | null;
+    is_gift?: boolean | null;
+    payer?: string | null;
 }
 
 /**

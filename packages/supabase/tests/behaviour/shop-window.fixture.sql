@@ -43,6 +43,7 @@ CREATE TABLE public.tenants (
     display_id bigint,
     business_name text NOT NULL,
     status text NOT NULL DEFAULT 'active',
+    plan text NOT NULL DEFAULT 'starter',
     contact_phone text,
     contact_email text,
     contact_phone_verified_at timestamptz,

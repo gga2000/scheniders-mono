@@ -123,6 +123,14 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
               )}
             </p>
           )}
+          {data.taken_back_iqd > 0 && (
+            <p className="mt-2 text-xs text-foreground/70">
+              {t(
+                `Top-ups staff took back this day: ${formatIQD(data.taken_back_iqd)}, left out of the total.`,
+                `شحن رجّعه الموظفين هذا اليوم: ${formatIQD(data.taken_back_iqd)}، ما محسوب بالمجموع.`,
+              )}
+            </p>
+          )}
         </section>
 
         <section className="pastel-card p-4" aria-label={t("The rest of the day", "باقي اليوم")}>

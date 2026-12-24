@@ -543,7 +543,7 @@ export const ar: Record<string, string> = {
     "offers.ideas.hidden": "انخفى 30 يوم",
 
     "offers.lane.qty": "صفحة المنتج",
-    "offers.lane.qtyHint": "سعر أقل للقطعة لما ياخذ 2 أو أكثر. يبقى شغّال حتى لو العروض طافية.",
+    "offers.lane.qtyHint": "أرخص لما ياخذ 2 أو أكثر، حتى لو العروض طافية.",
     "offers.qty.rung": "{count} قطع بـ {total}",
     "offers.qty.rung.two": "قطعتين بـ {total}",
     "offers.qty.perPiece": "{price} للقطعة",

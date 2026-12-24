@@ -9,4 +9,5 @@
             \"target\": {\"namespace\": \"web\", \"site\": \"https://app.usefermi.com\"}
         }]
     </string>
+    <string name="splash_files" translatable="false">com.usefermi.app.splash</string>
 </resources>

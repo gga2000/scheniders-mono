@@ -4,7 +4,9 @@ import { formatPhoneToStandard } from "@/lib/order-utils";
 import { postgrestQuoted } from "@/lib/order-server-search";
 import { env } from "@/lib/env";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
+import { acceptWhatsAppOffer } from "@/lib/whatsapp-offer";
 import {
+    acceptsOffer,
     extractCallbackData,
     extractPhone,
     extractResponseText,
@@ -161,6 +163,17 @@ async function handlePost(
 
         if (!order) {
             return NextResponse.json({ success: false, error: "No matching order" }, { status: 404 });
+        }
+
+        // A yes to a discount offer also carries the offer's price.
+        if (acceptsOffer(responseText)) {
+            const taken = await acceptWhatsAppOffer(supabaseAdmin(), { order, tenantId, phone, payload });
+            return NextResponse.json({
+                success: true,
+                message: taken.outcome ? `Offer on ${order.order_id}: ${taken.outcome}` : "Offer was already handled",
+                order_id: order.order_id,
+                ...(taken.confirmed ? { new_status: "confirmed" } : {}),
+            });
         }
 
         if (order.status !== "contacted") {
