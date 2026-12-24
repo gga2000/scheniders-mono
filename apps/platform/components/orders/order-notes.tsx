@@ -33,7 +33,7 @@ export function OrderNotes({
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 order-detail-notes">
             {/* Order Notes - Shown on invoice */}
-            <div className="bg-white rounded-xl border border-amber-200 overflow-hidden">
+            <div data-note="invoice" className="bg-white rounded-xl border border-amber-200 overflow-hidden">
                 <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border-b border-amber-200">
                     <FileText className="h-4 w-4 text-amber-600" />
                     <div>
@@ -71,7 +71,7 @@ export function OrderNotes({
             </div>
 
             {/* Internal Notes - Employees only, NOT on invoice */}
-            <div className="bg-white rounded-xl border border-blue-200 overflow-hidden">
+            <div data-note="internal" className="bg-white rounded-xl border border-blue-200 overflow-hidden">
                 <div className="flex items-center gap-3 px-4 py-3 bg-blue-50 border-b border-blue-200">
                     <FileText className="h-4 w-4 text-blue-600" />
                     <div>
