@@ -9,9 +9,15 @@
 //     loose: 20 orders / 10 min from one address is far above what a real
 //     crowd behind one address places (the whole platform takes ~20 orders a
 //     day today), while still capping a script at 2 orders/min.
+//     Every attempt counts.
 //   - per (tenant, phone): fake orders in one shopper's name. A real shopper
 //     places one order, maybe a second to fix a mistake; 5 / hour leaves room
-//     for that. The phone is hashed so the limiter never stores the number.
+//     for that. Only a PLACED order counts (countPlacedOrder): an attempt that
+//     failed, because the database was down or a price had moved, must not
+//     lock a real shopper out for an hour. So the bucket is read before the
+//     order and spent after it; requests sent at the same instant can pass
+//     the read together, and the per-IP bucket bounds those. The phone is
+//     hashed so the limiter never stores the number.
 // An idempotent replay (same key, lost response) is answered before this
 // runs, so retries on a flaky connection never count.
 //
@@ -20,14 +26,17 @@
 // over a limiter fault, while the order path keeps its own database guards.
 // =====================================================================
 
-import { clientIp, consumeRateLimit, phoneBucket, type RateLimitResult } from "@/lib/rate-limit";
+import { clientIp, consumeRateLimit, phoneBucket, rateLimitSpent } from "@/lib/rate-limit";
 
 export const CHECKOUT_WINDOW_SECONDS_PER_IP = 600;
 export const CHECKOUT_LIMIT_PER_IP = 20;
 export const CHECKOUT_WINDOW_SECONDS_PER_PHONE = 3600;
 export const CHECKOUT_LIMIT_PER_PHONE = 5;
 
-/** Seconds to wait when a bucket is exhausted, else null. */
+const phoneKey = (tenantId: string, phone: string): string => `checkout:phone:${phoneBucket(tenantId, phone)}`;
+
+/** Seconds to wait when a bucket is exhausted, else null. Counts this attempt
+ *  against the address only. */
 export async function checkoutRateLimited(
   headers: Headers,
   tenantId: string,
@@ -36,13 +45,21 @@ export async function checkoutRateLimited(
   // "unknown" only happens off the edge (local dev); one shared bucket for
   // every such caller would throttle them together, so it is skipped.
   const ip = clientIp(headers);
-  const checks = await Promise.all([
+  const [byIp, byPhone] = await Promise.all([
     ip !== "unknown"
       ? consumeRateLimit(`checkout:ip:${ip}`, CHECKOUT_LIMIT_PER_IP, CHECKOUT_WINDOW_SECONDS_PER_IP, "fail-open")
       : null,
-    consumeRateLimit(`checkout:phone:${phoneBucket(tenantId, phone)}`, CHECKOUT_LIMIT_PER_PHONE, CHECKOUT_WINDOW_SECONDS_PER_PHONE, "fail-open"),
+    rateLimitSpent(phoneKey(tenantId, phone), CHECKOUT_WINDOW_SECONDS_PER_PHONE),
   ]);
-  const blocked = checks.filter((c): c is RateLimitResult => c !== null && !c.allowed);
-  if (blocked.length === 0) return null;
-  return Math.max(1, ...blocked.map((c) => c.retryAfterSeconds));
+  const waits = [
+    ...(byIp !== null && !byIp.allowed ? [byIp.retryAfterSeconds] : []),
+    // null: the limiter could not answer (it logged so), and the order goes on.
+    ...(byPhone !== null && byPhone.spent >= CHECKOUT_LIMIT_PER_PHONE ? [byPhone.retryAfterSeconds] : []),
+  ];
+  return waits.length === 0 ? null : Math.max(1, ...waits);
+}
+
+/** Count one placed order against this phone's hour in this store. */
+export async function countPlacedOrder(tenantId: string, phone: string): Promise<void> {
+  await consumeRateLimit(phoneKey(tenantId, phone), CHECKOUT_LIMIT_PER_PHONE, CHECKOUT_WINDOW_SECONDS_PER_PHONE, "fail-open");
 }

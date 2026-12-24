@@ -196,8 +196,10 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     if (count === 1) return t("notifications.prime.deliveredOne", { name: payloadText(n, "customer") ?? ref });
                     return city ? t("notifications.prime.deliveredIn", { count, city }) : t("notifications.prime.delivered", { count });
                 }
+                case "order.customer_reply":
+                    return t(`notifications.reply.${payloadText(n, "reason")}`, { name: customerOf(n) });
                 case "prime.returning":
-                    return t("notifications.prime.returning", { name: customerOf(n) });
+                    return t(n.payload?.attempt_failed === true ? "notifications.prime.attemptFailed" : "notifications.prime.returning", { name: customerOf(n) });
                 case "prime.cancelled":
                     return t("notifications.prime.cancelled", { name: customerOf(n) });
                 case "prime.price_changed":

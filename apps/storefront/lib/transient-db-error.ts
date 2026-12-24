@@ -29,3 +29,28 @@ export function isTransientDbError(error: DbErrorLike | null | undefined): boole
   if (code.startsWith("PGRST")) return POSTGREST_CONNECTION_ERROR.test(code);
   return !PERMANENT_SQLSTATE_CLASSES.some((cls) => code.startsWith(cls));
 }
+
+/** A read the checkout charges by did not complete. Carries the failed
+ *  read's code, so isTransientDbError can tell a resend from a refusal. */
+export class DbReadError extends Error {
+  readonly code: string | null;
+  constructor(message: string, code: string | null = null) {
+    super(message);
+    this.code = code;
+  }
+}
+
+/** A read that throws DbReadError, as a value: reads that go out together
+ *  are then each checked in their own order. Any other error is a bug and
+ *  is thrown on. */
+export function readOrFailure<T>(
+  read: Promise<T>,
+): Promise<{ value: T; failure: null } | { value: null; failure: DbReadError }> {
+  return read.then(
+    (value) => ({ value, failure: null }),
+    (failure: unknown) => {
+      if (!(failure instanceof DbReadError)) throw failure;
+      return { value: null, failure };
+    },
+  );
+}

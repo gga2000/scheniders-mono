@@ -31,12 +31,13 @@ import {
 } from "@scheniders/shared";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
 import { deliveryDayLabel, deliveryTimeLabel } from "./helpers/delivery-choice";
-import { formatPriceParts } from "./helpers/format";
+import { formatPrice, formatPriceParts } from "./helpers/format";
 import { useGiftFlow } from "./helpers/gift-flow-store";
 import type { GiftItem } from "./helpers/gift-items";
 import { giftString, type GiftStringKey } from "./helpers/gift-strings";
 import { isOptimizableImageHost } from "./helpers/image";
-import { newPixelEventId, trackPixel } from "./helpers/pixels";
+import { orderKeyFor, readOrderRefusal, refusalMessage, useAgreedTotal, type CheckoutIssue, type OrderKey } from "./helpers/order-submission";
+import { trackPixel } from "./helpers/pixels";
 import { readsRtl } from "./helpers/reading";
 import { offersChanged, offersShown } from "./helpers/offer-basket";
 import { postOrderWithResubmit, readPlacedOrder } from "./helpers/submit-order";
@@ -116,15 +117,13 @@ export function emptyForm(payer: GiftPayer): GiftForm {
   };
 }
 
-function isGovernorate(v: string): v is GovernorateCode {
-  return IRAQ_GOVERNORATES.some((g) => g.code === v);
+/** One product, or one size or colour of it. */
+function lineId(productId: string, variantId: string | null): string {
+  return `${productId}:${variantId ?? ""}`;
 }
 
-/** One key per gift being sent, so a resend never makes a second order. */
-function newIdempotencyKey(): string {
-  const c = globalThis.crypto;
-  if (c && typeof c.randomUUID === "function") return c.randomUUID();
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+function isGovernorate(v: string): v is GovernorateCode {
+  return IRAQ_GOVERNORATES.some((g) => g.code === v);
 }
 
 /** The ready messages to offer: the occasion's, else the gift's own
@@ -430,9 +429,13 @@ export function GiftFlowClient({
   // product sold that way is sent as the one picked, at its own price; the
   // sheet does not open for it until one is.
   const chosen = useSelectedVariant(variantSource);
+  // What the server corrected on an earlier try: the price it charges for a
+  // product (or its size), and extras no longer sold.
+  const [livePrices, setLivePrices] = useState<Readonly<Record<string, number>>>({});
+  const [endedExtras, setEndedExtras] = useState<readonly string[]>([]);
   const picked = items.find((i) => i.id === productId) ?? null;
   const pickedVariant = picked && picked.id === variantSource?.id ? chosen.variant : null;
-  const item: SheetItem | null =
+  const pagePriced: SheetItem | null =
     !picked || (picked.soldByVariant && !pickedVariant)
       ? null
       : pickedVariant
@@ -444,6 +447,10 @@ export function GiftFlowClient({
             variantName: pickedVariant.name,
           }
         : { ...picked, variantId: null, variantName: null };
+  const item: SheetItem | null = pagePriced && {
+    ...pagePriced,
+    price: livePrices[lineId(pagePriced.id, pagePriced.variantId)] ?? pagePriced.price,
+  };
   const [askVariant, setAskVariant] = useState(false);
   const [step, setStep] = useState<Step>(0);
   const [form, setForm] = useState<GiftForm>(() => emptyForm(payers[0] ?? "recipient"));
@@ -451,8 +458,9 @@ export function GiftFlowClient({
   const [error, setError] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [placed, setPlaced] = useState<Placed | null>(null);
-  const keyRef = useRef<string | null>(null);
-  const eventRef = useRef<string | null>(null);
+  // The gift being sent: the same gift keeps its key, so a resend never makes
+  // a second order, and a changed one gets a new key (orderKeyFor).
+  const keyRef = useRef<OrderKey | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const whenId = useId();
   const optionId = useId();
@@ -475,7 +483,6 @@ export function GiftFlowClient({
     setPlaced(null);
     setBump(0);
     keyRef.current = null;
-    eventRef.current = null;
   }, [productId, payers]);
 
   const close = () => {
@@ -492,10 +499,17 @@ export function GiftFlowClient({
     setError("");
   };
 
-  const extra = extras.find((e) => e.id === form.extraId && e.id !== item?.id) ?? null;
-  const offeredExtras = extras.filter((e) => e.id !== item?.id);
+  const offeredExtras = extras
+    .filter((e) => e.id !== item?.id && !endedExtras.includes(e.id))
+    .map((e) => ({ ...e, price: livePrices[lineId(e.id, null)] ?? e.price }));
+  const extra = offeredExtras.find((e) => e.id === form.extraId) ?? null;
   const subtotal = (item?.price ?? 0) + (extra?.price ?? 0);
-  const fee = form.governorate
+  // The server found the gift costs more than the sheet worked out: once
+  // told, the sender agrees to the server's numbers with the next tap.
+  const { agreed, setAgreed } = useAgreedTotal(
+    JSON.stringify([item?.id, item?.variantId, item?.price, extra?.id, extra?.price, form.governorate]),
+  );
+  const pageFee = form.governorate
     ? offerDeliveryFee(
         computeDeliveryFee(subtotal, extra ? 2 : 1, { shipping, governorate: form.governorate }),
         offers,
@@ -520,7 +534,8 @@ export function GiftFlowClient({
         new Date(),
       ).amount
     : 0;
-  const total = subtotal - Math.min(offerOff, subtotal) + fee;
+  const fee = agreed ? agreed.deliveryFee : pageFee;
+  const total = agreed ? agreed.total : subtotal - Math.min(offerOff, subtotal) + fee;
   const suggestions = messagesFor(messages, occasion, item);
 
   const next = () => {
@@ -545,6 +560,29 @@ export function GiftFlowClient({
     }
   };
 
+  /** Take the server's corrections: its price for the gift or the extra, and
+   *  an extra it no longer sells off the gift. Returns what to say, or null
+   *  when no line was refused. */
+  const adoptCorrections = (issues: readonly CheckoutIssue[], gift: SheetItem, addOn: GiftItem | null): string | null => {
+    let message: string | null = null;
+    for (const issue of issues) {
+      const line = issue.product_id === gift.id ? gift : issue.product_id === addOn?.id ? addOn : null;
+      if (!line) continue;
+      const newPrice = issue.reason === "price_changed" ? issue.new_price : undefined;
+      if (newPrice !== undefined) {
+        const id = lineId(line.id, line === gift ? gift.variantId : null);
+        setLivePrices((prev) => ({ ...prev, [id]: newPrice }));
+        message ??= s("price_changed", { name: line.name, price: formatPrice(newPrice, locale) });
+      } else if (line === gift) {
+        return s("gift_unavailable");
+      } else {
+        setEndedExtras((prev) => [...prev, line.id]);
+        message ??= s("extra_ended", { name: line.name });
+      }
+    }
+    return message;
+  };
+
   const send = async () => {
     if (!item || status === "sending" || status === "checking") return;
     if (form.from.trim().length < 2 || !form.fromPhone.trim()) {
@@ -562,14 +600,12 @@ export function GiftFlowClient({
       setError(s("need_recipient"));
       return;
     }
-    keyRef.current ??= newIdempotencyKey();
-    eventRef.current ??= newPixelEventId();
     const lines = [
       { product_id: item.id, variant_id: item.variantId, name: item.name, variant_name: item.variantName, price: item.price, quantity: 1 },
       ...(extra ? [{ product_id: extra.id, variant_id: null, name: extra.name, variant_name: null, price: extra.price, quantity: 1 }] : []),
     ];
     const message = normalizeGiftMessage(form.message);
-    const body = JSON.stringify({
+    const order = {
       tenant_id: tenantId,
       customer_name: form.from.trim(),
       phone,
@@ -578,11 +614,6 @@ export function GiftFlowClient({
       address_details: form.address.trim(),
       payment_method: "cod",
       items: lines,
-      subtotal,
-      locale,
-      idempotency_key: keyRef.current,
-      event_id: eventRef.current,
-      ...offersShown(offers, lines, shipping, form.governorate),
       ...(when ? { delivery: { date: when.date, window_id: when.window_id } } : {}),
       gift: {
         message,
@@ -592,6 +623,18 @@ export function GiftFlowClient({
         recipient_phone: toPhone,
         payer: form.payer,
       },
+    };
+    const orderKey = orderKeyFor(keyRef.current, JSON.stringify(order));
+    keyRef.current = orderKey;
+    const body = JSON.stringify({
+      ...order,
+      subtotal,
+      // The total on the sheet: a gift that costs more is not placed.
+      shown_total: total,
+      locale,
+      idempotency_key: orderKey.key,
+      event_id: orderKey.eventId,
+      ...offersShown(offers, lines, shipping, form.governorate),
     });
     setStatus("sending");
     setError("");
@@ -605,21 +648,20 @@ export function GiftFlowClient({
       return;
     }
     if (!outcome.ok) {
-      const d = outcome.data;
-      const said = typeof d === "object" && d !== null && "error" in d && typeof d.error === "string" ? d.error : "";
+      const refusal = readOrderRefusal(outcome.data);
       // An offer this page counted no longer holds: the page takes the prices
       // that hold now, and the next tap is a fresh order at that total.
-      if (offersChanged(d)) keyRef.current = null;
+      if (offersChanged(outcome.data)) keyRef.current = null;
       setStatus("error");
-      setError(said || s("failed"));
+      if (refusal.totalChanged) setAgreed(refusal.totalChanged);
+      setError(adoptCorrections(refusal.issues, item, extra) ?? refusalMessage(refusal, locale) ?? s("failed"));
       return;
     }
     const data = readPlacedOrder(outcome.data);
-    if (data.duplicate !== true && eventRef.current) {
-      trackPixel("Purchase", pixelContentsFromItems(lines), eventRef.current);
+    if (data.duplicate !== true) {
+      trackPixel("Purchase", pixelContentsFromItems(lines), orderKey.eventId);
     }
     keyRef.current = null;
-    eventRef.current = null;
     setStatus("idle");
     setForm((f) => ({ ...f, message }));
     setPlaced({ orderNumber: data.orderNumber ?? "", duplicate: data.duplicate === true, when: when ? whenText(when, locale, true) : "" });
