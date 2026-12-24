@@ -27,11 +27,16 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "*.supabase.co",
+        // This project's own storage only, as in packages/ui/src/thumb-img.tsx.
+        hostname: "sduvpgqwhxragxtxztur.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
       { protocol: "https", hostname: "images.unsplash.com" },
     ],
+    // An uploaded picture never changes under its address (every upload gets a new
+    // name), so a resized copy stays good for a month instead of being made again
+    // every four hours.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
   },
   experimental: {
     optimizePackageImports: [

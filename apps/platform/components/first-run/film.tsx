@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+
+/** How long a clip that is done stays while the next one fades in over it (guide-intro.tsx: 1 s). */
+const FADE_MS = 1100;
 
 /**
  * Fermi's own film (the usefermi.com landing page's scenes, cut into short
@@ -9,58 +12,144 @@ import { cn } from "@/lib/utils";
  * can play, and wherever the browser refuses to play it (power saving,
  * reduced motion), its still frame stands in, so the picture is never black.
  * A clip plays once and stays on its last frame: nothing loops (Ali, 16 Dec).
+ *
+ * A loaded player holds about 55 MB of decoded 2K frames, playing or not, so
+ * a clip has one from the moment it loads ahead until it has ended or faded
+ * out: after that it is one picture of its last frame, then nothing. Loading
+ * ahead stays the player's own job: a separate download is thrown away when
+ * the clip starts before it is complete, which is every clip on a slow link.
  */
 export function FilmClip({
     name,
     active,
     still,
     className,
-    onEnded,
 }: {
     /** public/onboarding/<name>.mp4, with its first frame at <name>.jpg. */
     name: string;
-    /** Plays from the start when it becomes active; pauses when it stops being so. */
+    /** Loads ahead until it is active, plays from the start, and is gone once it stops being so. */
     active: boolean;
     /** The frame to show when motion is off: "first" (default) or "end" (<name>-end.jpg). */
     still?: "first" | "end";
     className?: string;
-    onEnded?: () => void;
 }) {
+    const reduced = useReducedMotion();
+    const [phase, setPhase] = useState<"ahead" | "on" | "fading" | "done">(active ? "on" : "ahead");
+    const [run, setRun] = useState(0);
+    if (active && phase !== "on") {
+        setPhase("on");
+        // Called back while it fades: a new showing, from the start.
+        if (phase === "fading") setRun(run + 1);
+    } else if (!active && phase === "on") {
+        setPhase("fading");
+    }
+    useEffect(() => {
+        if (phase !== "fading") return;
+        const id = window.setTimeout(() => setPhase("done"), FADE_MS);
+        return () => window.clearTimeout(id);
+    }, [phase]);
+
+    const look = cn("h-full w-full object-cover", className);
+    const picture = <Still name={still === "end" ? `${name}-end` : name} className={look} />;
+    if (reduced) return picture;
+    if (phase === "done") return null;
+    return <Player key={`${name} ${run}`} name={name} active={active} className={look} refused={picture} />;
+}
+
+function Still({ name, className }: { name: string; className: string }) {
+    // eslint-disable-next-line @next/next/no-img-element -- a full-bleed still under CSS motion; next/image adds nothing here
+    return <img src={`/onboarding/${name}.jpg`} alt="" aria-hidden="true" className={className} />;
+}
+
+/** One showing of a clip: the player, then a picture of its last frame in its place. */
+function Player({ name, active, className, refused }: { name: string; active: boolean; className: string; refused: ReactNode }) {
     const ref = useRef<HTMLVideoElement>(null);
     const [blocked, setBlocked] = useState(false);
-    const reduced = useReducedMotion();
-    const poster = `/onboarding/${name}${still === "end" ? "-end" : ""}.jpg`;
+    const [last, setLast] = useState<ImageBitmap | null>(null);
+    const playing = !blocked && !last;
+
+    // The address is set here and not in the markup because taking it away is
+    // the only way to make a browser free a player at once; one that only
+    // leaves the page keeps its frames until the next garbage collection.
+    useEffect(() => {
+        const video = ref.current;
+        if (!video || !playing) return;
+        video.src = `/onboarding/${name}.mp4`;
+        return () => {
+            video.removeAttribute("src");
+            video.load();
+        };
+    }, [name, playing]);
 
     useEffect(() => {
         const video = ref.current;
-        if (!video || reduced) return;
-        if (!active) {
-            video.pause();
-            return;
-        }
-        video.currentTime = 0;
-        const playing = video.play();
-        // A refused autoplay leaves the still frame showing, which is the intended fallback.
-        if (playing) playing.catch(() => setBlocked(true));
-    }, [active, reduced]);
+        if (!video || !playing || !active) return;
+        // Refused autoplay leaves the still frame showing, which is the intended
+        // fallback. A play cut short by our own pause is not a refusal.
+        video.play()?.catch((error: unknown) => {
+            if (!(error instanceof DOMException && error.name === "AbortError")) setBlocked(true);
+        });
+        return () => video.pause();
+    }, [active, playing]);
 
-    if (reduced || blocked) {
-        // eslint-disable-next-line @next/next/no-img-element -- a full-bleed still under CSS motion; next/image adds nothing here
-        return <img src={poster} alt="" aria-hidden="true" className={cn("h-full w-full object-cover", className)} />;
-    }
+    if (blocked) return refused;
+    if (last) return <LastFrame frame={last} className={className} />;
     return (
         <video
             ref={ref}
-            src={`/onboarding/${name}.mp4`}
             poster={`/onboarding/${name}.jpg`}
             muted
             playsInline
             preload="auto"
-            onEnded={onEnded}
+            onEnded={(event) => {
+                // A browser that cannot copy the frame keeps the player, which shows the same.
+                createImageBitmap(event.currentTarget).then(setLast, () => undefined);
+            }}
             aria-hidden="true"
-            className={cn("h-full w-full object-cover", className)}
+            className={className}
         />
     );
+}
+
+function LastFrame({ frame, className }: { frame: ImageBitmap; className: string }) {
+    const draw = useCallback(
+        (canvas: HTMLCanvasElement | null) => {
+            // Handing the frame over empties it, so a second call has nothing to draw.
+            if (!canvas || frame.width === 0) return;
+            canvas.width = frame.width;
+            canvas.height = frame.height;
+            canvas.getContext("bitmaprenderer")?.transferFromImageBitmap(frame);
+        },
+        [frame],
+    );
+    return <canvas ref={draw} aria-hidden="true" className={className} />;
+}
+
+// How many full-screen parts of the guide stand in front of the page right now.
+let covers = 0;
+const coverListeners = new Set<() => void>();
+const onCoverChange = (listener: () => void): (() => void) => {
+    coverListeners.add(listener);
+    return () => coverListeners.delete(listener);
+};
+const cover = (by: 1 | -1): void => {
+    covers += by;
+    coverListeners.forEach((listener) => listener());
+};
+
+/** For a part that fills the screen: the page's own film waits behind it, so it is not spent unseen. */
+export function useCoversPageFilm(): void {
+    useEffect(() => {
+        cover(1);
+        return () => cover(-1);
+    }, []);
+}
+
+/** The film on a page itself: its first frame while something fills the screen, then it plays once. */
+export function PageFilm({ name }: { name: string }) {
+    const covered = useSyncExternalStore(onCoverChange, () => covers > 0, () => false);
+    if (covered) return <Still name={name} className="h-full w-full object-cover" />;
+    return <FilmClip name={name} active />;
 }
 
 const LESS_MOTION = "(prefers-reduced-motion: reduce)";
