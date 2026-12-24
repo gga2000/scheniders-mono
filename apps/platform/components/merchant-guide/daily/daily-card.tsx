@@ -115,7 +115,7 @@ export function DailyCard({
                                 className="absolute inset-x-11 top-24 max-lg:hidden"
                             >
                                 {/* Drawn as wide as on a computer's Orders page, then sized to the frame, so no button is cut. */}
-                                <div className="w-[1190px] origin-top-left scale-[0.8] [&_.fr-drop]:animate-none">
+                                <div className="w-[1190px] origin-top-left scale-[0.8] [&_.fr-drop]:animate-none!">
                                     <ExampleOrders count={1} />
                                 </div>
                             </motion.div>
