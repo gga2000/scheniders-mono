@@ -51,6 +51,7 @@ import {
 import { cn } from "@/lib/utils";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useEditorLocale } from "@/lib/editor-locale-context";
+import { summarizeVariantConditions, VARIANT_PAGE_LABELS } from "@/lib/variant-summary";
 import { VARIANT_KIND_ICON } from "./variant-list";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { useVariantKindGate } from "./setting-plan-gate";
@@ -62,86 +63,19 @@ import { variantKindFeature } from "./setting-plan";
 
 export type VariantKind = VariantCondition["kind"];
 
-interface KindCard {
-    kind: VariantKind;
-    title: string;
-    description: string;
-}
+export const VARIANT_KINDS = [
+    "locale",
+    "breakpoint",
+    "time_window",
+    "audience",
+    "ab_test",
+    "governorate",
+    "product",
+    "category",
+    "page",
+] as const satisfies readonly VariantKind[];
 
-export const VARIANT_KIND_CARDS: KindCard[] = [
-    {
-        kind: "locale",
-        title: "A different language",
-        description: "Override copy and assets per locale.",
-    },
-    {
-        kind: "breakpoint",
-        title: "A specific device",
-        description: "Tailor the section for mobile, tablet, or desktop.",
-    },
-    {
-        kind: "time_window",
-        title: "At a scheduled time",
-        description: "Activate the variant during a specific window.",
-    },
-    {
-        kind: "audience",
-        title: "For a customer segment",
-        description: "Show different content to a targeted audience.",
-    },
-    {
-        kind: "ab_test",
-        title: "For an A/B test",
-        description: "Bind this variant to one experiment arm.",
-    },
-    {
-        kind: "governorate",
-        title: "For specific governorates",
-        description: "Geo-target visitors by Iraqi governorate.",
-    },
-    {
-        kind: "product",
-        title: "For specific products",
-        description: "Override on the product detail page only.",
-    },
-    {
-        kind: "category",
-        title: "For specific categories",
-        description: "Scope to one or more product categories.",
-    },
-    {
-        kind: "page",
-        title: "For specific pages",
-        description: "Limit the override to certain pages.",
-    },
-];
-
-const PAGE_LABELS: Record<PageId, string> = {
-    home: "Home",
-    category: "Category",
-    product: "Product",
-    search: "Search",
-    cart: "Cart",
-    checkout: "Checkout",
-    checkout_success: "Order success",
-    track: "Order tracking",
-    about: "About",
-    faq: "FAQ",
-    contact: "Contact",
-    policy_shipping: "Shipping policy",
-    policy_returns: "Returns policy",
-    policy_privacy: "Privacy policy",
-    policy_terms: "Terms",
-    not_found: "404",
-};
-
-const PAGE_IDS: PageId[] = Object.keys(PAGE_LABELS) as PageId[];
-
-const BREAKPOINT_LABELS: Record<Breakpoint, string> = {
-    mobile: "Mobile",
-    tablet: "Tablet",
-    desktop: "Desktop",
-};
+const PAGE_IDS: PageId[] = Object.keys(VARIANT_PAGE_LABELS) as PageId[];
 
 const BREAKPOINT_ICON: Record<Breakpoint, typeof Smartphone> = {
     mobile: Smartphone,
@@ -149,10 +83,7 @@ const BREAKPOINT_ICON: Record<Breakpoint, typeof Smartphone> = {
     desktop: Monitor,
 };
 
-const TIMEZONE_OPTIONS: Array<{ value: string; label: string }> = [
-    { value: "Asia/Baghdad", label: "Asia/Baghdad" },
-    { value: "UTC", label: "UTC" },
-];
+const TIMEZONE_OPTIONS = ["Asia/Baghdad", "UTC"] as const;
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Public API                                                           */
@@ -522,7 +453,7 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
         const finalLabel =
             label.trim().length > 0
                 ? label.trim()
-                : defaultLabelForCondition(condition);
+                : summarizeVariantConditions([condition], locale, { experiments, segments });
         const variant: Variant = {
             id: cryptoRandomId(),
             label: finalLabel,
@@ -540,6 +471,9 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
         label,
         overrideSeed,
         existingVariantCount,
+        experiments,
+        segments,
+        locale,
         onAdd,
         onClose,
     ]);
@@ -551,7 +485,9 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
             data-testid="variant-add-wizard"
             role="dialog"
             aria-modal="true"
-            aria-label="Add a variant"
+            aria-label={isAddConditionMode
+                ? t(STRINGS.variant.wizard_add_condition_title, locale)
+                : t(STRINGS.variant.wizard_add_variant_title, locale)}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
         >
             <button
@@ -616,6 +552,7 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
                             label={label}
                             onLabel={setLabel}
                             condition={condition}
+                            names={{ experiments, segments }}
                         />
                     )}
                 </div>
@@ -821,22 +758,22 @@ function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElem
                         data-testid="variant-add-wizard-advanced-grid"
                         className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"
                     >
-                        {VARIANT_KIND_CARDS.map((c) => (
-                            <li key={c.kind}>
+                        {VARIANT_KINDS.map((kind) => (
+                            <li key={kind}>
                                 <button
                                     type="button"
-                                    data-testid={`variant-add-wizard-kind-${c.kind}`}
-                                    onClick={() => onPick(c.kind)}
+                                    data-testid={`variant-add-wizard-kind-${kind}`}
+                                    onClick={() => onPick(kind)}
                                     className="flex w-full items-start gap-3 rounded-md border border-(--card-border) bg-(--card-bg) p-3 text-left transition-colors hover:border-primary/50 hover:bg-primary/5"
                                 >
-                                    <KindCardIcon kind={c.kind} />
+                                    <KindCardIcon kind={kind} />
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center justify-between gap-2 text-sm font-semibold">
-                                            {c.title}
-                                            <PlanTabLock feature={variantKindFeature(c.kind)} />
+                                            {t(STRINGS.variant[`card_${kind}_title`], locale)}
+                                            <PlanTabLock feature={variantKindFeature(kind)} />
                                         </div>
                                         <div className="mt-0.5 text-[11px] text-foreground/80">
-                                            {c.description}
+                                            {t(STRINGS.variant[`card_${kind}_desc`], locale)}
                                         </div>
                                     </div>
                                 </button>
@@ -854,15 +791,15 @@ function Step1Kind({ onPick, onPickPreset, sectionType }: Step1Props): ReactElem
                         className="sr-only"
                         data-testid="variant-add-wizard-advanced-grid-hidden"
                     >
-                        {VARIANT_KIND_CARDS.map((c) => (
-                            <li key={c.kind}>
+                        {VARIANT_KINDS.map((kind) => (
+                            <li key={kind}>
                                 <button
                                     type="button"
                                     tabIndex={-1}
-                                    data-testid={`variant-add-wizard-kind-${c.kind}`}
-                                    onClick={() => onPick(c.kind)}
+                                    data-testid={`variant-add-wizard-kind-${kind}`}
+                                    onClick={() => onPick(kind)}
                                 >
-                                    {c.title}
+                                    {t(STRINGS.variant[`card_${kind}_title`], locale)}
                                 </button>
                             </li>
                         ))}
@@ -1034,6 +971,7 @@ function LocaleStep({
     state: KindStateMap["locale"];
     onState: (s: KindStateMap["locale"]) => void;
 }): ReactElement {
+    const locale = useEditorLocale();
     const toggle = (loc: LocaleCode): void => {
         const next = state.values.includes(loc)
             ? state.values.filter((l) => l !== loc)
@@ -1042,7 +980,7 @@ function LocaleStep({
     };
     return (
         <div className="space-y-2" data-testid="variant-wizard-locale">
-            <p className="text-sm font-medium">Which languages?</p>
+            <p className="text-sm font-medium">{t(STRINGS.variant.wizard_locale_prompt, locale)}</p>
             <ul className="flex flex-col gap-1.5">
                 {SUPPORTED_LOCALES.map((loc) => {
                     const checked = state.values.includes(loc);
@@ -1077,6 +1015,7 @@ function BreakpointStep({
     state: KindStateMap["breakpoint"];
     onState: (s: KindStateMap["breakpoint"]) => void;
 }): ReactElement {
+    const locale = useEditorLocale();
     const toggle = (b: Breakpoint): void => {
         const next = state.values.includes(b)
             ? state.values.filter((v) => v !== b)
@@ -1086,7 +1025,7 @@ function BreakpointStep({
     const ALL: Breakpoint[] = ["mobile", "tablet", "desktop"];
     return (
         <div className="space-y-2" data-testid="variant-wizard-breakpoint">
-            <p className="text-sm font-medium">Which devices?</p>
+            <p className="text-sm font-medium">{t(STRINGS.variant.wizard_breakpoint_prompt, locale)}</p>
             <ul className="flex flex-col gap-1.5">
                 {ALL.map((b) => {
                     const checked = state.values.includes(b);
@@ -1100,7 +1039,7 @@ function BreakpointStep({
                                     onChange={() => toggle(b)}
                                 />
                                 <BreakpointIcon breakpoint={b} />
-                                <span className="font-medium">{BREAKPOINT_LABELS[b]}</span>
+                                <span className="font-medium">{t(STRINGS.variant[`wizard_device_${b}`], locale)}</span>
                             </label>
                         </li>
                     );
@@ -1117,12 +1056,13 @@ function TimeWindowStep({
     state: KindStateMap["time_window"];
     onState: (s: KindStateMap["time_window"]) => void;
 }): ReactElement {
+    const locale = useEditorLocale();
     return (
         <div className="space-y-3" data-testid="variant-wizard-time-window">
-            <p className="text-sm font-medium">When should this variant be active?</p>
+            <p className="text-sm font-medium">{t(STRINGS.variant.wizard_time_prompt, locale)}</p>
             <div className="space-y-1.5">
                 <label className="text-sm font-medium" htmlFor="variant-wizard-time-start">
-                    Starts at
+                    {t(STRINGS.variant.wizard_time_start, locale)}
                 </label>
                 <input
                     id="variant-wizard-time-start"
@@ -1135,7 +1075,7 @@ function TimeWindowStep({
             </div>
             <div className="space-y-1.5">
                 <label className="text-sm font-medium" htmlFor="variant-wizard-time-end">
-                    Ends at <span className="text-[11px] font-normal text-muted-foreground">(optional)</span>
+                    {t(STRINGS.variant.wizard_time_end, locale)} <span className="text-[11px] font-normal text-muted-foreground">{t(STRINGS.variant.wizard_time_optional, locale)}</span>
                 </label>
                 <input
                     id="variant-wizard-time-end"
@@ -1148,7 +1088,7 @@ function TimeWindowStep({
             </div>
             <div className="space-y-1.5">
                 <label className="text-sm font-medium" htmlFor="variant-wizard-time-tz">
-                    Timezone
+                    {t(STRINGS.variant.wizard_time_timezone, locale)}
                 </label>
                 <select
                     id="variant-wizard-time-tz"
@@ -1157,9 +1097,9 @@ function TimeWindowStep({
                     onChange={(e) => onState({ ...state, timezone: e.target.value })}
                     className="w-full rounded-xl border border-(--card-border) bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 >
-                    {TIMEZONE_OPTIONS.map((o) => (
-                        <option key={o.value} value={o.value}>
-                            {o.label}
+                    {TIMEZONE_OPTIONS.map((zone) => (
+                        <option key={zone} value={zone}>
+                            {t(STRINGS.variant[zone === "UTC" ? "wizard_zone_utc" : "wizard_zone_baghdad"], locale)}
                         </option>
                     ))}
                 </select>
@@ -1177,22 +1117,21 @@ function AudienceStep({
     onState: (s: KindStateMap["audience"]) => void;
     segments: AudienceSegment[];
 }): ReactElement {
+    const locale = useEditorLocale();
     if (segments.length === 0) {
         return (
             <div
                 className="rounded-md border border-dashed border-(--card-border) px-3 py-4 text-center text-[12px] text-foreground/80"
                 data-testid="variant-wizard-audience-empty"
             >
-                No segments defined. Define segments in{" "}
-                <span className="font-medium">Settings → Segments</span> before
-                using this variant kind.
+                {t(STRINGS.variant.wizard_audience_empty, locale)}
             </div>
         );
     }
     return (
         <div className="space-y-2" data-testid="variant-wizard-audience">
             <label className="text-sm font-medium" htmlFor="variant-wizard-audience-select">
-                Customer segment
+                {t(STRINGS.variant.wizard_audience_label, locale)}
             </label>
             <select
                 id="variant-wizard-audience-select"
@@ -1201,7 +1140,7 @@ function AudienceStep({
                 onChange={(e) => onState({ segment_id: e.target.value })}
                 className="w-full rounded-xl border border-(--card-border) bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
             >
-                <option value="">— pick a segment —</option>
+                <option value="">{t(STRINGS.variant.wizard_audience_placeholder, locale)}</option>
                 {segments.map((s) => (
                     <option key={s.id} value={s.id}>
                         {s.name}
@@ -1221,15 +1160,14 @@ function AbTestStep({
     onState: (s: KindStateMap["ab_test"]) => void;
     experiments: Experiment[];
 }): ReactElement {
+    const locale = useEditorLocale();
     if (experiments.length === 0) {
         return (
             <div
                 className="rounded-md border border-dashed border-(--card-border) px-3 py-4 text-center text-[12px] text-foreground/80"
                 data-testid="variant-wizard-ab-test-empty"
             >
-                No experiments defined. Create experiments in{" "}
-                <span className="font-medium">Settings → Experiments</span>{" "}
-                first.
+                {t(STRINGS.variant.wizard_ab_empty, locale)}
             </div>
         );
     }
@@ -1237,7 +1175,7 @@ function AbTestStep({
     return (
         <div className="space-y-2" data-testid="variant-wizard-ab-test">
             <label className="text-sm font-medium" htmlFor="variant-wizard-ab-exp">
-                Experiment
+                {t(STRINGS.variant.wizard_ab_experiment, locale)}
             </label>
             <select
                 id="variant-wizard-ab-exp"
@@ -1246,7 +1184,7 @@ function AbTestStep({
                 onChange={(e) => onState({ experiment_id: e.target.value, arm: "" })}
                 className="w-full rounded-xl border border-(--card-border) bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
             >
-                <option value="">— pick an experiment —</option>
+                <option value="">{t(STRINGS.variant.wizard_ab_experiment_placeholder, locale)}</option>
                 {experiments.map((exp) => (
                     <option key={exp.id} value={exp.id}>
                         {exp.name}
@@ -1256,7 +1194,7 @@ function AbTestStep({
             {selected && (
                 <>
                     <label className="text-sm font-medium" htmlFor="variant-wizard-ab-arm">
-                        Arm
+                        {t(STRINGS.variant.wizard_ab_arm, locale)}
                     </label>
                     <select
                         id="variant-wizard-ab-arm"
@@ -1265,7 +1203,7 @@ function AbTestStep({
                         onChange={(e) => onState({ ...state, arm: e.target.value })}
                         className="w-full rounded-xl border border-(--card-border) bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                     >
-                        <option value="">— pick an arm —</option>
+                        <option value="">{t(STRINGS.variant.wizard_ab_arm_placeholder, locale)}</option>
                         {selected.arms.map((a) => (
                             <option key={a.id} value={a.id}>
                                 {a.label} ({a.traffic_pct}%)
@@ -1285,6 +1223,7 @@ function GovernorateStep({
     state: KindStateMap["governorate"];
     onState: (s: KindStateMap["governorate"]) => void;
 }): ReactElement {
+    const locale = useEditorLocale();
     const toggle = (code: GovernorateCode): void => {
         const next = state.values.includes(code)
             ? state.values.filter((v) => v !== code)
@@ -1293,7 +1232,7 @@ function GovernorateStep({
     };
     return (
         <div className="space-y-2" data-testid="variant-wizard-governorate">
-            <p className="text-sm font-medium">Which governorates?</p>
+            <p className="text-sm font-medium">{t(STRINGS.variant.wizard_governorate_prompt, locale)}</p>
             <ul className="flex flex-wrap gap-1.5">
                 {IRAQ_GOVERNORATES.map((g) => {
                     const checked = state.values.includes(g.code);
@@ -1331,6 +1270,7 @@ function IdListStep<K extends "product" | "category">({
     onState: (s: K extends "product" ? KindStateMap["product"] : KindStateMap["category"]) => void;
     kind: K;
 }): ReactElement {
+    const locale = useEditorLocale();
     const [query, setQuery] = useState<string>("");
     const [results, setResults] = useState<Array<{ id: string; name: string }>>([]);
     const [searching, setSearching] = useState<boolean>(false);
@@ -1405,7 +1345,7 @@ function IdListStep<K extends "product" | "category">({
     return (
         <div className="space-y-2" data-testid={`variant-wizard-${kind}`}>
             <label className="text-sm font-medium" htmlFor={`variant-wizard-${kind}-search`}>
-                Search {kind === "product" ? "products" : "categories"}
+                {t(kind === "product" ? STRINGS.variant.wizard_search_products : STRINGS.variant.wizard_search_categories, locale)}
             </label>
             <div className="relative">
                 <Search
@@ -1418,7 +1358,7 @@ function IdListStep<K extends "product" | "category">({
                     data-testid={`variant-wizard-${kind}-search`}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder={`Type a name or paste an ID`}
+                    placeholder={t(STRINGS.variant.wizard_search_placeholder, locale)}
                     className="h-9 w-full rounded-md border border-(--card-border) bg-background pl-8 pr-3 text-sm outline-none focus:border-primary"
                 />
             </div>
@@ -1427,7 +1367,7 @@ function IdListStep<K extends "product" | "category">({
                     className="text-[11px] text-muted-foreground"
                     data-testid={`variant-wizard-${kind}-searching`}
                 >
-                    Searching…
+                    {t(STRINGS.variant.wizard_searching, locale)}
                 </p>
             )}
             {results.length > 0 && (
@@ -1472,7 +1412,7 @@ function IdListStep<K extends "product" | "category">({
                                 <span className="max-w-32 truncate">{id}</span>
                                 <button
                                     type="button"
-                                    aria-label={`Remove ${id}`}
+                                    aria-label={tFormat(STRINGS.variant.wizard_remove_id, locale, { id })}
                                     data-testid={`variant-wizard-${kind}-chip-${id}-remove`}
                                     onClick={() => remove(id)}
                                     className="text-muted-foreground hover:text-red-600"
@@ -1495,11 +1435,12 @@ function ManualIdEntry({
     kind: "product" | "category";
     onAdd: (id: string) => void;
 }): ReactElement {
+    const locale = useEditorLocale();
     const [value, setValue] = useState<string>("");
     return (
         <div className="space-y-1">
             <p className="text-[11px] text-muted-foreground">
-                Search unavailable — paste IDs separated by commas.
+                {t(STRINGS.variant.wizard_search_unavailable, locale)}
             </p>
             <div className="flex items-center gap-1.5">
                 <input
@@ -1522,7 +1463,7 @@ function ManualIdEntry({
                     }}
                     className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
                 >
-                    Add
+                    {t(STRINGS.variant.wizard_add_id, locale)}
                 </button>
             </div>
         </div>
@@ -1536,6 +1477,7 @@ function PageStep({
     state: KindStateMap["page"];
     onState: (s: KindStateMap["page"]) => void;
 }): ReactElement {
+    const locale = useEditorLocale();
     const toggle = (p: PageId): void => {
         const next = state.values.includes(p)
             ? state.values.filter((v) => v !== p)
@@ -1544,7 +1486,7 @@ function PageStep({
     };
     return (
         <div className="space-y-2" data-testid="variant-wizard-page">
-            <p className="text-sm font-medium">Which pages?</p>
+            <p className="text-sm font-medium">{t(STRINGS.variant.wizard_pages_prompt, locale)}</p>
             <ul className="grid grid-cols-2 gap-1.5">
                 {PAGE_IDS.map((p) => {
                     const checked = state.values.includes(p);
@@ -1557,7 +1499,7 @@ function PageStep({
                                     data-testid={`variant-wizard-page-${p}`}
                                     onChange={() => toggle(p)}
                                 />
-                                <span className="truncate font-medium">{PAGE_LABELS[p]}</span>
+                                <span className="truncate font-medium">{VARIANT_PAGE_LABELS[p][locale]}</span>
                             </label>
                         </li>
                     );
@@ -1575,16 +1517,20 @@ interface Step3Props {
     label: string;
     onLabel: (next: string) => void;
     condition: VariantCondition | null;
+    /** What the suggested name calls the test or the audience. */
+    names: { experiments: Experiment[]; segments: AudienceSegment[] };
 }
 
-function Step3Name({ label, onLabel, condition }: Step3Props): ReactElement {
+function Step3Name({ label, onLabel, condition, names }: Step3Props): ReactElement {
+    const locale = useEditorLocale();
+    const { experiments, segments } = names;
     const placeholder = condition
-        ? defaultLabelForCondition(condition)
-        : "Black Friday hero";
+        ? summarizeVariantConditions([condition], locale, { experiments, segments })
+        : undefined;
     return (
         <div className="space-y-2" data-testid="variant-add-wizard-step3">
             <label className="text-sm font-medium" htmlFor="variant-add-wizard-label">
-                Variant label
+                {t(STRINGS.variant.wizard_label_field, locale)}
             </label>
             <input
                 id="variant-add-wizard-label"
@@ -1596,41 +1542,10 @@ function Step3Name({ label, onLabel, condition }: Step3Props): ReactElement {
                 className="w-full rounded-xl border border-(--card-border) bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
             />
             <p className="text-[11px] text-muted-foreground">
-                Used only in the editor — visitors never see it.
+                {t(STRINGS.variant.wizard_label_hint, locale)}
             </p>
         </div>
     );
-}
-
-function defaultLabelForCondition(c: VariantCondition): string {
-    switch (c.kind) {
-        case "locale":
-            return c.values.length > 1
-                ? `Locales (${c.values.join(", ")})`
-                : `${LOCALE_LABELS[c.values[0]]} variant`;
-        case "breakpoint":
-            return c.values.length > 1
-                ? `Devices (${c.values.join(", ")})`
-                : `${BREAKPOINT_LABELS[c.values[0]]} variant`;
-        case "time_window":
-            return "Scheduled variant";
-        case "audience":
-            return "Segment variant";
-        case "ab_test":
-            return `A/B arm ${c.arm}`;
-        case "governorate":
-            return c.values.length > 1
-                ? `Governorates (${c.values.length})`
-                : `Governorate ${c.values[0]}`;
-        case "product":
-            return `Products (${c.product_ids.length})`;
-        case "category":
-            return `Categories (${c.category_ids.length})`;
-        case "page":
-            return c.values.length > 1
-                ? `Pages (${c.values.length})`
-                : `${PAGE_LABELS[c.values[0]]} page`;
-    }
 }
 
 function KindCardIcon({ kind }: { kind: VariantKind }): ReactElement {
