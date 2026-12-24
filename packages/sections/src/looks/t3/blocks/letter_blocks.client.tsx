@@ -15,12 +15,13 @@ const CSS = `
 `;
 
 const PHOTOS = "/example-products/looks/t3_blocks";
-/** Photographed wooden blocks and the ink that reads on each. */
+/** Photographed wooden blocks and the paint that reads on each: the photo
+ *  is fixed, so these do not follow the shop's colours. */
 const BLOCKS = [
-  { photo: "block-red", ink: "#fff" },
+  { photo: "block-red", ink: "#fffaf0" },
   { photo: "block-yellow", ink: "#14204a" },
-  { photo: "block-blue", ink: "#fff" },
-  { photo: "block-green", ink: "#fff" },
+  { photo: "block-blue", ink: "#fffaf0" },
+  { photo: "block-green", ink: "#fffaf0" },
   { photo: "block-pink", ink: "#14204a" },
 ];
 

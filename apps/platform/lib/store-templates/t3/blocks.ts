@@ -47,7 +47,7 @@ export const blocksTemplate: StoreTemplate = {
             primary: "#d92d1b",
             secondary: "#14204a",
             accent: "#ffcf24",
-            surface: "#ffffff",
+            surface: "#fbfdff",
             surface_alt: "#eef7fd",
             ink: "#14204a",
             success: "#12633a",

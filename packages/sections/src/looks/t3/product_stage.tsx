@@ -58,6 +58,7 @@ const PLATE: Record<Scene, { name: string; price: string }> = {
 const CSS = `
 .stage-buy .bg-bk-surface-alt{border:0!important;border-radius:var(--look-r,999px)!important;box-shadow:none!important}
 .stage-buy .fixed{background:var(--bk-surface)!important;border-top:1px solid var(--bk-divider)!important;box-shadow:none!important}
+.stage-buy [data-axes-stock]:empty{position:absolute}
 `;
 
 function ProductStageRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {

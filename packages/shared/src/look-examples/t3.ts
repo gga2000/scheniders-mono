@@ -6,7 +6,6 @@ type Row = {
   ar: string;
   en: string;
   price: number;
-  was?: number;
   /** The first sentence is the line the cards show. */
   descAr: string;
   descEn: string;
@@ -22,7 +21,6 @@ const set = (id: string, rows: Row[]): LookExample[] =>
     slug: `${id.replace("t3_", "")}-${r.slug}`,
     name_i18n: { ar: r.ar, en: r.en },
     price: r.price,
-    ...(r.was ? { compare_at_price: r.was } : {}),
     description_i18n: { ar: r.descAr, en: r.descEn },
     features: r.features.map(([at, ab, et, eb]) => ({ title_i18n: { ar: at, en: et }, body_i18n: { ar: ab, en: eb } })),
     image_url: lookExampleImage(id, r.photo),
@@ -48,7 +46,7 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
       features: [["ماي ورد", "ريحة خفيفة ما تضايق", "Rose water", "A light scent that never bothers"], ["200 مل", "زجاج مثلّج", "200 ml", "Frosted glass"]],
     },
     {
-      slug: "serum", photo: "serum", more: ["gel"], ar: "سيروم الندى", en: "Dew serum", price: 32000, was: 38000,
+      slug: "serum", photo: "serum", more: ["gel"], ar: "سيروم الندى", en: "Dew serum", price: 32000,
       descAr: "قطرتين ثلاثة تكفي. قوامه مائي يتشربه الجلد بسرعة وما يخلي لمعة، وينحط جوّه الكريم أو واقي الشمس.",
       descEn: "Two or three drops are enough. A watery serum that sinks in fast with no shine, under cream or sunscreen.",
       features: [["قطّارة دقيقة", "تاخذين بس اللي تحتاجينه", "Precise dropper", "Take only what you need"], ["30 مل", "حجم يناسب الجنطة", "30 ml", "Fits in a handbag"]],
@@ -94,7 +92,7 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
       features: [["زعفران", "حلو وحاد سوا", "Saffron", "Sweet and sharp at once"], ["75 مل", "زجاج عنبري", "75 ml", "Amber glass"]],
     },
     {
-      slug: "ink", photo: "ink", ar: "منتصف الليل", en: "Midnight", price: 90000, was: 105000,
+      slug: "ink", photo: "ink", ar: "منتصف الليل", en: "Midnight", price: 90000,
       descAr: "بحر، بخور، وفلفل أسود. بارد من برّه ودافي من جوّه.",
       descEn: "Sea, incense and black pepper. Cool outside, warm inside.",
       features: [["بخور", "أثر خفيف يبقى", "Incense", "A light trace that stays"], ["75 مل", "غطا كرة مثلّجة", "75 ml", "A frosted sphere cap"]],
@@ -133,7 +131,7 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
       features: [["20 حبة", "أنبوب للجنطة", "20 tablets", "A tube for the bag"], ["طعم برتقال", "حلو على الجهال", "Orange", "Easy to like"]],
     },
     {
-      slug: "pressure", photo: "pressure", ar: "جهاز قياس الضغط", en: "Blood pressure monitor", price: 45000, was: 52000,
+      slug: "pressure", photo: "pressure", ar: "جهاز قياس الضغط", en: "Blood pressure monitor", price: 45000,
       descAr: "شاشة كبيرة وزر واحد. جهاز قياس للذراع، يحفظ القراءات السابقة.",
       descEn: "A big screen and one button. An arm monitor that keeps past readings.",
       features: [["زر واحد", "سهل على الكبار", "One button", "Easy for older people"], ["ذاكرة", "يحفظ القراءات", "Memory", "Keeps readings"]],
@@ -210,7 +208,7 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
       features: [["نعل مرن", "ينثني وية الرجل", "Soft sole", "Bends with the foot"], ["جلد", "يتنفس", "Leather", "Breathes"]],
     },
     {
-      slug: "bath", photo: "bath", ar: "طقم الحمام", en: "Bath time set", price: 26000, was: 30000, ages: [0, 3],
+      slug: "bath", photo: "bath", ar: "طقم الحمام", en: "Bath time set", price: 26000, ages: [0, 3],
       descAr: "منشفة بكبوس وشامبو وفرشة. طقم من 6 شهور، والمنشفة سميكة وتنشف بسرعة.",
       descEn: "Hooded towel, wash and brush. A set from 6 months; the towel is thick and dries fast.",
       features: [["منشفة بكبوس", "تدفي الراس", "Hooded towel", "Keeps the head warm"], ["فرشة خشب", "شعيرات ناعمة", "Wood brush", "Soft bristles"]],
@@ -243,7 +241,7 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
       features: [["7 حلقات", "كبيرة وسهلة المسك", "7 rings", "Big and easy to hold"], ["ألوان", "يتعلمها باللعب", "Colours", "Learned by playing"]],
     },
     {
-      slug: "rocket", photo: "rocket", ar: "صاروخ الفضاء", en: "Space rocket", price: 28000, was: 33000, ages: [3, 8],
+      slug: "rocket", photo: "rocket", ar: "صاروخ الفضاء", en: "Space rocket", price: 28000, ages: [3, 8],
       descAr: "ثلاثة، اثنين، واحد. صاروخ بطول 40 سم ينفتح من الجنب.",
       descEn: "Three, two, one. A 40 cm rocket that opens at the side.",
       features: [["40 سم", "أطول من اللعبة العادية", "40 cm", "Taller than most"], ["ينفتح", "تحط بيه رواد", "Opens", "Room for astronauts"]],

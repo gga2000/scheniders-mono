@@ -28,7 +28,7 @@ export function BigSearch({ locale, rtl }: { locale: LocaleCode; rtl: boolean })
     <form action={`${base}/search`} method="get" role="search" className="mt-5 lg:mt-8">
       <label
         className={cn(
-          "flex h-14 items-center gap-2 rounded-full bg-white pe-1.5 ps-6 shadow-[0_18px_38px_-18px_rgb(16_33_77/0.55)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-bk-primary lg:h-[4.5rem] lg:pe-2.5 lg:ps-8",
+          "flex h-14 items-center gap-2 rounded-full bg-bk-surface pe-1.5 text-bk-ink ps-6 shadow-[0_18px_38px_-18px_rgb(16_33_77/0.55)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-bk-primary lg:h-[4.5rem] lg:pe-2.5 lg:ps-8",
           rtl && "[direction:rtl]",
         )}
       >
@@ -44,7 +44,7 @@ export function BigSearch({ locale, rtl }: { locale: LocaleCode; rtl: boolean })
 export function BlisterCard({ heading, label, needs, rtl }: { heading: string; label: string; needs: { label: string; href: string }[]; rtl: boolean }) {
   const [popped, setPopped] = useState<number | null>(null);
   return (
-    <nav aria-label={label} className="rounded-[1.75rem] bg-[#eceff5] shadow-[inset_0_1px_0_#fff,inset_0_0_0_1px_rgb(16_33_77/0.05),0_24px_48px_-28px_rgb(16_33_77/0.45)] lg:rounded-[2.25rem]">
+    <nav aria-label={label} className="rounded-[1.75rem] bg-[#eceff5] shadow-[inset_0_1px_0_rgb(255_255_255/0.9),inset_0_0_0_1px_rgb(16_33_77/0.05),0_24px_48px_-28px_rgb(16_33_77/0.45)] lg:rounded-[2.25rem]">
       <style href="bk-blister-pack" precedence="bk-sections">{CSS}</style>
       {heading && <p className="px-4 pt-5 text-center text-sm font-medium text-bk-ink-soft lg:pt-7 lg:text-base">{heading}</p>}
       <ul className={cn("grid grid-cols-3 gap-y-1 px-2 pb-3 pt-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:px-6 lg:pb-6 lg:pt-4", rtl && "[direction:rtl]")}>

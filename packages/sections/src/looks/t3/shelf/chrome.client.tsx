@@ -52,7 +52,7 @@ export function ShelfFooter(p: LookFooterProps) {
       p={p}
       className="bg-bk-secondary text-bk-on-secondary"
       nameClassName="text-3xl font-bold lg:text-4xl"
-      buttonClassName="bg-white text-[#10214d]"
+      buttonClassName="bg-bk-surface text-bk-ink"
       ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
     />
   );

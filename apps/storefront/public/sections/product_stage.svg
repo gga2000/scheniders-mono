@@ -1,9 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Product stage section preview">
-  <rect width="320" height="200" fill="#2a0a0d"/>
-  <path d="M160 0L60 150H260Z" fill="#6d1a26"/>
-  <rect x="126" y="122" width="68" height="34" rx="0" fill="#8a2632"/>
-  <rect x="142" y="84" width="36" height="38" rx="6" fill="#e8b9a6"/>
-  <rect x="150" y="72" width="20" height="14" rx="4" fill="#3b3230"/>
-  <rect x="40" y="152" width="240" height="34" rx="0" fill="#f3e6db"/>
-  <rect x="190" y="162" width="74" height="12" rx="4" fill="#2a0a0d"/>
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#fffaf6"/>
+  <rect x="150" y="16" width="154" height="168" rx="12" fill="#efc3a4"/>
+  <path d="M150 28A12 12 0 0 1 162 16H230L160 130H150Z" fill="#f8dcc8"/>
+  <rect x="208" y="92" width="38" height="66" rx="8" fill="#f8ebe1"/>
+  <rect x="217" y="68" width="20" height="26" rx="4" fill="#a8461f"/>
+  <rect x="44" y="38" width="90" height="16" rx="6" fill="#2b1a14"/>
+  <rect x="72" y="62" width="62" height="8" rx="4" fill="#b79a8b"/>
+  <rect x="82" y="82" width="52" height="13" rx="5" fill="#2b1a14"/>
+  <rect x="16" y="112" width="118" height="26" rx="13" fill="#a8461f"/>
+  <rect x="16.75" y="146.75" width="116.5" height="24.5" rx="12" fill="none" stroke="#2b1a14" stroke-width="1.5"/>
 </svg>

@@ -1,13 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Museum halls section preview">
-  <rect width="320" height="200" fill="#6d1a26"/>
-  <rect x="0" y="0" width="64" height="200" rx="0" fill="#122a5c"/>
-  <rect x="64" y="0" width="64" height="200" rx="0" fill="#b8600f"/>
-  <rect x="128" y="0" width="64" height="200" rx="0" fill="#0d4b44"/>
-  <circle cx="32" cy="112" r="14" fill="#8fb0e0"/>
-  <rect x="18" y="126" width="28" height="50" rx="0" fill="#0a1a40"/>
-  <ellipse cx="96" cy="146" rx="24" ry="18" fill="#f0a43a"/>
-  <rect x="146" y="112" width="28" height="56" rx="10" fill="#3d8a7a"/>
-  <rect x="236" y="96" width="48" height="58" rx="6" fill="#c04a52"/>
-  <rect x="222" y="154" width="76" height="46" rx="0" fill="#4a0f18"/>
-  <rect x="216" y="28" width="84" height="22" rx="6" fill="#fbece1"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Perfume halls section preview">
+  <rect x="0" y="0" width="80" height="200" rx="0" fill="#16225f"/><path d="M13 170V100A27 27 0 0 1 67 100V170Z" fill="#2c44a8"/><rect x="30.4" y="118" width="19.2" height="34" rx="4" fill="#8ea6ff"/><circle cx="40.0" cy="112" r="6.4" fill="#8ea6ff"/><rect x="16.0" y="152" width="48.0" height="18" rx="2" fill="#16225f"/><rect x="22.400000000000002" y="26" width="35.2" height="11" rx="4" fill="#fbeee2"/><rect x="8.0" y="184" width="28.0" height="5" rx="2" fill="#fbeee2"/>
+  <rect x="80" y="0" width="80" height="200" rx="0" fill="#a34c0f"/><path d="M93 170V100A27 27 0 0 1 147 100V170Z" fill="#e08a2e"/><rect x="110.4" y="118" width="19.2" height="34" rx="4" fill="#ffd08a"/><circle cx="120.0" cy="112" r="6.4" fill="#ffd08a"/><rect x="96.0" y="152" width="48.0" height="18" rx="2" fill="#a34c0f"/><rect x="102.4" y="26" width="35.2" height="11" rx="4" fill="#fbeee2"/><rect x="88.0" y="184" width="28.0" height="5" rx="2" fill="#fbeee2"/>
+  <rect x="160" y="0" width="80" height="200" rx="0" fill="#0c4537"/><path d="M173 170V100A27 27 0 0 1 227 100V170Z" fill="#1f7a5f"/><rect x="190.4" y="118" width="19.2" height="34" rx="4" fill="#9fd9bd"/><circle cx="200.0" cy="112" r="6.4" fill="#9fd9bd"/><rect x="176.0" y="152" width="48.0" height="18" rx="2" fill="#0c4537"/><rect x="182.4" y="26" width="35.2" height="11" rx="4" fill="#fbeee2"/><rect x="168.0" y="184" width="28.0" height="5" rx="2" fill="#fbeee2"/>
+  <rect x="240" y="0" width="80" height="200" rx="0" fill="#5b0e16"/><path d="M253 170V100A27 27 0 0 1 307 100V170Z" fill="#a32230"/><rect x="270.4" y="118" width="19.2" height="34" rx="4" fill="#f0a0a0"/><circle cx="280.0" cy="112" r="6.4" fill="#f0a0a0"/><rect x="256.0" y="152" width="48.0" height="18" rx="2" fill="#5b0e16"/><rect x="262.4" y="26" width="35.2" height="11" rx="4" fill="#fbeee2"/><rect x="248.0" y="184" width="28.0" height="5" rx="2" fill="#fbeee2"/>
 </svg>

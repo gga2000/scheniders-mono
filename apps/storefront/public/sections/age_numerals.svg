@@ -1,20 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Age number blocks section preview">
-  <rect width="320" height="200" fill="#ffd33d"/>
-  <rect x="176" y="14" width="120" height="20" rx="7" fill="#0f1e4a"/>
-  <rect x="20" y="54" width="62" height="72" rx="10" fill="#cf5f91"/>
-  <rect x="20" y="48" width="62" height="70" rx="10" fill="#ff8fc0"/>
-  <text x="51" y="102" font-family="sans-serif" font-size="52" font-weight="800" text-anchor="middle" fill="#0f1e4a">8</text>
-  <rect x="20" y="142" width="62" height="46" rx="9" fill="#fff6d8"/>
-  <rect x="92" y="54" width="62" height="72" rx="10" fill="#1d6f39"/>
-  <rect x="92" y="48" width="62" height="70" rx="10" fill="#2e9e53"/>
-  <text x="123" y="102" font-family="sans-serif" font-size="52" font-weight="800" text-anchor="middle" fill="#fffaf0">5</text>
-  <rect x="92" y="142" width="62" height="46" rx="9" fill="#fff6d8"/>
-  <rect x="164" y="54" width="62" height="72" rx="10" fill="#0e3c8d"/>
-  <rect x="164" y="48" width="62" height="70" rx="10" fill="#1656c4"/>
-  <text x="195" y="102" font-family="sans-serif" font-size="52" font-weight="800" text-anchor="middle" fill="#fffaf0">3</text>
-  <rect x="164" y="142" width="62" height="46" rx="9" fill="#fff6d8"/>
-  <rect x="236" y="54" width="62" height="72" rx="10" fill="#a8231a"/>
-  <rect x="236" y="48" width="62" height="70" rx="10" fill="#e8382b"/>
-  <text x="267" y="102" font-family="sans-serif" font-size="52" font-weight="800" text-anchor="middle" fill="#fffaf0">1</text>
-  <rect x="236" y="142" width="62" height="46" rx="9" fill="#fff6d8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Age numbers section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#fff"/>
+  <rect x="108" y="16" width="104" height="14" rx="5" fill="#14204a"/>
+  <text x="52" y="100" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="52" text-anchor="middle" fill="#ffcf24">8</text>
+  <text x="124" y="100" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="52" text-anchor="middle" fill="#ef7fae">5</text>
+  <text x="196" y="100" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="76" text-anchor="middle" fill="#1b6fd0">3</text>
+  <text x="268" y="100" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="52" text-anchor="middle" fill="#d92d1b">1</text>
+  <rect x="172" y="108" width="48" height="14" rx="7" fill="#14204a"/>
+  <rect x="38" y="111" width="28" height="7" rx="3" fill="#9aa6c4"/>
+  <rect x="110" y="111" width="28" height="7" rx="3" fill="#9aa6c4"/>
+  <rect x="254" y="111" width="28" height="7" rx="3" fill="#9aa6c4"/>
+  <rect x="16" y="134" width="66" height="60" rx="12" fill="#1b4fc4"/>
+  <rect x="90" y="134" width="66" height="60" rx="12" fill="#ef7fae"/>
+  <rect x="164" y="134" width="66" height="60" rx="12" fill="#ffcf24"/>
+  <rect x="238" y="134" width="66" height="60" rx="12" fill="#3fa4ec"/>
 </svg>
