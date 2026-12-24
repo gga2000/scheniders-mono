@@ -831,6 +831,9 @@ export function CheckoutFormRender({
       </span>
     ) : null;
 
+  // The soft layout keeps the row order its stores already run with.
+  const rowCls = soft ? "" : readingRowClass(locale);
+
   const steps = [s("stepCart"), s("stepDetails"), s("stepConfirm")];
   const submitting = status === "submitting";
   // A pill is a label like any trust row's (shownLabel): a door-check pill
@@ -957,9 +960,9 @@ export function CheckoutFormRender({
             {recognised && (
               <p
                 data-testid="welcome-back"
-                className={cn("flex items-center justify-between gap-bk-xs rounded-bk-input bg-bk-decor-a/40 px-3 py-2 text-xs sm:text-sm text-bk-ink", readingRowClass(locale))}
+                className={cn("flex items-center justify-between gap-bk-xs rounded-bk-input bg-bk-decor-a/40 px-3 py-2 text-xs sm:text-sm text-bk-ink", rowCls)}
               >
-                <span className={cn("inline-flex items-center gap-1.5", readingRowClass(locale))}>
+                <span className={cn("inline-flex items-center gap-1.5", rowCls)}>
                   <MaterialIcon name="waving_hand" className="text-sm" />
                   {s("welcomeBack")}
                 </span>
@@ -1245,13 +1248,13 @@ export function CheckoutFormRender({
 
             {/* Trust pills */}
             {pills.length > 0 && (
-              <ul className={cn("-mx-1 flex flex-wrap gap-bk-xs pt-bk-2xs", readingRowClass(locale))}>
+              <ul className={cn("-mx-1 flex flex-wrap gap-bk-xs pt-bk-2xs", rowCls)}>
                 {pills.map((pill) => (
                   <li
                     key={pill.label}
                     className={cn(
                       "inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold",
-                      readingRowClass(locale),
+                      rowCls,
                       soft ? "rounded-bk-pill bg-bk-surface-alt font-bk-body text-bk-ink" : "font-label bk-caps",
                     )}
                     style={
@@ -1337,7 +1340,7 @@ export function CheckoutFormRender({
             {pointsToEarn > 0 && (
               <p
                 data-points-to-earn={pointsToEarn}
-                className={cn("flex items-center gap-1.5 font-body text-sm text-bk-ink-soft", readingRowClass(locale))}
+                className={cn("items-center gap-1.5 font-body text-sm text-bk-ink-soft", soft ? "inline-flex" : "flex", rowCls)}
               >
                 <MaterialIcon name="loyalty" className="shrink-0 text-base" />
                 {s("earnOnDelivery").replace("{points}", formatPoints(pointsToEarn, locale))}
@@ -1377,8 +1380,8 @@ export function CheckoutFormRender({
                       }
                 }
               >
-                <div className={cn("flex items-center justify-between gap-bk-sm", readingRowClass(locale))}>
-                  <span className={cn("inline-flex items-center gap-2 font-display font-black text-sm bk-caps tabular-nums", readingRowClass(locale))}>
+                <div className={cn("flex items-center justify-between gap-bk-sm", rowCls)}>
+                  <span className={cn("inline-flex items-center gap-2 font-display font-black text-sm bk-caps tabular-nums", rowCls)}>
                     <MaterialIcon name="loyalty" className="text-xl" />
                     {s("youHavePoints").replace("{points}", formatPoints(pointsBalance ?? 0, locale))}
                   </span>
@@ -1390,7 +1393,7 @@ export function CheckoutFormRender({
                     {s("useAll")}
                   </button>
                 </div>
-                <div className={cn("flex items-center gap-bk-sm", readingRowClass(locale))}>
+                <div className={cn("flex items-center gap-bk-sm", rowCls)}>
                   <input
                     type="number"
                     min={0}

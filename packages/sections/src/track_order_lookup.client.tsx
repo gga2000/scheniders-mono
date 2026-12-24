@@ -18,9 +18,8 @@
 import { useId, useState } from "react";
 import { isValidIraqiMobile, resolveI18n } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon } from "./helpers/primitives";
-import { readingTextClass } from "./helpers/reading";
 import { useStoreBase } from "./helpers/store-context";
-import { FIELD_BORDER, cn } from "./helpers/utils";
+import { FIELD_BORDER } from "./helpers/utils";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./track_order_lookup";
 
@@ -127,7 +126,7 @@ export function TrackOrderLookupRender({
   return (
     <section className="px-4 py-bk-section-dense">
       <div
-        className={cn("mx-auto max-w-2xl p-bk-lg sm:p-bk-xl", readingTextClass(locale))}
+        className="mx-auto max-w-2xl p-bk-lg sm:p-bk-xl"
         style={{
           backgroundColor: "var(--bk-surface-alt, #f7f4ee)",
           color: "var(--bk-ink, #1a1a1a)",
@@ -137,8 +136,7 @@ export function TrackOrderLookupRender({
       >
         <CenteredSectionHeader
           as="h2"
-          align="reading"
-          locale={locale}
+          align="start"
           title={heading}
           titleField="heading_i18n"
           subtitle={subheading || undefined}

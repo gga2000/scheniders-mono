@@ -23,10 +23,9 @@ import type { LocaleCode } from "@scheniders/shared";
 import { ChunkyButton, ChunkyLink, MaterialIcon, Section, WhatsAppButton } from "./helpers/primitives";
 import { SchneidersProductCard } from "./helpers/product-card";
 import { PricePillCard } from "./helpers/price-pill-card";
-import { readingRowClass, readingTextClass } from "./helpers/reading";
 import { isBuyable } from "./helpers/stock";
 import { useStoreBase } from "./helpers/store-context";
-import { FIELD_BORDER, cn } from "./helpers/utils";
+import { FIELD_BORDER } from "./helpers/utils";
 import { formatCount } from "./helpers/format";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import type { SectionRenderContext } from "./_types";
@@ -166,7 +165,7 @@ export function SearchResultsGridRender({
       role="search"
       method="get"
       action={`${base}/search`}
-      className={cn("mb-bk-md flex gap-bk-xs", readingRowClass(locale))}
+      className="mb-bk-md flex gap-bk-xs"
     >
       <label htmlFor={searchId} className="sr-only">
         {searchLabel}
@@ -179,10 +178,7 @@ export function SearchResultsGridRender({
         enterKeyHint="search"
         defaultValue={query}
         placeholder={searchLabel}
-        className={cn(
-          "min-w-0 flex-1 px-3 py-3 font-body text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus",
-          readingTextClass(locale),
-        )}
+        className="min-w-0 flex-1 px-3 py-3 font-body text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
         style={{
           backgroundColor: "var(--bk-surface, #ffffff)",
           border: FIELD_BORDER,

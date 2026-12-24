@@ -49,7 +49,7 @@ import {
 import type { LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, ChunkyLink, MaterialIcon } from "./helpers/primitives";
 import { formatPieces } from "./helpers/format";
-import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
+import { readsRtl } from "./helpers/reading";
 import { FIELD_BORDER, cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "./helpers/whatsapp";
 import type { ClientSectionContext } from "./_types";
@@ -540,7 +540,9 @@ export function OrderTrackerRender({
   return (
     <section className="px-4 py-bk-section-dense">
       <div
-        className={cn("mx-auto max-w-2xl p-bk-lg sm:p-bk-xl", readingTextClass(locale))}
+        // On a computer screen the card is wide enough that start-aligned
+        // Arabic reads as misplaced: there, Arabic and Kurdish sit right.
+        className={cn("mx-auto max-w-2xl p-bk-lg sm:p-bk-xl", readsRtl(locale) && "lg:text-right")}
         style={{
           backgroundColor: "var(--bk-surface, #ffffff)",
           color: "var(--bk-ink, #1a1a1a)",
@@ -553,12 +555,11 @@ export function OrderTrackerRender({
           // On /track this is the page heading; on checkout_success the
           // confirmation owns the h1.
           as={ctx.runtime.page_id === "track" ? "h1" : "h2"}
-          align="reading"
-          locale={locale}
+          align="start"
           title={heading}
           titleField="heading_i18n"
           subtitle={resolveI18n(STRINGS.intro, locale)}
-          className="mb-bk-md"
+          className={cn("mb-bk-md", readsRtl(locale) && "lg:items-end lg:text-right")}
         />
         <form onSubmit={onSubmit} className="space-y-bk-sm" noValidate>
           <label className="block">
@@ -886,7 +887,7 @@ export function OrderStatusPanel({
             return (
               <li
                 key={step}
-                className={cn("relative flex items-center gap-bk-sm pb-bk-md last:pb-0", readingRowClass(locale))}
+                className="relative flex items-center gap-bk-sm pb-bk-md last:pb-0"
                 aria-current={isCurrent ? "step" : undefined}
               >
                 {!isLast && (
@@ -894,7 +895,7 @@ export function OrderStatusPanel({
                     aria-hidden="true"
                     className="absolute top-10"
                     style={{
-                      [readsRtl(locale) ? "right" : "left"]: "18px",
+                      left: "18px",
                       bottom: "0",
                       width: "var(--bk-border-thickness, 3px)",
                       backgroundColor:
