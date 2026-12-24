@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { Sun, Moon, Menu, Shield } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -85,7 +86,8 @@ export function AdminTopbar({ user, onMenuClick, isMobile, onOpenCommandPalette,
               </div>
               <div className="w-9 h-9 rounded-full bg-[#FBE38E] flex items-center justify-center flex-shrink-0 overflow-hidden ring-2 ring-[var(--primary)]/20 shadow-sm">
                 {user.avatar_url ? (
-                  <img
+                  <ThumbImg
+                    size={32}
                     src={user.avatar_url}
                     alt=""
                     className="w-full h-full object-cover"

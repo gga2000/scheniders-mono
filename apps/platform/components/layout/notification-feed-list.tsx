@@ -5,6 +5,7 @@
 // The dropdown owns the data and the actions; this owns how a day of activity
 // reads.
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import {
     Bell, Bot, Check, Clock, Plus, Package, RefreshCw,
     AtSign, X, Loader2, Layers, BellMinus, PackageX, Truck, Wallet, Star, Users,
@@ -388,7 +389,8 @@ export function NotificationFeedList({
                                                         <Bot className="w-3 h-3" />
                                                     </div>
                                                 ) : n.actor_avatar ? (
-                                                    <img
+                                                    <ThumbImg
+                                                        size={20}
                                                         src={n.actor_avatar}
                                                         alt={n.actor_name ?? ""}
                                                         className="w-5 h-5 rounded-full border border-[var(--card-border)] bg-[var(--background)] object-cover shadow-sm shrink-0"
