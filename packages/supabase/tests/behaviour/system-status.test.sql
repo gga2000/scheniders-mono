@@ -113,10 +113,21 @@ INSERT INTO public.notification_deliveries (channel, status, created_at) VALUES
     ('in_app', 'sent', '2026-12-16 11:59:00+03'),
     ('push', 'sent', '2026-12-16 08:00:00+03');
 
-INSERT INTO public.wallet_topup_requests (amount_iqd, outcome, decided_at, created_at) VALUES
-    (25000, NULL, NULL, '2026-12-16 09:30:00+03'),
-    (10000, NULL, NULL, '2026-12-16 11:00:00+03'),
-    (50000, 'approved', '2026-12-15 13:00:00+03', '2026-12-15 12:00:00+03');
+INSERT INTO public.wallet_topup_requests (id, tenant_id, amount_iqd, outcome, decided_at, created_at) VALUES
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000001', 25000, NULL, NULL, '2026-12-16 09:30:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000001', 10000, NULL, NULL, '2026-12-16 11:00:00+03'),
+    ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 50000, 'approved', '2026-12-15 13:00:00+03', '2026-12-15 12:00:00+03');
+-- Money in yesterday, as the Today tab counts it: the approved receipt, cash a
+-- super admin added and a card payment (62,000). Not the 40,000 added by
+-- mistake and taken back, the demo store's, or this morning's.
+INSERT INTO public.wallet_transactions (id, tenant_id, type, amount_iqd, payment_method, reference_id, created_at) VALUES
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000001', 'topup', 50000, 'zain_cash', 'topup_request:20000000-0000-4000-8000-000000000001', '2026-12-15 13:00:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000002', 'topup', 5000, 'manual', 'admin_topup:cash', '2026-12-15 14:00:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000002', 'topup', 7000, 'qi_card', 'qi_payment:card', '2026-12-15 23:59:00+03'),
+    ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'topup', 40000, 'manual', 'admin_topup:mistake', '2026-12-15 15:00:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000002', 'adjustment', -40000, 'manual', 'take_back:20000000-0000-4000-8000-000000000002', '2026-12-15 15:05:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000003', 'topup', 9000, 'manual', 'admin_topup:demo', '2026-12-15 15:00:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000001', 'topup', 3000, 'manual', 'admin_topup:today', '2026-12-16 08:00:00+03');
 
 INSERT INTO public.admin_users (user_id, email, admin_role, is_active) VALUES
     ('10000000-0000-4000-8000-000000000001', 'boss@example.com', 'super_admin', true),
@@ -260,7 +271,7 @@ SELECT pg_temp.check('switch: and back on, logged',
 -- Morning brief -----------------------------------------------------------------
 SELECT set_config('tt.brief', COALESCE(public.system_morning_brief('2026-12-16 09:00:00+03'), ''), true);
 SELECT pg_temp.check('brief: yesterday''s numbers',
-    current_setting('tt.brief') LIKE 'Yesterday: 1 new shop, 2 orders, 25,000 IQD sales, 50,000 IQD added to wallets.%');
+    current_setting('tt.brief') LIKE 'Yesterday: 1 new shop, 2 orders, 25,000 IQD sales, 62,000 IQD added to wallets.%');
 SELECT pg_temp.check('brief: today''s trials and receipts',
     current_setting('tt.brief') LIKE '%Today: 1 trial ends, 2 receipts waiting.%');
 SELECT pg_temp.check('brief: names the part that is down',

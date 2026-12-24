@@ -43,7 +43,7 @@ function NumbersBar({ bar }: { bar: DeskAnswer["bar"] | undefined }) {
       value: n(bar?.paying),
       note: bar ? t(`${formatCount(bar.new_paying_30d)} first paid in 30 days`, `أول دفعة خلال 30 يوم: ${formatCount(bar.new_paying_30d)}`) : undefined,
     },
-    { label: t("Plan prices a month", "أسعار الباقات بالشهر"), value: n(bar?.plan_prices_iqd), note: t("IQD, list price", "IQD، السعر الأصلي") },
+    { label: t("Plan prices a month", "أسعار الباقات بالشهر"), value: n(bar?.plan_prices_iqd), note: t("IQD, paying shops, with add-ons", "IQD، المتاجر اللي تدفع، ويا الإضافات") },
     { label: t("Our fees, 30 days", "رسومنا، 30 يوم"), value: n(bar?.fees_30d_iqd), note: "IQD" },
     {
       label: t("Renew in 7 days", "تتجدد خلال 7 أيام"),

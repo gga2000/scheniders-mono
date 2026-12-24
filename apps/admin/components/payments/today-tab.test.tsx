@@ -39,6 +39,7 @@ const dayOf = (day: string, over: Record<string, unknown> = {}) => ({
     { source: "by_hand", count: 1, iqd: 5000 },
   ],
   qi_test_reversed_iqd: 0,
+  taken_back_iqd: 0,
   by_staff: [person],
   gifts: { count: 1, days: 7, worth_iqd: 2100 },
   refused_count: 1,
@@ -126,6 +127,12 @@ describe("one day's money", () => {
     days.today = dayOf("2026-11-29", { qi_test_reversed_iqd: 1000 });
     drawTab();
     expect(await screen.findByText("Qi test payments taken back this day: 1,000 IQD, left out of the total.")).toBeTruthy();
+  });
+
+  it("says the top-ups staff took back, left out of the total", async () => {
+    days.today = dayOf("2026-11-29", { taken_back_iqd: 50_000 });
+    drawTab();
+    expect(await screen.findByText("Top-ups staff took back this day: 50,000 IQD, left out of the total.")).toBeTruthy();
   });
 
   it("says no one on the team did anything with money on a quiet day", async () => {

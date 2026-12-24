@@ -645,8 +645,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
         const [created, deliveredRows, withCourier, backRows, cancelledRows] = await Promise.all([
             sb.from("orders").select("id", { count: "exact", head: true })
                 .eq("tenant_id", n.tenant_id).is("deleted_at", null).neq("status", "pending_checkout").gte("created_at", start),
+            // Sales only: a refund that closed today, or a sale since sent back, is not a delivery.
             sb.from("orders").select("price")
-                .eq("tenant_id", n.tenant_id).is("deleted_at", null).gte("delivered_at", start),
+                .eq("tenant_id", n.tenant_id).is("deleted_at", null).gte("delivered_at", start)
+                .in("status", ["delivered", "completed"]).or("is_return.is.null,is_return.eq.false"),
             sb.from("orders").select("id", { count: "exact", head: true })
                 .eq("tenant_id", n.tenant_id).is("deleted_at", null).eq("status", "in_transit"),
             sb.from("order_status_history").select("order_id")

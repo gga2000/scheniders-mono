@@ -33,7 +33,10 @@ import { planLabel } from "@/types/admin";
 // ---------------------------------------------------------------------------
 
 /** The top-up route's answer: a repeat of a done request moved no money. */
-const topupAnswerSchema = z.object({ newBalance: z.number(), duplicate: z.boolean().default(false) });
+const topupAnswerSchema = z
+  .object({ newBalance: z.number(), walletNow: z.number().optional(), duplicate: z.boolean().default(false) })
+  // An answer from before walletNow says only the credit's own balance.
+  .transform((answer) => ({ ...answer, walletNow: answer.walletNow ?? answer.newBalance }));
 
 interface WalletRow {
   tenant_id: string;
@@ -331,7 +334,7 @@ export default function BillingPage() {
                   today's: the wallet list below, read again, shows today's. */}
               {topupMutation.data.duplicate
                 ? `${formatIQD(topupMutation.variables.amount)} was already added${toppedUpShop ? ` to ${toppedUpShop.business_name}` : ""}, so it was not added again.`
-                : `Added ${formatIQD(topupMutation.variables.amount)}${toppedUpShop ? ` to ${toppedUpShop.business_name}` : ""}. Wallet now ${formatIQD(topupMutation.data.newBalance)}.`}
+                : `Added ${formatIQD(topupMutation.variables.amount)}${toppedUpShop ? ` to ${toppedUpShop.business_name}` : ""}. Wallet now ${formatIQD(topupMutation.data.walletNow)}.`}
             </p>
           )}
         </div>

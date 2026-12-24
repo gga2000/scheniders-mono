@@ -28,7 +28,7 @@ function employee(
         effectiveRate: { baseMonthlySalary: base, perOrderBonus: perOrder, source: "role_default" },
         calculation: {
             employeeId: id, periodStart: START, periodEnd: END, baseSalary: base,
-            completedOrdersCount: b.genuine, orderBreakdown: b,
+            completedOrdersCount: b.genuine, orderIds: [], ordersCounted: "all", lateOrders: 0, orderBreakdown: b,
             orderStatusBreakdown: { total: b.completedTotal + 40, completed: b.completedTotal, inTransit: 18, cancelled: 9, rejected: 5, noResponse: 6, pending: 2, returns: b.refunds },
             orderBonus, pendingBonuses: bonuses, performanceBonusesTotal: bonusTotal, carriedIn,
             pendingAdvances: advances, advancesTotal, pendingPenalties: penalties, penaltiesTotal,
@@ -39,6 +39,7 @@ function employee(
         overlappingPayroll: null,
         orderDetails: [],
         returnedAfterPayment: [],
+        inTransitOrderIds: [],
     };
 }
 

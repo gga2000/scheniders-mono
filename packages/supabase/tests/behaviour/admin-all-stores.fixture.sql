@@ -55,7 +55,19 @@ CREATE TABLE public.orders (
     is_test boolean DEFAULT false,
     guide_practice boolean NOT NULL DEFAULT false,
     take_kind text,
-    deleted_at timestamptz
+    deleted_at timestamptz,
+    address_details text,
+    is_archived boolean DEFAULT false,
+    original_order_id uuid,
+    delivered_at timestamptz,
+    refunded_at timestamptz,
+    refund_status text
+);
+CREATE TABLE public.order_status_history (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    order_id uuid NOT NULL REFERENCES public.orders (id) ON DELETE CASCADE,
+    from_status text,
+    to_status text NOT NULL
 );
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 
@@ -201,6 +213,159 @@ AS $$
   SELECT lpad(shop.display_id::text, greatest(6, length(shop.display_id::text)), '0');
 $$;
 
+-- What a customer spent, as the shop's own Customers page works it out:
+-- customer_order_facts and its helpers, from
+-- 20261030231031_customer_trust_on_facts_and_ever_delivered_guard.sql
+-- public.order_base_id from 20260901221806_order_base_id_and_customer_order_counts.sql
+CREATE OR REPLACE FUNCTION public.order_base_id(_order_id text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path TO 'public'
+AS $function$
+    SELECT CASE
+        WHEN _order_id IS NULL OR _order_id = '' THEN ''
+        WHEN _order_id ~ 'LF-(\d+)-\d+$' THEN (regexp_match(_order_id, 'LF-(\d+)-\d+$'))[1]
+        WHEN _order_id LIKE 'DLV-%' THEN overlay(_order_id placing '' from 1 for 4)
+        WHEN _order_id ~ '\d' THEN (regexp_match(_order_id, '\d+'))[1]
+        ELSE _order_id
+    END;
+$function$;
+
+-- public.order_was_delivered from 20261031003357_order_delivered_at_stamp_and_history_from.sql
+CREATE OR REPLACE FUNCTION public.order_was_delivered(p_order_id uuid, p_delivered_at timestamptz)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path TO 'public'
+AS $function$
+    SELECT p_delivered_at IS NOT NULL
+        OR EXISTS (SELECT 1 FROM public.order_status_history h
+                    WHERE h.order_id = p_order_id
+                      AND (h.to_status IN ('delivered', 'completed')
+                           OR h.from_status IN ('delivered', 'completed')));
+$function$;
+
+CREATE OR REPLACE VIEW public.customer_order_facts AS
+WITH src AS (
+    SELECT
+        o.*,
+        orig.id     AS orig_id,
+        orig.order_id AS orig_order_id,
+        orig.price  AS orig_price,
+        -- An exchanged purchase stays a purchase: staff used to mark the
+        -- delivered original "rejected" (or cancelled / no answer) once an
+        -- exchange or return was made for it. The customer paid and kept an
+        -- item, so it counts as delivered.
+        CASE WHEN ex.exchanged THEN 'delivered' ELSE o.status::text END AS eff_status,
+        -- Same rule for the purchase an after-sale row points at (that row is
+        -- itself the exchange or return).
+        CASE WHEN oex.exchanged THEN 'delivered' ELSE orig.status::text END AS orig_eff_status
+    FROM public.orders o
+    LEFT JOIN public.orders orig
+           ON orig.id = o.original_order_id
+          AND orig.tenant_id = o.tenant_id
+          AND orig.deleted_at IS NULL
+          AND NOT COALESCE(orig.is_test, false)
+    -- Looked up once per row, and only for a closed-unsold purchase.
+    LEFT JOIN LATERAL (
+        SELECT true AS exchanged
+         WHERE NOT COALESCE(o.is_return, false)
+           AND o.status::text IN ('rejected', 'no_response', 'cancelled')
+           AND public.order_was_delivered(o.id, o.delivered_at)
+           AND EXISTS (SELECT 1 FROM public.orders c
+                        WHERE c.original_order_id = o.id
+                          AND c.tenant_id = o.tenant_id
+                          AND c.deleted_at IS NULL)
+    ) ex ON true
+    LEFT JOIN LATERAL (
+        SELECT true AS exchanged
+         WHERE NOT COALESCE(orig.is_return, false)
+           AND orig.status::text IN ('rejected', 'no_response', 'cancelled')
+           AND public.order_was_delivered(orig.id, orig.delivered_at)
+    ) oex ON true
+    WHERE o.phone IS NOT NULL
+      AND o.deleted_at IS NULL
+      AND NOT COALESCE(o.is_archived, false)
+      AND NOT COALESCE(o.is_test, false)
+      AND o.status::text <> 'pending_checkout'
+      AND public.normalize_phone_for_search(o.phone) <> ''
+),
+f AS (
+    SELECT
+        s.tenant_id,
+        public.normalize_phone_for_search(s.phone)                 AS norm_phone,
+        s.id,
+        public.order_base_id(COALESCE(s.orig_order_id, s.order_id)) AS base_id,
+        s.created_at,
+        s.eff_status                                               AS status,
+        COALESCE(s.is_return, false)                               AS is_return,
+        s.customer_name,
+        s.city,
+        s.governorate_code,
+        s.secondary_phone,
+        s.address_details,
+        s.price,
+        s.items,
+        s.orig_id,
+        s.orig_price,
+        s.orig_eff_status,
+        (s.eff_status = 'refund_delivered'
+            OR s.refunded_at IS NOT NULL
+            OR s.refund_status::text IN ('pending', 'refunded'))  AS is_refund_signal,
+        -- Severe risk is a refused or unanswered purchase. A refused return
+        -- pickup is not the customer refusing to pay.
+        (NOT COALESCE(s.is_return, false)
+            AND s.eff_status IN ('rejected', 'no_response'))       AS is_severe
+    FROM src s
+)
+SELECT
+    f.tenant_id,
+    f.norm_phone,
+    f.id,
+    f.base_id,
+    f.created_at,
+    f.status,
+    f.is_return,
+    f.customer_name,
+    f.city,
+    f.governorate_code,
+    f.secondary_phone,
+    f.address_details,
+    -- One delivery per purchase: a split order (LF-123-1, LF-123-2) delivered
+    -- in two parcels is one delivered order, not two.
+    (NOT f.is_return AND f.orig_id IS NULL
+        AND f.status IN ('completed', 'delivered')
+        AND row_number() OVER (
+            PARTITION BY f.tenant_id, f.norm_phone, f.base_id,
+                         (NOT f.is_return AND f.orig_id IS NULL AND f.status IN ('completed', 'delivered'))
+            ORDER BY f.created_at, f.id) = 1)                      AS is_delivered,
+    CASE
+        WHEN NOT f.is_return AND f.status IN ('completed', 'delivered') AND f.orig_id IS NULL
+            THEN COALESCE(f.price, 0)
+        WHEN NOT f.is_return AND f.status IN ('completed', 'delivered')
+             AND f.orig_eff_status IN ('completed', 'delivered')
+            THEN greatest(COALESCE(f.price, 0), -abs(COALESCE(f.orig_price, 0)))
+        WHEN f.is_return AND f.status = 'refund_delivered'
+             AND f.orig_eff_status IN ('completed', 'delivered')
+            THEN -least(abs(COALESCE(f.price, 0)), abs(COALESCE(f.orig_price, 0)))
+        ELSE 0
+    END                                                            AS spend_delta,
+    f.is_refund_signal,
+    CASE
+        WHEN NOT f.is_return AND f.orig_id IS NULL
+             AND f.status IN ('completed', 'delivered')
+             AND jsonb_typeof(f.items) = 'array'
+            THEN (SELECT COALESCE(sum((e ->> 'quantity')::numeric), 0) FROM jsonb_array_elements(f.items) e)
+        ELSE 0
+    END                                                            AS delivered_items,
+    f.is_severe,
+    -- A refund is a minor signal, once per purchase, and not on top of a
+    -- purchase that already counts as severe.
+    (f.is_refund_signal
+        AND NOT bool_or(f.is_severe) OVER (PARTITION BY f.tenant_id, f.norm_phone, f.base_id)) AS is_minor_refund
+FROM f;
 
 INSERT INTO public.tenants (id, business_name, slug, status, display_id, is_demo, is_prospect) VALUES
     ('a0000000-0000-0000-0000-00000000000a', 'Perfume shop', 'perfume', 'active', 100012, false, false),
@@ -223,7 +388,9 @@ INSERT INTO public.orders (tenant_id, order_id, customer_name, phone, secondary_
     -- A return order: listed, never a purchase.
     ('b0000000-0000-0000-0000-00000000000b', 'B2', 'احمد', '07709998888', NULL, 'Karrada', 'BGD',
      '[]', 20000, 'refund_delivered', now() - interval '4 days');
-UPDATE public.orders SET is_return = true WHERE order_id = 'B2';
+UPDATE public.orders
+   SET is_return = true, original_order_id = (SELECT b.id FROM public.orders b WHERE b.order_id = 'B1')
+ WHERE order_id = 'B2';
 
 -- Zainab: one new order today, at the first shop.
 INSERT INTO public.orders (tenant_id, order_id, customer_name, phone, city, governorate_code, price, status, created_at) VALUES

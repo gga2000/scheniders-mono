@@ -83,6 +83,13 @@ describe("Quick Top-Up after a press", () => {
     expect(screen.queryByText(/Added 50,000 IQD/)).toBeNull();
   });
 
+  it("says what the wallet holds after the top-up paid a waiting month, not the credit's own balance", async () => {
+    serve(() => Promise.resolve(json({ newBalance: 25000, walletNow: 16000 })));
+    await fill(KUT, "25000");
+    fireEvent.click(screen.getByRole("button", { name: "Add 25,000 IQD" }));
+    expect(await screen.findByText(/Added 25,000 IQD to Kut Perfumes\. Wallet now 16,000 IQD\./)).toBeTruthy();
+  });
+
   it("holds the form while a top-up runs, so nothing typed then is lost", async () => {
     let answer: (res: Response) => void = () => {};
     serve(() => new Promise<Response>((resolve) => (answer = resolve)));

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Target, Calendar, FileText } from "lucide-react";
 import { formatIQD } from "@/lib/utils";
+import { baghdadDayKey } from "@/lib/order-window";
 
 interface MarketingExpenseModalProps {
     isOpen: boolean;
@@ -20,7 +21,7 @@ export function MarketingExpenseModal({
 }: MarketingExpenseModalProps) {
     const [amount, setAmount] = useState<string>("");
     const [notes, setNotes] = useState("");
-    const [date, setDate] = useState(dateRange.endDate || new Date().toISOString().split("T")[0]);
+    const [date, setDate] = useState(dateRange.endDate || baghdadDayKey());
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {

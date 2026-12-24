@@ -463,6 +463,34 @@ BEGIN
 END;
 $t$;
 
+-- 5c'. A locked shop with nothing in its wallet gets 25,000: the 9,000 month is
+-- paid in the same step. The answer gives the ledger row's balance (25,000) and
+-- what the wallet holds now (16,000), also when the same top-up is sent again;
+-- and the ledger's own times keep the order the money moved in.
+INSERT INTO public.tenants (id, plan, status, trial_ends_at, display_id, business_name) VALUES
+  ('30000000-0000-4000-8000-00000000000c', 'starter', 'trial', now() - interval '1 hour', 100903, 'Second Locked Shop');
+INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES ('30000000-0000-4000-8000-00000000000c', 0);
+DO $t$
+DECLARE
+    shop constant uuid := '30000000-0000-4000-8000-00000000000c';
+    res jsonb;
+    kinds text[];
+BEGIN
+    FOR i IN 1..2 LOOP
+        res := public.admin_topup_wallet(shop, 25000, 'x', '32000000-0000-4000-8000-000000000002', 'manual', 'admin_topup:r5:' || shop::text);
+        IF (res->>'new_balance')::int IS DISTINCT FROM 25000
+           OR (res->>'wallet_now')::int IS DISTINCT FROM 16000 OR (res->>'duplicate')::boolean IS DISTINCT FROM (CASE i WHEN 2 THEN true END) THEN
+            RAISE EXCEPTION 'FAIL what the wallet holds after a top-up that paid the month, press %: %', i, res;
+        END IF;
+    END LOOP;
+    SELECT array_agg(x.type::text ORDER BY x.created_at) INTO kinds FROM public.wallet_transactions x WHERE x.tenant_id = shop;
+    IF kinds IS DISTINCT FROM ARRAY['topup', 'charge']
+       OR (SELECT count(DISTINCT x.created_at) FROM public.wallet_transactions x WHERE x.tenant_id = shop) <> 2 THEN
+        RAISE EXCEPTION 'FAIL the top-up and the month it paid have their own times, in order: %', kinds;
+    END IF;
+END;
+$t$;
+
 -- ---------------------------------------------------------------------------
 -- 5d. A receipt credit is support's only up to the receipt's amount, and a
 -- card credit only while the payment is still open (20261130031531).
@@ -618,5 +646,12 @@ BEGIN
     END IF;
 END;
 $t$;
+
+-- As the admin app calls it: with the service role's own rights.
+BEGIN;
+SELECT set_config('test.role', 'service_role', true);
+SET LOCAL ROLE service_role;
+SELECT public.admin_topup_wallet('30000000-0000-4000-8000-00000000000c', 2500, 'x', '32000000-0000-4000-8000-000000000002', 'manual', 'admin_topup:r6:c');
+ROLLBACK;
 
 SELECT 'topup: all checks passed' AS result;

@@ -175,6 +175,11 @@ describe("PrimePaymentDetail", () => {
         expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     });
 
+    it("offers the approval again on a payment approved here that left orders open", () => {
+        show({ at: new Date().toISOString(), source: "app", importId: "imp-4", closed: 3 });
+        expect(screen.getByRole("button", { name: "Approve 2 matching" })).toBeTruthy();
+    });
+
     it("exports every parcel with its numbers", () => {
         show();
         fireEvent.click(screen.getByRole("button", { name: "Export" }));

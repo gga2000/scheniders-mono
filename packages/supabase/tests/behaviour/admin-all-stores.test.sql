@@ -14,7 +14,8 @@
 --   One person:
 --     * a second number on an order joins two numbers, across shops and
 --       phone formats (+964 770 ..., 0770 ...);
---     * a return is listed but is not a purchase; spent is delivered money.
+--     * a return is listed but is not a purchase; spent is what the shop's own
+--       Customers page says: delivered money, less what was paid back.
 --   The refresh is incremental: a new order that carries two known numbers
 --   joins their people; taking the second number off splits them again.
 --   Same person: joins two people, logs it, and undo splits them again.
@@ -115,7 +116,14 @@ BEGIN
     PERFORM pg_temp.check('ahmed: 3 orders, return not counted', (_ahmed->>'orders')::int = 3);
     PERFORM pg_temp.check('ahmed: 2 delivered', (_ahmed->>'delivered')::int = 2);
     PERFORM pg_temp.check('ahmed: 1 refused', (_ahmed->>'refused')::int = 1);
-    PERFORM pg_temp.check('ahmed: spent is delivered money only', (_ahmed->>'spent')::bigint = 50000);
+    -- A1 30,000 kept; B1 20,000 came back whole as B2.
+    PERFORM pg_temp.check('ahmed: spent is delivered money less the refund', (_ahmed->>'spent')::bigint = 30000);
+    PERFORM pg_temp.check('ahmed: nothing spent at the shop that paid it back',
+        pg_temp.pick(_ahmed->'shop_list', 'code', '100095')->>'spent' = '0');
+    PERFORM pg_temp.check('spent: the same total as the shops'' own Customers pages',
+        (SELECT sum(spent) FROM public.admin_customer_person_shops)
+          = (SELECT sum(f.spend_delta) FROM public.customer_order_facts f
+               JOIN public.admin_customer_order_keys k ON k.order_id = f.id));
     PERFORM pg_temp.check('ahmed: two shops', (_ahmed->>'shops')::int = 2);
     PERFORM pg_temp.check('ahmed: most used name', _ahmed->>'name' = 'أحمد كاظم');
     PERFORM pg_temp.check('ahmed: shop with most spend first',
