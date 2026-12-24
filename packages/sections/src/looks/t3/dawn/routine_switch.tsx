@@ -10,7 +10,7 @@
 // =====================================================================
 
 import { z } from "zod";
-import { resolveI18n, type LocaleCode } from "@scheniders/shared";
+import { matchesAllTokens, resolveI18n, searchTokens, type LocaleCode } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
@@ -56,32 +56,61 @@ const defaultProps: Props = {
   tint_page: true,
 };
 
+// What a routine is made of, in its order, by the words shops name it with.
+const CLEANSER = ["غسول", "منظف", "cleanser", "face wash"];
+const TONER = ["تونر", "toner"];
+const SERUM = ["سيروم", "serum"];
+const SUNSCREEN = ["واقي شمس", "واقي الشمس", "sunscreen", "spf"];
+const CREAM = ["كريم", "مرطب", "cream", "moisturizer"];
+const LAST = ["زيت", "بلسم", "oil", "balm"];
+const MORNING = [CLEANSER, TONER, SERUM, SUNSCREEN];
+const EVENING = [CLEANSER, SERUM, CREAM, LAST];
+/** Named with a routine's word, but not for the face. */
+const ELSEWHERE = ["شعر", "hair", "جسم", "body", "اساس", "foundation"];
+
+/** The shop's own products for each step of a routine. Only the name is
+ *  read: a cream's description says «بعد الغسول» too. */
+function findSteps(kinds: string[][], ctx: SectionRenderContext): string[] {
+  const named = (name: string, words: string[]) => words.some((w) => matchesAllTokens(name, searchTokens(w)));
+  const free = chooseProducts([], ctx, ctx.products.length).filter((p) => !named(p.name, ELSEWHERE));
+  const found: string[] = [];
+  for (const kind of kinds) {
+    // «كريم واقي شمس» is the morning's last step, never the night cream.
+    const hit = free.find((p) => !found.includes(p.id) && named(p.name, kind) && (kind === SUNSCREEN || !named(p.name, SUNSCREEN)));
+    if (hit) found.push(hit.id);
+  }
+  return found;
+}
+
 export function resolveRoutines(props: Props, ctx: SectionRenderContext): { morning: Routine; evening: Routine } {
   const locale: LocaleCode = ctx.runtime.locale;
-  const build = (steps: Props["morning_steps"], fallback: string[]): Routine["steps"] => {
-    const products = chooseProducts(steps.length > 0 ? steps.map((s) => s.product_id) : fallback, ctx, 5);
-    return products.map((p) => ({
-      ...slim(p),
-      step: resolveI18n(steps.find((s) => s.product_id === p.id)?.step_i18n, locale).trim(),
-    }));
+  // The merchant's steps, else the ones their products are named for. A shop
+  // with neither shows its first products, and nobody calls those a routine.
+  const build = (steps: Props["morning_steps"], kinds: string[][]): Pick<Routine, "steps" | "ordered"> => {
+    const found = steps.length > 0 ? steps.map((s) => s.product_id) : findSteps(kinds, ctx);
+    const ordered = found.length >= 2 || steps.length > 0;
+    return {
+      ordered,
+      steps: chooseProducts(ordered ? found : [], ctx, ordered ? 5 : 4).map((p) => ({
+        ...slim(p),
+        step: resolveI18n(steps.find((s) => s.product_id === p.id)?.step_i18n, locale).trim(),
+      })),
+    };
   };
-  const first = chooseProducts([], ctx, 8).map((p) => p.id);
-  // Six products or more: the first four, then the first with the rest.
-  const evening = first.length >= 6 ? [first[0], ...first.slice(4)].slice(0, 4) : first.slice(0, 4);
   return {
     morning: {
       image: props.morning_image_url,
       imageWide: wideOf(props.morning_image_url, props.morning_image_wide_url),
       heading: resolveI18n(props.morning_heading_i18n, locale),
       sub: resolveI18n(props.morning_sub_i18n, locale),
-      steps: build(props.morning_steps, first.slice(0, 4)),
+      ...build(props.morning_steps, MORNING),
     },
     evening: {
       image: props.evening_image_url,
       imageWide: wideOf(props.evening_image_url, props.evening_image_wide_url),
       heading: resolveI18n(props.evening_heading_i18n, locale),
       sub: resolveI18n(props.evening_sub_i18n, locale),
-      steps: build(props.evening_steps, evening),
+      ...build(props.evening_steps, EVENING),
     },
   };
 }
