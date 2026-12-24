@@ -206,7 +206,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             revealRow(part, `${part}-tile`);
             return;
         }
-        const el = document.getElementById(FOCUS_OF[key] ?? (key === "photo" || key === "photos" ? "section-daily" : "section-more"));
+        const el = document.getElementById(FOCUS_OF[key] ?? (key === "photo" || key === "photos" || key === "clip" ? "section-daily" : "section-more"));
         el?.scrollIntoView({ behavior: "smooth", block: "center" });
         if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLButtonElement) el.focus({ preventScroll: true });
     };

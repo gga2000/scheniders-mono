@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cookies, headers } from "next/headers";
 import { RenderPage, toSectionTenant } from "@scheniders/sections";
+import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import {
   assignAbArm,
   evaluateSegments,
@@ -180,6 +181,7 @@ export async function V2Page({
         </>
       )}
       <SectionReveal />
+      {(renderCtx.product?.clip || renderCtx.products.some((p) => p.clip)) && <ClipPlayerLoader />}
       {Object.keys(abArms).length > 0 && !draftView && (
         <ExperimentBeacon tenantId={renderCtx.tenant.id} arms={abArms} />
       )}

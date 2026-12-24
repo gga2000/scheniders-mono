@@ -37,6 +37,7 @@ import type { CountForms } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
 import { chromeString } from "./helpers/chrome-strings";
 import { cn } from "./helpers/utils";
+import { ClipStage } from "./helpers/clip-mark";
 import { readsRtl } from "./helpers/reading";
 import type { ClientSectionContext, SectionRenderContext } from "./_types";
 import type { Props } from "./pdp_gallery";
@@ -398,6 +399,7 @@ export function PdpGalleryRender({
                   sizes="(max-width: 768px) 50vw, 25vw"
                   fit="cover"
                 />
+                {i === 0 && stockLeft > 0 && <ClipStage product={product} locale={locale} />}
                 {isMoreTile && (
                   <span
                     aria-hidden="true"
@@ -453,6 +455,7 @@ export function PdpGalleryRender({
                 aspectClass,
               )}
             >
+              {i === 0 && stockLeft > 0 && <ClipStage product={product} locale={locale} />}
               <Wipe key={src} on={i === 0 && lead === src} auto={props.aspect === "auto"}>
                 <FramedImage
                   src={src}
@@ -510,6 +513,7 @@ export function PdpGalleryRender({
         ) : (
           <div className="block w-full h-full relative">{mainImage}</div>
         )}
+        {active === 0 && stockLeft > 0 && <ClipStage product={product} locale={locale} />}
         {plain ? null : overlayStickers}
       </BentoCard>
       {props.show_thumbnails && images.length > 1 && (

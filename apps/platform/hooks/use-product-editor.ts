@@ -11,7 +11,7 @@ import { SERIAL_PRODUCTS_KEY } from "@/hooks/use-order-serials";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
-import { cleanOccasions, isCanonicalSlug, parsePartValues, slugify, productSoldBy, type PartValues, type SellUnit } from "@scheniders/shared";
+import { cleanOccasions, isCanonicalSlug, parsePartValues, parseProductClip, slugify, productSoldBy, type PartValues, type ProductClip, type SellUnit } from "@scheniders/shared";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { productRepository } from "@/lib/repositories/product-repository";
@@ -56,6 +56,8 @@ export interface ProductEditorFormData {
 
     // Media
     image_url: string;
+    // The short clip that plays inside the photo (products.clip jsonb)
+    clip: ProductClip | null;
 
     // Pricing
     price: number;
@@ -326,6 +328,7 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     order_bumps: [],
     feature_cards: [],
     part_values: {},
+    clip: null,
     inventory_history: [],
     suppliers: [],
     activity_log: [],
@@ -554,6 +557,7 @@ export function productToFormData(product: Product): ProductEditorFormData {
         order_bumps: [], // loaded separately from product_order_bumps table
         feature_cards: coerceFeatureCards(product.feature_cards), // jsonb column on products
         part_values: parsePartValues(product.part_values),
+        clip: parseProductClip(product.clip),
         inventory_history: [], // loaded separately from inventory_history table
         suppliers: [], // loaded separately from product_suppliers table
         activity_log: [], // loaded separately from product_activity_log table
@@ -1251,6 +1255,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     booking_enabled: formData.booking_enabled,
                     feature_cards: serializeFeatureCards(formData.feature_cards),
                     part_values: formData.part_values,
+                    clip: formData.clip,
                 }, NO_ROW_REFRESH);
 
                 if (newProduct) {
@@ -1389,6 +1394,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     booking_enabled: formData.booking_enabled,
                     feature_cards: serializeFeatureCards(formData.feature_cards),
                     part_values: formData.part_values,
+                    clip: formData.clip,
                 }, { expectedUpdatedAt: baseUpdatedAtRef.current ?? undefined, refresh: false });
                 baseUpdatedAtRef.current = savedUpdatedAt;
 
@@ -1563,6 +1569,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 booking_enabled: formData.booking_enabled,
                 feature_cards: serializeFeatureCards(formData.feature_cards),
                 part_values: formData.part_values,
+                clip: formData.clip,
             }, NO_ROW_REFRESH);
 
             copyId = newProduct?.id ?? null;

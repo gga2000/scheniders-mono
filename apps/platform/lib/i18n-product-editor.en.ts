@@ -31,6 +31,7 @@ export const en: Record<string, string> = {
     "productEditor.changedDot": "changed",
     "productEditor.price.thousands": "Did you mean {price}?",
     "productEditor.field.photo": "Photo",
+    "productEditor.field.clip": "Short video",
     "productEditor.field.photos": "Photos",
     "productEditor.field.name": "Name",
     "productEditor.field.price": "Price",

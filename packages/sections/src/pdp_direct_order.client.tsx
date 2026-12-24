@@ -69,6 +69,7 @@ import {
   governorateDeliveryHours,
   shownLabel,
 } from "@scheniders/shared/service-promises";
+import { ClipStage } from "./helpers/clip-mark";
 import { useCart } from "./helpers/cart-store";
 import { trackPixel, trackProductView, handOffPurchase } from "./helpers/pixels";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
@@ -1537,6 +1538,7 @@ export function PdpDirectOrderRender({
                   className="object-cover"
                 />
               )}
+              {mainImage === galleryImages[0] && <ClipStage product={product} locale={locale} />}
             </div>
             {/* Thumbnail strip — only when the product actually has extra
                 gallery photos; tapping a thumb swaps the main image. */}

@@ -35,6 +35,7 @@ export const ar: Record<string, string> = {
     "productEditor.changedDot": "تغيّر",
     "productEditor.price.thousands": "تقصد {price}؟",
     "productEditor.field.photo": "الصورة",
+    "productEditor.field.clip": "الفيديو القصير",
     "productEditor.field.photos": "الصور",
     "productEditor.field.name": "الاسم",
     "productEditor.field.price": "السعر",
