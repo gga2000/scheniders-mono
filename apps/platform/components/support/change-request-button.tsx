@@ -5,7 +5,7 @@ import { CheckCircle2, Lightbulb, Loader2, MessageCircle, Send } from "lucide-re
 import { usePathname } from "next/navigation";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { toast } from "@/hooks/use-toast";
-import { useSupportAction, useSupportThread } from "@/hooks/use-support";
+import { useSupportAction, useSupportThread, useWarmSupportThread } from "@/hooks/use-support";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useSupportStore } from "@/store/use-support-store";
 import { SUPPORT_MESSAGE_MAX } from "@/lib/support/schema";
@@ -23,7 +23,9 @@ export function ChangeRequestButton() {
     const [body, setBody] = useState("");
     const [sent, setSent] = useState(false);
     const action = useSupportAction();
-    const { data: thread } = useSupportThread(false);
+    // Only the open panel shows our WhatsApp link, so a closed one reads nothing.
+    const { data: thread } = useSupportThread(false, open);
+    const warmThread = useWarmSupportThread();
     const openChat = useSupportStore((s) => s.open);
     const text = body.trim();
 
@@ -66,6 +68,7 @@ export function ChangeRequestButton() {
                     rail closed = a bar of about 1272px; rail open needs a 1544px window). */}
                 <button
                     type="button"
+                    onPointerEnter={warmThread}
                     aria-label={t("changeRequest.button")}
                     title={t("changeRequest.button")}
                     className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-3 text-sm font-semibold text-foreground transition-all hover:border-[var(--foreground-muted)] active:scale-95 @min-[1270px]/topbar:px-3.5"
