@@ -27,6 +27,15 @@ vi.mock("@/lib/auth/require-request-caller", () => ({
     },
 }));
 
+/** The limiter's next answers; it allows when none is queued. */
+const consumeRateLimit = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/rate-limit", () => ({ consumeRateLimit, rateLimitHeaders: () => ({ "Retry-After": "60" }) }));
+const allowed = { allowed: true, remaining: 9, resetAt: null, retryAfterSeconds: 0 };
+const refused = { ...allowed, allowed: false, remaining: 0, retryAfterSeconds: 60 };
+beforeEach(() => {
+    consumeRateLimit.mockReset().mockResolvedValue(allowed);
+});
+
 vi.mock("@/lib/supabase-server", () => ({
     createSupabaseServiceClient: () => ({
         rpc: state.rpc,
@@ -84,6 +93,14 @@ describe("PATCH /api/tenant/slug", () => {
             previous: "tenant-1783087997714",
             unchanged: false,
         });
+    });
+
+    it("stops a shop that keeps changing its address", async () => {
+        consumeRateLimit.mockResolvedValueOnce(refused);
+        const res = await PATCH(patch({ slug: "noor-beauty" }));
+        expect(res.status).toBe(429);
+        expect(consumeRateLimit.mock.calls[0][0]).toBe("tenant-slug:tenant-a");
+        expect(state.rpc).not.toHaveBeenCalled();
     });
 
     it("ignores any tenant id in the body", async () => {

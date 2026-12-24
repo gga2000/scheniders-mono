@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { translations } from "@/lib/i18n";
-import { PRIME_TICKET_MAX_CHARS, primeDifferencesDraft, primeDifferencesTicketOrder } from "./differences-draft";
+import { PRIME_TICKET_MAX_CHARS } from "./ticket-drafts";
+import { primeDifferencesDraft, primeDifferencesTicketOrder } from "./differences-draft";
 
 const t = (key: string, vars?: Record<string, string | number>) => (translations.ar[key] ?? key).replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? `{${k}}`));
 
@@ -15,7 +16,7 @@ const row = (n: number, over: { primeCollect?: number; primeFee?: number; kind?:
 
 describe("primeDifferencesDraft", () => {
     it("lists each differing parcel by the number Prime knows, our amount beside theirs", () => {
-        const text = primeDifferencesDraft([row(1, { primeCollect: 30_000 }), row(2, { primeFee: 6_000 }), row(3, { kind: "match" })], 3720179, t);
+        const { text } = primeDifferencesDraft([row(1, { primeCollect: 30_000 }), row(2, { primeFee: 6_000 }), row(3, { kind: "match" })], 3720179, t);
         const lines = text.split("\n");
         expect(lines).toHaveLength(4);
         expect(lines[0]).toContain("3720179");
@@ -25,7 +26,7 @@ describe("primeDifferencesDraft", () => {
 
     it("never passes Prime's limit, and counts what it left out", () => {
         const many = Array.from({ length: 60 }, (_, i) => row(i + 1, { primeCollect: 30_000, primeFee: 6_000 }));
-        const text = primeDifferencesDraft(many, 3720179, t);
+        const { text } = primeDifferencesDraft(many, 3720179, t);
         expect(text.length).toBeLessThanOrEqual(PRIME_TICKET_MAX_CHARS);
         const shown = text.split("\n").filter((l) => l.includes("المستلم")).length;
         expect(shown).toBeGreaterThan(3);

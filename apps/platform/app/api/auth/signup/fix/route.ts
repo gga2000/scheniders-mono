@@ -114,6 +114,7 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
             `${request.nextUrl.origin}/api/auth/callback?next=/orders`,
         );
         if (!change.ok) {
+            if ("confirmed" in change) return refuse(409, "confirmed");
             if ("waitSeconds" in change) return refuse(429, "wait", { retry_after: change.waitSeconds });
             reportOrderError(change.error, { operation: "signup-fix-email", tenantId });
             return refuse(502, "send_failed");

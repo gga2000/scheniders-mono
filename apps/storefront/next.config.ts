@@ -36,6 +36,11 @@ const nextConfig: NextConfig = {
         source: "/landing/v5/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
+      // The icon font: its file name holds its own hash (lib/icon-font.ts).
+      {
+        source: "/icon-font/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       // The features page's images and link preview, versioned the same way
       // (public/features/v1).
       {
@@ -52,7 +57,9 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "*.supabase.co",
+        // This project's own storage only: any other project's files would be
+        // resized and served from the shops' addresses at our cost.
+        hostname: "sduvpgqwhxragxtxztur.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
       {

@@ -38,6 +38,20 @@ beforeEach(() => {
 });
 
 describe("GET /api/merchants/stats", () => {
+  it("asks the database for the Advanced filters, and reads nothing when they cannot be read", async () => {
+    const advanced = (value: string) =>
+      new URLSearchParams({
+        advanced: JSON.stringify({ logic: "and", groups: [{ logic: "and", conditions: [{ field: "orders", operator: "gt", value }] }] }),
+      }).toString();
+
+    expect((await call(advanced("5"))).status).toBe(200);
+    expect(stub.callsTo("tenants.or")).toContainEqual(["and(and(staff_orders_30d.gt.5))"]);
+
+    const reads = stub.callsTo("tenants.select").length;
+    expect((await call(advanced("many"))).status).toBe(400);
+    expect(stub.callsTo("tenants.select")).toHaveLength(reads);
+  });
+
   it("leaves the demo store and prospect stores out of every count", async () => {
     stub.state.tables.tenants = [
       shop(1),

@@ -224,7 +224,12 @@ export default async function TenantLayout({ params, children }: Props) {
           (typography.display/body), so a second URL for them was a duplicate
           render-blocking stylesheet (RC3). Cairo / Noto Sans Arabic /
           Bricolage / DM Sans come from next/font in the root layout. */}
-      {bkFontsUrl && <link rel="stylesheet" href={bkFontsUrl} />}
+      {bkFontsUrl && (
+        <>
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+          <link rel="stylesheet" href={bkFontsUrl} />
+        </>
+      )}
       {(() => {
         const rawCustomCss = v2?.custom_css ?? tenant.store_config?.custom_css;
         return rawCustomCss ? (

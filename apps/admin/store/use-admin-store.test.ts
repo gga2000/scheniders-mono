@@ -145,6 +145,7 @@ describe("merchantFiltersOn", () => {
     ["the balance filter", () => store().setBalanceFilter("low")],
     ["the health filter", () => store().setHealthFilter("at_risk")],
     ["a date range's first day", () => store().setDateRange({ from: "2026-11-18", to: null })],
+    ["the Advanced filters", () => store().setAdvancedFilters({ logic: "and", groups: [] })],
     ["a date range's last day", () => store().setDateRange({ from: null, to: "2026-11-18" })],
   ])("is on with %s, and off again once the filters are cleared", (_name, set) => {
     set();

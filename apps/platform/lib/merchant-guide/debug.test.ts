@@ -49,6 +49,12 @@ describe("guide checking panel: where the shop stands", () => {
             "open_done",
             "basics_done",
             "done_card_closed",
+            "day_order_done",
+            "day_products_done",
+            "day_delivery_done",
+            "day_share_done",
+            "day_ring_done",
+            "day_look_done",
         ]);
         expect(steps[0].tookMs).toBeNull();
         expect(steps[1].tookMs).toBe(40_000);

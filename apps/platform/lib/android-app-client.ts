@@ -17,15 +17,34 @@ import {
     hasAppLaunchFragment,
     parseAppLaunchFragment,
     AppDeviceLinkSchema,
+    ANDROID_PACKAGE,
     type AppDeviceLink,
 } from "@/lib/android-app";
 import { diag } from "@/lib/diag";
+import { z } from "zod";
 
 const PENDING_KEY = "fermi:appDeviceLink";
 const LINKED_KEY = "fermi:appDeviceId";
 const PLAY_KEY = "fermi:playApp";
 
+/** The launch's link, and whether the app itself opened the page that carried it. */
+const PendingAppLinkSchema = z.object({ link: AppDeviceLinkSchema, fromApp: z.boolean() });
+export type PendingAppLink = z.infer<typeof PendingAppLinkSchema>;
+
 const playListeners = new Set<() => void>();
+
+/**
+ * True when the Fermi app itself opened this page. Anyone can type the app's
+ * hash into a link and send it to a merchant, naming their own phone; Chrome
+ * alone sets this referrer, and only for a page that app launched. A reload
+ * keeps the referrer while the hash may have changed since, so it doesn't count.
+ */
+function openedByTheApp(): boolean {
+    const [entry] = window.performance.getEntriesByType("navigation");
+    if (entry && "type" in entry && entry.type !== "navigate") return false;
+    const origin = `android-app://${ANDROID_PACKAGE}`;
+    return document.referrer === origin || document.referrer.startsWith(`${origin}/`);
+}
 
 /**
  * Takes the app's hash off the address, keeping it for linking. Safe to call on
@@ -44,7 +63,7 @@ export function captureAppLaunchFragment(): void {
         return;
     }
     try {
-        window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(link));
+        window.sessionStorage.setItem(PENDING_KEY, JSON.stringify({ link, fromApp: openedByTheApp() } satisfies PendingAppLink));
     } catch (err) {
         diag.warn("[android-app] sessionStorage unwritable — this launch can't link the phone", err);
     }
@@ -86,15 +105,24 @@ export function subscribePlayApp(listener: () => void): () => void {
     };
 }
 
-export function readPendingAppLink(): AppDeviceLink | null {
+export function readPendingAppLink(): PendingAppLink | null {
     try {
         const raw = window.sessionStorage.getItem(PENDING_KEY);
         if (!raw) return null;
-        const parsed = AppDeviceLinkSchema.safeParse(JSON.parse(raw));
+        const parsed = PendingAppLinkSchema.safeParse(JSON.parse(raw));
         return parsed.success ? parsed.data : null;
     } catch (err) {
         diag.warn("[android-app] sessionStorage unreadable", err);
         return null;
+    }
+}
+
+/** The person said no to a link: this visit doesn't ask again. */
+export function forgetPendingAppLink(): void {
+    try {
+        window.sessionStorage.removeItem(PENDING_KEY);
+    } catch (err) {
+        diag.warn("[android-app] sessionStorage unwritable", err);
     }
 }
 
@@ -122,15 +150,25 @@ const authHeaders = (accessToken: string) => ({
     Authorization: `Bearer ${accessToken}`,
 });
 
-/** Links this phone's app to the signed-in person and their active store. */
-export async function registerAppDevice(link: AppDeviceLink, accessToken: string): Promise<void> {
+/**
+ * Links this phone's app to the signed-in person and their active store. A
+ * phone that isn't theirs yet needs `confirmed`; without it the answer is
+ * "ask" and nothing is linked.
+ */
+export async function registerAppDevice(
+    link: AppDeviceLink,
+    confirmed: boolean,
+    accessToken: string,
+): Promise<"linked" | "ask"> {
     const res = await fetch("/api/app/devices", {
         method: "POST",
         headers: authHeaders(accessToken),
-        body: JSON.stringify(link),
+        body: JSON.stringify({ ...link, confirmed }),
     });
+    if (res.status === 428) return "ask";
     if (!res.ok) throw new Error(`app device link returned ${res.status}`);
     rememberLinked(link.deviceId);
+    return "linked";
 }
 
 /**

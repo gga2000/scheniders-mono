@@ -136,6 +136,12 @@ dd,
   font-variation-settings: "FILL" 1;
 }
 
+/* The order was tapped before the page's scripts arrived; it is sent as soon
+   as they do (sections helpers/early-form.ts). */
+form[data-early-submit] [type="submit"] {
+  opacity: 0.6;
+}
+
 /* The signature chunky-bordered card with hard offset shadow */
 .bento-card {
   border: var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a);

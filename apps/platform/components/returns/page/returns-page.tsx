@@ -48,7 +48,7 @@ interface FastDone {
  * with «استلام سريع» on it goes straight back on the shelf. The desk window
  * on the Orders page stays as it is.
  */
-export function ReturnsPage() {
+export function ReturnsPage({ initialOrder = "" }: { /** An order number to start with in the scan box. */ initialOrder?: string }) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const { profile, user, tenantId } = useAuth();
@@ -69,7 +69,7 @@ export function ReturnsPage() {
     const reasonOptions = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
     const dayCardAllowed = usePlanFeature("orders.pro").allowed;
 
-    const [manual, setManual] = useState("");
+    const [manual, setManual] = useState(initialOrder);
     const [fallbackReason, setFallbackReason] = useState("");
     const [fast, setFast] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(FAST_KEY) === "true");
     const [fastDone, setFastDone] = useState<FastDone | null>(null);

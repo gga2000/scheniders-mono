@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/admin-supabase";
+import { readAdvancedFilters } from "@/lib/advanced-filters";
 import { readDayRange, trialClock } from "@/lib/baghdad-day";
 import { fetchFees30d } from "@/lib/console-stats";
 import { everyRow } from "@/lib/every-row";
@@ -77,6 +78,8 @@ export async function readMerchantsStats(searchParams: URLSearchParams) {
   // Sign-up days, on the Baghdad calendar.
   const days = readDayRange(searchParams);
   if ("error" in days) return { badRequest: days.error };
+  const advanced = readAdvancedFilters(searchParams.get("advanced"));
+  if ("error" in advanced) return { badRequest: advanced.error };
 
   const supabase = createAdminClient();
 
@@ -112,6 +115,7 @@ export async function readMerchantsStats(searchParams: URLSearchParams) {
       query = query.filter(column, operator, value);
     }
     if (search) query = query.or(merchantSearchFilter(search));
+    if (advanced.or) query = query.or(advanced.or);
     if (days.gte) query = query.gte("created_at", days.gte);
     if (days.lt) query = query.lt("created_at", days.lt);
 

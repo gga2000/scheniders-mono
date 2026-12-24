@@ -51,6 +51,20 @@ beforeEach(() => {
 });
 
 describe("GET /api/merchants", () => {
+  it("asks the database for the Advanced filters, and reads nothing when they cannot be read", async () => {
+    const advanced = (value: string) =>
+      new URLSearchParams({
+        advanced: JSON.stringify({ logic: "and", groups: [{ logic: "and", conditions: [{ field: "orders", operator: "gt", value }] }] }),
+      }).toString();
+
+    expect((await call(advanced("5"))).status).toBe(200);
+    expect(stub.callsTo("tenants.or")).toContainEqual(["and(and(staff_orders_30d.gt.5))"]);
+
+    const reads = stub.callsTo("tenants.select").length;
+    expect((await call(advanced("many"))).status).toBe(400);
+    expect(stub.callsTo("tenants.select")).toHaveLength(reads);
+  });
+
   it("names each shop and shows its logo as its storefront does, for the list, the top bar search and the watchlist", async () => {
     stub.state.tables.tenants = [
       // Sign-up named the shop "lm"; Settings saved «بيت الحقائب» and a logo to the live store.
