@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * From this date on, every function a migration creates is called in a
  * database behaviour suite (packages/supabase/tests/behaviour) after
  * SET LOCAL ROLE service_role, so CI runs it with the admin app's own
- * rights. Trigger functions cannot be called, so they are left out.
+ * rights. Trigger and event trigger functions cannot be called, so they are left out.
  */
 
 const ROOT = path.resolve(__dirname, "../../../packages/supabase");
@@ -31,7 +31,7 @@ function newFunctions(): { file: string; name: string }[] {
     .flatMap((file) => {
       const sql = readFileSync(path.join(MIGRATIONS_DIR, file), "utf8").replace(/--[^\n]*/g, "");
       return [...sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?"?(\w+)"?\s*\(([\s\S]*?)returns\s+(\w+)/gi)]
-        .filter((m) => m[3]?.toLowerCase() !== "trigger")
+        .filter((m) => !["trigger", "event_trigger"].includes(m[3]?.toLowerCase() ?? ""))
         .map((m) => ({ file, name: m[1]?.toLowerCase() ?? "" }))
         .filter(({ name }) => !MERCHANT_APP.has(name));
     });

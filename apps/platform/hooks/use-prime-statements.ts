@@ -4,6 +4,9 @@ import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { authedFetch } from "@/lib/authed-fetch";
+import { orderKeys } from "@/hooks/use-orders-query";
+import { primeShipmentsKey } from "@/hooks/use-prime-shipments";
+import { PRIME_RECEIVED_METHODS, type PrimeReceivedMethod } from "@/lib/prime/money-state";
 import { primeReadError, retryPrimeRead } from "@/lib/prime/read-error";
 
 const summarySchema = z.object({
@@ -19,19 +22,23 @@ const summarySchema = z.object({
 export type PrimeStatementSummaryView = z.infer<typeof summarySchema>;
 
 const checkSchema = z.object({ parcels: z.number(), matched: z.number(), different: z.number(), unknown: z.number(), diff: z.number() });
-const approvalSchema = z.object({ at: z.string(), source: z.enum(["app", "pdf"]) });
+const approvalSchema = z.object({ at: z.string(), source: z.enum(["app", "pdf"]), importId: z.string(), closed: z.number() });
 export type PrimeApprovalView = z.infer<typeof approvalSchema>;
+const receivedSchema = z.object({ on: z.string(), method: z.enum(PRIME_RECEIVED_METHODS), by: z.string().nullable() });
 
 const entrySchema = z.object({
     id: z.number(),
     amount: z.number(),
     at: z.string().nullable(),
+    /** Prime's own mark that the money was handed over. */
     confirmed: z.boolean(),
     remarks: z.string().nullable(),
     /** How its parcels matched our orders when last checked; null until someone opens it or the watch reads it. */
     check: checkSchema.nullable(),
     /** Already closed in our books (approved here or imported from the PDF). */
     approval: approvalSchema.nullable(),
+    /** The store's tick that the money arrived. */
+    received: receivedSchema.nullable(),
 });
 export type PrimeStatementEntryView = z.infer<typeof entrySchema>;
 
@@ -111,25 +118,32 @@ const actionAnswer = z.union([
     z.object({
         success: z.literal(true),
         outcome: z.union([
-            z.object({ kind: z.literal("approved"), completed: z.number() }),
+            z.object({ kind: z.literal("approved"), completed: z.number(), importId: z.string() }),
             z.object({ kind: z.literal("already"), approval: approvalSchema }),
             z.object({ kind: z.literal("accepted"), price: z.number() }),
             z.object({ kind: z.literal("same") }),
+            z.object({ kind: z.literal("received"), received: receivedSchema }),
+            z.object({ kind: z.literal("not_received") }),
         ]),
     }),
     z.object({
         success: z.literal(false),
-        reason: z.enum(["prime_unreachable", "prime_rejected", "not_connected", "unknown_payment", "not_on_payment", "conflict", "prepaid", "pays_customer"]),
+        reason: z.enum(["prime_unreachable", "prime_rejected", "not_connected", "unknown_payment", "not_on_payment", "conflict", "prepaid", "pays_customer", "future_day"]),
         message: z.string().optional(),
     }),
 ]);
 export type PrimeStatementActionAnswer = z.infer<typeof actionAnswer>;
 
-export type PrimeStatementAction = { action: "approve"; id: number } | { action: "accept_price"; id: number; orderId: string };
+export type PrimeStatementAction =
+    | { action: "approve"; id: number }
+    | { action: "accept_price"; id: number; orderId: string }
+    | { action: "received"; id: number; on: string; method: PrimeReceivedMethod }
+    | { action: "not_received"; id: number };
 
 /**
- * Closes a payment's matched orders as paid, or takes Prime's collected
- * amount as one order's price. Both refresh the payment and its list.
+ * Closes a payment's matched orders as paid, takes Prime's collected amount
+ * as one order's price, or notes that the payment's money arrived. Each
+ * refreshes the payment and its list.
  */
 export function usePrimeStatementAction() {
     const { tenantId } = useAuth();
@@ -146,5 +160,35 @@ export function usePrimeStatementAction() {
             return parsed.data;
         },
         onSettled: () => queryClient.invalidateQueries({ queryKey: ["prime-statements", tenantId] }),
+    });
+}
+
+const undoAnswer = z.object({ success: z.literal(true), data: z.object({ restored: z.number(), changedSince: z.number() }) });
+
+/**
+ * Takes an approval back (the delivery history's rollback): its orders return
+ * to the status they had, except the ones someone changed since. The payment
+ * waits for approval again.
+ */
+export function usePrimeApprovalUndo() {
+    const { tenantId } = useAuth();
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (importId: string) => {
+            const res = await authedFetch("/api/delivery-import/rollback", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ importId }),
+            });
+            const parsed = undoAnswer.safeParse(await res.json().catch(() => null));
+            if (!parsed.success) throw new Error(`Prime approval undo failed: ${res.status}`);
+            return parsed.data.data;
+        },
+        onSettled: () =>
+            Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["prime-statements", tenantId] }),
+                queryClient.invalidateQueries({ queryKey: primeShipmentsKey(tenantId) }),
+                queryClient.invalidateQueries({ queryKey: orderKeys.all }),
+            ]),
     });
 }
