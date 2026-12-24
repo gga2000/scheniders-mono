@@ -16,7 +16,7 @@ import type { OrderPageData, OrderPageError, OrderPageOrder } from "@/lib/order-
 import { CancelForm, NotHomeForm, ProblemForm } from "./ask-forms";
 import { AddressForm, PhoneForm } from "./contact-forms";
 import { DoorCard } from "./door-card";
-import { Journey } from "./journey";
+import { Journey, stillComing } from "./journey";
 import { Actions, SubmitRow, type Say } from "./parts";
 import { AddForm, ExchangeForm, SwapForm } from "./piece-forms";
 import { LineImage } from "./product-picker";
@@ -187,7 +187,7 @@ export function OrderPage({
           ) : null}
         </section>
 
-        {step !== undefined && order.stage !== "delivered" ? (
+        {stillComing(order.stage) ? (
           <RoadNotice settings={road} governorate={order.address?.governorate} locale={locale} ordered className="rounded-bk-card" />
         ) : null}
 

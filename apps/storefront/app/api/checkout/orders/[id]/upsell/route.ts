@@ -38,6 +38,7 @@ import {
   sellableDeals,
 } from "@/lib/post-purchase-deals";
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
+import { visitorOffers } from "@/lib/offer-key";
 import { liveOffersFresh } from "@/lib/store-offers";
 import { readStoreOffersOn } from "@/lib/offer-gate";
 import { mainOfferDeclined, recordOfferEvents, type OfferEvent } from "@/lib/offer-events";
@@ -169,7 +170,7 @@ async function loadOrder(svc: Svc, orderId: string, tenantId: string): Promise<O
 
 interface TenantRow extends TenantOrderGateRow {
   store_config_v2: StoreConfigV2 | null;
-  /** The shop's live offers, read fresh: a delivery offer sets the fee here as at checkout. */
+  /** The shop's live offers and the shopper's own code, read fresh: a delivery offer sets the fee here as at checkout. */
   offers: LiveOffers;
 }
 
@@ -179,7 +180,7 @@ const offerable = (order: OwnedOrder) => !order.hasAddOn && !order.risky;
 async function loadTenant(svc: Svc, tenantId: string): Promise<TenantRow | null> {
   const [{ data, error }, offers] = await Promise.all([
     svc.from("tenants").select("status, is_prospect, restrictions, store_config_v2").eq("id", tenantId).maybeSingle(),
-    liveOffersFresh(tenantId),
+    visitorOffers(tenantId).then((visitor) => liveOffersFresh(tenantId, visitor)),
   ]);
   if (error) throw new UpsellReadError(`tenant read failed: ${error.message}`);
   // Cast for the same reason as the checkout: `restrictions` and the

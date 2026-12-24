@@ -1,5 +1,6 @@
 import { offerShownPrice, resolveTierPrice, type PriceTier } from "@scheniders/shared";
 import type { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { visitorOffers } from "@/lib/offer-key";
 import { currentVisitorKey, runningPriceTestsFresh, visitorPrices } from "@/lib/price-tests";
 import { liveOffersFresh } from "@/lib/store-offers";
 import { storefrontAvailable } from "@/lib/storefront-stock";
@@ -67,7 +68,7 @@ export async function loadShopProducts(svc: Svc, tenantId: string, productId?: s
       .select("product_id, min_quantity, max_quantity, price")
       .eq("tenant_id", tenantId)
       .in("product_id", ids),
-    liveOffersFresh(tenantId),
+    visitorOffers(tenantId).then((visitor) => liveOffersFresh(tenantId, visitor)),
     runningPriceTestsFresh(tenantId),
     currentVisitorKey(),
   ]);

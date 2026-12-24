@@ -12,7 +12,7 @@
 import { summarizeDelivery, withRoadNow, withOfferPrice, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
 import { getTenantPublicStats, listApprovedReviews, listProducts } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
-import { liveOffers } from "@/lib/store-offers";
+import { shopperOffers } from "@/lib/store-offers";
 import { buildRuntimeContext } from "@/lib/storefront-runtime";
 import type { Category, Product, ProductVariant, Tenant } from "@/lib/types";
 import { V2Page } from "@/components/v2-page";
@@ -58,7 +58,7 @@ export async function V2ProductPage({
     optionalPart(listProducts(tenant.id, { limit: 24, withAttributes: true }), []),
     listApprovedReviews(tenant.id, product.id),
     getTenantPublicStats(tenant.id),
-    liveOffers(tenant.id),
+    shopperOffers(tenant.id),
   ]);
   // A variant row without its own price sells at the product's price (its
   // offer price already). A variant with its own price takes the shop's

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Compare two products section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#fefefe"/>
+  <rect x="24" y="16" width="130" height="84" rx="16" fill="#e4e7ea"/>
+  <rect x="166" y="16" width="130" height="84" rx="16" fill="#e4e7ea"/>
+  <rect x="70" y="28" width="38" height="60" rx="8" fill="#ff4f17"/>
+  <circle cx="231" cy="58" r="28" fill="#111315"/>
+  <rect x="24" y="112" width="272" height="1" fill="#c9ced3"/>
+  <rect x="236" y="118" width="44" height="6" rx="3" fill="#9aa1a8"/>
+  <rect x="142" y="118" width="40" height="6" rx="3" fill="#111315"/>
+  <rect x="34" y="118" width="34" height="6" rx="3" fill="#ff4f17"/>
+  <rect x="24" y="132" width="272" height="1" fill="#c9ced3"/>
+  <rect x="236" y="138" width="44" height="6" rx="3" fill="#9aa1a8"/>
+  <rect x="142" y="138" width="47" height="6" rx="3" fill="#ff4f17"/>
+  <rect x="34" y="138" width="43" height="6" rx="3" fill="#111315"/>
+  <rect x="24" y="152" width="272" height="1" fill="#c9ced3"/>
+  <rect x="236" y="158" width="44" height="6" rx="3" fill="#9aa1a8"/>
+  <rect x="142" y="158" width="54" height="6" rx="3" fill="#111315"/>
+  <rect x="34" y="158" width="52" height="6" rx="3" fill="#ff4f17"/>
+  <rect x="24" y="172" width="272" height="1" fill="#c9ced3"/>
+  <rect x="236" y="178" width="44" height="6" rx="3" fill="#9aa1a8"/>
+  <rect x="142" y="178" width="61" height="6" rx="3" fill="#ff4f17"/>
+  <rect x="34" y="178" width="61" height="6" rx="3" fill="#111315"/>
+</svg>
