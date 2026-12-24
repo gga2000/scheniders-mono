@@ -19,6 +19,7 @@ import {
 import { StoreLink } from "./helpers/store-context";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { i18nStringOptional, i18nStringSchema } from "./_schema";
+import { liveCategoryHref } from "./helpers/category-href";
 import { isOptimizableImageHost } from "./helpers/image";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -176,7 +177,7 @@ function CollectionTrio({
             return (
               <StoreLink
                 key={i}
-                href={item.href}
+                href={liveCategoryHref(item.href, ctx.categories)}
                 className={cn("group block", CARD_CLS, PRESSABLE)}
               >
                 <div

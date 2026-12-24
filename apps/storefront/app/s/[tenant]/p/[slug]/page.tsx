@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listProducts, listCategories } from "@/lib/queries";
+import { optionalPart } from "@/lib/catalog-lookup";
 import { enforceRedirect } from "@/lib/redirects";
 import { buildRuntimeContext, pickCustomPage } from "@/lib/storefront-runtime";
 import { resolveI18n } from "@scheniders/shared";
@@ -69,10 +70,13 @@ export default async function CustomPage({ params }: Props) {
   // the home page) so it isn't a silently-blank grid (the renderCtx used to
   // hardcode `products: []`). Attributes only when a section reads them.
   const [products, categories] = await Promise.all([
-    listProducts(tenant.id, {
-      limit: 48,
-      withAttributes: pageNeedsProductAttributes(customPage.sections),
-    }),
+    optionalPart(
+      listProducts(tenant.id, {
+        limit: 48,
+        withAttributes: pageNeedsProductAttributes(customPage.sections),
+      }),
+      [],
+    ),
     listCategories(tenant.id),
   ]);
   const runtime = buildRuntimeContext({

@@ -51,7 +51,7 @@ export default function TrashPage() {
     return (
         <div className="p-6 max-w-5xl mx-auto">
             <div className="flex items-center gap-4 mb-8">
-                <Link href="/orders" className="p-2 hover:bg-muted rounded-lg transition-colors">
+                <Link href="/orders" aria-label={t("orders.trash.back")} className="p-2 hover:bg-muted rounded-lg transition-colors">
                     <ArrowLeft className="w-5 h-5" />
                 </Link>
                 <div>

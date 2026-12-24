@@ -179,7 +179,10 @@ export function StaffAlertsSettings() {
                             "relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-50 " +
                             (config.enabled ? "bg-amber-500" : "bg-(--foreground-muted)/50")
                         }
-                        aria-pressed={config.enabled}
+                        type="button"
+                        role="switch"
+                        aria-checked={config.enabled}
+                        aria-label={t("settings.staff.alerts")}
                     >
                         <span
                             className={

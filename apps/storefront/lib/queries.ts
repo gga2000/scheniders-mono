@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { z } from "zod";
 import { cachedRead } from "./cached-read";
+import { CatalogLookupError, optionalPart } from "./catalog-lookup";
 import { createSupabasePublicClient } from "./supabase/server";
 import { withKeepSellingVariant, withStorefrontStock } from "./storefront-stock";
 import { withVisitorPrices } from "./price-tests";
@@ -43,6 +44,12 @@ function publicCache<R>(
     { revalidate: STOREFRONT_CACHE_SECONDS, tags: ["storefront-catalog"] },
     (health) => read(createSupabasePublicClient(health)),
   );
+}
+
+/** Logs a failed catalogue read and gives the error to throw for it. */
+function lookupFailed(read: string, error: { message: string }): CatalogLookupError {
+  console.error(`[queries.${read}]`, error);
+  return new CatalogLookupError(read, error);
 }
 
 /**
@@ -493,9 +500,8 @@ export const listProducts = cache(
 
 /**
  * How many products the store shows shoppers: the same filter as
- * listProducts, counted without reading rows. A failed read answers a
- * number past any top-up, so a store's own products are never padded with
- * examples on a guess.
+ * listProducts, counted without reading rows. A failed read throws, so a
+ * store's own products are never padded with examples on a guess.
  */
 export const storeProductCount = cache(
   (tenantId: string): Promise<number> =>
@@ -509,8 +515,7 @@ export const storeProductCount = cache(
         .eq("is_archived", false)
         .not("is_supply", "is", true);
       if (error) {
-        console.error("[queries.storeProductCount]", error);
-        return Number.MAX_SAFE_INTEGER;
+        throw lookupFailed("storeProductCount", error);
       }
       return count ?? 0;
     }),
@@ -539,8 +544,7 @@ function listProductsCached(
 
       const { data, error } = await q;
       if (error) {
-        console.error("[queries.listProducts]", error);
-        return [];
+        throw lookupFailed("listProducts", error);
       }
       const products = await withVariantFlags(
         supabase,
@@ -667,11 +671,13 @@ function productBySlug(tenantId: string, key: string): Promise<Product | null> {
         return withTiers ? withOrderBumps(supabase, tenantId, await withPageParts(supabase, tenantId, withTiers)) : null;
       };
 
-      const { data: bySlug } = await baseQuery().eq("slug", key).maybeSingle();
+      const { data: bySlug, error: slugError } = await baseQuery().eq("slug", key).maybeSingle();
+      if (slugError) throw lookupFailed("getProductBySlug", slugError);
       if (bySlug) return withStats(bySlug);
 
       if (UUID_RE.test(key)) {
-        const { data: byId } = await baseQuery().eq("id", key).maybeSingle();
+        const { data: byId, error: idError } = await baseQuery().eq("id", key).maybeSingle();
+        if (idError) throw lookupFailed("getProductBySlug", idError);
         if (byId) return withStats(byId);
       }
 
@@ -717,13 +723,15 @@ export const listApprovedReviews = cache(
  */
 export const getProductImages = cache((tenantId: string, productId: string): Promise<string[]> =>
   publicCache(["getProductImages", tenantId, productId], async (supabase) => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("product_images")
       .select("image_url, display_order")
       .eq("tenant_id", tenantId)
       .eq("product_id", productId)
       .order("display_order", { ascending: true })
       .returns<Pick<Tables<"product_images">, "image_url" | "display_order">[]>();
+    // The page falls back to the product's main photo.
+    if (error) console.error("[queries.getProductImages]", error);
     return (data ?? []).map((r) => r.image_url);
   }),
 );
@@ -733,7 +741,7 @@ export const getProductVariants = cache(
     publicCache(["getProductVariants", tenantId, productId], async (supabase) => {
       // A disabled variant is not for sale; `is_enabled` is nullable and null
       // means enabled (the column arrived after the rows).
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("product_variants")
         .select(
           "id, product_id, tenant_id, name, price, stock_quantity, reserved_quantity, sku, compare_at_price, image_url, display_order, option_values",
@@ -742,14 +750,16 @@ export const getProductVariants = cache(
         .eq("product_id", productId)
         .or("is_enabled.is.null,is_enabled.eq.true")
         .order("display_order", { ascending: true, nullsFirst: false });
+      // A product sold by size or colour with no variants reads as sold out.
+      if (error) throw lookupFailed("getProductVariants", error);
       return (data ?? []).map((v) =>
         withKeepSellingVariant({ ...v, option_values: parseOptionValues(v.option_values) } as ProductVariant),
       );
     }),
 );
 
-
-export const listCategories = cache((tenantId: string): Promise<Category[]> =>
+/** The store's categories. Throws on a failed read; pages use listCategories. */
+export const readCategories = cache((tenantId: string): Promise<Category[]> =>
   publicCache(["listCategories", tenantId], async (supabase) => {
     const { data, error } = await supabase
       .from("categories")
@@ -761,11 +771,17 @@ export const listCategories = cache((tenantId: string): Promise<Category[]> =>
       .order("display_order", { ascending: true });
 
     if (error) {
-      console.error("[queries.listCategories]", error);
-      return [];
+      throw lookupFailed("listCategories", error);
     }
     return (data ?? []) as Category[];
   }),
+);
+
+/** The categories for a page's menus and tiles: no page is about this list,
+ *  so a failed read leaves them out and the page (the cart, a policy, the
+ *  product) still opens. */
+export const listCategories = cache(
+  (tenantId: string): Promise<Category[]> => optionalPart(readCategories(tenantId), []),
 );
 
 /**
@@ -918,7 +934,7 @@ export const getCategoryBySlug = cache(
       // Arabic slug (e.g. "العطور") comes through as "%D8%A7..." and would never
       // match the stored value — same fix as getProductBySlug.
       const key = decodeSlugParam(slug);
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("categories")
         .select("id, tenant_id, name, slug, description, image_url, parent_id, display_order")
         .eq("tenant_id", tenantId)
@@ -930,6 +946,7 @@ export const getCategoryBySlug = cache(
         .eq("status", "published")
         .in("scope", ["website", "both"])
         .maybeSingle();
+      if (error) throw lookupFailed("getCategoryBySlug", error);
       return (data as unknown as Category) ?? null;
     }),
 );
@@ -974,8 +991,7 @@ function listProductsInCategoryCached(
 
         const { data, error } = await q;
         if (error) {
-          console.error("[queries.listProductsInCategory]", error);
-          return [];
+          throw lookupFailed("listProductsInCategory", error);
         }
 
         type Row = { products: Record<string, unknown> | null };

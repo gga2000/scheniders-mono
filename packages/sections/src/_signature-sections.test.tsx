@@ -23,6 +23,7 @@ import image_gallery from "./image_gallery";
 import testimonial_cards from "./testimonial_cards";
 import trust_badge_row from "./trust_badge_row";
 import category_spotlight_pair from "./category_spotlight_pair";
+import collection_trio from "./collection_trio";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Product } from "./types";
 
@@ -664,6 +665,14 @@ describe("category_spotlight_pair — the diptych", () => {
     expect(two).not.toContain("33vw");
   });
 
+  it("opens the category it names, and every product when the store has no such category", () => {
+    const html = render(category_spotlight_pair, props, { categories: [{ id: "c1", slug: "picked" }] as never });
+    expect(html).toContain('href="/categories/picked"');
+    // A tile to a category that is not there was a dead end from the home page.
+    expect(html).not.toContain('href="/categories/top"');
+    expect(html).toContain('href="/products"');
+  });
+
   it("anchors the label to the card's start corner, never floating at centre", () => {
     const html = render(category_spotlight_pair, props);
     // Centred, the label covered the product it was selling.
@@ -690,6 +699,19 @@ describe("category_spotlight_pair — the diptych", () => {
     expect(html).toContain("-right-28");
     expect(html).not.toMatch(/absolute left-0 top-1\/2/);
     expect(html).not.toMatch(/absolute right-0 top-1\/2/);
+  });
+});
+
+describe("collection_trio", () => {
+  it("sends a card for a category the store lacks to every product", () => {
+    const [card] = collection_trio.defaultProps.items;
+    const html = render(collection_trio, {
+      ...collection_trio.defaultProps,
+      items: [{ ...card, href: "/categories/gone" }, card],
+    });
+    expect(html).not.toContain("/categories/gone");
+    expect(html).toContain('href="/products"');
+    expect(html).toContain('href="/categories"');
   });
 });
 

@@ -106,7 +106,8 @@ export function wantsRedelivery(text: string): boolean {
 
 export function matchResponse(text: string): "confirmed" | "cancelled" | null {
     const normalized = text.replace(/\s+/g, " ").trim().toLowerCase();
-    if (CONFIRM_PATTERNS.some((p) => normalized.includes(p))) return "confirmed";
+    // Cancel first: «إلغاء تأكيد الطلب» holds both words and means no.
     if (CANCEL_PATTERNS.some((p) => normalized.includes(p))) return "cancelled";
+    if (CONFIRM_PATTERNS.some((p) => normalized.includes(p))) return "confirmed";
     return null;
 }

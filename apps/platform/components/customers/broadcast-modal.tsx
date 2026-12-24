@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Send, MessageCircle, Check, Copy, Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ function personalise(message: string, name: string): string {
  * left out.
  */
 export function BroadcastModal({ isOpen, onClose, recipients, canCopyNumbers }: BroadcastModalProps) {
+    const modalRef = useModalFocus<HTMLElement>(isOpen, () => close());
     const { t, language } = useLanguage();
     const [message, setMessage] = useState("");
     const [step, setStep] = useState<"compose" | "send">("compose");
@@ -78,6 +80,7 @@ export function BroadcastModal({ isOpen, onClose, recipients, canCopyNumbers }: 
                 />
 
                 <motion.div
+                    ref={modalRef}
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="broadcast-title"
