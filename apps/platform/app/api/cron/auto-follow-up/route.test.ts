@@ -7,7 +7,7 @@ const SHOP = "22222222-2222-4222-8222-222222222222";
 const H = vi.hoisted(() => ({
     db: null as import("@/lib/__fixtures__/memory-supabase").MemorySupabase | null,
     send: vi.fn(),
-    schedule: vi.fn(async () => {}),
+    schedule: vi.fn(async () => true),
     flag: vi.fn(async () => {}),
     inside: true,
     signed: true,
@@ -56,7 +56,8 @@ beforeEach(() => {
     H.inside = true;
     H.signed = true;
     H.send.mockReset().mockResolvedValue({ success: true, messageId: "m1", templateName: "order_reminder_v3" });
-    H.schedule.mockClear();
+    H.schedule.mockReset().mockResolvedValue(true);
+    db.errors = {};
     H.flag.mockClear();
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -81,7 +82,7 @@ describe("auto follow-up", () => {
     });
 
     it("keeps the discount's promise with the message", async () => {
-        const offer = { price_before: 29750, price_after: 26775, delivery_fee: 0, items: "[]" };
+        const offer = { order_price: 29750, order_discount: 0, delivery_fee: 0, offered_price: 26775 };
         H.send.mockResolvedValue({ success: true, offer });
         order({ contact_count: 2 });
         await run("discount");
@@ -129,5 +130,46 @@ describe("auto follow-up", () => {
         expect((await run("reminder")).status).toBe(500);
         expect(find().contact_count).toBe(1);
         expect(H.flag).toHaveBeenCalledWith(ORDER, expect.objectContaining({ success: false, error: "db down" }), "1001", "07700000000");
+    });
+
+    it.each(["orders", "app_settings"])("asks QStash to try again when reading %s fails, unsent and unclaimed", async (table) => {
+        order();
+        db.errors[table] = { message: "timeout" };
+        expect((await run("reminder")).status).toBe(500);
+        expect(H.send).not.toHaveBeenCalled();
+        expect(find().contact_count).toBe(1);
+    });
+
+    it("asks QStash to try again when a message held for the store's hours could not be queued", async () => {
+        H.inside = false;
+        H.schedule.mockResolvedValue(false);
+        order();
+        expect((await run("reminder")).status).toBe(500);
+        expect(H.send).not.toHaveBeenCalled();
+    });
+
+    it("keeps the claim when the message may have gone out", async () => {
+        H.send.mockResolvedValue({ success: false, error: "timed out", maybeSent: true });
+        order();
+        expect(await run("reminder")).toMatchObject({ status: 200, body: { reason: "send_outcome_unknown" } });
+        expect(find().contact_count).toBe(2);
+    });
+
+    it("a refused send gives back the count and the last contact time", async () => {
+        H.send.mockResolvedValue({ success: false, error: "refused" });
+        order({ last_contacted_at: "2026-12-06T10:00:00Z" });
+        expect((await run("reminder")).status).toBe(500);
+        expect(find()).toMatchObject({ contact_count: 1, last_contacted_at: "2026-12-06T10:00:00Z" });
+    });
+
+    it("logs a refused send, and keeps the count staff raised meanwhile", async () => {
+        order();
+        H.send.mockImplementation(async () => {
+            find().contact_count = 3;
+            return { success: false, error: "no balance", statusCode: 402 };
+        });
+        expect((await run("reminder")).status).toBe(500);
+        expect(find().contact_count).toBe(3);
+        expect(db.rows("whatsapp_logs")).toMatchObject([{ status: "failed", tenant_id: SHOP, payload: { error: "no balance", statusCode: 402 } }]);
     });
 });

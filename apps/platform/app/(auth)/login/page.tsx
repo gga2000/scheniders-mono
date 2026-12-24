@@ -14,6 +14,7 @@ import { AuthHero } from "@/components/auth/auth-hero";
 import { ComputerSignInSlot } from "@/components/auth/computer-sign-in-slot";
 import { GoogleMark } from "@scheniders/ui/google-mark";
 import { LinkUsedNotice } from "@/components/auth/link-used-notice";
+import { ResendConfirmLink } from "@/components/auth/resend-confirm-link";
 import { emailProblem, loginErrorKey } from "@/lib/login-errors";
 import { devicePasskeyAvailable, registerPasskey, signInWithPasskey } from "@/lib/passkey-client";
 import { TRIAL_DAYS } from "@/lib/trial";
@@ -185,6 +186,8 @@ function LoginForm() {
     const [signedIn, setSignedIn] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
+    /** The account is there, its email was never confirmed: offer a new link. */
+    const [unconfirmed, setUnconfirmed] = useState(false);
     const [emailError, setEmailError] = useState<string | null>(null);
     const [passwordError, setPasswordError] = useState<string | null>(null);
     const [lastMethod, setLastMethod] = useState<LoginMethod | null>(null);
@@ -216,19 +219,22 @@ function LoginForm() {
         void devicePasskeyAvailable().then(setPasskeyReady);
     }, [t]);
 
+    /** Says what is wrong with the typed email under its field; true when it can be used. */
+    const checkEmail = (): boolean => {
+        const issue = emailProblem(email);
+        setEmailError(issue ? t(issue) : null);
+        if (issue) emailRef.current?.focus();
+        return issue === null;
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
         setNotice(null);
 
-        const emailIssue = emailProblem(email);
         const passwordIssue = password.length === 0 ? "login.error.passwordRequired" : null;
-        setEmailError(emailIssue ? t(emailIssue) : null);
         setPasswordError(passwordIssue ? t(passwordIssue) : null);
-        if (emailIssue) {
-            emailRef.current?.focus();
-            return;
-        }
+        if (!checkEmail()) return;
         if (passwordIssue) {
             passwordRef.current?.focus();
             return;
@@ -254,6 +260,7 @@ function LoginForm() {
                 holdRedirect.current = false;
                 const key = loginErrorKey(authError);
                 setError(t(key));
+                setUnconfirmed(key === "login.error.unconfirmed");
                 setIsLoading(false);
                 if (key === "login.error.invalid") passwordRef.current?.select();
                 return;
@@ -397,6 +404,10 @@ function LoginForm() {
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {(unconfirmed || (linkUsed && !user)) && (
+                <ResendConfirmLink email={email} checkEmail={checkEmail} captcha={captcha} />
+            )}
 
             {/* One-tap ways in first: a returning owner should not have to type. */}
             <div className={`mt-8 grid gap-3 ${passkeyReady ? "grid-cols-2" : "grid-cols-1"}`}>

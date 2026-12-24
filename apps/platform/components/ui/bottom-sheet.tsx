@@ -16,6 +16,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { FocusReturnContent } from "@scheniders/ui/focus-return";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
@@ -133,7 +134,7 @@ export function BottomSheet({
                     data-testid={`${testId}-backdrop`}
                     className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:fade-in"
                 />
-                <Dialog.Content
+                <FocusReturnContent
                     data-testid={testId}
                     aria-label={title ?? "Drawer"}
                     style={{ height: `${heightFraction * 100}vh` }}
@@ -199,7 +200,7 @@ export function BottomSheet({
                             {footer}
                         </div>
                     )}
-                </Dialog.Content>
+                </FocusReturnContent>
             </Dialog.Portal>
         </Dialog.Root>
     );

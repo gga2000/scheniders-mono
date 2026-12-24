@@ -89,6 +89,14 @@ function InstagramGridRender({
               target="_blank"
               rel="noopener noreferrer"
               className="block group"
+              aria-label={resolveI18n(
+                {
+                  ar: `صورة ${i + 1} من إنستغرام`,
+                  en: `Instagram photo ${i + 1}`,
+                  ku: `وێنەی ${i + 1} لە ئینستاگرام`,
+                },
+                locale,
+              )}
             >
               <BentoCard
                 bg="white"

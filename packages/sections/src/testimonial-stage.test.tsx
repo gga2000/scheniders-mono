@@ -99,11 +99,17 @@ describe("TestimonialStage", () => {
     expect(quote(container)).toBe("الثالث");
   });
 
-  it("announces the change instead of swapping text silently", () => {
+  it("reads out the quote a shopper picks, and stays quiet while it turns by itself", () => {
+    // Announcing every turn would cut a screen reader off every few seconds.
+    vi.useFakeTimers();
     const { container } = mount(3);
-    expect(
-      container.querySelector("[data-stage-quote]")?.getAttribute("aria-live"),
-    ).toBe("polite");
+    const live = () => container.querySelector("[data-stage-live]")?.getAttribute("aria-live");
+    expect(live()).toBe("off");
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(live()).toBe("off");
+    fireEvent.click(container.querySelectorAll("[aria-current]")[2]);
+    expect(quote(container)).toBe("الثالث");
+    expect(live()).toBe("polite");
   });
 
   it("shows the stars a customer actually gave, and none when unknown", () => {
