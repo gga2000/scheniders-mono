@@ -248,10 +248,11 @@ export function LeadRegisterSheet({
 
         {/* 2. Merchant name */}
         <div>
-          <label className={LABEL}>
+          <label htmlFor="register-name" className={LABEL}>
             Merchant Name <span className="text-[var(--ink-red)]">*</span>
           </label>
           <input
+            id="register-name"
             ref={nameRef}
             type="text"
             value={form.merchant_name}
@@ -270,7 +271,7 @@ export function LeadRegisterSheet({
         {/* 3. Platform + Followers */}
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={LABEL}>Platform</label>
+            <label htmlFor="register-platform" className={LABEL}>Platform</label>
             <div className="relative">
               <span
                 className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -279,6 +280,7 @@ export function LeadRegisterSheet({
                 <PlatformIcon className="w-4 h-4" />
               </span>
               <select
+                id="register-platform"
                 value={form.platform}
                 onChange={(e) => update("platform", e.target.value as LeadSourcePlatform)}
                 className={cn(FIELD, "appearance-none pl-9 pr-9 cursor-pointer")}
@@ -298,8 +300,9 @@ export function LeadRegisterSheet({
             </div>
           </div>
           <div>
-            <label className={LABEL}>Followers</label>
+            <label htmlFor="register-followers" className={LABEL}>Followers</label>
             <input
+              id="register-followers"
               type="number"
               min={0}
               value={form.follower_count || ""}
@@ -313,7 +316,7 @@ export function LeadRegisterSheet({
         {/* 4. Phone with DMs only pill */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className={cn(LABEL, "mb-0")}>Phone</label>
+            <label htmlFor="register-phone" className={cn(LABEL, "mb-0")}>Phone</label>
             <button
               type="button"
               onClick={() => update("contact_via_dm", !form.contact_via_dm)}
@@ -342,6 +345,7 @@ export function LeadRegisterSheet({
           ) : (
             <>
               <input
+                id="register-phone"
                 type="tel"
                 inputMode="tel"
                 dir="ltr"
@@ -380,7 +384,7 @@ export function LeadRegisterSheet({
               {/* Industry + inline management + optional niche detail */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className={cn(LABEL, "mb-0")}>Industry</label>
+                  <label htmlFor="register-industry" className={cn(LABEL, "mb-0")}>Industry</label>
                   {canManageIndustries && (
                     <button
                       type="button"
@@ -393,6 +397,7 @@ export function LeadRegisterSheet({
                 </div>
                 <div className="relative">
                   <select
+                    id="register-industry"
                     value={form.industry_id ?? ""}
                     onChange={(e) => update("industry_id", e.target.value || null)}
                     className={cn(FIELD, "appearance-none pr-9 cursor-pointer")}
@@ -434,8 +439,9 @@ export function LeadRegisterSheet({
 
               {/* Platform URL */}
               <div>
-                <label className={LABEL}>Platform URL</label>
+                <label htmlFor="register-platform-url" className={LABEL}>Platform URL</label>
                 <input
+                  id="register-platform-url"
                   type="url"
                   dir="ltr"
                   value={form.platform_url}
@@ -447,8 +453,9 @@ export function LeadRegisterSheet({
 
               {/* Posts */}
               <div>
-                <label className={LABEL}>Posts</label>
+                <label htmlFor="register-posts" className={LABEL}>Posts</label>
                 <input
+                  id="register-posts"
                   type="number"
                   min={0}
                   value={form.post_count || ""}
@@ -460,8 +467,9 @@ export function LeadRegisterSheet({
 
               {/* Management name */}
               <div>
-                <label className={LABEL}>Management Name</label>
+                <label htmlFor="register-management-name" className={LABEL}>Management Name</label>
                 <input
+                  id="register-management-name"
                   type="text"
                   value={form.management_name}
                   onChange={(e) => update("management_name", e.target.value)}
@@ -472,9 +480,9 @@ export function LeadRegisterSheet({
 
               {/* Additional phone numbers — hidden for DM-only pages */}
               {!form.contact_via_dm && (
-                <div>
+                <div role="group" aria-labelledby="register-numbers">
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className={cn(LABEL, "mb-0")}>Additional Numbers</label>
+                    <span id="register-numbers" className={cn(LABEL, "mb-0")}>Additional Numbers</span>
                     {form.phone_numbers.length < 3 && (
                       <button
                         type="button"
@@ -523,6 +531,7 @@ export function LeadRegisterSheet({
                           <button
                             type="button"
                             onClick={() => removePhone(idx)}
+                            aria-label="Remove number"
                             className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center text-[var(--ink-red)] hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -535,8 +544,8 @@ export function LeadRegisterSheet({
               )}
 
               {/* Audience metrics 2-col */}
-              <div>
-                <label className={LABEL}>Audience Metrics</label>
+              <div role="group" aria-labelledby="register-audience">
+                <span id="register-audience" className={LABEL}>Audience Metrics</span>
                 <div className="grid grid-cols-2 gap-3">
                   {(
                     [
@@ -547,8 +556,9 @@ export function LeadRegisterSheet({
                     ] as const
                   ).map(([key, label]) => (
                     <div key={key}>
-                      <label className={LABEL}>{label}</label>
+                      <label htmlFor={`register-${key}`} className={LABEL}>{label}</label>
                       <input
+                        id={`register-${key}`}
                         type="number"
                         min={0}
                         value={form[key] || ""}
@@ -600,12 +610,13 @@ export function LeadRegisterSheet({
 
               {/* Handle / username */}
               <div>
-                <label className={LABEL}>Handle</label>
+                <label htmlFor="register-handle" className={LABEL}>Handle</label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[var(--muted)] pointer-events-none">
                     @
                   </span>
                   <input
+                    id="register-handle"
                     type="text"
                     dir="ltr"
                     value={form.handle}
@@ -618,8 +629,9 @@ export function LeadRegisterSheet({
 
               {/* Website */}
               <div>
-                <label className={LABEL}>Website</label>
+                <label htmlFor="register-website" className={LABEL}>Website</label>
                 <input
+                  id="register-website"
                   type="url"
                   dir="ltr"
                   value={form.website_url}
@@ -631,8 +643,9 @@ export function LeadRegisterSheet({
 
               {/* Email */}
               <div>
-                <label className={LABEL}>Email</label>
+                <label htmlFor="register-email" className={LABEL}>Email</label>
                 <input
+                  id="register-email"
                   type="email"
                   inputMode="email"
                   dir="ltr"
@@ -650,9 +663,9 @@ export function LeadRegisterSheet({
               </div>
 
               {/* Location & branches with Online shop only pill */}
-              <div>
+              <div role="group" aria-labelledby="register-location">
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className={cn(LABEL, "mb-0")}>Location</label>
+                  <span id="register-location" className={cn(LABEL, "mb-0")}>Location</span>
                   <button
                     type="button"
                     onClick={() => update("is_online_only", !form.is_online_only)}
@@ -682,9 +695,10 @@ export function LeadRegisterSheet({
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className={LABEL}>Governorate</label>
+                        <label htmlFor="register-governorate" className={LABEL}>Governorate</label>
                         <div className="relative">
                           <select
+                            id="register-governorate"
                             value={form.governorate_code}
                             onChange={(e) => update("governorate_code", e.target.value)}
                             className={cn(FIELD, "appearance-none pr-9 cursor-pointer")}
@@ -700,8 +714,9 @@ export function LeadRegisterSheet({
                         </div>
                       </div>
                       <div>
-                        <label className={LABEL}>City / Area</label>
+                        <label htmlFor="register-city" className={LABEL}>City / Area</label>
                         <input
+                          id="register-city"
                           type="text"
                           value={form.city}
                           onChange={(e) => update("city", e.target.value)}
@@ -712,8 +727,9 @@ export function LeadRegisterSheet({
                     </div>
 
                     <div>
-                      <label className={LABEL}>Address</label>
+                      <label htmlFor="register-address" className={LABEL}>Address</label>
                       <textarea
+                        id="register-address"
                         value={form.address}
                         onChange={(e) => update("address", e.target.value)}
                         className={cn(FIELD, "h-auto py-2.5 resize-none")}
@@ -723,11 +739,11 @@ export function LeadRegisterSheet({
                     </div>
 
                     {/* Branches — additional physical locations, each with its own phone(s) */}
-                    <div>
+                    <div role="group" aria-labelledby="register-branches">
                       <div className="flex items-center justify-between mb-1.5">
-                        <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
+                        <span id="register-branches" className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
                           <Building2 className="w-3 h-3" /> Branches
-                        </label>
+                        </span>
                         <button
                           type="button"
                           onClick={addBranch}
@@ -825,6 +841,7 @@ export function LeadRegisterSheet({
                                         <button
                                           type="button"
                                           onClick={() => removeBranchPhone(bi, pi)}
+                                          aria-label="Remove number"
                                           className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center text-[var(--ink-red)] hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                                         >
                                           <Trash2 className="w-4 h-4" />
@@ -854,8 +871,9 @@ export function LeadRegisterSheet({
 
               {/* Notes */}
               <div>
-                <label className={LABEL}>Notes</label>
+                <label htmlFor="register-notes" className={LABEL}>Notes</label>
                 <textarea
+                  id="register-notes"
                   value={form.management_info}
                   onChange={(e) => update("management_info", e.target.value)}
                   className={cn(FIELD, "h-auto py-2.5 resize-none")}

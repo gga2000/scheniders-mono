@@ -210,10 +210,11 @@ export default function BillingPage() {
           >
             {/* Merchant Select */}
             <div className="flex-1 min-w-0">
-              <label className="block text-xs font-medium text-foreground/70 mb-1">
+              <label htmlFor="topup-merchant" className="block text-xs font-medium text-foreground/70 mb-1">
                 Merchant
               </label>
               <select
+                id="topup-merchant"
                 value={topupTenantId}
                 onChange={(e) => changeTopup(() => setTopupTenantId(e.target.value))}
                 disabled={topupMutation.isPending}
@@ -230,7 +231,7 @@ export default function BillingPage() {
 
             {/* Amount */}
             <div className="flex-1 min-w-0">
-              <label className="block text-xs font-medium text-foreground/70 mb-1">
+              <label htmlFor="topup-amount" className="block text-xs font-medium text-foreground/70 mb-1">
                 Amount (IQD)
               </label>
               <div className="flex gap-1.5 flex-wrap mb-1.5">
@@ -239,6 +240,7 @@ export default function BillingPage() {
                     key={preset}
                     type="button"
                     onClick={() => changeTopup(() => setTopupAmount(preset))}
+                    aria-pressed={topupAmount === preset}
                     disabled={topupMutation.isPending}
                     className={`px-2 py-0.5 rounded-lg text-xs font-semibold border transition-all disabled:opacity-60 ${
                       topupAmount === preset
@@ -251,6 +253,7 @@ export default function BillingPage() {
                 ))}
               </div>
               <input
+                id="topup-amount"
                 type="number"
                 value={topupAmount}
                 onChange={(e) =>
@@ -265,10 +268,11 @@ export default function BillingPage() {
 
             {/* Reason: on the wallet line and in the staff log */}
             <div className="flex-1 min-w-0">
-              <label className="block text-xs font-medium text-foreground/70 mb-1">
+              <label htmlFor="topup-reason" className="block text-xs font-medium text-foreground/70 mb-1">
                 Reason (saved in the log)
               </label>
               <input
+                id="topup-reason"
                 type="text"
                 value={topupDescription}
                 onChange={(e) => changeTopup(() => setTopupDescription(e.target.value))}
