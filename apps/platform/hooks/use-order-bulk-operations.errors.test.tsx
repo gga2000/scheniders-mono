@@ -26,6 +26,7 @@ vi.mock("@/hooks/use-toast", () => {
     return { toast, dismissToast: (...a: unknown[]) => dismissToast(...a), updateToast: vi.fn() };
 });
 
+import { toast } from "@/hooks/use-toast";
 import { useOrderStore } from "@/store/use-order-store";
 import { useOrderBulkOperations } from "./use-order-bulk-operations";
 
@@ -54,5 +55,24 @@ describe("bulk operations when the request throws", () => {
         expect(toastError).toHaveBeenCalledWith("toast.deleteFailed", "offline");
         expect(result.current.isDeleting).toBe(false);
         expect(result.current.deleteConfirmOpen).toBe(false);
+    });
+});
+
+describe("bulk archive", () => {
+    it("says and undoes only what was really archived", async () => {
+        ctx.bulkArchive.mockResolvedValueOnce({ success: true, archivedIds: ["o1"] });
+        ctx.bulkUnarchive.mockResolvedValueOnce({ success: true });
+        const { result } = renderHook(() => useOrderBulkOperations());
+        await act(async () => { await result.current.bulkActions.archive(); });
+        const [shown] = vi.mocked(toast).mock.calls[0];
+        await act(async () => { shown.action?.onClick(); });
+        expect(ctx.bulkUnarchive).toHaveBeenCalledWith(["o1"]);
+    });
+
+    it("does not claim success when none was archived", async () => {
+        ctx.bulkArchive.mockResolvedValueOnce({ success: true, archivedIds: [] });
+        const { result } = renderHook(() => useOrderBulkOperations());
+        await act(async () => { await result.current.bulkActions.archive(); });
+        expect(toast).not.toHaveBeenCalled();
     });
 });

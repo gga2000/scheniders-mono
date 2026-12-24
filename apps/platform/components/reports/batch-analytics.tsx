@@ -135,7 +135,7 @@ export function BatchAnalytics({ batches, summary, loading, error, onRefresh }: 
                                 <p className={`text-[17px] font-semibold tabular-nums ${rateColor(batch.deliveryRate)}`}>
                                     {batch.deliveryRate > 0 ? `${batch.deliveryRate.toFixed(0)}%` : "—"}
                                 </p>
-                                <p className="text-[11px] text-muted">{t("reports.common.delivered")}</p>
+                                <p className="text-[11px] text-muted">{t("orders.status.delivered")}</p>
                             </div>
                         </li>
                     ))}

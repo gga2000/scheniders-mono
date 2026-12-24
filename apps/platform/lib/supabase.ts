@@ -2,49 +2,16 @@ import { createBrowserClient } from '@supabase/ssr';
 import { env } from '@/lib/env';
 import { diag } from '@/lib/diag';
 import { perfTrace } from '@/lib/perf-trace';
+import { togetherFetch } from '@/lib/together';
 import { noteServerAnswered, noteServerUnreachable, setConnectionProbe } from '@/lib/connection';
 
 // =============================================
 // JWT UTILITIES
 // =============================================
 
-/**
- * Decode a JWT's `exp` claim without any library.
- * Returns the expiry as a Unix timestamp in SECONDS, or null if decoding fails.
- */
-export function getJwtExpiry(token: string): number | null {
-    try {
-        const parts = token.split('.');
-        if (parts.length !== 3) return null;
-        let b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-        while (b64.length % 4) b64 += '=';
-        const payload = JSON.parse(atob(b64));
-        return typeof payload.exp === 'number' ? payload.exp : null;
-    } catch {
-        return null;
-    }
-}
-
 // =============================================
 // STORED SESSION ACCESS
 // =============================================
-
-/**
- * Read the Supabase session directly from localStorage, bypassing the
- * client's potentially-hung initialization. Used to bootstrap auth state
- * and inject auth headers before _initialize() completes.
- */
-export function getStoredSupabaseSession(): {
-    user: { id: string; email?: string };
-    access_token: string;
-    refresh_token: string;
-} | null {
-    // Sessions moved from localStorage to cookies (createBrowserClient), so there
-    // is no synchronously-readable token here anymore. Auth now bootstraps via
-    // supabase.auth.onAuthStateChange (INITIAL_SESSION). Kept as a no-op export so
-    // the auth-provider's optional fast-path simply skips and relies on the event.
-    return null;
-}
 
 // =============================================
 // SUPABASE BROWSER CLIENT (cookie-based @supabase/ssr)
@@ -89,6 +56,9 @@ export function supabaseTimeoutReason(timeoutMs = SUPABASE_FETCH_TIMEOUT_MS): DO
 /** Statuses the gateway gives when nothing behind it answered: the line is up, the server is not. */
 const NO_ANSWER_STATUSES = new Set([502, 503, 504, 522, 523, 524]);
 
+/** Sends the reads of one moment as one request to our own address. */
+const sendTogether = togetherFetch(env.NEXT_PUBLIC_SUPABASE_URL);
+
 /** Every Supabase request of this browser: never cached, never hanging, and telling lib/connection how it went. */
 const supabaseFetch: typeof fetch = (url, options) => {
     const _t = performance.now();
@@ -110,7 +80,8 @@ const supabaseFetch: typeof fetch = (url, options) => {
     diag.log(`[Supabase:Fetch] START url=${shortUrl} method=${options?.method ?? 'GET'}`);
     const traceId = perfTrace.requestStart(urlStr, options);
 
-    return fetch(url, { ...options, signal: controller.signal, cache: 'no-store' as RequestCache })
+    const init: RequestInit = { ...options, signal: controller.signal, cache: 'no-store' };
+    return (typeof url === 'string' ? sendTogether(url, init) : fetch(url, init))
         .then(response => {
             if (NO_ANSWER_STATUSES.has(response.status)) noteServerUnreachable();
             else noteServerAnswered();
@@ -142,69 +113,6 @@ setConnectionProbe(() =>
 // =============================================
 // CONNECTION HEALTH MONITORING
 // =============================================
-
-/**
- * Monitors Supabase connection health to detect stale connections
- * after device sleep/wake cycles or prolonged inactivity.
- */
-export class SupabaseConnectionMonitor {
-    private static lastHealthCheck: number = 0;
-
-    static async checkConnectionHealth(): Promise<{
-        isHealthy: boolean;
-        latency: number;
-        timestamp: number;
-        error?: string;
-    }> {
-        const startTime = performance.now();
-        const HEALTH_CHECK_TIMEOUT = 5000;
-
-        try {
-            const queryPromise = supabase
-                .from('user_profiles')
-                .select('id')
-                .limit(1);
-
-            const timeoutPromise = new Promise<never>((_, reject) => {
-                setTimeout(() => {
-                    const latency = performance.now() - startTime;
-                    diag.error(`[Diag:ConnHealth] PING_TIMEOUT latency=${latency.toFixed(1)}ms timeout=${HEALTH_CHECK_TIMEOUT}ms`);
-                    reject(new Error(`Health check timed out after ${HEALTH_CHECK_TIMEOUT}ms`));
-                }, HEALTH_CHECK_TIMEOUT);
-            });
-
-            const { error } = await Promise.race([queryPromise, timeoutPromise]);
-
-            const latency = performance.now() - startTime;
-            const timeSinceLastCheck = Date.now() - this.lastHealthCheck;
-
-            diag.log(`[Diag:ConnHealth] PING latency=${latency.toFixed(1)}ms success=${!error} timeSinceLastCheck=${timeSinceLastCheck}ms`);
-
-            this.lastHealthCheck = Date.now();
-
-            if (latency > 1000 && !error) {
-                diag.warn(`[Diag:ConnHealth] SLOW_CONNECTION latency=${latency.toFixed(1)}ms threshold=1000ms`);
-            }
-
-            return {
-                isHealthy: !error,
-                latency,
-                timestamp: Date.now(),
-                error: error?.message
-            };
-        } catch (err) {
-            const latency = performance.now() - startTime;
-            diag.error(`[Diag:ConnHealth] PING_FAILED latency=${latency.toFixed(1)}ms err=${err instanceof Error ? err.message : err}`);
-
-            return {
-                isHealthy: false,
-                latency,
-                timestamp: Date.now(),
-                error: err instanceof Error ? err.message : 'Unknown error'
-            };
-        }
-    }
-}
 
 // =============================================
 // RE-EXPORTS FROM CENTRALIZED TYPES

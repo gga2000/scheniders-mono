@@ -221,6 +221,10 @@ export function WaseetSettingsPanel() {
                     <div className="text-xs text-muted-foreground"><bdi>{t("waseet.autoSyncDesc")}</bdi></div>
                 </div>
                 <button
+                    type="button"
+                    role="switch"
+                    aria-checked={syncEnabled}
+                    aria-label={t("waseet.autoSync")}
                     onClick={handleToggleSync}
                     className={`relative w-11 h-6 rounded-full transition-colors ${
                         syncEnabled ? "bg-cyan-500" : "bg-gray-300"

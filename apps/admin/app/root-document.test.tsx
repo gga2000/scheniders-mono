@@ -43,8 +43,13 @@ vi.mock("next/font/local", () => ({
 }));
 vi.mock("@/components/providers", () => ({ Providers: ProvidersStub }));
 // The middleware's nonce for this response (lib/csp.ts).
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-nonce": "bm9uY2U=" }) }));
+const kept = vi.hoisted((): { lang?: string } => ({}));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-nonce": "bm9uY2U=" }),
+  cookies: async () => ({ get: (name: string) => (name === "adminLang" && kept.lang ? { name, value: kept.lang } : undefined) }),
+}));
 
+import { useMerchantsLang } from "@/lib/console-lang";
 import RootLayout, { metadata } from "./layout";
 
 const appRoot = join(__dirname, "..");
@@ -71,6 +76,16 @@ describe("admin root document", () => {
     expect(tag).toBeDefined();
     expect(tag).toMatch(/\slang="en"/);
     expect(tag).not.toMatch(/\sdir=/);
+  });
+
+  // A person who picked English saw the Arabic menu for a moment on every load.
+  it("draws the first answer in the kept language, and in Arabic on a first visit", async () => {
+    const Said = () => <p>{`lang: ${useMerchantsLang()[0]}`}</p>;
+    const drawn = async () => renderToStaticMarkup(await RootLayout({ children: <Said /> }));
+    expect(await drawn()).toContain("lang: ar");
+    kept.lang = "en";
+    expect(await drawn()).toContain("lang: en");
+    kept.lang = undefined;
   });
 
   it("sets no title, so the top bar's page name stays on the browser tab", () => {

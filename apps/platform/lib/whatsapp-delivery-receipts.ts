@@ -1,4 +1,6 @@
+import { scopeAllows, type InteraktScope } from "@/lib/interakt-scope";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
+import { writeOrReport } from "@/lib/write-or-report";
 
 /**
  * Recording Interakt delivery receipts against the message they belong to.
@@ -48,6 +50,8 @@ type ReceiptPayload = {
     endCustomerPhone?: unknown;
 };
 
+const ORDER_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const asString = (value: unknown): string | null =>
     typeof value === "string" && value.length > 0 ? value : null;
 
@@ -58,9 +62,11 @@ export function extractReceiptMessageId(payload: ReceiptPayload): string | null 
 /**
  * Write one delivery receipt, correlated to the send it belongs to.
  *
- * `tenantId` is the tenant of the endpoint that received it, where the endpoint
- * knows one. It is only a fallback: the tenant recorded on the original send is
- * preferred, because that is the tenant the message was actually sent for.
+ * `scope` is whose messages the endpoint may speak for (lib/interakt-scope). The
+ * tenant is the one recorded on the original send, because that is the shop the
+ * message was sent for and the one charged for it; without the send, the shop
+ * of the order named in the callback; only then the endpoint's own. A shop's
+ * private address never reaches another shop's messages.
  *
  * Never throws. A receipt that cannot be stored must not make the webhook fail,
  * or Interakt will retry a message we have already acted on.
@@ -68,7 +74,7 @@ export function extractReceiptMessageId(payload: ReceiptPayload): string | null 
 export async function recordWhatsAppDeliveryReceipt(
     payload: ReceiptPayload,
     status: string,
-    tenantId?: string,
+    scope: InteraktScope,
 ): Promise<void> {
     try {
         const supabaseAdmin = createSupabaseServiceClient();
@@ -83,14 +89,17 @@ export async function recordWhatsAppDeliveryReceipt(
         } | null = null;
 
         if (messageId) {
-            const { data } = await supabaseAdmin
+            let sends = supabaseAdmin
                 .from("whatsapp_logs")
                 .select("tenant_id, order_id, order_uuid, template_name")
                 .eq("interakt_message_id", messageId)
-                .eq("direction", "outbound")
+                .eq("direction", "outbound");
+            if (scope.kind === "shop") sends = sends.eq("tenant_id", scope.tenantId);
+            const { data, error } = await sends
                 .order("created_at", { ascending: false })
                 .limit(1)
                 .maybeSingle();
+            if (error) console.error(`[Interakt Webhook] Send of message ${messageId} not read, its receipt is saved unlinked: ${error.message}`);
             origin = data;
         }
 
@@ -100,18 +109,27 @@ export async function recordWhatsAppDeliveryReceipt(
             asString(payload?.data?.callbackData) ??
             asString(payload?.callbackData);
 
+        // The receipt can arrive before the send is logged: the order it names
+        // still says which shop it belongs to.
+        let named: { id: string; order_id: string; tenant_id: string | null } | null = null;
+        const orderUuid = callbackData?.replace(/^staff_alert:/, "") ?? "";
+        if (!origin && ORDER_UUID.test(orderUuid)) {
+            const { data } = await supabaseAdmin.from("orders").select("id, order_id, tenant_id").eq("id", orderUuid).maybeSingle();
+            if (data && scopeAllows(scope, data.tenant_id)) named = data;
+        }
+
         const phone =
             asString(payload?.data?.customer?.phone_number) ??
             asString(payload?.endCustomerPhone) ??
             "unknown";
 
-        await supabaseAdmin.from("whatsapp_logs").insert({
+        await writeOrReport(supabaseAdmin.from("whatsapp_logs").insert({
             // Prefer what the send recorded; fall back to the callback, which is
             // what the old handler used on its own and is often prefixed
             // ("staff_alert:<uuid>") rather than an order number.
-            order_id: origin?.order_id ?? callbackData ?? "unknown",
-            order_uuid: origin?.order_uuid ?? null,
-            tenant_id: origin?.tenant_id ?? tenantId ?? null,
+            order_id: origin?.order_id ?? named?.order_id ?? callbackData ?? "unknown",
+            order_uuid: origin?.order_uuid ?? named?.id ?? null,
+            tenant_id: origin?.tenant_id ?? named?.tenant_id ?? (scope.kind === "shop" ? scope.tenantId : scope.homeTenantId),
             phone,
             // Was hardcoded to "cod_order_confirm" on every receipt, including
             // receipts for staff alerts.
@@ -120,7 +138,7 @@ export async function recordWhatsAppDeliveryReceipt(
             status,
             interakt_message_id: messageId,
             payload: payload as unknown as Record<string, unknown>,
-        });
+        }), `"${status}" receipt of message ${messageId ?? "unknown"}`);
     } catch (err) {
         console.warn("[Interakt Webhook] Failed to record delivery receipt:", err);
     }

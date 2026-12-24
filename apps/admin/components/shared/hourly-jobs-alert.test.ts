@@ -1,12 +1,10 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HourlyJobsAlert, hourlyJobsCount, jobLine } from "./hourly-jobs-alert";
+import { jobLine } from "./hourly-jobs-alert";
 
 /*
  * Round 13 (Reliability new 3): the bell's red row for the hourly jobs. It
- * says which job, what happened and when, and names the shops whose pause
- * did not lift, with who can lift it.
+ * says which job, what happened and when. The shops whose pause did not lift
+ * have their own rows (components/layout/bell/bell-rows.test.ts).
  */
 
 const NOW = new Date("2026-11-17T14:40:00Z");
@@ -48,21 +46,11 @@ describe("the hourly jobs row", () => {
     );
   });
 
-  it("names the shops whose pause did not lift, and who can lift it", () => {
-    const check = {
-      jobs: [],
-      pausesNotLifted: [
-        { tenant_id: "shop-1", business_name: "Kawkab", paused_until: "2026-11-17T10:00:00Z" },
-        { tenant_id: "1234567890ab", business_name: null, paused_until: "2026-11-17T10:00:00Z" },
-      ],
-    };
-    const html = renderToStaticMarkup(createElement(HourlyJobsAlert, { check }));
-    expect(html).toContain("Pause ended, not lifted: Kawkab, 12345678. A super admin can lift it on the shop page.");
-    expect(hourlyJobsCount(check)).toBe(2);
-  });
-
-  it("counts nothing while the jobs run", () => {
-    expect(hourlyJobsCount({ jobs: [], pausesNotLifted: [] })).toBe(0);
-    expect(hourlyJobsCount(undefined)).toBe(0);
+  it("says it in Arabic too", () => {
+    expect(jobLine({ job: "lift-ended-pauses", problem: "stopped", last_run: null, message: null }, NOW, "ar")).toMatch(/[\u0600-\u06FF]/);
+    const failed = jobLine({ job: "refresh-lead-scores", problem: "failed", last_run: "2026-11-17T14:27:00Z", message: "ERROR: division by zero" }, NOW, "ar");
+    // The run's own words stay as the database said them.
+    expect(failed).toContain("ERROR: division by zero");
+    expect(failed).not.toContain("It said");
   });
 });

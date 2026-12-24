@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-13. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../../README.md).
+
 # Catalogue Filters Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.

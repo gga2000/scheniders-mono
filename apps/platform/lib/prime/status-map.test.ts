@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearPrimeAttention, primeStatusAction, withPrimeAttention } from "./status-map";
+import { clearPrimeAttention, primeCaseClosed, primeStatusAction, withPrimeAttention } from "./status-map";
 
 describe("primeStatusAction", () => {
     it("only a plain delivery moves the order", () => {
@@ -15,8 +15,28 @@ describe("primeStatusAction", () => {
         expect(primeStatusAction(status)).toEqual({ kind: "flag", reason });
     });
 
+    it.each([
+        ["RTN_WITHAGENT", "delivery_attempt_failed"],
+        ["DLV_AGENT_REJECT", "delivery_attempt_failed"],
+        ["RTN_INSTORE", "delivery_returning"],
+        ["CANCEL_DONT_DELIVER", "delivery_returning"],
+        ["DRAFT", "delivery_courier_cancelled"],
+        [null, "delivery_courier_cancelled"],
+    ])("CNCL at step %s is %s", (step, reason) => {
+        expect(primeStatusAction("CNCL", step)).toEqual({ kind: "flag", reason });
+    });
+
     it.each(["ONWAY", "POSTPONED", "SOMETHING_NEW", null, undefined])("%s: still with the courier", (status) => {
         expect(primeStatusAction(status)).toEqual({ kind: "none" });
+    });
+});
+
+describe("primeCaseClosed", () => {
+    it.each(["CNCL", "FAILED_DELIVER_RETURNED_TO_SENDER", "DELIVERED", "PART_DELIVERED", "DELIVERED_CHANGE_PRICE"])("%s takes no parcel any more", (status) => {
+        expect(primeCaseClosed(status)).toBe(true);
+    });
+    it.each(["ONWAY", "POSTPONED", null])("%s is still open", (status) => {
+        expect(primeCaseClosed(status)).toBe(false);
     });
 });
 

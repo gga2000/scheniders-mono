@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-09. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Orders Page — Launch-Readiness Audit — 2026-09-09
 
 **Status: IN PROGRESS.** Phase 0 complete. D1 (lifecycle/money) and D2 (concurrency) done for the write path; D3 (security) substantially done; D9 (integrations) and D10 (resilience) done; D4 (performance) and D11 (code health) partial. **9 findings so far — 4 × P1, 5 × P2.** Dimensions not yet run are listed in *What I have not audited yet*. Nothing in this document is a fix — the §0.5 gate has not been given and **no code, config, schema or data has been changed**.

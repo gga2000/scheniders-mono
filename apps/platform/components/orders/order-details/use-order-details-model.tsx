@@ -93,6 +93,10 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         handleEdit,
         handleCancel,
         handleSave,
+        changes,
+        conflict,
+        resolveConflict,
+        dismissConflict,
         displayValue,
         updateFormData,
         handleRemoveItem,
@@ -117,7 +121,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         discountFollowsItems: !isMobile,
     });
 
-    const primeEdit = usePrimeEditReview({ order, formData, isEditing, handleSave });
+    const primeEdit = usePrimeEditReview({ order, formData: changes, isEditing, handleSave });
 
     const {
         isEditingId,
@@ -409,6 +413,9 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         handleEdit,
         handleCancel,
         handleSave,
+        conflict,
+        resolveConflict,
+        dismissConflict,
         primeEdit,
         displayValue,
         updateFormData,

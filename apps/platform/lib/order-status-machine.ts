@@ -70,9 +70,10 @@ export function isUnusualTransition(from: OrderStatus, to: OrderStatus): boolean
 }
 
 /**
- * A return (refund) order is never "delivered" like a sale: delivering it is
- * `refund_delivered`, so it is counted as a refund and not as revenue.
+ * A return (refund) order is never "delivered" or "completed" like a sale: it
+ * is `refund_delivered`, so it is counted as a refund and not as revenue. The
+ * database applies the same rule to every writer.
  */
 export function resolveStatusForOrder(order: Pick<Order, "is_return">, status: OrderStatus): OrderStatus {
-    return order.is_return && status === "delivered" ? "refund_delivered" : status;
+    return order.is_return && (status === "delivered" || status === "completed") ? "refund_delivered" : status;
 }

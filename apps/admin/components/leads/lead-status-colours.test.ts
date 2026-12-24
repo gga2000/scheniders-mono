@@ -20,7 +20,7 @@ describe("lead stage colours", () => {
   });
 
   it("draw the lead page's stage chip, desktop and phone, in ink on its tint", () => {
-    for (const file of ["lead-detail-desktop.tsx", "mobile/lead-mobile-detail.tsx"]) {
+    for (const file of ["lead-header-card.tsx", "mobile/lead-mobile-detail.tsx"]) {
       const source = readFileSync(join(__dirname, file), "utf8");
       expect(source).toContain("style={{ backgroundColor: statusUi.soft, color: statusUi.solid }}");
     }

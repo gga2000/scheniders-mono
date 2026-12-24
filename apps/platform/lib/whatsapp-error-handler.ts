@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
+import { supabaseServerFetch } from "@scheniders/shared/supabase-fetch";
 import { env } from "./env";
 import type { SendTemplateResult } from "./interakt";
+import { writeOrReport } from "./write-or-report";
 import {
     SHOP_DAILY_CAP_REACHED,
     SHOP_DEMO_NOT_SENT,
@@ -11,7 +13,8 @@ import {
 
 const supabaseAdmin = createClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
-    env.SUPABASE_SERVICE_ROLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    env.SUPABASE_SERVICE_ROLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    { global: { fetch: supabaseServerFetch() } },
 );
 
 export interface WhatsAppFailureMetadata {
@@ -102,23 +105,25 @@ export async function flagOrderForWhatsAppFailure(
     // The demo store never sends; that is not a failure to flag (Fermi B13).
     if (result.error === SHOP_DEMO_NOT_SENT) return;
     const flags = categorizeWhatsAppFailure(result, orderId, phone);
-    // The order's tenant, stamped on the timeline row below: order_status_history
-    // is tenant-scoped by RLS, so a row without it is invisible (NEW-P1-17).
-    let tenantId: string | null = null;
 
-    try {
-        // Fetch existing attention_reasons to merge (not overwrite)
-        const { data: current } = await supabaseAdmin
-            .from("orders")
-            .select("attention_reasons, tenant_id")
-            .eq("id", orderUuid)
-            .single();
+    // Fetch existing attention_reasons to merge (not overwrite)
+    const { data: current, error: readError } = await supabaseAdmin
+        .from("orders")
+        .select("attention_reasons, tenant_id")
+        .eq("id", orderUuid)
+        .maybeSingle();
+    if (readError || !current) {
+        // Flagging anyway would wipe the order's other reasons, and a timeline
+        // row without the tenant is invisible to the shop (NEW-P1-17).
+        console.error(`[WhatsApp Error Handler] Order ${orderId} not flagged (${flags.attention_reasons[0]}): ${readError?.message ?? "order not found"}`);
+        return;
+    }
 
-        tenantId = current?.tenant_id ?? null;
-        const existing = (current?.attention_reasons as string[]) || [];
-        const merged = [...new Set([...existing, ...flags.attention_reasons])];
+    const existing = (current.attention_reasons as string[] | null) ?? [];
+    const merged = [...new Set([...existing, ...flags.attention_reasons])];
 
-        await supabaseAdmin
+    const flagged = await writeOrReport(
+        supabaseAdmin
             .from("orders")
             .update({
                 needs_attention: true,
@@ -126,26 +131,25 @@ export async function flagOrderForWhatsAppFailure(
                 delivery_note: flags.delivery_note,
                 updated_at: new Date().toISOString(),
             })
-            .eq("id", orderUuid);
-
+            .eq("id", orderUuid),
+        `WhatsApp failure flag of order ${orderId}`,
+    );
+    if (flagged) {
         console.log(`[WhatsApp Error Handler] Order ${orderId} flagged with: ${flags.attention_reasons[0]} (merged: ${merged.join(', ')})`);
-    } catch (err) {
-        console.error(`[WhatsApp Error Handler] Failed to flag order ${orderId}:`, err);
     }
 
     // Log to order_status_history so it shows in the timeline permanently
-    try {
-        await supabaseAdmin.from("order_status_history").insert({
+    await writeOrReport(
+        supabaseAdmin.from("order_status_history").insert({
             order_id: orderUuid,
             from_status: null,
             to_status: null,
             changed_by: "whatsapp_bot",
             notes: flags.delivery_note,
-            tenant_id: tenantId,
-        });
-    } catch (err) {
-        console.error(`[WhatsApp Error Handler] Failed to log timeline for order ${orderId}:`, err);
-    }
+            tenant_id: current.tenant_id,
+        }),
+        `WhatsApp failure timeline row of order ${orderId}`,
+    );
 }
 
 /**
@@ -153,25 +157,29 @@ export async function flagOrderForWhatsAppFailure(
  * Preserves non-WhatsApp attention_reasons (e.g., high_risk_customer, delivery_*).
  */
 export async function clearWhatsAppFailureFlags(orderUuid: string): Promise<void> {
-    try {
-        const { data: current } = await supabaseAdmin
-            .from("orders")
-            .select("attention_reasons")
-            .eq("id", orderUuid)
-            .single();
+    const { data: current, error: readError } = await supabaseAdmin
+        .from("orders")
+        .select("attention_reasons")
+        .eq("id", orderUuid)
+        .maybeSingle();
+    if (readError || !current) {
+        // Clearing anyway would wipe reasons that have nothing to do with WhatsApp.
+        console.error(`[WhatsApp Error Handler] Flags of order ${orderUuid} not cleared: ${readError?.message ?? "order not found"}`);
+        return;
+    }
 
-        const existing = (current?.attention_reasons as string[]) || [];
-        const remaining = existing.filter(r => !r.startsWith("whatsapp_"));
+    const existing = (current.attention_reasons as string[] | null) ?? [];
+    const remaining = existing.filter(r => !r.startsWith("whatsapp_"));
 
-        await supabaseAdmin
+    await writeOrReport(
+        supabaseAdmin
             .from("orders")
             .update({
                 needs_attention: remaining.length > 0,
                 attention_reasons: remaining.length > 0 ? remaining : null,
                 delivery_note: remaining.length > 0 ? undefined : null,
             })
-            .eq("id", orderUuid);
-    } catch (err) {
-        console.error(`[WhatsApp Error Handler] Failed to clear flags for order ${orderUuid}:`, err);
-    }
+            .eq("id", orderUuid),
+        `cleared WhatsApp flags of order ${orderUuid}`,
+    );
 }

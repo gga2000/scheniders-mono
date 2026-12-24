@@ -37,7 +37,7 @@ CREATE TABLE public.order_status_history (
     id bigserial PRIMARY KEY, order_id uuid, tenant_id uuid, from_status text, to_status text,
     changed_at timestamptz DEFAULT now(), changed_by text, notes text
 );
-CREATE TABLE public.order_events (id bigserial PRIMARY KEY, tenant_id uuid, order_id uuid, kind text, actor_id uuid, actor_name text, data jsonb);
+CREATE TABLE public.order_events (id bigserial PRIMARY KEY, tenant_id uuid, order_id uuid, kind text, actor_id uuid, actor_name text, data jsonb, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.order_reasons (id uuid PRIMARY KEY, tenant_id uuid, kind text);
 CREATE TABLE public.inventory_ledger (
     id bigserial PRIMARY KEY, tenant_id uuid, product_id uuid, variant_id uuid, order_id uuid,
@@ -49,7 +49,7 @@ CREATE TABLE public.order_merge_log (
 );
 CREATE TABLE public.order_split_log (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, original_order_id uuid, return_order_id uuid,
-    original_before jsonb, undone_at timestamptz
+    original_before jsonb, split_at timestamptz NOT NULL DEFAULT now(), undone_at timestamptz
 );
 CREATE TABLE public.after_sale_items (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, order_id uuid, original_order_id uuid, direction text,

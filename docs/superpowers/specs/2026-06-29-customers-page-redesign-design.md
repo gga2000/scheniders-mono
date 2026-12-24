@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-06-29. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # Customers Page — State-of-the-Art Redesign
 
 **Date:** 2026-06-29

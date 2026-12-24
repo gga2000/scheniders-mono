@@ -7,10 +7,12 @@ import { useLanguage } from "@/hooks/use-language";
 
 export default function OrdersError({
     error,
-    reset,
+    retry,
 }: {
     error: Error & { digest?: string };
-    reset: () => void;
+    /** Fetches the page from the server again. `reset` only redraws what the
+     *  browser already has, so after a server failure it did nothing. */
+    retry: () => void;
 }) {
     const { t } = useLanguage();
     useEffect(() => {
@@ -37,7 +39,7 @@ export default function OrdersError({
             </p>
 
             <button
-                onClick={reset}
+                onClick={retry}
                 className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
                 <RefreshCw className="h-4 w-4" />

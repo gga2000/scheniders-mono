@@ -329,6 +329,9 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                 <button
                                                     ref={dateButtonRef}
                                                     onClick={() => setShowDatePicker(!showDatePicker)}
+                                                    aria-haspopup="dialog"
+                                                    aria-expanded={showDatePicker}
+                                                    aria-label={`${t("orders.dateRange")}: ${ordersDateLabel(filters.dateFrom, filters.dateTo, datePreset, t, language)}`}
                                                     className={cn(
                                                         "px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 flex items-center gap-2 border",
                                                         (filters.dateFrom || filters.dateTo)
@@ -347,6 +350,8 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                 {showDatePicker && createPortal(
                                                     <div
                                                         ref={datePickerRef}
+                                                        role="dialog"
+                                                        aria-label={t("orders.dateRange")}
                                                         className="fixed z-[9999] orders-date-popover"
                                                         style={{ top: datePickerPos.top, left: datePickerPos.left }}
                                                     >
@@ -425,6 +430,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                             {/* Trash Page Button */}
                                             <Link
                                                 href="/orders/trash"
+                                                prefetch={false}
                                                 title={t("orders.tip.trash")}
                                                 aria-label={t("orders.tip.viewTrash")}
                                                 className="p-2.5 rounded-xl transition-all duration-300 text-muted-foreground hover:bg-red-100/40 hover:text-red-600 flex items-center justify-center"

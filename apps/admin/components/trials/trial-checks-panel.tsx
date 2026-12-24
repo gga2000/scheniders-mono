@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, Check, ExternalLink, Loader2, MessageCircle, ShieldAlert, Undo2 } from "lucide-react";
+import { Ban, Check, ChevronDown, ExternalLink, Loader2, MessageCircle, ShieldAlert, Undo2 } from "lucide-react";
 import { isStaffReason } from "@/lib/billing-lock-tools";
 import { okOrLoadFailure } from "@/lib/load-failure";
 import { toIntlIraqi } from "@/components/leads/lead-phone";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
-import { LoadError } from "@/components/shared/load-error";
+import { LoadFailedLine } from "@/components/shared/load-failed-line";
 import { ShopNameLink } from "@/components/shared/shop-name-link";
-import { SkeletonRows, ToneChip } from "@/components/shared/kit";
+import { TONE, ToneChip } from "@/components/shared/kit";
 import { StaleLine } from "@/components/shared/stale-line";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import {
@@ -29,6 +29,7 @@ import { isPausedTrial } from "@/lib/effective-status";
 import { formatDayTime } from "@/lib/format";
 import { keptRequestIds, requestKey, shopKey } from "@/lib/request-ids";
 import { adminFetch } from "@/lib/admin-fetch";
+import { cn } from "@/lib/utils";
 import { useCan } from "@/hooks/use-admin-auth";
 import { failureOf, sendJson } from "@/lib/send-json";
 
@@ -245,26 +246,41 @@ function CheckRow({ check }: { check: TrialCheck }) {
   );
 }
 
-function PanelTitle({ children }: { children?: ReactNode }) {
+/** The box's one line: its name, what stands beside it, and its button at the end. */
+function PanelLine({ urgent = false, action, children }: { urgent?: boolean; action?: ReactNode; children?: ReactNode }) {
   const t = useT();
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5 md:px-5">
-      <h2 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
-        <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+    <div className="flex min-h-[60px] items-center gap-x-3 px-4 py-2.5 md:px-5">
+      <span
+        className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", urgent ? TONE.red.soft : TONE.grey.soft)}
+        aria-hidden="true"
+      >
+        <ShieldAlert className="h-4 w-4" />
+      </span>
+      <h2 className={cn("shrink-0 text-[15px] text-foreground", urgent ? "font-bold" : "font-semibold")}>
         {t("One trial per merchant", "تجربة وحدة لكل تاجر")}
       </h2>
-      {children}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">{children}</div>
+      {action}
     </div>
   );
 }
 
+const CARD = "pastel-card overflow-hidden";
+
 /**
  * Stores that matched an earlier store that is not paying (Fermi B5, one free
- * trial per merchant). Open rows first; staff give the trial back, end it, or
- * mark it checked, each with a reason in the log. The merchant never sees why.
+ * trial per merchant), folded to one line above the shops staff call (Ali's
+ * pick, idea d5): red with a count while a store waits for a decision, quiet
+ * when none does. It opens in place, open rows first; staff give the trial
+ * back, end it, or mark it checked, each with a reason in the log. The
+ * merchant never sees why. Closed on every visit; open or closed, it stays so
+ * while the person is on the page, in both views.
  */
 export function TrialChecksPanel() {
   const t = useT();
+  const [open, setOpen] = useState(false);
+  const rowsId = useId();
   const pageRead = useQuery<TrialChecksResponse>({
     queryKey: TRIAL_CHECKS_KEY,
     queryFn: async () => {
@@ -273,49 +289,78 @@ export function TrialChecksPanel() {
     },
     staleTime: 30_000,
   });
-  const { data, isLoading, isError, error, refetch, isFetching } = pageRead;
+  const { data, isError, error, refetch, isFetching } = pageRead;
+  const what = t("the one-trial checks", "فحوصات التجربة الوحدة");
 
-  // A side card on the Trials page: its failure stays in the card, so the
-  // trial list and "Ends today" below it, which did load, stay in view.
+  // A failure stays in the line, so the shops under it, which did load, stay in view.
   if (isError && !data) {
     return (
-      <section className="pastel-card">
-        <LoadError compact what={t("the one-trial checks", "فحوصات التجربة الوحدة")} shows="list" error={error} onRetry={() => refetch()} retrying={isFetching} />
+      <section className={CARD}>
+        <PanelLine>
+          <LoadFailedLine what={what} error={error} onRetry={() => refetch()} retrying={isFetching} />
+        </PanelLine>
       </section>
     );
   }
-  // The card keeps its place while it is read and when nothing is flagged, so
-  // the page under it does not move. A list kept from an earlier read, even an
-  // empty one, says it may be out of date.
-  if (isLoading || !data) {
+  // The line keeps its place while it is read, so the page under it does not move.
+  if (!data) {
     return (
-      <section className="pastel-card">
-        <PanelTitle />
-        <SkeletonRows count={1} row="h-[120px]" className="p-4 md:p-5" />
+      <section className={CARD}>
+        <PanelLine>
+          <p className="text-[13px] text-foreground/70">{t("Loading...", "دا نحمّل...")}</p>
+        </PanelLine>
       </section>
     );
   }
 
-  const { summary } = data;
+  const { summary, checks } = data;
+  const urgent = summary.needs_look > 0;
   return (
-    <section className="pastel-card">
-      <PanelTitle>
-        <p className="text-[13px] text-foreground/70">
-          {data.checks.length === 0
-            ? t("No store flagged.", "ماكو متجر متعلّم.")
-            : summary.needs_look === 0
-              ? t("Nothing new. Every flagged store has a decision.", "ماكو شي جديد. كل متجر متعلّم إله قرار.")
-              : t(
-                  `${summary.needs_look} to look at: ${summary.no_trial} no trial, ${summary.review} to review`,
-                  `${summary.needs_look} لازم تنشاف: ${summary.no_trial} بلا تجربة، ${summary.review} للمراجعة`,
+    <section className={cn(CARD, "flex")}>
+      {urgent && <div className={cn("w-2.5 shrink-0", TONE.red.strip)} aria-hidden="true" />}
+      <div className="min-w-0 flex-1">
+        <PanelLine
+          urgent={urgent}
+          action={
+            checks.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={rowsId}
+                onClick={() => setOpen(!open)}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-semibold transition-colors",
+                  urgent && !open
+                    ? "bg-[#1E1E1E] text-white hover:bg-black dark:bg-white dark:text-[#1E1E1E] dark:hover:bg-white/90"
+                    : "border border-[var(--card-border)] text-foreground/80 hover:bg-foreground/5",
                 )}
-        </p>
-        <StaleLine read={pageRead} what={t("the one-trial checks", "فحوصات التجربة الوحدة")} kept="list" className="basis-full" />
-      </PanelTitle>
-      <div className="divide-y divide-[var(--card-border)] border-t border-[var(--card-border)] empty:hidden">
-        {data.checks.map((check) => (
-          <CheckRow key={check.tenant_id} check={check} />
-        ))}
+              >
+                {open ? t("Close", "سد") : t("Open", "افتح")}
+                <ChevronDown className={cn("h-4 w-4", open && "rotate-180")} aria-hidden="true" />
+              </button>
+            )
+          }
+        >
+          {urgent && (
+            <ToneChip tone="red" className="text-[13px]">
+              <span className="name-dir">{t(`${summary.needs_look} to check`, `${summary.needs_look} لازم تنشاف`)}</span>
+            </ToneChip>
+          )}
+          <p className="text-[13px] text-foreground/70">
+            {checks.length === 0
+              ? t("Nothing to check. No store flagged.", "ماكو شي ينشاف. ماكو متجر متعلّم.")
+              : urgent
+                ? t(`${summary.no_trial} no trial, ${summary.review} to review`, `${summary.no_trial} بلا تجربة، ${summary.review} للمراجعة`)
+                : t("Nothing to check. Every flagged store has a decision.", "ماكو شي ينشاف. كل متجر متعلّم إله قرار.")}
+          </p>
+          <StaleLine read={pageRead} what={what} kept="list" className="basis-full" />
+        </PanelLine>
+        {/* Hidden, not taken away: a reason half typed is still there when the box opens again. */}
+        <div id={rowsId} hidden={!open} className="divide-y divide-[var(--card-border)] border-t border-[var(--card-border)] empty:hidden">
+          {checks.map((check) => (
+            <CheckRow key={check.tenant_id} check={check} />
+          ))}
+        </div>
       </div>
     </section>
   );

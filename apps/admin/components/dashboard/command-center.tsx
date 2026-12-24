@@ -23,7 +23,7 @@ import { TopUpPatterns } from "@/components/dashboard/topup-patterns";
 import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { MerchantWatchlistWidget } from "@/components/merchants/merchant-watchlist-widget";
 import { SeedAutomationToggle } from "@/components/dashboard/seed-automation-toggle";
-import { DashboardGoalLine } from "@/components/dashboard/goal-line";
+import { DashboardTopBand } from "@/components/dashboard/top-band";
 import { PageHead } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
@@ -77,6 +77,7 @@ export function CommandCenter() {
     return (
       <div className="space-y-6 p-4 md:p-6">
         <PageHead title="Dashboard" />
+        <DashboardTopBand />
         <LoadError what="the dashboard" error={error} onRetry={() => refetch()} retrying={isFetching} />
       </div>
     );
@@ -92,7 +93,7 @@ export function CommandCenter() {
         <StaleLine read={pageRead} what="the dashboard" className="mt-2" />
       </div>
 
-      <DashboardGoalLine />
+      <DashboardTopBand />
 
       <motion.div
         variants={staggerContainer}

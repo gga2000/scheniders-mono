@@ -22,9 +22,15 @@ const CONDITIONS: Array<{ value: Condition; icon: typeof PackageCheck; tone: str
 /**
  * The "After sale" tab of the returns inbox: every item a replacement or
  * refund is bringing back, oldest first, overdue ones on top. One tap records
- * what came back; the database moves the stock.
+ * what came back; the database moves the stock. With `orderId` it holds only
+ * that refund or replacement's lines (a scanned label).
  */
-export function AfterSaleIntakePanel({ onOpenOrder }: { onOpenOrder?: (orderId: string) => void }) {
+export function AfterSaleIntakePanel({ onOpenOrder, orderId, onAllReceived }: {
+    onOpenOrder?: (orderId: string) => void;
+    orderId?: string;
+    /** The last line on show was just received. */
+    onAllReceived?: () => void;
+}) {
     const { t } = useLanguage();
     const statusLabel = useStatusLabel();
     const { data, isLoading, error } = useAfterSaleIntake(true);
@@ -33,7 +39,7 @@ export function AfterSaleIntakePanel({ onOpenOrder }: { onOpenOrder?: (orderId: 
 
     const now = useMemo(() => new Date(), []);
     const overdueDays = data?.overdueDays ?? 10;
-    const items = data?.items ?? [];
+    const items = (data?.items ?? []).filter((i) => !orderId || i.child.id === orderId);
     const overdue = items.filter((i) => isOverdue(i.created_at, now, overdueDays));
     const waiting = items.filter((i) => !isOverdue(i.created_at, now, overdueDays));
 
@@ -42,7 +48,10 @@ export function AfterSaleIntakePanel({ onOpenOrder }: { onOpenOrder?: (orderId: 
         receive.mutate(
             { itemId: item.id, condition },
             {
-                onSuccess: () => toast.success(t(`intake.done.${condition}`, { name: orderItemLabel(item) })),
+                onSuccess: () => {
+                    toast.success(t(`intake.done.${condition}`, { name: orderItemLabel(item) }));
+                    if (items.length === 1) onAllReceived?.();
+                },
                 onError: (e) => toast.error(t("intake.error"), e instanceof Error ? e.message : undefined),
                 onSettled: () => setBusyId(null),
             },
@@ -51,6 +60,9 @@ export function AfterSaleIntakePanel({ onOpenOrder }: { onOpenOrder?: (orderId: 
 
     if (isLoading) return <p className="py-8 text-center text-sm text-muted">{t("intake.loading")}</p>;
     if (error) return <p role="alert" className="py-8 text-center text-sm text-rose-600">{t("intake.loadError")}</p>;
+    if (items.length === 0 && orderId) {
+        return <p className="py-6 text-center text-sm font-medium text-foreground">{t("intake.afterSale.noneWaiting")}</p>;
+    }
     if (items.length === 0) {
         return (
             <div className="py-12 text-center">

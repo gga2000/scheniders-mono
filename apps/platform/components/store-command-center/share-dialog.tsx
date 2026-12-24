@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { X, Copy, Check, QrCode } from "lucide-react";
 import QRCode from "qrcode";
 import type { LocaleCode } from "@scheniders/shared";
@@ -16,9 +17,9 @@ interface ShareDialogProps {
 }
 
 export function ShareDialog({ url, businessName, onClose, locale }: ShareDialogProps) {
+    const modalRef = useModalFocus<HTMLElement>(true);
     const [copied, setCopied] = useState(false);
     const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-    const dialogRef = useRef<HTMLDivElement>(null);
     const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(
@@ -66,7 +67,7 @@ export function ShareDialog({ url, businessName, onClose, locale }: ShareDialogP
                 onClick={onClose}
             />
             <div
-                ref={dialogRef}
+                ref={modalRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="share-dialog-title"

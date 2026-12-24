@@ -1,5 +1,6 @@
 import { daysAr, formatCount, formatDay, formatUntilDay, formatWhen } from "@/lib/format";
-import { coversNextCharge, type DeskShop } from "@/lib/subscription-desk";
+import { coversNextCharge, deskStop, type DeskShop } from "@/lib/subscription-desk";
+import { stopTone, stopWords, type ShopStop } from "@/lib/shop-stop";
 import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR } from "@/lib/support";
 import type { ConsoleLang } from "@/lib/console-lang";
 
@@ -10,8 +11,12 @@ export interface ShopFacts {
   clock: { label: string; value: string; tone: Tone };
   /** What the next month costs, or what the shop owes. */
   charge: { label: string; value: string };
-  /** Whether the wallet pays it: "Covers next charge", "Short 21,300". */
-  cover: { text: string; tone: Tone } | null;
+  /**
+   * The day the shop stops and what it lacks, "Stops Sun 27 Dec" and "Short
+   * 5,200", or "Covers next charge" (lib/shop-stop, as the shop window). A
+   * locked shop says what it owes.
+   */
+  cover: { text: string; tone: Tone; under?: string } | null;
   /** Wallet as a share of the plan price, 0 to 1, for the bar. */
   share: number;
 }
@@ -25,13 +30,38 @@ function heldFor(since: string, now: Date, ar: boolean): string {
   return days <= 0 ? "today" : days === 1 ? "1 day" : `${days} days`;
 }
 
+/** The stop day, or that the wallet covers the next charge; null for a shop with no day to name. */
+function stopCover(stop: ShopStop, lang: ConsoleLang): ShopFacts["cover"] {
+  const words = stopWords(stop, lang);
+  if (!words) return null;
+  return { text: words.text, tone: stop.kind === "covers" ? "green" : stopTone(stop), ...(words.under && { under: words.under }) };
+}
+
+/** Today's wallet beside the price: for a locked shop, and where the stop day could not be read. */
+function walletCover(shop: DeskShop, w: (en: string, ar: string) => string): ShopFacts["cover"] {
+  const short = formatCount(Math.round(shop.short_iqd));
+  if (shop.state === "unpaid_locked" || shop.state === "trial_unpaid") {
+    return shop.short_iqd > 0
+      ? { text: w(`Short ${short}`, `ناقص ${short}`), tone: "red" }
+      : { text: w("Wallet has it, not paid yet", "المحفظة بيها، بس بعده ما اندفع"), tone: "amber" };
+  }
+  if (shop.state === "renewal_off") return { text: w("Will not be charged", "ما راح ينسحب"), tone: "amber" };
+  const covers = coversNextCharge(shop);
+  if (covers === null) return null;
+  if (!covers) return { text: w(`Short ${short}`, `ناقص ${short}`), tone: shop.state === "renew_short" ? "red" : "amber" };
+  // The fees until the charge are not known here, so nothing is promised past today.
+  return shop.stop_facts === null
+    ? { text: w("Wallet has it today", "المحفظة بيها اليوم"), tone: "plain" }
+    : { text: w("Covers next charge", "تغطي السحب الجاي"), tone: "green" };
+}
+
 /** What the sheet row and the card both say of a shop, so the two looks cannot differ. */
 export function shopFacts(shop: DeskShop, now: Date = new Date(), lang: ConsoleLang = "en"): ShopFacts {
   const ar = lang === "ar";
   const w = (en: string, arabic: string) => (ar ? arabic : en);
   const locked = shop.state === "unpaid_locked" || shop.state === "trial_unpaid";
   const onTrial = shop.state === "trial" || shop.state === "trial_ending";
-  const covers = coversNextCharge(shop);
+  const stop = deskStop(shop, now);
 
   const clock: ShopFacts["clock"] = locked
     ? { label: w("Locked for", "مقفول من"), value: shop.lock_since ? heldFor(shop.lock_since, now, ar) : "—", tone: "red" }
@@ -56,23 +86,11 @@ export function shopFacts(shop: DeskShop, now: Date = new Date(), lang: ConsoleL
       ? { label: w("Plan price", "سعر الباقة"), value: "—" }
       : {
           label: locked ? w("Owes", "عليه") : onTrial ? w("First month", "أول شهر") : w("Next charge", "السحب الجاي"),
-          value: iqd(shop.plan_price_iqd),
+          value: iqd(stop.kind === "none" ? shop.plan_price_iqd : stop.charge),
         };
 
-  const cover: ShopFacts["cover"] = locked
-    ? shop.short_iqd > 0
-      ? { text: w(`Short ${formatCount(Math.round(shop.short_iqd))}`, `ناقص ${formatCount(Math.round(shop.short_iqd))}`), tone: "red" }
-      : { text: w("Wallet has it, not paid yet", "المحفظة بيها، بس بعده ما اندفع"), tone: "amber" }
-    : covers === null
-      ? shop.state === "renewal_off"
-        ? { text: w("Will not be charged", "ما راح ينسحب"), tone: "amber" }
-        : null
-      : covers
-        ? { text: w("Covers next charge", "تغطي السحب الجاي"), tone: "green" }
-        : { text: w(`Short ${formatCount(Math.round(shop.short_iqd))}`, `ناقص ${formatCount(Math.round(shop.short_iqd))}`), tone: shop.state === "renew_short" ? "red" : "amber" };
-
   const share = shop.plan_price_iqd > 0 ? Math.max(0, Math.min(1, shop.wallet_iqd / shop.plan_price_iqd)) : 1;
-  return { clock, charge, cover, share };
+  return { clock, charge, cover: stopCover(stop, lang) ?? walletCover(shop, w), share };
 }
 
 /** "today", "yesterday", "9 days ago": whole days, as staff say it on a call. */
