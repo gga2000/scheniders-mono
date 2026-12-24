@@ -107,9 +107,9 @@ export function TrueEmployeePerformance({ data, loading, error, onRefresh }: Tru
                         data-member={member.userId}
                     >
                         <span className="text-[13px] font-medium tabular-nums text-muted">{index + 1}</span>
-                        <span className="min-w-0 text-left" dir={dir}>
+                        <span className="min-w-0 text-left">
                             <span className="flex items-center gap-1.5">
-                                <span className="truncate text-[14px] font-semibold text-foreground">{member.displayName}</span>
+                                <span className="truncate text-[14px] font-semibold text-foreground"><bdi>{member.displayName}</bdi></span>
                                 {member.isOnline && <span className="size-2 shrink-0 rounded-full bg-[#13a06a]" aria-hidden="true" />}
                             </span>
                             <span className="block truncate text-[12px] text-muted" dir="ltr">{member.userEmail}</span>

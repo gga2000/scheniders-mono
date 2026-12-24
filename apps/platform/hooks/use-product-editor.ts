@@ -7,6 +7,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { refreshProductRows } from "@/hooks/use-products-query";
+import { SERIAL_PRODUCTS_KEY } from "@/hooks/use-order-serials";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
@@ -73,6 +74,8 @@ export interface ProductEditorFormData {
     /** Sold by kg | m | l (null = by the piece); unit_step = the smallest amount. price/cost/stock stay per step. */
     sell_unit: SellUnit | null;
     unit_step: number | null;
+    /** Every piece takes its serial number at packing; pieces only. */
+    track_serials: boolean;
     tag_color: string;
 
     // Barcode
@@ -284,6 +287,7 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     is_filler: false,
     sell_unit: null,
     unit_step: null,
+    track_serials: false,
     tag_color: "#22c55e",
     barcode: "",
     cost_breakdown_json: null,
@@ -500,6 +504,7 @@ export function productToFormData(product: Product): ProductEditorFormData {
         is_filler: product.is_filler ?? false,
         sell_unit: productSoldBy(product)?.unit ?? null,
         unit_step: productSoldBy(product)?.step ?? null,
+        track_serials: product.track_serials ?? false,
         tag_color: product.tag_color || "#22c55e",
         barcode: product.barcode || "",
         cost_breakdown_json: product.cost_breakdown_json ?? null,
@@ -1219,6 +1224,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     is_filler: formData.is_filler,
                     sell_unit: formData.sell_unit,
                     unit_step: formData.unit_step,
+                    track_serials: formData.track_serials && !formData.sell_unit,
                     slug: formData.slug || undefined,
                     is_visible: formData.is_visible,
                     display_order: formData.display_order,
@@ -1356,6 +1362,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     is_filler: formData.is_filler,
                     sell_unit: formData.sell_unit,
                     unit_step: formData.unit_step,
+                    track_serials: formData.track_serials && !formData.sell_unit,
                     slug: formData.slug || undefined,
                     is_visible: formData.is_visible,
                     display_order: formData.display_order,
@@ -1495,6 +1502,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
             setSaving(false);
             // Once per save, also after a failure half-way: the list shows what was written.
             if (refreshRowOf) void refreshProductRows(queryClient, tenantId, [refreshRowOf]);
+            // The packing station and the order window ask for numbers by this list.
+            if (formData.track_serials !== (product?.track_serials ?? false)) void queryClient.invalidateQueries({ queryKey: SERIAL_PRODUCTS_KEY });
         }
     }, [formData, mode, product, takenVariantSkus, addProduct, updateProduct, addVariant, updateVariant, deleteVariant, clearDraft, router, saveRelatedData, tenantId, t, showCost, relatedDataLoaded, queryClient, emptyForm]);
 
@@ -1526,6 +1535,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 is_filler: formData.is_filler,
                 sell_unit: formData.sell_unit,
                 unit_step: formData.unit_step,
+                track_serials: formData.track_serials && !formData.sell_unit,
                 slug: formData.slug ? uniqueCopyValue(formData.slug, new Set(catalogue.flatMap((p) => (p.slug ? [p.slug] : [])))) : undefined,
                 is_visible: false,
                 display_order: formData.display_order,

@@ -1,8 +1,7 @@
 // Strings of WhatsApp billing (Fermi B2): the messages card on the billing
 // page, the trial counter, and the order card's "not sent, confirm by hand".
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "whatsapp.usage.title": "WhatsApp messages",
     "whatsapp.usage.month": "This month: {count} messages = {amount}",
     "whatsapp.usage.monthCount": "This month: {count} messages",
@@ -28,7 +27,7 @@ const en: Record<string, string> = {
     "orders.filter.whatsappUnsentTip": "Orders still waiting for the customer whose automatic WhatsApp did not go out, in the last {days} days",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "whatsapp.usage.title": "رسائل الواتساب",
     "whatsapp.usage.month": "هالشهر: {count} رسالة = {amount}",
     "whatsapp.usage.month.two": "هالشهر: رسالتين = {amount}",
@@ -59,7 +58,3 @@ const ar: Record<string, string> = {
     "orders.filter.whatsappUnsent": "واتساب ما انرسل",
     "orders.filter.whatsappUnsentTip": "طلبات تنتظر الزبون وما انرسل إلها واتساب تلقائي، خلال آخر {days} يوم",
 };
-
-export function whatsappTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

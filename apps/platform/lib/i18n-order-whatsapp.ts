@@ -1,9 +1,8 @@
 // The order card's WhatsApp strip (Minors #3, Ali 12-06, concept A «خطوات»):
 // three steps, one caption, and the message list one click away. Merged into
 // the dictionaries like the order history strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "orders.wa.step.confirmation": "Confirm",
     "orders.wa.step.reminder": "Reminder",
     "orders.wa.step.discount": "Discount",
@@ -91,7 +90,7 @@ const en: Record<string, string> = {
     "orders.wa.quiet.none": "No WhatsApp sent",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "orders.wa.step.confirmation": "التأكيد",
     "orders.wa.step.reminder": "التذكير",
     "orders.wa.step.discount": "الخصم",
@@ -177,7 +176,3 @@ const ar: Record<string, string> = {
     "orders.wa.quiet.chat": "انطلب بمحادثة الواتساب",
     "orders.wa.quiet.none": "ما انرسل له واتساب",
 };
-
-export function orderWhatsAppTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

@@ -2,11 +2,11 @@
 // calculator, the plan switch and add-on dialogs, and the wallet lines they
 // write, and the POS branches Till › Shops shows before a shop is added.
 // Plan names are not here: they live in @scheniders/shared/plans.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "plans.title": "Plans",
     "plans.subtitle": "An upgrade starts now. A smaller plan starts at your next renewal.",
+    "plans.subtitleLocked": "Your trial ended. Pick the plan you want, then pay to start it.",
     "plans.subtitleTrial": "Pick the plan you will pay for when the trial ends. Nothing is taken now.",
     "plans.recommended": "Most chosen",
     "plans.month": "{amount} a month",
@@ -130,9 +130,10 @@ const en: Record<string, string> = {
     "shops.branches.dialog.later": "Not now",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "plans.title": "الباقات",
     "plans.subtitle": "الترقية تبدي هسه. الباقة الأصغر تبدي من التجديد الجاي.",
+    "plans.subtitleLocked": "تجربتك خلصت. اختار الباقة اللي تريدها، وادفع حتى تبدي.",
     "plans.subtitleTrial": "اختار الباقة اللي تدفع عليها بعد التجربة. ما ينخصم شي هسه.",
     "plans.recommended": "الأكثر اختياراً",
     "plans.month": "{amount} بالشهر",
@@ -266,7 +267,3 @@ const ar: Record<string, string> = {
     "shops.branches.dialog.body": "كل محل شغال ياخذ فرع كاشير واحد من باقتك.",
     "shops.branches.dialog.later": "مو هسه",
 };
-
-export function planTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

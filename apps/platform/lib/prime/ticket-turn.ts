@@ -20,3 +20,9 @@ export function primeNudgeDays(turn: PrimeTicketTurn | undefined, now: number): 
     const waited = now - Date.parse(turn.since);
     return waited >= PRIME_NUDGE_AFTER_MS ? Math.floor(waited / 86_400_000) : null;
 }
+
+/** The inbox: tickets waiting on the shop first, then the newest. */
+export function primeInboxOrder<T extends { ticketId: number; at: string | null }>(tickets: readonly T[], turns: ReadonlyMap<number, PrimeTicketTurn>): T[] {
+    const onShop = (ticket: T) => Number(turns.get(ticket.ticketId)?.waitsOn === "shop");
+    return [...tickets].sort((a, b) => onShop(b) - onShop(a) || (b.at ?? "").localeCompare(a.at ?? ""));
+}

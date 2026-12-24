@@ -2,9 +2,8 @@
 // the card's piece count and product peek, the size grid in New order, the
 // short-line marks with their three ways out, and partial delivery in one tap.
 // Merged into lib/i18n.ts like the other split dictionaries.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "manyItems.peek.open": "See every product in this order",
     "manyItems.peek.title": "Every product",
     "manyItems.peek.pieces": "{count} pcs",
@@ -61,7 +60,7 @@ const en: Record<string, string> = {
     "manyItems.size.less": "One less {size}",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "manyItems.peek.open": "شوف كل منتجات الطلب",
     "manyItems.peek.title": "كل المنتجات",
     "manyItems.peek.pieces": "{count} قطعة",
@@ -117,7 +116,3 @@ const ar: Record<string, string> = {
     "manyItems.size.more": "زيد وحدة {size}",
     "manyItems.size.less": "نقّص وحدة {size}",
 };
-
-export function manyItemsTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

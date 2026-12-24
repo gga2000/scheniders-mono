@@ -3,7 +3,9 @@
 import * as React from "react";
 import * as ToastPrimitive from "@radix-ui/react-toast";
 import { motion } from "framer-motion";
-import { X, Check, AlertTriangle, XCircle, Info, RotateCcw, Loader2 } from "lucide-react";
+import { X, AlertTriangle, XCircle, Info, RotateCcw, Loader2 } from "lucide-react";
+import { DrawnTick } from "@scheniders/ui/drawn-tick";
+import { MOTION, SPRING_MOVE } from "@scheniders/ui/motion";
 import { cn } from "@/lib/utils";
 import type { ToastVariant } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
@@ -45,7 +47,7 @@ const variantConfig: Record<ToastVariant, {
         progressColor: "bg-[#A6C8FF]",
     },
     success: {
-        icon: <Check className="h-[14px] w-[14px] stroke-[2.5]" />,
+        icon: <DrawnTick className="h-[14px] w-[14px]" />,
         accentColor: "text-[#2D8A56]",
         iconBg: "bg-[#ECFCCB]/80",
         progressColor: "bg-[#C0EBA6]",
@@ -90,15 +92,15 @@ export const Toast = React.forwardRef<
         <ToastPrimitive.Root ref={ref} asChild forceMount {...props}>
             <motion.li
                 layout
-                initial={{ opacity: 0, y: 50, scale: 0.3 }}
+                initial={{ opacity: 0, y: -12, scale: 0.96 }}
                 animate={{
                     opacity: index > 2 ? 0 : 1,
                     y: index * 18,
                     scale: 1 - (index * 0.05),
                     zIndex: 100 - index
                 }}
-                exit={{ opacity: 0, x: 100, scale: 0.8, transition: { duration: 0.2 } }}
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                exit={{ opacity: 0, x: 24, transition: { duration: MOTION.exit } }}
+                transition={SPRING_MOVE}
                 className={cn(
                     "toast-card group pointer-events-auto absolute top-0 left-0 w-full",
                     "flex w-full overflow-hidden rounded-2xl",
@@ -133,7 +135,7 @@ export const Toast = React.forwardRef<
                 {/* Slim Progress Bar at bottom */}
                 <div
                     className={cn(
-                        "absolute bottom-0 left-0 h-[2px] animate-toast-progress opacity-40 group-hover:[animation-play-state:paused]",
+                        "absolute bottom-0 left-0 h-[2px] w-full origin-left animate-toast-progress opacity-40 group-hover:[animation-play-state:paused]",
                         config.progressColor
                     )}
                     style={{ animationDuration: `${props.duration || 5000}ms` }}

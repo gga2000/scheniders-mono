@@ -22,6 +22,8 @@ import {
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { isOptimizableImageHost } from "./helpers/image";
+import { readingAlignClass, readsRtl } from "./helpers/reading";
+import { cn } from "./helpers/utils";
 import { withPromiseCopy } from "./helpers/promise-copy";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
@@ -104,8 +106,8 @@ function HeroImageRender({
         size="lg"
         className="relative overflow-hidden p-0 min-h-[340px] sm:min-h-[420px] flex flex-col justify-between"
       >
-        {/* Image — full-bleed under a dark overlay so the rotated headline pops. */}
-        {hasImage ? (
+        {/* Image — full-bleed under a dark overlay so the headline reads. */}
+        {hasImage && (
           <div
             data-layer="image"
             data-layer-label="Background image"
@@ -126,14 +128,12 @@ function HeroImageRender({
             />
             <div className="absolute inset-0 bg-black/40" />
           </div>
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-bk-accent via-bk-primary/30 to-bk-decor-b" />
         )}
 
-        <div className="relative z-10 p-6 sm:p-10 max-w-xl">
+        <div className={cn("relative z-10 flex flex-col p-6 sm:p-10", readingAlignClass(locale))}>
           {eyebrow && (
             <div className="mb-4" data-i18n-field="eyebrow_i18n">
-              <Sticker bg="butter" rotate={-4} size="sm">
+              <Sticker bg="white" rotate={0} size="sm">
                 {eyebrow}
               </Sticker>
             </div>
@@ -142,9 +142,9 @@ function HeroImageRender({
             data-i18n-field="title_i18n"
             className="font-display font-black text-bk-hero uppercase leading-[0.9] tracking-tight max-w-[14ch] sm:max-w-2xl"
             style={{
-              color: hasImage ? "#ffffff" : "var(--bk-ink, #1a1a1a)",
-              transform: "rotate(-2deg)",
-              transformOrigin: "left top",
+              // Without a photo the card is a plain accent panel, which pins
+              // the text colour that reads on it.
+              color: hasImage ? "#ffffff" : undefined,
               fontFamily: "var(--bk-font-display, inherit)",
               textShadow: hasImage ? "2px 2px 0 rgba(0,0,0,0.35)" : undefined,
               display: "inline-block",
@@ -156,9 +156,7 @@ function HeroImageRender({
             data-i18n-field="subtitle_i18n"
             className="mt-6 font-body text-base sm:text-lg max-w-md"
             style={{
-              color: hasImage
-                ? "rgba(255,255,255,0.92)"
-                : "var(--bk-ink-soft, rgba(26,26,26,0.8))",
+              color: hasImage ? "rgba(255,255,255,0.92)" : undefined,
               fontFamily: "var(--bk-font-body, inherit)",
             }}
           >
@@ -169,7 +167,10 @@ function HeroImageRender({
           data-layer="cta_group"
           data-layer-label="Buttons"
           data-layer-kind="button"
-          className="relative z-10 p-6 sm:p-10 pt-0 flex flex-wrap gap-bk-xs sm:gap-bk-sm items-center"
+          className={cn(
+            "relative z-10 p-6 sm:p-10 pt-0 flex flex-wrap gap-bk-xs sm:gap-bk-sm items-center",
+            readsRtl(locale) && "flex-row-reverse",
+          )}
         >
           <StoreLink
             href={props.cta_href}
@@ -180,8 +181,10 @@ function HeroImageRender({
             {/* Primary CTA wears the tenant's brand primary (bg="pink" maps to
                 --bk-primary/--bk-on-primary) — the onboarding wizard promises
                 the chosen brand colour is "used on buttons". The fixed candy
-                mint stays for decorative surfaces only. */}
-            <ChunkyButton bg="pink" size="lg" fullWidth>
+                mint stays for decorative surfaces only. On the plain accent
+                panel the button is ink: a kit's primary is often close to its
+                accent, or the same colour. */}
+            <ChunkyButton bg={hasImage ? "pink" : "ink"} size="lg" fullWidth>
               {ctaLabel}
               <MaterialIcon name="shopping_cart" />
             </ChunkyButton>

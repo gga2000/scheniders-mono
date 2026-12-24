@@ -60,9 +60,9 @@ export function MonthlyInvoices({
             <div className="divide-y divide-(--card-border)">
                 {months.map((month, i) => (
                     <div key={month} className="flex items-center justify-between py-2.5">
-                        <p className="text-sm font-medium text-foreground">
+                        <p className="flex items-baseline gap-2 text-sm font-medium text-foreground">
                             {monthName(month, language)}
-                            {i === 0 && <span className="ms-2 text-xs font-normal text-muted-foreground">{t("billing.invoices.soFar")}</span>}
+                            {i === 0 && <span className="text-xs font-normal text-muted-foreground">{t("billing.invoices.soFar")}</span>}
                         </p>
                         <button
                             type="button"

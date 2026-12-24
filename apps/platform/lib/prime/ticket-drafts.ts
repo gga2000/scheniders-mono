@@ -34,6 +34,12 @@ export function primeTopicDraft(topic: PrimeDraftTopic, parcel: { orderNumber: s
     return { text: t(`prime.draft.${topic}`, { order: parcel.orderNumber, case: parcel.caseId, count: parcel.days }), subject: TOPIC_SUBJECT[topic] };
 }
 
+/** Tells Prime the address the customer sent, for a parcel it takes no resend for. */
+export function primeAddressDraft(parcel: { orderNumber: string; caseId: number }, address: string, map: string | null, t: Translate): PrimeTicketDraft {
+    const text = t("prime.draft.newAddress", { order: parcel.orderNumber, case: parcel.caseId, address });
+    return { text: map ? `${text}\n${map}` : text, subject: PRIME_TICKET_SUBJECT.notDelivered };
+}
+
 /**
  * A head, one line per parcel and a foot, kept within one ticket: what does
  * not fit is counted on a last line, never cut in the middle.

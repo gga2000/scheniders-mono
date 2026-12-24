@@ -16,7 +16,7 @@ import { formatPhoneForDisplay } from "@/lib/order-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { discountedPriceText } from "@/lib/whatsapp-message-text";
 import { SHOP_DAILY_CAP_REACHED, SHOP_DEMO_NOT_SENT, takeDailySendSlot, whatsappSendRefusal } from "@/lib/whatsapp-wallet";
-import { normalizeIraqiMobile, resolveShopIdentity } from "@scheniders/shared";
+import { maskIraqiMobile, normalizeIraqiMobile, resolveShopIdentity } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { ORDER_TEMPLATES, WHATSAPP_TEMPLATES, type PlatformWhatsAppTemplate, type WhatsAppCategory, type WhatsAppTemplate } from "@scheniders/shared/whatsapp-templates";
 import { CUSTOM_TEMPLATE_LANGUAGE, customTemplateVariables, type CustomTemplateField } from "@scheniders/shared/whatsapp-custom-templates";
@@ -111,6 +111,11 @@ export interface SendTemplateResult {
     messageId?: string;
     error?: string;
     statusCode?: number;
+    /**
+     * The request left but no answer came back (a timeout, a dropped
+     * connection): the message may be on its way. Never send it again.
+     */
+    maybeSent?: boolean;
     /** The provider's raw response, for the audit log. Never an error channel. */
     raw?: unknown;
     /**
@@ -268,8 +273,8 @@ function getOrderHelpers(order: Order, overridePhone?: string) {
 
     const itemsList = mergeOrderItems(order.items)
         .map((item) => {
-            if (item.quantity > 1) return `${item.name} × ${item.quantity}`;
-            return item.name;
+            const name = productText(item.name);
+            return item.quantity > 1 ? `${name} × ${item.quantity}` : name;
         })
         .join("، ");
 
@@ -326,6 +331,30 @@ export function shopperText(value: string, max: number): string {
  */
 export function shopperName(value: string): string {
     return shopperText(value.normalize("NFKC").replace(/\p{N}/gu, " "), NAME_MAX);
+}
+
+const PRODUCT_MAX = 80;
+// A dot counts only inside a number ("1.5 L"); every other sign a link needs goes.
+const NOT_PRODUCT = /(?<!\p{N})\.|\.(?!\p{N})|[^\p{L}\p{M}\p{N}\s\-،,()'%+&.]/gu;
+// Nine digits or more, spaced or not: a phone number, never a size.
+const PHONE_LIKE = /\p{N}(?:[\s\-.]?\p{N}){8,}/gu;
+
+/**
+ * A product's name for a template variable. Staff type it on an order line,
+ * so without this anyone who may edit orders could send any text or link to
+ * any number from the platform's one WhatsApp number (audit 24 Dec, D-02).
+ * Sizes keep their dot, percent and plus.
+ */
+export function productText(value: string): string {
+    const cleaned = value
+        .normalize("NFKC")
+        .replace(LINK_PATTERN, " ")
+        .replace(NOT_PRODUCT, " ")
+        .replace(PHONE_LIKE, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    if (!cleaned) return "منتج";
+    return cleaned.length > PRODUCT_MAX ? `${cleaned.slice(0, PRODUCT_MAX - 1).trimEnd()}…` : cleaned;
 }
 
 // =============================================
@@ -657,7 +686,7 @@ export async function sendTemplateMessage(
     body.template.headerValues = [headerImage];
 
     console.log(
-        `[Interakt] Sending template "${templateName}" to +${body.countryCode}${body.phoneNumber} for order ${order.order_id}`
+        `[Interakt] Sending template "${templateName}" to ${maskIraqiMobile(body.phoneNumber) ?? "unknown"} for order ${order.order_id}`
     );
     return { ...(await postTemplate(apiKey, body, order.order_id)), templateName };
 }
@@ -753,7 +782,7 @@ async function postTemplate(apiKey: string, body: InteraktTemplateBody, label: s
             // Only a request that never left may be sent again: after a
             // timeout or a dropped connection Interakt may already have
             // queued the message, and a retry would send it twice.
-            if (!requestNeverSent(error)) return { success: false, error: lastError };
+            if (!requestNeverSent(error)) return { success: false, error: lastError, maybeSent: true };
             if (attempt < MAX_RETRIES) {
                 await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * (attempt + 1)));
             }
@@ -850,7 +879,7 @@ function buildStaffAlertBody(order: Order, staffPhone: string): InteraktTemplate
     const { countryCode, phoneNumber } = formatPhoneForInterakt(staffPhone);
 
     const itemsList = mergeOrderItems(order.items)
-        .map((item) => (item.quantity > 1 ? `${item.name} × ${item.quantity}` : item.name))
+        .map((item) => (item.quantity > 1 ? `${productText(item.name)} × ${item.quantity}` : productText(item.name)))
         .join("، ");
 
     const totalPrice = `IQD ${templateTotal(order).toLocaleString("en-US")}`;
@@ -917,7 +946,7 @@ export async function sendStaffAlertMessage(
     body.template.bodyValues = body.template.bodyValues.map(sanitizeTemplateVar);
 
     console.log(
-        `[Interakt:STAFF] Sending "${WHATSAPP_TEMPLATES.staffAlert.name}" to +${countryCode}${phoneNumber} for order ${order.order_id}`,
+        `[Interakt:STAFF] Sending "${WHATSAPP_TEMPLATES.staffAlert.name}" to ${maskIraqiMobile(phoneNumber) ?? "unknown"} for order ${order.order_id}`,
     );
     return postTemplate(apiKey, body, order.order_id);
 }

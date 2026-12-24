@@ -4,9 +4,8 @@
 // shop lately (components/auth/reset-recent-admins.tsx); and what Settings says
 // when a Google link came back refused. Kept out of the big
 // dictionaries and merged into them, like the team strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "stepup.title": "Confirm it's you",
     "stepup.why.passkey": "Before we turn on fingerprint sign-in on this device, we need to check it's you.",
     "stepup.why.password": "Before we change the password, we need to check it's you.",
@@ -60,7 +59,7 @@ const en: Record<string, string> = {
     "pwreset.done.continue": "Continue",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "stepup.title": "تأكد انه انت",
     "stepup.why.passkey": "قبل ما نفعّل الدخول بالبصمة على هذا الجهاز، لازم نتأكد انه انت.",
     "stepup.why.password": "قبل ما نغيّر كلمة المرور، لازم نتأكد انه انت.",
@@ -113,7 +112,3 @@ const ar: Record<string, string> = {
     "pwreset.done.openSettings": "افتح الإعدادات",
     "pwreset.done.continue": "كمّل",
 };
-
-export function stepUpTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

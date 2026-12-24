@@ -75,13 +75,6 @@ export const kidsPack: ContentPack = {
             en: "Pick the age once and we show only what suits it.",
         },
     },
-    founder: {
-        quote_i18n: {
-            ar: "أحلى هدية هي اللي تناسب عمره.",
-            en: "The best gift is the one that suits their age.",
-        },
-        role_i18n: { ar: "المؤسِّس", en: "Founder" },
-    },
     pillars: [
         {
             title_i18n: { ar: "حسب العمر", en: "By age" },
@@ -93,7 +86,7 @@ export const kidsPack: ContentPack = {
         {
             title_i18n: { ar: "القياس من العمر", en: "Size from age" },
             body_i18n: {
-                ar: "نقترح القياس حسب جدول قياساتنا، وإنت تختار القياس اللي تريده.",
+                ar: "نقترح القياس حسب جدول قياساتنا، وانت تختار القياس اللي تريده.",
                 en: "We suggest the size from our own size chart, and you pick the size you want.",
             },
         },
@@ -122,14 +115,14 @@ export const kidsPack: ContentPack = {
         {
             q_i18n: { ar: "شلون أختار القياس؟", en: "How do I choose the size?" },
             a_i18n: {
-                ar: "نقترح القياس حسب العمر من جدول قياساتنا. هو اقتراح بس، وإنت تختار القياس اللي تريده.",
+                ar: "نقترح القياس حسب العمر من جدول قياساتنا. هو اقتراح بس، وانت تختار القياس اللي تريده.",
                 en: "We suggest the size for the age from our size chart. It is only a suggestion, and you pick the size you want.",
             },
         },
         {
             q_i18n: { ar: "إذا القياس ما طلع مضبوط؟", en: "What if the size doesn't fit?" },
             a_i18n: {
-                ar: "إذا تريد قياس ثاني، احچي ويانا ونشوف شنو نكدر نسوي.",
+                ar: "إذا تريد قياس ثاني، احجي ويانا ونشوف شنو نكدر نسوي.",
                 en: "If you want another size, talk to us and we'll see what we can do.",
             },
         },
@@ -145,14 +138,14 @@ export const kidsPack: ContentPack = {
         {
             q_i18n: { ar: "أكدر أغيّر الطلب بعد ما أطلب؟", en: "Can I change my order after placing it?" },
             a_i18n: {
-                ar: "نعم، كلنا لمن نأكد وياك، قبل ما نرسله.",
+                ar: "إي، قلّنا لما نأكد وياك، قبل ما نرسله.",
                 en: "Yes, tell us when we confirm with you, before we send it.",
             },
         },
         {
             q_i18n: { ar: "شلون أتابع طلبي؟", en: "How do I track my order?" },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب.",
+                ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب.",
                 en: "From the order-tracking page with your phone and order number.",
             },
         },
@@ -171,14 +164,14 @@ export const kidsPack: ContentPack = {
         {
             title_i18n: { ar: "العمر", en: "Ages" },
             body_i18n: {
-                ar: "الأعمار المكتوبة على المنتج هي اللي نحسها تناسبه. إنت تعرف طفلك أكثر.",
+                ar: "الأعمار المكتوبة على المنتج هي اللي نحسها تناسبه. انت تعرف طفلك أكثر.",
                 en: "The ages on the product are the ones we think suit it. You know your child best.",
             },
         },
         {
             title_i18n: { ar: "القياس", en: "Size" },
             body_i18n: {
-                ar: "القياس المقترح من جدول قياساتنا حسب العمر، والطلب ياخذ القياس اللي إنت تختاره.",
+                ar: "القياس المقترح من جدول قياساتنا حسب العمر، والطلب ياخذ القياس اللي انت تختاره.",
                 en: "The suggested size comes from our size chart for the age; the order keeps the size you pick.",
             },
         },
@@ -195,9 +188,9 @@ export const kidsPack: ContentPack = {
         feature_title_i18n: { ar: "شنو بيها؟", en: "What's in it?" },
     },
     bestsellers: {
-        eyebrow_i18n: { ar: "الأكثر طلباً", en: "Most ordered" },
-        heading_i18n: { ar: "يحبوها الأطفال", en: "Kids love these" },
-        sub_i18n: { ar: "اللي ينطلب أكثر", en: "What is ordered most" },
+        eyebrow_i18n: { ar: "من متجرنا", en: "From our store" },
+        heading_i18n: { ar: "ألعاب وملابس للأطفال", en: "Toys and clothes for kids" },
+        sub_i18n: { ar: "اختار العمر وشوف اللي يناسبه", en: "Pick the age and see what suits it" },
     },
     spotlights: [
         { slug: "toys", name_i18n: { ar: "ألعاب", en: "Toys" } },

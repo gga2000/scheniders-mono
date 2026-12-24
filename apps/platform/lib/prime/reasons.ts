@@ -29,6 +29,16 @@ export function primeReasonLabel(reason: string): string {
     return PRIME_REASON_LABELS[reason.trim()] ?? reason;
 }
 
+/** The team's own words for a reason Prime also names, so both count as one. */
+const SAME_REASON: Readonly<Record<string, string>> = { "رفض العميل": PRIME_REASON_LABELS.DENIED };
+
+/** Why a parcel came back, for counting: Prime's code as its label and the team's word for the same thing under one name; null when nothing usable was recorded. */
+export function primeCountedReason(reason: string | null): string | null {
+    if (reason === null || primeReasonIsUnknownCode(reason)) return null;
+    const label = primeReasonLabel(reason).trim();
+    return SAME_REASON[label] ?? label;
+}
+
 /** True for a reason Prime sent as a code we have no label for yet (e.g. "ST_NOT_AVAILABLE"): never show it raw on a page. */
 export function primeReasonIsUnknownCode(reason: string): boolean {
     const text = reason.trim();

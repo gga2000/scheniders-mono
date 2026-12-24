@@ -35,7 +35,7 @@ export function Money({ value, minus = false, plus = false, className, unitClass
                 {negative ? "−" : plus && value > 0 ? "+" : ""}
                 {formatWhole(Math.abs(value))}
             </bdi>
-            <span className={cn("ms-1 text-[0.68em] font-medium opacity-60", unitClassName)}>{t("common.iqd")}</span>
+            <span className={cn("ms-1 text-[max(11px,0.68em)] font-medium opacity-75", unitClassName)}>{t("common.iqd")}</span>
         </span>
     );
 }

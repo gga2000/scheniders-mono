@@ -135,7 +135,6 @@ export function Sidebar({
                 <div className="relative">
                 <TransitionLink
                     href={item.href}
-                    prefetch={true}
                     data-guide={navGuideId(item.href)}
                     onMouseEnter={() => {
                         // Intent-based rigorous prefetching
@@ -550,7 +549,6 @@ export function Sidebar({
                                         <TransitionLink
                                             key={item.href}
                                             href={item.href}
-                                            prefetch={true}
                                             data-guide={navGuideId(item.href)}
                                             onClick={handleNavClick}
                                             onMouseEnter={() => {
