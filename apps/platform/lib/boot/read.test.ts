@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readBoot } from "./read";
 import { BootPayloadSchema, BootRequestSchema } from "./schema";
+import { hashKey } from "@tanstack/react-query";
+import { CUSTOMERS_PAGE_LIMIT, OPENING_CUSTOMER_FILTERS, customersListKey, customerStatsKey } from "@/lib/customers/list-read";
+import { storeOverviewKey } from "@/lib/analytics/store-overview";
 import { dashboardMetricsKey } from "@/lib/analytics/dashboard-metrics-read";
 import { ordersAggregatesKey, ordersAggregatesParams } from "@/lib/orders/aggregates-read";
 import { financeSummaryKey } from "@/lib/finance/summary-read";
@@ -56,6 +59,9 @@ function fakeClient(f: Fake): SupabaseClient {
         if (name === "get_orders_aggregates") return Promise.resolve({ data: { status_counts: { new: 3 }, stats: {}, cities: [], products: [], total_risk_count: 0 }, error: null });
         if (name === "get_finance_summary") return Promise.resolve({ data: financeSummaryFixture({ from: String(args._from), to: String(args._to) }), error: null });
         if (name === "get_cash_on_the_road") return Promise.resolve({ data: { in_transit: { count: 0, amount: 0 }, stuck: { count: 0, amount: 0 }, parcels: [], prime_held: { parcels: 0, collected: 0, fee: 0 } }, error: null });
+        if (name === "get_store_overview") return Promise.resolve({ data: { days: [] }, error: null });
+        if (name === "get_paginated_customers") return Promise.resolve({ data: [{ phone: "9647801234567", name: "Ali", total_count: 30 }], error: null, status: 200 });
+        if (name === "get_customer_dashboard_stats") return Promise.resolve({ data: [{ total_customers: 30 }], error: null });
         return Promise.resolve({ data: null, error: { message: "unknown rpc" } });
     }
     return { from, rpc } as unknown as SupabaseClient;
@@ -90,8 +96,9 @@ describe("first-load read", () => {
             JSON.stringify(dashboardMetricsKey("all", SHOP)),
             JSON.stringify(dashboardMetricsKey("30d", SHOP)),
             JSON.stringify(ordersAggregatesKey(ordersAggregatesParams(SHOP, {}))),
+            JSON.stringify(storeOverviewKey(SHOP)),
         ]));
-        expect(keys).toHaveLength(3);
+        expect(keys).toHaveLength(4);
     });
 
     it("opens the dashboard on 7 days when the link names no period", async () => {
@@ -124,6 +131,22 @@ describe("first-load read", () => {
         const f: Fake = { profile: profileRow, memberRole: "viewer", rpcFails: new Set(["get_finance_summary"]), calls: [] };
         const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/finances" }), now);
         expect(payload.session?.role).toBe("viewer");
+        expect(pageKeys(payload)).toEqual([]);
+    });
+
+    it("reads the first customers and the counts, under the keys the page asks with", async () => {
+        const f: Fake = { profile: profileRow, memberRole: "admin", calls: [] };
+        const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/customers" }), now);
+        // The page's filters on an empty URL also name the axes nobody picked, as undefined.
+        const onThePage = { ...OPENING_CUSTOMER_FILTERS, tagId: undefined, valueFilter: undefined, riskFilter: undefined };
+        const list = payload.queries?.queries.find((q) => q.queryHash === hashKey(customersListKey(SHOP, CUSTOMERS_PAGE_LIMIT, onThePage)));
+        expect(list?.state.data).toMatchObject({ pages: [{ totalCount: 30, nextPage: 2, customers: [{ name: "Ali" }] }], pageParams: [1] });
+        expect(payload.queries?.queries.find((q) => q.queryHash === hashKey(customerStatsKey(SHOP)))?.state.data).toMatchObject({ total_customers: 30 });
+    });
+
+    it("reads no customers for a link with filters: the page opens on another list", async () => {
+        const f: Fake = { profile: profileRow, memberRole: "admin", calls: [] };
+        const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/customers", linked: "1" }), now);
         expect(pageKeys(payload)).toEqual([]);
     });
 
