@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useId } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { supabase } from "@/lib/supabase";
 import { authedFetch } from "@/lib/authed-fetch";
+import { primeTicketTurn, type PrimeTicketTurn } from "@/lib/prime/ticket-turn";
 import { primeReadError, retryPrimeRead } from "@/lib/prime/read-error";
 
 const ticketSchema = z.object({
@@ -92,20 +93,48 @@ export function usePrimeTickets(enabled: boolean) {
     });
 }
 
-/** One ticket's chat, read while it is open on screen. */
-export function usePrimeTicketChat(ticketId: number | null) {
-    const { session, tenantId } = useAuth();
-    const token = session?.access_token;
-    return useQuery({
+/** One ticket's chat, under a key the tab, the drawer and the ticket turns share, so it is read once. */
+function ticketChatQuery(tenantId: string | null | undefined, ticketId: number | null, signedIn: boolean) {
+    return {
         queryKey: [...ticketsKey(tenantId), ticketId],
-        enabled: ticketId !== null && !!token,
+        enabled: ticketId !== null && signedIn,
         staleTime: 30_000,
-        refetchInterval: ticketId !== null ? 60_000 : false,
         queryFn: async () => {
             const res = await authedFetch(`/api/prime/tickets?id=${ticketId}`, { });
             if (!res.ok) throw new Error(`Prime ticket failed: ${res.status}`);
             return chatAnswer.parse(await res.json());
         },
+    };
+}
+
+/** One ticket's chat, read while it is open on screen. */
+export function usePrimeTicketChat(ticketId: number | null) {
+    const { session, tenantId } = useAuth();
+    return useQuery({ ...ticketChatQuery(tenantId, ticketId, !!session?.access_token), refetchInterval: ticketId !== null ? 60_000 : false });
+}
+
+/** The newest open tickets whose chats are read to know whose turn it is; a shop rarely has more than a few open. */
+const TURNS_READ = 12;
+const TURNS_STALE_MS = 10 * 60_000;
+
+/**
+ * Whose turn each open ticket is, by ticket id. Prime's list does not say who
+ * wrote last, so each open chat is read once and again when Prime replies
+ * (the reply notice refreshes everything under the tickets key).
+ */
+export function usePrimeTicketTurns(tickets: readonly PrimeTicketView[]): ReadonlyMap<number, PrimeTicketTurn> {
+    const { session, tenantId } = useAuth();
+    const signedIn = !!session?.access_token;
+    const open = tickets.filter((x) => x.open).slice(0, TURNS_READ);
+    return useQueries({
+        queries: open.map((ticket) => ({ ...ticketChatQuery(tenantId, ticket.ticketId, signedIn), staleTime: TURNS_STALE_MS })),
+        combine: (chats) =>
+            new Map(
+                chats.flatMap((chat, i) => {
+                    const turn = chat.data ? primeTicketTurn(chat.data) : null;
+                    return turn ? [[open[i].ticketId, turn] as const] : [];
+                }),
+            ),
     });
 }
 
