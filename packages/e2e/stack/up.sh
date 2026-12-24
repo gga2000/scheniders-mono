@@ -59,11 +59,13 @@ create extension if not exists btree_gist schema extensions;
 SQL
 sql supabase_admin -f realtime-stub.sql
 
+# A sign-in lasts a day, not live's hour: a test that sets the page's clock hours
+# ahead would otherwise hold an expired one, renew it without end and be locked out.
 run auth --network host -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=54324 \
     -e API_EXTERNAL_URL=http://localhost:54321/auth/v1 -e GOTRUE_SITE_URL=http://localhost:3000 \
     -e GOTRUE_URI_ALLOW_LIST="http://localhost:3000/**,http://localhost:3002/**" \
     -e GOTRUE_DB_DRIVER=postgres -e DATABASE_URL=postgres://supabase_auth_admin:postgres@localhost:54322/postgres \
-    -e GOTRUE_JWT_SECRET="$JWT_SECRET" -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_ADMIN_ROLES=service_role \
+    -e GOTRUE_JWT_SECRET="$JWT_SECRET" -e GOTRUE_JWT_EXP=86400 -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_ADMIN_ROLES=service_role \
     -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
     -e GOTRUE_RATE_LIMIT_VERIFY=100000 -e GOTRUE_RATE_LIMIT_TOKEN_REFRESH=100000 -e GOTRUE_RATE_LIMIT_OTP=100000 \
     "fermi-e2e/gotrue:v2.186.0"
