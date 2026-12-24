@@ -252,7 +252,7 @@ export function PdpBuyBoxRender({
               borderRadius: "calc(var(--bk-radius-input, 0.5rem) * 0.6)",
             }}
           >
-            {onSale ? (t ? "تخفيض" : "On Sale") : t ? "وصل حديثاً" : "New Arrival"}
+            {onSale ? (t ? "تخفيض" : "On Sale") : t ? "وصل جديد" : "New Arrival"}
           </span>
 
           <h1
@@ -397,7 +397,7 @@ export function PdpBuyBoxRender({
                 </div>
                 {!oos && !needsVariant && stockLeft > 0 && stockLeft <= 10 && (
                   <p className="text-xs font-label font-bold text-bk-ink-soft mt-bk-2xs">
-                    {t ? `بقي ${stockLeft} فقط` : `Only ${stockLeft} left`}
+                    {t ? `باقي ${stockLeft} بس` : `Only ${stockLeft} left`}
                   </p>
                 )}
               </div>
@@ -424,7 +424,7 @@ export function PdpBuyBoxRender({
             {oos
               ? t ? "نفد المخزون" : "Out of stock"
               : needsVariant
-                ? t ? "اختر الخيار" : "Choose an option"
+                ? t ? "اختار الخيار" : "Choose an option"
                 : ctaLabel}
           </ChunkyButton>
         </div>
@@ -513,7 +513,7 @@ export function PdpBuyBoxRender({
               {oos
                 ? t ? "نفد" : "Sold Out"
                 : needsVariant
-                  ? t ? "اختر الخيار" : "Choose an option"
+                  ? t ? "اختار الخيار" : "Choose an option"
                   : ctaLabel}
             </ChunkyButton>
           </div>

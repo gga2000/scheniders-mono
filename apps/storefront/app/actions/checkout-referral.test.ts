@@ -238,7 +238,7 @@ describe("referral at checkout", () => {
     const res = await submitCheckout({ tenantId: TENANT, customer, items, referralCode: "AB3K7M" });
     expect(res).toEqual({
       success: false,
-      error: "رمز الصديق يُطبَّق على أول طلب من هذا الرقم فقط، وقد سُجّل طلب آخر بنفس الرقم. احذف رمز الصديق لإكمال الطلب بدون خصم.",
+      error: "رمز الصديق ينفع بس لأول طلب من هذا الرقم، واكو طلب ثاني انسجّل بنفس الرقم. شيل رمز الصديق حتى تكمّل الطلب بدون خصم.",
     });
     expect(fake.writes.filter((w) => w.table === "referrals")).toEqual([]);
   });

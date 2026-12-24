@@ -6,6 +6,7 @@ import { en as teamEn } from "@/lib/i18n-team";
 import { en as orderHistoryEn } from "@/lib/i18n-order-history";
 import { en as orderWhatsAppEn } from "@/lib/i18n-order-whatsapp";
 import { en as autoSendEn } from "@/lib/i18n-auto-send";
+import { en as errorEn } from "@/lib/i18n-errors";
 import { en as shieldEn } from "@/lib/i18n-shield";
 import { en as stepUpEn } from "@/lib/i18n-step-up";
 import { en as tillEn } from "@/lib/i18n-till";
@@ -35,6 +36,7 @@ export const en: Record<string, string> = {
     ...orderHistoryEn,
     ...orderWhatsAppEn,
     ...autoSendEn,
+    ...errorEn,
     ...shieldEn,
     ...stepUpEn,
     ...tillEn,
@@ -820,6 +822,24 @@ export const en: Record<string, string> = {
     "orders.toolbar.tools": "Tools",
     "orders.toolbar.export": "Export",
     "orders.toolbar.actions": "Actions",
+    "orders.mobile.filters": "Filters",
+    "orders.mobile.city": "City",
+    "orders.mobile.allCities": "All cities",
+    "orders.mobile.product": "Product",
+    "orders.mobile.allProducts": "All products",
+    "orders.mobile.risk": "Risk",
+    "orders.mobile.riskAll": "All",
+    "orders.mobile.riskHigh": "High risk",
+    "orders.mobile.riskFlagged": "Flagged",
+    "orders.mobile.apply": "Show orders",
+    "orders.mobile.noItems": "No products",
+    "orders.mobile.waFirst": "WhatsApp the first number",
+    "orders.mobile.waSecond": "WhatsApp the second number",
+    "orders.mobile.export": "Export orders",
+    "orders.mobile.menu": "Open the menu",
+    "orders.mobile.clear": "Clear the search and filters",
+    "orders.mobile.search": "Search...",
+    "orders.mobile.searchHint": "Search every order by phone, order number or name",
     "orders.tip.doubleClickEdit": "Double-click to edit",
     "orders.tip.whatsapp": "WhatsApp",
     "orders.tip.viewDetails": "View Details",
@@ -3475,6 +3495,9 @@ export const en: Record<string, string> = {
     "products.ed.filler": "Filler product",
     "products.ed.fillerHint": "Customers can order it, but it is not held in main stock. Collapsed in the order product picker.",
     "products.ed.category": "Category",
+    "products.bump.customerSees": "The customer sees:",
+    "products.bump.sampleTitle": "Add this product!",
+    "products.bump.sampleBody": "Get it at a special price when you order now.",
     "products.ed.displayOrder": "Display order",
     "products.ed.displayOrderHint": "(lower shows first)",
     "products.ed.tagColor": "Tag color",

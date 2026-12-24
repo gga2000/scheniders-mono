@@ -16,8 +16,8 @@ describe("Toaster — options object and fixed ids", () => {
 
     it("shows a description given in an options object", () => {
         render(<Toaster />);
-        act(() => { toast.error("Order was modified elsewhere", { description: "Refreshing data", duration: 3000 }); });
-        expect(screen.getByText("Order was modified elsewhere")).toBeTruthy();
+        act(() => { toast.error("أحد غيّر الطلب قبلك", { description: "Refreshing data", duration: 3000 }); });
+        expect(screen.getByText("أحد غيّر الطلب قبلك")).toBeTruthy();
         expect(screen.getByText("Refreshing data")).toBeTruthy();
     });
 

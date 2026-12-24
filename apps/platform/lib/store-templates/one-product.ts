@@ -102,7 +102,7 @@ function buildOneProduct(): StoreTemplate {
         name_i18n: { en: "One Product", ar: "منتج واحد" },
         description_i18n: {
             en: "One page that sells one product: a bold colour opening, a pinned story, quantity offers and the order form on the page.",
-            ar: "صفحة وحدة تبيع منتج واحد: افتتاحية بلون قوي، قصة تتبدل ويّا التمرير، عروض الكمية، والطلب بنفس الصفحة.",
+            ar: "صفحة وحدة تبيع منتج واحد: بداية بلون قوي، قصة تتبدل لما تنزل بالصفحة، عروض الكمية، والطلب بنفس الصفحة.",
         },
         brand_kit: {
             colors: {

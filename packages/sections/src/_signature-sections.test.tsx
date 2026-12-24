@@ -150,7 +150,7 @@ describe("product_reviews — zero-review state", () => {
     });
     expect(html).toContain("4.2");
     expect(html).toContain('aria-label="4.2 / 5"');
-    expect(html).toContain("12 تقييماً");
+    expect(html).toContain("12 تقييم");
     expect(html).not.toContain("★");
     expect(html).not.toContain('material-symbols-outlined">star');
   });
@@ -578,18 +578,18 @@ describe("image_gallery — tokens + carousel semantics", () => {
 describe("formatCount (Intl.PluralRules)", () => {
   const forms = {
     one: "تقييم واحد",
-    two: "تقييمان",
+    two: "تقييمين",
     few: "{count} تقييمات",
-    many: "{count} تقييماً",
+    many: "{count} تقييم",
     other: "{count} تقييم",
   };
   it("picks the Arabic category for each count", () => {
     expect(formatCount(1, "ar", forms)).toBe("تقييم واحد");
-    expect(formatCount(2, "ar", forms)).toBe("تقييمان");
+    expect(formatCount(2, "ar", forms)).toBe("تقييمين");
     expect(formatCount(3, "ar", forms)).toBe("3 تقييمات");
-    expect(formatCount(11, "ar", forms)).toBe("11 تقييماً");
+    expect(formatCount(11, "ar", forms)).toBe("11 تقييم");
     expect(formatCount(100, "ar", forms)).toBe("100 تقييم");
-    expect(formatCount(2, "ku", forms)).toBe("تقييمان");
+    expect(formatCount(2, "ku", forms)).toBe("تقييمين");
   });
   it("falls back to `other` for a missing category", () => {
     expect(

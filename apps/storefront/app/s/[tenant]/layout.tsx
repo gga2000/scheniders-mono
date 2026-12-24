@@ -369,7 +369,7 @@ export async function generateMetadata({ params }: { params: Promise<{ tenant: s
   const description =
     seo?.meta_description ||
     (typeof homeDescription === "string" && homeDescription.trim()) ||
-    `${storeDisplayName(tenant)} — اطلب الآن من أفضل المنتجات`;
+    `${storeDisplayName(tenant)} — شوف أفضل المنتجات واطلب الآن`;
   const origin = await getRequestOrigin();
   const ogImage = storeOgImage(tenant);
   // Home-screen install: the manifest is per tenant and lives under the

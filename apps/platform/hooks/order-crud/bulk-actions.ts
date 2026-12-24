@@ -139,7 +139,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
         };
 
         if (failedOperations.length > 0) {
-            const summary = summarizeBulkFailures(failedOperations, previousOrders, attempted, "updated");
+            const summary = summarizeBulkFailures(failedOperations, previousOrders, attempted, tRef.current);
             result.error = summary.description;
             console.warn(`[bulkUpdateStatus] ${summary.title}`, failedOperations);
             if (notify) {

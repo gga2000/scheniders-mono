@@ -99,6 +99,6 @@ describe("Team lines in the feed", () => {
 
     it("says whose role changed even without a name", () => {
         show([teamLine("team.role_changed", { entity_label: null, payload: { old_role: "viewer", new_role: "admin" } })]);
-        expect(screen.getByText("دور واحد من الفريق صار مسؤول")).toBeTruthy();
+        expect(screen.getByText("دور واحد من الفريق صار مدير")).toBeTruthy();
     });
 });
