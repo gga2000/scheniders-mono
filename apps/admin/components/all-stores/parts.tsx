@@ -1,11 +1,12 @@
 "use client";
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { Search, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronDown, Search, X } from "lucide-react";
+import { Fragment, type ReactNode } from "react";
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
 import { TONE, type Tone } from "@/components/shared/kit";
-import type { ConsoleLang } from "@/lib/console-lang";
+import { useT, type ConsoleLang } from "@/lib/console-lang";
+import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /*
@@ -22,6 +23,31 @@ export function shopTone(id: string): Tone {
   return SHOP_TONES[hash % SHOP_TONES.length] ?? "grey";
 }
 
+/** The parts of a split bar, by place (biggest shop first): one ink, so no shop reads as "refused" red. */
+const SHARE_SHADES = ["bg-foreground/90", "bg-foreground/60", "bg-foreground/35", "bg-foreground/20"] as const;
+
+export function shareShade(index: number): string {
+  return SHARE_SHADES[Math.min(index, SHARE_SHADES.length - 1)] ?? SHARE_SHADES[0];
+}
+
+/**
+ * What was bought, as one line. The first item sets the line's direction (put
+ * it in a `name-dir` box) and every other one keeps its own, so an Arabic name
+ * and "2×" beside an English one stay in order.
+ */
+export function ItemNames({ items }: { items: readonly { name: string | null; qty: number }[] }) {
+  const t = useT();
+  return items.map((item, i) => {
+    const words = `${item.qty > 1 ? `${formatCount(item.qty)}× ` : ""}${item.name ?? t("Item", "منتج")}`;
+    return (
+      <Fragment key={i}>
+        {i > 0 && "، "}
+        {i === 0 ? words : <bdi>{words}</bdi>}
+      </Fragment>
+    );
+  });
+}
+
 /** The first letter a name shows in its tile; "?" for none. */
 export function initialOf(name: string | null): string {
   const first = name?.trim().match(/\p{L}|\p{N}/u)?.[0];
@@ -33,11 +59,14 @@ export function ShopBadge({
   shop,
   size = "sm",
   showCode = true,
+  showName = true,
   className,
 }: {
   shop: { id: string; name: string | null; code: string | null; logo: string | null };
   size?: "xs" | "sm";
   showCode?: boolean;
+  /** Off: the tile alone, with the name on hover. */
+  showName?: boolean;
   className?: string;
 }) {
   const tile = size === "xs" ? "h-5 w-5 rounded-md text-[13px] leading-none" : "h-6 w-6 rounded-lg text-xs";
@@ -51,7 +80,7 @@ export function ShopBadge({
           {initialOf(shop.name)}
         </span>
       )}
-      <span className="min-w-0 truncate text-[13px] font-semibold text-foreground" title={name}>{name}</span>
+      {showName && <span className="name-dir min-w-0 truncate text-[13px] font-semibold text-foreground" title={name}>{name}</span>}
       {showCode && shop.code && <span className="shrink-0 text-xs tabular-nums text-foreground/60">#{shop.code}</span>}
     </span>
   );
@@ -126,19 +155,20 @@ export function FilterSelect({
   children: ReactNode;
 }) {
   return (
-    <label className="flex items-center">
+    <label className="relative flex items-center">
       <span className="sr-only">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
         title={label}
         className={cn(
-          "h-10 max-w-[220px] cursor-pointer truncate rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-foreground/20",
+          "h-10 max-w-[220px] cursor-pointer appearance-none truncate rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] pl-3 pr-9 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-foreground/20",
           value ? "text-foreground" : "text-foreground/70",
         )}
       >
         {children}
       </select>
+      <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-foreground/70" aria-hidden="true" />
     </label>
   );
 }
@@ -147,40 +177,6 @@ export function FilterSelect({
 export function governorateOptions(lang: ConsoleLang) {
   return IRAQ_GOVERNORATES.map((g) => ({ code: g.oms_code, name: lang === "ar" ? g.name : g.name_en })).sort((a, b) =>
     a.name.localeCompare(b.name, lang),
-  );
-}
-
-/** A choice among a few (today, 7 days...): one dark pill for the one picked. */
-export function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: ReadonlyArray<{ value: T; label: string }>;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex items-center gap-1 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={option.value === value}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            "rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
-            option.value === value
-              ? "bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E]"
-              : "text-foreground/70 hover:bg-foreground/5 hover:text-foreground",
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -204,15 +200,15 @@ export function FilterChip({
       aria-pressed={picked}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[13px] font-semibold transition-colors",
         picked
-          ? cn("border-transparent", TONE[tone].soft, "ring-2 ring-offset-1 ring-offset-[var(--background)]", TONE[tone].ring)
+          ? "border-foreground bg-foreground text-background"
           : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground/80 hover:text-foreground",
       )}
     >
       {tone !== "grey" && <span className={cn("h-2 w-2 rounded-full", TONE[tone].solid)} aria-hidden="true" />}
       {label}
-      {count !== null && <span className="tabular-nums text-foreground/60">{count.toLocaleString("en-US")}</span>}
+      {count !== null && <span className={cn("tabular-nums", picked ? "text-background/70" : "text-foreground/60")}>{formatCount(count)}</span>}
     </button>
   );
 }

@@ -8,7 +8,7 @@ import { PageSkeleton } from "@scheniders/ui/skeletons";
 import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useReportOrders } from "@/hooks/use-report-orders";
-import { useReportsMetrics, type DateRange } from "@/hooks/use-reports-metrics";
+import { useReportsMetrics } from "@/hooks/use-reports-metrics";
 import { useEmployeeMetrics } from "@/hooks/use-employee-metrics";
 import { useBatchAnalytics } from "@/hooks/use-batch-analytics";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
@@ -16,8 +16,8 @@ import { splitReportOrders } from "@/lib/analytics/report-order-facts";
 import { calculateKPIs, calculateOrderFunnel, calculateReturnAnalytics } from "@/lib/analytics/reports-calculations";
 import { calculatePeriodComparison } from "@/lib/analytics/source-metrics";
 import { calculateOrderSources } from "@/lib/analytics/order-sources";
-import { addDaysToDayKey, baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
-import { presetRange, weekStartFor } from "@/lib/orders/date-presets";
+import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
+import { openingReportPreset, reportPresetDays, reportRangeOf } from "@/lib/analytics/report-days";
 import { exportReportsToCSV, exportReportsToExcel, printOperationalReport } from "@/lib/reports-export";
 import { InfoTip } from "@/components/finances/summary/info-tip";
 import { PlanGate } from "@/components/plans/plan-gate";
@@ -46,22 +46,6 @@ const SourcesTable = dynamic(() => import("@/components/reports/sources-table").
 const TrueEmployeePerformance = dynamic(() => import("@/components/reports/true-employee-performance").then((m) => ({ default: m.TrueEmployeePerformance })), { loading: panel("h-64") });
 const BatchAnalytics = dynamic(() => import("@/components/reports/batch-analytics").then((m) => ({ default: m.BatchAnalytics })), { loading: panel("h-64") });
 
-const DEFAULT_PRESET = "last30";
-const START_PRESET = "last7";
-
-function presetDays(preset: typeof DEFAULT_PRESET | typeof START_PRESET, language: "ar" | "en"): ReportDays {
-    const [from, to] = presetRange(preset, baghdadDayKey(), weekStartFor(language));
-    return { from, to, preset };
-}
-
-/** The report's days as instants: from the first Baghdad midnight to the last millisecond of the last day. */
-function rangeOf(days: ReportDays): DateRange {
-    return {
-        from: new Date(baghdadDayStart(days.from)),
-        to: new Date(baghdadDayStart(addDaysToDayKey(days.to, 1)) - 1),
-    };
-}
-
 export default function ReportsPage() {
     return (
         <Suspense fallback={<div className="min-h-screen bg-[var(--background)]"><PageSkeleton /></div>}>
@@ -86,11 +70,11 @@ function ReportsContent() {
     const history = usePlanFeature("analytics.history");
     const [picked, setDays] = useState<ReportDays | null>(null);
     const days = useMemo(
-        () => picked ?? presetDays(history.allowed ? DEFAULT_PRESET : START_PRESET, language),
+        () => picked ?? reportPresetDays(openingReportPreset(history.allowed), language),
         [picked, history.allowed, language],
     );
     const olderLocked = !history.allowed && days.from < addDaysToDayKey(baghdadDayKey(), -6);
-    const dateRange = useMemo(() => rangeOf(olderLocked ? presetDays(START_PRESET, language) : days), [olderLocked, days, language]);
+    const dateRange = useMemo(() => reportRangeOf(olderLocked ? reportPresetDays("last7", language) : days), [olderLocked, days, language]);
     const { canReveal } = useFinancialVisibility();
 
     // The range's orders (and the period before it) straight from the server:

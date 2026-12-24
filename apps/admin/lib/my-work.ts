@@ -92,6 +92,8 @@ export const myWorkSchema = z.object({
   team: z.array(teamMember),
   /** Tasks a super admin gave the person (My work round 2). */
   tasks: staffTasksSchema,
+  /** Staff whose alerts ring on at least one device. */
+  alerts_on: z.array(id),
 });
 
 export type MyWork = z.infer<typeof myWorkSchema>;

@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { resolveGovernorate } from "@scheniders/shared";
 import type { Tone } from "@/components/shared/kit";
+import { dayOf } from "./baghdad-day";
 import type { ConsoleLang } from "./console-lang";
+import { formatDateKey, formatWhen } from "./format";
 
 /*
  * Build plan package 5, "All stores" (ideas 31-34, 16 Dec 2026): every
@@ -81,6 +83,13 @@ export function governorateName(code: string | null | undefined, lang: ConsoleLa
   const found = resolveGovernorate(code);
   if (!found) return code;
   return lang === "ar" ? found.name : found.name_en;
+}
+
+/** When an order came in, short enough for a column: "5 h ago" in the last day, then the day without its weekday. */
+export function shortWhen(at: string, now: Date, lang: ConsoleLang): string {
+  if (now.getTime() - Date.parse(at) < 24 * 60 * 60_000) return formatWhen(at, now, lang);
+  const day = dayOf(at);
+  return formatDateKey(day, day.slice(0, 4) !== dayOf(now).slice(0, 4), lang);
 }
 
 /** The time ranges the stream and its numbers can cover. */

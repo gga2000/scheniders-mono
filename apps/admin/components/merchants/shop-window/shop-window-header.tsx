@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, ExternalLink, Link2, Maximize2, Minimize2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CirclePause, ExternalLink, Link2, Maximize2, Minimize2, X } from "lucide-react";
 import { toast } from "sonner";
 import { getMerchantCode } from "@scheniders/shared";
 import { storeAddress } from "@scheniders/shared/store-address";
@@ -13,12 +13,13 @@ import { StatePill } from "@/components/merchants/subscriptions/state-pill";
 import { TONE_DOT } from "@/components/merchants/detail/shop-status";
 import type { ShopStatusLine } from "@/lib/shop-status";
 import type { SubscriptionState } from "@/lib/subscription-desk";
+import { ToneChip } from "@/components/shared/kit";
 import { inkOn } from "@/lib/ink-on";
 import { cn } from "@/lib/utils";
-import { useT } from "@/lib/console-lang";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import { planLabel } from "@/types/admin";
 import { shopWindowLink } from "./shop-link";
-import { SW_BTN, SW_ICON_BTN } from "./ui";
+import { CLOSE_FORM_FIRST, SW_BTN, SW_ICON_BTN } from "./ui";
 import { ShopTriesChip } from "./shop-tries-chip";
 
 export interface Pager {
@@ -56,6 +57,7 @@ export function ShopWindowHeader({
   onClose,
 }: ShopWindowHeaderProps) {
   const colour = tenant.branding?.primary_color || "#1E1E1E";
+  const formFirst = CLOSE_FORM_FIRST[useConsoleLang()];
   const code = `#${getMerchantCode(tenant)}`;
   const t = useT();
   // The plan names stay as the product writes them; only the internal plan's aside is in the page's language, as on the list.
@@ -74,12 +76,16 @@ export function ShopWindowHeader({
           <bdi>{tenant.business_name}</bdi>
         </DialogTitle>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <CopyableText value={code} display={code} className="font-mono text-[13px] font-semibold tabular-nums text-foreground/70" />
+          <CopyableText value={code} display={code} className="font-mono text-[13px] font-semibold tabular-nums text-foreground/70" iconClassName="hidden" />
           <span className="rounded-full border border-[var(--card-border)] px-2.5 py-0.5 text-[13px] font-semibold text-foreground">
             {plan}
           </span>
           <ShopTriesChip tenantId={tenant.id} />
-          {state ? (
+          {tenant.status === "limited" ? (
+            <ToneChip tone="amber" icon={CirclePause} title={line.sentence}>
+              {t("Paused", "متوقف")}
+            </ToneChip>
+          ) : state ? (
             <StatePill state={state} />
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--card-border)] px-2.5 py-0.5 text-[13px] font-semibold text-foreground">
@@ -96,20 +102,20 @@ export function ShopWindowHeader({
             <button
               type="button"
               aria-label={t("Previous shop", "المتجر اللي قبله")}
-              title={t("Previous shop", "المتجر اللي قبله")}
+              title={pagerWaits ? formFirst : t("Previous shop", "المتجر اللي قبله")}
               disabled={!pager.previous || pagerWaits}
               onClick={() => pager.previous && onGo(pager.previous)}
               className={SW_ICON_BTN}
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
-            <span className="px-2 text-[13px] font-semibold tabular-nums text-foreground">
+            <span className="name-dir px-2 text-[13px] font-semibold tabular-nums text-foreground">
               {pager.at + 1} {t("of", "من")} {pager.of}
             </span>
             <button
               type="button"
               aria-label={t("Next shop", "المتجر اللي بعده")}
-              title={t("Next shop", "المتجر اللي بعده")}
+              title={pagerWaits ? formFirst : t("Next shop", "المتجر اللي بعده")}
               disabled={!pager.next || pagerWaits}
               onClick={() => pager.next && onGo(pager.next)}
               className={SW_ICON_BTN}
@@ -120,7 +126,12 @@ export function ShopWindowHeader({
         )}
         <span aria-hidden className="mx-1 h-6 w-px bg-[var(--card-border)]" />
         <CopyLinkButton code={getMerchantCode(tenant)} />
-        {canViewAsMerchant && <SupportViewButton tenantId={tenant.id} />}
+        {canViewAsMerchant && (
+          // The button keeps its red; here it takes the shape of its neighbours.
+          <div className="[&>button]:h-9 [&>button]:whitespace-nowrap [&>button]:rounded-xl">
+            <SupportViewButton tenantId={tenant.id} />
+          </div>
+        )}
         <a href={`https://${storeAddress(tenant.slug)}`} target="_blank" rel="noopener noreferrer" className={SW_BTN}>
           <ExternalLink className="h-4 w-4" aria-hidden />
           {t("Open store", "افتح المتجر")}

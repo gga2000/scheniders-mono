@@ -41,7 +41,7 @@ const NOT_SHOWN_AR: Readonly<Record<Shows, string>> = {
 };
 
 const BUTTON =
-  "inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1E1E1E] text-white text-sm font-semibold hover:bg-[#2D2D2D] disabled:opacity-50 transition-all";
+  "inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1E1E1E] text-white text-sm font-semibold hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E] dark:hover:bg-white/90 disabled:opacity-50 transition-all";
 
 /**
  * Shown in place of a page whose numbers could not be loaded. A page that
@@ -59,12 +59,12 @@ export function LoadError({ what, onRetry, retrying = false, error, compact = fa
   return (
     <div
       role="alert"
-      className={`flex items-center justify-center ${compact ? "px-4 py-12" : "p-4 md:p-6 min-h-[60vh]"}`}
+      className={`flex items-center justify-center ${compact || shows === "list" ? "px-4 py-12" : "p-4 md:p-6 min-h-[60vh]"}`}
     >
       <div className="text-center space-y-4 max-w-md">
         <div
           className={`${compact ? "w-12 h-12" : "w-16 h-16"} rounded-2xl border flex items-center justify-center mx-auto ${
-            quiet ? "bg-foreground/5 border-[var(--card-border)]" : "bg-red-500/5 border-red-200"
+            quiet ? "bg-foreground/5 border-[var(--card-border)]" : "bg-red-500/5 border-red-200 dark:border-red-400/30"
           }`}
         >
           {refused ? (

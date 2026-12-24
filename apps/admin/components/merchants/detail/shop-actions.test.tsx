@@ -50,7 +50,7 @@ function page(client = new QueryClient()) {
 function addFiveThousand(how = "Cash at the office") {
   fireEvent.click(screen.getByRole("button", { name: "Add money" }));
   fireEvent.click(screen.getByRole("button", { name: "5,000" }));
-  fireEvent.change(screen.getByPlaceholderText("How did it come? Cash at the office, transfer..."), {
+  fireEvent.change(screen.getByPlaceholderText("How did it come? Cash, transfer..."), {
     target: { value: how },
   });
   fireEvent.click(screen.getByRole("button", { name: "Add 5,000 IQD" }));
@@ -190,7 +190,7 @@ describe("the shop page's panels", () => {
     send.mockImplementation(async () => new Response("Bad Gateway", { status: 502 }));
     page();
     fireEvent.click(screen.getByRole("button", { name: "Add money" }));
-    fireEvent.change(screen.getByPlaceholderText("How did it come? Cash at the office, transfer..."), {
+    fireEvent.change(screen.getByPlaceholderText("How did it come? Cash, transfer..."), {
       target: { value: "Cash at the office" },
     });
     await pressAmount("5,000", 1);
@@ -207,7 +207,7 @@ describe("the shop page's panels", () => {
     send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     page();
     fireEvent.click(screen.getByRole("button", { name: "Add money" }));
-    fireEvent.change(screen.getByPlaceholderText("How did it come? Cash at the office, transfer..."), {
+    fireEvent.change(screen.getByPlaceholderText("How did it come? Cash, transfer..."), {
       target: { value: "Cash at the office" },
     });
     await pressAmount("5,000", 1);

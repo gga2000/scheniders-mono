@@ -42,7 +42,7 @@ function MerchantCell({ lead }: { lead: Lead }) {
             {lead.merchant_name}
           </span>
           {lead.is_draft && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[var(--ink-amber)]">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-bold text-[var(--ink-amber)]">
               <Pencil className="h-2.5 w-2.5" /> Draft
             </span>
           )}
@@ -122,8 +122,7 @@ export const LEAD_CELL_RENDERERS: Record<LeadColumnId, (lead: Lead, ctx: LeadCel
   platform: (lead) => <PlatformChip platform={lead.platform} />,
   industry: (lead) => <IndustryChip industry={lead.industry} />,
   followers: (lead) => (
-    // Subtle tint by tier/rank — diamonds/legendaries read hotter at a glance.
-    <span className="font-semibold tabular-nums" style={{ color: LEAD_TIER_UI[lead.tier].solid }}>
+    <span className="font-semibold tabular-nums text-foreground">
       {formatCount(lead.follower_count)}
     </span>
   ),

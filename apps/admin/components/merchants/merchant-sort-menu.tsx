@@ -13,6 +13,7 @@ import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 type Direction = SortConfig["direction"];
 
 /** The orders the menu offers: columns of lib/merchant-sort.ts staff sort by, each with words for both ways. */
+// Plan and status are ordered by the database's own lists: plans from Start up to Internal, a status from Trial to Paused.
 export const MERCHANT_SORT_OPTIONS: ReadonlyArray<{
   column: MerchantSortColumn;
   label: string;
@@ -24,8 +25,8 @@ export const MERCHANT_SORT_OPTIONS: ReadonlyArray<{
   { column: "created", label: "Date joined", labelAr: "تاريخ الانضمام", ways: [{ direction: "desc", label: "Newest first", labelAr: "الأجدد أول" }, { direction: "asc", label: "Oldest first", labelAr: "الأقدم أول" }] },
   { column: "balance", label: "Wallet balance", labelAr: "رصيد المحفظة", ways: [{ direction: "desc", label: "Highest first", labelAr: "الأعلى أول" }, { direction: "asc", label: "Lowest first", labelAr: "الأقل أول" }] },
   { column: "health", label: "Health", labelAr: "الصحة", ways: [{ direction: "asc", label: "Weakest first", labelAr: "الأضعف أول" }, { direction: "desc", label: "Strongest first", labelAr: "الأقوى أول" }] },
-  { column: "plan", label: "Plan", labelAr: "الباقة", ways: [{ direction: "asc", label: "A to Z", labelAr: "من أ للي" }, { direction: "desc", label: "Z to A", labelAr: "من ي للأ" }] },
-  { column: "status", label: "Status", labelAr: "الحالة", ways: [{ direction: "asc", label: "A to Z", labelAr: "من أ للي" }, { direction: "desc", label: "Z to A", labelAr: "من ي للأ" }] },
+  { column: "plan", label: "Plan", labelAr: "الباقة", ways: [{ direction: "asc", label: "Start first", labelAr: "Start أول" }, { direction: "desc", label: "Internal first", labelAr: "Internal أول" }] },
+  { column: "status", label: "Status", labelAr: "الحالة", ways: [{ direction: "asc", label: "Trials first", labelAr: "التجارب أول" }, { direction: "desc", label: "Paused first", labelAr: "المتوقفين أول" }] },
 ];
 
 /** "Wallet balance, highest first" for the sort the list has, or null when it has the default order. */
@@ -70,8 +71,9 @@ export function MerchantSortMenu() {
         />
       </PopoverTrigger>
       <PopoverContent
+        lang={lang}
         align="start"
-        className="w-72 p-1 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-xl"
+        className="w-80 p-1 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-xl"
       >
         <button
           type="button"

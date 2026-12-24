@@ -94,6 +94,16 @@ SELECT * FROM public.team_period_totals(now() - interval '1 day', now());
 SELECT public.team_activity_rollup(now() - interval '1 day', now());
 SELECT public.team_member_activity_rollup(now() - interval '1 day', now(), auth.uid());
 SELECT public.get_dashboard_monthly_sales('00000000-0000-0000-0000-000000000001', 3);
+-- A test order and stock taken by hand are no orders of the month.
+RESET ROLE;
+INSERT INTO public.orders (tenant_id, status, price, is_test, take_kind) VALUES
+    ('00000000-0000-0000-0000-000000000001', 'new', 50000, false, NULL),
+    ('00000000-0000-0000-0000-000000000001', 'new', 50000, true, NULL),
+    ('00000000-0000-0000-0000-000000000001', 'new', 50000, false, 'gift');
+DO $$ DECLARE v_was integer := (SELECT count(*) FROM public.orders WHERE tenant_id = '00000000-0000-0000-0000-000000000001'); BEGIN
+    ASSERT (public.get_dashboard_monthly_sales('00000000-0000-0000-0000-000000000001', 1) #>> '{0,orders}')::integer = v_was - 2, 'test and taken orders counted';
+END $$;
+SET LOCAL ROLE service_role;
 DO $$ BEGIN
     ASSERT public.plan_opens('00000000-0000-0000-0000-000000000001', 'offers');
     ASSERT public.store_paid_tools('{"segments": [1], "commerce": {"loyalty": {"enabled": true}}}') = '{loyalty,segments}';

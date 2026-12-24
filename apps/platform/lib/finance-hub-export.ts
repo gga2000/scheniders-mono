@@ -51,6 +51,8 @@ function escapeHtml(value: string | number): string {
 
 export function buildFinanceHubCsv(ctx: FinanceExportContext, generatedAt: string): string {
     const { overview, revenue, cash, period } = ctx;
+    // Above zero when the period delivered more than it was asked for: orders placed before it.
+    const timing = overview.delivered_revenue - overview.gross_revenue;
     const x = labeller(ctx);
     const rows: (string | number)[][] = [];
 
@@ -68,6 +70,7 @@ export function buildFinanceHubCsv(ctx: FinanceExportContext, generatedAt: strin
     rows.push([x("cogs"), overview.product_cost]);
     rows.push([x("deliveryCost"), overview.delivery_cost]);
     rows.push([x("expenses"), overview.expenses]);
+    rows.push([x("salaries"), overview.salaries]);
     rows.push([x("marketingCost"), overview.marketing_cost]);
     rows.push([x("grossProfit"), overview.gross_profit]);
     rows.push([x("netProfit"), overview.net_profit]);
@@ -81,12 +84,14 @@ export function buildFinanceHubCsv(ctx: FinanceExportContext, generatedAt: strin
     rows.push([x("waterfall")]);
     rows.push([x("step"), x("valueIqd")]);
     rows.push([x("grossRevenue"), overview.gross_revenue]);
-    rows.push([x("inTransitDeduct"), -Math.max(0, overview.gross_revenue - overview.delivered_revenue)]);
+    rows.push([x(timing > 0 ? "earlierAdd" : "inTransitDeduct"), timing]);
     rows.push([x("deliveredRevenue"), overview.delivered_revenue]);
     rows.push([x("cogsDeduct"), -overview.product_cost]);
     rows.push([x("grossProfit"), overview.gross_profit]);
+    rows.push([x("deliveryDeduct"), -overview.delivery_cost]);
     rows.push([x("refundsDeduct"), -overview.refund_value]);
     rows.push([x("expensesDeduct"), -overview.expenses]);
+    rows.push([x("salariesDeduct"), -overview.salaries]);
     rows.push([x("netProfit"), overview.net_profit]);
     rows.push([]);
 
@@ -147,9 +152,9 @@ export function buildFinanceHubCsv(ctx: FinanceExportContext, generatedAt: strin
 
     if (overview.series.length > 0) {
         rows.push([x("timeSeries")]);
-        rows.push([x("bucket"), x("revenueIqd"), x("deliveredRevenue"), x("orders"), x("delivered"), x("productCost"), x("deliveryCost"), x("expenses"), x("profit")]);
+        rows.push([x("bucket"), x("revenueIqd"), x("deliveredRevenue"), x("orders"), x("delivered"), x("productCost"), x("deliveryCost"), x("refundValue"), x("expenses"), x("salaries"), x("profit")]);
         for (const s of overview.series) {
-            rows.push([s.bucket, s.revenue, s.delivered_revenue, s.orders, s.delivered, s.product_cost, s.delivery_cost, s.expenses, s.profit]);
+            rows.push([s.bucket, s.revenue, s.delivered_revenue, s.orders, s.delivered, s.product_cost, s.delivery_cost, s.refunds, s.expenses, s.salaries, s.profit]);
         }
     }
 
@@ -172,6 +177,7 @@ export function exportFinanceHubToCSV(ctx: FinanceExportContext): void {
 
 export function buildFinanceHubPrintHtml(ctx: FinanceExportContext, generatedAt: string): string {
     const { overview, cash, period } = ctx;
+    const timing = overview.delivered_revenue - overview.gross_revenue;
     const x = labeller(ctx);
     const rtl = ctx.language === "ar";
     const range = x("range").replace("{from}", ymd(period.start)).replace("{to}", ymd(period.end));
@@ -215,12 +221,14 @@ td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
 <section><h2>${x("pnl")}</h2>
 <table>
 <tr><td>${x("grossRevenue")}</td><td class="num">${money(overview.gross_revenue)}</td></tr>
-<tr><td>${x("inTransitDeduct")}</td><td class="num negative">${money(-Math.max(0, overview.gross_revenue - overview.delivered_revenue))}</td></tr>
+<tr><td>${x(timing > 0 ? "earlierAdd" : "inTransitDeduct")}</td><td class="num ${tone(timing)}">${money(timing)}</td></tr>
 <tr><td><b>${x("deliveredRevenue")}</b></td><td class="num"><b>${money(overview.delivered_revenue)}</b></td></tr>
 <tr><td>${x("cogsDeduct")}</td><td class="num negative">${money(-overview.product_cost)}</td></tr>
 <tr><td><b>${x("grossProfit")}</b></td><td class="num"><b>${money(overview.gross_profit)}</b></td></tr>
+<tr><td>${x("deliveryDeduct")}</td><td class="num ${tone(-overview.delivery_cost)}">${money(-overview.delivery_cost)}</td></tr>
 <tr><td>${x("refundsDeduct")}</td><td class="num negative">${money(-overview.refund_value)}</td></tr>
 <tr><td>${x("expensesDeduct")}</td><td class="num negative">${money(-overview.expenses)}</td></tr>
+<tr><td>${x("salariesDeduct")}</td><td class="num negative">${money(-overview.salaries)}</td></tr>
 <tr><td><b>${x("netProfit")}</b></td><td class="num ${tone(overview.net_profit)}"><b>${money(overview.net_profit)}</b></td></tr>
 </table></section>
 

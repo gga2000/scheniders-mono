@@ -17,8 +17,30 @@ interface Props {
   onToggle: (id: string) => void;
 }
 
-const TH = "px-3 py-2 text-left text-xs font-medium text-foreground/60 whitespace-nowrap";
-const TD = "px-3 py-2.5 align-middle";
+const TH = "px-2 py-2 text-left text-xs font-medium text-foreground/60 whitespace-nowrap";
+const TD = "px-2 py-2.5 align-middle";
+/** The button column stays in sight while the rest of a wide row slides under it. */
+const STAY = "sticky right-0 bg-[var(--card-bg)]";
+
+/** The column names, over the rows and over their loading shapes alike. */
+export function SubscriptionSheetHead() {
+  const t = useT();
+  return (
+    <thead className="border-b border-[var(--card-border)]">
+      <tr>
+        <th className={cn(TH, "w-8")}><span className="sr-only">{t("Select", "تحديد")}</span></th>
+        <th className={TH}>{t("Shop", "المتجر")}</th>
+        <th className={TH}>{t("State", "الحالة")}</th>
+        <th className={TH}>{t("When", "إيمتى")}</th>
+        <th className={cn(TH, "text-right")}>{t("Charge", "السحب")}</th>
+        <th className={cn(TH, "text-right")}>{t("Wallet", "المحفظة")}</th>
+        <th className={cn(TH, "text-right")}>{t("Orders 30d", "طلبات 30 يوم")}</th>
+        <th className={TH}>{t("Owner / last call", "المسؤول / آخر اتصال")}</th>
+        <th className={cn(TH, STAY)}><span className="sr-only">{t("Message", "رسالة")}</span></th>
+      </tr>
+    </thead>
+  );
+}
 
 /** The same shops as rows: one line each, for reading many at once. */
 export function SubscriptionSheet({ shops, selected, onToggle }: Props) {
@@ -29,19 +51,7 @@ export function SubscriptionSheet({ shops, selected, onToggle }: Props) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)]">
       <table className="w-full text-sm">
-        <thead className="border-b border-[var(--card-border)]">
-          <tr>
-            <th className={cn(TH, "w-8")}><span className="sr-only">{t("Select", "تحديد")}</span></th>
-            <th className={TH}>{t("Shop", "المتجر")}</th>
-            <th className={TH}>{t("State", "الحالة")}</th>
-            <th className={TH}>{t("When", "إيمتى")}</th>
-            <th className={cn(TH, "text-right")}>{t("Charge", "السحب")}</th>
-            <th className={cn(TH, "text-right")}>{t("Wallet", "المحفظة")}</th>
-            <th className={cn(TH, "text-right")}>{t("Orders 30d", "طلبات 30 يوم")}</th>
-            <th className={TH}>{t("Owner / last call", "المسؤول / آخر اتصال")}</th>
-            <th className={TH}><span className="sr-only">{t("Message", "رسالة")}</span></th>
-          </tr>
-        </thead>
+        <SubscriptionSheetHead />
         <tbody>
           {shops.map((shop) => {
             const facts = shopFacts(shop, now, lang);
@@ -57,8 +67,8 @@ export function SubscriptionSheet({ shops, selected, onToggle }: Props) {
                     className="h-4 w-4 accent-violet-600"
                   />
                 </td>
-                <td className={cn(TD, "max-w-[220px]")}>
-                  <Link href={`/merchants/${shop.id}`} onClick={shopLink(shop.id)} dir="auto" className="block font-semibold text-foreground truncate text-left hover:underline" title={shop.name ?? undefined}>
+                <td className={cn(TD, "max-w-[190px]")}>
+                  <Link href={`/merchants/${shop.id}`} onClick={shopLink(shop.id)} className="name-dir block font-semibold text-foreground truncate text-left hover:underline" title={shop.name ?? undefined}>
                     {shop.name ?? t("Unnamed shop", "متجر بلا اسم")}
                   </Link>
                   <p className="text-xs text-foreground/60">#{shop.code} · {planLabel(shop.plan)}</p>
@@ -78,7 +88,7 @@ export function SubscriptionSheet({ shops, selected, onToggle }: Props) {
                   <p className="text-xs font-semibold text-foreground/80 truncate" title={who.owner}>{who.owner}</p>
                   <p className="text-xs text-foreground/60 truncate" title={who.call}>{who.call}</p>
                 </td>
-                <td className={TD}><ShopActions shop={shop} /></td>
+                <td className={cn(TD, STAY)}><ShopActions shop={shop} /></td>
               </tr>
             );
           })}

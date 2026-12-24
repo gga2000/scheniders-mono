@@ -120,12 +120,12 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
           onClick={() => setShowForm(true)}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors"
           style={{
-            background: "var(--primary)",
-            color: "var(--primary-fg)",
+            background: "var(--foreground)",
+            color: "var(--background)",
           }}
         >
           <Plus className="w-3.5 h-3.5" />
-          Schedule Follow-up
+          Schedule follow-up
         </button>
       </div>
     );
@@ -141,12 +141,12 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
           onClick={() => setShowForm(true)}
           className="inline-flex items-center gap-1.5 self-start px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
           style={{
-            background: "var(--primary)",
-            color: "var(--primary-fg)",
+            background: "var(--foreground)",
+            color: "var(--background)",
           }}
         >
           <Plus className="w-3.5 h-3.5" />
-          Schedule Follow-up
+          Schedule follow-up
         </button>
       )}
 
@@ -167,12 +167,12 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
           >
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <CalendarPlus className="w-4 h-4" style={{ color: "var(--primary)" }} />
+                <CalendarPlus className="w-4 h-4" style={{ color: "var(--foreground)" }} />
                 <span
                   className="text-sm font-semibold"
                   style={{ color: "var(--foreground)" }}
                 >
-                  Schedule Follow-up
+                  Schedule follow-up
                 </span>
               </div>
               <button
@@ -229,11 +229,11 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
                   disabled={createFollowUp.isPending}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-opacity disabled:opacity-50"
                   style={{
-                    background: "var(--primary)",
-                    color: "var(--primary-fg)",
+                    background: "var(--foreground)",
+                    color: "var(--background)",
                   }}
                 >
-                  {createFollowUp.isPending ? "Saving..." : "Save Follow-up"}
+                  {createFollowUp.isPending ? "Saving..." : "Save follow-up"}
                 </button>
                 <button
                   type="button"
@@ -253,7 +253,7 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
       {upcoming.length > 0 && (
         <div>
           <h4
-            className="text-xs font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5"
+            className="text-xs font-semibold mb-2 flex items-center gap-1.5"
             style={{ color: "var(--muted)" }}
           >
             <Clock className="w-3.5 h-3.5" />
@@ -291,7 +291,7 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
         <div>
           <button
             onClick={() => setShowCompleted(!showCompleted)}
-            className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider mb-2 transition-colors hover:opacity-80"
+            className="flex items-center gap-1.5 text-xs font-semibold mb-2 transition-colors hover:opacity-80"
             style={{ color: "var(--muted)" }}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />

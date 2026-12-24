@@ -5,6 +5,8 @@ const state = vi.hoisted(() => ({ endsAt: null as string | null }));
 vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({ t: (k: string, vars?: Record<string, unknown>) => (vars ? `${k}:${JSON.stringify(vars)}` : k) }),
 }));
+// Its fetch-ahead needs the app's router and query client (quiet-link.test.tsx covers that); here only the link matters.
+vi.mock("@/components/layout/quiet-link", () => ({ QuietLink: (props: React.ComponentProps<"a">) => <a {...props} /> }));
 vi.mock("@/hooks/use-play-app", () => ({ usePlayApp: () => false }));
 vi.mock("@/hooks/use-tenant", () => ({
     useTenant: () => ({ data: { status: "trial", plan: "starter", trial_ends_at: state.endsAt } }),

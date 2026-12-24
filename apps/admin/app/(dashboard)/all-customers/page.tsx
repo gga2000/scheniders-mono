@@ -9,7 +9,7 @@ import { SuperAdminOnly } from "@/components/all-stores/super-admin-only";
  */
 export default function Page() {
   return (
-    <SuperAdminOnly>
+    <SuperAdminOnly title={{ en: "All customers", ar: "كل الزبائن" }}>
       <AllCustomersPage />
     </SuperAdminOnly>
   );

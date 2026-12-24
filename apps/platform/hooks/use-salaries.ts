@@ -470,6 +470,7 @@ export async function fetchPayrollSource(tenantId: string, fetchStart: string, f
                 .select("id, created_at, order_id, customer_name, status, original_order_id")
                 .eq("tenant_id", tenantId)
                 .eq("is_return", true)
+                .is("deleted_at", null)
                 .order("created_at", { ascending: true })
                 .range(from, to)
         ),
@@ -593,9 +594,9 @@ export function useSalaries(
         const ids = new Set<string>();
         const seqs = new Set<number>();
         for (const r of returnOrders) {
-            // A failed/rejected refund means the money was NOT returned, so the
-            // original stays genuine revenue — don't exclude it.
-            if (r.status === "refund_failed" || r.status === "rejected") continue;
+            // A failed, rejected or cancelled refund means the money was NOT returned,
+            // so the original stays genuine revenue — don't exclude it.
+            if (r.status === "refund_failed" || r.status === "rejected" || r.status === "cancelled") continue;
             if (r.original_order_id) ids.add(r.original_order_id);
             if (r.order_id?.startsWith("RTN-")) {
                 const seq = Number.parseInt(r.order_id.split("-")[1], 10);

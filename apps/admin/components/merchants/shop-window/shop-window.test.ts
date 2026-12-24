@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ShopStatusLine } from "@/lib/shop-status";
 import { queuePlace, useShopWindow } from "@/store/use-shop-window";
+import type { MerchantDetail } from "@/hooks/use-merchant-detail";
+import { nextShortCharge } from "./shop-window-overview";
 import { coverShare, shortFor, verdictTone } from "./shop-verdict";
 
 const line = (tone: ShopStatusLine["tone"]): ShopStatusLine => ({ tone, label: "x", sentence: "x", next: null });
@@ -44,6 +46,28 @@ describe("what the wallet lacks for the next charge", () => {
     expect(coverShare(11_500, 25_000)).toBeCloseTo(0.46);
     expect(coverShare(90_000, 25_000)).toBe(1);
     expect(coverShare(-500, 25_000)).toBe(0);
+  });
+});
+
+describe("a plan charge the wallet cannot pay", () => {
+  const now = new Date("2026-12-24T12:00:00Z");
+  const shop = (over: { balance?: number; autoRenew?: boolean; locked?: boolean; plan?: string } = {}) =>
+    ({
+      tenant: { plan: over.plan ?? "growth", status: "active", is_demo: false, restrictions: null, trial_ends_at: null },
+      wallet: { balance_iqd: over.balance ?? 11_000 },
+      subscription: { current_period_end: "2026-12-27T15:00:00Z", auto_renew: over.autoRenew ?? true },
+      billingLock: { locked: over.locked ?? false, price_iqd: 25_000 },
+    }) as unknown as MerchantDetail;
+
+  it("says the days until it and what lacks", () => {
+    expect(nextShortCharge(shop(), now)).toEqual({ days: 3, short: 14_000 });
+  });
+
+  it("is nothing when the wallet covers it, or no charge comes", () => {
+    expect(nextShortCharge(shop({ balance: 25_000 }), now)).toBeNull();
+    expect(nextShortCharge(shop({ autoRenew: false }), now)).toBeNull();
+    expect(nextShortCharge(shop({ locked: true }), now)).toBeNull();
+    expect(nextShortCharge(shop({ plan: "internal" }), now)).toBeNull();
   });
 });
 

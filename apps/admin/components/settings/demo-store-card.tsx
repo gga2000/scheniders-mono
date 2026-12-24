@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ExternalLink, Loader2, LogIn, RotateCcw, Store } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { answerLostWords } from "@/lib/answer-lost";
+import { formatCount } from "@/lib/format";
 import { sendStep } from "@/lib/send-json";
 import { okOrLoadFailure } from "@/lib/load-failure";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
@@ -119,7 +120,7 @@ export function DemoStoreCard() {
             type="button"
             onClick={() => create.mutate()}
             disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-4 py-1.5 text-xs font-semibold text-background disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-4 py-1.5 text-xs font-semibold text-background disabled:bg-foreground/10 disabled:text-foreground/60"
             data-testid="demo-store-create"
           >
             {create.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
@@ -132,8 +133,8 @@ export function DemoStoreCard() {
             <span className="font-semibold text-foreground">
               <bdi>{data.store.business_name}</bdi>
             </span>
-            <span>{data.store.orders} orders</span>
-            <span>{data.store.products} products</span>
+            <span>{formatCount(data.store.orders)} {data.store.orders === 1 ? "order" : "orders"}</span>
+            <span>{formatCount(data.store.products)} {data.store.products === 1 ? "product" : "products"}</span>
             <a
               href={data.store.storefront_url}
               target="_blank"
@@ -149,7 +150,7 @@ export function DemoStoreCard() {
               type="button"
               onClick={() => open.mutate(window.open("", "_blank"))}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-4 py-1.5 text-xs font-semibold text-background disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-4 py-1.5 text-xs font-semibold text-background disabled:bg-foreground/10 disabled:text-foreground/60"
               data-testid="demo-store-open"
             >
               {open.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <LogIn className="w-3 h-3" />}

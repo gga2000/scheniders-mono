@@ -109,6 +109,7 @@ describe("the weekly numbers and the delivered rate", () => {
     expect(linksFor(place("Merchants"), "super_admin").map((l) => l.label)).toEqual([
       "All merchants",
       "Trials",
+      "Set-up calls",
       "Paying shops",
       "Shops at risk",
       "Delivered rate",

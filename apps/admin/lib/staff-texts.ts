@@ -104,6 +104,15 @@ export const STAFF_TEXTS = [
     body: "{hello} اليوم آخر يوم بتجربتك. الاشتراك {plan_price} بالشهر، اشحن المحفظة من الإعدادات ← الفوترة حتى ما يوكف متجرك.",
     placeholders: ["hello", "plan_price"],
   },
+  // --- Set-up call desk (lib/shop-setup).
+  {
+    key: "setup.store_link",
+    group: "trial",
+    title: { en: "Set-up call: your store link", ar: "اتصال التجهيز: رابط متجرك" },
+    where: { en: "Set-up calls, Send the link", ar: "اتصالات التجهيز، دز الرابط" },
+    body: "{hello} متجرك صار جاهز، هذا رابطه: {store_link}\nحطه بالبايو مال الانستا والتيك توك ودزه لزباينك. أي سؤال راسلنا هنا.",
+    placeholders: ["hello", "store_link"],
+  },
   // --- Subscriptions desk (lib/subscription-desk reminderLink).
   {
     key: "subscription.unpaid_locked",

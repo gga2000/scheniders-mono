@@ -14,6 +14,7 @@ CREATE TABLE public.orders (
     status text NOT NULL,
     source text,
     items jsonb,
+    price numeric,
     delivery_fee numeric,
     abandoned_cart_order_id uuid,
     is_test boolean DEFAULT false,

@@ -110,14 +110,14 @@ export function MerchantsMapView() {
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-violet-500" />
             <h3 className="text-sm font-bold text-foreground">
-              {t("Merchants by Governorate", "التجار حسب المحافظة")}
+              {t("Merchants by governorate", "التجار حسب المحافظة")}
             </h3>
           </div>
-          <span className="text-xs text-foreground/70 tabular-nums">
-            {stats ? t(`${stats.total} total`, `المجموع ${stats.total}`) : "—"}
+          <span className="flex items-center gap-1.5 text-xs text-foreground/70 tabular-nums">
+            <span className="name-dir">{stats ? t(`${stats.total} total`, `المجموع ${stats.total}`) : "—"}</span>
             {stats && stats.unknown_city > 0 && (
-              <span className="text-amber-600 dark:text-amber-400 ml-1.5">
-                · {t(`${stats.unknown_city} unmapped`, `${stats.unknown_city} بلا محافظة`)}
+              <span className="name-dir text-amber-700 dark:text-amber-400">
+                {t(`${stats.unknown_city} unmapped`, `${stats.unknown_city} بلا محافظة`)}
               </span>
             )}
           </span>
@@ -373,7 +373,7 @@ export function MerchantsMapView() {
         {/* Top governorates list */}
         <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] p-3 flex-1">
           <p className="text-xs font-black text-foreground/70 px-1 mb-2">
-            {t("Top Governorates", "أكثر المحافظات")}
+            {t("Top governorates", "أكثر المحافظات")}
           </p>
           <div className="space-y-0.5">
             {Array.from(counts.values())
@@ -397,7 +397,7 @@ export function MerchantsMapView() {
                       className="w-2 h-8 rounded-full shrink-0"
                       style={{ backgroundColor: heatColor(s.count, maxCount) }}
                     />
-                    <span className="flex-1 text-xs font-bold text-foreground truncate" title={govName(s.code, s.name)}>
+                    <span className="flex-1 text-xs font-bold text-foreground name-dir truncate" title={govName(s.code, s.name)}>
                       {govName(s.code, s.name)}
                     </span>
                     <span className="text-xs font-black text-foreground tabular-nums">

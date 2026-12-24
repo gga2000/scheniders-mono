@@ -1,95 +1,56 @@
 "use client";
 
-import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { useState, useMemo } from "react";
-import Link from "next/link";
+import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { useCommissionConfigs } from "@/hooks/use-admin-commissions";
-import {
-  Settings,
-  Loader2,
-} from "lucide-react";
+import { Users } from "lucide-react";
 import type { AdminEmployee, CommissionType } from "@/types/leads";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 import { StaleLine } from "@/components/shared/stale-line";
+import { EmptyState, Panel, SkeletonRows, TABLE_HEAD, ToneChip } from "@/components/shared/kit";
+import { commissionRuleLines } from "@/lib/commission-rule";
+import { formatCount, formatIQD } from "@/lib/format";
+import { PersonLink } from "./person-face";
 
 interface TeamCommissionDashboardProps {
   employees: AdminEmployee[];
 }
 
-const fmt = (n: number) => new Intl.NumberFormat("en-IQ").format(n);
-
-const commissionTypeLabels: Record<CommissionType, string> = {
-  per_order: "Per Order",
-  percentage: "Percentage",
-  tiered_bonus: "Tiered Bonus",
-  custom: "Custom",
+const RULE_KIND: Record<CommissionType, string> = {
+  per_order: "Paid per order",
+  percentage: "Share of the orders",
+  tiered_bonus: "Rate by number of orders",
+  custom: "Custom rule",
 };
 
-const commissionTypeBadge: Record<CommissionType, string> = {
-  per_order: "bg-blue-500/15 text-[var(--ink-blue)]",
-  percentage: "bg-purple-500/15 text-[var(--ink-violet)]",
-  tiered_bonus: "bg-amber-500/15 text-[var(--ink-amber)]",
-  custom: "bg-gray-500/15 text-[var(--muted)]",
-};
-
-type Period = "month" | "quarter";
-
-export function TeamCommissionDashboard({
-  employees,
-}: TeamCommissionDashboardProps) {
+export function TeamCommissionDashboard({ employees }: TeamCommissionDashboardProps) {
   const configsRead = useCommissionConfigs();
   const { data: configs, isLoading: configsLoading } = configsRead;
-  const [period, setPeriod] = useState<Period>("month");
 
   const totals = useMemo(() => {
-    const totalEarned = employees.reduce(
-      (sum, e) => sum + e.commission_earned,
-      0
-    );
-    const totalPending = employees.reduce(
-      (sum, e) => sum + e.commission_pending,
-      0
-    );
+    const earned = employees.reduce((sum, e) => sum + e.commission_earned, 0);
+    const waiting = employees.reduce((sum, e) => sum + e.commission_pending, 0);
     // Every commission is earned and "pending" is the part not paid yet
     // (admin_team_counts), so earned minus pending is exactly what was paid.
-    const totalPaid = totalEarned - totalPending;
-    return { totalEarned, totalPending, totalPaid };
+    return { earned, waiting, paid: earned - waiting };
   }, [employees]);
 
-  const sorted = useMemo(() => {
-    return [...employees].sort(
-      (a, b) => b.commission_earned - a.commission_earned
-    );
-  }, [employees]);
+  const sorted = useMemo(() => [...employees].sort((a, b) => b.commission_earned - a.commission_earned), [employees]);
 
   return (
-    <div className="space-y-6">
-      {/* Summary Cards */}
-      <NumberStrip columns={3}>
-        <NumberCell label="Commission earned" value={`${fmt(totals.totalEarned)} IQD`} />
-        <NumberCell label="Commission waiting" value={`${fmt(totals.totalPending)} IQD`} />
-        <NumberCell label="Commission paid" value={`${fmt(totals.totalPaid)} IQD`} />
+    <div className="space-y-5">
+      <NumberStrip columns={3} label="Commissions, all time">
+        <NumberCell label="Earned, all time" value={formatIQD(totals.earned)} />
+        <NumberCell label="Waiting to be paid" value={formatIQD(totals.waiting)} />
+        <NumberCell label="Paid, all time" value={formatIQD(totals.paid)} />
       </NumberStrip>
 
-      {/* Commission Configs */}
-      <div className="pastel-card p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Settings className="w-4 h-4 text-foreground/70" />
-            <h3 className="font-bold text-foreground text-sm">
-              Commission Configurations
-            </h3>
-          </div>
-        </div>
-
+      <Panel title="Commission rules">
         {/* A failed refresh keeps the settings shown, under this line. */}
         <StaleLine read={configsRead} what="the commission settings" kept="settings" className="mb-3" />
         {configsLoading ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="w-5 h-5 animate-spin text-foreground/70" />
-          </div>
+          <SkeletonRows count={1} row="h-20" />
         ) : !configs ? (
           <LoadFailedLine
             className="py-4"
@@ -99,176 +60,86 @@ export function TeamCommissionDashboard({
             retrying={configsRead.isFetching}
           />
         ) : configs.length === 0 ? (
-          <p className="text-sm text-foreground/70 py-4">
-            No commission configurations set up yet.
-          </p>
+          <p className="text-sm text-foreground/70 py-4">No commission rules set up yet.</p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {configs.map((config) => (
-              <div
-                key={config.id}
-                className={cn(
-                  "rounded-xl border border-[var(--card-border)] p-4",
-                  config.is_active
-                    ? "bg-[var(--card-bg)]"
-                    : "bg-foreground/[0.02] opacity-60"
-                )}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-sm font-semibold text-foreground">
-                    {config.name}
-                  </h4>
-                  <span
-                    className={cn(
-                      "px-2 py-0.5 rounded-full text-xs font-semibold",
-                      commissionTypeBadge[config.type]
-                    )}
-                  >
-                    {commissionTypeLabels[config.type]}
-                  </span>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {configs.map((config) => {
+              const lines = commissionRuleLines(config);
+              return (
+                <div
+                  key={config.id}
+                  className={cn("rounded-xl border border-[var(--card-border)] p-4", !config.is_active && "bg-foreground/[0.03]")}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="name-dir truncate text-sm font-semibold text-foreground" title={config.name}>
+                        {config.name}
+                      </h3>
+                      <p className="text-xs text-foreground/70">{RULE_KIND[config.type]}</p>
+                    </div>
+                    <ToneChip tone={config.is_active ? "green" : "grey"}>{config.is_active ? "In use" : "Off"}</ToneChip>
+                  </div>
+                  <div className="mt-2 text-sm tabular-nums text-foreground">
+                    {lines ? lines.map((line) => <p key={line}>{line}</p>) : <p className="text-foreground/70">Its amount is not written here.</p>}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  {config.is_active ? (
-                    <span className="flex items-center gap-1 text-xs font-medium text-[var(--ink-green)]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                      Active
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-1 text-xs font-medium text-foreground/70">
-                      <span className="w-1.5 h-1.5 rounded-full bg-gray-300" />
-                      Inactive
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
-      </div>
+      </Panel>
 
-      {/* Employee Commission Table */}
-      <div className="pastel-card overflow-hidden">
-        <div className="p-4 border-b border-[var(--card-border)] flex items-center justify-between">
-          <h3 className="font-bold text-foreground text-sm">
-            Employee Commissions
-          </h3>
-          <select
-            value={period}
-            onChange={(e) => setPeriod(e.target.value as Period)}
-            className="text-xs font-semibold text-foreground/70 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg px-2 py-1.5 outline-none focus:ring-1 focus:ring-[var(--primary)]"
-          >
-            <option value="month">This Month</option>
-            <option value="quarter">This Quarter</option>
-          </select>
+      <section aria-label="Commission by person" className="pastel-card overflow-hidden">
+        <div className="flex flex-wrap items-baseline gap-x-3 px-5 pb-3 pt-5">
+          <h2 className="text-[15px] font-semibold text-foreground">Commission by person</h2>
+          <p className="text-[13px] text-foreground/70">All time</p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[var(--card-border)]">
-                <th className="text-left px-4 py-3 text-xs font-semibold text-foreground/70">
-                  Employee
-                </th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-foreground/70">
-                  Merchants
-                </th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-foreground/70">
-                  Conversions
-                </th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-foreground/70">
-                  Earned
-                </th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-foreground/70">
-                  Pending
-                </th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-foreground/70">
-                  Paid
-                </th>
-                <th className="text-center px-4 py-3 text-xs font-semibold text-foreground/70">
-                  Status
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="px-4 py-12 text-center text-foreground/70 text-sm"
-                  >
-                    No employees found
-                  </td>
+        {sorted.length === 0 ? (
+          <EmptyState icon={Users} title="No team members yet">
+            People you add with Add employee show here with what they earned.
+          </EmptyState>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-[var(--card-border)]">
+                  <th className={cn(TABLE_HEAD, "pl-5")}>Person</th>
+                  <th className={cn(TABLE_HEAD, "text-right")}>Stores built</th>
+                  <th className={cn(TABLE_HEAD, "text-right")}>Converted</th>
+                  <th className={cn(TABLE_HEAD, "text-right")}>Earned, IQD</th>
+                  <th className={cn(TABLE_HEAD, "text-right")}>Waiting, IQD</th>
+                  <th className={cn(TABLE_HEAD, "text-right")}>Paid, IQD</th>
+                  <th className={cn(TABLE_HEAD, "pr-5")}>Pay</th>
                 </tr>
-              ) : (
-                sorted.map((emp) => {
-                  const initial = (emp.display_name ?? emp.email)
-                    .charAt(0)
-                    .toUpperCase();
-                  const paid = emp.commission_earned - emp.commission_pending;
-                  const isActive = emp.commission_earned > 0 || emp.leads_converted > 0;
-
-                  return (
-                    <tr
-                      key={emp.id}
-                      className="border-b border-[var(--card-border)] last:border-0 hover:bg-foreground/[0.02] transition-colors"
-                    >
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/team/${emp.id}`}
-                          className="flex items-center gap-3 hover:opacity-80 transition-opacity"
-                        >
-                          {emp.avatar_url ? (
-                            <ThumbImg
-                              size={32}
-                              src={emp.avatar_url}
-                              alt=""
-                              className="w-8 h-8 rounded-lg object-cover shrink-0"
-                            />
-                          ) : (
-                            <div className="w-8 h-8 rounded-lg bg-foreground/10 flex items-center justify-center text-foreground text-xs font-bold shrink-0">
-                              {initial}
-                            </div>
-                          )}
-                          <span className="text-sm font-semibold text-foreground truncate" title={emp.display_name ?? emp.email.split("@")[0]}>
-                            {emp.display_name ?? emp.email.split("@")[0]}
-                          </span>
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3 text-right text-foreground/70 tabular-nums">
-                        {fmt(emp.stores_built)}
-                      </td>
-                      <td className="px-4 py-3 text-right text-foreground/70 tabular-nums">
-                        {fmt(emp.leads_converted)}
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold text-foreground tabular-nums">
-                        {fmt(emp.commission_earned)}
-                      </td>
-                      <td className="px-4 py-3 text-right text-[var(--ink-amber)] tabular-nums">
-                        {fmt(emp.commission_pending)}
-                      </td>
-                      <td className="px-4 py-3 text-right text-[var(--ink-green)] tabular-nums">
-                        {fmt(paid)}
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <span
-                          className={cn(
-                            "px-2 py-0.5 rounded-full text-xs font-semibold",
-                            isActive
-                              ? "bg-green-500/15 text-[var(--ink-green)]"
-                              : "bg-gray-500/15 text-[var(--muted)]"
-                          )}
-                        >
-                          {isActive ? "Active" : "No activity"}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              </thead>
+              <tbody>
+                {sorted.map((emp) => (
+                  <tr key={emp.id} className="border-b border-[var(--card-border)] last:border-0 hover:bg-foreground/[0.02] transition-colors">
+                    <td className="max-w-[260px] py-3 pl-5 pr-4">
+                      <PersonLink person={emp} />
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums text-foreground/80">{formatCount(emp.stores_built)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-foreground/80">{formatCount(emp.leads_converted)}</td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{formatCount(emp.commission_earned)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-foreground/80">{formatCount(emp.commission_pending)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-foreground/80">{formatCount(emp.commission_earned - emp.commission_pending)}</td>
+                    <td className="py-3 pl-4 pr-5">
+                      <PayChip earned={emp.commission_earned} waiting={emp.commission_pending} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
+}
+
+/** Whether this person is owed money. */
+function PayChip({ earned, waiting }: { earned: number; waiting: number }) {
+  if (waiting > 0) return <ToneChip tone="amber">To pay</ToneChip>;
+  return <ToneChip tone="grey">{earned > 0 ? "All paid" : "Nothing yet"}</ToneChip>;
 }

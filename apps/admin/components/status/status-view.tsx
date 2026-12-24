@@ -2,16 +2,19 @@
 
 import type { ReactNode } from "react";
 import { Activity } from "lucide-react";
-import { CountUp, EmptyState, HeroCell, HeroStrip, HourBars, LiveDot, PageHead, ToneChip, type HeroNoteTone } from "@/components/shared/kit";
+import { CountUp, EmptyState, HeroCell, HeroStrip, HourBars, LiveDot, PageHead, type HeroNoteTone } from "@/components/shared/kit";
 import { monthOf } from "@/lib/baghdad-day";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { formatCount, formatMonth, formatTime, formatWhen } from "@/lib/format";
+import { SHOPS_AR, countAr, formatCount, formatMonth, formatTime, formatWhen, type ArabicCount } from "@/lib/format";
 import type { PageOpenSummary } from "@/lib/page-open-summary";
 import { baghdadHour, factLine, partName } from "@/lib/system-status";
 import { boardLead, openSince, partsInOrder, readDetail, slotLabels, type StatusAnswer } from "@/lib/system-status-board";
 import { cn } from "@/lib/utils";
-import { PartRow, ROW_GRID } from "./part-row";
+import { GatesPanel } from "./gates-panel";
+import { PartRow, partRowId, ROW_GRID } from "./part-row";
 import { AlertsPanel, IncidentsPanel, OffPanel, PageOpensPanel, type SwitchTools, type TestAlertTools } from "./status-panels";
+
+const PARTS_AR: ArabicCount = { one: "جزء", two: "جزئين", few: "أجزاء" };
 
 /** What only a super admin gets on the page. */
 export interface StatusAdminTools {
@@ -65,7 +68,7 @@ export function StatusView({
   // The lead: the job stopped beats everything, then red, then amber.
   let leadTone: "red" | "amber" | "green" = "green";
   let leadText: string;
-  let leadNote: string;
+  let leadNote: ReactNode;
   let leadNoteTone: HeroNoteTone = "plain";
   const firstDown = lead.down[0];
   if (lead.never) {
@@ -80,11 +83,28 @@ export function StatusView({
   } else if (firstDown) {
     leadTone = "red";
     leadText =
-      lead.down.length === 1 ? t("1 part needs you", "جزء واحد يحتاجك") : t(`${lead.down.length} parts need you`, `${lead.down.length} أجزاء تحتاجك`);
-    const detail = readDetail(firstDown.detail);
-    const since = openSince(board, firstDown.part);
-    const what = detail ? factLine(detail, lang, nowMs) : firstDown.fact;
-    leadNote = `${partName(firstDown.part, lang)}: ${what}${since ? (ar ? `، من ${formatTime(since)}` : `, since ${formatTime(since)}`) : ""}`;
+      lead.down.length === 1 ? t("1 part needs you", "جزء واحد يحتاجك") : t(`${lead.down.length} parts need you`, `${countAr(lead.down.length, PARTS_AR)} تحتاجك`);
+    if (lead.down.length === 1) {
+      const detail = readDetail(firstDown.detail);
+      const since = openSince(board, firstDown.part);
+      const what = detail ? factLine(detail, lang, nowMs) : firstDown.fact;
+      leadNote = `${partName(firstDown.part, lang)}: ${what}${since ? (ar ? `، من ${formatTime(since)}` : `, since ${formatTime(since)}`) : ""}`;
+    } else {
+      // Each one named, with when it stopped; a press goes to its row.
+      leadNote = (
+        <span className="flex flex-wrap gap-x-4 gap-y-1">
+          {lead.down.map(({ part }) => {
+            const since = openSince(board, part);
+            return (
+              <a key={part} href={`#${partRowId(part)}`} className="underline decoration-rose-300/40 underline-offset-2 hover:decoration-rose-300">
+                {partName(part, lang)}
+                {since && (ar ? ` من ${formatTime(since)}` : ` since ${formatTime(since)}`)}
+              </a>
+            );
+          })}
+        </span>
+      );
+    }
     leadNoteTone = "bad";
   } else if (lead.warn.length > 0) {
     leadTone = "amber";
@@ -92,7 +112,7 @@ export function StatusView({
     leadNote =
       lead.warn.length === 1
         ? t(`${partName(lead.warn[0]?.part ?? "orders", "en")} needs a look.`, `${partName(lead.warn[0]?.part ?? "orders", "ar")} يحتاج نظرة.`)
-        : t(`${lead.warn.length} parts need a look.`, `${lead.warn.length} أجزاء تحتاج نظرة.`);
+        : t(`${lead.warn.length} parts need a look.`, `${countAr(lead.warn.length, PARTS_AR)} تحتاج نظرة.`);
   } else {
     leadText = t("All parts running", "كل الأجزاء شغالة");
     leadNote = t("Nothing needs you.", "ماكو شي يحتاجك.");
@@ -137,7 +157,6 @@ export function StatusView({
           </span>
         }
       >
-        <ToneChip tone="grey">{t("Last 24 hours", "آخر 24 ساعة")}</ToneChip>
         {langSwitch}
       </PageHead>
 
@@ -166,7 +185,7 @@ export function StatusView({
           label={t("Orders today", "طلبات اليوم")}
           value={<CountUp value={orders.today} format={formatCount} />}
           valueTitle={formatCount(orders.today)}
-          note={orders.shops_today === 1 ? t("in 1 shop", "بمتجر واحد") : t(`in ${orders.shops_today} shops`, `بـ ${orders.shops_today} متاجر`)}
+          note={orders.shops_today === 1 ? t("in 1 shop", "بمتجر واحد") : t(`in ${orders.shops_today} shops`, `بـ ${countAr(orders.shops_today, SHOPS_AR)}`)}
         >
           <div className="mt-2">
             <HourBars
@@ -199,12 +218,12 @@ export function StatusView({
       <div className="grid gap-5 @min-[1180px]:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-label={t("Parts", "الأجزاء")} className="min-w-0 space-y-2">
           <div className="@container">
-            <div className={cn(ROW_GRID, "hidden pl-[26px] pr-4 text-xs text-foreground/60 @min-[780px]:grid")} aria-hidden="true">
+            <div className={cn(ROW_GRID, "hidden pl-[26px] pr-4 text-xs text-foreground/70 @min-[780px]:grid")} aria-hidden="true">
               <span />
               <span>{t("Part", "الجزء")}</span>
               <span className="flex justify-between">
                 <span>{t("24 h ago", "قبل 24 ساعة")}</span>
-                <span>{t("12 h", "12 ساعة")}</span>
+                <span className="name-dir">{t("12 h", "12 ساعة")}</span>
                 <span>{t("now", "هسه")}</span>
               </span>
               <span>{t("State", "الحالة")}</span>
@@ -216,7 +235,7 @@ export function StatusView({
               <PartRow key={part} part={part} row={row} labels={labels} nowMs={nowMs} />
             ))}
           </ul>
-          <p className="px-1 pt-1 text-xs text-foreground/60">
+          <p className="px-1 pt-1 text-xs text-foreground/70">
             {t(
               "Each bar is 15 minutes. Green running, amber needed a look, red not working, beige off on purpose, faint not checked.",
               "كل خط 15 دقيقة. الأخضر شغال، البرتقالي احتاج نظرة، الأحمر واكف، البيج مطفي عن قصد، الباهت ما انفحص.",
@@ -228,6 +247,7 @@ export function StatusView({
           <IncidentsPanel incidents={board.incidents} nowMs={nowMs} />
           <AlertsPanel test={admin?.testAlert} />
           <OffPanel off={board.off} nowMs={nowMs} tools={admin?.switchPart} />
+          <GatesPanel counts={answer.gates} nowMs={nowMs} />
           {admin && <PageOpensPanel summary={admin.pageOpens.summary} failed={admin.pageOpens.failed} />}
         </aside>
       </div>
