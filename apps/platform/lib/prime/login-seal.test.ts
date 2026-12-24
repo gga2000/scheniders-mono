@@ -21,7 +21,7 @@ describe("Prime password seal", () => {
         const sealed = sealPrimePassword("secret1", STORE, KEY);
         expect(() => openPrimePassword(sealed, "22222222-2222-4222-8222-222222222222", KEY)).toThrow(PrimeLoginSealError);
         expect(() => openPrimePassword(sealed, STORE, randomBytes(32))).toThrow(PrimeLoginSealError);
-        const flipped = `${sealed.slice(0, -2)}${sealed.endsWith("A") ? "B" : "A"}${sealed.slice(-1)}`;
+        const flipped = `${sealed.slice(0, -2)}${sealed.at(-2) === "A" ? "B" : "A"}${sealed.slice(-1)}`;
         expect(() => openPrimePassword(flipped, STORE, KEY)).toThrow(PrimeLoginSealError);
         expect(() => openPrimePassword("plain", STORE, KEY)).toThrow(PrimeLoginSealError);
     });
