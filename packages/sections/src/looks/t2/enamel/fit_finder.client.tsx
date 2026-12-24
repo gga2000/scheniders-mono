@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { StoreLink } from "../../../helpers/store-context";
+import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { flow, t2String } from "../kit";
@@ -38,21 +39,26 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
   const tallest = Math.min(200, Math.max(...items.map((i) => i.height)));
 
   return (
-    <section className={cn("en-kitchen mt-16 overflow-hidden bg-bk-surface-alt pt-12 text-bk-ink lg:mt-28 lg:pt-20", flow(locale))}>
-      <div className="px-5 text-center">
+    <section
+      className={cn(
+        "en-kitchen mt-16 overflow-hidden bg-bk-surface-alt pt-12 text-bk-ink [--tile:calc(var(--cm)*20)] lg:mt-28 lg:grid lg:grid-cols-[minmax(400px,1fr)_1.7fr] lg:grid-rows-[1fr_auto_auto_1fr] lg:pt-0 lg:[--cm:min(4.1px,.46svh)]",
+        flow(locale),
+      )}
+    >
+      <div className="px-5 text-center lg:row-start-2 lg:px-12">
         {heading && (
-          <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary lg:text-[68px]">
+          <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary lg:text-[60px]">
             {heading}
           </h2>
         )}
         {sub && (
-          <p data-i18n-field="subheading_i18n" className="font-bk-body text-[16px] leading-relaxed lg:text-lg">
+          <p data-i18n-field="subheading_i18n" className="text-balance font-bk-body text-[16px] leading-relaxed lg:text-lg">
             {sub}
           </p>
         )}
         <label className="mx-auto mt-4 block max-w-md">
           <span className="sr-only">{say("width")}</span>
-          <output className="block font-bk-display text-[64px] font-bold leading-[1.25] tabular-nums text-bk-primary lg:text-[88px]">
+          <output className="block font-bk-display text-[64px] font-bold leading-[1.25] tabular-nums text-bk-primary lg:text-[104px]">
             <bdi>{space}</bdi> <span className="font-bk-body text-[20px] font-medium">{say("unit")}</span>
           </output>
           <input
@@ -64,35 +70,38 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
               setSpace(Number(e.target.value));
               setPicked(null);
             }}
-            className="h-12 w-full cursor-pointer accent-bk-primary"
+            className="en-range h-12 w-full cursor-pointer"
+            style={{ ["--at" as string]: `${((space - least) / (most - least)) * 100}%`, ["--to" as string]: readsRtl(locale) ? "left" : "right" }}
           />
         </label>
       </div>
-      <div className="relative mt-4 flex items-end justify-center [direction:ltr]">
-        <span aria-hidden="true" className="en-door h-[calc(var(--cm)*88)] flex-1 border-t-[10px] border-bk-primary !bg-bk-surface" />
-        <div
-          className="relative shrink-0 border-x-2 border-dashed border-bk-primary bg-bk-surface transition-[width] duration-150 motion-reduce:transition-none"
-          style={{ width: cm(space), height: cm(tallest + 8) }}
-        >
-          {shown ? (
-            <StoreLink
-              key={shown.id}
-              href={shown.href}
-              aria-label={shown.name}
-              className="absolute inset-x-0 bottom-0 mx-auto block mix-blend-multiply motion-safe:animate-[en-stand_.35s_ease-out_both]"
-              style={{ width: cm(shown.width), height: cm(shown.height) }}
-            >
-              <Pic src={shown.image} alt="" sizes="320px" className="object-bottom" />
-            </StoreLink>
-          ) : null}
+      <div className="lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:self-end">
+        <div className="en-wall relative mt-4 flex items-end justify-center [direction:ltr] lg:mt-0 lg:pt-16">
+          <span aria-hidden="true" className="en-door h-[calc(var(--cm)*88)] flex-1 border-t-[10px] border-bk-primary !bg-bk-surface" />
+          <div
+            className="relative shrink-0 border-x-2 border-dashed border-bk-primary bg-bk-surface transition-[width] duration-150 motion-reduce:transition-none"
+            style={{ width: cm(space), height: cm(tallest + 8) }}
+          >
+            {shown ? (
+              <StoreLink
+                key={shown.id}
+                href={shown.href}
+                aria-label={shown.name}
+                className="absolute inset-x-0 bottom-0 mx-auto block mix-blend-multiply motion-safe:animate-[en-stand_.35s_ease-out_both]"
+                style={{ width: cm(shown.width), height: cm(shown.height) }}
+              >
+                <Pic src={shown.image} alt="" sizes="360px" className="object-bottom" />
+              </StoreLink>
+            ) : null}
+          </div>
+          <span aria-hidden="true" className="en-door h-[calc(var(--cm)*88)] flex-1 border-t-[10px] border-bk-primary !bg-bk-surface" />
         </div>
-        <span aria-hidden="true" className="en-door h-[calc(var(--cm)*88)] flex-1 border-t-[10px] border-bk-primary !bg-bk-surface" />
+        <div className="en-floor h-[44px] border-t-[3px] border-bk-primary" aria-hidden="true" />
       </div>
-      <div className="en-floor h-[44px] border-t-[3px] border-bk-primary" aria-hidden="true" />
-      <div className="bg-bk-surface py-6">
+      <div className="bg-bk-surface py-6 lg:row-start-3 lg:bg-transparent lg:px-6 lg:pt-3">
         {shown ? (
           <>
-            <ul className="flex gap-2.5 overflow-x-auto px-5 [scrollbar-width:none] lg:justify-center">
+            <ul className="flex gap-2.5 overflow-x-auto px-5 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:px-0">
               {fits.map((i) => (
                 <li key={i.id} className="shrink-0">
                   <button
@@ -100,7 +109,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
                     aria-pressed={i.id === shown.id}
                     aria-label={i.name}
                     onClick={() => setPicked(i.id)}
-                    className={cn("relative block h-[72px] w-[72px] rounded-full", i.id === shown.id ? "shadow-[inset_0_0_0_3px_var(--bk-primary)]" : "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_25%,transparent)]")}
+                    className={cn("relative block h-[72px] w-[72px] rounded-full bg-bk-surface lg:h-16 lg:w-16", i.id === shown.id ? "shadow-[inset_0_0_0_3px_var(--bk-primary)]" : "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_25%,transparent)]")}
                   >
                     <span className="absolute inset-[15px]">
                       <Pic src={i.image} alt="" sizes="72px" />

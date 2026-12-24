@@ -68,7 +68,7 @@ export const workshopTemplate: StoreTemplate = {
             success: "#2c6a3f",
             danger: "#b3261e",
         },
-        typography: { display: "Noto Kufi Arabic", body: "Noto Sans Arabic", display_ar: "Noto Kufi Arabic", body_ar: "Noto Sans Arabic", scale: "compact" },
+        typography: { display: "Estedad", body: "Noto Sans Arabic", display_ar: "Estedad", body_ar: "Noto Sans Arabic", scale: "compact" },
         shape: { radius: "none", border_thickness: "thick", shadow_style: "flat", rotation_intensity: "subtle" },
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },

@@ -93,7 +93,7 @@ export function MenuPanel({ bar, className, children }: { bar: ShopBar; classNam
     >
       {children}
       {bar.locales.length > 1 && (
-        <div className="mx-5 mb-8 mt-2 shrink-0 bg-bk-surface text-bk-ink">
+        <div className="mx-5 mb-8 mt-2 shrink-0 overflow-hidden rounded-full bg-bk-surface text-bk-ink">
           <LocaleSwitch locales={bar.locales} current={bar.locale} variant="row" />
         </div>
       )}

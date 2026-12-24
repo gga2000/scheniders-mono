@@ -45,7 +45,3 @@ export function useCar(): [Car, (car: Car) => void] {
   }, []);
   return [car, save];
 }
-
-/** Latin digits, whatever keyboard they were typed on. */
-export const latinDigits = (s: string): string =>
-  s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));

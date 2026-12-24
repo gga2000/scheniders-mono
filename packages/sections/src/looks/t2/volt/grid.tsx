@@ -5,6 +5,7 @@
 import type { LookCardProps, LookGrid } from "../../types";
 import { formatPriceParts, formatCount, formatPercent } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
+import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { T2Icon } from "../icons";
@@ -17,6 +18,22 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
   const f = cardFacts(product, lowStockThreshold);
   const price = formatPriceParts(product.price, locale);
   const wide = index % 5 === 0;
+  // Beside the price on a wide tile. On a small one it stands on the photo's
+  // corner, so an open counter never squeezes the price.
+  const action = f.soldOut ? null : f.needsChoice ? (
+    <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-bk-ink text-bk-surface">
+      <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
+    </span>
+  ) : (
+    <span className="relative z-10">
+      <AddButton
+        item={toAddItem(product)}
+        locale={locale}
+        className="h-11 w-11 rounded-full bg-bk-primary text-bk-on-primary"
+        stepperClassName="h-11 rounded-full bg-bk-ink text-bk-surface [&>button]:w-10"
+      />
+    </span>
+  );
   return (
     <article
       className={cn(
@@ -39,10 +56,11 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
             f.soldOut && "opacity-40 grayscale",
           )}
         />
+        {!wide && action && <div className="absolute bottom-0 end-3 z-10">{action}</div>}
       </div>
       <div className={cn("relative flex flex-1 flex-col p-4 pt-0", wide && "w-[54%] justify-between pt-4 lg:w-full lg:flex-none lg:p-7 lg:pt-0")}>
         <div>
-          <h3 className={cn("line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.55]", wide && "font-bk-display text-[21px] font-bold leading-[1.4] lg:text-[34px]")}>
+          <h3 className={cn("line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.55]", wide && "font-bk-display text-[21px] font-bold leading-[1.4] lg:text-[34px]", readingTextClass(locale))}>
             {/* The whole tile opens the product. */}
             <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
               {f.name}
@@ -72,21 +90,7 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
             <bdi className={cn("block whitespace-nowrap font-bk-display text-[21px] font-bold leading-tight tabular-nums", wide && (price.amount.length > 8 ? "text-[23px] lg:text-[40px]" : "text-[28px] lg:text-[40px]"))}>{price.amount}</bdi>
             <span className="block font-bk-body text-[11px] text-bk-ink-soft">{price.currency}</span>
           </p>
-          {!f.soldOut &&
-            (f.needsChoice ? (
-              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-bk-ink text-bk-surface">
-                <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
-              </span>
-            ) : (
-              <span className="relative z-10">
-                <AddButton
-                  item={toAddItem(product)}
-                  locale={locale}
-                  className="h-11 w-11 rounded-full bg-bk-primary text-bk-on-primary"
-                  stepperClassName="h-11 rounded-full bg-bk-ink text-bk-surface [&>button]:w-8"
-                />
-              </span>
-            ))}
+          {wide && action}
         </div>
       </div>
     </article>
@@ -116,16 +120,25 @@ export const voltGrid: LookGrid = {
   ),
   CategoryHead: ({ ctx, count }) => {
     const { locale } = ctx.runtime;
+    const photo = ctx.category?.banner_url || ctx.category?.image_url;
+    const cut = ctx.products[0]?.image_url;
     return (
-      <div className={cn("mb-1.5 flex min-h-40 items-end justify-between gap-4 overflow-hidden rounded-[24px] bg-bk-primary p-5 text-bk-on-primary lg:min-h-64 lg:p-9", flow(locale))}>
+      <div className={cn("mb-1.5 flex gap-1.5 lg:mb-2 lg:gap-2", flow(locale))}>
         <Paint look="volt" css={VOLT_PARTS} />
-        <div>
-          <h1 className="font-bk-display text-[40px] font-bold leading-[1.2] lg:text-[88px]">{ctx.category?.name}</h1>
-          {ctx.category?.description && <p className="max-w-prose font-bk-body text-[15px] leading-relaxed">{ctx.category.description}</p>}
+        <div className="flex min-h-44 min-w-0 flex-[1.7] flex-col justify-between rounded-[24px] bg-bk-primary p-5 text-bk-on-primary lg:min-h-72 lg:flex-[3] lg:p-9">
+          <bdi className="font-bk-body text-[17px] font-bold tabular-nums lg:text-[26px]" aria-label={formatCount(count, locale, { other: "{count}" })}>
+            {count}
+          </bdi>
+          <div>
+            <h1 className="text-balance font-bk-display text-[40px] font-bold leading-[1.2] lg:text-[96px]">{ctx.category?.name}</h1>
+            {ctx.category?.description && <p className="max-w-prose font-bk-body text-[15px] leading-relaxed">{ctx.category.description}</p>}
+          </div>
         </div>
-        <bdi className="font-bk-display text-[40px] font-bold leading-[1.2] tabular-nums lg:text-[88px]" aria-label={formatCount(count, locale, { other: "{count}" })}>
-          {count}
-        </bdi>
+        {(photo || cut) && (
+          <div className="relative flex-1 overflow-hidden rounded-[24px] bg-bk-surface-alt">
+            <Pic src={photo || cut} alt="" mode={photo ? "fill" : "cut"} priority sizes="(max-width:1024px) 40vw, 26vw" className={cn("volt-photo", !photo && "p-3 lg:p-8")} />
+          </div>
+        )}
       </div>
     );
   },

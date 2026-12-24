@@ -89,10 +89,13 @@ export const enamelGrid: LookGrid = {
   CategoryHead: ({ ctx }) => {
     const { locale } = ctx.runtime;
     return (
-      <div className={cn("mb-6 overflow-hidden bg-bk-surface-alt px-5 pb-10 pt-14 text-center lg:pb-16 lg:pt-20", flow(locale))}>
+      <div className={cn("-mx-4 mb-6 overflow-hidden text-center lg:mx-0", flow(locale))}>
         <Paint look="enamel" css={ENAMEL_PARTS} />
+        <div className="en-wall px-5 pb-12 pt-14 [--tile:48px] lg:pb-20 lg:pt-20 lg:[--tile:72px]">
         <h1 className="en-plate en-swing mx-auto w-fit max-w-full px-12 py-3 font-bk-display text-[40px] font-bold leading-[1.5] text-bk-primary lg:px-20 lg:text-[80px]">{ctx.category?.name}</h1>
         {ctx.category?.description && <p className="mx-auto mt-5 max-w-prose font-bk-body text-[16px] leading-relaxed text-bk-ink">{ctx.category.description}</p>}
+        </div>
+        <div className="en-floor h-[44px] border-t-[3px] border-bk-primary" aria-hidden="true" />
       </div>
     );
   },

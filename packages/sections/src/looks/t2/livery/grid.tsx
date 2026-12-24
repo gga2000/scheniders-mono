@@ -5,6 +5,7 @@
 import type { LookCardProps, LookGrid } from "../../types";
 import { formatPrice, formatPercent } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
+import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
@@ -29,7 +30,7 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
   return (
     <article className={cn("group relative flex flex-col overflow-hidden rounded-[26px] bg-bk-surface-alt", wide && "col-span-2", lead && "lg:row-span-2 lg:min-h-[520px]")}>
       <Paint look="livery" css={LIVERY_PARTS} />
-      {wide && <span aria-hidden="true" className="lv-stripes absolute -bottom-1/4 -top-1/4 -end-[7%] w-[34%]" />}
+      {wide && <span aria-hidden="true" className="lv-stripes absolute -inset-y-1/4 end-[4%] w-[15%]" />}
       <div className={cn("relative", wide ? "mb-4 me-[27%] ms-4 mt-5 aspect-square lg:mb-4 lg:me-[24%] lg:ms-6 lg:mt-6 lg:aspect-auto lg:min-h-72 lg:flex-1" : "mx-2 mb-3 mt-11 aspect-[6/5] lg:m-7 lg:mt-14 lg:aspect-auto lg:min-h-[190px] lg:flex-1")}>
         <Pic
           src={product.image_url}
@@ -41,13 +42,13 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
       </div>
       {!wide && add && <span className="absolute start-2.5 top-2.5 z-10">{add}</span>}
       <div className={cn("relative mt-auto p-4 pt-0", wide && "p-5 pt-0 lg:p-10 lg:pt-0")}>
-        <h3 className={cn("line-clamp-2 font-bk-display text-[17px] font-bold leading-[1.35] text-bk-ink lg:text-[21px]", wide && "text-[34px] font-black leading-[1.15] lg:text-[36px]", lead && "lg:text-[60px]")}>
+        <h3 className={cn("line-clamp-2 font-bk-display text-[17px] font-bold leading-[1.35] text-bk-ink lg:text-[21px]", wide && "text-[34px] font-black leading-[1.15] lg:text-[36px]", lead && "lg:text-[60px]", readingTextClass(locale))}>
           <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
             {f.name}
           </StoreLink>
         </h3>
         {f.off !== null && (
-          <p className="mt-1 font-bk-body text-[13px] tabular-nums text-bk-ink-soft">
+          <p className={cn("mt-1 font-bk-body text-[13px] tabular-nums text-bk-ink-soft", readingTextClass(locale))}>
             <s>
               <bdi>{formatPrice(product.compare_at_price ?? 0, locale)}</bdi>
             </s>{" "}
@@ -88,7 +89,7 @@ export const liveryGrid: LookGrid = {
     return (
       <div className={cn("relative mb-6 overflow-hidden px-4 pb-6 pt-12 lg:px-10 lg:pb-10 lg:pt-20", flow(locale))}>
         <Paint look="livery" css={LIVERY_PARTS} />
-        <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-6 end-0 w-1/2 [--from:-60%]" />
+        <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/2 end-[14%] w-[88px] [--from:-300%] lg:w-[190px]" />
         <h1 className="relative font-bk-display text-[clamp(64px,20vw,200px)] font-black leading-[1.08] text-bk-ink">
           {ctx.category?.name}
         </h1>

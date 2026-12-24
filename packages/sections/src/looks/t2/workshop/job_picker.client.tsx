@@ -78,7 +78,7 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
                       {r.name}
                     </StoreLink>
                     {r.facts.length > 0 && <span className="block truncate font-bk-body text-[13px] text-bk-ink-soft lg:text-[15px]">{r.facts.join("، ")}</span>}
-                    <span className="block whitespace-nowrap font-bk-display text-[19px] font-black leading-[1.7] tabular-nums lg:text-[34px]">
+                    <span className="block whitespace-nowrap font-bk-display text-[19px] font-black leading-[1.7] lg:text-[34px]">
                       <bdi>{price.amount}</bdi> <span className="font-bk-body text-[11px] font-medium">{price.currency}</span>
                     </span>
                   </span>

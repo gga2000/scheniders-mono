@@ -89,8 +89,29 @@ export function lookPages(
 /** Paying on delivery is what an Iraqi shopper looks for first. */
 const cashFirst = (trust: ContentPack["trust"]) => [...trust].sort((a, b) => Number(b.en === "Cash on delivery") - Number(a.en === "Cash on delivery"));
 
+type Drawing = "cash" | "map" | "chat" | "measure" | "agree" | "open";
+
+/** The drawing that says the same thing as a pack's promise line, read from
+ *  its English words. A line none of these fits stands on its words alone. */
+const DRAWINGS: [RegExp, Drawing][] = [
+    [/cash|pay when|pay on/i, "cash"],
+    [/deliver|governorate/i, "map"],
+    [/whatsapp|ask us|message us/i, "chat"],
+    [/check with you|confirm/i, "agree"],
+    [/size|specification|measure/i, "measure"],
+    [/check|inspect|open/i, "open"],
+];
+
+export const promiseDrawing = (label: I18nString): Drawing | undefined => DRAWINGS.find(([words]) => words.test(label.en ?? ""))?.[1];
+
 export const PROMISES = (s: SectionFactory, pack: ContentPack, style: "tiles" | "lines" | "sign" | "band" | "cells") =>
-    s("shop_promises", { style, promises: cashFirst(pack.trust).map((label_i18n) => ({ label_i18n })) });
+    s("shop_promises", {
+        style,
+        promises: cashFirst(pack.trust).map((label_i18n) => {
+            const icon = promiseDrawing(label_i18n);
+            return { label_i18n, ...(icon ? { icon } : {}) };
+        }),
+    });
 
 /** No strip above the header: these looks open on their own first screen,
  *  and the same promises sit in the page. The merchant can switch it on. */

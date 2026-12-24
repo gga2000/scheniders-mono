@@ -38,9 +38,11 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     // Arabic
     "Alexandria",
     "Baloo Bhaijaan 2",
+    "Beiruti",
     "Cairo",
     "Changa",
     "El Messiri",
+    "Estedad",
     "IBM Plex Sans Arabic",
     "Noto Kufi Arabic",
     "Noto Naskh Arabic",

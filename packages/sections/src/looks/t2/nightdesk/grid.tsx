@@ -5,6 +5,7 @@
 import type { LookCardProps, LookGrid } from "../../types";
 import { formatPrice, formatPriceParts, formatPercent } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
+import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
@@ -32,7 +33,7 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
       <div className="nd-shade absolute inset-0" aria-hidden="true" />
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5 lg:p-6">
         <div className="min-w-0">
-          <h3 className={cn("line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink", wide && "font-bk-display text-[30px] font-bold leading-[1.2] lg:text-[52px]")}>
+          <h3 className={cn("line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink", wide && "font-bk-display text-[30px] font-bold leading-[1.2] lg:text-[52px]", readingTextClass(locale))}>
             <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
               {f.name}
             </StoreLink>

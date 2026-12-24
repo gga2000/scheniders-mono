@@ -12,6 +12,12 @@ export const ENAMEL_PARTS = `
 .en-door{background:var(--bk-surface-alt);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bk-ink) 16%,transparent)}
 .en-kitchen{--cm:2.05px}
 @media (min-width:1024px){.en-kitchen{--cm:3.5px}}
+.en-wall{background:linear-gradient(color-mix(in srgb,var(--bk-surface) 75%,transparent) 0 2px,transparent 2px) 0 100%/var(--tile) var(--tile),linear-gradient(90deg,color-mix(in srgb,var(--bk-surface) 75%,transparent) 0 2px,transparent 2px) 50% 100%/var(--tile) var(--tile),var(--bk-surface-alt)}
+.en-range{appearance:none;background:none}
+.en-range::-webkit-slider-runnable-track{height:14px;border-radius:99px;box-shadow:inset 0 0 0 2px var(--bk-primary);background:linear-gradient(to var(--to),var(--bk-primary) var(--at),var(--bk-surface) var(--at))}
+.en-range::-moz-range-track{height:14px;border-radius:99px;box-shadow:inset 0 0 0 2px var(--bk-primary);background:linear-gradient(to var(--to),var(--bk-primary) var(--at),var(--bk-surface) var(--at))}
+.en-range::-webkit-slider-thumb{appearance:none;width:44px;height:44px;margin-top:-15px;border:0;border-radius:50%;background:linear-gradient(var(--bk-primary),var(--bk-primary)) 50% 7px/3px 13px no-repeat,radial-gradient(circle at 40% 30%,white,var(--bk-surface) 60%);box-shadow:inset 0 0 0 2.5px var(--bk-primary),0 3px 7px rgb(0 0 0/.28)}
+.en-range::-moz-range-thumb{width:44px;height:44px;border:0;border-radius:50%;background:linear-gradient(var(--bk-primary),var(--bk-primary)) 50% 7px/3px 13px no-repeat,radial-gradient(circle at 40% 30%,white,var(--bk-surface) 60%);box-shadow:inset 0 0 0 2.5px var(--bk-primary),0 3px 7px rgb(0 0 0/.28)}
 @keyframes en-swing{0%{transform:rotate(-7deg)}35%{transform:rotate(4deg)}65%{transform:rotate(-2deg)}100%{transform:none}}
 @keyframes en-stand{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:no-preference){

@@ -102,8 +102,17 @@ export interface Spec {
   key: string;
   label: string;
   value: string;
-  /** Set when the value is a number that can be compared. */
-  number?: number;
+}
+
+/** Latin digits, whatever keyboard they were typed on. */
+export const latinDigits = (s: string): string =>
+  s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+
+/** «5000 ملي أمبير» → 5000 and its unit; null when it is not one amount. */
+export function writtenAmount(value: string): { number: number; unit: string } | null {
+  const m = /^(\d[\d,]*(?:\.\d+)?)\s*([^\d]*)$/.exec(latinDigits(value).trim());
+  const number = m ? Number(m[1].replace(/,/g, "")) : NaN;
+  return m && number > 0 ? { number, unit: m[2].trim() } : null;
 }
 
 /** A product's facts: its own attributes, else its short highlight cards
@@ -113,7 +122,7 @@ export function productSpecs(p: Product, locale: LocaleCode): Spec[] {
     const value = attributeValueText(a, locale);
     const label = resolveI18n(a.def.name_i18n, locale).trim();
     if (!value || !label || a.kind === "group_list") return [];
-    return [{ key: a.def.key, label, value: a.kind === "boolean" ? "✓" : value, ...(a.kind === "range" ? { number: a.value } : {}) }];
+    return [{ key: a.def.key, label, value: a.kind === "boolean" ? "✓" : value }];
   });
   if (own.length > 0) return own;
   return (p.feature_cards ?? [])

@@ -162,7 +162,7 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
           <span>{f.rights}</span>
           {f.cod && <span>{t2String("cod", locale)}</span>}
         </div>
-        <p translate="no" aria-hidden="true" className="mt-2 select-none whitespace-nowrap px-5 text-center font-bk-display font-bold leading-[1.3] text-bk-primary" style={{ fontSize: size }}>
+        <p translate="no" aria-hidden="true" className="mt-2 select-none whitespace-nowrap px-5 pb-[0.12em] text-center font-bk-display font-bold leading-[1.4] text-bk-primary" style={{ fontSize: size }}>
           {f.name}
         </p>
       </div>

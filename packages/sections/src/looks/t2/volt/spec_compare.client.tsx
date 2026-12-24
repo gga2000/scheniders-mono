@@ -5,7 +5,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
-import { flow, t2String, type Spec } from "../kit";
+import { flow, t2String, writtenAmount, type Spec } from "../kit";
 import { Pic } from "../pic";
 
 export interface Contender {
@@ -19,6 +19,17 @@ export interface Contender {
 }
 
 type Side = 0 | 1;
+
+/** How long each side's bar runs, in percent of the larger amount; null when
+ *  the two are not amounts of the same unit. */
+function barWidths(a: Spec | undefined, b: Spec | undefined): [number, number] | null {
+  if (!a || !b) return null;
+  const x = writtenAmount(a.value);
+  const y = writtenAmount(b.value);
+  if (!x || !y || x.unit !== y.unit) return null;
+  const top = Math.max(x.number, y.number);
+  return [Math.max(4, (x.number / top) * 100), Math.max(4, (y.number / top) * 100)];
+}
 
 export function SpecCompareClient({
   contenders,
@@ -105,16 +116,16 @@ export function SpecCompareClient({
           <dl aria-live="polite">
             {rows.map((r) => {
               const [a, b] = r.cells;
-              const top = Math.max(a?.number ?? 0, b?.number ?? 0);
+              const bars = barWidths(a, b);
               return (
                 <div key={r.key} className="grid grid-cols-2 border-t border-bk-ink/10">
                   <dt className="col-span-2 px-4 pt-2.5 font-bk-body text-[12px] text-bk-ink-soft">{r.label}</dt>
                   {[a, b].map((s, i) => (
                     <dd key={i} className={cn("px-4 pb-3 font-bk-display text-[16px] font-bold leading-[1.5] lg:text-[20px]", i === 1 && "border-s border-bk-ink/10", !s && "opacity-30")}>
                       <bdi>{s?.value ?? "–"}</bdi>
-                      {top > 0 && s?.number !== undefined && (
-                        <span aria-hidden="true" className="mt-1.5 block h-1.5 rounded-full bg-bk-ink/10">
-                          <span className="block h-full origin-right rounded-full bg-bk-primary transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${Math.max(4, (s.number / top) * 100)}%` }} />
+                      {bars && (
+                        <span aria-hidden="true" className="mt-1.5 block h-2 overflow-hidden rounded-full bg-bk-ink/10 lg:h-2.5">
+                          <span className={cn("block h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none", bars[i] === 100 ? "bg-bk-primary text-bk-on-primary" : "bg-bk-ink")} style={{ width: `${bars[i]}%` }} />
                         </span>
                       )}
                     </dd>

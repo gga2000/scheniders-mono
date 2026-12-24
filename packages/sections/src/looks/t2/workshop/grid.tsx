@@ -11,7 +11,6 @@ import { Pic } from "../pic";
 import { Paint } from "../paint";
 import { WORKSHOP_PARTS } from "./css";
 
-
 function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
   const price = formatPriceParts(product.price, locale);
@@ -30,7 +29,7 @@ function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: L
             {f.name}
           </StoreLink>
         </h3>
-        <p className="mt-0.5 whitespace-nowrap font-bk-display text-[21px] font-black leading-[1.7] tabular-nums text-bk-ink lg:text-[28px]">
+        <p className="mt-0.5 whitespace-nowrap font-bk-display text-[21px] font-black leading-[1.7] text-bk-ink lg:text-[28px]">
           <bdi>{price.amount}</bdi> <span className="font-bk-body text-[11px] font-medium">{price.currency}</span>
         </p>
         {f.off !== null && (
@@ -84,13 +83,16 @@ export const workshopGrid: LookGrid = {
   CategoryHead: ({ ctx, count }) => {
     const { locale } = ctx.runtime;
     return (
-      <div className={cn("mb-6 flex items-end justify-between gap-4 bg-bk-primary px-4 py-6 text-bk-on-primary lg:px-10 lg:py-12", flow(locale))}>
+      <div className={cn("-mx-4 mb-6 bg-bk-primary text-bk-on-primary lg:mx-0", flow(locale))}>
         <Paint look="workshop" css={WORKSHOP_PARTS} />
+        <div className="flex items-end justify-between gap-4 px-4 py-6 lg:px-10 lg:py-10">
         <div>
           <h1 className="font-bk-display text-[clamp(44px,14vw,130px)] font-black leading-[1.45]">{ctx.category?.name}</h1>
           {ctx.category?.description && <p className="max-w-prose font-bk-body text-[16px] leading-relaxed">{ctx.category.description}</p>}
         </div>
-        <bdi className="pb-3 font-bk-display text-[28px] font-black tabular-nums lg:text-[56px]">{count}</bdi>
+        <bdi className="pb-3 font-bk-display text-[28px] font-black lg:text-[56px]">{count}</bdi>
+        </div>
+        <div aria-hidden="true" className="ws-hazard h-5 lg:h-8" />
       </div>
     );
   },

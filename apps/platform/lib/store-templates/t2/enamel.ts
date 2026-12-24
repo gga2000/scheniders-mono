@@ -67,7 +67,7 @@ export const enamelTemplate: StoreTemplate = {
             success: "#2f6b4a",
             danger: "#a5281b",
         },
-        typography: { display: "Reem Kufi", body: "Noto Sans Arabic", display_ar: "Reem Kufi", body_ar: "Noto Sans Arabic", scale: "comfortable" },
+        typography: { display: "Beiruti", body: "Noto Sans Arabic", display_ar: "Beiruti", body_ar: "Noto Sans Arabic", scale: "comfortable" },
         shape: { radius: "round", border_thickness: "none", shadow_style: "soft", rotation_intensity: "none" },
         motion: { enabled: true, speed: "normal" },
         voice: { formality: "casual" },
@@ -98,6 +98,7 @@ export const enamelTemplate: StoreTemplate = {
         ],
         facts: "plate",
         specsHeading: { ar: "مواصفاته", en: "Specifications", ku: "تایبەتمەندییەکان" },
+        productExtra: [s("product_size")],
         related: { ar: "يفيدون بيتك هم", en: "Good at home too", ku: "ئەمانەش بۆ ماڵەکەت" },
     }),
 };

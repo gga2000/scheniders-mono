@@ -53,7 +53,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
   return (
     <section className={cn("relative bg-bk-surface-alt pb-12 lg:pb-16", flow(locale))}>
       <Paint look="enamel" css={ENAMEL_PARTS} />
-      <div className={cn("relative overflow-hidden", room ? "h-[62svh] max-h-[640px] min-h-[380px] lg:h-[78svh] lg:max-h-[860px]" : "h-[46svh] min-h-[320px]")}>
+      <div className={cn("relative overflow-hidden", room ? "h-[62svh] max-h-[640px] min-h-[380px] lg:h-[66svh] lg:max-h-[760px]" : "h-[46svh] min-h-[320px]")}>
         {room ? (
           <Pic src={room} alt="" mode="fill" priority sizes="100vw" className="object-[12%_60%] lg:object-[50%_70%]" />
         ) : (
@@ -62,7 +62,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
           </div>
         )}
       </div>
-      <div className="relative -mt-24 px-5 text-center lg:-mt-36">
+      <div className="relative -mt-24 px-5 text-center lg:-mt-32">
         {headline && (
           <h1
             data-i18n-field="headline_i18n"
@@ -80,7 +80,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
           <StoreLink
             href={props.cta_href || "/products"}
             data-i18n-field="cta_label_i18n"
-            className="mt-6 inline-flex min-h-14 items-center rounded-full bg-bk-primary px-9 font-bk-body text-[18px] font-bold text-bk-on-primary transition-transform duration-bk-fast active:scale-[0.98] motion-reduce:transition-none"
+            className="mt-6 inline-flex min-h-14 items-center rounded-full bg-bk-primary px-9 font-bk-body text-[18px] lg:mt-5 lg:min-h-16 lg:px-12 lg:text-[20px] font-bold text-bk-on-primary transition-transform duration-bk-fast active:scale-[0.98] motion-reduce:transition-none"
           >
             {cta}
           </StoreLink>

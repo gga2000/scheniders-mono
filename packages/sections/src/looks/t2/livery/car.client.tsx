@@ -9,8 +9,8 @@ import type { LocaleCode } from "@scheniders/shared";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
-import { flow } from "../kit";
-import { latinDigits, useCar } from "./use-car";
+import { flow, latinDigits } from "../kit";
+import { useCar } from "./use-car";
 
 const TEXT = {
   car: { ar: "سيارتك", en: "Your car", ku: "ئۆتۆمبێلەکەت" },

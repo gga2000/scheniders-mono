@@ -51,7 +51,7 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
     <section className={cn("relative -mt-16 overflow-hidden bg-bk-surface lg:-mt-20", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
       <div className="relative h-[min(82svh,760px)] min-h-[520px] lg:h-[min(86svh,900px)]">
-        {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute inset-0 [--from:-40%]" />}
+        {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/4 left-[40%] w-[20%] [--from:-200%]" />}
         <div className={cn("absolute", road ? "lv-zoom inset-0" : "inset-x-8 bottom-28 top-52 lg:inset-x-[22%] lg:bottom-52 lg:top-72")}>
           <Pic src={road || product} alt="" mode={road ? "fill" : "cut"} priority sizes="100vw" className={cn(road && "object-[42%_100%] lg:object-[50%_78%]", wide && "lg:hidden")} />
           {wide && <Pic src={wide} alt="" mode="fill" sizes="100vw" className="hidden origin-bottom-left scale-[1.45] object-bottom lg:block" />}
