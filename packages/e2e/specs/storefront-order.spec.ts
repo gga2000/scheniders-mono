@@ -1,7 +1,7 @@
 import { storeUrl } from "../src/backend";
 import { orderById, ordersOf, stockOf } from "../src/orders";
 import { addProduct, openShop, uniquePhone } from "../src/shop";
-import { alive, expect, test, type } from "../src/test";
+import { expect, test, type } from "../src/test";
 import type { Page } from "@playwright/test";
 
 async function fillOrder(page: Page, phone: string): Promise<void> {
@@ -44,7 +44,8 @@ test("a shopper orders two products through the cart", async ({ people }) => {
     const page = await people.shopper();
     for (const product of [first, second]) {
         await page.goto(storeUrl(shop.slug, `/products/${product.id}`));
-        await (await alive(page.getByRole("button", { name: "أضف للسلة" }))).click();
+        // As soon as the button shows: one press is one piece, whether or not the page's scripts are ready.
+        await page.getByRole("button", { name: "أضف للسلة" }).click();
         await expect(page.getByRole("link", { name: product === first ? /\(1\)/ : /\(2\)/ })).toBeVisible();
     }
     await page.goto(storeUrl(shop.slug, "/checkout"));
