@@ -7229,6 +7229,7 @@ export const en: Record<string, string> = {
 
     // ── Search ──
     "search.placeholder": "Search orders, customers, products...",
+    "search.goTo": "Go to",
     "search.in": "In:",
     "search.noResults": "No results for",
     "search.customerOrders": "{count} orders",
