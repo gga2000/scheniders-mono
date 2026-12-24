@@ -106,7 +106,7 @@ export function CollapsedToolbar({
                             <button
                                 type="button"
                                 onClick={onCreateOpen}
-                                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--button-success)] text-white shadow-sm hover:bg-[var(--button-success-hover)] transition-all text-sm font-semibold"
+                                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-foreground text-background shadow-sm hover:bg-foreground/90 transition-all text-sm font-semibold"
                             >
                                 <Plus className="w-4 h-4" />
                                 <span className="hidden sm:inline">{t("orders.status.new")}</span>

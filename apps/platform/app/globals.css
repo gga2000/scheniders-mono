@@ -203,6 +203,28 @@ body {
     unicode-bidi: plaintext;
 }
 
+/*
+ * The same reading order for the app's own pages, whose rows and windows keep
+ * their own alignment: a line starts from its first letter's side, so a full
+ * stop or a closing quote lands at the end of the sentence and «30 يوم» reads
+ * in order. match-parent holds the text on the side it was already on. Spans
+ * inside a sentence stay part of it.
+ */
+@layer base {
+    .bidi-text :where(p, h1, h2, h3, h4, label, button, a, li, td, th, dt, dd, span, option):where(:not([dir])) {
+        unicode-bidi: plaintext;
+        text-align: -webkit-match-parent;
+        text-align: match-parent;
+    }
+    .bidi-text :where(p, h1, h2, h3, h4, li, td, th, dt, dd) :where(span, a):where(:not([dir])) {
+        unicode-bidi: normal;
+    }
+    .bidi-text ::placeholder {
+        unicode-bidi: plaintext;
+        text-align: left;
+    }
+}
+
 .sb-canvas {
   background-color: var(--background);
   background-image: radial-gradient(
@@ -483,6 +505,15 @@ body {
   color: #8CC4FF !important;
 }
 
+.dark .pastel-card-blue [class*="text-blue-950"] {
+  color: #E3F0FF !important;
+}
+
+.dark .pastel-card-blue [class*="text-blue-900"],
+.dark .pastel-card-blue [class*="text-blue-800"] {
+  color: #A9CDF5 !important;
+}
+
 .dark .pastel-card-mint {
   background: linear-gradient(135deg, rgba(45, 212, 191, 0.10) 0%, rgba(45, 212, 191, 0.04) 100%) !important;
   border: 1px solid rgba(45, 212, 191, 0.18) !important;
@@ -492,6 +523,15 @@ body {
   color: #6EE7D6 !important;
 }
 
+.dark .pastel-card-mint [class*="text-teal-950"] {
+  color: #DDFBF5 !important;
+}
+
+.dark .pastel-card-mint [class*="text-teal-900"],
+.dark .pastel-card-mint [class*="text-teal-800"] {
+  color: #9ADCD1 !important;
+}
+
 .dark .pastel-card-purple {
   background: linear-gradient(135deg, rgba(170, 120, 255, 0.10) 0%, rgba(170, 120, 255, 0.04) 100%) !important;
   border: 1px solid rgba(170, 120, 255, 0.18) !important;
@@ -499,6 +539,15 @@ body {
 
 .dark .pastel-card-purple svg {
   color: #C4A8FF !important;
+}
+
+.dark .pastel-card-purple [class*="text-purple-950"] {
+  color: #F0E8FF !important;
+}
+
+.dark .pastel-card-purple [class*="text-purple-900"],
+.dark .pastel-card-purple [class*="text-purple-800"] {
+  color: #CDB9F5 !important;
 }
 
 /* StatsCard — bg-white overrides */
