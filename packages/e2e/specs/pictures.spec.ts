@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { db, storeUrl } from "../src/backend";
 import { cardOf, haveOrder } from "../src/orders";
 import { CONSOLE_OWNER, addProduct, openPaidShop, openShop, personFor, type Shop } from "../src/shop";
-import { steady } from "../src/steady";
+import { steady, still } from "../src/steady";
 import { expect, test } from "../src/test";
 
 /** The browser skips drawing the sections further down until they come into view; a full picture needs them all. */
@@ -28,7 +28,8 @@ async function look(page: Page, name: string, shop?: Shop, options: { fullPage?:
     await steady(page, shop);
     // New on every visit: the sign-in code, and the label with its barcode of the day's number.
     const mask = [page.getByTestId("computer-sign-in-qr"), page.getByTestId("computer-sign-in-number"), page.locator("iframe"), page.getByRole("button", { name: /^Notifications/ })];
-    await expect(page).toHaveScreenshot(`${name}.png`, { mask, ...options });
+    // Soft: one run shows every page that changed, not only the first.
+    await expect.soft(page).toHaveScreenshot(`${name}.png`, { mask, ...options });
 }
 
 test("merchant app: the daily pages", async ({ people }) => {
@@ -45,7 +46,7 @@ test("merchant app: the daily pages", async ({ people }) => {
     const refreshed = await db.rpc("e2e_refresh_customers");
     expect(refreshed.error).toBeNull();
 
-    const page = await people.merchant(shop.owner);
+    const page = await still(people.merchant(shop.owner));
     await page.goto("/orders");
     await expect(cardOf(page, confirmed)).toBeVisible();
     await look(page, "orders", shop);
@@ -70,7 +71,7 @@ test("merchant app: the daily pages", async ({ people }) => {
 });
 
 test("merchant app: the doors", async ({ people }) => {
-    const page = await people.visitor();
+    const page = await still(people.visitor());
     await page.goto("/login");
     await expect(page.locator("input[type=password]")).toBeVisible();
     await look(page, "login");
@@ -82,7 +83,7 @@ test("merchant app: the doors", async ({ people }) => {
 test("the shopper's store on a phone", async ({ people }) => {
     const shop = await openShop("عطور دجلة");
     const product = await addProduct(shop, { name: "عطر الورد", price: 25_000, stock: 50 });
-    const page = await people.shopper();
+    const page = await still(people.shopper());
     await page.goto(storeUrl(shop.slug));
     await expect(page.getByText(product.name).first()).toBeVisible();
     await look(page, "store-home", shop, { fullPage: true });
@@ -93,7 +94,7 @@ test("the shopper's store on a phone", async ({ people }) => {
 
 test("staff console", async ({ people }) => {
     const shop = await openPaidShop(10_000);
-    const page = await people.staff(await personFor(CONSOLE_OWNER));
+    const page = await still(people.staff(await personFor(CONSOLE_OWNER)));
     await page.goto(`/merchants/${shop.id}`);
     await expect(page.getByText("Add money").first()).toBeVisible();
     await look(page, "console-merchant", shop);

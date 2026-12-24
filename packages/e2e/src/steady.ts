@@ -1,6 +1,13 @@
 import type { Page } from "@playwright/test";
 import type { Shop } from "./shop";
 
+/** The page of someone who asked their device for less motion: moving parts stand still from the start. */
+export async function still(opening: Promise<Page>): Promise<Page> {
+    const page = await opening;
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    return page;
+}
+
 /**
  * Makes a page look the same on every run. The apps run on the real clock and
  * number their orders by the day, so what differs from run to run (times,

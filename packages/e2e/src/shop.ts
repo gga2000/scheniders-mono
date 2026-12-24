@@ -26,11 +26,15 @@ export interface Product {
     stock: number;
 }
 
+const started = Date.now().toString().slice(-7);
 let made = 0;
-/** A number no other test of this run (or a run before it on the same backend) has used. */
+/**
+ * A number no other test of this run (or a run before it on the same backend) has used.
+ * Always larger than the one before, so lists sorted by phone keep the order things were made in.
+ */
 function unique(): string {
     made += 1;
-    return `${Date.now().toString().slice(-7)}${process.env.TEST_PARALLEL_INDEX ?? "0"}${made}`;
+    return `${started}${process.env.TEST_PARALLEL_INDEX ?? "0"}${made.toString().padStart(3, "0")}`;
 }
 
 export const uniqueSlug = (): string => `shop-${unique()}`;
