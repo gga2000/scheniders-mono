@@ -48,8 +48,10 @@ function ProductSize({ props, ctx }: { props: Props; ctx: SectionRenderContext }
   const { locale } = ctx.runtime;
   const { width_cm: width, height_cm: height, depth_cm: depth } = size;
   const tall = height >= TALL_FROM_CM;
-  /** How many centimetres the wall shows from the ground up. */
+  /** How many centimetres the wall shows from the ground up; a phone steps back
+   *  further from a wide piece, so both of its labels stay on the screen. */
   const view = tall ? Math.max(DOOR.height + 18, height + 34) : Math.max(height * 1.55, width * 0.95);
+  const phoneView = Math.max(view, width * 1.55);
   const tile = tall ? 20 : view > 45 ? 10 : 5;
   const heading = resolveI18n(props.heading_i18n, locale).trim();
   return (
@@ -60,8 +62,16 @@ function ProductSize({ props, ctx }: { props: Props; ctx: SectionRenderContext }
           {heading}
         </h2>
       )}
-      <div className="[--wall:360px] lg:[--wall:min(600px,64svh)]" style={{ ["--cm" as string]: `calc(var(--wall) / ${Math.round(view)})`, ["--tile" as string]: cm(tile) }}>
-        <div className="en-wall relative flex h-[var(--wall)] items-end justify-center [direction:ltr]">
+      <div
+        className="[--view:var(--phone-view)] [--wall:360px] lg:[--view:var(--wide-view)] lg:[--wall:min(600px,64svh)]"
+        style={{
+          ["--phone-view" as string]: Math.round(phoneView),
+          ["--wide-view" as string]: Math.round(view),
+          ["--cm" as string]: "calc(var(--wall) / var(--view))",
+          ["--tile" as string]: cm(tile),
+        }}
+      >
+        <div className={cn("en-wall relative flex h-[var(--wall)] items-end [direction:ltr]", tall ? "justify-end pr-[68px] lg:justify-center lg:pr-0" : "justify-center")}>
           {tall && (
             <div aria-hidden="true" className="absolute bottom-0 left-[-6%] lg:left-[16%]" style={{ width: cm(DOOR.width), height: cm(DOOR.height) }}>
               <span className="absolute inset-0 border-x-[7px] border-t-[7px] border-bk-primary bg-bk-surface lg:border-x-[12px] lg:border-t-[12px]" />
@@ -74,16 +84,17 @@ function ProductSize({ props, ctx }: { props: Props; ctx: SectionRenderContext }
               </span>
             </div>
           )}
-          <div className={cn("relative", tall && "translate-x-[34%] lg:translate-x-0")} style={{ width: cm(width), height: cm(height) }}>
-            {/* The room it needs, cut out of the wall; the photo's white ground melts into it. */}
-            <span aria-hidden="true" className="absolute inset-0 bg-bk-surface" />
+          <div className="relative shrink-0" style={{ width: cm(width), height: cm(height) }}>
+            {/* The room it needs, marked on the wall like the space slider does; the photo's white
+                ground melts into it, so a white fridge stays whole. */}
+            <span aria-hidden="true" className="absolute -inset-x-2 -top-2 bottom-0 border-x-2 border-t-2 border-dashed border-bk-primary bg-bk-surface lg:-inset-x-3 lg:-top-3" />
             <span className="en-stand absolute inset-0 block mix-blend-multiply">
               <Pic src={p.image_url} alt="" sizes="(max-width:1024px) 70vw, 600px" className="object-bottom" />
             </span>
-            <span aria-hidden="true" className="absolute inset-x-0 -top-3 h-2 border-x-[2.5px] border-t-[2.5px] border-bk-primary lg:-top-5 lg:h-3" />
-            <bdi className={cn(LABEL, "absolute -top-4 left-1/2 -translate-x-1/2 -translate-y-1/2 lg:-top-5")}>{say("cm", locale, width)}</bdi>
-            <span aria-hidden="true" className="absolute inset-y-0 -right-3 w-2 border-y-[2.5px] border-r-[2.5px] border-bk-primary lg:-right-6 lg:w-3" />
-            <bdi className={cn(LABEL, "absolute -right-3 top-1/2 -translate-y-1/2 translate-x-1/2 lg:-right-6")}>{say("cm", locale, height)}</bdi>
+            <span aria-hidden="true" className="absolute inset-x-0 -top-6 h-2 border-x-[2.5px] border-t-[2.5px] border-bk-primary lg:-top-9 lg:h-3" />
+            <bdi className={cn(LABEL, "absolute -top-6 left-1/2 -translate-x-1/2 -translate-y-1/2 lg:-top-9")}>{say("cm", locale, width)}</bdi>
+            <span aria-hidden="true" className="absolute inset-y-0 -right-6 w-2 border-y-[2.5px] border-r-[2.5px] border-bk-primary lg:-right-9 lg:w-3" />
+            <bdi className={cn(LABEL, "absolute -right-6 top-1/2 -translate-y-1/2 translate-x-1/2 lg:-right-9")}>{say("cm", locale, height)}</bdi>
           </div>
         </div>
         {tall ? (
