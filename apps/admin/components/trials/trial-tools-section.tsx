@@ -8,6 +8,7 @@ import { useCan } from "@/hooks/use-admin-auth";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { useStaffTexts } from "@/hooks/use-staff-texts";
 import { adminFetch } from "@/lib/admin-fetch";
+import { useT } from "@/lib/console-lang";
 import { okOrLoadFailure } from "@/lib/load-failure";
 import { trialNumbersSchema } from "@/lib/trial-numbers";
 import { trialReminderRowsSchema } from "@/lib/trial-reminders";
@@ -40,6 +41,7 @@ function part<T>(
  * its red line and the others stay.
  */
 export function TrialToolsSection() {
+  const t = useT();
   const tick = useLiveTick(60_000);
   const now = useMemo(() => new Date(tick), [tick]);
   const can = useCan();
@@ -73,9 +75,9 @@ export function TrialToolsSection() {
 
   return (
     <TrialToolsView
-      tracks={part(tracks, "the trial tracks")}
-      numbers={part(numbers, "the trial numbers")}
-      reminders={part(reminders, "the reminders")}
+      tracks={part(tracks, t("the trial tracks", "مسار التجارب"))}
+      numbers={part(numbers, t("the trial numbers", "أرقام التجارب"))}
+      reminders={part(reminders, t("the reminders", "التذكيرات"))}
       overrides={overrides}
       now={now}
       canMarkLeft={can("handle_support")}

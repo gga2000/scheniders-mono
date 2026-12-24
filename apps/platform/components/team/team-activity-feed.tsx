@@ -50,7 +50,7 @@ export function TeamActivityFeed({ feed, actionFilter, onActionFilterChange, isN
                         </div>
                         <div className="flex items-center gap-2">
                             {feed.totalCount > 0 && (
-                                <span className="text-xs text-[#9A9A9A] dark:text-gray-500">
+                                <span className="text-xs text-[#6F6F6F] dark:text-gray-500">
                                     {feed.totalCount}
                                 </span>
                             )}
@@ -100,15 +100,15 @@ export function TeamActivityFeed({ feed, actionFilter, onActionFilterChange, isN
                     ) : feed.activities.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-12 text-center">
                             <div className="w-14 h-14 rounded-2xl bg-[#F5F0E8] dark:bg-white/5 flex items-center justify-center mb-3">
-                                <Clock className="w-6 h-6 text-[#9A9A9A] dark:text-gray-500" />
+                                <Clock className="w-6 h-6 text-[#6F6F6F] dark:text-gray-500" />
                             </div>
                             <p className="text-sm font-semibold text-[#1E1E1E] dark:text-white">
                                 {t("team.activities.emptyTitle")}
                             </p>
                             <p className="text-xs text-[#6B6B6B] dark:text-gray-400 mt-1 max-w-[220px]">
-                                {actionFilter === "all"
+                                <bdi>{actionFilter === "all"
                                     ? t("team.activities.emptyAll")
-                                    : t("team.activities.emptyFiltered")}
+                                    : t("team.activities.emptyFiltered")}</bdi>
                             </p>
                             {actionFilter !== "all" && (
                                 <button

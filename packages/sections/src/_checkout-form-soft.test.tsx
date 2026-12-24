@@ -63,7 +63,7 @@ describe("checkout_form props", () => {
   it("submit_label_i18n names the chunky submit too", () => {
     withCart(IRAQ_CART);
     const { q } = mount(NAMED);
-    expect(q('button[type="submit"]').textContent).toBe("ثبّت طلبي — 128,500 د.عarrow_forward");
+    expect(q('button[type="submit"]').textContent).toBe("ثبّت طلبي — 128,500 د.عarrow_back");
   });
 });
 

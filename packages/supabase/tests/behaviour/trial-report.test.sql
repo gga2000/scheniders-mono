@@ -251,4 +251,10 @@ BEGIN
 END;
 $g$;
 
+-- The admin app reads it as the service role.
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role;
+SET LOCAL ROLE service_role;
+SELECT public.trial_report_core('40000000-0000-4000-8000-000000000001');
+RESET ROLE;
+
 COMMIT;

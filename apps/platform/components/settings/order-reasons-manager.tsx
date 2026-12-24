@@ -84,7 +84,7 @@ function ReasonsTabPanel({ kind, accent }: { kind: ReasonKind; accent: "rose" | 
     return (
         <div className="space-y-3">
             <p className="text-xs text-muted leading-relaxed">
-                اسحب حتى تغيّر الترتيب، عدّل النص مباشرة، أو ضيف أسباب جديدة. الأرقام تبيّن كم مرة انستعمل كل سبب.
+                <bdi>اسحب حتى تغيّر الترتيب، عدّل النص مباشرة، أو ضيف أسباب جديدة. الأرقام تبيّن كم مرة انستعمل كل سبب.</bdi>
             </p>
             <PlanGate feature="orders.pro" variant="row">
                 <ReasonListEditor

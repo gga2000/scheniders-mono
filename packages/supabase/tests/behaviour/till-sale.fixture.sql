@@ -36,6 +36,8 @@ CREATE TABLE public.till_approvals (id uuid PRIMARY KEY DEFAULT gen_random_uuid(
 CREATE TABLE public.till_events (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL, shop_id uuid NOT NULL, session_id uuid, cashier_id uuid NOT NULL, kind text NOT NULL, order_id uuid, data jsonb NOT NULL DEFAULT '{}', approved_by uuid, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.products (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, name text NOT NULL, price numeric, cost numeric, image_url text, tag_color text, sku text, is_archived boolean NOT NULL DEFAULT false, stock_quantity integer DEFAULT 0, reserved_quantity integer DEFAULT 0);
 CREATE TABLE public.product_variants (id uuid PRIMARY KEY, product_id uuid NOT NULL, tenant_id uuid NOT NULL, name text, price numeric, cost numeric, image_url text, sku text, is_enabled boolean DEFAULT true, stock_quantity integer DEFAULT 0, reserved_quantity integer DEFAULT 0);
+-- Read by charge_delivered_order: a parcel Prime says it delivered keeps its fee.
+CREATE TABLE public.prime_shipments (order_id uuid NOT NULL UNIQUE, shipment_status text);
 CREATE TABLE public.expenses (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, expense_date date, category text, description text, amount numeric, notes text, source text, external_key text);
 CREATE TABLE public.categories (id uuid, tenant_id uuid, name text, display_order int, archived_at timestamptz, is_visible boolean);
 CREATE TABLE public.product_categories (product_id uuid, category_id uuid, tenant_id uuid);

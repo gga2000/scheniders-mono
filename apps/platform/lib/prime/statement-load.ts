@@ -19,9 +19,6 @@ export interface PrimeStatementEntry {
     remarks: string | null;
 }
 
-/** How many payments the statements tab lists. */
-export const PRIME_STATEMENTS_PAGE = 20;
-
 export function primeStatementEntry(r: PrimePaymentReceipt): PrimeStatementEntry {
     return {
         id: r.id,

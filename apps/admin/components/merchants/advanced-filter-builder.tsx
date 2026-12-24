@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, X, Filter, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { finishedFilters } from "@/lib/advanced-filters";
 import { EASE_CHROME } from "@/lib/animation-constants";
 import {
   PLAN_FILTER_OPTIONS,
@@ -49,7 +50,7 @@ const FIELDS = [
   { id: "tags", label: "Tags", labelAr: "الوسوم", type: "array" },
 ] as const;
 
-const OPERATORS: Record<string, Array<{ id: string; label: string; labelAr: string }>> = {
+const OPERATORS: Record<string, Array<{ id: FilterCondition["operator"]; label: string; labelAr: string }>> = {
   enum: [
     { id: "equals", label: "is", labelAr: "هو" },
     { id: "not_equals", label: "is not", labelAr: "مو" },
@@ -82,9 +83,11 @@ const OPERATORS: Record<string, Array<{ id: string; label: string; labelAr: stri
 
 // ── Props ──────────────────────────────────────────────────────────────
 interface AdvancedFilterBuilderProps {
-  isOpen: boolean;
+  /** What is on the list now: the window opens on it. */
+  applied: AdvancedFilters | null;
   onClose: () => void;
-  onApply: (filters: AdvancedFilters) => void;
+  /** The finished lines, or null when none is: the list then has no advanced filter. */
+  onApply: (filters: AdvancedFilters | null) => void;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────
@@ -96,12 +99,11 @@ function createGroup(): FilterGroup {
   return { logic: "and", conditions: [createCondition()] };
 }
 
-export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilterBuilderProps) {
+export function AdvancedFilterBuilder({ applied, onClose, onApply }: AdvancedFilterBuilderProps) {
   const t = useT();
-  const [filters, setFilters] = useState<AdvancedFilters>({
-    logic: "and",
-    groups: [createGroup()],
-  });
+  const [filters, setFilters] = useState<AdvancedFilters>(
+    () => applied ?? { logic: "and", groups: [createGroup()] },
+  );
 
   const updateGroupLogic = useCallback((groupIdx: number, logic: "and" | "or") => {
     setFilters((prev) => ({
@@ -164,7 +166,7 @@ export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilt
   }, []);
 
   const handleApply = () => {
-    onApply(filters);
+    onApply(finishedFilters(filters));
     onClose();
   };
 
@@ -172,12 +174,9 @@ export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilt
     setFilters({ logic: "and", groups: [createGroup()] });
   };
 
-  if (!isOpen) return null;
-
   return (
     <AnimatePresence>
-      {isOpen && (
-        <>
+      <>
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -298,8 +297,7 @@ export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilt
               </div>
             </div>
           </motion.div>
-        </>
-      )}
+      </>
     </AnimatePresence>
   );
 }
@@ -349,7 +347,11 @@ function ConditionRow({
       {/* Field select */}
       <select
         value={condition.field}
-        onChange={(e) => onChange({ field: e.target.value, value: "", operator: "equals" })}
+        onChange={(e) => {
+          // The new field's own first choice: a date has no "equals", and the row said "before" while it asked "equals".
+          const next = FIELDS.find((f) => f.id === e.target.value);
+          if (next) onChange({ field: next.id, value: "", secondValue: undefined, operator: OPERATORS[next.type][0].id });
+        }}
         className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground min-w-[120px]"
       >
         {FIELDS.map((f) => (
@@ -360,7 +362,14 @@ function ConditionRow({
       {/* Operator select */}
       <select
         value={condition.operator}
-        onChange={(e) => onChange({ operator: e.target.value as FilterCondition["operator"] })}
+        onChange={(e) => {
+          const next = operators.find((op) => op.id === e.target.value);
+          if (!next) return;
+          // "is any of" holds a list, the others one value: a change between them keeps what was picked.
+          const picked = Array.isArray(condition.value) ? condition.value : condition.value ? [condition.value] : [];
+          const value = next.id === "in" ? picked : Array.isArray(condition.value) ? (picked[0] ?? "") : condition.value;
+          onChange({ operator: next.id, value, secondValue: undefined });
+        }}
         className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground"
       >
         {operators.map((op) => (
@@ -369,7 +378,30 @@ function ConditionRow({
       </select>
 
       {/* Value input */}
-      {field?.type === "enum" && "options" in field ? (
+      {field?.type === "enum" && condition.operator === "in" ? (
+        <div className="flex items-center gap-1 flex-wrap">
+          {field.options.map((opt) => {
+            const picked = Array.isArray(condition.value) ? condition.value : [];
+            const on = picked.includes(opt.value);
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onChange({ value: on ? picked.filter((v) => v !== opt.value) : [...picked, opt.value] })}
+                className={cn(
+                  "px-2.5 py-1.5 text-xs rounded-lg border transition-colors",
+                  on
+                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
+                    : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground",
+                )}
+              >
+                {t(opt.label, opt.labelAr)}
+              </button>
+            );
+          })}
+        </div>
+      ) : field?.type === "enum" ? (
         <select
           value={String(condition.value)}
           onChange={(e) => onChange({ value: e.target.value })}

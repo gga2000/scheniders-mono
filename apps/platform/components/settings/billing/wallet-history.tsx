@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, CreditCard, Gift } from "lucide-react";
-import { cn, formatIQD } from "@/lib/utils";
+import { useState } from "react";
+import { ArrowDownRight, ArrowUpRight, CreditCard, Gift, Minus } from "lucide-react";
+import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { WalletTransaction } from "@/hooks/use-billing";
 import { planName } from "@scheniders/shared/plans";
@@ -69,8 +70,13 @@ export function transactionLabel(
     return description || t("billing.tx.other");
 }
 
+/** Rows before «show more»: the card sits under the plans, so the whole log would bury what follows. */
+const FIRST_ROWS = 10;
+
 export function WalletHistory({ transactions }: { transactions: WalletTransaction[] }) {
     const { t, language } = useLanguage();
+    const [all, setAll] = useState(false);
+    const shown = all ? transactions : transactions.slice(0, FIRST_ROWS);
 
     return (
         <div className="pastel-card p-6">
@@ -85,20 +91,23 @@ export function WalletHistory({ transactions }: { transactions: WalletTransactio
                 <p className="py-8 text-center text-sm text-muted-foreground">{t("billing.tx.empty")}</p>
             ) : (
                 <div className="divide-y divide-(--card-border)">
-                    {transactions.map((tx) => {
+                    {shown.map((tx) => {
                         // Free days move no money: no amount, no balance, never the charge's red arrow.
                         const gift = tx.type === "gift";
                         const credit = tx.amount_iqd > 0;
+                        const free = !gift && tx.amount_iqd === 0;
                         return (
                             <div key={tx.id} className="flex items-center justify-between py-3" data-testid={gift ? "wallet-gift" : undefined}>
                                 <div className="flex min-w-0 items-center gap-3">
                                     <div className={cn(
                                         "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-                                        gift || credit ? "bg-green-100 dark:bg-green-950/40" : "bg-red-100 dark:bg-red-950/40",
+                                        free ? "bg-(--background)" : gift || credit ? "bg-green-100 dark:bg-green-950/40" : "bg-red-100 dark:bg-red-950/40",
                                     )}>
                                         {gift
                                             ? <Gift className="h-4 w-4 text-green-600" />
-                                            : credit
+                                            : free
+                                                ? <Minus className="h-4 w-4 text-muted-foreground" />
+                                                : credit
                                                 ? <ArrowUpRight className="h-4 w-4 text-green-600" />
                                                 : <ArrowDownRight className="h-4 w-4 text-red-500" />}
                                     </div>
@@ -110,17 +119,22 @@ export function WalletHistory({ transactions }: { transactions: WalletTransactio
                                     </div>
                                 </div>
                                 {!gift && <div className="ms-3 shrink-0 text-end">
-                                    <p className={cn("text-sm font-semibold tabular-nums", credit ? "text-green-600" : "text-red-500")}>
-                                        {credit ? "+" : ""}{formatIQD(tx.amount_iqd)}
+                                    <p className={cn("text-sm font-semibold tabular-nums", free ? "text-muted-foreground" : credit ? "text-green-600" : "text-red-500")}>
+                                        {credit ? formatIQDChange(tx.amount_iqd) : formatIQD(tx.amount_iqd)}
                                     </p>
                                     <p className="text-xs tabular-nums text-muted-foreground">
-                                        {t("billing.tx.balanceAfter", { amount: formatIQD(tx.balance_after_iqd) })}
+                                        <bdi>{t("billing.tx.balanceAfter", { amount: formatIQD(tx.balance_after_iqd) })}</bdi>
                                     </p>
                                 </div>}
                             </div>
                         );
                     })}
                 </div>
+            )}
+            {transactions.length > FIRST_ROWS && (
+                <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="mt-3 w-full rounded-lg py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-(--background) hover:text-foreground">
+                    <bdi>{all ? t("billing.tx.showLess") : t("billing.tx.showAll", { count: transactions.length })}</bdi>
+                </button>
             )}
         </div>
     );

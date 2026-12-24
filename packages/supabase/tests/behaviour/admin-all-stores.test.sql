@@ -325,6 +325,60 @@ BEGIN
     RESET ROLE;
 END $$;
 
+-- The day table against a plain count of the same orders (24 Dec 2026): every
+-- status, returns, tests, two provinces and the hour the Baghdad day turns.
+INSERT INTO public.orders (tenant_id, order_id, customer_name, phone, governorate_code, price, status, is_return, is_test, take_kind, created_at)
+SELECT t.id::uuid, 'DAY' || t.n || '-' || g, 'x', '0770' || (1000000 + g), (ARRAY['BGD', 'BAS', NULL])[1 + g % 4 % 3], 1000 * g,
+       (ARRAY['new', 'contacted', 'confirmed', 'in_transit', 'return_pending', 'delivered', 'completed', 'rejected',
+              'cancelled', 'no_response', 'suspended', 'refund_delivered', 'pending_checkout'])[1 + g % 13],
+       CASE g % 7 WHEN 0 THEN true WHEN 1 THEN NULL ELSE false END, g % 11 = 0, NULL,
+       timestamptz '2026-11-01 20:58:00+00' + (g % 5) * interval '1 minute' + (g % 3) * interval '1 day'
+  FROM (VALUES (1, 'a0000000-0000-0000-0000-00000000000a'), (2, 'd0000000-0000-0000-0000-00000000000d')) t(n, id),
+       generate_series(1, 260) g;
+DO $$
+BEGIN
+    SET LOCAL ROLE service_role;
+    -- A pair given twice counts once; the demo store's days stay empty.
+    PERFORM public.admin_shop_days_rebuild(array_agg(x.t), array_agg(x.d))
+       FROM (SELECT t.id AS t, d::date AS d
+               FROM (VALUES ('a0000000-0000-0000-0000-00000000000a'::uuid), ('d0000000-0000-0000-0000-00000000000d'::uuid),
+                            ('a0000000-0000-0000-0000-00000000000a'::uuid)) t(id),
+                    generate_series(timestamp '2026-11-01', timestamp '2026-11-05', interval '1 day') d) x;
+    PERFORM pg_temp.check('helper: an order counts, a checkout in progress does not',
+        public.admin_order_counts(NULL, 'new', false, false, NULL)
+        AND NOT public.admin_order_counts(NULL, 'pending_checkout', false, false, NULL)
+        AND NOT public.admin_order_counts(NULL, NULL, NULL, NULL, NULL)
+        AND NOT public.admin_order_counts(now(), 'new', false, false, NULL));
+    RESET ROLE;
+END $$;
+CREATE TEMP VIEW plain_days AS
+SELECT o.tenant_id, (o.created_at AT TIME ZONE 'Asia/Baghdad')::date AS day, coalesce(o.governorate_code, '') AS governorate_code,
+       count(*) FILTER (WHERE o.is_return IS NOT TRUE) AS orders,
+       coalesce(sum(o.price) FILTER (WHERE o.is_return IS NOT TRUE), 0)::bigint AS value,
+       count(*) FILTER (WHERE o.is_return) AS returns,
+       count(*) FILTER (WHERE o.status IN ('new', 'contacted')) AS g_new,
+       count(*) FILTER (WHERE o.status = 'confirmed') AS g_confirmed,
+       count(*) FILTER (WHERE o.status IN ('in_transit', 'return_pending')) AS g_courier,
+       count(*) FILTER (WHERE o.status IN ('delivered', 'completed')) AS g_delivered,
+       count(*) FILTER (WHERE o.status = 'rejected') AS g_refused,
+       count(*) FILTER (WHERE o.status = 'cancelled') AS g_cancelled,
+       count(*) FILTER (WHERE o.status = 'no_response') AS g_no_answer,
+       count(*) FILTER (WHERE o.status = 'suspended') AS g_on_hold,
+       count(*) FILTER (WHERE o.status = 'refund_delivered') AS g_refunded
+  FROM public.orders o
+ WHERE o.order_id LIKE 'DAY1-%' AND NOT o.is_test AND o.status <> 'pending_checkout'
+ GROUP BY 1, 2, 3;
+CREATE TEMP VIEW kept_days AS
+SELECT s.tenant_id, s.day, s.governorate_code, s.orders::bigint AS orders, s.value::bigint AS value, s.returns::bigint AS returns,
+       s.g_new::bigint AS g_new, s.g_confirmed::bigint AS g_confirmed, s.g_courier::bigint AS g_courier,
+       s.g_delivered::bigint AS g_delivered, s.g_refused::bigint AS g_refused, s.g_cancelled::bigint AS g_cancelled,
+       s.g_no_answer::bigint AS g_no_answer, s.g_on_hold::bigint AS g_on_hold, s.g_refunded::bigint AS g_refunded
+  FROM public.admin_shop_day_stats s WHERE s.day BETWEEN '2026-11-01' AND '2026-11-05';
+SELECT pg_temp.check('days: the table equals a plain count, day by day',
+    (SELECT count(*) FROM kept_days) >= 12
+    AND NOT EXISTS (SELECT * FROM plain_days EXCEPT SELECT * FROM kept_days)
+    AND NOT EXISTS (SELECT * FROM kept_days EXCEPT SELECT * FROM plain_days));
+
 DO $$
 BEGIN
     IF current_setting('tt.failures') <> '' THEN

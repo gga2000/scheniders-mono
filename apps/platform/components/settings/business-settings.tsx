@@ -153,7 +153,7 @@ export function BusinessSettings() {
         return (
             <div className="flex items-center justify-center py-20 text-muted-foreground">
                 <Loader2 className="w-5 h-5 animate-spin mr-2" />
-                {t("settings.biz.loading")}
+                <bdi>{t("settings.biz.loading")}</bdi>
             </div>
         );
     }
@@ -161,7 +161,7 @@ export function BusinessSettings() {
     if (!tenant) {
         return (
             <div className="flex flex-col items-center gap-4 py-20 text-center text-muted-foreground">
-                <p>{t("settings.biz.notFound")}</p>
+                <p><bdi>{t("settings.biz.notFound")}</bdi></p>
                 <ContactSupportButton errorCode="settings.biz.notFound" errorMessage={t("settings.biz.notFound")} />
             </div>
         );

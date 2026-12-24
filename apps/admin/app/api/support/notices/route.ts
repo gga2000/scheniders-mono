@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
+import { staffRateLimit } from "@/lib/staff-rate-limit";
 import { adminDisplayName } from "@/lib/support-admin-name";
 import { logAdminAction, logAdminActionOnce } from "@/lib/activity-logger";
 import {
@@ -48,6 +49,8 @@ export async function POST(request: NextRequest) {
   if (!sent.success) {
     return NextResponse.json({ error: sent.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
   }
+  const limited = await staffRateLimit(admin.user.id, "support-notice");
+  if (limited) return limited;
 
   const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("support_notice_post", {

@@ -219,6 +219,16 @@ BEGIN
     IF EXISTS (SELECT 1 FROM jsonb_array_elements(f -> 'orders') e WHERE e ->> 'address' IS NOT NULL) THEN
         RAISE EXCEPTION 'address shown masked';
     END IF;
+    -- Half hidden, part of a number finds nobody: the hidden digits cannot be
+    -- worked out by searching (20261224145058). The whole number still does.
+    f := public.admin_find('1234567');
+    IF jsonb_array_length(f -> 'orders') <> 0 OR jsonb_array_length(f -> 'customers') <> 0 THEN
+        RAISE EXCEPTION 'part of a hidden number found: %', f;
+    END IF;
+    f := public.admin_find('1234567', NULL);
+    IF jsonb_array_length(f -> 'orders') <> 0 THEN RAISE EXCEPTION 'no mask given searched like the full view: %', f; END IF;
+    f := public.admin_find('+964 770 123 4567');
+    IF jsonb_array_length(f -> 'orders') <> 4 THEN RAISE EXCEPTION 'whole number with the country code: %', f -> 'orders'; END IF;
     f := public.admin_find('1234567', false);
     IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(f -> 'orders') e WHERE e ->> 'phone' = '07701234567' AND e ->> 'address' = 'Karrada st 5') THEN
         RAISE EXCEPTION 'unmasked: %', f -> 'orders';

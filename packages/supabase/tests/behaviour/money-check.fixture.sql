@@ -88,6 +88,8 @@ CREATE TABLE public.orders (
     status text NOT NULL,
     is_test boolean DEFAULT false,
     is_return boolean DEFAULT false,
+    original_order_id uuid,
+    price numeric DEFAULT 0,
     guide_practice boolean DEFAULT false,
     take_kind text,
     till_session_id uuid,
@@ -95,6 +97,13 @@ CREATE TABLE public.orders (
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- What the courier says about the parcel (20261103184319_prime_courier_link).
+CREATE TABLE public.prime_shipments (
+    order_id uuid NOT NULL UNIQUE,
+    shipment_status text
+);
+
 
 CREATE TABLE public.subscriptions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

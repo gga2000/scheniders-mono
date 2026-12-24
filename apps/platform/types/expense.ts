@@ -134,6 +134,8 @@ export interface PipelineSummary {
     projectedProfit: number;
     projectedProfitMargin: number;
     estimatedCosts: number;
+    /** What estimatedCosts is made of, added up from the same orders. */
+    costParts: { product: number; delivery: number; packaging: number; extras: number };
     avgOrderValue: number;
 }
 

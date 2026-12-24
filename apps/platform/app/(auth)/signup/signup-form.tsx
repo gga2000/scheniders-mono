@@ -1020,7 +1020,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                 </Link>
             </p>
 
-            <p dir={dir} className="mt-10 flex items-center justify-center gap-1.5 text-[12px] text-[#A8A196]">
+            <p dir={dir} className="mt-10 flex items-center justify-center gap-1.5 text-[12px] text-[#746E64]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 {t("pwreset.brandFooter")}
             </p>

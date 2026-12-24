@@ -1,31 +1,33 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Ellipsis, MessageCircle, MessageSquareText, Phone, RotateCcw, RotateCw, TriangleAlert } from "lucide-react";
+import { Check, Ellipsis, MessageCircle, MessageSquareText, OctagonX, Phone, RotateCcw, RotateCw, TriangleAlert, Undo2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { useLanguage } from "@/hooks/use-language";
 import { usePrimeProblemMark } from "@/hooks/use-prime-shipments";
 import { toast } from "@/hooks/use-toast";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
-import type { PrimeProblem } from "@/lib/prime/problems";
+import { primePostponedDay, type PrimeNextAction, type PrimeNextStep, type PrimeNextWhy } from "@/lib/prime/next-step";
+import { formatPrimeDay } from "@/lib/prime/when";
+import { primeTopicDraft, type PrimeDraftTopic, type PrimeTicketDraft } from "@/lib/prime/ticket-drafts";
+import type { PrimeWorkItem, PrimeWorkKind } from "@/lib/prime/work";
 import { cn } from "@/lib/utils";
 import { PRIME_WHATSAPP_TEXT, PrimeHandledForm, primeHandledPopover } from "./prime-problem-actions";
 import { PrimeWarningPreview, primeWarningLines, primeWarningPopover } from "./prime-warning-button";
 
-type Action = "resend" | "call" | "whatsapp" | "ask";
+/** The WhatsApp that fits the step: ask for the address, or for a day, else the problem's own text. */
+const WHY_TEXT: Partial<Record<PrimeNextWhy, string>> = {
+    address: "prime.problems.wa.address",
+    dayLater: "prime.problems.wa.dayLater",
+    dayUnknown: "prime.problems.wa.postponed",
+};
 
-/** Prime's reasons where the customer's phone is off or out of reach: a WhatsApp gets read later, a call does not. */
-const PHONE_OFF = new Set(["CLS", "PHONE_NOT_INSERVICE", "NO_WE", "CUST_NOT_AVAILABLE", "AWAY_NOONETO_RCV"]);
+/** Steps whose question to Prime is already written. */
+const ASK_TOPIC: Partial<Record<PrimeNextWhy, PrimeDraftTopic>> = { late: "late", stuck: "stuck", notPicked: "notPicked", already: "already" };
 
-/** The one step that fits the parcel best: send it again when it can be, else what Prime's reason calls for. */
-export function primeMainAction(problem: Pick<PrimeProblem, "kind">, view: PrimeShipmentView, canResend: boolean, hasPhone: boolean): Action {
-    if (canResend) return "resend";
-    const reason = (view.returnReason ?? view.postponeReason)?.trim() ?? "";
-    if (hasPhone && reason === "NO_ANSWER") return "call";
-    if (hasPhone && (PHONE_OFF.has(reason) || problem.kind === "postponed")) return "whatsapp";
-    return "ask";
-}
+/** Kinds still out with a driver or a branch: Prime can be asked to stop and bring the parcel back. */
+const CAN_STOP: ReadonlySet<PrimeWorkKind> = new Set<PrimeWorkKind>(["failed", "postponed", "late", "stuck"]);
 
 const main =
     "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--ink)] px-4 text-[13px] font-semibold text-white shadow-sm transition-transform hover:scale-[1.02] active:scale-[0.98] dark:bg-white dark:text-[var(--ink)]";
@@ -42,31 +44,40 @@ const item =
  */
 export function PrimeRowActions({
     problem,
+    next,
+    days,
     view,
     order,
     canResend,
     onResend,
     onAskPrime,
 }: {
-    problem: Pick<PrimeProblem, "orderId" | "kind" | "handled">;
+    problem: Pick<PrimeWorkItem, "orderId" | "kind" | "handled">;
+    /** The step that fits it best (lib/prime/next-step): the main button. */
+    next: PrimeNextStep;
+    /** Whole days it has waited, for the message to Prime. */
+    days: number;
     view: PrimeShipmentView;
     order: { id: string; phone: string; customer_name: string; order_id: string; status: string };
     canResend: boolean;
     onResend: () => void;
-    onAskPrime: () => void;
+    onAskPrime: (draft?: PrimeTicketDraft) => void;
 }) {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const mark = usePrimeProblemMark();
     const [menu, setMenu] = useState<"closed" | "list" | "warning" | "handled">("closed");
     const [busy, setBusy] = useState(false);
     const hasPhone = order.phone !== "";
     const warning = problem.handled ? null : primeWarningLines(view, order);
-    const chosen = primeMainAction(problem, view, canResend, hasPhone);
-    const whatsapp = () => openWhatsAppChat(order.phone, t(PRIME_WHATSAPP_TEXT[problem.kind], { name: order.customer_name, order: order.order_id }), t);
-    const reopen = async () => {
+    const chosen = next.action;
+    const parcel = { orderNumber: order.order_id, caseId: view.caseId, days };
+    const topic = ASK_TOPIC[next.why];
+    const day = primePostponedDay(view);
+    const whatsapp = () => openWhatsAppChat(order.phone, t(WHY_TEXT[next.why] ?? PRIME_WHATSAPP_TEXT[problem.kind], { name: order.customer_name, order: order.order_id, day: day ? formatPrimeDay(day, language) : "" }), t);
+    const save = async (body: Parameters<typeof mark>[0]) => {
         setBusy(true);
         try {
-            if (!(await mark({ action: "reopen", orderId: problem.orderId }))) throw new Error("not saved");
+            if (!(await mark(body))) throw new Error("not saved");
             setMenu("closed");
         } catch {
             toast.error(t("prime.problems.saveFailed"));
@@ -75,13 +86,20 @@ export function PrimeRowActions({
         }
     };
 
-    const actions: Record<Action, { icon: ReactNode; label: string; run: () => void; href?: string } | null> = {
+    const actions: Record<PrimeNextAction, { icon: ReactNode; label: string; run: () => void; href?: string } | null> = {
         resend: canResend ? { icon: <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.page.newAttempt"), run: onResend } : null,
         call: hasPhone ? { icon: <Phone className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.problems.call"), run: () => undefined, href: `tel:${order.phone}` } : null,
         whatsapp: hasPhone ? { icon: <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.problems.whatsapp"), run: whatsapp } : null,
-        ask: { icon: <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.page.askPrime"), run: onAskPrime },
+        ask: { icon: <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.page.askPrime"), run: () => onAskPrime(topic && primeTopicDraft(topic, parcel, t)) },
+        letback: problem.handled
+            ? null
+            : {
+                  icon: <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />,
+                  label: t("prime.next.letback"),
+                  run: () => void save({ action: "handled", orderId: problem.orderId, note: t("prime.next.letbackNote") }),
+              },
     };
-    const top = actions[chosen];
+    const top = actions[chosen] ?? actions.ask;
     const rest = (["call", "whatsapp", "resend", "ask"] as const).filter((id) => id !== chosen && actions[id] !== null);
 
     return (
@@ -93,7 +111,7 @@ export function PrimeRowActions({
                         {top.label}
                     </a>
                 ) : (
-                    <button type="button" data-prime-main={chosen} onClick={top.run} className={main}>
+                    <button type="button" data-prime-main={chosen} disabled={busy} onClick={top.run} className={main}>
                         {top.icon}
                         {top.label}
                     </button>
@@ -147,9 +165,24 @@ export function PrimeRowActions({
                                     {t("prime.warning.button")}
                                 </button>
                             )}
+                            {CAN_STOP.has(problem.kind) && (
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    data-prime-menu="stop"
+                                    className={item}
+                                    onClick={() => {
+                                        setMenu("closed");
+                                        onAskPrime(primeTopicDraft("stop", parcel, t));
+                                    }}
+                                >
+                                    <OctagonX className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {t("prime.stop.button")}
+                                </button>
+                            )}
                             <span aria-hidden="true" className="my-1 h-px bg-[var(--card-border)]" />
                             {problem.handled ? (
-                                <button type="button" role="menuitem" data-prime-menu="reopen" disabled={busy} className={item} onClick={() => void reopen()}>
+                                <button type="button" role="menuitem" data-prime-menu="reopen" disabled={busy} className={item} onClick={() => void save({ action: "reopen", orderId: problem.orderId })}>
                                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                                     {t("prime.problems.reopen")}
                                 </button>

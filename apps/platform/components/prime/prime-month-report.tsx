@@ -1,11 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { Printer } from "lucide-react";
+import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useStoreName } from "@/hooks/use-store-name";
 import { usePrimeMonthReport } from "@/hooks/use-prime-month-report";
 import { downloadCsv } from "@/lib/export-utils";
 import { baghdadDayKey } from "@/lib/order-window";
-import { primeMonthKey, primeMonthOutcome, primeRecentMonths } from "@/lib/prime/month-report";
+import { formatBaghdadDate } from "@/lib/customer-format";
+import { primeMonthKey, primeMonthOutcome, primeMonthPayments, primeRecentMonths } from "@/lib/prime/month-report";
+import { primeMonthPrintPage } from "@/lib/prime/payment-print";
+import { primePrintDocument } from "@/lib/prime/statement-print";
+import { printHtmlDocument } from "@/lib/print-html";
 
 const amount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const MONTHS_SHOWN = 6;
@@ -13,12 +20,14 @@ const MONTHS_SHOWN = 6;
 /**
  * «تقرير الشهر»: one month of Prime parcels in numbers (sent, delivered,
  * returned, cancelled, still moving, and the cash and fees on the delivered
- * ones) with a CSV of every parcel for the accountant. It reads the parcels
+ * ones) with a CSV of every parcel and a printed page for the accountant. It reads the parcels
  * handed to Prime in the Baghdad month and files each by what became of it (primeMonthOutcome).
  * It changes no profit rule.
  */
-export function PrimeMonthReport() {
+export function PrimeMonthReport({ payments }: { payments: readonly { id: number; at: string | null; amount: number }[] }) {
     const { t, language } = useLanguage();
+    const { tenantId } = useAuth();
+    const shop = useStoreName(tenantId);
     const dir = useTextDir();
     // The months on offer are fixed when the tab opens, so the list does not shift while one is read.
     const [months] = useState(() => primeRecentMonths(Date.now(), MONTHS_SHOWN));
@@ -54,6 +63,15 @@ export function PrimeMonthReport() {
             `prime-${month}`,
         );
 
+    const print = () => {
+        if (!report) return;
+        const page = primeMonthPrintPage(
+            { monthName: monthName(month), report, parcels, payments: primeMonthPayments(payments, month), shop: shop.data ?? "", printedAt: new Date().toISOString() },
+            { t, language, day: (iso) => formatBaghdadDate(iso, language) },
+        );
+        printHtmlDocument(primePrintDocument(page));
+    };
+
     const lines: { key: string; label: string; value: string }[] = report
         ? [
               { key: "sent", label: t("prime.month.sent"), value: String(report.sent) },
@@ -70,14 +88,26 @@ export function PrimeMonthReport() {
         <section data-prime-month className="flex flex-col gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
             <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-foreground">{t("prime.month.title")}</h3>
-                <button
-                    type="button"
-                    onClick={exportCsv}
-                    disabled={parcels.length === 0}
-                    className="inline-flex h-8 items-center rounded-full border border-[var(--card-border)] px-3 text-xs font-semibold text-foreground hover:bg-black/[0.03] disabled:opacity-50 dark:hover:bg-white/5"
-                >
-                    CSV
-                </button>
+                <div className="flex gap-1.5">
+                    <button
+                        type="button"
+                        data-prime-month-print
+                        onClick={print}
+                        disabled={parcels.length === 0}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--card-border)] px-3 text-xs font-semibold text-foreground hover:bg-black/[0.03] disabled:opacity-50 dark:hover:bg-white/5"
+                    >
+                        <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t("prime.sheet.printShort")}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={exportCsv}
+                        disabled={parcels.length === 0}
+                        className="inline-flex h-8 items-center rounded-full border border-[var(--card-border)] px-3 text-xs font-semibold text-foreground hover:bg-black/[0.03] disabled:opacity-50 dark:hover:bg-white/5"
+                    >
+                        CSV
+                    </button>
+                </div>
             </div>
             <select
                 value={month}

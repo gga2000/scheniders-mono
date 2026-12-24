@@ -410,6 +410,17 @@ BEGIN
     PERFORM pg_temp.check('owner: a login that is not an admin of the shop was taken',
         pg_temp.refusal(format('SELECT public.admin_change_owner_contact(%L, %L, %L, %L, %L, false, false, %L)', _shop, _boss, 'email', 'new@shop.iq', 'typo', 'bbbbbbbb-0000-4000-8000-000000000003')) = 'owner_contact_not_owner');
     RESET ROLE;
+    -- The shop's contact email is not the login: the log and the check name the login.
+    UPDATE public.tenants t SET contact_email = 'info@shop.iq' WHERE t.id = _shop;
+    INSERT INTO auth.identities (user_id, provider) VALUES (_owner, 'email'), (_owner, 'google'), (_boss, 'google');
+    INSERT INTO auth.sessions (user_id) VALUES (_owner), (_owner), (_boss);
+    INSERT INTO auth.one_time_tokens (user_id, token_hash) VALUES (_owner, 'reset-link');
+    INSERT INTO public.user_passkeys (user_id, credential_id) VALUES (_owner, 'old-phone');
+    SET LOCAL ROLE service_role;
+    _res := public.admin_change_owner_contact(_shop, _boss, 'email', 'new@shop.iq', '', false, true, _owner);
+    RESET ROLE;
+    PERFORM pg_temp.check('owner: the check names ' || (_res ->> 'from'), _res ->> 'from' = 'owner@shop.iq');
+    PERFORM pg_temp.check('owner: a check signed the owner out', (SELECT count(*) FROM auth.sessions s WHERE s.user_id = _owner) = 2);
     UPDATE auth.users u SET email = 'new@shop.iq' WHERE u.id = _owner;
     SET LOCAL ROLE service_role;
     _res := public.admin_change_owner_contact(_shop, _boss, 'email', ' New@Shop.iq ', 'Typo at sign-up', false, false, _owner);
@@ -418,6 +429,13 @@ BEGIN
     PERFORM pg_temp.check('owner: the copies did not follow',
         EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = _shop AND t.contact_email = 'new@shop.iq')
         AND EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = _owner AND p.email = 'new@shop.iq'));
+    PERFORM pg_temp.check('owner: the old mailbox kept a way in',
+        NOT EXISTS (SELECT 1 FROM auth.sessions s WHERE s.user_id = _owner)
+        AND NOT EXISTS (SELECT 1 FROM auth.one_time_tokens o WHERE o.user_id = _owner)
+        AND NOT EXISTS (SELECT 1 FROM public.user_passkeys k WHERE k.user_id = _owner)
+        AND (SELECT array_agg(i.provider) FROM auth.identities i WHERE i.user_id = _owner) = ARRAY['email']);
+    PERFORM pg_temp.check('owner: someone else was signed out',
+        EXISTS (SELECT 1 FROM auth.sessions s WHERE s.user_id = _boss) AND EXISTS (SELECT 1 FROM auth.identities i WHERE i.user_id = _boss));
     PERFORM pg_temp.check('owner: the email change is not logged',
         EXISTS (SELECT 1 FROM public.admin_activity_logs l WHERE l.action = 'owner_email_changed'
                    AND l.details ->> 'from' = 'owner@shop.iq' AND l.details ->> 'to' = 'new@shop.iq'));

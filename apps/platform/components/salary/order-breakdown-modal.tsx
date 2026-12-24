@@ -115,13 +115,13 @@ export function OrderBreakdownModal({
                         <div className="mx-5 mt-3 flex items-start gap-2 p-2.5 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-xs text-muted shrink-0">
                             <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-500" />
                             <span>
-                                {t("payroll.breakdown.excluded", {
+                                <bdi>{t("payroll.breakdown.excluded", {
                                     total: breakdown.replacements + breakdown.refunds,
                                     replacements: breakdown.replacements,
                                     refunds: breakdown.refunds,
                                     genuine: breakdown.genuine,
                                     bonus: formatIqdNumber(perOrderBonus),
-                                })}
+                                })}</bdi>
                             </span>
                         </div>
                     )}
@@ -147,7 +147,7 @@ export function OrderBreakdownModal({
                     {/* Order list */}
                     <div className="flex-1 overflow-y-auto px-5 py-3 space-y-1">
                         {shown.length === 0 ? (
-                            <p className="text-xs text-muted text-center py-8">{t("payroll.breakdown.empty")}</p>
+                            <p className="text-xs text-muted text-center py-8"><bdi>{t("payroll.breakdown.empty")}</bdi></p>
                         ) : (
                             shown.map(o => (
                                 <div key={o.id} className="flex items-center justify-between gap-3 py-2 px-3 rounded-xl bg-[var(--background)] text-sm">
@@ -156,9 +156,9 @@ export function OrderBreakdownModal({
                                             #{o.orderId} <span className="text-muted font-normal">· {o.customerName}</span>
                                         </p>
                                         <p className="text-xs text-muted">
-                                            {o.completedAt
+                                            <bdi>{o.completedAt
                                                 ? t("payroll.breakdown.completedOn", { date: fmtDate(o.completedAt, isArabic) })
-                                                : fmtDate(o.createdAt, isArabic)}
+                                                : fmtDate(o.createdAt, isArabic)}</bdi>
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
@@ -172,7 +172,7 @@ export function OrderBreakdownModal({
                         )}
                         {filtered.length > RENDER_CAP && (
                             <p className="text-xs text-muted text-center py-2">
-                                {t("payroll.breakdown.capped", { cap: RENDER_CAP, total: filtered.length })}
+                                <bdi>{t("payroll.breakdown.capped", { cap: RENDER_CAP, total: filtered.length })}</bdi>
                             </p>
                         )}
                     </div>
@@ -183,11 +183,11 @@ export function OrderBreakdownModal({
                             <div className="flex items-center gap-2 mb-2">
                                 <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
                                 <p className="text-xs font-semibold text-rose-600 dark:text-rose-400 uppercase tracking-wide">
-                                    {t("payroll.breakdown.returnedTitle", { count: returnedAfterPayment.length })}
+                                    <bdi>{t("payroll.breakdown.returnedTitle", { count: returnedAfterPayment.length })}</bdi>
                                 </p>
                             </div>
                             <p className="text-xs text-muted mb-2">
-                                {t("payroll.breakdown.returnedHint")}
+                                <bdi>{t("payroll.breakdown.returnedHint")}</bdi>
                             </p>
                             <div className="space-y-1">
                                 {returnedAfterPayment.slice(0, 50).map(r => (
@@ -197,7 +197,7 @@ export function OrderBreakdownModal({
                                     </div>
                                 ))}
                                 {returnedAfterPayment.length > 50 && (
-                                    <p className="text-xs text-muted pt-1">{t("payroll.breakdown.more", { count: returnedAfterPayment.length - 50 })}</p>
+                                    <p className="text-xs text-muted pt-1"><bdi>{t("payroll.breakdown.more", { count: returnedAfterPayment.length - 50 })}</bdi></p>
                                 )}
                             </div>
                         </div>

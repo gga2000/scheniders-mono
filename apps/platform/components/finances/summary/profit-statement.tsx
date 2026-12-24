@@ -141,7 +141,7 @@ export function ProfitStatement({ summary, statement, previous, onOpenTab }: Pro
                 {/* With nothing sold the bar is the bare track the cost rows draw on, not a full dark bar for zero. */}
                 <span className={cn("h-[30px] rounded-[9px]", statement.sales > 0 ? "bg-stone-900 dark:bg-stone-100" : "bg-stone-500/10")} />
                 <span className="whitespace-nowrap text-right text-[13px] tabular-nums text-muted" dir={dir}>
-                    {t("fin.strip.sales.note", { n: formatWhole(statement.orders), count: statement.orders })}
+                    <bdi>{t("fin.strip.sales.note", { n: formatWhole(statement.orders), count: statement.orders })}</bdi>
                 </span>
                 <span className="flex items-baseline justify-end gap-3">
                     {salesChange !== null && (
@@ -312,7 +312,7 @@ export function ProfitStatement({ summary, statement, previous, onOpenTab }: Pro
                         {refundsOpen > 0 && (
                             <li className="text-left" dir={dir} data-testid="statement-refunds-open">
                                 <span>
-                                    {t("fin.statement.refundsOpen", { amount: money(-summary.cash.statement.returns_open) })}
+                                    <bdi>{t("fin.statement.refundsOpen", { amount: money(-summary.cash.statement.returns_open) })}</bdi>
                                 </span>
                                 <a
                                     href={`#${COURIER_PAYMENTS_ID}`}
@@ -326,7 +326,7 @@ export function ProfitStatement({ summary, statement, previous, onOpenTab }: Pro
                         {feePending > 0 && (
                             <li className="text-left" dir={dir} data-testid="statement-fee-pending">
                                 <span>
-                                    {t("fin.statement.feePending", { n: formatWhole(feePending), count: feePending })}
+                                    <bdi>{t("fin.statement.feePending", { n: formatWhole(feePending), count: feePending })}</bdi>
                                 </span>
                                 {feePendingListed && (
                                     <a

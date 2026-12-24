@@ -76,7 +76,9 @@ BEGIN
         SELECT r.*, coalesce(f.charged, 0) - coalesce(f.given_back, 0) AS held, f.last_fee, f.last_fee_at,
                r.status IN ('delivered', 'completed') AS delivered,
                (    r.status IN ('delivered', 'completed')
-                AND NOT coalesce((r.orow).is_return, false)
+                -- The free return of charge_delivered_order.
+                AND NOT (coalesce((r.orow).is_return, false) AND (r.orow).original_order_id IS NOT NULL
+                         AND coalesce((r.orow).price, 0) <= 0)
                 AND coalesce((r.orow).billing_phase, '') NOT IN ('trial', 'trial_locked')
                 AND public.order_is_billable(r.orow)
                 AND r.plan IS DISTINCT FROM 'internal'
@@ -89,7 +91,12 @@ BEGIN
         SELECT CASE
                    WHEN f.due AND f.held <= 0 THEN 'fee_missing'
                    WHEN f.held > 1 THEN 'fee_twice'
-                   WHEN NOT f.delivered AND f.held > 0 THEN 'fee_not_returned'
+                   -- Kept on purpose while Prime says the parcel was delivered.
+                   WHEN NOT f.delivered AND f.held > 0 AND NOT EXISTS (
+                            SELECT 1 FROM public.prime_shipments ps
+                             WHERE ps.order_id = f.id
+                               AND ps.shipment_status IN ('DELIVERED', 'DELIVERED_CHANGE_PRICE'))
+                        THEN 'fee_not_returned'
                    WHEN f.delivered AND NOT f.due AND f.held > 0 THEN 'fee_on_free_order'
                    WHEN f.due AND f.held = 1 AND f.last_fee IS DISTINCT FROM f.order_price
                         AND NOT EXISTS (SELECT 1 FROM public.subscription_plan_changes c

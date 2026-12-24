@@ -16,7 +16,7 @@
 --   admin_trial_numbers:
 --     * started / paid / lost / running / ending in 3 days for a month, with
 --       paid by paid_plan_months and lost by an ended trial, an exit reason or
---       a cancelled shop, never while open on free days staff gave; demo, prospect and internal shops never count;
+--       a cancelled shop; demo, prospect and internal shops never count;
 --     * 8 Saturday weeks; reasons written in the month; needs_reason lists a
 --       trial that ended unpaid 7 to 60 days ago with no reason.
 --   admin_set_exit_reason: support staff and super admin may, an inactive
@@ -30,8 +30,7 @@
 --     day 3 names the first missing step and is skipped when both are done;
 --     day 6 when the trial ends tomorrow (Baghdad); day 8 when locked by the
 --     trial's end in the last 3 days; never the same reminder twice; never two
---     on one Baghdad day; the owner only (the first active admin who is not
---     our staff); no owner, no reminder; the
+--     on one Baghdad day; the active owner only; no owner, no reminder; the
 --     bell row is billing.trial_reminder and the log points at it.
 --   admin_trial_reminders: sent and opened (read in the bell) in 30 days.
 --   push_rings: the trial reminder rings; older rules unchanged.
@@ -262,6 +261,25 @@ BEGIN
 END $$;
 
 -- =============================================================================
+-- 1b. A shop that never touched delivery prices still gets yes-or-no steps:
+-- one null here made the whole Trials page fail to load (24 Dec 2026).
+-- =============================================================================
+DO $$
+DECLARE
+    _config jsonb;
+    _track jsonb;
+BEGIN
+    FOREACH _config IN ARRAY ARRAY[NULL, '{}', '{"commerce": {}}', '{"commerce": {"shipping": {}}}']::jsonb[] LOOP
+        INSERT INTO public.tenants (business_name, plan, status, is_demo, is_prospect, trial_ends_at, store_config_v2, created_at)
+        VALUES ('bare trial', 'starter', 'trial', false, false, now() + interval '3 days', _config, now() - interval '196 days');
+        _track := pg_temp.track(pg_temp.svc('SELECT public.admin_trial_tracks()'), 'bare trial');
+        PERFORM pg_temp.check('tracks: every step is true or false with settings ' || coalesce(_config::text, 'null'),
+            (SELECT count(*) = 6 AND bool_and(jsonb_typeof(s -> 'done') = 'boolean') FROM jsonb_array_elements(_track -> 'steps') s));
+        DELETE FROM public.tenants WHERE business_name = 'bare trial';
+    END LOOP;
+END $$;
+
+-- =============================================================================
 -- 2. admin_trial_numbers and admin_set_exit_reason
 -- =============================================================================
 INSERT INTO public.tenants (business_name, plan, status, is_demo, is_prospect, trial_ends_at, created_at) VALUES
@@ -270,6 +288,8 @@ INSERT INTO public.tenants (business_name, plan, status, is_demo, is_prospect, t
     ('N ending',    'starter',  'trial',     false, false, now() + interval '2 days',  now()),
     ('N paid',      'starter',  'trial',     false, false, now() - interval '1 day',   now()),
     ('N ended',     'starter',  'trial',     false, false, now() - interval '1 hour',  now()),
+    -- Staff opened it for free: it never paid, but it is open, so it did not leave.
+    ('N free',      'starter',  'active',    false, false, now() - interval '9 days',  now()),
     ('N left',      'starter',  'trial',     false, false, now() + interval '5 days',  now()),
     ('N cancelled', 'starter',  'cancelled', false, false, now() + interval '5 days',  now()),
     ('N demo',      'starter',  'trial',     true,  false, now() + interval '10 days', now()),
@@ -281,15 +301,7 @@ INSERT INTO public.tenants (business_name, plan, status, is_demo, is_prospect, t
     ('O recent',    'starter',  'trial',     false, false, now() - interval '3 days',  now() - interval '70 days'),
     ('O long ago',  'starter',  'trial',     false, false, now() - interval '61 days', now() - interval '70 days'),
     ('O paid',      'starter',  'active',    false, false, now() - interval '10 days', now() - interval '70 days'),
-    ('O free days', 'starter',  'active',    false, false, now() - interval '60 days', now() - interval '70 days'),
-    ('O free over', 'starter',  'active',    false, false, now() - interval '61 days', now() - interval '70 days'),
     ('O demo',      'starter',  'trial',     true,  false, now() - interval '10 days', now() - interval '70 days');
-
--- Free days staff gave after the trial: they open the shop and leave its trial
--- date behind. One shop's still run, 2 days more; the other's are over.
-INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start, current_period_end) VALUES
-    (pg_temp.id('O free days'), 'starter', 'active', now() - interval '28 days', now() + interval '2 days'),
-    (pg_temp.id('O free over'), 'starter', 'past_due', now() - interval '40 days', now() - interval '10 days');
 
 INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, reference_id, created_at) VALUES
     (pg_temp.id('N paid'), 'charge', -25000, 'subscription:n-paid', now()),
@@ -395,11 +407,11 @@ BEGIN
     _d := pg_temp.svc('SELECT public.admin_trial_numbers()');
     PERFORM pg_temp.check('numbers: no month means this month', _m = _d);
     PERFORM pg_temp.check('numbers: month label', _m ->> 'month' = to_char(_today, 'YYYY-MM'));
-    PERFORM pg_temp.check('numbers: started 6 (demo, prospect, internal never)', (_m ->> 'started')::int = 6);
+    PERFORM pg_temp.check('numbers: started 7 (demo, prospect, internal never)', (_m ->> 'started')::int = 7);
     PERFORM pg_temp.check('numbers: paid 1 (a paid plan month, not a top-up)', (_m ->> 'paid')::int = 1);
-    PERFORM pg_temp.check('numbers: lost 3 (trial ended, exit reason, cancelled; paid never)', (_m ->> 'lost')::int = 3);
+    PERFORM pg_temp.check('numbers: lost 3 (trial ended, exit reason, cancelled; paid or open for free never)', (_m ->> 'lost')::int = 3);
     PERFORM pg_temp.check('numbers: lost with no order 2', (_m ->> 'lost_no_order')::int = 2);
-    PERFORM pg_temp.check('numbers: running 2', (_m ->> 'running')::int = 2);
+    PERFORM pg_temp.check('numbers: running 3 (the free shop is open and has not paid yet)', (_m ->> 'running')::int = 3);
     PERFORM pg_temp.check('numbers: ending in 3 days 1', (_m ->> 'ending_in_3_days')::int = 1);
     PERFORM pg_temp.check('numbers: reasons written this month (not the demo one, not 70 days ago)',
         _m -> 'reasons' = '{"other": 1, "no_answer": 1, "too_hard": 1}'::jsonb);
@@ -418,17 +430,16 @@ BEGIN
                          AND (o = 1 OR (e ->> 'week_start')::date = (_w -> (o::int - 2) ->> 'week_start')::date + 7))
            FROM jsonb_array_elements(_w) WITH ORDINALITY x(e, o))
         AND (_w -> 7 ->> 'week_start')::date BETWEEN _today - 6 AND _today);
-    PERFORM pg_temp.check('numbers: this week started 6 and paid 1; earlier weeks none',
-        (_w -> 7 ->> 'started')::int = 6 AND (_w -> 7 ->> 'paid')::int = 1
-        AND (SELECT sum((e ->> 'started')::int) FROM jsonb_array_elements(_w) e) = 6);
+    PERFORM pg_temp.check('numbers: this week started 7 and paid 1; earlier weeks none',
+        (_w -> 7 ->> 'started')::int = 7 AND (_w -> 7 ->> 'paid')::int = 1
+        AND (SELECT sum((e ->> 'started')::int) FROM jsonb_array_elements(_w) e) = 7);
 
-    -- The month 70 days ago: the seven real "O" shops; its reasons are the old
-    -- one. The shop open on free days is running, not lost.
+    -- The month 70 days ago: the five real "O" shops; its reasons are the old one.
     _p := pg_temp.svc(format('SELECT public.admin_trial_numbers(%L::date)', _old));
     PERFORM pg_temp.check('numbers: an earlier month',
         _p ->> 'month' = to_char(_old, 'YYYY-MM')
-        AND (_p ->> 'started')::int = 7 AND (_p ->> 'paid')::int = 1
-        AND (_p ->> 'lost')::int = 5 AND (_p ->> 'running')::int = 1 AND (_p ->> 'ending_in_3_days')::int = 1
+        AND (_p ->> 'started')::int = 5 AND (_p ->> 'paid')::int = 1
+        AND (_p ->> 'lost')::int = 4 AND (_p ->> 'running')::int = 0
         AND _p -> 'reasons' = '{"price": 1}'::jsonb);
 END $$;
 
@@ -536,7 +547,7 @@ END $$;
 -- =============================================================================
 INSERT INTO auth.users (id, email)
 SELECT gen_random_uuid(), e FROM unnest(ARRAY[
-    'r1-owner', 'r1-old-owner', 'r1-admin', 'r1-viewer', 'r1-employee', 'r1b-owner', 'r3a-owner', 'r3b-owner', 'r3c-owner', 'r3d-owner',
+    'r1-owner', 'r1-old-owner', 'r1-employee', 'r1b-owner', 'r3a-owner', 'r3b-owner', 'r3c-owner', 'r3d-owner',
     'r6-owner', 'r8-owner', 'r8old-owner', 'rtwo-owner', 'rpaid-owner', 'rnoowner-employee', 'rdemo-owner',
     'ractive-owner', 'rlogged-owner']) e;
 
@@ -558,16 +569,11 @@ INSERT INTO public.tenants (business_name, status, is_demo, trial_ends_at, creat
     ('Rlogged',  'trial',  false, pg_temp.noon() + interval '5 days',  pg_temp.noon() - interval '1 hour');
 
 INSERT INTO public.tenant_members (tenant_id, user_id, role, status, joined_at) VALUES
-    -- A shop's owner is an admin like any other (members are admin, employee
-    -- or viewer). R1: a suspended admin who joined first, then our own staff
-    -- setting it up (console and support logins), then an employee; the first
-    -- active admin of its own gets it, not the one who joined after.
-    (pg_temp.id('R1'), pg_temp.u('r1-old-owner'), 'admin', 'suspended', now() - interval '6 hours'),
-    (pg_temp.id('R1'), pg_temp.u('boss@fermi.test'), 'admin', 'active', now() - interval '5 hours'),
-    (pg_temp.id('R1'), pg_temp.u('r1-viewer'), 'admin', 'active', now() - interval '4 hours'),
-    (pg_temp.id('R1'), pg_temp.u('r1-employee'), 'employee', 'active', now() - interval '3 hours'),
-    (pg_temp.id('R1'), pg_temp.u('r1-owner'), 'admin', 'active', now() - interval '2 hours'),
-    (pg_temp.id('R1'), pg_temp.u('r1-admin'), 'admin', 'active', now() - interval '1 hour'),
+    -- R1: a suspended owner who joined first and an employee; the active owner gets it.
+    -- An owner's role is 'admin', as sign-up writes it.
+    (pg_temp.id('R1'), pg_temp.u('r1-old-owner'), 'admin', 'suspended', now() - interval '2 hours'),
+    (pg_temp.id('R1'), pg_temp.u('r1-employee'), 'employee', 'active', now() - interval '2 hours'),
+    (pg_temp.id('R1'), pg_temp.u('r1-owner'), 'admin', 'active', now() - interval '1 hour'),
     (pg_temp.id('R1b'), pg_temp.u('r1b-owner'), 'admin', 'active', NULL),
     (pg_temp.id('R3a'), pg_temp.u('r3a-owner'), 'admin', 'active', NULL),
     (pg_temp.id('R3b'), pg_temp.u('r3b-owner'), 'admin', 'active', NULL),
@@ -582,7 +588,6 @@ INSERT INTO public.tenant_members (tenant_id, user_id, role, status, joined_at) 
     (pg_temp.id('Rdemo'), pg_temp.u('rdemo-owner'), 'admin', 'active', NULL),
     (pg_temp.id('Ractive'), pg_temp.u('ractive-owner'), 'admin', 'active', NULL),
     (pg_temp.id('Rlogged'), pg_temp.u('rlogged-owner'), 'admin', 'active', NULL);
-INSERT INTO public.support_viewer_users (user_id) VALUES (pg_temp.u('r1-viewer'));
 
 INSERT INTO public.products (tenant_id, is_supply) VALUES
     (pg_temp.id('R3b'), false),
@@ -655,8 +660,8 @@ BEGIN
                          AND n.group_key = 'trial_reminder:' || n.tenant_id || ':' || (n.payload ->> 'reminder')
                          AND n.priority = CASE WHEN n.payload ->> 'reminder' IN ('day6_ends_tomorrow', 'day8_locked')
                                                THEN 'high' ELSE 'normal' END
-                         AND (n.tenant_id = pg_temp.id('R1')
-                              OR n.recipient_id = (SELECT m.user_id FROM public.tenant_members m WHERE m.tenant_id = n.tenant_id)))
+                         AND n.recipient_id = (SELECT m.user_id FROM public.tenant_members m
+                                                WHERE m.tenant_id = n.tenant_id AND m.role = 'admin' AND m.status = 'active'))
            FROM public.notifications n)
         AND (SELECT recipient_id FROM public.notifications WHERE tenant_id = pg_temp.id('R1')) = pg_temp.u('r1-owner'));
     PERFORM pg_temp.check('send: the log points at its bell row, on the Baghdad day',

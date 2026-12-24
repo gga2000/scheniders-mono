@@ -236,6 +236,8 @@ export function MerchantGuide() {
         return (
             <GuideAfterBasics
                 tenantId={tenantId}
+                userId={userId}
+                openedAt={progress.foundation_done_at}
                 answers={progress.answers}
                 phases={phases}
                 locale={locale}

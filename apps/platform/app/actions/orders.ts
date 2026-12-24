@@ -156,7 +156,7 @@ const RESTORE_SERVER_OWNED_COLUMNS = [
 ] as const;
 
 /** Columns only the create function sets, so a restored new row drops them. */
-const RESTORE_NEW_ROW_DROPPED_COLUMNS = ["take_kind", "taken_by", "guide_practice", "created_via"] as const;
+const RESTORE_NEW_ROW_DROPPED_COLUMNS = ["take_kind", "taken_by", "guide_practice", "is_test", "created_via"] as const;
 
 const restoreOrdersInput = z
     .array(z.looseObject({ id: z.string().uuid() }))
@@ -175,7 +175,8 @@ const restoreOrdersInput = z
  * - an order that still exists keeps its current number (numbers change only
  *   through renameOrderNumberAction) and its server-owned billing and
  *   attribution columns;
- * - a new row cannot claim a staff take, a practice order or a creation channel;
+ * - a new row cannot claim a staff take, a practice or test order (none of them
+ *   pays the delivery fee) or a creation channel;
  * - a new row may carry a generator-format number only from an earlier day,
  *   so a file cannot take today's numbers from other tenants.
  */

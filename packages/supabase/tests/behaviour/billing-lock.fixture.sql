@@ -141,12 +141,21 @@ CREATE TABLE public.orders (
     deleted_at timestamptz,
     is_test boolean DEFAULT false,
     is_return boolean DEFAULT false,
+    original_order_id uuid,
+    price numeric DEFAULT 0,
     guide_practice boolean DEFAULT false,
     take_kind text,
     till_session_id uuid,
     billing_phase text CHECK (billing_phase IN ('trial', 'trial_locked', 'unpaid_locked')),
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- What the courier says about the parcel (20261103184319_prime_courier_link).
+CREATE TABLE public.prime_shipments (
+    order_id uuid NOT NULL UNIQUE,
+    shipment_status text
+);
+
 
 CREATE TABLE public.admin_activity_logs (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

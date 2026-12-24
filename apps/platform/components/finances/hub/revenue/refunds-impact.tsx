@@ -86,7 +86,7 @@ export function RefundsImpact({ data }: Props) {
                                     <div className="relative flex items-center justify-between px-3 py-2 gap-3">
                                         <div className="min-w-0 flex-1">
                                             <div className="text-[12.5px] font-medium text-foreground truncate">{p.name}</div>
-                                            <div className="text-[10.5px] text-muted">{p.count === 1 ? t("finances.refunds.unitsOne") : t("finances.refunds.units", { count: p.count })}</div>
+                                            <div className="text-[10.5px] text-muted"><bdi>{p.count === 1 ? t("finances.refunds.unitsOne") : t("finances.refunds.units", { count: p.count })}</bdi></div>
                                         </div>
                                         <FinanceValue
                                             value={p.value}
@@ -123,7 +123,7 @@ function StatTile({ label, value, sublabel, highlight }: StatTileProps) {
         <div className={cn("rounded-xl border bg-[var(--card-bg)] p-3.5", border)}>
             <div className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1">{label}</div>
             {value}
-            {sublabel && <div className="text-[10.5px] text-muted mt-1">{sublabel}</div>}
+            {sublabel && <div className="text-[10.5px] text-muted mt-1"><bdi>{sublabel}</bdi></div>}
         </div>
     );
 }

@@ -155,6 +155,9 @@ $function$;
 REVOKE ALL ON FUNCTION public.admin_money_in_day(date) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_money_in_day(date) TO service_role;
 
+-- Only admin_money_in_day read it (20261224145225); the view above holds its rule.
+DROP FUNCTION IF EXISTS public.admin_money_in_rows(timestamptz, timestamptz);
+
 CREATE OR REPLACE FUNCTION public.admin_shops_needing_money(_now timestamptz DEFAULT now())
 RETURNS jsonb
 LANGUAGE plpgsql

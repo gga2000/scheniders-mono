@@ -37,7 +37,7 @@ function summary(over: Partial<FinanceSummary> = {}): FinanceSummary {
             { category: "packaging", amount: 5_000 },
         ],
         salaries_paid: 0,
-        courier: { prime_fee: 30_000, prime_parcels: 6, file_fee: 0, file_orders: 0 },
+        courier: { prime_fee: 30_000, prime_parcels: 6, file_fee: 0, file_orders: 0, customer_fee: 0, customer_orders: 0, refund_trip_fee: 0, refund_trips: 0 },
         cash: {
             in_transit: { count: 4, amount: 160_000 },
             stuck: { count: 0, amount: 0 },
@@ -821,7 +821,7 @@ describe("SummaryView", () => {
             sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 },
             refunds: { count: 0, amount: 0 },
             expenses: [],
-            courier: { prime_fee: 0, prime_parcels: 0, file_fee: 0, file_orders: 0 },
+            courier: { prime_fee: 0, prime_parcels: 0, file_fee: 0, file_orders: 0, customer_fee: 0, customer_orders: 0, refund_trip_fee: 0, refund_trips: 0 },
             products: [],
         });
         // The period starts before the shop opened: a longer one cannot help.

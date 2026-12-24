@@ -6,6 +6,7 @@ import { useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-guide/script";
 import { GuideCaption } from "./guide-caption";
+import { GUIDE_ROOM } from "./guide-room";
 import { GuideSoundButton } from "./guide-sound-button";
 import { useGuidePillBottom } from "./guide-setup-store";
 import { useGuideVoice } from "./use-guide-voice";
@@ -63,7 +64,7 @@ export function GuideNote({
     });
     return (
         <>
-            <div ref={room} aria-hidden="true" data-testid={`${testId}-room`} />
+            <div ref={room} aria-hidden="true" className={GUIDE_ROOM} data-testid={`${testId}-room`} />
             <div
                 ref={ref}
                 role="dialog"

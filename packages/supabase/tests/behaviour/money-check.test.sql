@@ -82,9 +82,16 @@ INSERT INTO public.orders (id, tenant_id, order_id, status) VALUES
   ('b0000000-0000-4000-8000-000000000011', 'a0000000-0000-4000-8000-00000000000a', 'P-undone', 'returned');
 SELECT public.charge_usage_fee('a0000000-0000-4000-8000-00000000000a', 55, 'x', 'delivered:b0000000-0000-4000-8000-000000000011');
 -- A return that holds a fee.
-INSERT INTO public.orders (id, tenant_id, order_id, status, is_return) VALUES
-  ('b0000000-0000-4000-8000-000000000012', 'a0000000-0000-4000-8000-00000000000a', 'P-return', 'delivered', true);
+INSERT INTO public.orders (id, tenant_id, order_id, status, is_return, original_order_id) VALUES
+  ('b0000000-0000-4000-8000-000000000012', 'a0000000-0000-4000-8000-00000000000a', 'P-return', 'delivered', true, 'b0000000-0000-4000-8000-000000000001');
 SELECT public.charge_usage_fee('a0000000-0000-4000-8000-00000000000a', 55, 'x', 'delivered:b0000000-0000-4000-8000-000000000012');
+-- A sale marked as a return owes its fee; one set back after Prime delivered keeps it.
+INSERT INTO public.orders (id, tenant_id, order_id, status, is_return, original_order_id, price) VALUES
+  ('b0000000-0000-4000-8000-000000000015', 'a0000000-0000-4000-8000-00000000000a', 'P-marked', 'delivered', true, 'b0000000-0000-4000-8000-000000000001', 25000);
+INSERT INTO public.orders (id, tenant_id, order_id, status) VALUES
+  ('b0000000-0000-4000-8000-000000000016', 'a0000000-0000-4000-8000-00000000000a', 'P-set-back', 'in_transit');
+INSERT INTO public.prime_shipments VALUES ('b0000000-0000-4000-8000-000000000016', 'DELIVERED');
+SELECT public.charge_usage_fee('a0000000-0000-4000-8000-00000000000a', 55, 'x', 'delivered:b0000000-0000-4000-8000-000000000016');
 -- One delivery, two fees.
 INSERT INTO public.orders (id, tenant_id, order_id, status) VALUES
   ('b0000000-0000-4000-8000-000000000013', 'a0000000-0000-4000-8000-00000000000a', 'P-twice', 'delivered');
@@ -96,7 +103,7 @@ INSERT INTO public.orders (id, tenant_id, order_id, status) VALUES
 SELECT public.charge_usage_fee('a0000000-0000-4000-8000-00000000000a', 100, 'x', 'delivered:b0000000-0000-4000-8000-000000000014');
 ALTER TABLE public.orders ENABLE TRIGGER trg_orders_charge_delivered;
 
-SELECT pg_temp.check(pg_temp.found('fee_missing') = ARRAY['P-missing'], 'a delivered order with no fee');
+SELECT pg_temp.check(pg_temp.found('fee_missing') = ARRAY['P-marked', 'P-missing'], 'a delivered order with no fee');
 SELECT pg_temp.check(pg_temp.found('fee_not_returned') = ARRAY['P-undone'], 'an undone delivery that kept its fee');
 SELECT pg_temp.check(pg_temp.found('fee_on_free_order') = ARRAY['P-return'], 'a return holding a fee');
 SELECT pg_temp.check(pg_temp.found('fee_twice') = ARRAY['P-twice'], 'one delivery, two fees');
@@ -110,8 +117,8 @@ INSERT INTO public.subscription_plan_changes (tenant_id, from_plan, to_plan) VAL
 SELECT pg_temp.check(pg_temp.found('fee_wrong_amount') = '{}', 'a plan change after the fee explains its price');
 
 -- The fix is the same rule: delivering again through the trigger clears it.
-UPDATE public.orders SET status = 'in_transit' WHERE order_id = 'P-missing';
-UPDATE public.orders SET status = 'delivered' WHERE order_id = 'P-missing';
+UPDATE public.orders SET status = 'in_transit' WHERE order_id IN ('P-missing', 'P-marked');
+UPDATE public.orders SET status = 'delivered' WHERE order_id IN ('P-missing', 'P-marked');
 SELECT pg_temp.check(pg_temp.found('fee_missing') = '{}', 'once charged, the order leaves the list');
 
 -- 3. Open paid months: charged, given by staff, from a lead, or neither.

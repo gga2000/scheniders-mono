@@ -43,7 +43,7 @@ vi.mock("@/lib/seo", async (importOriginal) => ({
 
 // The 404 page finds its store from the proxy's headers.
 vi.mock("next/headers", () => ({
-  headers: async () => new Headers({ "x-store-base": "/s/shop" }),
+  headers: async () => new Headers({ host: "localhost:3001", "x-store-base": "/s/shop" }),
 }));
 
 // A page built from the builder config names itself.

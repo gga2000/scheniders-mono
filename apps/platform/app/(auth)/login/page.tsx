@@ -414,7 +414,7 @@ function LoginForm() {
 
             <div className="my-7 flex items-center gap-4">
                 <div className="h-px flex-1 bg-[#E2DCCF]" />
-                <span dir={dir} className="text-[12.5px] text-[#9A948A]">{t("login.orEmail")}</span>
+                <span dir={dir} className="text-[12.5px] text-[#746E64]">{t("login.orEmail")}</span>
                 <div className="h-px flex-1 bg-[#E2DCCF]" />
             </div>
 
@@ -588,7 +588,7 @@ function LoginForm() {
                 </Link>
             </p>
 
-            <p dir={dir} className="mt-10 flex items-center justify-center gap-1.5 text-[12px] text-[#A8A196]">
+            <p dir={dir} className="mt-10 flex items-center justify-center gap-1.5 text-[12px] text-[#746E64]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 {t("pwreset.brandFooter")}
             </p>

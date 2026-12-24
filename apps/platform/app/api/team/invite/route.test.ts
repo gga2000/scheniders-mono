@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The billing lock (Fermi A1) is read from the database: the store is not
 // locked unless a test locks it.
@@ -17,6 +17,15 @@ const TENANT = "11111111-1111-4111-8111-111111111111";
 
 let respond: (call: FakeCall) => FakeResult;
 let fake = fakeServiceClient((call) => respond(call));
+
+/** The limiter's next answers; it allows when none is queued. */
+const consumeRateLimit = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/rate-limit", () => ({ consumeRateLimit, rateLimitHeaders: () => ({ "Retry-After": "60" }) }));
+const allowed = { allowed: true, remaining: 9, resetAt: null, retryAfterSeconds: 0 };
+const refused = { ...allowed, allowed: false, remaining: 0, retryAfterSeconds: 60 };
+beforeEach(() => {
+    consumeRateLimit.mockReset().mockResolvedValue(allowed);
+});
 
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: async () => ({ user: { id: "caller" }, error: null }),
@@ -461,5 +470,15 @@ describe("making someone an admin needs a fresh proof (round 3, R3-01)", () => {
 
         pending.role = "employee";
         expect((await resend()).status).toBe(200);
+    });
+
+    it("sends nothing once the shop, or the person, had too many", async () => {
+        setUp();
+        for (const answers of [[refused], [allowed, refused]]) {
+            answers.forEach((answer) => consumeRateLimit.mockResolvedValueOnce(answer));
+            expect((await invite({ role: "employee" })).status).toBe(429);
+        }
+        expect(fake.calls.some((c) => c.table === "team_invites" && c.op !== "select")).toBe(false);
+        expect(fake.invited).toEqual([]);
     });
 });

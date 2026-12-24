@@ -146,7 +146,9 @@ DECLARE t uuid := '00000000-0000-0000-0000-00000000000a'; o uuid; r jsonb; c uui
 BEGIN
     INSERT INTO orders (tenant_id, order_id, sequence_number, status, items, price, delivery_fee)
     VALUES (t, 'C1', 501, 'completed', jsonb_build_array(kilo), 15000, 0) RETURNING id INTO o;
+    SET LOCAL ROLE service_role;
     r := create_after_sale_order(t, o, 'refund', '[{"original_line":0,"qty":3}]');
+    RESET ROLE;
     c := (r->>'id')::uuid;
     PERFORM pg_temp.eq('refund line keeps its unit', r->'items'->0->>'unit', 'kg');
     PERFORM pg_temp.eq('refund line keeps its step', (r->'items'->0->>'unit_step')::numeric, 0.25);
@@ -194,7 +196,9 @@ BEGIN
         jsonb_build_object('order_id', sale, 'kind', 'match', 'status', 'in_transit'),
         jsonb_build_object('order_id', late, 'kind', 'different', 'status', 'in_transit'),
         jsonb_build_object('order_id', NULL, 'kind', 'unknown'));
+    SET LOCAL ROLE service_role;
     r := prime_approve_payment(t, 77, NULL, 'Ali', 1000, now(), rows);
+    RESET ROLE;
     PERFORM pg_temp.eq('first approval closes two', (r->>'completed')::integer, 2);
     PERFORM pg_temp.eq('refund counts on Prime''s finish day', (SELECT refund_paid_at FROM orders WHERE id = ref), fin);
     PERFORM pg_temp.eq('sale counts on the day the link saw it finish', (SELECT delivered_at FROM orders WHERE id = sale), seen);
@@ -213,7 +217,10 @@ BEGIN
     PERFORM pg_temp.eq('one line a parcel', (SELECT count(*) FROM delivery_import_items), 4::bigint);
 
     -- And the undo still opens all three again.
-    r := rollback_delivery_import(t, (SELECT id FROM delivery_imports WHERE receipt_number = '77'));
+    SELECT id INTO ref FROM delivery_imports WHERE receipt_number = '77';
+    SET LOCAL ROLE service_role;
+    r := rollback_delivery_import(t, ref);
+    RESET ROLE;
     PERFORM pg_temp.eq('undo', (r->>'restored')::integer, 3);
     PERFORM pg_temp.eq('undo clears the sale day', (SELECT delivered_at FROM orders WHERE id = sale), NULL::timestamptz);
 END $$;

@@ -147,6 +147,13 @@ describe("POST /api/auth/signup/fix", () => {
         expect(await res.json()).toEqual({ success: false, code: "wait", retry_after: 40 });
     });
 
+    it("says the account is confirmed when the old link confirmed it meanwhile", async () => {
+        changeSignupEmail.mockResolvedValue({ ok: false, confirmed: true });
+        const res = await POST(request({ email: "shop@gmail.com" }));
+        expect(res.status).toBe(409);
+        expect((await res.json()).code).toBe("confirmed");
+    });
+
     it("reports a mail that failed, and says so", async () => {
         changeSignupEmail.mockResolvedValue({ ok: false, error: new Error("smtp down") });
         const res = await POST(request({ email: "shop@gmail.com" }));

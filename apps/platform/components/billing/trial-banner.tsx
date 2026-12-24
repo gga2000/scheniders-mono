@@ -87,9 +87,9 @@ export function TrialBanner() {
                         {isSuspended ? t("billing.suspendedTitle") : t("billing.cancelledTitle")}
                     </h2>
                     <p className="text-gray-600 text-sm mb-6">
-                        {isSuspended
+                        <bdi>{isSuspended
                             ? t(playApp ? "androidApp.play.suspendedBody" : "billing.suspendedBody")
-                            : t("billing.cancelledBody")}
+                            : t("billing.cancelledBody")}</bdi>
                     </p>
                     {!playApp && (
                         <button

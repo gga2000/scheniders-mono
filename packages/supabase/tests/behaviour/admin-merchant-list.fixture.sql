@@ -81,6 +81,14 @@ CREATE TABLE public.admin_employee_tracking (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Staff tags (20261116193430_staff_shop_tags.sql).
+CREATE TABLE public.staff_shop_tags (
+    tenant_id uuid PRIMARY KEY REFERENCES public.tenants (id) ON DELETE CASCADE,
+    tags text[] NOT NULL DEFAULT '{}'
+);
+ALTER TABLE public.staff_shop_tags ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.staff_shop_tags TO service_role;
+
 -- What staff did: one row per step, under the staff member's id.
 CREATE TABLE public.admin_activity_logs (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

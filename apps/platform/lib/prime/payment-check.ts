@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { PrimeClient } from "@/lib/prime/client";
 import type { PrimeConnection } from "@/lib/prime/connection";
@@ -7,8 +8,8 @@ import { resolveStatusForOrder } from "@/lib/order-status-machine";
 import { pricePatch } from "@/lib/orders/order-total";
 import { buildStatusUpdate } from "@/lib/orders/status-update";
 import { finishDayPatch, primeFinishedAt } from "@/lib/prime/finish-day";
-import { primeRowClosable, type PrimeStatement, type PrimeStatementRow, type PrimeStatementSummary } from "@/lib/prime/statement";
-import { matchPrimeCases, primeStatementEntry, PRIME_STATEMENTS_PAGE } from "@/lib/prime/statement-load";
+import { PRIME_STATEMENTS_PAGE, primeRowClosable, type PrimeStatement, type PrimeStatementRow, type PrimeStatementSummary } from "@/lib/prime/statement";
+import { matchPrimeCases, primeStatementEntry } from "@/lib/prime/statement-load";
 import { PRIME_ACTOR } from "@/lib/prime/actor";
 import { clearPrimeAttention, withoutAttention } from "@/lib/prime/status-map";
 
@@ -21,9 +22,16 @@ export type PrimePaymentCheck = Pick<PrimeStatementSummary, "parcels" | "matched
 export interface PrimeApproval {
     at: string;
     source: "app" | "pdf";
+    /** Its row in the delivery history: what an undo takes back. */
+    importId: string;
+    /** How many orders it closed. */
+    closed: number;
 }
 
 const UNIQUE_VIOLATION = "23505";
+
+/** What prime_approve_payment answers. */
+const approvedSchema = z.object({ import_id: z.string(), completed: z.coerce.number() });
 
 /** Remembers how a payment matched, so the list can show it without asking Prime again. */
 export async function savePrimePaymentCheck(db: ServiceDb, tenantId: string, paymentId: number, summary: PrimeStatementSummary): Promise<void> {
@@ -74,7 +82,7 @@ export async function loadPrimeApprovals(db: ServiceDb, tenantId: string, paymen
     if (paymentIds.length === 0) return approvals;
     const { data, error } = await db
         .from("delivery_imports")
-        .select("receipt_number, confirmed_at, created_at, source:raw_data->>source")
+        .select("id, receipt_number, confirmed_at, created_at, processed_count, source:raw_data->>source")
         .eq("tenant_id", tenantId)
         .in("receipt_number", paymentIds.map(String))
         .in("status", ["confirmed", "completed"]);
@@ -83,7 +91,7 @@ export async function loadPrimeApprovals(db: ServiceDb, tenantId: string, paymen
         const id = Number(row.receipt_number);
         const at = row.confirmed_at ?? row.created_at;
         if (!Number.isFinite(id) || !at) continue;
-        const approval: PrimeApproval = { at, source: row.source === "prime_api" ? "app" : "pdf" };
+        const approval: PrimeApproval = { at, source: row.source === "prime_api" ? "app" : "pdf", importId: row.id, closed: Number(row.processed_count ?? 0) };
         const known = approvals.get(id);
         // The approval made here wins over an earlier PDF of the same payment.
         if (!known || approval.source === "app") approvals.set(id, approval);
@@ -106,7 +114,8 @@ export async function loadPrimePayment(db: ServiceDb, client: PrimeClient, tenan
     return { statement, approval };
 }
 
-async function actorName(db: ServiceDb, userId: string): Promise<string | null> {
+/** The name a person goes by, for the record of what they did. */
+export async function actorName(db: ServiceDb, userId: string): Promise<string | null> {
     const { data, error } = await db.from("user_profiles").select("display_name").eq("id", userId).maybeSingle();
     if (error) throw new Error(error.message);
     return (data as { display_name: string | null } | null)?.display_name ?? null;
@@ -131,7 +140,7 @@ async function finishDays(client: PrimeClient, rows: readonly PrimeStatementRow[
 }
 
 export type PrimeApproveOutcome =
-    | { kind: "approved"; completed: number }
+    | { kind: "approved"; completed: number; importId: string }
     | { kind: "already"; approval: PrimeApproval }
     | { kind: "unknown_payment" };
 
@@ -190,8 +199,8 @@ export async function approvePrimePayment(
         if (approval) return { kind: "already", approval };
     }
     if (error) throw new Error(error.message);
-    const completed = typeof data === "object" && data !== null && "completed" in data ? Number(data.completed) : 0;
-    return { kind: "approved", completed };
+    const done = approvedSchema.parse(data);
+    return { kind: "approved", completed: done.completed, importId: done.import_id };
 }
 
 export type PrimeAcceptPriceOutcome =

@@ -216,7 +216,7 @@ export function PayoutsTab() {
                                 className="text-[22px] leading-none text-foreground"
                             />
                         </div>
-                        <div className="text-[11px] text-muted mt-1 truncate">{tile.sublabel}</div>
+                        <div className="text-[11px] text-muted mt-1 truncate"><bdi>{tile.sublabel}</bdi></div>
                     </div>
                 ))}
             </motion.div>
@@ -338,18 +338,18 @@ export function PayoutsTab() {
                     <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                     <div className="text-[13px] flex-1">
                         <span className="font-semibold text-rose-700 dark:text-rose-300">
-                            {totals.mismatchCount === 1
+                            <bdi>{totals.mismatchCount === 1
                                 ? t("finances.payouts.mismatchAlertOne")
-                                : t("finances.payouts.mismatchAlert", { count: totals.mismatchCount })}
+                                : t("finances.payouts.mismatchAlert", { count: totals.mismatchCount })}</bdi>
                         </span>
                         <span className="text-muted ml-1">
-                            {t("finances.payouts.mismatchDelta")}{" "}
+                            <bdi>{t("finances.payouts.mismatchDelta")}</bdi>{" "}
                             <FinanceValue
                                 value={Math.abs(totals.totalDelta)}
                                 currency="IQD"
                                 className="text-foreground"
                             />
-                            {" "}{t("finances.payouts.mismatchAction")}
+                            {" "}<bdi>{t("finances.payouts.mismatchAction")}</bdi>
                         </span>
                     </div>
                 </motion.div>
@@ -410,9 +410,9 @@ function ConnectionStatus({
                     )}
                     <span className={cn("relative inline-flex rounded-full h-2 w-2", dotColor)} />
                 </span>
-                <span className="text-[13px] font-medium text-foreground">{t("finances.payouts.conn.title", { state: label })}</span>
+                <span className="text-[13px] font-medium text-foreground"><bdi>{t("finances.payouts.conn.title", { state: label })}</bdi></span>
                 {lastSync && !error && (
-                    <span className="text-[11px] text-muted">{t("finances.payouts.conn.synced", { ago: timeAgo(lastSync, t) })}</span>
+                    <span className="text-[11px] text-muted"><bdi>{t("finances.payouts.conn.synced", { ago: timeAgo(lastSync, t) })}</bdi></span>
                 )}
                 {error && (
                     <span className="text-[11px] text-rose-600 dark:text-rose-400 truncate">· {error}</span>
@@ -491,7 +491,7 @@ function EmptyReconciliation() {
             </div>
             <h4 className="text-[14px] font-semibold text-foreground mb-1">{t("finances.payouts.empty.title")}</h4>
             <p className="text-[12px] text-muted max-w-xs">
-                {t("finances.payouts.empty.body")}
+                <bdi>{t("finances.payouts.empty.body")}</bdi>
             </p>
         </div>
     );
@@ -518,7 +518,7 @@ function HelperLink({
             </div>
             <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-semibold text-foreground truncate">{title}</div>
-                <div className="text-[11px] text-muted truncate">{sub}</div>
+                <div className="text-[11px] text-muted truncate"><bdi>{sub}</bdi></div>
             </div>
             <ChevronRight className="w-4 h-4 text-muted group-hover:text-foreground transition-colors shrink-0" />
         </Link>

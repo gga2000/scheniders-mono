@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { MapPin } from "lucide-react";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { governorateLabel } from "@/lib/governorate-normalize";
 import type { GovernorateCollection } from "@/hooks/use-cash-position";
@@ -15,6 +15,8 @@ interface Props {
 
 export function CollectionByCity({ rows }: Props) {
     const { t } = useLanguage();
+    // Starts with an amount like 81K, so the direction cannot be read off the first letter.
+    const textDir = useTextDir();
     const top = rows.slice(0, 10);
     const hasAtRisk = rows.some((r) => r.at_risk_value > 0);
 
@@ -27,7 +29,7 @@ export function CollectionByCity({ rows }: Props) {
                 accent="violet"
             >
                 <div className="py-8 text-center text-sm text-muted">
-                    {t("finances.cash.cityEmpty")}
+                    <bdi>{t("finances.cash.cityEmpty")}</bdi>
                 </div>
             </SectionCard>
         );
@@ -83,10 +85,10 @@ export function CollectionByCity({ rows }: Props) {
                                 />
                             </div>
                             <div className="mt-0.5 flex items-center gap-3 text-[10px] text-muted">
-                                <span>{t("finances.cash.cityDelivered", { delivered: r.delivered, attempted: r.attempted })}</span>
+                                <span><bdi>{t("finances.cash.cityDelivered", { delivered: r.delivered, attempted: r.attempted })}</bdi></span>
                                 {r.at_risk_value > 0 && (
                                     <span className="text-rose-500">
-                                        · {t("finances.cash.cityRisk", { value: formatAbbrev(r.at_risk_value) })}
+                                        · <bdi dir={textDir}>{t("finances.cash.cityRisk", { value: formatAbbrev(r.at_risk_value) })}</bdi>
                                     </span>
                                 )}
                             </div>
@@ -96,7 +98,7 @@ export function CollectionByCity({ rows }: Props) {
             </div>
             {hasAtRisk && (
                 <div className="mt-4 pt-3 border-t border-[var(--card-border)] text-[11px] text-muted">
-                    {t("finances.cash.cityNote")}
+                    <bdi>{t("finances.cash.cityNote")}</bdi>
                 </div>
             )}
         </SectionCard>

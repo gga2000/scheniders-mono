@@ -83,7 +83,7 @@ export function EmployeeComparison({ employees, className }: { employees: Employ
                 </div>
                 <div className="flex items-center gap-2 md:w-[420px]">
                     <PersonSelect employees={employees.filter((e) => e.userId !== rightId)} value={leftId} onChange={setLeftId} label={t("team.compare.selectEmployee")} />
-                    <span className="text-xs font-semibold text-[#9A9A9A]">{t("team.compare.and")}</span>
+                    <span className="text-xs font-semibold text-[#6F6F6F]">{t("team.compare.and")}</span>
                     <PersonSelect employees={employees.filter((e) => e.userId !== leftId)} value={rightId} onChange={setRightId} label={t("team.compare.selectEmployee")} />
                 </div>
             </div>
@@ -109,7 +109,7 @@ export function EmployeeComparison({ employees, className }: { employees: Employ
                     })}
                 </div>
             ) : (
-                <p className="py-10 text-center text-sm text-[#6B6B6B] dark:text-gray-400">{t("team.comparison.notEnough")}</p>
+                <p className="py-10 text-center text-sm text-[#6B6B6B] dark:text-gray-400"><bdi>{t("team.comparison.notEnough")}</bdi></p>
             )}
         </section>
     );

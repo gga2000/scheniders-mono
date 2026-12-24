@@ -98,7 +98,7 @@ export function RoleDefaultsModal({ isOpen, onClose, roleDefaults, onSave }: Rol
                                     </p>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div>
-                                            <label className="block text-xs text-muted mb-1">{t("payroll.roles.base")}</label>
+                                            <label className="block text-xs text-muted mb-1"><bdi>{t("payroll.roles.base")}</bdi></label>
                                             <input
                                                 type="number"
                                                 value={val.base || ""}
@@ -114,7 +114,7 @@ export function RoleDefaultsModal({ isOpen, onClose, roleDefaults, onSave }: Rol
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-xs text-muted mb-1">{t("payroll.roles.bonus")}</label>
+                                            <label className="block text-xs text-muted mb-1"><bdi>{t("payroll.roles.bonus")}</bdi></label>
                                             <input
                                                 type="number"
                                                 value={val.bonus || ""}

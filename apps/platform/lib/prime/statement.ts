@@ -1,6 +1,9 @@
 import type { PrimeManifestCase } from "@/lib/prime/client";
 import { PRIME_PAY_PLACEHOLDER_IQD } from "@/lib/prime/pay-placeholder";
 
+/** How many of Prime's newest payments the statements tab lists. */
+export const PRIME_STATEMENTS_PAGE = 20;
+
 /** What our books expect for one parcel Prime carried. */
 export interface PrimeStatementOurs {
     orderId: string;
@@ -111,4 +114,23 @@ export function primePaidButNotDelivered(row: Pick<PrimeStatementRow, "primeColl
 /** Whether approving the payment closes this parcel's order: it matched and the order is still open or not yet paid. */
 export function primeRowClosable(row: Pick<PrimeStatementRow, "kind" | "ours">): boolean {
     return row.kind === "match" && (row.ours?.status === "in_transit" || row.ours?.status === "delivered");
+}
+
+type RowMoney = Pick<PrimeStatementRow, "primeCollect" | "primeFee" | "ours">;
+
+/** Prime collected another amount than our books expect for this parcel (the 1 IQD placeholder of a parcel that pays the customer is no amount). */
+export function primeCollectDiffers(row: RowMoney): boolean {
+    const { ours, primeCollect } = row;
+    if (!ours || ours.collect === null || primeCollect === ours.collect) return false;
+    return !(ours.paysCustomer === true && primeCollect === PRIME_PAY_PLACEHOLDER_IQD);
+}
+
+/** Prime charged another fee than it quoted for this parcel. */
+export function primeFeeDiffers(row: RowMoney): boolean {
+    return row.ours !== null && row.ours.fee !== null && row.primeFee !== row.ours.fee;
+}
+
+/** How many orders approving this statement closes: its matched parcels whose order is still open. */
+export function primeClosableCount(rows: readonly Pick<PrimeStatementRow, "kind" | "ours">[]): number {
+    return rows.filter(primeRowClosable).length;
 }

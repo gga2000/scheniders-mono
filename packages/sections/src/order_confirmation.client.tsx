@@ -32,7 +32,7 @@ import { formatPoints, referralShareUrl, resolveI18n, resolveReferral } from "@s
 import type { I18nString, LocaleCode, StoreConfigV2 } from "@scheniders/shared";
 import { EyebrowChip, MaterialIcon, Section, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
-import { readsRtl } from "./helpers/reading";
+import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { ReceiptRow, SOFT_RECEIPT, SoftWhatsappLink } from "./helpers/soft-commerce";
 import { ORDER_UPDATED_EVENT } from "./helpers/deal-cover";
 import { cn } from "./helpers/utils";
@@ -297,6 +297,7 @@ function Recap({
   totalLabel: string;
 }) {
   const extras = receiptExtras(order);
+  const line = cn("flex items-start justify-between gap-bk-sm text-sm", readingRowClass(locale));
   return (
     <div className="mt-bk-md p-bk-md" style={CARD_STYLE}>
       <h2 className="font-display text-bk-h3 font-black">{heading}</h2>
@@ -304,9 +305,9 @@ function Recap({
         {order.items.map((it, i) => (
           <li
             key={`${i}-${it.name}`}
-            className="flex items-start justify-between gap-bk-sm text-sm"
+            className={line}
           >
-            <span className="min-w-0 font-body">
+            <span className={cn("min-w-0 font-body", readingTextClass(locale))}>
               <span className="font-bold">{it.name}</span>
               {it.variant ? (
                 <span className="text-bk-ink-soft"> · {it.variant}</span>
@@ -320,7 +321,7 @@ function Recap({
           </li>
         ))}
         {extras && (
-          <li className="flex items-start justify-between gap-bk-sm text-sm" data-recap-line="delivery">
+          <li className={line} data-recap-line="delivery">
             <span className="font-body text-bk-ink-soft">{resolveI18n(RECEIPT_STRINGS.delivery, locale)}</span>
             <span className="whitespace-nowrap font-display font-black tabular-nums">
               {extras.delivery > 0 ? formatPrice(extras.delivery, locale) : resolveI18n(RECEIPT_STRINGS.free, locale)}
@@ -328,7 +329,7 @@ function Recap({
           </li>
         )}
         {extras && extras.discount > 0 && (
-          <li className="flex items-start justify-between gap-bk-sm text-sm" data-recap-line="discount">
+          <li className={line} data-recap-line="discount">
             <span className="font-body text-bk-ink-soft">{resolveI18n(RECEIPT_STRINGS.discount, locale)}</span>
             <span className="whitespace-nowrap font-display font-black tabular-nums">
               <bdi>−{formatPrice(extras.discount, locale)}</bdi>
@@ -337,7 +338,7 @@ function Recap({
         )}
       </ul>
       <div
-        className="mt-bk-sm flex items-center justify-between pt-bk-sm"
+        className={cn("mt-bk-sm flex items-center justify-between pt-bk-sm", readingRowClass(locale))}
         style={{
           borderTop: "2px dashed var(--bk-ink-faint, rgb(26 26 26 / 0.2))",
         }}
@@ -345,7 +346,7 @@ function Recap({
         <span className="font-display font-black bk-caps">{totalLabel}</span>
         <span
           className="font-display text-bk-h3 font-black tabular-nums"
-          style={{ color: "var(--bk-primary, #ff5a8a)" }}
+          style={{ color: "var(--bk-primary-text, var(--bk-ink, #1a1a1a))" }}
         >
           {formatPrice(order.total, locale)}
         </span>
@@ -595,7 +596,7 @@ export function OrderConfirmationRender({
               return (
                 <li
                   key={i}
-                  className="flex items-start gap-bk-sm p-bk-sm"
+                  className={cn("flex items-start gap-bk-sm p-bk-sm", readingRowClass(locale))}
                   style={CARD_STYLE}
                 >
                   <span
@@ -609,7 +610,7 @@ export function OrderConfirmationRender({
                   >
                     {i + 1}
                   </span>
-                  <div className="min-w-0">
+                  <div className={cn("min-w-0", readingTextClass(locale))}>
                     <p className="font-display font-bold">
                       {t(step.title_i18n)}
                     </p>
@@ -628,7 +629,7 @@ export function OrderConfirmationRender({
 
         {eta && (
           <div
-            className={cn("mt-bk-md flex items-start gap-bk-sm p-bk-md", soft && rtl && "flex-row-reverse text-right")}
+            className={cn("mt-bk-md flex items-start gap-bk-sm p-bk-md", rtl && "flex-row-reverse text-right")}
             style={CARD_STYLE}
           >
             <MaterialIcon name="local_shipping" className="text-2xl" />
@@ -808,7 +809,7 @@ function ReferralShare({
       <p className="mt-1 font-body text-sm text-bk-ink-soft" data-i18n-field="referral_body_i18n">
         {body}
       </p>
-      <div className="mt-bk-sm flex flex-wrap items-center gap-bk-xs">
+      <div className={cn("mt-bk-sm flex flex-wrap items-center gap-bk-xs", readingRowClass(locale))}>
         <button
           type="button"
           onClick={() => {

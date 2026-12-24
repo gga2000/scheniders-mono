@@ -3,6 +3,7 @@
 // Merged into lib/i18n-en.ts and lib/i18n-ar.ts.
 import type { Locale } from "@/lib/i18n";
 import { offerBuilderTranslations } from "@/lib/i18n-offer-builder";
+import { offerResultsTranslations } from "@/lib/i18n-offer-results";
 
 const en: Record<string, string> = {
     "nav.offers": "Offers",
@@ -626,5 +627,5 @@ const ar: Record<string, string> = {
 };
 
 export function offersTranslations(locale: Locale): Record<string, string> {
-    return { ...(locale === "ar" ? ar : en), ...offerBuilderTranslations(locale) };
+    return { ...(locale === "ar" ? ar : en), ...offerBuilderTranslations(locale), ...offerResultsTranslations(locale) };
 }

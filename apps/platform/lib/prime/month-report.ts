@@ -1,3 +1,4 @@
+import { PRIME_STATEMENTS_PAGE } from "@/lib/prime/statement";
 import { primeTrack } from "@/lib/prime/track";
 
 /** One Prime parcel as the monthly report reads it. */
@@ -120,4 +121,19 @@ export function primeRecentMonths(now: number, count: number): string[] {
         }
     }
     return keys;
+}
+
+/**
+ * The payments Prime made in a Baghdad month, oldest first, or null when the
+ * list we hold (Prime's newest payments only) does not reach back to the
+ * month's start, so a printed month never shows part of its payments as all.
+ */
+export function primeMonthPayments<T extends { at: string | null }>(payments: readonly T[], month: string, listLimit: number = PRIME_STATEMENTS_PAGE): T[] | null {
+    const range = primeMonthRange(month);
+    if (!range) return null;
+    const [from, to] = [Date.parse(range.from), Date.parse(range.to)];
+    const times = payments.map((p) => (p.at ? Date.parse(p.at) : NaN));
+    const complete = payments.length < listLimit || times.some((at) => at < from);
+    if (!complete) return null;
+    return payments.filter((_, i) => times[i] >= from && times[i] < to).reverse();
 }

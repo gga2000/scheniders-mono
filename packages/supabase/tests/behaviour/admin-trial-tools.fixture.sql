@@ -198,16 +198,11 @@ CREATE TABLE public.tenant_members (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
     user_id uuid NOT NULL REFERENCES auth.users (id),
-    -- As live (tenant_members_role_check): there is no 'owner' role.
-    role text NOT NULL CONSTRAINT tenant_members_role_check CHECK (role IN ('admin', 'employee', 'viewer')),
+    role text NOT NULL,
     joined_at timestamptz,
-    invited_at timestamptz,
     status public.member_status NOT NULL DEFAULT 'active',
     UNIQUE (tenant_id, user_id)
 );
-
--- Our own look-as-the-merchant logins: never a shop's owner.
-CREATE TABLE public.support_viewer_users (user_id uuid PRIMARY KEY REFERENCES auth.users (id));
 
 -- As live (20260911190000_unified_notifications), with its checks.
 CREATE TABLE public.notifications (

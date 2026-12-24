@@ -85,3 +85,7 @@ BEGIN
 END $$;
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT SELECT, UPDATE ON public.orders TO authenticated;
+-- The server's own rights, as live.
+GRANT USAGE ON SCHEMA public, auth TO service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;

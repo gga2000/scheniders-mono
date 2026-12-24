@@ -62,7 +62,7 @@ export function RejectionBreakdown({ data }: RejectionBreakdownProps) {
                 }))}
             />
             <div className="mt-4 border-t border-[var(--card-border)] pt-3 text-left" dir={dir}>
-                <p className="text-[13px] font-semibold text-foreground">{t("reports.rejection.topIssue", { reason: reasonLabel(top.reason) })}</p>
+                <p className="text-[13px] font-semibold text-foreground"><bdi>{t("reports.rejection.topIssue", { reason: reasonLabel(top.reason) })}</bdi></p>
                 <p className="mt-0.5 text-[13px] text-muted">
                     <bdi>{top.topCity
                         ? t("reports.rejection.topIssueCity", { pct: top.percentage.toFixed(0), city: top.topCity })

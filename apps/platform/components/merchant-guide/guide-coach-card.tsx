@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { CARD_EDGE, cardSpot, freeArea, KEEP_CLEAR_ATTR, type CardSide } from "./card-spot";
 import { GuideCaption } from "./guide-caption";
 import { useGuidePillBottom } from "./guide-setup-store";
+import { GUIDE_ROOM } from "./guide-room";
 import { GuideSoundButton } from "./guide-sound-button";
 import { GuideTrack, type GuideTrackStep } from "./guide-track";
 import { GUIDE_GLIDE_MS, useGlide } from "./use-glide";
@@ -157,7 +158,7 @@ export function GuideCoachCard({
 
     return (
         <>
-            <div ref={room} aria-hidden="true" data-testid="merchant-guide-room" />
+            <div ref={room} aria-hidden="true" className={GUIDE_ROOM} data-testid="merchant-guide-room" />
             <div
                 ref={ref}
                 role="dialog"
