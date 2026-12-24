@@ -54,6 +54,7 @@ export function useMerchantsStats(options: UseMerchantsStatsOptions = {}) {
     healthFilter,
     searchQuery,
     dateRange,
+    advancedFilters,
   } = useAdminStore();
 
   const filters = {
@@ -64,6 +65,7 @@ export function useMerchantsStats(options: UseMerchantsStatsOptions = {}) {
     healthFilter,
     searchQuery,
     dateRange,
+    advancedFilters,
   };
 
   return useQuery<MerchantsStats>({
