@@ -23,12 +23,14 @@ const DEST_CHIP: Record<ReturnDestination, { key: string; style: string }> = {
  * returns Prime still lists as open after the desk took them in.
  */
 export function ReturnsTodayLane({
-    look, onLook, today, todayLoading, onUndo, undoingId, showDayCard, stillOpen,
+    look, onLook, today, todayLoading, todayFailed, onRetryToday, onUndo, undoingId, showDayCard, stillOpen,
 }: {
     look: readonly ScannedReturn[];
     onLook: (key: string) => void;
     today: readonly TodayReturn[];
     todayLoading: boolean;
+    todayFailed: boolean;
+    onRetryToday: () => void;
     onUndo: (entry: TodayReturn) => void;
     undoingId: string | null;
     showDayCard: boolean;
@@ -52,7 +54,7 @@ export function ReturnsTodayLane({
             <header dir={dir} className="flex items-center gap-2 border-b border-(--card-border) px-4 py-3 text-start">
                 <Inbox className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                 <h2 className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{t("returnsPage.lane.today")}</h2>
-                <span className="rounded-full bg-foreground/10 px-2 text-xs font-bold tabular-nums text-foreground">{today.length}</span>
+                <span className="rounded-full bg-foreground/10 px-2 text-xs font-bold tabular-nums text-foreground">{todayLoading || todayFailed ? "–" : today.length}</span>
             </header>
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
                 {look.length > 0 && (
@@ -76,6 +78,11 @@ export function ReturnsTodayLane({
 
                 {todayLoading ? (
                     <div className="flex justify-center py-6"><Loader2 className="h-4 w-4 animate-spin text-muted" aria-hidden="true" /></div>
+                ) : todayFailed ? (
+                    <div role="alert" className="flex flex-col items-center gap-2 py-8 text-xs text-muted">
+                        {t("returnsPage.todayFailed")}
+                        <button type="button" onClick={onRetryToday} className="h-8 rounded-full border border-(--card-border) px-3 font-semibold text-foreground hover:bg-foreground/5">{t("orders.ui.tryAgain")}</button>
+                    </div>
                 ) : today.length === 0 ? (
                     look.length === 0 && <p className="py-8 text-center text-xs text-muted">{t("returnsPage.todayNone")}</p>
                 ) : (
