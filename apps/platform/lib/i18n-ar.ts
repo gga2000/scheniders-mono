@@ -2,57 +2,59 @@
 // the app loads only the language in use (components/providers/language-provider.tsx).
 
 import { orderStatusTranslations } from "@/lib/order-status-labels";
-import { teamTranslations } from "@/lib/i18n-team";
-import { orderHistoryTranslations } from "@/lib/i18n-order-history";
-import { orderWhatsAppTranslations } from "@/lib/i18n-order-whatsapp";
-import { autoSendTranslations } from "@/lib/i18n-auto-send";
-import { shieldTranslations } from "@/lib/i18n-shield";
-import { stepUpTranslations } from "@/lib/i18n-step-up";
-import { tillTranslations } from "@/lib/i18n-till";
-import { guideTranslations } from "@/lib/i18n-guide";
-import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
-import { androidAppTranslations } from "@/lib/i18n-android-app";
-import { manyItemsTranslations } from "@/lib/i18n-many-items";
-import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
-import { financeAdvancedTranslations } from "@/lib/i18n-finance-advanced";
-import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
-import { adsTranslations } from "@/lib/i18n-ads";
-import { planTranslations } from "@/lib/i18n-plans";
-import { planGateTranslations } from "@/lib/i18n-plan-gates";
-import { whatsappTranslations } from "@/lib/i18n-whatsapp";
-import { shipExportTranslations } from "@/lib/i18n-ship-export";
-import { bookingsTranslations } from "@/lib/i18n-bookings";
-import { notificationCenterTranslations } from "@/lib/i18n-notification-center";
-import { offersTranslations } from "@/lib/i18n-offers";
-import { packingTranslations } from "@/lib/i18n-packing";
-import { productEditorTranslations } from "@/lib/i18n-product-editor";
+import { ar as teamAr } from "@/lib/i18n-team";
+import { ar as orderHistoryAr } from "@/lib/i18n-order-history";
+import { ar as orderWhatsAppAr } from "@/lib/i18n-order-whatsapp";
+import { ar as autoSendAr } from "@/lib/i18n-auto-send";
+import { ar as shieldAr } from "@/lib/i18n-shield";
+import { ar as stepUpAr } from "@/lib/i18n-step-up";
+import { ar as tillAr } from "@/lib/i18n-till";
+import { ar as guideAr } from "@/lib/i18n-guide";
+import { ar as computerSetupAr } from "@/lib/i18n-computer-setup";
+import { ar as androidAppAr } from "@/lib/i18n-android-app";
+import { ar as manyItemsAr } from "@/lib/i18n-many-items";
+import { ar as financeSummaryAr } from "@/lib/i18n-finance-summary";
+import { ar as financeAdvancedAr } from "@/lib/i18n-finance-advanced";
+import { ar as reportsSummaryAr } from "@/lib/i18n-reports-summary";
+import { ar as adsAr } from "@/lib/i18n-ads";
+import { ar as planAr } from "@/lib/i18n-plans";
+import { ar as planGateAr } from "@/lib/i18n-plan-gates";
+import { ar as whatsappAr } from "@/lib/i18n-whatsapp";
+import { ar as shipExportAr } from "@/lib/i18n-ship-export";
+import { ar as bookingsAr } from "@/lib/i18n-bookings";
+import { ar as notificationCenterAr } from "@/lib/i18n-notification-center";
+import { ar as offersAr } from "@/lib/i18n-offers";
+import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
+import { ar as packingAr } from "@/lib/i18n-packing";
+import { ar as productEditorAr } from "@/lib/i18n-product-editor";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
-    ...teamTranslations("ar"),
-    ...orderHistoryTranslations("ar"),
-    ...orderWhatsAppTranslations("ar"),
-    ...autoSendTranslations("ar"),
-    ...shieldTranslations("ar"),
-    ...stepUpTranslations("ar"),
-    ...tillTranslations("ar"),
-    ...guideTranslations("ar"),
-    ...computerSetupTranslations("ar"),
-    ...androidAppTranslations("ar"),
-    ...manyItemsTranslations("ar"),
-    ...financeSummaryTranslations("ar"),
-    ...financeAdvancedTranslations("ar"),
-    ...reportsSummaryTranslations("ar"),
-    ...adsTranslations("ar"),
-    ...planTranslations("ar"),
-    ...planGateTranslations("ar"),
-    ...whatsappTranslations("ar"),
-    ...shipExportTranslations("ar"),
-    ...bookingsTranslations("ar"),
-    ...notificationCenterTranslations("ar"),
-    ...offersTranslations("ar"),
-    ...packingTranslations("ar"),
-    ...productEditorTranslations("ar"),
+    ...teamAr,
+    ...orderHistoryAr,
+    ...orderWhatsAppAr,
+    ...autoSendAr,
+    ...shieldAr,
+    ...stepUpAr,
+    ...tillAr,
+    ...guideAr,
+    ...computerSetupAr,
+    ...androidAppAr,
+    ...manyItemsAr,
+    ...financeSummaryAr,
+    ...financeAdvancedAr,
+    ...reportsSummaryAr,
+    ...adsAr,
+    ...planAr,
+    ...planGateAr,
+    ...whatsappAr,
+    ...shipExportAr,
+    ...bookingsAr,
+    ...notificationCenterAr,
+    ...offersAr,
+    ...offerBuilderAr,
+    ...packingAr,
+    ...productEditorAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",

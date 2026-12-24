@@ -11,6 +11,16 @@ import { FOUNDATION_STEPS, nextFoundationStep, type FoundationStatus, type Found
 export const GUIDE_DEBUG_PARAM = "guide-debug";
 export const GUIDE_DEBUG_STORAGE_KEY = "fermiGuideDebug";
 
+/** Whether the panel was left open on this device. */
+export function readGuideDebugOpen(): boolean {
+    try {
+        return window.localStorage.getItem(GUIDE_DEBUG_STORAGE_KEY) === "1";
+    } catch {
+        // Storage blocked (private mode, policy): the panel opens from the address only.
+        return false;
+    }
+}
+
 export interface GuideStageInput {
     signedIn: boolean;
     isAdmin: boolean;

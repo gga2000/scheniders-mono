@@ -1,9 +1,8 @@
 // The packing station on the dispatch desk (round 1, Dec 2026): pull list,
 // scan to pack, packing notes, send the packed ones, who packed what.
 // Merged into lib/i18n-ar.ts / lib/i18n-en.ts like the other split dictionaries.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     // The desk's black bar.
     "packing.bar.pull": "Pull list",
     "packing.bar.start": "Start packing",
@@ -93,7 +92,7 @@ const en: Record<string, string> = {
     "packing.phone.ack.already": "Packed already",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "packing.bar.pull": "قائمة السحب",
     "packing.bar.start": "ابدأ التغليف",
     "packing.bar.shipPacked": "إرسال المغلّفة · {count}",
@@ -179,7 +178,3 @@ const ar: Record<string, string> = {
     "packing.phone.ack.gone": "لا تغلّفه: الطلب تغيّر",
     "packing.phone.ack.already": "متغلّف من قبل",
 };
-
-export function packingTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

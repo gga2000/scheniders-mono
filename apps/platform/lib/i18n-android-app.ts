@@ -1,9 +1,8 @@
 // The Fermi Android app (Ali, 4 Dec 2026): the install page (/android), the
 // Settings card with its QR, and the per-phone ringing switch. Merged into
 // lib/i18n.ts like the other split dictionaries.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     // Settings, on a computer or a browser: get the app.
     "androidApp.card.title": "Fermi app for Android",
     "androidApp.card.body": "Every new order rings on your phone with its own sound, and its card follows the order to delivery.",
@@ -57,7 +56,7 @@ const en: Record<string, string> = {
     "androidApp.play.open": "Open",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "androidApp.card.title": "تطبيق Fermi للأندرويد",
     "androidApp.card.body": "كل طلب جديد يرن على موبايلك بصوته الخاص، وبطاقته تتبع الطلب لحد ما يوصل.",
     "androidApp.card.scan": "صوّر الرمز بكامرة موبايلك",
@@ -105,7 +104,3 @@ const ar: Record<string, string> = {
     "androidApp.play.branchLimitStarter": "باقة البداية ما بيها كاشير.",
     "androidApp.play.open": "افتح",
 };
-
-export function androidAppTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

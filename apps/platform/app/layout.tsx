@@ -7,10 +7,9 @@ import "@/lib/env";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ChatRuntime } from "@/components/chat/chat-runtime";
 import { SupportViewBanner } from "@/components/support/support-view-banner";
-import { SupportSheet } from "@/components/support/support-sheet";
-import { UpgradePanelHost } from "@/components/plans/upgrade-panel";
-import { MerchantGuide } from "@/components/merchant-guide/merchant-guide";
-import { GuideDebugPanel } from "@/components/merchant-guide/guide-debug-panel";
+import { SupportHost } from "@/components/support/support-host";
+import { UpgradePanelHost } from "@/components/plans/upgrade-panel-host";
+import { MerchantGuideHost } from "@/components/merchant-guide/merchant-guide-host";
 import { PWAProvider } from "@/components/pwa/pwa-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { NewOrderAlerts } from "@/components/orders/new-order-alerts";
@@ -123,13 +122,11 @@ export default function RootLayout({
                         <DashboardLayout>
                           {children}
                           <ChatRuntime />
-                          <SupportSheet />
+                          <SupportHost />
                           {/* The one upgrade panel: a locked tool or a reached limit opens it. */}
                           <UpgradePanelHost />
                           <Suspense fallback={null}>
-                            <MerchantGuide />
-                            {/* Hidden checking panel for the onboarding: ?guide-debug=1 */}
-                            <GuideDebugPanel />
+                            <MerchantGuideHost />
                           </Suspense>
                         </DashboardLayout>
                         {/* Inside the language provider so toast chrome

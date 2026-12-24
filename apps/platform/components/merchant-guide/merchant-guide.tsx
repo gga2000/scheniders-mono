@@ -53,6 +53,7 @@ import {
 import { FOUNDATION_LABELS, STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
 import type { OrdersBand } from "@/lib/merchant-guide/value";
 import { ownerNameGuess } from "@/lib/merchant-guide/welcome-path";
+import { LazyPart } from "@/components/layout/lazy-part";
 import { GuideDone } from "./guide-done";
 import { GuideAfterBasics } from "./guide-after-basics";
 import { GuideFindProduct } from "./guide-find-product";
@@ -60,7 +61,6 @@ import { GuideFoundationStep } from "./guide-foundation-step";
 import { GuideOpenShop } from "./guide-open-shop";
 import { GuideShopStep } from "./guide-shop-step";
 import { GuideStaffTour } from "./guide-staff-tour";
-import { GuideIntro } from "./guide-intro";
 import { useGuideEventLog } from "./use-guide-event-log";
 import { reachedGuideEvents } from "@/lib/merchant-guide/events";
 import { GuideWelcome } from "./guide-welcome";
@@ -74,6 +74,9 @@ import {
     type GuideAnswers,
     type GuidePatch,
 } from "./use-merchant-guide-data";
+
+/** The film and its sample orders: only a new owner's first visit downloads them. */
+const loadIntro = () => import("./guide-intro").then((m) => m.GuideIntro);
 
 /** The staff tour ships now: staff who joined before it are not interrupted. */
 const STAFF_TOUR_SINCE = "2026-11-09T00:00:00Z";
@@ -296,11 +299,18 @@ export function MerchantGuide() {
         // First visit: the moving intro, then the questions.
         if (!welcomed && !introDone) {
             return (
-                <GuideIntro
-                    onContinue={(band) => {
-                        setOrdersBand(band);
-                        setIntroDone(true);
+                <LazyPart
+                    load={loadIntro}
+                    when
+                    props={{
+                        onContinue: (band: OrdersBand | null) => {
+                            setOrdersBand(band);
+                            setIntroDone(true);
+                        },
                     }}
+                    // No film on a dropped connection: the questions come straight away.
+                    onFail={() => setIntroDone(true)}
+                    silent
                 />
             );
         }

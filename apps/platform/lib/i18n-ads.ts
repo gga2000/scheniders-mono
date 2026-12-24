@@ -1,9 +1,8 @@
 // Strings of the Ads page (/ads, Ali's concepts 2A + 3A, 2026-11-29): the
 // profit-first page and the first-time Meta setup. Merged into both
 // dictionaries like the Finances summary strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "adsPage.title": "Meta ads",
     "adsPage.subtitle": "What you spent, what came back, and which ad earns its money",
     "adsPage.loadFailed": "We couldn't read your ad numbers. Try again.",
@@ -266,7 +265,7 @@ const en: Record<string, string> = {
     "adsPage.setup.import.see": "See your numbers",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "adsPage.title": "إعلانات ميتا",
     "adsPage.subtitle": "شكد صرفت، شكد رجعلك، وأي إعلان يستاهل فلوسك",
     "adsPage.loadFailed": "ما كدرنا نقرا أرقام الإعلانات. جرّب مرة ثانية.",
@@ -548,7 +547,3 @@ const ar: Record<string, string> = {
     "adsPage.setup.import.step4": "انطابقت ويا طلباتك",
     "adsPage.setup.import.see": "شوف أرقامك",
 };
-
-export function adsTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

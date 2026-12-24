@@ -1,9 +1,8 @@
 // Merchant guide chrome (labels and buttons around the spoken lines), merged
 // into lib/i18n.ts like the Till strings. The spoken lines themselves live in
 // lib/merchant-guide/script.ts with their recording ids.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "guide.name": "Your guide",
     "guide.phase.foundation": "The basics",
     "guide.progress": "{done} of {total}",
@@ -216,7 +215,7 @@ const en: Record<string, string> = {
     "guide.fo.findCard": "Can't see it? Open the New tab and look for the card stamped Practice.",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "guide.name": "دليلك",
     "guide.phase.foundation": "الأساس",
     "guide.progress": "{done} من {total}",
@@ -443,7 +442,3 @@ const ar: Record<string, string> = {
     "guide.settings.replay": "ابدي من جديد",
     "guide.fo.findCard": "ما تشوفه؟ افتح تبويب «جديد» ودوّر على الكارت اللي عليه ختم «تجربة».",
 };
-
-export function guideTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}
