@@ -2,35 +2,35 @@
 // the app loads only the language in use (components/providers/language-provider.tsx).
 
 import { orderStatusTranslations } from "@/lib/order-status-labels";
-import { en as teamEn } from "@/lib/i18n-team";
-import { en as orderHistoryEn } from "@/lib/i18n-order-history";
-import { en as orderWhatsAppEn } from "@/lib/i18n-order-whatsapp";
-import { en as autoSendEn } from "@/lib/i18n-auto-send";
-import { en as errorEn } from "@/lib/i18n-errors";
-import { en as shieldEn } from "@/lib/i18n-shield";
-import { en as stepUpEn } from "@/lib/i18n-step-up";
-import { en as tillEn } from "@/lib/i18n-till";
-import { en as guideEn } from "@/lib/i18n-guide";
-import { en as computerSetupEn } from "@/lib/i18n-computer-setup";
-import { en as androidAppEn } from "@/lib/i18n-android-app";
-import { en as manyItemsEn } from "@/lib/i18n-many-items";
-import { en as connectionEn } from "@/lib/i18n-connection";
-import { en as financeSummaryEn } from "@/lib/i18n-finance-summary";
-import { en as financeAdvancedEn } from "@/lib/i18n-finance-advanced";
-import { en as reportsSummaryEn } from "@/lib/i18n-reports-summary";
-import { en as adsEn } from "@/lib/i18n-ads";
-import { en as planEn } from "@/lib/i18n-plans";
-import { en as planGateEn } from "@/lib/i18n-plan-gates";
-import { en as whatsappEn } from "@/lib/i18n-whatsapp";
-import { en as shipExportEn } from "@/lib/i18n-ship-export";
-import { en as bookingsEn } from "@/lib/i18n-bookings";
-import { en as notificationCenterEn } from "@/lib/i18n-notification-center";
-import { en as shopperOrderPageEn } from "@/lib/i18n-shopper-order-page";
-import { en as offersEn } from "@/lib/i18n-offers";
-import { en as offerBuilderEn } from "@/lib/i18n-offer-builder";
-import { en as offerResultsEn } from "@/lib/i18n-offer-results";
-import { en as packingEn } from "@/lib/i18n-packing";
-import { en as productEditorEn } from "@/lib/i18n-product-editor";
+import { en as teamEn } from "@/lib/i18n-team.en";
+import { en as orderHistoryEn } from "@/lib/i18n-order-history.en";
+import { en as orderWhatsAppEn } from "@/lib/i18n-order-whatsapp.en";
+import { en as autoSendEn } from "@/lib/i18n-auto-send.en";
+import { en as errorEn } from "@/lib/i18n-errors.en";
+import { en as shieldEn } from "@/lib/i18n-shield.en";
+import { en as stepUpEn } from "@/lib/i18n-step-up.en";
+import { en as tillEn } from "@/lib/i18n-till.en";
+import { en as guideEn } from "@/lib/i18n-guide.en";
+import { en as computerSetupEn } from "@/lib/i18n-computer-setup.en";
+import { en as androidAppEn } from "@/lib/i18n-android-app.en";
+import { en as manyItemsEn } from "@/lib/i18n-many-items.en";
+import { en as connectionEn } from "@/lib/i18n-connection.en";
+import { en as financeSummaryEn } from "@/lib/i18n-finance-summary.en";
+import { en as financeAdvancedEn } from "@/lib/i18n-finance-advanced.en";
+import { en as reportsSummaryEn } from "@/lib/i18n-reports-summary.en";
+import { en as adsEn } from "@/lib/i18n-ads.en";
+import { en as planEn } from "@/lib/i18n-plans.en";
+import { en as planGateEn } from "@/lib/i18n-plan-gates.en";
+import { en as whatsappEn } from "@/lib/i18n-whatsapp.en";
+import { en as shipExportEn } from "@/lib/i18n-ship-export.en";
+import { en as bookingsEn } from "@/lib/i18n-bookings.en";
+import { en as notificationCenterEn } from "@/lib/i18n-notification-center.en";
+import { en as shopperOrderPageEn } from "@/lib/i18n-shopper-order-page.en";
+import { en as offersEn } from "@/lib/i18n-offers.en";
+import { en as offerBuilderEn } from "@/lib/i18n-offer-builder.en";
+import { en as offerResultsEn } from "@/lib/i18n-offer-results.en";
+import { en as packingEn } from "@/lib/i18n-packing.en";
+import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
@@ -897,6 +897,7 @@ export const en: Record<string, string> = {
     "orders.toast.mergeUndoneDesc": "Both orders are back as they were",
     "orders.toast.notArchived": "{skipped} of {count} orders were not archived",
     "orders.toast.notArchivedDesc": "Not archived: {list}",
+    "orders.toast.notArchivedOpen": "Finish or cancel them first, they are confirmed or on the road: {list}",
     "orders.toast.notUnarchived": "{skipped} of {count} orders were not unarchived",
     "orders.toast.notUnarchivedDesc": "Not unarchived: {list}",
     "orders.toast.copied": "Copied {label}",
@@ -1037,6 +1038,7 @@ export const en: Record<string, string> = {
     "orders.card.attn.delivery_wrong_status": "Wrong status",
     "orders.card.attn.delivery_partial_delivery": "Partial delivery",
     "orders.card.attn.delivery_returning": "Coming back (Prime)",
+    "orders.card.attn.delivery_attempt_failed": "Delivery failed, call the customer",
     "orders.card.attn.delivery_courier_cancelled": "Cancelled by Prime",
     "orders.card.attn.delivery_prime_edit_refused": "Prime kept the old details",
     "orders.card.attn.delivery_prime_cancel_by_hand": "Cancel with Prime by hand",
@@ -1276,8 +1278,6 @@ export const en: Record<string, string> = {
     "orders.card.attn.whatsapp_rate_limited": "Send limit hit",
     "orders.card.attn.whatsapp_network_error": "Network error",
     "orders.card.attn.whatsapp_config_error": "Setup error",
-    "orders.card.attn.offerPrice": "Check offer price",
-    "orders.card.attn.offerPriceTip": "The customer accepted a WhatsApp discount, but the price was not changed. Check the order price before shipping.",
     "orders.card.attn.deliveryReview": "Delivery review",
     "orders.card.attn.whatsappFailed": "WhatsApp failed",
     "orders.card.attn.whatsappSendFailed": "WhatsApp message failed",
@@ -1576,6 +1576,10 @@ export const en: Record<string, string> = {
     "orders.create.createdNumbered": "Order #{id} created",
     "orders.create.created": "Order created",
     "orders.create.viewOrder": "View order",
+    "orders.create.alreadySaved": "Order #{id} was already saved on your first try",
+    "orders.create.savedEarlier": "This form was already saved as order #{id} on an earlier try, before your last changes. Open that order, or save this form as a new one.",
+    "orders.create.savedEarlierOpen": "Open #{id}",
+    "orders.create.savedEarlierNew": "Save as a new order",
     "orders.create.errGeneric": "Something went wrong",
     "orders.create.errUnexpected": "Unexpected error",
     "orders.create.title": "New order",
@@ -2005,6 +2009,8 @@ export const en: Record<string, string> = {
     "orders.bulk.contacted": "Contacted",
     "orders.bulk.suspended": "Suspended",
     "orders.bulk.sendTemplate": "Send WhatsApp message",
+    "orders.bulk.alreadyThere": "{count} were already {status}",
+    "orders.bulk.alreadyThere.one": "1 was already {status}",
     "orders.bulk.updating": "Updating {count} orders...",
     "orders.bulk.archiving": "Archiving {count} orders...",
     "orders.bulk.progress": "{done} of {total}",
@@ -2280,6 +2286,9 @@ export const en: Record<string, string> = {
     "intake.toast.bulkDone.one": "1 order back on the shelf",
     "intake.toast.bulkFailed": "{numbers}: not taken in. Open them one by one.",
     "intake.toast.bulkNoReason": "{numbers}: no reason from Prime. Pick a default reason or check them one by one.",
+    "intake.toast.afterSaleSkipped": "{numbers}: a refund or replacement, so it was left alone. Take its piece in from «After sale».",
+    "intake.afterSale.scanHint": "This is a refund or replacement order. Take its piece in here, the order itself stays as it is.",
+    "intake.afterSale.noneWaiting": "No piece is waiting on this order. Nothing to take in.",
     "intake.toast.blacklistFailed": "Couldn't block this customer. Nothing changed.",
     "intake.customerLosses": "This customer returned {count} item(s) damaged or never sent them back on past swaps or refunds.",
     "orderDetail.saveFailed": "Save failed:",
@@ -2365,6 +2374,16 @@ export const en: Record<string, string> = {
     "orderDetail.blacklisted": "Blacklisted",
     "orderDetail.unblacklist": "Unblock",
     "orders.status.exchangedOriginal": "This order was delivered and has an exchange or return. Keep it delivered and record the outcome on the exchange or return order.",
+    "orders.editConflict.title": "This order changed while you were editing",
+    "orders.editConflict.by": "{name} changed the same thing you changed. Nothing is saved yet.",
+    "orders.editConflict.unknown": "Someone changed the same thing you changed. Nothing is saved yet.",
+    "orders.editConflict.now": "Now",
+    "orders.editConflict.yours": "Yours",
+    "orders.editConflict.otherField": "Another detail",
+    "orders.editConflict.changed": "changed",
+    "orders.editConflict.theirs": "Keep what is there now",
+    "orders.editConflict.mine": "Save mine",
+    "orders.editConflict.back": "Back to editing",
     "orders.status.secondRefund": "Another refund or replacement already took these pieces back. Cancel that one first.",
     "orders.error.conflict": "Someone else changed this order. It has been refreshed; try again.",
     "orders.error.updateFailed": "Couldn't update the order. Try again.",
@@ -2398,6 +2417,9 @@ export const en: Record<string, string> = {
     "orderWindow.trackingNo": "Courier number",
     "orderWindow.orderDateHint": "To postpone the order, use “Scheduled for”",
     "orderWindow.unsaved": "You have unsaved changes",
+    "orderWindow.undoSplit": "Undo split",
+    "orderWindow.undoSplitSure": "Press again to undo",
+    "orderWindow.undoSplitTip": "Puts the order back as it was before the split and moves its return order to the trash",
     "orderWindow.split": "Split order",
     "orderWindow.delete": "Delete order",
     "orderWindow.sendTemplate": "Send confirmation template",
@@ -5527,6 +5549,11 @@ export const en: Record<string, string> = {
     "printing.historySubtitlePdf": "Every saved run: print its labels again",
     "printing.history_emptyPdf": "No runs yet. Every label PDF shows up here.",
     "printing.primeSkippedBody": "{count} refund/replacement orders are in the Excel file, as before.",
+    "printing.leftOutTitle": "{count} orders left out of the run",
+    "printing.leftOutTitle.one": "1 order left out of the run",
+    "printing.statusCheckFailedTitle": "Couldn't check the orders again",
+    "printing.statusCheckFailedBody": "No order moved to in transit. Check the internet and press ship again.",
+    "printing.primeReason.needs_resend": "press resend so the change reaches Prime",
     "printing.primeReason.bad_phone": "phone is not 11 digits",
     "printing.primeReason.no_governorate": "no governorate",
     "printing.primeReason.no_value": "prepaid with no value",
@@ -5534,9 +5561,9 @@ export const en: Record<string, string> = {
     "printing.primeReason.amount_out_of_range": "amount outside Prime's range",
     "printing.primeReason.after_sale": "a refund or replacement order",
     "printing.primeReason.not_found": "order not found",
-    "printing.primeReason.not_confirmed": "not a confirmed order",
+    "printing.primeReason.not_confirmed": "no longer confirmed",
     "printing.primeReason.duplicate_receipt": "receipt number already on another order",
-    "printing.primeReason.prime_closed": "Prime closed its earlier shipment (returned or cancelled)",
+    "printing.primeReason.prime_closed": "Prime already finished with its earlier parcel (delivered, returned or cancelled), so make a new order",
     "printing.primeReason.prime_rejected": "refused by Prime",
     "printing.primeReason.prime_unreachable": "Prime did not answer",
     "printing.prime.fee": "Prime fee",
@@ -6012,6 +6039,9 @@ export const en: Record<string, string> = {
     "prime.page.list.arriving_today": "Arriving today",
     "prime.arriving.title": "Arriving today",
     "prime.arriving.more": "and more",
+    "prime.noRecord.title": "On the road, no Prime number",
+    "prime.noRecord.body": "Nothing tells us where these are. Check them with Prime, then set their status by hand.",
+    "prime.noRecord.more": "+{count} more",
     "prime.notBack.title": "Returned, never arrived",
     "prime.notBack.goods": "Goods worth {amount} IQD",
     "prime.notBack.open": "See them",
@@ -7507,6 +7537,7 @@ export const en: Record<string, string> = {
     "notifications.prime.deliveredIn": "{count} orders delivered in {city} · moved to Delivered",
     "notifications.prime.deliveredOne": "{name}'s order delivered · moved to Delivered",
     "notifications.prime.returning": "{name}'s parcel is coming back",
+    "notifications.prime.attemptFailed": "Delivery to {name} failed · call the customer",
     "notifications.prime.cancelled": "Prime cancelled {name}'s parcel",
     "notifications.prime.priceChanged": "{name}'s order delivered at a new price · check it",
     "notifications.prime.partial": "{name}'s order partly delivered · check it",
@@ -7800,6 +7831,11 @@ export const en: Record<string, string> = {
     "orders.duplicate.amount": "Amount",
     "orders.duplicate.addNote": "Add note (optional)...",
     "orders.duplicate.merging": "Merging...",
+    "orders.duplicate.mergeFailed": "Orders not merged",
+    "orders.duplicate.mergeBlocked.status": "Can't merge: #{id} is {status}. Only orders that have not shipped and are still open can be merged.",
+    "orders.duplicate.mergeBlocked.afterSale": "Can't merge: #{id} is a refund or a replacement.",
+    "orders.duplicate.mergeBlocked.trashed": "Can't merge: #{id} is in the trash.",
+    "orders.duplicate.mergeBlocked.courier": "Can't merge: #{id} already has a parcel with the courier. Cancel the parcel first.",
     "orders.duplicate.mergeOrders": "Merge Orders",
     "orders.duplicate.cancelling": "Cancelling...",
     "orders.duplicate.cancelNew": "Cancel New",

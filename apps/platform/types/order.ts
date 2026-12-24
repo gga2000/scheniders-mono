@@ -384,7 +384,15 @@ export type CreateOrderInput =
         idempotency_key?: string;
     };
 
-export type CreateOrderResult = { success: boolean; data?: Order; error?: string };
+export type CreateOrderResult = {
+    success: boolean;
+    data?: Order;
+    error?: string;
+    /** An earlier press already saved this very order; nothing new was made. */
+    alreadySaved?: boolean;
+    /** An earlier press already saved this form, with other content: that order. */
+    savedEarlier?: Order;
+};
 
 export interface FilterPreset {
     id: string;

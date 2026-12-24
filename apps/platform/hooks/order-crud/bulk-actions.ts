@@ -9,6 +9,8 @@ import { activityLogger } from "@/lib/activity-logger";
 import { MAX_ORDER_IDS_PER_REQUEST } from "@/lib/order-api-schemas";
 import { toast } from "@/hooks/use-toast";
 import { orderKeys } from "@/hooks/use-orders-query";
+import { resolveStatusForOrder } from "@/lib/order-status-machine";
+import { keepsReason } from "@/lib/orders/status-update";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useOrderStore } from "@/store/use-order-store";
 import type { BatchOutcome, BulkProgress } from "@/lib/order-bulk-batches";
@@ -24,6 +26,9 @@ import { authedFetch } from "@/lib/authed-fetch";
 // Built fresh on every render from the hook's current state, so each call sees
 // the same closure the hook itself would.
 
+/** Orders with a piece held for them or a parcel on the road: archiving one would hide it from everyone while it still holds stock. */
+const NOT_ARCHIVABLE: readonly Order["status"][] = ["confirmed", "in_transit", "return_pending"];
+
 /** What a bulk status change did, order by order. */
 export type BulkStatusResult = {
     /** True only when every order changed. */
@@ -35,6 +40,8 @@ export type BulkStatusResult = {
     attempted: number;
     succeededIds: string[];
     failures: BulkFailure[];
+    /** Orders already in that status: nothing was written, so their dates and history stay. */
+    unchangedIds: string[];
 };
 
 export interface OrderCrudContext {
@@ -58,6 +65,9 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
      * the batch lands, and the cache moves with it, so the list updates while
      * the rest are still in flight and a late failure cannot lose the history of
      * orders that already changed.
+     *
+     * Each order gets its own form of the status (a delivered refund is
+     * `refund_delivered`), and one already there is left untouched.
      *
      * With `notify: false` the caller owns the messaging (the orders page's
      * counting toast); otherwise a partial failure is reported here.
@@ -119,15 +129,50 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
             );
         };
 
-        const { successfulOperations, failedOperations } = await orderRepository.bulkUpdateStatus(
-            orderIds,
-            status,
-            undefined, // rejectionReason
-            changedBy,
-            changedByAvatar || undefined,
-            expectedVersions,
-            { onBatchSettled: settleBatch, onProgress },
-        );
+        // One run per form of the status: sales, and refunds / replacements whose reason stays.
+        const known = new Map(previousOrders.map((o) => [o.id, o]));
+        const unchangedIds: string[] = [];
+        const runs = new Map<string, { ids: string[]; target: Order["status"]; keepReason: boolean }>();
+        for (const id of wanted) {
+            const order = known.get(id);
+            const target = order ? resolveStatusForOrder(order, status) : status;
+            if (order?.status === target) {
+                unchangedIds.push(id);
+                continue;
+            }
+            const keepReason = keepsReason(order);
+            const key = `${target}|${keepReason}`;
+            const run = runs.get(key) ?? { ids: [], target, keepReason };
+            run.ids.push(id);
+            runs.set(key, run);
+        }
+
+        const total = wanted.size - unchangedIds.length;
+        const successfulOperations: { id: string; order: Order }[] = [];
+        const failedOperations: BulkFailure[] = [];
+        for (const run of runs.values()) {
+            const before = { succeeded: successfulOperations.length, failed: failedOperations.length };
+            const outcome = await orderRepository.bulkUpdateStatus(
+                run.ids,
+                run.target,
+                undefined, // rejectionReason
+                changedBy,
+                changedByAvatar || undefined,
+                expectedVersions,
+                {
+                    onBatchSettled: settleBatch,
+                    onProgress: onProgress && ((p) => onProgress({
+                        done: before.succeeded + before.failed + p.done,
+                        total,
+                        succeeded: before.succeeded + p.succeeded,
+                        failed: before.failed + p.failed,
+                    })),
+                    keepReason: run.keepReason,
+                },
+            );
+            successfulOperations.push(...outcome.successfulOperations);
+            failedOperations.push(...outcome.failedOperations);
+        }
 
         const attempted = successfulOperations.length + failedOperations.length;
         const result: BulkStatusResult = {
@@ -136,6 +181,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
             attempted,
             succeededIds: successfulOperations.map(op => op.id),
             failures: failedOperations,
+            unchangedIds,
         };
 
         if (failedOperations.length > 0) {
@@ -209,6 +255,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
             attempted: successfulOperations.length + failedOperations.length,
             succeededIds: successfulOperations.map(op => op.id),
             failures: failedOperations,
+            unchangedIds: [],
         };
     }
 
@@ -220,6 +267,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
                 .from("orders")
                 .update({ is_archived: true })
                 .in("id", orderIds)
+                .not("status", "in", `(${NOT_ARCHIVABLE.join(",")})`)
                 .select("id");
 
             if (updateError) throw updateError;
@@ -227,9 +275,10 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
             const archivedIds = (archived ?? []).map((row) => row.id);
             const skipped = findUnaffectedIds(orderIds, archivedIds);
             if (skipped.length > 0) {
+                const stillOpen = orders.some((o) => skipped.includes(o.id) && NOT_ARCHIVABLE.includes(o.status));
                 toast.warning(
                     tRef.current("orders.toast.notArchived", { skipped: skipped.length, count: orderIds.length }),
-                    tRef.current("orders.toast.notArchivedDesc", { list: formatFailedOrderList(skipped, orders) }),
+                    tRef.current(stillOpen ? "orders.toast.notArchivedOpen" : "orders.toast.notArchivedDesc", { list: formatFailedOrderList(skipped, orders) }),
                 );
             }
 
@@ -244,11 +293,11 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
 
             // Remove archived orders from active list in cache
             optimisticUpdate((prev) => prev.filter((order) => !archivedIds.includes(order.id)));
-            return { success: true, count: archivedIds.length };
+            return { success: true as const, archivedIds };
         } catch (err) {
             console.error("Error archiving orders:", err);
             return {
-                success: false,
+                success: false as const,
                 error: err instanceof Error ? err.message : "Failed to archive orders",
             };
         }

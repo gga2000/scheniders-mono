@@ -22,6 +22,7 @@ export type Database = {
           consent_text_version: string | null
           created_at: string
           customer_name: string | null
+          delivery_fee_iqd: number | null
           governorate: string | null
           id: string
           items: Json
@@ -42,6 +43,7 @@ export type Database = {
           consent_text_version?: string | null
           created_at?: string
           customer_name?: string | null
+          delivery_fee_iqd?: number | null
           governorate?: string | null
           id?: string
           items?: Json
@@ -62,6 +64,7 @@ export type Database = {
           consent_text_version?: string | null
           created_at?: string
           customer_name?: string | null
+          delivery_fee_iqd?: number | null
           governorate?: string | null
           id?: string
           items?: Json
@@ -10662,6 +10665,7 @@ export type Database = {
           _city?: string
           _consent_text_version?: string
           _customer_name?: string
+          _delivery_fee_iqd?: number
           _governorate?: string
           _items: Json
           _locale?: string

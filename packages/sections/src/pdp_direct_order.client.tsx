@@ -70,7 +70,7 @@ import {
   shownLabel,
 } from "@scheniders/shared/service-promises";
 import { useCart } from "./helpers/cart-store";
-import { trackPixel, trackProductView, newPixelEventId, handOffPurchase } from "./helpers/pixels";
+import { trackPixel, trackProductView, handOffPurchase } from "./helpers/pixels";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
 import { focusVariantPicker, stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
 import {
@@ -85,6 +85,14 @@ import {
   readOrderDraft,
   writeOrderDraft,
 } from "./helpers/order-draft";
+import { adoptUnitPrice, type PriceLadder } from "./helpers/adopt-price";
+import {
+  orderKeyFor,
+  readOrderRefusal,
+  refusalMessage,
+  useAgreedTotal,
+  type OrderKey,
+} from "./helpers/order-submission";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import { RoadNotice } from "./helpers/road-notice";
@@ -251,6 +259,17 @@ export const STRINGS = {
     ar: "تغيّر السعر إلى {price}، اضغط التأكيد مرة ثانية",
     ku: "نرخەکە گۆڕا بۆ {price} — دووبارە پشتڕاستکردنەوە دابگرە",
   },
+  /** The add-on on the form is no longer offered. */
+  addOnEnded: {
+    en: "The add-on offer ended, so we took it off your order. Check the total and tap confirm again.",
+    ar: "عرض الإضافة انتهى، وشلناه من طلبك. راجع المجموع واضغط التأكيد مرة ثانية.",
+    ku: "ئۆفەری زیادکراوەکە کۆتایی هات، بۆیە لە داواکارییەکەت لامانبرد. کۆی گشتی بپشکنە و دووبارە پشتڕاستکردنەوە دابگرە.",
+  },
+  productUnavailable: {
+    en: "This product isn't available right now.",
+    ar: "هذا المنتج مو متوفر هسه.",
+    ku: "ئەم بەرهەمە ئێستا بەردەست نییە.",
+  },
   viewImage: { en: "View image {count}", ar: "عرض الصورة {count}", ku: "وێنەی {count} ببینە" },
 } as const;
 
@@ -315,25 +334,6 @@ function StepChip({ n }: { n: 1 | 2 }) {
       {n === 1 ? "01" : "02"}
     </span>
   );
-}
-
-/** A collision-free idempotency key for one order submission — same
- *  strategy as `checkout_form` (crypto.randomUUID with a timestamp+random
- *  fallback). Kept local: importing checkout_form would re-trigger its
- *  registerSection side effect. */
-function newIdempotencyKey(): string {
-  const c = globalThis.crypto;
-  if (c && typeof c.randomUUID === "function") return c.randomUUID();
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
-/** EC24 (mirrors checkout_form): the subset of the server's checkout-issue
- *  shape this form acts on. */
-interface CheckoutIssue {
-  product_id: string;
-  variant_id: string | null;
-  reason: "unavailable" | "price_changed" | "invalid_quantity";
-  new_price?: number;
 }
 
 export type FieldKey =
@@ -408,11 +408,13 @@ export function PdpDirectOrderRender({
 
   const [qty, setQty] = useState(1);
   const [bumpAccepted, setBumpAccepted] = useState(false);
-  // Server-corrected unit price (422 `price_changed` self-heal), for the
-  // variant it was reported against; null until the server reports a drift.
-  // Keyed by variant so choosing another option — here or in any picker on
-  // the page — never carries one variant's correction onto another.
-  const [livePrice, setLivePrice] = useState<{ variantId: string | null; price: number } | null>(null);
+  // The add-on the server said is no longer offered; not shown again.
+  const [endedAddOn, setEndedAddOn] = useState<string | null>(null);
+  // Server-corrected prices (422 `price_changed` self-heal), for the
+  // variant they were reported against; null until the server reports a
+  // drift. Keyed by variant so choosing another option — here or in any
+  // picker on the page — never carries one variant's correction onto another.
+  const [livePrice, setLivePrice] = useState<(PriceLadder & { variantId: string | null }) | null>(null);
   // Timestamp of the last price drift — drives the scroll-to + 1.2 s
   // highlight on the price row; null once the highlight has faded.
   const [priceFlashAt, setPriceFlashAt] = useState<number | null>(null);
@@ -438,12 +440,11 @@ export function PdpDirectOrderRender({
   });
   // Gallery column: the thumb the shopper tapped (null = cover image).
   const [activeImage, setActiveImage] = useState<string | null>(null);
-  // EC17: one stable idempotency key per submission, reused across retries
-  // so the server dedupes; cleared on success (same as checkout_form).
-  const idempotencyKeyRef = useRef<string | null>(null);
-  // One Purchase event_id per submission — shared by the browser pixel and
-  // the server CAPI twin (dedup); cleared on success.
-  const purchaseEventIdRef = useRef<string | null>(null);
+  // EC17: one stable idempotency key per order: reused while the order stays
+  // the same so the server dedupes, replaced once anything in it changes,
+  // cleared on success (same as checkout_form). It carries the Purchase
+  // event_id the browser pixel and the server CAPI twin share.
+  const orderKeyRef = useRef<OrderKey | null>(null);
   // Published commerce config is static for the render; read once up here so
   // effects declared before the pricing block can see it.
   const commerceRef = {
@@ -555,8 +556,7 @@ export function PdpDirectOrderRender({
     if (!productId) return;
     const draft = readOrderDraft(ctx.tenant.id, productId);
     if (!draft) return;
-    idempotencyKeyRef.current = draft.idempotencyKey;
-    purchaseEventIdRef.current = draft.purchaseEventId;
+    orderKeyRef.current = draft.orderKey;
     setForm((prev) => mergeDraftForm(prev, draft.form));
     setDraftRestored(true);
   }, [ctx.tenant.id, productId]);
@@ -601,8 +601,7 @@ export function PdpDirectOrderRender({
     if (!productId || (!interacted && !draftRestored)) return;
     writeOrderDraft(ctx.tenant.id, productId, {
       form,
-      idempotencyKey: idempotencyKeyRef.current,
-      purchaseEventId: purchaseEventIdRef.current,
+      orderKey: orderKeyRef.current,
     });
   }, [form, interacted, draftRestored, ctx.tenant.id, productId]);
 
@@ -664,10 +663,10 @@ export function PdpDirectOrderRender({
   // A product sold by variant is bought as one of them, priced from the
   // variant row — the checkout refuses a variant-less line for it.
   const chosenVariantId = chosen.variant?.id ?? null;
-  const price =
+  const { base: price, tiers: priceTiers }: PriceLadder =
     livePrice && livePrice.variantId === chosenVariantId
-      ? livePrice.price
-      : (chosen.variant?.price ?? product.price);
+      ? livePrice
+      : { base: chosen.variant?.price ?? product.price, tiers: product.price_tiers };
 
   const compareAt = chosen.variant ? chosen.variant.compare_at_price : product.compare_at_price;
   const onSale = compareAt != null && compareAt > price;
@@ -698,8 +697,8 @@ export function PdpDirectOrderRender({
   // Quantity price break, if the merchant set any. The checkout server
   // re-derives this from the same helper, so what the shopper sees here and
   // what they are charged cannot drift — see @scheniders/shared price-tiers.
-  const ladder = buildPriceLadder(product.price_tiers, price, maxQty);
-  const unitPrice = resolveTierPrice(product.price_tiers, qty, price);
+  const ladder = buildPriceLadder(priceTiers, price, maxQty);
+  const unitPrice = resolveTierPrice(priceTiers, qty, price);
 
   // Order bump: one add-on offer attached to this product. Only the first is
   // shown — a checkout form is not the place for a list of upsells. The
@@ -768,6 +767,7 @@ export function PdpDirectOrderRender({
     : null;
   const bumpAvailable =
     bumpProduct != null &&
+    bumpProduct.id !== endedAddOn &&
     (bumpProduct.stock_quantity ?? 0) - (bumpProduct.reserved_quantity ?? 0) > 0;
   const bumpBasePrice = bumpProduct
     ? resolveTierPrice(bumpProduct.price_tiers, 1, bumpProduct.price)
@@ -822,7 +822,21 @@ export function PdpDirectOrderRender({
     ? summarizeDelivery({ ...commerce, road_now: undefined }, basket).eta_hours
     : deliverySummary.eta_hours;
   const flatFeeKnown = chosenGovernorate === null && quote.known;
-  const displayedDelivery: number | null = quote.known ? quote.fee_iqd : null;
+  // The server found the order costs more than this page worked out (a fee
+  // or an offer changed since it loaded): once told, the shopper agrees to
+  // the server's numbers with the next tap.
+  const { agreed, setAgreed } = useAgreedTotal(
+    JSON.stringify([
+      chosenVariantId,
+      unitPrice,
+      qty,
+      acceptedBump?.price ?? null,
+      chosenGovernorate,
+      redeemPoints,
+      normalizeReferralCode(referralCode),
+    ]),
+  );
+  const displayedDelivery: number | null = agreed ? agreed.deliveryFee : quote.known ? quote.fee_iqd : null;
   const loyaltyCfg = commerce?.loyalty;
   // The shop's offer these lines meet ("each at 25,000 from 2 pieces"), for
   // the governorate picked: the checkout takes it off first.
@@ -865,7 +879,7 @@ export function PdpDirectOrderRender({
           value: Math.max(1, loyaltyRule.minRedeemPoints) * loyaltyRule.redeemValueIqd,
         }
       : null;
-  const total = subtotal - offerAmount - referralAmount - pointsDiscount + (displayedDelivery ?? 0);
+  const total = agreed ? agreed.total : subtotal - offerAmount - referralAmount - pointsDiscount + (displayedDelivery ?? 0);
   const totalExcludesDelivery = displayedDelivery === null;
 
   // The picked governorate's delivery time, by the rule every delivery
@@ -1068,20 +1082,6 @@ export function PdpDirectOrderRender({
 
     setStatus("submitting");
     setErrorMsg(null);
-    if (!idempotencyKeyRef.current) {
-      idempotencyKeyRef.current = newIdempotencyKey();
-    }
-    if (!purchaseEventIdRef.current) {
-      purchaseEventIdRef.current = newPixelEventId();
-    }
-    // Saved BEFORE the request leaves: a reload while it is in flight comes
-    // back with this key, so the next tap replays this order instead of
-    // placing a second one (helpers/order-draft).
-    writeOrderDraft(ctx.tenant.id, product.id, {
-      form,
-      idempotencyKey: idempotencyKeyRef.current,
-      purchaseEventId: purchaseEventIdRef.current,
-    });
     const suffix = opts?.addressSuffix?.trim();
     const addressDetails = suffix
       ? `${form.address_details.trim()} - ${suffix}`
@@ -1115,7 +1115,9 @@ export function PdpDirectOrderRender({
     // only `items` differs (a single line from ctx.product) plus the
     // optional structured `alt_phone`. The funnel form has no separate
     // area field, so the governorate label fills the required `city`.
-    const body = JSON.stringify({
+    // What the shopper is ordering: the same again keeps its key, a change
+    // gets a new one (orderKeyFor).
+    const order = {
       tenant_id: ctx.tenant.id,
       customer_name: form.customer_name.trim(),
       phone,
@@ -1126,9 +1128,6 @@ export function PdpDirectOrderRender({
       ...(notes.trim() ? { notes: notes.trim().slice(0, NOTES_MAX_LENGTH) } : {}),
       payment_method: "cod",
       items,
-      subtotal,
-      locale,
-      idempotency_key: idempotencyKeyRef.current,
       // The server re-checks the proving order number before it spends.
       ...(redeemPoints > 0
         ? { redeem_points: redeemPoints, loyalty_order_number: pointsOrderNumber.trim() }
@@ -1136,12 +1135,24 @@ export function PdpDirectOrderRender({
       ...(referralState.kind === "valid" && normalizeReferralCode(referralCode)
         ? { referral_code: normalizeReferralCode(referralCode) }
         : {}),
+    };
+    const orderKey = orderKeyFor(orderKeyRef.current, JSON.stringify(order));
+    orderKeyRef.current = orderKey;
+    // Saved BEFORE the request leaves: a reload while it is in flight comes
+    // back with this key, so the next tap replays this order instead of
+    // placing a second one (helpers/order-draft).
+    writeOrderDraft(ctx.tenant.id, product.id, { form, orderKey });
+    const body = JSON.stringify({
+      ...order,
+      subtotal,
+      // The total on the button: an order that costs more is not placed.
+      ...(totalExcludesDelivery ? {} : { shown_total: total }),
+      locale,
+      idempotency_key: orderKey.key,
+      event_id: orderKey.eventId,
       // The add-on box was on this form: the merchant's Offers page counts
       // it as shown (the server checks it against the order).
       ...(bumpAvailable && bumpOffer?.id ? { offer_shown: bumpOffer.id } : {}),
-      ...(purchaseEventIdRef.current
-        ? { event_id: purchaseEventIdRef.current }
-        : {}),
       ab_test_arms: ctx.runtime.ab_test_arms,
     });
     // A deadline per attempt and one resend of this same body — so the same
@@ -1168,8 +1179,7 @@ export function PdpDirectOrderRender({
         // the form says so instead.
         clearOrderDraft(ctx.tenant.id, product.id);
         retireCartLines(product.id);
-        idempotencyKeyRef.current = null;
-        purchaseEventIdRef.current = null;
+        orderKeyRef.current = null;
         setStatus("duplicate");
         return;
       }
@@ -1226,28 +1236,24 @@ export function PdpDirectOrderRender({
       }
       // The order is placed: settle this form's state now, before anything
       // async, so nothing later (a slow hash below) can leave it half-done.
-      const purchaseEventId = purchaseEventIdRef.current;
       clearOrderDraft(ctx.tenant.id, product.id);
       retireCartLines(product.id);
-      idempotencyKeyRef.current = null;
-      purchaseEventIdRef.current = null;
+      orderKeyRef.current = null;
       // Pixel Purchase — same event_id the server sent to CAPI (dedup),
       // handed to the thank-you page so the navigation below cannot cancel
       // it (helpers/pixels handOffPurchase).
-      if (purchaseEventId) {
-        await handOffPurchase({
-          tenantId: ctx.tenant.id,
-          phone: form.phone,
-          data: pixelContentsFromItems(
-            items.map((i) => ({
-              product_id: i.product_id,
-              price: i.price,
-              quantity: i.quantity,
-            })),
-          ),
-          eventId: purchaseEventId,
-        });
-      }
+      await handOffPurchase({
+        tenantId: ctx.tenant.id,
+        phone: form.phone,
+        data: pixelContentsFromItems(
+          items.map((i) => ({
+            product_id: i.product_id,
+            price: i.price,
+            quantity: i.quantity,
+          })),
+        ),
+        eventId: orderKey.eventId,
+      });
       setStatus("ok");
       // Navigate to the celebratory thank-you page (full nav keeps the stash).
       window.location.href = `${base}/checkout/success${
@@ -1258,40 +1264,40 @@ export function PdpDirectOrderRender({
     // EC24: surface the server's actionable message; when it reported line
     // issues the corrected re-submit is a fresh order, so retire the
     // idempotency key — in the draft too (mirrors checkout_form).
-    const failure = outcome.data as {
-      error?: string;
-      issues?: CheckoutIssue[];
-      pointsRefused?: unknown;
-    } | null;
-    const issues = failure && Array.isArray(failure.issues) ? failure.issues : [];
-    const pointsRefused = failure?.pointsRefused === true;
+    const refusal = readOrderRefusal(outcome.data);
+    const { issues, pointsRefused, totalChanged } = refusal;
     if (pointsRefused) setRedeemPoints(0);
     if (issues.length > 0 || pointsRefused) {
-      idempotencyKeyRef.current = null;
-      writeOrderDraft(ctx.tenant.id, product.id, {
-        form,
-        idempotencyKey: null,
-        purchaseEventId: purchaseEventIdRef.current,
-      });
+      orderKeyRef.current = null;
+      writeOrderDraft(ctx.tenant.id, product.id, { form, orderKey: null });
     }
     // Self-heal a price drift: adopt the server's verified price so the
     // shopper's retry submits (and displays) the correct number — and
     // SAY so, with the new price, instead of a generic error.
-    const newPrice = issues.find(
-      (i) => i.reason === "price_changed" && i.product_id === product.id,
-    )?.new_price;
+    const mainIssue = issues.find((i) => i.product_id === product.id);
+    const newPrice = mainIssue?.reason === "price_changed" ? mainIssue.new_price : undefined;
     if (typeof newPrice === "number") {
-      setLivePrice({ variantId: chosenVariantId, price: newPrice });
+      // An add-on reported with it is judged again on the next tap: its
+      // offer needs this product at its right price.
+      setLivePrice({
+        variantId: chosenVariantId,
+        ...adoptUnitPrice({ base: price, tiers: priceTiers }, qty, newPrice),
+      });
       setPriceFlashAt(Date.now());
       setErrorMsg(
         s("priceChanged").replace("{price}", formatPrice(newPrice, locale)),
       );
+    } else if (mainIssue) {
+      setErrorMsg(s("productUnavailable"));
+    } else if (acceptedBump && issues.some((i) => i.product_id === acceptedBump.product.id)) {
+      setBumpAccepted(false);
+      setEndedAddOn(acceptedBump.product.id);
+      setErrorMsg(s("addOnEnded"));
     } else if (pointsRefused) {
       setErrorMsg(s("errPointsChanged"));
     } else {
-      // The server's own messages are Arabic; show them to Arabic-script
-      // locales and the localised generic line to English readers.
-      setErrorMsg((t && failure?.error) || s("errGeneric"));
+      if (totalChanged) setAgreed(totalChanged);
+      setErrorMsg(refusalMessage(refusal, locale) ?? s("errGeneric"));
     }
     setStatus("error");
   }
@@ -1412,7 +1418,8 @@ export function PdpDirectOrderRender({
         model={{
           props,
           ctx,
-          product,
+          // The quantity cards show the breaks the total is priced with.
+          product: priceTiers === product.price_tiers ? product : { ...product, price_tiers: priceTiers ? [...priceTiers] : undefined },
           locale,
           s,
           price,

@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CreateOrderInput } from "@/types/order";
+import type { CreateOrderInput, Order } from "@/types/order";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
 import type { ScreenshotOrder } from "@/lib/orders/screenshot-order";
 
@@ -70,6 +70,33 @@ describe("create order idempotency key", () => {
         await act(async () => { await result.current.handleCreate(); });
         expect(sent).toHaveLength(3);
         expect(sent[2].idempotency_key).not.toBe(sent[0].idempotency_key);
+    });
+
+    it("says the form was already saved when its content changed since, and saves it as new with a new key", async () => {
+        toasts.success.mockClear();
+        const sent: CreateOrderInput[] = [];
+        const onCreate = vi.fn(async (o: CreateOrderInput) => {
+            sent.push(o);
+            return sent.length === 1
+                ? { success: false, error: "already", savedEarlier: { id: "o1", order_id: "7309" } as unknown as Order }
+                : { success: true };
+        });
+        const onClose = vi.fn();
+        const { result } = renderHook(() =>
+            useCreateOrderModel({ open: true, onClose, onCreate, initialData: filled }),
+        );
+        act(() => result.current.handleOrderTypeChange("shop"));
+
+        await act(async () => { await result.current.handleCreate(); });
+        expect(result.current.savedEarlier).toEqual({ id: "o1", number: "7309" });
+        expect(toasts.success).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(result.current.formData.customer_name).toBe("Ali");
+
+        await act(async () => { await result.current.saveAsNewOrder(); });
+        expect(sent[1].idempotency_key).not.toBe(sent[0].idempotency_key);
+        expect(result.current.savedEarlier).toBeNull();
+        expect(onClose).toHaveBeenCalled();
     });
 });
 

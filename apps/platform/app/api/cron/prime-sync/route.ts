@@ -7,6 +7,7 @@ import { primeConfigFromEnv, type PrimeClient } from "@/lib/prime/client";
 import { getPrimeClient } from "@/lib/prime/server-client";
 import { pushPrimeChanges, type PrimePushOutcome } from "@/lib/prime/push";
 import { announcePrimeDeliveries, syncPrimeTenant, type PrimeSyncOutcome } from "@/lib/prime/sync";
+import { adoptLostParcels, primeLookupDue } from "@/lib/prime/lost-parcels";
 import { ensurePrimeWebhook } from "@/lib/prime/webhook";
 import { sendPrimeDaily, watchPrimePayments, type PrimePaymentsOutcome } from "@/lib/prime/money-watch";
 import { sendPrimeFailedNotices, type PrimeFailedNoticeOutcome } from "@/lib/prime/failed-notice";
@@ -28,6 +29,8 @@ let webhookCheckedAt = 0;
 type TenantResult = {
     push?: PrimePushOutcome;
     sync?: PrimeSyncOutcome;
+    /** Parcels found at Prime for orders that had no record of one. */
+    adopted?: number;
     announced?: number;
     payments?: PrimePaymentsOutcome;
     daily?: boolean;
@@ -104,6 +107,13 @@ async function runScheduled(request: NextRequest) {
         const lastSynced = connection.last_synced_at ? Date.parse(connection.last_synced_at as string) : 0;
         const statusDue = Date.now() - lastSynced >= PRIME_STATUS_EVERY_MS - STATUS_JITTER_MS;
         if (statusDue) {
+            if (primeLookupDue(Date.now())) {
+                try {
+                    result.adopted = await adoptLostParcels(db, client, tenantId, merchant, Date.now());
+                } catch (err) {
+                    errors.push(report(err, tenantId, "lost-parcels", previousError));
+                }
+            }
             try {
                 result.sync = await syncPrimeTenant(db, client, tenantId, stepNames);
             } catch (err) {
@@ -192,7 +202,7 @@ async function keepWebhook(client: PrimeClient): Promise<WebhookResult> {
  * is a repeat, and a persistent Prime refusal must not report once per step
  * per store every 5 minutes (it used up the Sentry quota, WJ-R4-01).
  */
-function report(err: unknown, tenantId: string, step: "push" | "sync" | "announce" | "payments" | "daily" | "failed-notice", previousError: string | null): string {
+function report(err: unknown, tenantId: string, step: "push" | "sync" | "announce" | "payments" | "daily" | "failed-notice" | "lost-parcels", previousError: string | null): string {
     const line = `${step}: ${err instanceof Error ? err.message : String(err)}`;
     if (!isRepeatFailure(previousError, line)) {
         Sentry.captureException(err, { extra: { tenantId, job: "prime-sync", step }, fingerprint: ["prime-sync", step] });

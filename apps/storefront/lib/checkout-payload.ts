@@ -34,6 +34,10 @@ export const submitCheckoutPayloadSchema = z.object({
   /** The order form's add-on box was on screen (its bump id). Counting only:
    *  recorded as shown when it is a live bump of a product in this order. */
   offerShown: z.string().uuid().optional(),
+  /** The total the button showed (goods after discounts, plus delivery). An
+   *  order that comes to more is not placed. Absent from pages loaded before
+   *  the forms sent it. */
+  shownTotal: z.number().finite().min(0).optional(),
   /** The delivery day and window the shopper chose (Menu template). Checked
    *  again against the store's schedule at submit (`findDeliveryOption`). */
   delivery: z

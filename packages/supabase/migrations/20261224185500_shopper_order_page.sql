@@ -440,7 +440,7 @@ AS $function$
     SELECT CASE
         WHEN p_type IN (
             'inventory.out_of_stock', 'inventory.low_stock', 'inventory.low', 'inventory.bulk_low',
-            'order.sla_breached', 'order.shopper_request',
+            'order.sla_breached', 'order.customer_reply', 'order.shopper_request',
             'prime.returning', 'prime.cancelled', 'prime.price_changed', 'prime.partial', 'prime.ticket_reply',
             'delivery.export_failed',
             'finance.wallet_empty', 'finance.wallet_low', 'wallet.auto_refill_failed',
