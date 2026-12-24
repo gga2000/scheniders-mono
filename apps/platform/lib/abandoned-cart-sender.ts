@@ -9,6 +9,7 @@
 
 import { env, providerBaseUrls } from "./env";
 import { formatPhoneForInterakt, productText, sharedSenderAllows, type SendTemplateResult } from "./interakt";
+import { failedAnswerMaybeSent } from "./request-never-sent";
 import { SHOP_DAILY_CAP_REACHED, takeDailySendSlot, whatsappSendRefusal } from "./whatsapp-wallet";
 import { cartItemsSubtotal, type AbandonedCartItem } from "@scheniders/shared";
 import { WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
@@ -135,7 +136,7 @@ export async function sendCartRecoveryMessage(
           error: data?.message ?? `HTTP ${response.status}`,
           statusCode: response.status,
           // A gateway error page can come after Interakt already queued it.
-          delivery: response.status >= 500 || !data ? "unknown" : "not_sent",
+          delivery: failedAnswerMaybeSent(response.status, data !== null) ? "unknown" : "not_sent",
         };
       }
       if (data.result) {

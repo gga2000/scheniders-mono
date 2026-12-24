@@ -15,6 +15,8 @@ vi.mock("@/lib/abandoned-cart-sender", () => ({
 vi.mock("@/lib/interakt", () => ({ sharedSenderAllows: (id: string) => id !== "t-blocked" }));
 const limiter = vi.hoisted(() => ({ consumeRateLimit: vi.fn() }));
 vi.mock("@/lib/rate-limit", () => limiter);
+const clock = vi.hoisted(() => ({ outOfTime: (): boolean => false, reportDeferredStores: vi.fn() }));
+vi.mock("@/lib/cron-budget", () => ({ storeBudget: () => () => clock.outOfTime(), reportDeferredStores: clock.reportDeferredStores }));
 const hours = vi.hoisted(() => ({ open: true }));
 vi.mock("@/lib/follow-up-window", async (original) => ({
     ...(await original<typeof import("@/lib/follow-up-window")>()),
@@ -41,7 +43,7 @@ function makeClient(
     carts: Cart[],
     tenants: unknown[],
     sweptCheckouts: Array<{ tenant_id: string; outcome: string; removed: number }> = [],
-    more: { orders?: Cart[]; failed?: Cart[] } = {},
+    more: { orders?: Cart[]; failed?: Cart[]; /** A store whose carts read fails. */ brokenStore?: string } = {},
 ) {
     // tenants_with_feature answers as the database would with the starting
     // plans; every other call is the cart sweep.
@@ -79,7 +81,9 @@ function makeClient(
         predicates.push((r) => (r[col] ?? null) !== value);
         return cartsChain;
     };
+    let broken = false;
     cartsChain.eq = (col: string, value: unknown) => {
+        broken = col === "tenant_id" && value === more.brokenStore;
         predicates.push((r) => r[col] === value);
         return cartsChain;
     };
@@ -96,6 +100,7 @@ function makeClient(
     cartsChain.limit = (n: number) => {
         const rows = carts.filter((c) => predicates.every((p) => p(c))).slice(0, n);
         predicates.length = 0;
+        if (broken) return Promise.resolve({ data: null, error: { message: "timeout" } });
         return Promise.resolve({ data: rows, error: null });
     };
     // The route asks for opted-in stores only: apply that filter like the database would.
@@ -348,6 +353,42 @@ describe("GET /api/cron/abandoned-cart-recovery", () => {
         expect(sendCartRecoveryMessage).toHaveBeenCalledWith(expect.objectContaining({ id: "b-1" }));
         // A stops at its first refused cart instead of burning the batch.
         expect(limiter.consumeRateLimit.mock.calls.filter((c) => c[0] === "cart-recovery:t-a")).toHaveLength(1);
+    });
+
+    it("one store's failed read does not stop the others, and the run still answers 500", async () => {
+        const { client } = makeClient([cart({ id: "b-1" })], [{ ...optedIn, id: "t-a" }, optedIn], [], { brokenStore: "t-a" });
+        (createSupabaseServiceClient as ReturnType<typeof vi.fn>).mockReturnValue(client);
+        (sendCartRecoveryMessage as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true });
+        // Whatever the shuffle, the broken store comes first in one of these.
+        vi.spyOn(Math, "random").mockReturnValue(0.99);
+        const res = await GET(authedRequest());
+        expect(res.status).toBe(500);
+        expect(await res.json()).toMatchObject({ sent: 1, storeErrors: ["t-a: timeout"] });
+        vi.mocked(Math.random).mockRestore();
+    });
+
+    it("claims no cart once its time is up, and reports the stores left for the next run", async () => {
+        let checks = 0;
+        clock.outOfTime = () => ++checks > 2; // the first store, its first cart, then time is up
+        const { client, claimed } = makeClient(
+            [cart({ id: "a-1", tenant_id: "t-a" }), cart({ id: "a-2", tenant_id: "t-a" }), cart({ id: "b-1" })],
+            [{ ...optedIn, id: "t-a" }, optedIn],
+        );
+        (createSupabaseServiceClient as ReturnType<typeof vi.fn>).mockReturnValue(client);
+        (sendCartRecoveryMessage as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true });
+        const json = await (await GET(authedRequest())).json();
+        clock.outOfTime = () => false;
+        expect(json.sent).toBe(1);
+        expect(claimed.size).toBe(1);
+        expect(clock.reportDeferredStores).toHaveBeenCalledWith("abandoned-cart-recovery", 1, 2);
+    });
+
+    it("a database error while preparing the message gives the cart back to the next run", async () => {
+        const { client, updateEq } = makeClient([cart()], [optedIn]);
+        (createSupabaseServiceClient as ReturnType<typeof vi.fn>).mockReturnValue(client);
+        (sendCartRecoveryMessage as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("wallet read failed"));
+        expect((await GET(authedRequest())).status).toBe(500);
+        expect(updateEq).toHaveBeenCalledTimes(2); // the claim, then its release
     });
 
     it("never reads carts of a store not allowed on the shared number", async () => {
