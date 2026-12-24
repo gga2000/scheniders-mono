@@ -89,7 +89,7 @@ export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
                 {number && (slotName === "primary" || !invalid) && (
                     <button
                         type="button"
-                        onClick={() => openWhatsAppChat(number, `مرحباً، بخصوص طلب ${order.order_id}`, t, () => recordContact(order.id))}
+                        onClick={() => openWhatsAppChat(number, `مرحباً، بخصوص طلبك رقم ${order.order_id}`, t, () => recordContact(order.id))}
                         disabled={invalid}
                         className={cn(OW_ICON_BTN, "border-green-300 text-green-700 hover:bg-green-50 dark:border-green-800 dark:text-green-400 dark:hover:bg-green-950/40")}
                         title={invalid ? check.errorMessageAr : t("orderDetail.whatsApp")}

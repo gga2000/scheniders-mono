@@ -46,7 +46,7 @@ export function ProductDetailClient({ product, images, variants, whatsappNumber 
 
   function handleWhatsAppOrder() {
     if (!whatsappNumber) return;
-    const text = `مرحباً، أريد طلب:\n\n${product.name}${
+    const text = `مرحبا، أريد أطلب:\n\n${product.name}${
       selectedVariant ? ` (${selectedVariant.name})` : ""
     }\nالكمية: ${qty}\nالسعر: ${formatIQD(price * qty)}`;
     const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`;
@@ -168,7 +168,7 @@ export function ProductDetailClient({ product, images, variants, whatsappNumber 
               <Plus className="w-4 h-4" />
             </button>
             <span className="text-sm text-zinc-500 mr-2">
-              {inStock ? `${stock} متوفر` : "نفذت الكمية"}
+              {inStock ? `${stock} متوفر` : "نفد المخزون"}
             </span>
           </div>
         </div>
@@ -182,7 +182,7 @@ export function ProductDetailClient({ product, images, variants, whatsappNumber 
             className="flex-1 bg-brand-primary text-white py-3 rounded-lg font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             <ShoppingCart className="w-5 h-5" />
-            أضف إلى السلة
+            أضف للسلة
           </button>
           {whatsappNumber && (
             <button
@@ -191,7 +191,7 @@ export function ProductDetailClient({ product, images, variants, whatsappNumber 
               className="flex-1 bg-green-500 text-white py-3 rounded-lg font-bold hover:bg-green-600 flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               <MessageCircle className="w-5 h-5" />
-              اطلب على واتساب
+              اطلب عبر واتساب
             </button>
           )}
         </div>

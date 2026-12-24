@@ -55,7 +55,7 @@ async function adminGate(caller: Caller, tenantId: string): Promise<NextResponse
 }
 
 function alreadyInvited() {
-    return NextResponse.json({ error: "هذا الشخص مدعو من قبل. اضغط «إرسال من جديد» على دعوته." }, { status: 409 });
+    return NextResponse.json({ error: "هذا الشخص مدعو من قبل. اضغط «دز من جديد» على دعوته." }, { status: 409 });
 }
 
 /**
@@ -109,7 +109,7 @@ async function handlePOST(request: Request) {
         }
         const phone = phoneInput ? normalizeIraqiPhone(phoneInput) : "";
         if (phoneInput && !IRAQI_MOBILE.test(phone)) {
-            return NextResponse.json({ error: "رقم الهاتف غير صحيح. اكتب رقماً عراقياً مثل 07701234567." }, { status: 400 });
+            return NextResponse.json({ error: "رقم الموبايل مو صحيح. اكتب رقم عراقي مثل 07701234567." }, { status: 400 });
         }
         if (!phone && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
             return NextResponse.json({ error: "A valid email or phone number is required" }, { status: 400 });

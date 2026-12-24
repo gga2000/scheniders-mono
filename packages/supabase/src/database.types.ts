@@ -4248,6 +4248,60 @@ export type Database = {
           },
         ]
       }
+      order_address_requests: {
+        Row: {
+          address: string | null
+          answered_at: string | null
+          expires_at: string
+          lat: number | null
+          lng: number | null
+          order_id: string
+          requested_at: string
+          requested_by: string
+          tenant_id: string
+          token: string
+        }
+        Insert: {
+          address?: string | null
+          answered_at?: string | null
+          expires_at: string
+          lat?: number | null
+          lng?: number | null
+          order_id: string
+          requested_at?: string
+          requested_by: string
+          tenant_id: string
+          token: string
+        }
+        Update: {
+          address?: string | null
+          answered_at?: string | null
+          expires_at?: string
+          lat?: number | null
+          lng?: number | null
+          order_id?: string
+          requested_at?: string
+          requested_by?: string
+          tenant_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_address_requests_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_address_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_deletion_log: {
         Row: {
           deleted_at: string
@@ -4642,6 +4696,7 @@ export type Database = {
         Row: {
           changed_at: string
           changed_by: string | null
+          changed_by_id: string | null
           from_status: string | null
           id: string
           notes: string | null
@@ -4652,6 +4707,7 @@ export type Database = {
         Insert: {
           changed_at?: string
           changed_by?: string | null
+          changed_by_id?: string | null
           from_status?: string | null
           id?: string
           notes?: string | null
@@ -4662,6 +4718,7 @@ export type Database = {
         Update: {
           changed_at?: string
           changed_by?: string | null
+          changed_by_id?: string | null
           from_status?: string | null
           id?: string
           notes?: string | null
@@ -11727,6 +11784,10 @@ export type Database = {
         Returns: string
       }
       start_qi_auto_refill: { Args: { _tenant_id: string }; Returns: Json }
+      storage_object_readable: {
+        Args: { p_bucket: string; p_name: string; p_owner_id: string }
+        Returns: boolean
+      }
       storage_object_writable: {
         Args: { p_bucket: string; p_name: string; p_owner_id: string }
         Returns: boolean

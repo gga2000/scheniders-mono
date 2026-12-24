@@ -34,16 +34,9 @@ export const bookingPack: ContentPack = {
     about: {
         title_i18n: { ar: "وكتك محجوز إلك", en: "Your time is kept for you" },
         body_i18n: {
-            ar: "نطلعلك بس الأوقات الفاضية فعلاً، وعلى طول الخدمات اللي اخترتها.",
+            ar: "نطلعلك بس الأوقات الفاضية فعلاً، واللي تكفي كل الخدمات اللي اخترتها.",
             en: "We show only the times that are really free, long enough for the services you chose.",
         },
-    },
-    founder: {
-        quote_i18n: {
-            ar: "وكت الزبون غالي، ما نخليه ينتظر.",
-            en: "A customer's time is precious; we don't keep them waiting.",
-        },
-        role_i18n: { ar: "صاحب المحل", en: "Owner" },
     },
     pillars: [
         {
@@ -54,7 +47,7 @@ export const bookingPack: ContentPack = {
             },
         },
         {
-            title_i18n: { ar: "على طول خدماتك", en: "Fits your services" },
+            title_i18n: { ar: "وكت يكفي خدماتك", en: "Fits your services" },
             body_i18n: {
                 ar: "اختار أكثر من خدمة، ونحسب الوكت اللي يكفيها كلها.",
                 en: "Pick more than one service and we find a time long enough for all of them.",
@@ -92,7 +85,7 @@ export const bookingPack: ContentPack = {
         {
             q_i18n: { ar: "أكدر أغيّر أو ألغي موعدي؟", en: "Can I change or cancel my booking?" },
             a_i18n: {
-                ar: "نعم، راسلنا قبل الموعد، ونغيّره أو نلغيه.",
+                ar: "إي، راسلنا قبل الموعد، ونغيّره أو نلغيه.",
                 en: "Yes, message us before your time and we change or cancel it.",
             },
         },
@@ -108,7 +101,7 @@ export const bookingPack: ContentPack = {
         {
             q_i18n: { ar: "أكدر أحجز لشخص ثاني؟", en: "Can I book for someone else?" },
             a_i18n: {
-                ar: "نعم، اكتب اسمه ورقمه بالحجز حتى نعرفه لمن يجي.",
+                ar: "إي، اكتب اسمه ورقمه بالحجز حتى نعرفه لما يجي.",
                 en: "Yes, write their name and number in the booking so we know them when they come.",
             },
         },

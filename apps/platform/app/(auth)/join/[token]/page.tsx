@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, Loader2, Lock, Mail, User, UserPlus, Users } from "lucide-react";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useAuth } from "@/components/auth/auth-provider";
 import { supabase } from "@/lib/supabase";
@@ -43,6 +44,7 @@ function ErrorLine({ text }: { text: string }) {
  */
 function JoinInvite({ token }: { token: string }) {
     const { t } = useLanguage();
+    const errorText = useErrorText();
     const dir = useTextDir();
     const router = useRouter();
     const { user, isLoading: authLoading, signInWithGoogle, signOut, refreshProfile } = useAuth();
@@ -170,7 +172,7 @@ function JoinInvite({ token }: { token: string }) {
                         {t("team.join.signedInAs")}{" "}
                         <span dir="ltr" className="font-medium text-[#1E1E1E]">{user.email}</span>
                     </p>
-                    {error && <ErrorLine text={error} />}
+                    {error && <ErrorLine text={errorText(error)} />}
                     {/* C3: the consent checkbox goes here, and the button waits for it. */}
                     <button type="button" onClick={join} disabled={busy} className={PRIMARY}>
                         {busy ? (
@@ -210,7 +212,7 @@ function JoinInvite({ token }: { token: string }) {
         <div className="px-6 sm:px-8 pt-3 pb-8">
             <AuthCardHeading icon={<UserPlus className="w-5 h-5" />} title={title} subtitle={subtitle} />
             <div className="mt-6 space-y-3">
-                {error && <ErrorLine text={error} />}
+                {error && <ErrorLine text={errorText(error)} />}
                 <button type="button" onClick={google} disabled={busy} className={SECONDARY}>
                     <GoogleMark />
                     <span>{t("login.google")}</span>

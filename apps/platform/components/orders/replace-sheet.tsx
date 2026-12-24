@@ -11,6 +11,7 @@ import {
 } from "@scheniders/ui/dialog";
 import { Textarea } from "@scheniders/ui/textarea";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
 import { previewReplacement } from "@/lib/after-sale/replacement-math";
 import type { RefundableLine, RefundSelection } from "@/lib/refunds/refund-math";
@@ -65,6 +66,7 @@ interface ReplaceSheetProps {
 export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, onSubmit, initial }: ReplaceSheetProps) {
     const isMobile = useIsMobile();
     const { t } = useLanguage();
+    const errorText = useErrorText();
 
     const [quantities, setQuantities] = useState<Record<number, number>>({});
     const [outItems, setOutItems] = useState<ReplacementOutItem[]>([]);
@@ -283,7 +285,7 @@ export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, on
                                     </div>
                                 )}
                             </dl>
-                            {error && <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+                            {error && <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-400">{errorText(error)}</p>}
                             <button
                                 type="button"
                                 onClick={handleSubmit}

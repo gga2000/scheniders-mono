@@ -21,6 +21,7 @@
     "./provider-base-url": "./src/provider-base-url.ts",
     "./font-stack": "./src/font-stack.ts",
     "./ad-attribution": "./src/ad-attribution.ts",
+    "./address-link": "./src/address-link.ts",
     "./analytics-url": "./src/analytics-url.ts",
     "./safe-redirect-path": "./src/safe-redirect-path.ts",
     "./sentry-scrub": "./src/sentry-scrub.ts",

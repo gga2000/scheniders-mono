@@ -65,7 +65,7 @@ describe("ImportReviewTable in Arabic", () => {
     it("shows no raw keys or English labels, with the row options open", () => {
         renderTable();
         fireEvent.click(screen.getByText("S1"));
-        fireEvent.click(screen.getByRole("button", { name: /إظهار 1/ }));
+        fireEvent.click(screen.getByRole("button", { name: /إظهار .*\(1\)/ }));
         const text = document.body.textContent ?? "";
         expect(text).not.toContain("deliveryImport.");
         for (const english of ["Clean Match", "Amount Mismatch", "Resolve This Row", "Skip this row", "PDF Data", "Export CSV", "Matched By"]) {

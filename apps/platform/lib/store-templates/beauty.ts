@@ -104,7 +104,7 @@ const needTiles = () =>
 const routine = () =>
     s("product_bundles", {
         layout: "routine",
-        heading_i18n: { ar: "روتينك بخطوة وحدة", en: "Your routine in one tap", ku: "ڕۆتینەکەت بە یەک کرتە" },
+        heading_i18n: { ar: "روتينج بخطوة وحدة", en: "Your routine in one tap", ku: "ڕۆتینەکەت بە یەک کرتە" },
     });
 
 function buildBeauty(): StoreTemplate {
@@ -114,7 +114,7 @@ function buildBeauty(): StoreTemplate {
         name_i18n: { en: "Beauty", ar: "بيوتي" },
         description_i18n: {
             en: "For skincare, makeup and perfume: each product on its own soft colour, shop by need, routines as one bundle, and a product page that shows what is inside and how to use it.",
-            ar: "للعناية والمكياج والعطور: كل منتج على لونه الهادئ، تسوّق حسب الحاجة، الروتين كباقة وحدة، وصفحة منتج توضّح شنو بداخله وشلون ينستخدم.",
+            ar: "للعناية والمكياج والعطور: كل منتج على لونه الهادئ، تسوّق حسب الحاجة، الروتين باقة وحدة، وصفحة منتج تبيّن شنو بداخله وشلون ينستعمل.",
         },
         brand_kit: {
             colors: {
@@ -220,7 +220,7 @@ function buildBeauty(): StoreTemplate {
                     heading_i18n: { ar: "شنو بداخله", en: "What is inside", ku: "چی تێدایە" },
                 }),
                 s("usage_steps", {
-                    heading_i18n: { ar: "شلون تستخدمينه", en: "How to use it", ku: "چۆن بەکاری بهێنیت" },
+                    heading_i18n: { ar: "شلون تستعملينه", en: "How to use it", ku: "چۆن بەکاری بهێنیت" },
                 }),
                 // The texture photo, once the merchant adds it.
                 s("image_gallery", {

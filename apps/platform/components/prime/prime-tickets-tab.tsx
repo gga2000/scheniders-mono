@@ -1,15 +1,18 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { BellRing, Paperclip, Plus, Search, Send } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import type { PrimeBoardOrder } from "@/hooks/use-prime-board";
+import { useAuth } from "@/components/auth/auth-provider";
+import type { PrimeBoardData, PrimeBoardOrder } from "@/hooks/use-prime-board";
+import { usePrimeTicketsSeen } from "@/hooks/use-prime-tickets-seen";
 import { usePrimeFindParcel, usePrimeTicketChat, usePrimeTicketWrite, usePrimeTickets, type PrimeTicketView, type PrimeTicketWriteAnswer } from "@/hooks/use-prime-tickets";
 import { primeWhen } from "@/lib/prime/when";
 import type { PrimeTicketDraft } from "@/lib/prime/ticket-drafts";
-import { primeNudgeDays, type PrimeTicketTurn } from "@/lib/prime/ticket-turn";
+import { primeInboxOrder, primeNudgeDays, type PrimeTicketTurn } from "@/lib/prime/ticket-turn";
 import { cn } from "@/lib/utils";
+import { PrimeTicketFacts } from "./prime-ticket-facts";
 import { PrimeTurnTag } from "./prime-turn-tag";
 
 type TicketsQuery = Pick<ReturnType<typeof usePrimeTickets>, "data" | "isPending" | "isError">;
@@ -40,6 +43,7 @@ function useExplain() {
 export function PrimeTicketsTab({
     tickets,
     turns,
+    board,
     linkedTicket = null,
     newFor,
     onNew,
@@ -48,6 +52,8 @@ export function PrimeTicketsTab({
     tickets: TicketsQuery;
     /** Whose turn each open ticket is, by ticket id. */
     turns: ReadonlyMap<number, PrimeTicketTurn>;
+    /** The parcels on the board, for the facts above a chat. */
+    board: PrimeBoardData | null;
     /** The ticket a notice linked to (a reply from Prime): opened first, under its open or closed list. */
     linkedTicket?: number | null;
     /** A new ticket on this order's parcel, its first message drafted when it comes from a payment's difference. */
@@ -67,9 +73,18 @@ export function PrimeTicketsTab({
     // Read once: a wait counted in days does not move while the tab is open.
     const [now] = useState(() => Date.now());
     const [selected, setSelected] = useState<number | null>(linkedTicket);
-    const shown = list.filter((ticket) => ticket.open === (filter === "open"));
+    const { tenantId } = useAuth();
+    const { isSeen, markSeen } = usePrimeTicketsSeen(tenantId);
+    // The ones waiting on the shop first, each group newest first.
+    const shown = primeInboxOrder(list.filter((ticket) => ticket.open === (filter === "open")), turns);
     const current = newFor ? null : (shown.find((ticket) => ticket.ticketId === selected) ?? shown[0] ?? null);
     const counts = { open: list.filter((ticket) => ticket.open).length, closed: list.filter((ticket) => !ticket.open).length };
+
+    // The chat on screen is read; a new answer to it is read as it comes.
+    const [currentId, currentAt] = [current?.ticketId, current?.at];
+    useEffect(() => {
+        if (currentId !== undefined && currentAt) markSeen(currentId, currentAt);
+    }, [currentId, currentAt, markSeen]);
 
     if (tickets.isPending) return <div className="h-64 animate-pulse rounded-[22px] bg-[var(--card-bg)]" aria-busy="true" />;
     if (tickets.isError) return <p className="rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] p-6 text-sm text-muted">{t("orders.prime.unreachable")}</p>;
@@ -123,7 +138,9 @@ export function PrimeTicketsTab({
                         {filter === "open" ? t("prime.tickets.noneOpen") : t("prime.tickets.noneClosed")}
                     </p>
                 ) : (
-                    shown.map((ticket) => (
+                    shown.map((ticket) => {
+                        const unread = turns.get(ticket.ticketId)?.waitsOn === "shop" && !isSeen(ticket.ticketId, ticket.at);
+                        return (
                         <button
                             key={ticket.ticketId}
                             type="button"
@@ -138,9 +155,12 @@ export function PrimeTicketsTab({
                             )}
                         >
                             <span className="flex items-center justify-between gap-2">
-                                <b dir={dir} className="truncate text-left text-sm text-foreground">
-                                    {ticket.customerName || ticket.orderNumber}
-                                </b>
+                                <span className="flex min-w-0 items-center gap-2">
+                                    {unread && <i role="img" aria-label={t("prime.tickets.unread")} data-ticket-unread className="h-2 w-2 shrink-0 rounded-full bg-[#D92D20]" />}
+                                    <b dir={dir} className="truncate text-left text-sm text-foreground">
+                                        {ticket.customerName || ticket.orderNumber}
+                                    </b>
+                                </span>
                                 {ticket.at && (
                                     <span dir={dir} className="shrink-0 text-[11px] text-muted">
                                         {primeWhen(ticket.at, t, language)}
@@ -150,18 +170,19 @@ export function PrimeTicketsTab({
                             <span dir={dir} className="truncate text-left text-xs font-semibold text-[#4A4A4A] dark:text-white/70">
                                 {ticket.subject ?? t("prime.page.ticket")} · <bdi className="tabular-nums">{ticket.caseId}</bdi>
                             </span>
-                            <span dir="auto" className="truncate text-left text-xs text-muted">
+                            <span dir="auto" className={cn("truncate text-left text-xs", unread ? "font-semibold text-foreground" : "text-muted")}>
                                 {ticket.latestMessage ?? "—"}
                             </span>
                             <PrimeTurnTag turn={turns.get(ticket.ticketId)} now={now} />
                         </button>
-                    ))
+                        );
+                    })
                 )}
             </nav>
             {newFor ? (
                 <PrimeNewTicket key={`${newFor.orderId}:${newFor.draft?.text ?? ""}`} orderId={newFor.orderId} order={newFor.order} label={newFor.label ?? newFor.orderId} draft={newFor.draft ?? null} subjects={subjects} onDone={onNewDone} />
             ) : current ? (
-                <PrimeTicketChat key={current.ticketId} ticket={current} nudgeDays={primeNudgeDays(turns.get(current.ticketId), now)} />
+                <PrimeTicketChat key={current.ticketId} ticket={current} board={board} nudgeDays={primeNudgeDays(turns.get(current.ticketId), now)} />
             ) : (
                 <section className="rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] p-8" />
             )}
@@ -227,7 +248,7 @@ function PrimeFindParcel({ onFound }: { onFound: (orderId: string, label: string
     );
 }
 
-function PrimeTicketChat({ ticket, nudgeDays }: { ticket: PrimeTicketView; /** Days Prime has owed an answer, once it is worth a reminder. */ nudgeDays: number | null }) {
+function PrimeTicketChat({ ticket, board, nudgeDays }: { ticket: PrimeTicketView; board: PrimeBoardData | null; /** Days Prime has owed an answer, once it is worth a reminder. */ nudgeDays: number | null }) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const { ticketId } = ticket;
@@ -296,6 +317,7 @@ function PrimeTicketChat({ ticket, nudgeDays }: { ticket: PrimeTicketView; /** D
                     </Link>
                 </div>
             </header>
+            <PrimeTicketFacts orderId={ticket.orderId} data={board} />
             {chat.isPending ? (
                 <div className="h-48 animate-pulse rounded-xl bg-black/[0.03] dark:bg-white/5" aria-busy="true" />
             ) : chat.isError || !chat.data ? (

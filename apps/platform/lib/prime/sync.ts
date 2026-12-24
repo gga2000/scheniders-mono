@@ -3,6 +3,7 @@ import type { Order } from "@/types/order";
 import { buildStatusUpdate } from "@/lib/orders/status-update";
 import { resolveStatusForOrder } from "@/lib/order-status-machine";
 import { PRIME_INFO_BATCH, type PrimeClient, type PrimeShipmentInfo } from "@/lib/prime/client";
+import { primeDeliveredAsAsked } from "@/lib/prime/delivered-amount";
 import { noticeDelivered, noticeParcelFlag, type PrimeNoticeOrder } from "@/lib/prime/notify";
 import {
     clearPrimeAttention,
@@ -32,7 +33,11 @@ type TrackedRow = {
     case_id: number;
     shipment_status: string | null;
     step_code: string | null;
-    orders: Pick<Order, "id" | "order_id" | "customer_name" | "city" | "status" | "version" | "is_return" | "attention_reasons">;
+    orders: Pick<
+        Order,
+        | "id" | "order_id" | "customer_name" | "city" | "status" | "version" | "attention_reasons"
+        | "price" | "delivery_fee" | "payment_status" | "is_return" | "is_replacement" | "is_gift" | "payer"
+    >;
 };
 
 /** The order a Prime notice is about, as the notice reads it. */
@@ -67,7 +72,7 @@ export interface PrimeSyncOutcome {
 
 /** The columns a status read needs of a tracked shipment and its order. */
 const TRACKED_SELECT =
-    "id, case_id, shipment_status, step_code, orders!inner(id, order_id, customer_name, city, status, version, is_return, attention_reasons)";
+    "id, case_id, shipment_status, step_code, orders!inner(id, order_id, customer_name, city, status, version, attention_reasons, price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer)";
 
 /** What a status read did to the parcels it read. */
 type ReadCounts = Pick<PrimeSyncOutcome, "checked" | "delivered" | "flagged" | "conflicts">;
@@ -209,8 +214,9 @@ async function applyInfo(
 
     let result: Applied = { kind: "moved" };
     if (status !== row.shipment_status) {
-        const action = primeStatusAction(status);
         const order = row.orders;
+        // Judged on the amount Prime reports now, not on what we sent it.
+        const action = primeDeliveredAsAsked(status, info.receiptAmtIqd, order) ? ({ kind: "deliver" } as const) : primeStatusAction(status);
         let patch: Partial<Order> | null = null;
         if (action.kind === "deliver") {
             patch = {

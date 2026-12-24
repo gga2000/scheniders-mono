@@ -166,7 +166,7 @@ type Frame = NonNullable<Props["frame"]>;
 const SECTION_NAME = { en: "Image gallery", ar: "ألبوم صور" } as const;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "From the lookbook", ar: "من اللوك بوك" },
+  heading_i18n: { en: "From the lookbook", ar: "من ألبوم إطلالاتنا" },
   layout: "grid",
   images: [
     { url: "", caption_i18n: { en: "Look 01", ar: "إطلالة 01" } },

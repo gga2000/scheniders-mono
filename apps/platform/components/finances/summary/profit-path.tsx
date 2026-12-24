@@ -270,7 +270,7 @@ export function ProfitPath({ daily }: ProfitPathProps) {
                                     />
                                     <span
                                         className={cn(
-                                            "pointer-events-none absolute right-0 whitespace-nowrap text-[12px] font-semibold tabular-nums",
+                                            "pointer-events-none absolute right-0 whitespace-nowrap rounded-md bg-[var(--card-bg)] px-1 text-[12px] font-semibold tabular-nums",
                                             sign(net),
                                             hovered !== null && "opacity-0",
                                         )}

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, Trash2, Tags } from "lucide-react";
 import type { ProductAttributeDef } from "@scheniders/shared";
 import type { AttributeDefWrite } from "@/hooks/use-product-attributes-query";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
 import { useBusinessTypes } from "@/hooks/use-tenant";
 import { examplePlaceholder } from "@/lib/business-types";
@@ -186,6 +187,7 @@ export function AttributeFormModal({
     existingKeys: string[];
 }) {
     const { t } = useLanguage();
+    const errorText = useErrorText();
     // Examples from what the store sells (B10); neutral for a store that never said.
     const businessTypes = useBusinessTypes();
     const [form, setForm] = useState<AttributeFormData>(EMPTY);
@@ -391,7 +393,7 @@ export function AttributeFormModal({
                                     </div>
                                     <div>
                                         <label className={labelCls} htmlFor="attr-unit-ar">{t("attributes.unitAr")}</label>
-                                        <input id="attr-unit-ar" className={inputCls} value={form.unit_ar} onChange={(e) => set("unit_ar", e.target.value)} placeholder="من ٥" />
+                                        <input id="attr-unit-ar" className={inputCls} value={form.unit_ar} onChange={(e) => set("unit_ar", e.target.value)} placeholder="من 5" />
                                     </div>
                                     <div>
                                         <label className={labelCls} htmlFor="attr-unit-en">{t("attributes.unitEn")}</label>
@@ -412,7 +414,7 @@ export function AttributeFormModal({
                             </div>
 
                             {serverError && (
-                                <p role="alert" className="text-sm text-red-500 break-words">{serverError}</p>
+                                <p role="alert" className="text-sm text-red-500 break-words">{errorText(serverError)}</p>
                             )}
                         </div>
 

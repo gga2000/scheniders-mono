@@ -50,6 +50,18 @@ describe("LazyPart", () => {
         expect(screen.getByTestId("sheet")).toBeTruthy();
     });
 
+    it("a part nobody can tap for tries again when the connection comes back", async () => {
+        const load = vi.fn(async () => Sheet).mockRejectedValueOnce(new Error("offline"));
+        render(<LazyPart load={load} when props={{ open: true }} fallback={<p>waiting</p>} />);
+        expect(screen.getByText("waiting")).toBeTruthy();
+        await settle();
+        expect(screen.queryByTestId("sheet")).toBeNull();
+        await act(async () => { window.dispatchEvent(new Event("online")); });
+        await settle();
+        expect(screen.getByTestId("sheet")).toBeTruthy();
+        expect(screen.queryByText("waiting")).toBeNull();
+    });
+
     it("a silent part only reports", async () => {
         const load = vi.fn(async () => Sheet).mockRejectedValue(new Error("offline"));
         render(<LazyPart load={load} when props={{ open: true }} silent />);

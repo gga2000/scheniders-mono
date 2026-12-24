@@ -35,6 +35,7 @@ storybook-static
 # playwright
 test-results/
 playwright-report/
+packages/e2e/.logs/
 
 # AI tooling
 .agents/

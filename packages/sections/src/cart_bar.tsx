@@ -29,7 +29,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Cart bar", ar: "شريط السلة" },
   description: {
     en: "Appears at the bottom once the cart has items: item count, total and a button to the cart.",
-    ar: "يطلع جوّا الشاشة من يصير بالسلة شي: عدد القطع، المجموع، وزر للسلة.",
+    ar: "يطلع تحت بالشاشة لما يصير شي بالسلة: عدد القطع، المجموع، وزر للسلة.",
   },
   thumbnail: "/sections/cart_bar.svg",
   valid_on: ["home", "category", "search"],

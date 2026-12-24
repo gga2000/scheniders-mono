@@ -146,7 +146,7 @@ export function PdpInfoTabsRender({
               className="font-body text-sm italic"
               style={{ color: "var(--bk-ink-faint, rgb(26 26 26 / 0.4))" }}
             >
-              {locale !== "en" ? "لا توجد تفاصيل بعد." : "No details yet."}
+              {locale !== "en" ? "بعد ماكو تفاصيل." : "No details yet."}
             </p>
           )}
         </div>

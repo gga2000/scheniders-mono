@@ -41,6 +41,7 @@ const FILES = [
   "lib/coupon-limits.ts",
   // The shopper's own order page.
   "components/order-page/strings.ts",
+  "components/storefront/AddressForm.tsx",
 ] as const;
 
 /** The sections a shopper fills in to order, sign up and track, by their

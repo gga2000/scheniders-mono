@@ -25,7 +25,7 @@ const schema = z.object({
 type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "You might also like", ar: "قد يعجبك أيضاً" },
+  heading_i18n: { en: "You might also like", ar: "منتجات ممكن تعجبك" },
   layout: "carousel",
   limit: 8,
 };
@@ -139,7 +139,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Related products", ar: "منتجات ذات صلة" },
   description: {
     en: "You-might-also-like products on the PDP, as a carousel or grid.",
-    ar: "منتجات قد تعجبك على صفحة المنتج، شريط أو شبكة.",
+    ar: "منتجات ممكن تعجب الزبون بصفحة المنتج، شريط أو شبكة.",
   },
   thumbnail: "/sections/pdp_related_products.svg",
   valid_on: ["product"],

@@ -10,18 +10,18 @@ export const coffeePack: ContentPack = {
         en: "Coffee",
     },
     description_i18n: {
-        ar: "حبوب محمصة طازج، تحميص ومطحنة على كيفك.",
-        en: "Fresh-roasted beans, roast and grind your way.",
+        ar: "حبوب قهوة، تحميص وطحنة على كيفك.",
+        en: "Coffee beans, roast and grind your way.",
     },
     match: [/coffee|roast|cafe|قهوة|بن/i],
     hero: {
         headline_i18n: {
-            ar: "قهوتك، محمصة هذا الأسبوع",
-            en: "Your coffee, roasted this week",
+            ar: "قهوتك، على طريقتك",
+            en: "Your coffee, your way",
         },
         sub_i18n: {
-            ar: "حبوب مختارة من مزارع معروفة، نحمّصها بكميات صغيرة ونطحنها على طريقتك.",
-            en: "Beans from named farms, roasted in small batches and ground your way.",
+            ar: "اختار الحبوب والتحميص والطحنة، توصل لبابك وتدفع لما تستلم.",
+            en: "Choose the beans, the roast and the grind, delivered to your door and paid on arrival.",
         },
         cta_label_i18n: {
             ar: "شوف الحبوب",
@@ -34,44 +34,34 @@ export const coffeePack: ContentPack = {
             en: "Who we are",
         },
         body_i18n: {
-            ar: "محمصة صغيرة نشتري الحبوب الخضراء بأنفسنا ونحمّص كل أسبوع. تاريخ التحميص مكتوب على كل كيس.",
-            en: "A small roastery that buys its own green beans and roasts every week. The roast date is on every bag.",
+            ar: "متجر قهوة عراقي. اختار الحبوب والتحميص والطحنة اللي تناسبك، والدفع عند الاستلام، والتوصيل لكل المحافظات.",
+            en: "An Iraqi coffee store. Choose the beans, roast and grind that suit you. Cash on delivery, to every governorate.",
         },
     },
     about: {
         title_i18n: {
-            ar: "محمصة صغيرة",
-            en: "A small roastery",
+            ar: "قهوة على طريقتك",
+            en: "Coffee your way",
         },
         body_i18n: {
-            ar: "نحمّص كل أسبوع بكميات صغيرة حتى توصلك القهوة بأحسن حالها.",
-            en: "We roast every week in small batches so your coffee arrives at its best.",
-        },
-    },
-    founder: {
-        quote_i18n: {
-            ar: "القهوة اللي ما نشربها بأنفسنا ما تنباع.",
-            en: "Coffee we would not drink ourselves is not for sale.",
-        },
-        role_i18n: {
-            ar: "المحمّص",
-            en: "Roaster",
+            ar: "تختار الحبوب والطحنة، ونوصلها لبابك.",
+            en: "You choose the beans and the grind, and we bring them to your door.",
         },
     },
     pillars: [
         {
             title_i18n: {
-                ar: "تحميص طازج",
-                en: "Fresh roast",
+                ar: "تحميص على ذوقك",
+                en: "Roast to your taste",
             },
             body_i18n: {
-                ar: "كل كيس عليه تاريخ التحميص، وما نشحن حبوب عمرها أكثر من أسبوعين.",
-                en: "Every bag carries its roast date; we never ship beans older than two weeks.",
+                ar: "فاتح أو متوسط أو غامق، اختار اللي يعجبك.",
+                en: "Light, medium or dark: pick the one you like.",
             },
         },
         {
             title_i18n: {
-                ar: "مطحنة على كيفك",
+                ar: "مطحونة على كيفك",
                 en: "Ground your way",
             },
             body_i18n: {
@@ -81,26 +71,26 @@ export const coffeePack: ContentPack = {
         },
         {
             title_i18n: {
-                ar: "من مزارع معروفة",
-                en: "From named farms",
+                ar: "اسألنا قبل ما تطلب",
+                en: "Ask us before you order",
             },
             body_i18n: {
-                ar: "نكتب البلد والمزرعة والارتفاع لكل حبوب.",
-                en: "We name the country, farm and altitude for every bean.",
+                ar: "عن المصدر أو التحميص أو الطحنة، راسلنا.",
+                en: "About the origin, the roast or the grind, message us.",
             },
         },
     ],
     trust: [
         {
-            ar: "محمصة هذا الأسبوع",
-            en: "Roasted this week",
+            ar: "اسألنا قبل ما تطلب",
+            en: "Ask us before you order",
         },
         {
             ar: "الدفع عند الاستلام",
             en: "Cash on delivery",
         },
         {
-            ar: "مطحنة على طلبك",
+            ar: "مطحونة على طلبك",
             en: "Ground to order",
         },
         {
@@ -115,7 +105,7 @@ export const coffeePack: ContentPack = {
                 en: "How long does the coffee stay fresh?",
             },
             a_i18n: {
-                ar: "أحسن طعم خلال شهر من التحميص. خلي الكيس مسكر وبعيد عن الحرارة.",
+                ar: "أحسن طعم خلال شهر من التحميص. سدّ الكيس زين وخليه بعيد عن الحرارة.",
                 en: "Best within a month of roasting. Keep the bag sealed and away from heat.",
             },
         },
@@ -135,7 +125,7 @@ export const coffeePack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                ar: "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
                 en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
@@ -143,7 +133,7 @@ export const coffeePack: ContentPack = {
     faq_orders: [
         {
             q_i18n: {
-                ar: "كيف ألغي طلبي؟",
+                ar: "شلون ألغي طلبي؟",
                 en: "How do I cancel an order?",
             },
             a_i18n: {
@@ -165,7 +155,7 @@ export const coffeePack: ContentPack = {
                 en: "How do I track my order?",
             },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلنا على واتساب.",
+                ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
                 en: "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
             },
         },
@@ -222,33 +212,33 @@ export const coffeePack: ContentPack = {
     ],
     pdp: {
         urgency_i18n: {
-            ar: "دفعة هذا الأسبوع خلصت تقريباً — باقي {count} كيس",
-            en: "This week's batch is almost gone — {count} bags left",
+            ar: "باقي {count} بس",
+            en: "Only {count} bags left",
         },
         feature_title_i18n: {
-            ar: "شنو مميز بهذي الحبوب؟",
+            ar: "شنو مميز بهاي الحبوب؟",
             en: "What is special about these beans?",
         },
     },
     bestsellers: {
         eyebrow_i18n: {
-            ar: "الأكثر طلباً",
-            en: "Most ordered",
+            ar: "من متجرنا",
+            en: "From our store",
         },
         heading_i18n: {
-            ar: "أكثر حبوبنا طلباً",
-            en: "Our most-ordered beans",
+            ar: "قهوتنا",
+            en: "Our coffee",
         },
         sub_i18n: {
-            ar: "اللي يرجعون له زبائننا",
-            en: "What our customers come back for",
+            ar: "اختار الحبوب اللي تناسب طريقتك",
+            en: "Pick the beans that suit your method",
         },
     },
     spotlights: [
         {
             slug: "single-origin",
             name_i18n: {
-                ar: "أصل واحد",
+                ar: "مصدر واحد",
                 en: "Single origin",
             },
         },
@@ -268,7 +258,7 @@ export const coffeePack: ContentPack = {
                 en: "For espresso",
             },
             sub_i18n: {
-                ar: "تحميص أغمق وجسم ثقيل",
+                ar: "تحميص أغمق وقوام ثقيل",
                 en: "Darker roast, heavy body",
             },
             cta_label_i18n: {
@@ -308,15 +298,15 @@ export const coffeePack: ContentPack = {
         },
     ],
     tagline_i18n: {
-        ar: "قهوة محمصة طازج، توصل لبابك",
-        en: "Fresh-roasted coffee, delivered to your door",
+        ar: "قهوة على طريقتك، توصل لبابك",
+        en: "Coffee your way, delivered to your door",
     },
     testimonials: [],
     categories: [
         {
             slug: "single-origin",
             name_i18n: {
-                ar: "أصل واحد",
+                ar: "مصدر واحد",
                 en: "Single origin",
             },
         },
@@ -468,7 +458,7 @@ export const coffeePack: ContentPack = {
                 {
                     value: "honey",
                     label_i18n: {
-                        ar: "هني",
+                        ar: "عسلي",
                         en: "Honey",
                     },
                 },

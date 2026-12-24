@@ -13,71 +13,12 @@ import { authedFetch } from "@/lib/authed-fetch";
 import { saveShopIdentity } from "@/lib/shop-identity";
 import { supabase } from "@/lib/supabase";
 import { foundationStatus, type FoundationStatus } from "@/lib/merchant-guide/foundation";
-import { ORDERS_BANDS } from "@/lib/merchant-guide/value";
+import { GUIDE_PROGRESS_COLUMNS, guideProgressSchema, type GuideAnswers, type GuidePhases } from "@/lib/merchant-guide/progress";
+import { guideProgressKey, readGuideProgress } from "@/lib/frame-reads";
 import { withNewerRows, type PracticeOrder } from "@/lib/merchant-guide/first-order";
 import { orderKeys } from "@/hooks/use-orders-query";
 import { DISPATCH_QUEUE_KEY } from "@/hooks/use-dispatch-queue";
 import { ORDERS_LIST_MUTATION_KEY } from "@/hooks/orders-list-coverage";
-
-const answersSchema = z.object({
-    channel: z.enum(["online", "online_and_shop"]).optional(),
-    staff: z.boolean().optional(),
-    /** «كم طلب يجيك باليوم؟», asked before the welcome; `catch` keeps an unknown answer from breaking the guide. */
-    orders: z.enum(ORDERS_BANDS).optional().catch(undefined),
-});
-export type GuideAnswers = z.infer<typeof answersSchema>;
-
-const firstOrderSchema = z.object({
-    started_at: z.string().optional(),
-    later_at: z.string().optional(),
-    done_at: z.string().optional(),
-    seen: z.array(z.enum(["statuses", "whatsapp"])).optional(),
-});
-
-const tourRecordSchema = z.object({
-    started_at: z.string().optional(),
-    later_at: z.string().optional(),
-    done_at: z.string().optional(),
-    seen: z.array(z.string()).optional(),
-});
-
-const phasesSchema = z.object({
-    first_order: firstOrderSchema.optional(),
-    courier: tourRecordSchema.optional(),
-    products: tourRecordSchema.optional(),
-    money: tourRecordSchema.optional(),
-    customers: tourRecordSchema.optional(),
-    team: tourRecordSchema.optional(),
-    till: tourRecordSchema.optional(),
-    look: tourRecordSchema.optional(),
-    /** Linking Prime, the last phase (Ali, 19 Dec). */
-    prime: tourRecordSchema.optional(),
-    /** The staff tour, for a staff member's own row. */
-    staff: tourRecordSchema.optional(),
-    /** The practice after the first product: from Orders to adding the second one, alone. */
-    find_product: tourRecordSchema.optional(),
-    /** The merchant had no logo yet and put it off: it comes back before the shop opens. */
-    logo_later_at: z.string().optional(),
-    /** «دليلك» hidden for good from its list; Settings brings it back. */
-    list_hidden_at: z.string().optional(),
-    /** No laptop or iPad: the owner chose to set up on the phone (components/computer-setup). */
-    phone_setup_at: z.string().optional(),
-    /** Setup finished on a computer and the owner opened the app on the phone. */
-    phone_open_at: z.string().optional(),
-});
-export type GuidePhases = z.infer<typeof phasesSchema>;
-export type GuideTourRecord = z.infer<typeof tourRecordSchema>;
-
-const progressSchema = z.object({
-    answers: answersSchema,
-    sound_on: z.boolean(),
-    foundation_done_at: z.string().nullable(),
-    done_seen_at: z.string().nullable(),
-    phases: phasesSchema,
-});
-
-const PROGRESS_COLUMNS = "answers, sound_on, foundation_done_at, done_seen_at, phases";
-export type GuideProgress = z.infer<typeof progressSchema>;
 
 /** The oldest ready product, drawn on the done card. */
 export interface GuideFirstProduct {
@@ -98,23 +39,8 @@ export interface GuideShopState {
 /** How often the shop is re-read while the guide is waiting on a step. */
 const SHOP_REFRESH_MS = 4000;
 
-export function guideProgressKey(tenantId: string, userId: string) {
-    return ["merchant-guide-progress", tenantId, userId] as const;
-}
-
 export function guideShopKey(tenantId: string) {
     return ["merchant-guide-shop", tenantId] as const;
-}
-
-async function fetchProgress(tenantId: string, userId: string): Promise<GuideProgress | null> {
-    const { data, error } = await supabase
-        .from("merchant_guide_progress")
-        .select(PROGRESS_COLUMNS)
-        .eq("tenant_id", tenantId)
-        .eq("user_id", userId)
-        .maybeSingle();
-    if (error) throw error;
-    return data ? progressSchema.parse(data) : null;
 }
 
 /** A product a shopper can buy today, before stock: live, priced, with a photo. */
@@ -193,7 +119,7 @@ function required(value: string | null, what: string): string {
 export function useGuideProgress(tenantId: string | null, userId: string | null, enabled: boolean) {
     return useQuery({
         queryKey: guideProgressKey(tenantId ?? "", userId ?? ""),
-        queryFn: () => fetchProgress(required(tenantId, "store"), required(userId, "user")),
+        queryFn: () => readGuideProgress(supabase, required(tenantId, "store"), required(userId, "user")),
         enabled: enabled && !!tenantId && !!userId,
         staleTime: Infinity,
     });
@@ -262,10 +188,10 @@ export function useSaveGuideProgress(tenantId: string | null, userId: string | n
                     { tenant_id: required(tenantId, "store"), user_id: required(userId, "user"), ...patch },
                     { onConflict: "tenant_id,user_id" },
                 )
-                .select(PROGRESS_COLUMNS)
+                .select(GUIDE_PROGRESS_COLUMNS)
                 .single();
             if (error) throw error;
-            return progressSchema.parse(data);
+            return guideProgressSchema.parse(data);
         },
         onSuccess: (row) => {
             queryClient.setQueryData(guideProgressKey(tenantId ?? "", userId ?? ""), row);

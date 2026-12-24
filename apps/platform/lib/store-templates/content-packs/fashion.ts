@@ -10,8 +10,8 @@ export const fashionPack: ContentPack = {
         en: "Fashion",
     },
     description_i18n: {
-        ar: "ملابس بمقاسات واضحة بالسنتيمتر.",
-        en: "Clothing with clear sizes in centimetres.",
+        ar: "ملابس بمقاسات واضحة.",
+        en: "Clothing with clear sizes.",
     },
     match: [/fashion|apparel|cloth|wear|أزياء|ملابس/i],
     hero: {
@@ -34,28 +34,18 @@ export const fashionPack: ContentPack = {
             en: "Who we are",
         },
         body_i18n: {
-            ar: "متجر ملابس عراقي. نصوّر كل قطعة بأنفسنا ونكتب مقاساتها بالسنتيمتر حتى توصلك مثل ما توقعتها.",
-            en: "An Iraqi clothing store. We photograph every piece ourselves and list its measurements in centimetres so it arrives as you expected.",
+            ar: "متجر ملابس عراقي. محتار بالمقاس؟ اسألنا قبل ما تطلب. الدفع عند الاستلام، والتوصيل لكل المحافظات.",
+            en: "An Iraqi clothing store. Not sure of your size? Ask us before you order. Cash on delivery, to every governorate.",
         },
     },
     about: {
         title_i18n: {
-            ar: "مقاسات صادقة",
-            en: "Honest sizing",
+            ar: "محتار بالمقاس؟",
+            en: "Not sure of your size?",
         },
         body_i18n: {
-            ar: "نكتب الطول والعرض بالسنتيمتر لكل قطعة، حتى توصلك على مقاسك.",
-            en: "We list length and width in centimetres for every piece, so it arrives in your size.",
-        },
-    },
-    founder: {
-        quote_i18n: {
-            ar: "نكتب قياس كل قطعة بالسنتيمتر، حتى ما تخمّن مقاسك.",
-            en: "We write every piece's measurements in centimetres, so you never have to guess your size.",
-        },
-        role_i18n: {
-            ar: "المؤسِّس",
-            en: "Founder",
+            ar: "راسلنا بطولك ووزنك ونساعدك تختار.",
+            en: "Message us your height and weight and we help you choose.",
         },
     },
     pillars: [
@@ -71,22 +61,22 @@ export const fashionPack: ContentPack = {
         },
         {
             title_i18n: {
-                ar: "مقاسات بالسنتيمتر",
-                en: "Sizes in centimetres",
+                ar: "محتار بالمقاس؟",
+                en: "Not sure of your size?",
             },
             body_i18n: {
-                ar: "كل قطعة عليها جدول مقاسات مقاس بأيدينا، مو رقم عام.",
-                en: "Every piece has a size chart we measured ourselves, not a generic number.",
+                ar: "راسلنا بطولك ووزنك ونساعدك تختار.",
+                en: "Message us your height and weight and we help you choose.",
             },
         },
         {
             title_i18n: {
-                ar: "خامة مثل الصورة",
-                en: "Fabric as pictured",
+                ar: "الدفع عند الاستلام",
+                en: "Cash on delivery",
             },
             body_i18n: {
-                ar: "نصوّر القطعة الحقيقية بضوء طبيعي — اللي تشوفه هو اللي يوصلك.",
-                en: "We photograph the real piece in daylight — what you see is what arrives.",
+                ar: "تدفع كاش للمندوب لما توصلك القطعة، وما تدفع شي مقدماً.",
+                en: "Pay the courier in cash when the piece arrives; nothing is paid up front.",
             },
         },
     ],
@@ -96,8 +86,8 @@ export const fashionPack: ContentPack = {
             en: "Try before you pay",
         },
         {
-            ar: "مقاسات بالسنتيمتر",
-            en: "Sizes in cm",
+            ar: "اسألنا عن المقاس",
+            en: "Ask us about the size",
         },
         {
             ar: "الدفع عند الاستلام",
@@ -115,8 +105,8 @@ export const fashionPack: ContentPack = {
                 en: "How do I choose my size?",
             },
             a_i18n: {
-                ar: "كل قطعة عليها جدول بالسنتيمتر. قيس قطعة عندك تناسبك وقارن.",
-                en: "Every piece has a chart in centimetres. Measure a piece you own that fits and compare.",
+                ar: "قيس قطعة عندك تناسبك وقارن، وإذا محتار راسلنا بطولك ووزنك.",
+                en: "Measure a piece you own that fits and compare. Not sure? Message us your height and weight.",
             },
         },
         {
@@ -134,7 +124,7 @@ export const fashionPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                ar: "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
                 en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
@@ -142,7 +132,7 @@ export const fashionPack: ContentPack = {
     faq_orders: [
         {
             q_i18n: {
-                ar: "كيف ألغي طلبي؟",
+                ar: "شلون ألغي طلبي؟",
                 en: "How do I cancel an order?",
             },
             a_i18n: {
@@ -164,7 +154,7 @@ export const fashionPack: ContentPack = {
                 en: "How do I track my order?",
             },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلنا على واتساب.",
+                ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
                 en: "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
             },
         },
@@ -221,8 +211,8 @@ export const fashionPack: ContentPack = {
     ],
     pdp: {
         urgency_i18n: {
-            ar: "مقاسات محدودة — باقي {count} قطع",
-            en: "Limited sizes — {count} pieces left",
+            ar: "باقي {count} بس",
+            en: "{count} pieces left",
         },
         feature_title_i18n: {
             ar: "تفاصيل القطعة",
@@ -231,16 +221,16 @@ export const fashionPack: ContentPack = {
     },
     bestsellers: {
         eyebrow_i18n: {
-            ar: "الأكثر مبيعاً",
-            en: "Best sellers",
+            ar: "من متجرنا",
+            en: "From our store",
         },
         heading_i18n: {
-            ar: "أكثر القطع مبيعاً",
-            en: "Our best-selling pieces",
+            ar: "قطعنا",
+            en: "Our pieces",
         },
         sub_i18n: {
-            ar: "اللي طلبوه زبائننا أكثر شي",
-            en: "What our customers ordered most",
+            ar: "اختار اللي يشبهك",
+            en: "Pick what looks like you",
         },
     },
     spotlights: [
@@ -263,7 +253,7 @@ export const fashionPack: ContentPack = {
         {
             slug: "new",
             title_i18n: {
-                ar: "وصل حديثاً",
+                ar: "وصل جديد",
                 en: "New arrivals",
             },
             sub_i18n: {
@@ -329,7 +319,7 @@ export const fashionPack: ContentPack = {
         {
             slug: "new",
             name_i18n: {
-                ar: "وصل حديثاً",
+                ar: "وصل جديد",
                 en: "New arrivals",
             },
         },

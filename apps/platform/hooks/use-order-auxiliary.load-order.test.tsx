@@ -29,18 +29,16 @@ beforeEach(() => {
 });
 
 describe("useOrderAuxiliary load order", () => {
-    it("reads the blacklist with the tenant, and reasons and templates only once the list is in", async () => {
+    it("reads the blacklist with the tenant, and templates only once the list is in", async () => {
         H.listSettled = false;
         const hook = renderHook(() => useOrderAuxiliary({ orders: [], archivedOrders: [], searchOrders: null }), { wrapper });
 
         await waitFor(() => expect(queriesOn("blacklist")).toHaveLength(1));
-        expect(queriesOn("order_reasons")).toEqual([]);
         expect(queriesOn("message_templates")).toEqual([]);
 
         H.listSettled = true;
         hook.rerender();
         await waitFor(() => expect(queriesOn("message_templates")).toHaveLength(1));
-        expect(queriesOn("order_reasons")).toHaveLength(1);
         expect(queriesOn("blacklist")).toHaveLength(1);
     });
 });

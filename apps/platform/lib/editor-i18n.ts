@@ -133,7 +133,7 @@ export const STRINGS = {
         all_pages: { en: "More pages ({n})", ar: "صفحات ثانية ({n})", ku: "پەڕەی تر ({n})" },
         // Setup mode: while the setup guide runs the basics, the rail shows
         // only the two screens the basics need and locks the rest.
-        setup_heading: { en: "Set up your shop", ar: "جهّز محلك", ku: "فرۆشگاکەت ئامادە بکە" },
+        setup_heading: { en: "Set up your shop", ar: "جهّز متجرك", ku: "فرۆشگاکەت ئامادە بکە" },
         setup_locked: { en: "Opens after the basics", ar: "تنفتح بعد الأساس", ku: "دوای بنەڕەتەکان دەکرێتەوە" },
         setup_locked_pages: { en: "Pages", ar: "الصفحات", ku: "پەڕەکان" },
         setup_locked_offers: { en: "Discounts and offers", ar: "الخصومات والعروض", ku: "داشکاندن و پێشکەشکراوەکان" },
@@ -155,7 +155,7 @@ export const STRINGS = {
         page_policy_returns: { en: "Returns policy", ar: "سياسة الإرجاع", ku: "سیاسەتی گەڕاندنەوە" },
         page_policy_privacy: { en: "Privacy policy", ar: "سياسة الخصوصية", ku: "سیاسەتی تایبەتمەندێتی" },
         page_policy_terms: { en: "Terms", ar: "الشروط والأحكام", ku: "مەرجەکانی خزمەتگوزاری" },
-        page_not_found: { en: "Page not found", ar: "صفحة غير موجودة", ku: "پەڕە نەدۆزرایەوە" },
+        page_not_found: { en: "Page not found", ar: "الصفحة مو موجودة", ku: "پەڕە نەدۆزرایەوە" },
         // Settings
         setting_brand_kit: { en: "Style & branding", ar: "هوية العلامة", ku: "کیتی برێند" },
         setting_health: { en: "Store health", ar: "صحة المتجر", ku: "تەندروستی فرۆشگا" },
@@ -236,9 +236,9 @@ export const STRINGS = {
         label_hint: { en: "Shown only in the editor — doesn’t affect the storefront.", ar: "يطلع بس بالمحرر — ما يأثر على المتجر.", ku: "تەنیا لە دەستکاریکەردا دەردەکەوێت — کاریگەری لەسەر فرۆشگا نییە." },
         tab_properties: { en: "Properties", ar: "الخصائص", ku: "تایبەتمەندی" },
         tab_visibility: { en: "Visibility", ar: "الظهور", ku: "دەرکەوتن" },
-        tab_variants: { en: "Variants", ar: "الاختلافات", ku: "جیاوازی" },
+        tab_variants: { en: "Variants", ar: "النسخ", ku: "جیاوازی" },
         // tFormat: {type}
-        missing_schema: { en: "No schema registered for “{type}”.", ar: "ماكو مخطط مسجّل لـ “{type}”.", ku: "هیچ نەخشەیەک تۆمارنەکراوە بۆ “{type}”." },
+        missing_schema: { en: "No schema registered for “{type}”.", ar: "ما كدرنا نعرض إعدادات هذا القسم ({type}). حدّث الصفحة وجرّب مرة ثانية.", ku: "هیچ نەخشەیەک تۆمارنەکراوە بۆ “{type}”." },
         visibility_empty: { en: "Always visible — add a rule to hide conditionally.", ar: "ظاهر دايماً — ضيف قاعدة حتى تخفيه بشرط.", ku: "هەمیشە دیارە — ڕێسایەک زیاد بکە بۆ شاردنەوەی بە مەرج." },
         visibility_kind_locale: { en: "Language", ar: "اللغة", ku: "زمان" },
         visibility_kind_breakpoint: { en: "Device", ar: "الجهاز", ku: "ئامێر" },
@@ -254,6 +254,15 @@ export const STRINGS = {
 
     /* ── Section picker (modal "Add a section") ────────────────── */
     section_picker: {
+        preset_delete_aria: { en: "Delete {name}", ar: "احذف {name}", ku: "سڕینەوەی {name}" },
+        preset_delete_title: { en: "Delete this saved section?", ar: "تريد تحذف هذا القسم المحفوظ؟", ku: "ئەم بەشە پاشەکەوتکراوە بسڕدرێتەوە؟" },
+        preset_delete_body: {
+            en: "“{name}” leaves your saved sections. The ones you already added to your pages stay.",
+            ar: "«{name}» يطلع من أقسامك المحفوظة. الأقسام اللي ضفتها منه لصفحاتك تبقى مثل ما هي.",
+            ku: "«{name}» لە بەشە پاشەکەوتکراوەکانت لادەبرێت. ئەوانەی پێشتر زیادت کردوون دەمێننەوە.",
+        },
+        preset_delete_cancel: { en: "Cancel", ar: "إلغاء", ku: "هەڵوەشاندنەوە" },
+        preset_delete_yes: { en: "Delete", ar: "احذف", ku: "سڕینەوە" },
         title_default: { en: "Add a section", ar: "إضافة قسم", ku: "زیادکردنی بەش" },
         // tFormat: {page}
         title_with_page: { en: "Add a section to {page}", ar: "إضافة قسم إلى {page}", ku: "زیادکردنی بەش بۆ {page}" },
@@ -299,15 +308,15 @@ export const STRINGS = {
         row_disabled: { en: "Off", ar: "متوقفة", ku: "ناچالاکە" },
         row_edit: { en: "Edit version {label}", ar: "تعديل النسخة {label}", ku: "دەستکاری وەشانی {label}" },
         row_delete: { en: "Delete version {label}", ar: "حذف النسخة {label}", ku: "سڕینەوەی وەشانی {label}" },
-        row_expand: { en: "Edit on the row", ar: "تعديل في الصف", ku: "دەستکاری لە ڕیزدا" },
-        row_collapse: { en: "Close inline editor", ar: "إغلاق التعديل المضمّن", ku: "داخستنی دەستکاری لەناوەوە" },
+        row_expand: { en: "Edit on the row", ar: "تعديل هنا", ku: "دەستکاری لە ڕیزدا" },
+        row_collapse: { en: "Close inline editor", ar: "سدّ التعديل", ku: "داخستنی دەستکاری لەناوەوە" },
         // tFormat: {label}
         delete_confirm: { en: "Delete version \"{label}\"? This cannot be undone.", ar: "تحذف النسخة «{label}»؟ ما تكدر تتراجع.", ku: "وەشانی \"{label}\" بسڕیتەوە؟ ناتوانرێت پاشگەزبیتەوە." },
         overrides_prefix: { en: "Different value:", ar: "قيمة مختلفة:", ku: "بەهای جیاواز:" },
         untitled: { en: "Untitled version", ar: "نسخة بدون عنوان", ku: "وەشانی بێ ناونیشان" },
 
         // "When" — replaces "condition" / "rule type" merchant-side
-        when_heading: { en: "When", ar: "متى", ku: "کاتێک" },
+        when_heading: { en: "When", ar: "إيمتى", ku: "کاتێک" },
         rule_type: { en: "Rule type", ar: "نوع القاعدة", ku: "جۆری ڕێسا" },
         order_label: { en: "Order", ar: "الترتيب", ku: "ڕیزبەندی" },
         order_hint: { en: "Top wins when multiple versions match", ar: "النسخة اللي فوق تفوز لما تتطابق أكثر من نسخة", ku: "ئەو وەشانە سەرکەوتوو دەبێت کە لە سەرەوەیە، کاتێک چەند وەشانێک یەکدەگرنەوە" },
@@ -319,7 +328,7 @@ export const STRINGS = {
         // Variant kind labels — merchant-friendly
         kind_locale: { en: "Language", ar: "اللغة", ku: "زمان" },
         kind_breakpoint: { en: "Device", ar: "الجهاز", ku: "ئامێر" },
-        kind_time_window: { en: "Schedule", ar: "جدول", ku: "خشتە" },
+        kind_time_window: { en: "Schedule", ar: "الجدولة", ku: "خشتە" },
         kind_audience: { en: "Audience", ar: "الجمهور", ku: "بینەران" },
         kind_ab_test: { en: "Test", ar: "اختبار", ku: "تاقیکردنەوە" },
         kind_governorate: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
@@ -351,7 +360,7 @@ export const STRINGS = {
         // Wizard
         wizard_add_variant_title: { en: "Add a version", ar: "إضافة نسخة", ku: "زیادکردنی وەشان" },
         wizard_add_condition_title: { en: "Add a rule", ar: "إضافة قاعدة", ku: "زیادکردنی ڕێسا" },
-        wizard_close: { en: "Close wizard", ar: "إغلاق المعالج", ku: "داخستنی ڕێبەر" },
+        wizard_close: { en: "Close wizard", ar: "سدّ النافذة", ku: "داخستنی ڕێبەر" },
         wizard_step_label: { en: "Step {n} of 3", ar: "الخطوة {n} من 3", ku: "هەنگاوی {n} لە ٣" },
         wizard_step_label_short: { en: "Step {n}", ar: "الخطوة {n}", ku: "هەنگاوی {n}" },
         wizard_step1_prompt: { en: "When should this version show?", ar: "إيمتى تطلع هاي النسخة؟", ku: "کەی دەبێت ئەم وەشانە دەربکەوێت؟" },
@@ -376,7 +385,7 @@ export const STRINGS = {
         editor_list_hint: { en: "This list replaces the original list completely in this version.", ar: "هاي القائمة تاخذ مكان القائمة الأصلية كلها بهاي النسخة.", ku: "ئەم لیستە لەم وەشانەدا بە تەواوی جێگەی لیستە ڕەسەنەکە دەگرێتەوە." },
         editor_translated_badge: { en: "All languages", ar: "كل اللغات", ku: "هەموو زمانەکان" },
         editor_label_field: { en: "Version name", ar: "اسم النسخة", ku: "ناوی وەشان" },
-        editor_conditions_heading: { en: "When", ar: "متى", ku: "کاتێک" },
+        editor_conditions_heading: { en: "When", ar: "إيمتى", ku: "کاتێک" },
         editor_conditions_empty: { en: "Always shown — add a rule to limit when this version appears.", ar: "تطلع دايماً — ضيف قاعدة حتى تحدد إيمتى تطلع هاي النسخة.", ku: "هەمیشە پیشاندەدرێت — ڕێسایەک زیاد بکە بۆ سنووردارکردنی دەرکەوتنی ئەم وەشانە." },
         editor_add_condition: { en: "Add rule", ar: "إضافة قاعدة", ku: "زیادکردنی ڕێسا" },
         editor_overrides_heading: { en: "Different values", ar: "القيم المختلفة", ku: "بەها جیاوازەکان" },
@@ -392,7 +401,7 @@ export const STRINGS = {
         // Wizard step labels
         wizard_locale_prompt: { en: "Which languages?", ar: "بأي لغات؟", ku: "کام زمانەکان؟" },
         wizard_breakpoint_prompt: { en: "Which devices?", ar: "على أي أجهزة؟", ku: "کام ئامێرەکان؟" },
-        wizard_time_prompt: { en: "When should this variant be active?", ar: "إيمتى يشتغل هذا الاختلاف؟", ku: "کەی دەبێت ئەم جیاوازییە چالاک بێت؟" },
+        wizard_time_prompt: { en: "When should this variant be active?", ar: "إيمتى تشتغل هاي النسخة؟", ku: "کەی دەبێت ئەم جیاوازییە چالاک بێت؟" },
         wizard_time_start: { en: "Starts at", ar: "يبدأ في", ku: "دەستپێدەکات لە" },
         wizard_time_end: { en: "Ends at", ar: "ينتهي في", ku: "کۆتایی دێت لە" },
         wizard_time_optional: { en: "(optional)", ar: "(اختياري)", ku: "(ئارەزوومەندانە)" },
@@ -484,7 +493,7 @@ export const STRINGS = {
         // like a win, not like overriding a safety warning.
         publish_cta: { en: "Publish my store", ar: "انشر متجري", ku: "فرۆشگاکەم بڵاوبکەرەوە" },
         // tFormat: {n} {list} — tooltip on the disabled/annotated publish button
-        blocked_tooltip: { en: "{n} checks to fix first (you can still publish): {list}", ar: "فحوصات أحسن تصلّحها أول ({n})، وتكدر تنشر هم: {list}", ku: "{n} پشکنین یەکەم پێویستیان بە چاککردنە (هێشتا دەتوانی بڵاوی بکەیتەوە): {list}" },
+        blocked_tooltip: { en: "{n} checks to fix first (you can still publish): {list}", ar: "تكدر تنشر، بس أحسن تصلّح أول ({n}): {list}", ku: "{n} پشکنین یەکەم پێویستیان بە چاککردنە (هێشتا دەتوانی بڵاوی بکەیتەوە): {list}" },
         // tFormat: {n}
         blocked_tooltip_more: { en: ", +{n} more", ar: "، و{n} غيرها", ku: "، و {n}ی تر" },
         checks_heading: { en: "Recommended before you publish", ar: "نصايح قبل النشر", ku: "پێشنیارەکان پێش بڵاوکردنەوە" },
@@ -496,11 +505,11 @@ export const STRINGS = {
         diff_no_changes: { en: "No content changes — config matches what's already live.", ar: "ماكو تغييرات — الإعدادات نفس المنشور.", ku: "هیچ گۆڕانکارییەک نییە — ڕێکخستنەکان لەگەڵ ئەوەی بڵاوکراوەتەوە یەکدەگرنەوە." },
         diff_brand_kit: { en: "Brand kit", ar: "هوية العلامة", ku: "کیتی برێند" },
         diff_brand_kit_desc: { en: "— colors / fonts / shape updated", ar: "— تحديث الألوان / الخطوط / الشكل", ku: "— ڕەنگ / فۆنت / شێوە نوێکرانەوە" },
-        diff_globals: { en: "Header, footer and top bar", ar: "الترويسة والتذييل والشريط العلوي", ku: "سەرپەڕە، پێپەڕە و شریتی سەرەوە" },
+        diff_globals: { en: "Header, footer and top bar", ar: "رأس وأسفل المتجر والشريط العلوي", ku: "سەرپەڕە، پێپەڕە و شریتی سەرەوە" },
         diff_settings: { en: "Store settings", ar: "إعدادات المتجر", ku: "ڕێکخستنەکانی فرۆشگا" },
         diff_custom_css: { en: "Custom CSS", ar: "تنسيق CSS مخصّص", ku: "CSSی تایبەت" },
-        global_header: { en: "Header", ar: "الترويسة", ku: "سەرپەڕە" },
-        global_footer: { en: "Footer", ar: "التذييل", ku: "پێپەڕە" },
+        global_header: { en: "Header", ar: "رأس المتجر", ku: "سەرپەڕە" },
+        global_footer: { en: "Footer", ar: "أسفل المتجر", ku: "پێپەڕە" },
         global_promo_bar: { en: "Top bar", ar: "الشريط العلوي", ku: "شریتی سەرەوە" },
         global_sticky_bottom_bar: { en: "Bottom bar", ar: "الشريط السفلي", ku: "شریتی خوارەوە" },
         global_newsletter_popup: { en: "Sign-up popup", ar: "نافذة الاشتراك", ku: "پەنجەرەی بەشداربوون" },
@@ -562,7 +571,7 @@ export const STRINGS = {
         contrast_aa: { en: "Good", ar: "جيد", ku: "باش" },
         contrast_fail: { en: "Too low", ar: "مو كافي", ku: "کەمە" },
         sample_display: { en: "Aa — Your store starts here 1234567890", ar: "أب — متجرك يبدأ من هنا 1234567890", ku: "ئا — فرۆشگاکەت لێرەوە دەست پێدەکات 1234567890" },
-        sample_body: { en: "This is how paragraphs and product descriptions will read.", ar: "هيچ راح تطلع الفقرات ووصف المنتجات بمتجرك.", ku: "پەرەگراف و وەسفی بەرهەمەکان بەم شێوەیە دەردەکەون." },
+        sample_body: { en: "This is how paragraphs and product descriptions will read.", ar: "هيج راح تطلع الفقرات ووصف المنتجات بمتجرك.", ku: "پەرەگراف و وەسفی بەرهەمەکان بەم شێوەیە دەردەکەون." },
         themes_title: { en: "Ready-made looks", ar: "أشكال جاهزة", ku: "ڕووخسارە ئامادەکان" },
         themes_hint: { en: "One tap applies colors, fonts and shape together — you can fine-tune everything after.", ar: "ضغطة وحدة تطبّق الألوان والخطوط والشكل سوا، وتكدر تعدّل كل شي بعدها.", ku: "یەک کرتە ڕەنگ و فۆنت و شێوە پێکەوە جێبەجێ دەکات — دواتر دەتوانی هەموو شتێک ورد بکەیت." },
         // tFormat: {name}
@@ -576,7 +585,7 @@ export const STRINGS = {
         card_typography: { en: "Typography", ar: "الخطوط", ku: "فۆنتەکان" },
         card_shape: { en: "Shape", ar: "الشكل", ku: "شێوە" },
         card_motion: { en: "Motion", ar: "الحركة", ku: "جوڵە" },
-        card_voice: { en: "Voice & tone", ar: "الصوت والنبرة", ku: "دەنگ و شێوازی قسە" },
+        card_voice: { en: "Voice & tone", ar: "أسلوب الكلام", ku: "دەنگ و شێوازی قسە" },
         reset: { en: "Use default", ar: "استعمل الافتراضي", ku: "بنەڕەت بەکاربهێنە" },
         // Field labels
         field_store_name: { en: "Store name", ar: "اسم المتجر", ku: "ناوی فرۆشگا" },
@@ -602,9 +611,9 @@ export const STRINGS = {
         field_notes: { en: "Notes", ar: "ملاحظات", ku: "تێبینییەکان" },
         // Helper texts + placeholders
         store_name_placeholder: { en: "Your store name", ar: "اسم متجرك", ku: "ناوی فرۆشگاکەت" },
-        help_store_name: { en: "Used as the storefront wordmark and in the header by default.", ar: "يطلع كاسم المتجر المكتوب وبالترويسة بشكل افتراضي.", ku: "بە شێوەی بنەڕەتی وەکو ناوی فرۆشگا و لە سەرپەڕەدا بەکاردێت." },
+        help_store_name: { en: "Used as the storefront wordmark and in the header by default.", ar: "يطلع كاسم مكتوب بالمتجر وبرأس المتجر، إلا إذا غيّرته.", ku: "بە شێوەی بنەڕەتی وەکو ناوی فرۆشگا و لە سەرپەڕەدا بەکاردێت." },
         help_tagline: { en: "A short line under your store name. If a language is left empty, the English line shows.", ar: "سطر قصير تحت اسم متجرك. إذا خلّيت لغة فاضية يطلع السطر الإنكليزي بدالها.", ku: "دێڕێکی کورت لە ژێر ناوی فرۆشگاکەت. ئەگەر زمانێک بەتاڵ بێت، دێڕە ئینگلیزییەکە دەردەکەوێت." },
-        help_logo: { en: "PNG or SVG. Max 2MB. Appears in header + on receipts.", ar: "صورة PNG أو SVG، أكبر حجم 2MB. يطلع بالترويسة وعلى الفواتير.", ku: "وێنەی PNG یان SVG، زۆرترین 2MB. لە سەرپەڕە و لەسەر پسوولەکان دەردەکەوێت." },
+        help_logo: { en: "PNG or SVG. Max 2MB. Appears in header + on receipts.", ar: "صورة PNG أو SVG، أكبر حجم 2MB. يطلع برأس المتجر وعلى الفواتير.", ku: "وێنەی PNG یان SVG، زۆرترین 2MB. لە سەرپەڕە و لەسەر پسوولەکان دەردەکەوێت." },
         help_favicon: { en: "32×32 PNG or ICO. Max 512KB.", ar: "صورة PNG أو ICO بمقاس 32×32، أكبر حجم 512KB.", ku: "وێنەی PNG یان ICO بە قەبارەی 32×32، زۆرترین 512KB." },
         help_og_image: { en: "1200×630 JPG/PNG. Used when your store is shared on social.", ar: "صورة JPG أو PNG بمقاس 1200×630. تطلع لما ينشارك متجرك على مواقع التواصل.", ku: "وێنەی JPG یان PNG بە قەبارەی 1200×630. بەکاردێت کاتێک فرۆشگاکەت لە سۆشیال میدیا هاوبەش دەکرێت." },
         help_display_font: { en: "Used for headlines and the wordmark.", ar: "للعناوين واسم المتجر.", ku: "بۆ ناونیشانەکان و ناوی فرۆشگا بەکاردێت." },
@@ -615,12 +624,12 @@ export const STRINGS = {
         extract_reading: { en: "Reading logo…", ar: "دا نقرا الشعار…", ku: "لۆگۆ دەخوێنرێتەوە…" },
         random_palette: { en: "Random palette", ar: "لوحة ألوان عشوائية", ku: "پاڵێتی هەڕەمەکی" },
         // Live preview pane
-        live_preview: { en: "Live preview", ar: "معاينة حية", ku: "پێشبینینی ڕاستەوخۆ" },
-        realtime: { en: "Real-time", ar: "لحظي", ku: "ڕاستەوخۆ" },
+        live_preview: { en: "Live preview", ar: "معاينة مباشرة", ku: "پێشبینینی ڕاستەوخۆ" },
+        realtime: { en: "Real-time", ar: "مباشر", ku: "ڕاستەوخۆ" },
         resolved_tokens: { en: "Resolved tokens", ar: "الرموز الناتجة", ku: "تۆکنە ئامادەکراوەکان" },
-        resolved_palette_live: { en: "Resolved palette · live", ar: "اللوحة الناتجة · حية", ku: "پاڵێتی ئامادەکراو · ڕاستەوخۆ" },
+        resolved_palette_live: { en: "Resolved palette · live", ar: "الألوان الناتجة · مباشر", ku: "پاڵێتی ئامادەکراو · ڕاستەوخۆ" },
         // Contrast card
-        accessibility_contrast: { en: "Accessibility · contrast", ar: "إتاحة الوصول · التباين", ku: "گەیشتن · جیاوازی ڕەنگ" },
+        accessibility_contrast: { en: "Accessibility · contrast", ar: "وضوح القراءة · التباين", ku: "گەیشتن · جیاوازی ڕەنگ" },
         contrast_primary_surface: { en: "Primary on surface", ar: "الأساسي على الخلفية", ku: "سەرەکی لەسەر ڕووکار" },
         contrast_ink_surface: { en: "Text on background", ar: "النص على الخلفية", ku: "دەق لەسەر باکگراوند" },
         contrast_primary_ink: { en: "Main colour on text colour", ar: "الأساسي على لون النص", ku: "سەرەکی لەسەر ڕەنگی دەق" },
@@ -637,7 +646,7 @@ export const STRINGS = {
         opt_thick: { en: "Thick", ar: "سميك", ku: "ئەستوور" },
         opt_chunky: { en: "Chunky", ar: "غليظ", ku: "زۆر ئەستوور" },
         opt_flat: { en: "Flat", ar: "مسطّح", ku: "تەخت" },
-        opt_offset: { en: "Offset", ar: "مُزاح", ku: "لادراو" },
+        opt_offset: { en: "Offset", ar: "منزاح", ku: "لادراو" },
         opt_elevated: { en: "Elevated", ar: "مرتفع", ku: "بەرزکراوە" },
         opt_subtle: { en: "Subtle", ar: "خفيف", ku: "کەم" },
         opt_playful: { en: "Playful", ar: "مرح", ku: "یاریانە" },
@@ -704,10 +713,10 @@ export const STRINGS = {
             ar: "ماكو رقم تواصل للمتجر، فكل جملة بيها {contact} وكل زر واتساب أو اتصال تبقى مخفية حتى تضيف رقم بإعدادات المتجر.",
             ku: "هیچ ژمارەیەکی پەیوەندی بۆ ئەم فرۆشگایە دانەنراوە، بۆیە هەموو دێڕێک کە {contact} تێدایە شاراوە دەبێت.",
         },
-        off_path: { en: "Exception", ar: "حالة شاذة", ku: "حاڵەتی تایبەت" },
+        off_path: { en: "Exception", ar: "حالة استثنائية", ku: "حاڵەتی تایبەت" },
         when_whatsapp_sent: {
             en: "Once the WhatsApp confirmation has gone out:",
-            ar: "لمن تندز رسالة التأكيد بواتساب:",
+            ar: "بعد ما تندز رسالة التأكيد على واتساب:",
             ku: "کاتێک پەیامی پشتڕاستکردنەوە لە واتسئاپ نێردرا:",
         },
         edited: { en: "Edited", ar: "معدّل", ku: "دەستکاریکراو" },
@@ -720,10 +729,10 @@ export const STRINGS = {
         cta_default: { en: "Built-in button", ar: "الزر الجاهز", ku: "دوگمەی ئامادە" },
         cta_none: { en: "No button", ar: "بدون زر", ku: "بێ دوگمە" },
         cta_whatsapp: { en: "Message us on WhatsApp", ar: "راسلنا على واتساب", ku: "لە واتسئاپ پەیاممان بۆ بنێرە" },
-        cta_phone: { en: "Call us", ar: "اتصل بنا", ku: "پەیوەندیمان پێوە بکە" },
+        cta_phone: { en: "Call us", ar: "اتصل بينا", ku: "پەیوەندیمان پێوە بکە" },
         cta_link: { en: "Open a page", ar: "افتح صفحة", ku: "پەڕەیەک بکەرەوە" },
         cta_review: { en: "Rate the order", ar: "قيّم الطلب", ku: "داواکارییەکە هەڵسەنگێنە" },
-        cta_reorder: { en: "Order again", ar: "اطلب مرة أخرى", ku: "دووبارە داوا بکە" },
+        cta_reorder: { en: "Order again", ar: "اطلب مرة ثانية", ku: "دووبارە داوا بکە" },
         reset: { en: "Back to the built-in text", ar: "رجّع النص الجاهز", ku: "گەڕانەوە بۆ دەقی ئامادە" },
         history_edit: { en: "Edited order tracking messages", ar: "تعديل رسائل التتبّع", ku: "دەستکاریکردنی پەیامەکان" },
         history_reset: { en: "Reset an order tracking message", ar: "ترجيع رسالة تتبّع", ku: "گەڕاندنەوەی پەیامێک" },
@@ -748,15 +757,15 @@ export const STRINGS = {
         windows: { en: "Delivery times", ar: "أوقات التوصيل", ku: "کاتەکانی گەیاندن" },
         from: { en: "From", ar: "من", ku: "لە" },
         to: { en: "To", ar: "إلى", ku: "بۆ" },
-        add_window: { en: "Add a delivery time", ar: "أضف وقت توصيل", ku: "کاتێکی گەیاندن زیاد بکە" },
+        add_window: { en: "Add a delivery time", ar: "ضيف وقت توصيل", ku: "کاتێکی گەیاندن زیاد بکە" },
         remove_window: { en: "Remove this time", ar: "احذف هذا الوقت", ku: "ئەم کاتە لاببە" },
         cutoff: { en: "Same-day orders until", ar: "طلبات نفس اليوم لحد الساعة", ku: "داواکاری هەمان ڕۆژ تا" },
         cutoff_hint: {
             en: "After this time today's deliveries close and shoppers pick from tomorrow. Leave it off to take today's orders until each time starts.",
-            ar: "بعد هالساعة تنسد مواعيد اليوم والزبون يختار من باچر. إذا طفيتها، تنقبل طلبات اليوم لحد ما يبدي كل وقت.",
+            ar: "بعد هاي الساعة تنسد مواعيد اليوم والزبون يختار من باجر. إذا طفيتها، تنقبل طلبات اليوم لحد ما يبدي كل وقت.",
             ku: "دوای ئەم کاتە گەیاندنی ئەمڕۆ دادەخرێت.",
         },
-        days_ahead: { en: "Days shoppers can choose", ar: "كم يوم قدّام يقدر يختار الزبون", ku: "چەند ڕۆژ کڕیار دەتوانێت هەڵبژێرێت" },
+        days_ahead: { en: "Days shoppers can choose", ar: "كم يوم قدّام يكدر يختار الزبون", ku: "چەند ڕۆژ کڕیار دەتوانێت هەڵبژێرێت" },
         days_ahead_hint: { en: "Counting today. From 1 to 14.", ar: "ويا اليوم. من 1 إلى 14.", ku: "لەگەڵ ئەمڕۆ. لە ١ تا ١٤." },
         door_check: { en: "Shoppers may open the box before they pay", ar: "الزبون يفتح العلبة ويتأكد قبل ما يدفع", ku: "کڕیار دەتوانێت پێش پارەدان قوتووەکە بکاتەوە" },
         door_check_hint: {
@@ -764,13 +773,13 @@ export const STRINGS = {
             ar: "متجرك يكتبها، وتطلع بكارت الباب مال الزبون. شغّلها بس إذا شركة التوصيل تقبل.",
             ku: "فرۆشگاکەت دەینووسێت و لە کارتی دەرگای کڕیاردا دەردەکەوێت. تەنها ئەگەر گەیاندنەکەت ڕێگەی پێبدات چالاکی بکە.",
         },
-        closed: { en: "Closed on", ar: "مسدودين بهاي الأيام", ku: "داخراوین لە" },
-        closed_hint: { en: "Holidays and days off: no delivery is offered on these dates.", ar: "العطل والأيام اللي ما تشتغلون بيها: ما ينعرض توصيل بهاي التواريخ.", ku: "پشووەکان: لەم ڕێکەوتانەدا گەیاندن نییە." },
-        add_closed: { en: "Add date", ar: "أضف تاريخ", ku: "ڕێکەوت زیاد بکە" },
+        closed: { en: "Closed on", ar: "أيام العطلة", ku: "داخراوین لە" },
+        closed_hint: { en: "Holidays and days off: no delivery is offered on these dates.", ar: "العطل والأيام اللي ما تشتغل بيها: ما ينعرض توصيل بهاي التواريخ.", ku: "پشووەکان: لەم ڕێکەوتانەدا گەیاندن نییە." },
+        add_closed: { en: "Add date", ar: "ضيف تاريخ", ku: "ڕێکەوت زیاد بکە" },
         remove_closed: { en: "Remove {date}", ar: "احذف {date}", ku: "{date} لاببە" },
         incomplete: {
             en: "Not live yet: add at least one time with a day and a start before its end.",
-            ar: "بعدها مو شغّالة: أضف وقت واحد على الأقل بيه يوم، وبدايته قبل نهايته.",
+            ar: "بعدها مو شغّالة: ضيف وقت واحد على الأقل بيه يوم، وبدايته قبل نهايته.",
             ku: "هێشتا کارا نییە: لانیکەم یەک کات زیاد بکە.",
         },
         sun: { en: "Sun", ar: "الأحد", ku: "یەکشەممە" },
@@ -795,7 +804,7 @@ export const STRINGS = {
         hours: { en: "Opening hours", ar: "أوقات الدوام", ku: "کاتی کارکردن" },
         hours_hint: {
             en: "Only times inside these hours are offered, and only when the chosen services finish before closing.",
-            ar: "تنعرض بس الأوقات داخل الدوام، وبس إذا الخدمات المختارة تخلص قبل السدّة.",
+            ar: "تنعرض بس الأوقات داخل الدوام، وبس إذا الخدمات المختارة تخلص قبل ما يسد المحل.",
             ku: "تەنها کاتەکانی ناو ئەم ماوەیە پیشان دەدرێن.",
         },
         usual_week: { en: "Sat to Thu, 10 to 8, Friday off", ar: "السبت للخميس، 10 الصبح لـ8 المسا، الجمعة عطلة", ku: "شەممە تا پێنجشەممە، 10 تا 8، هەینی پشوو" },
@@ -813,7 +822,7 @@ export const STRINGS = {
         cancel: { en: "Change or cancel until", ar: "التغيير أو الإلغاء لحد", ku: "گۆڕین یان هەڵوەشاندنەوە تا" },
         cancel_hint: {
             en: "Before the booking. Shoppers are told to message you on WhatsApp by then.",
-            ar: "قبل الموعد. ينكال للزبون يراسلك على الواتساب قبلها.",
+            ar: "قبل الموعد. ينكال للزبون يراسلك على واتساب قبلها.",
             ku: "پێش کاتەکە. بە کڕیار دەوترێت پێش ئەوە نامەت بۆ بنێرێت.",
         },
         none: { en: "None", ar: "بدون", ku: "هیچ" },
@@ -828,7 +837,7 @@ export const STRINGS = {
     kids_sizes: {
         intro: {
             en: "For stores that sell for children: gift wrap as one switch on each product, and a size suggested from the child's age with your own size chart.",
-            ar: "للمتاجر اللي تبيع للأطفال: تغليف الهدية بزر واحد على كل منتج، وقياس مقترح حسب عمر الطفل من جدول قياساتك إنت.",
+            ar: "للمتاجر اللي تبيع للأطفال: تغليف الهدية بزر واحد على كل منتج، وقياس مقترح حسب عمر الطفل من جدول قياساتك انت.",
             ku: "بۆ فرۆشگاکانی منداڵان: پێچانەوەی دیاری بە یەک دوگمە، و قەبارەی پێشنیارکراو بەپێی تەمەن لە خشتەی خۆت.",
         },
         wrap: { en: "Offer gift wrap", ar: "اعرض تغليف الهدية", ku: "پێچانەوەی دیاری پیشان بدە" },
@@ -848,12 +857,12 @@ export const STRINGS = {
         clothes: { en: "Clothes", ar: "ملابس", ku: "جل" },
         age: { en: "Age", ar: "العمر", ku: "تەمەن" },
         size: { en: "Size", ar: "القياس", ku: "قەبارە" },
-        add_row: { en: "Add a row", ar: "أضف سطر", ku: "ڕیزێک زیاد بکە" },
+        add_row: { en: "Add a row", ar: "ضيف سطر", ku: "ڕیزێک زیاد بکە" },
         remove_row: { en: "Remove this row", ar: "احذف هذا السطر", ku: "ئەم ڕیزە لاببە" },
         reviewed: { en: "I checked these sizes against my products", ar: "راجعت القياسات وتطابق منتجاتي", ku: "ئەم قەبارانەم پشکنی" },
         reviewed_hint: {
             en: "No size is suggested to shoppers until this is on.",
-            ar: "ما ينقترح أي قياس للزبون إلا لمن تشغّل هذا.",
+            ar: "ما ينقترح أي قياس للزبون إلا لما تشغّل هذا.",
             ku: "هیچ قەبارەیەک پێشنیار ناکرێت تا ئەمە چالاک بکەیت.",
         },
     },
@@ -879,13 +888,13 @@ export const STRINGS = {
     single_product: {
         intro: {
             en: "For a store that sells one product. Your home address opens straight on that product's page, so an ad that links to your store lands on the offer and the order form. Leave it empty to keep your normal home page.",
-            ar: "لمتجر يبيع منتج واحد. رابط متجرك يفتح مباشرة على صفحة هذا المنتج، فالإعلان اللي يودّي لمتجرك ينزل الزبون على العرض واستمارة الطلب. اتركه فارغ حتى تبقى صفحتك الرئيسية العادية.",
+            ar: "لمتجر يبيع منتج واحد. رابط متجرك يفتح مباشرة على صفحة هذا المنتج، فالإعلان اللي يودّي لمتجرك ينزل الزبون على العرض ونموذج الطلب. خلّيه فاضي حتى تبقى صفحتك الرئيسية العادية.",
             ku: "بۆ فرۆشگایەک کە یەک بەرهەم دەفرۆشێت. ناونیشانی سەرەکیت ڕاستەوخۆ پەڕەی ئەو بەرهەمە دەکاتەوە. بەتاڵی بهێڵە بۆ پەڕەی سەرەکی ئاسایی.",
         },
         product: { en: "The product your home shows", ar: "المنتج اللي تعرضه الواجهة", ku: "ئەو بەرهەمەی سەرەکی پیشانی دەدات" },
         product_hint: {
             en: "The home uses your product page's sections. A hidden or deleted product is ignored and the normal home shows instead.",
-            ar: "الواجهة تستخدم أقسام صفحة المنتج. إذا المنتج مخفي أو محذوف تظهر الصفحة الرئيسية العادية.",
+            ar: "الواجهة تستعمل أقسام صفحة المنتج. إذا المنتج مخفي أو محذوف تطلع الصفحة الرئيسية العادية.",
             ku: "سەرەکی بەشەکانی پەڕەی بەرهەم بەکاردەهێنێت. بەرهەمی شاراوە یان سڕاوە پشتگوێ دەخرێت.",
         },
         clear: { en: "Show my normal home page", ar: "رجّع الصفحة الرئيسية العادية", ku: "پەڕەی سەرەکی ئاسایی پیشان بدە" },
@@ -910,7 +919,7 @@ export const STRINGS = {
         target_external: { en: "A web address", ar: "رابط خارجي", ku: "بەستەرێکی دەرەکی" },
         external_placeholder: { en: "https://…", ar: "https://…", ku: "https://…" },
         choose_custom_page: { en: "Choose a custom page", ar: "اختار صفحة", ku: "پەڕەیەک هەڵبژێرە" },
-        no_custom_pages: { en: "You have no custom pages yet. Make one under Custom pages.", ar: "ماكو صفحات خاصة بعد. سوّي صفحة من «الصفحات الخاصة».", ku: "هێشتا هیچ پەڕەیەکی تایبەتت نییە. یەکێک لە «پەڕە تایبەتەکان» دروست بکە." },
+        no_custom_pages: { en: "You have no custom pages yet. Make one under Custom pages.", ar: "ماكو صفحات مخصّصة بعد. سوّي صفحة من «صفحات مخصّصة».", ku: "هێشتا هیچ پەڕەیەکی تایبەتت نییە. یەکێک لە «پەڕە تایبەتەکان» دروست بکە." },
         hidden_page: { en: "Hidden", ar: "مخفية", ku: "شاراوە" },
         page_other: { en: "Another store address…", ar: "عنوان ثاني بالمتجر…", ku: "ناونیشانێکی تری فرۆشگا…" },
         page_other_label: { en: "Store address", ar: "عنوان بالمتجر", ku: "ناونیشانی فرۆشگا" },
@@ -978,7 +987,7 @@ export const STRINGS = {
         reorder_sections: { en: "Reorder sections", ar: "إعادة ترتيب الأقسام", ku: "ڕیزکردنەوەی بەشەکان" },
         edit_section: { en: "Edit section", ar: "تعديل قسم", ku: "دەستکاری بەش" },
         edit_brand_kit: { en: "Edit brand kit", ar: "تعديل هوية العلامة", ku: "دەستکاری کیتی برێند" },
-        edit_page_seo: { en: "Edit page SEO", ar: "تعديل سيو الصفحة", ku: "دەستکاری SEO ی پەڕە" },
+        edit_page_seo: { en: "Edit page SEO", ar: "تعديل ظهور الصفحة بكوكل", ku: "دەستکاری SEO ی پەڕە" },
         resize_spacing: { en: "Resize spacing", ar: "تغيير التباعد", ku: "گۆڕینی بۆشایی" },
         edit_field: { en: "Edit field", ar: "تعديل حقل", ku: "دەستکاری خانە" },
         // Settings screens. tFormat: {name} = the screen heading.
@@ -999,7 +1008,7 @@ export const STRINGS = {
         // Chips shown in Simple when hidden-but-live data exists.
         // tFormat: {n}
         live_rules_chip: { en: "{n} active rules — open Advanced", ar: "قواعد شغّالة: {n}. افتح الوضع المتقدم", ku: "{n} ڕێسای چالاک — پێشکەوتوو بکەرەوە" },
-        live_versions_chip: { en: "{n} active versions — open Advanced", ar: "{n} نسخ شغّالة — افتح المتقدم", ku: "{n} وەشانی چالاک — پێشکەوتوو بکەرەوە" },
+        live_versions_chip: { en: "{n} active versions — open Advanced", ar: "نسخ شغّالة: {n}. افتح الوضع المتقدم", ku: "{n} وەشانی چالاک — پێشکەوتوو بکەرەوە" },
         more_options: { en: "More options? Advanced mode", ar: "تريد خيارات أكثر؟ الوضع المتقدم", ku: "هەڵبژاردنی زیاتر؟ دۆخی پێشکەوتوو" },
     },
 
@@ -1038,7 +1047,7 @@ export const STRINGS = {
         tabs_aria_label: { en: "Inspector tabs", ar: "تبويبات لوحة التحرير", ku: "تابەکانی پانێڵی دەستکاری" },
         tab_blocks: { en: "Sections", ar: "الأقسام", ku: "بەشەکان" },
         tab_style: { en: "Style", ar: "هوية العلامة", ku: "شێواز" },
-        tab_seo: { en: "SEO", ar: "جوجل", ku: "گووگڵ" },
+        tab_seo: { en: "SEO", ar: "كوكل", ku: "گووگڵ" },
         tab_health: { en: "Store health", ar: "صحة المتجر", ku: "تەندروستی فرۆشگا" },
         // Site-wide parts (promo bar, header, footer), shown on every page.
         sitewide_title: { en: "On every page", ar: "بكل الصفحات", ku: "لە هەموو پەڕەکان" },
@@ -1086,9 +1095,9 @@ export const STRINGS = {
     /* ── Draft crash-recovery banner ──────────────────────────── */
     recovery: {
         // tFormat: {time}
-        message: { en: "Unsaved changes from {time} were recovered.", ar: "رجّعنا تغييرات ما انحفظت من {time}.", ku: "گۆڕانکارییە خەزننەکراوەکانی {time} گەڕێندرانەوە." },
-        restore: { en: "Restore", ar: "استرداد", ku: "گەڕاندنەوە" },
-        dismiss: { en: "Dismiss recovery banner", ar: "إغلاق شريط الاسترداد", ku: "داخستنی شریتی گەڕاندنەوە" },
+        message: { en: "Unsaved changes from {time} were recovered.", ar: "لكينا تغييرات ما انحفظت من {time}.", ku: "گۆڕانکارییە خەزننەکراوەکانی {time} گەڕێندرانەوە." },
+        restore: { en: "Restore", ar: "رجّعها", ku: "گەڕاندنەوە" },
+        dismiss: { en: "Dismiss recovery banner", ar: "سدّ التنبيه", ku: "داخستنی شریتی گەڕاندنەوە" },
         time_just_now: { en: "just now", ar: "قبل لحظات", ku: "هەر ئێستا" },
     },
 
@@ -1129,14 +1138,14 @@ export const STRINGS = {
         save: { en: "Save", ar: "حفظ", ku: "هەڵگرتن" },
         cancel: { en: "Cancel", ar: "إلغاء", ku: "پاشگەزبوەوە" },
         empty_title: { en: "No versions yet", ar: "ماكو نسخ بعد", ku: "هێشتا وەشان نییە" },
-        empty_hint: { en: "Snapshots are created automatically on publish, or you can save a named snapshot right now.", ar: "اللقطات تنسوّى وحدها لما تنشر، أو تكدر تحفظ لقطة بإسم هسه.", ku: "وێنەکان بەشێوەی ئۆتۆماتیکی لە کاتی بڵاوکردنەوەدا دروستدەکرێن، یان دەتوانی ئێستا وێنەی ناودار هەڵبگریت." },
+        empty_hint: { en: "Snapshots are created automatically on publish, or you can save a named snapshot right now.", ar: "اللقطات تنسوّى وحدها لما تنشر، أو تكدر تحفظ لقطة باسم هسه.", ku: "وێنەکان بەشێوەی ئۆتۆماتیکی لە کاتی بڵاوکردنەوەدا دروستدەکرێن، یان دەتوانی ئێستا وێنەی ناودار هەڵبگریت." },
         untitled_snapshot: { en: "Untitled snapshot", ar: "لقطة بدون عنوان", ku: "وێنەی بێ ناونیشان" },
         auto_save: { en: "Auto-save", ar: "حفظ تلقائي", ku: "خەزنی ئۆتۆماتیک" },
         select_to_view: { en: "Select a version to view its details and changes.", ar: "اختار نسخة حتى تشوف تفاصيلها وتغييراتها.", ku: "وەشانێک هەڵبژێرە بۆ بینینی وردەکارییەکانی و گۆڕانکارییەکانی." },
         restore: { en: "Restore this version", ar: "رجّع هاي النسخة", ku: "گەڕاندنەوەی ئەم وەشانە" },
-        save_as_named: { en: "Save as named snapshot", ar: "احفظها كلقطة بإسم", ku: "هەڵگرتن وەکو وێنەی ناودار" },
+        save_as_named: { en: "Save as named snapshot", ar: "احفظها كلقطة باسم", ku: "هەڵگرتن وەکو وێنەی ناودار" },
         restore_title: { en: "Restore this version?", ar: "ترجّع هاي النسخة؟", ku: "ئەم وەشانە بگەڕێنیتەوە؟" },
-        restore_confirm: { en: "Restore", ar: "استرجاع", ku: "گەڕاندنەوە" },
+        restore_confirm: { en: "Restore", ar: "رجّعها", ku: "گەڕاندنەوە" },
         diff_heading_count: { en: "What restoring changes: {n}", ar: "شنو راح يتغيّر لما ترجّعها: {n}", ku: "ئەوەی بە گەڕاندنەوە دەگۆڕێت: {n}" },
         diff_empty: { en: "No differences vs your current draft.", ar: "ماكو فروقات عن مسودتك الحالية.", ku: "هیچ جیاوازییەک نییە بەراورد بە ڕەشنووسی ئێستات." },
         diff_added: { en: "adds", ar: "راح ينضاف", ku: "زیاد دەکرێت" },
@@ -1151,11 +1160,11 @@ export const STRINGS = {
         restore_stops_tests: { en: "Running tests:", ar: "اختبارات شغّالة:", ku: "تاقیکردنەوە چالاکەکان:" },
         // Diff group titles, by the config's top-level field.
         group_pages: { en: "Pages", ar: "الصفحات", ku: "پەڕەکان" },
-        group_globals: { en: "Header, footer and top bar", ar: "الترويسة والتذييل والشريط العلوي", ku: "سەرپەڕە، ژێرپەڕە و شریتی سەرەوە" },
+        group_globals: { en: "Header, footer and top bar", ar: "رأس وأسفل المتجر والشريط العلوي", ku: "سەرپەڕە، ژێرپەڕە و شریتی سەرەوە" },
         group_brand_kit: { en: "Look and brand", ar: "هوية العلامة", ku: "برێند و ڕووکار" },
         group_commerce: { en: "Selling settings", ar: "إعدادات البيع", ku: "ڕێکخستنەکانی فرۆشتن" },
         group_languages: { en: "Languages", ar: "اللغات", ku: "زمانەکان" },
-        group_custom_pages: { en: "Your own pages", ar: "صفحاتك الخاصة", ku: "پەڕە تایبەتەکانت" },
+        group_custom_pages: { en: "Your own pages", ar: "صفحات مخصّصة", ku: "پەڕە تایبەتەکانت" },
         group_redirects: { en: "Link redirects", ar: "إعادة توجيه الروابط", ku: "گواستنەوەی بەستەرەکان" },
         group_other: { en: "Other settings", ar: "إعدادات ثانية", ku: "ڕێکخستنی تر" },
         group_segments: { en: "Audiences", ar: "الجمهور", ku: "بینەران" },
@@ -1165,7 +1174,7 @@ export const STRINGS = {
         area_socials: { en: "Social links", ar: "روابط التواصل الاجتماعي", ku: "بەستەرە کۆمەڵایەتییەکان" },
         area_returns: { en: "Returns policy", ar: "سياسة الإرجاع", ku: "سیاسەتی گەڕاندنەوە" },
         area_contact: { en: "Contact details", ar: "بيانات التواصل", ku: "زانیاری پەیوەندی" },
-        area_referral: { en: "Referrals", ar: "الإحالات", ku: "ناساندن" },
+        area_referral: { en: "Referrals", ar: "دعوة الأصدقاء", ku: "ناساندن" },
         key_default_rate: { en: "Standard fee", ar: "الأجرة العادية", ku: "کرێی ئاسایی" },
         key_rates: { en: "Fees by governorate", ar: "الأجور حسب المحافظة", ku: "کرێ بەپێی پارێزگا" },
         key_eta_hours: { en: "Delivery time (hours)", ar: "مدة التوصيل (ساعات)", ku: "کاتی گەیاندن (کاتژمێر)" },
@@ -1174,7 +1183,7 @@ export const STRINGS = {
         key_rules: { en: "Conditions", ar: "الشروط", ku: "مەرجەکان" },
         key_values: { en: "Values", ar: "القيم", ku: "بەهاکان" },
         key_sections: { en: "Sections", ar: "الأقسام", ku: "بەشەکان" },
-        key_meta: { en: "Google listing", ar: "الظهور في جوجل", ku: "دەرکەوتن لە گووگڵ" },
+        key_meta: { en: "Google listing", ar: "الظهور في كوكل", ku: "دەرکەوتن لە گووگڵ" },
         key_fee_iqd: { en: "Delivery fee (IQD)", ar: "أجرة التوصيل (د.ع)", ku: "کرێی گەیاندن (د.ع)" },
         key_free_threshold_iqd: { en: "Free delivery from (IQD)", ar: "توصيل مجاني من (د.ع)", ku: "گەیاندنی بەخۆڕایی لە (د.ع)" },
         // Diff value words: on/off fields and a list of ids.
@@ -1184,22 +1193,22 @@ export const STRINGS = {
         value_iqd: { en: "{n} IQD", ar: "{n} د.ع", ku: "{n} د.ع" },
         value_reordered: { en: "The order changes.", ar: "الترتيب راح يتغيّر.", ku: "ڕیزبەندی دەگۆڕێت." },
         value_items_swapped: { en: "Same number of items, but different ones.", ar: "نفس العدد، بس بعناصر مختلفة.", ku: "هەمان ژمارە، بەڵام بڕگەی جیاواز." },
-        value_items_n: { en: "{n} items", ar: "{n} عناصر", ku: "{n} بڕگە" },
+        value_items_n: { en: "{n} items", ar: "العناصر: {n}", ku: "{n} بڕگە" },
         key_code: { en: "Code", ar: "الكود", ku: "کۆد" },
         key_value: { en: "Value", ar: "القيمة", ku: "بەها" },
         key_min_subtotal_iqd: { en: "Minimum order", ar: "أقل مبلغ للطلب", ku: "کەمترین داواکاری" },
         key_max_discount_iqd: { en: "Maximum discount", ar: "أقصى خصم", ku: "زۆرترین داشکاندن" },
         key_once_per_phone: { en: "Once per customer", ar: "مرة وحدة لكل زبون", ku: "یەک جار بۆ هەر کڕیارێک" },
-        key_max_uses: { en: "Most uses", ar: "أكثر شي مرات", ku: "زۆرترین جار" },
+        key_max_uses: { en: "Most uses", ar: "أقصى عدد مرات", ku: "زۆرترین جار" },
     },
 
     /* ── Scheduled changes ────────────────────────────────────── */
     scheduled: {
         heading: { en: "Scheduled changes", ar: "التغييرات المجدولة", ku: "گۆڕانکارییە خشتەکراوەکان" },
-        subtitle: { en: "Time-windowed variants you’ve set up across your store.", ar: "اختلافات بوقت محدد انت ظبّطتها بمتجرك.", ku: "جیاوازییە کاتدارەکانی فرۆشگاکەت کە دایناون." },
+        subtitle: { en: "Time-windowed variants you’ve set up across your store.", ar: "نسخ بوقت محدد انت ظبّطتها بمتجرك.", ku: "جیاوازییە کاتدارەکانی فرۆشگاکەت کە دایناون." },
         new: { en: "New schedule", ar: "جدولة جديدة", ku: "خشتەی نوێ" },
         empty_title: { en: "No scheduled changes", ar: "ماكو تغييرات مجدولة", ku: "هیچ گۆڕانکارییەکی خشتەکراو نییە" },
-        empty_hint: { en: "Use this screen to schedule future variants of any section — promo banners, hero swaps, free-shipping notices, and more.", ar: "استعمل هاي الشاشة حتى تجدول اختلافات جاية لأي قسم — لافتات عروض، تبديل الغلاف، تنبيهات التوصيل المجاني، وغيرها.", ku: "ئەم پەردەیە بەکاربهێنە بۆ خشتەکردنی جیاوازی داهاتووی هەر بەشێک — بانەری بانگەشە، گۆڕینی هیرۆ، ئاگادارکردنەوەی گەیاندنی بەخۆڕایی، و زیاتر." },
+        empty_hint: { en: "Use this screen to schedule future variants of any section — promo banners, hero swaps, free-shipping notices, and more.", ar: "استعمل هاي الشاشة حتى تجدول نسخ جاية لأي قسم — لافتات عروض، تبديل الغلاف، تنبيهات التوصيل المجاني، وغيرها.", ku: "ئەم پەردەیە بەکاربهێنە بۆ خشتەکردنی جیاوازی داهاتووی هەر بەشێک — بانەری بانگەشە، گۆڕینی هیرۆ، ئاگادارکردنەوەی گەیاندنی بەخۆڕایی، و زیاتر." },
         bucket_active: { en: "Active", ar: "نشط", ku: "چالاک" },
         bucket_upcoming: { en: "Upcoming", ar: "قادم", ku: "داهاتوو" },
         bucket_expired: { en: "Expired", ar: "منتهي", ku: "بەسەرچوو" },
@@ -1220,12 +1229,12 @@ export const STRINGS = {
         subtitle: { en: "{tenant} — what to check before you publish", ar: "{tenant} — شنو لازم تفحص قبل النشر", ku: "{tenant} — چی پێویستە بپشکنرێت پێش بڵاوکردنەوە" },
         out_of_100: { en: "out of 100", ar: "من 100", ku: "لە ١٠٠" },
         score_needs_work: { en: "Needs work", ar: "يحتاج شغل", ku: "پێویستی بە کار هەیە" },
-        score_almost: { en: "Almost there", ar: "اقتربت", ku: "نزیکی" },
+        score_almost: { en: "Almost there", ar: "باقي شوية", ku: "نزیکی" },
         score_ready: { en: "Ready to publish", ar: "جاهز للنشر", ku: "ئامادەیە بۆ بڵاوکردنەوە" },
         score_great: { en: "Looking great", ar: "ممتاز", ku: "زۆر باشە" },
         cat_ad_compliance: { en: "Ad compliance", ar: "شروط الإعلانات", ku: "گونجاندنی ڕیکلام" },
         cat_conversion: { en: "Conversion", ar: "التحويل", ku: "گۆڕین" },
-        cat_seo: { en: "Search (Google)", ar: "الظهور في جوجل", ku: "دەرکەوتن لە گووگڵ" },
+        cat_seo: { en: "Search (Google)", ar: "الظهور في كوكل", ku: "دەرکەوتن لە گووگڵ" },
         cat_trust: { en: "Trust", ar: "الثقة", ku: "متمانە" },
         cat_content: { en: "Content", ar: "المحتوى", ku: "ناوەڕۆک" },
         cat_performance: { en: "Performance", ar: "الأداء", ku: "کارایی" },
@@ -1233,9 +1242,9 @@ export const STRINGS = {
         // Health never stops Publish (the merchant stays in control), so the
         // "blocks_publish" checks read as the ones to fix first (Fermi B11).
         blocks_publish: { en: "Fix these first ({n})", ar: "صلّحها أول ({n})", ku: "یەکەم ئەمانە چاکبکە ({n})" },
-        blocks_publish_hint: { en: "— shoppers and ad platforms notice these. You can still publish.", ar: "— يلاحظها الزباين ومنصات الإعلان. تكدر تنشر هم.", ku: "— کڕیاران و پلاتفۆرمەکانی ڕیکلام هەستیان پێدەکەن. هێشتا دەتوانی بڵاوی بکەیتەوە." },
+        blocks_publish_hint: { en: "— shoppers and ad platforms notice these. You can still publish.", ar: "— يلاحظها الزباين ومنصات الإعلان، بس تكدر تنشر.", ku: "— کڕیاران و پلاتفۆرمەکانی ڕیکلام هەستیان پێدەکەن. هێشتا دەتوانی بڵاوی بکەیتەوە." },
         blocks_publish_chip: { en: "Fix first", ar: "صلّحه أول", ku: "یەکەم چاکی بکە" },
-        close: { en: "Close health screen", ar: "سدّ شاشة الصحة", ku: "داخستنی پەردەی تەندروستی" },
+        close: { en: "Close health screen", ar: "سدّ صحة المتجر", ku: "داخستنی پەردەی تەندروستی" },
         filter_all: { en: "all", ar: "الكل", ku: "هەموو" },
         filter_failing: { en: "Problems + advice", ar: "مشاكل ونصايح", ku: "کێشە و ئامۆژگاری" },
         filter_warn: { en: "Advice", ar: "ننصحك تصلّحه", ku: "پێشنیار دەکرێت" },
@@ -1248,7 +1257,7 @@ export const STRINGS = {
         // tFormat: {done} {total}
         launch_progress: { en: "{done} of {total} steps done", ar: "خلّصت {done} من {total} خطوات", ku: "{done} لە {total} هەنگاو تەواوبوو" },
         launch_step_logo: { en: "Upload your logo", ar: "ارفع شعارك", ku: "لۆگۆکەت باربکە" },
-        launch_step_whatsapp: { en: "Add your WhatsApp number", ar: "ضيف رقم الواتساب", ku: "ژمارەی واتساپەکەت زیاد بکە" },
+        launch_step_whatsapp: { en: "Add your WhatsApp number", ar: "ضيف رقم واتساب", ku: "ژمارەی واتساپەکەت زیاد بکە" },
         launch_step_home: { en: "Build your home page", ar: "ابني صفحتك الرئيسية", ku: "پەڕەی سەرەکیت دروست بکە" },
         launch_step_policies: { en: "Read and accept your policy pages", ar: "راجع صفحات السياسات واعتمدها", ku: "پەڕەکانی ڕێساکان بخوێنەوە و پەسەندیان بکە" },
         launch_step_publish: { en: "Publish your store", ar: "انشر متجرك", ku: "فرۆشگاکەت بڵاوبکەرەوە" },
@@ -1259,14 +1268,14 @@ export const STRINGS = {
         launch_whatsapp_placeholder: { en: "07XXXXXXXXX", ar: "07XXXXXXXXX", ku: "07XXXXXXXXX" },
         launch_whatsapp_save: { en: "Save", ar: "حفظ", ku: "پاشەکەوت" },
         launch_whatsapp_invalid: { en: "Enter a valid Iraqi number, e.g. 07701234567.", ar: "اكتب رقم عراقي صحيح، مثل 07701234567.", ku: "ژمارەیەکی عێراقی دروست بنووسە، وەک 07701234567." },
-        launch_whatsapp_history: { en: "Set WhatsApp number", ar: "ظبّط رقم الواتساب", ku: "دانانی ژمارەی واتساپ" },
+        launch_whatsapp_history: { en: "Set WhatsApp number", ar: "ظبّط رقم واتساب", ku: "دانانی ژمارەی واتساپ" },
         // Inline delivery-fee capture (S3-09 — moved out of the wizard)
         launch_step_delivery: { en: "Set your delivery fee", ar: "حدد أجور التوصيل", ku: "کرێی گەیاندن دیاری بکە" },
         // tFormat: {page}
         on_page: { en: "Page: {page}", ar: "الصفحة: {page}", ku: "پەڕە: {page}" },
         // Finished launch steps read as a fact, not a crossed-out order.
         launch_done_logo: { en: "Logo uploaded", ar: "الشعار انرفع", ku: "لۆگۆ بارکرا" },
-        launch_done_whatsapp: { en: "WhatsApp number added", ar: "رقم الواتساب انضاف", ku: "ژمارەی واتساپ زیادکرا" },
+        launch_done_whatsapp: { en: "WhatsApp number added", ar: "رقم واتساب انضاف", ku: "ژمارەی واتساپ زیادکرا" },
         launch_done_delivery: { en: "Delivery fee set", ar: "أجور التوصيل انحددت", ku: "کرێی گەیاندن دیاریکرا" },
         launch_done_home: { en: "Home page built", ar: "الصفحة الرئيسية جاهزة", ku: "پەڕەی سەرەکی ئامادەیە" },
         launch_done_policies: { en: "Policy pages ready", ar: "صفحات السياسات جاهزة", ku: "پەڕەکانی ڕێساکان ئامادەن" },
@@ -1279,18 +1288,18 @@ export const STRINGS = {
     /* ── Page SEO panel ───────────────────────────────────────── */
     seo: {
         // tFormat: {page}
-        heading: { en: "Google — {page}", ar: "الظهور في جوجل — {page}", ku: "دەرکەوتن لە گووگڵ — {page}" },
-        subtitle: { en: "How this page appears in Google and when it's shared.", ar: "شلون تطلع هاي الصفحة بجوجل ولما تنشارك.", ku: "ئەم پەڕەیە چۆن لە گووگڵ و لە کاتی هاوبەشکردندا دەردەکەوێت." },
+        heading: { en: "Google — {page}", ar: "الظهور في كوكل — {page}", ku: "دەرکەوتن لە گووگڵ — {page}" },
+        subtitle: { en: "How this page appears in Google and when it's shared.", ar: "شلون تطلع هاي الصفحة بكوكل ولما تنشارك.", ku: "ئەم پەڕەیە چۆن لە گووگڵ و لە کاتی هاوبەشکردندا دەردەکەوێت." },
         serp_preview: { en: "Search preview", ar: "معاينة البحث", ku: "پێشبینینی گەڕان" },
-        title_label: { en: "Title in Google", ar: "العنوان في جوجل", ku: "ناونیشان لە گووگڵ" },
+        title_label: { en: "Title in Google", ar: "العنوان في كوكل", ku: "ناونیشان لە گووگڵ" },
         title_help: { en: "About 60 characters. The blue headline in search results.", ar: "تقريباً 60 حرف. العنوان الأزرق بنتائج البحث.", ku: "نزیکەی 60 پیت. ناونیشانە شینەکە لە ئەنجامەکانی گەڕاندا." },
-        description_label: { en: "Description in Google", ar: "الوصف في جوجل", ku: "وەسف لە گووگڵ" },
+        description_label: { en: "Description in Google", ar: "الوصف في كوكل", ku: "وەسف لە گووگڵ" },
         description_help: { en: "About 155 characters. The grey text under the title.", ar: "تقريباً 155 حرف. الكلام الرمادي جوّه العنوان.", ku: "نزیکەی 155 پیت. دەقە خۆڵەمێشییەکەی ژێر ناونیشانەکە." },
-        description_fallback: { en: "Add a description so Google doesn't generate its own.", ar: "ضيف وصف حتى جوجل ما يسوّي وصف من عنده.", ku: "وەسفێک زیاد بکە بۆ ئەوەی گووگڵ خۆی وەسف دروست نەکات." },
-        og_label: { en: "Social share image", ar: "صورة المشاركة الاجتماعية", ku: "وێنەی هاوبەشکردنی سۆشیال" },
+        description_fallback: { en: "Add a description so Google doesn't generate its own.", ar: "ضيف وصف حتى كوكل ما يسوّي وصف من عنده.", ku: "وەسفێک زیاد بکە بۆ ئەوەی گووگڵ خۆی وەسف دروست نەکات." },
+        og_label: { en: "Social share image", ar: "صورة المشاركة", ku: "وێنەی هاوبەشکردنی سۆشیال" },
         og_help: { en: "1200×630 recommended. Shown when the page is shared on WhatsApp or social. Falls back to your store's brand-kit image.", ar: "أحسن مقاس 1200×630. تطلع لما تنشارك الصفحة على واتساب أو مواقع التواصل. إذا ما اخترت صورة نستعمل صورة هوية العلامة.", ku: "قەبارەی 1200×630 پێشنیار دەکرێت. دەردەکەوێت کاتێک پەڕەکە لە واتساپ یان سۆشیال میدیا هاوبەش دەکرێت. ئەگەر دانەنرێت وێنەی کیتی برێند بەکاردێت." },
         noindex_label: { en: "Hide from search engines", ar: "خفّيها عن محركات البحث", ku: "شاردنەوە لە بزوێنەرەکانی گەڕان" },
-        noindex_help: { en: "Google won't list this page in search results.", ar: "جوجل ما راح يعرض هاي الصفحة بنتائج البحث.", ku: "گووگڵ ئەم پەڕەیە لە ئەنجامەکانی گەڕاندا پیشان نادات." },
+        noindex_help: { en: "Google won't list this page in search results.", ar: "كوكل ما راح يعرض هاي الصفحة بنتائج البحث.", ku: "گووگڵ ئەم پەڕەیە لە ئەنجامەکانی گەڕاندا پیشان نادات." },
         noindex_aria: { en: "Hide this page from search engines", ar: "خفّي هاي الصفحة عن محركات البحث", ku: "ئەم پەڕەیە لە بزوێنەرەکانی گەڕان بشارەوە" },
     },
 
@@ -1314,19 +1323,19 @@ export const STRINGS = {
         stub_title: { en: "Open on a larger screen to edit {name}", ar: "افتح على شاشة أكبر حتى تعدّل {name}", ku: "لە شاشەیەکی گەورەتردا بیکەرەوە بۆ دەستکاری {name}" },
         stub_body: { en: "This section has lots of fine-grained controls that don't fit on a phone. Open this editor on a tablet or laptop to make changes.", ar: "هذا القسم بيه إعدادات دقيقة هواية ما تناسب شاشة الموبايل. افتح هذا المحرر على تابلت أو كمبيوتر حتى تغيّر.", ku: "ئەم بەشە کۆنترۆڵی وردی زۆری تێدایە کە لە مۆبایلدا جێی نابێتەوە. ئەم دەستکاریکەرە لە تابلێت یان لاپتۆپدا بکەرەوە بۆ گۆڕانکاری." },
         // Stub labels whose wording differs from the page-tree entries.
-        stub_label_versions: { en: "Version history", ar: "سجل النسخ", ku: "مێژووی وەشانەکان" },
+        stub_label_versions: { en: "Version history", ar: "سجل التغييرات", ku: "مێژووی وەشانەکان" },
         stub_label_i18n: { en: "Translations", ar: "الترجمات", ku: "وەرگێڕانەکان" },
     },
 
     /* ── Brand-kit editor body (agent A region — UX2-06/07/08/09) ── */
     /* ── Brand-kit live preview card (S3-03 localization) ────────── */
     brand_kit_preview: {
-        heading: { en: "Live preview", ar: "معاينة حية", ku: "پێشبینینی ڕاستەوخۆ" },
+        heading: { en: "Live preview", ar: "معاينة مباشرة", ku: "پێشبینینی ڕاستەوخۆ" },
         realtime: { en: "Real-time", ar: "مباشر", ku: "ڕاستەوخۆ" },
         wordmark_caption: { en: "Brand wordmark + body type", ar: "شعار العلامة وخط النص", ku: "لۆگۆی برێند و فۆنتی دەق" },
         cta_label: { en: "Button", ar: "زر", ku: "دوگمە" },
         cta_sample: { en: "Shop now", ar: "تسوّق الآن", ku: "ئێستا بکڕە" },
-        surface_label: { en: "Surface", ar: "سطح", ku: "ڕووکار" },
+        surface_label: { en: "Surface", ar: "الخلفية", ku: "ڕووکار" },
         surface_sample: { en: "Hello", ar: "مرحباً", ku: "سڵاو" },
         ink_label: { en: "Text", ar: "النص", ku: "دەق" },
         ink_sample: { en: "Aa Bb", ar: "أب جد", ku: "ئا ب" },
@@ -1349,7 +1358,7 @@ export const STRINGS = {
         color_danger: { en: "Danger", ar: "الخطر", ku: "مەترسی" },
         // Palette extraction errors
         extract_error_no_colors: { en: "Couldn't find dominant colors in this logo.", ar: "ما لكينا ألوان واضحة بهذا الشعار.", ku: "نەتوانرا ڕەنگە سەرەکییەکان لەم لۆگۆیەدا بدۆزرێنەوە." },
-        extract_error_cors: { en: "Couldn't read logo — make sure it's hosted with CORS enabled.", ar: "ما كدرنا نقرا الشعار — تأكد إنه مرفوع ومفعّل عليه CORS.", ku: "نەتوانرا لۆگۆکە بخوێنرێتەوە — دڵنیابە لەوەی لە شوێنێک دانراوە کە CORS چالاککراوە." },
+        extract_error_cors: { en: "Couldn't read logo — make sure it's hosted with CORS enabled.", ar: "ما كدرنا نقرا الشعار. ارفع صورة الشعار من جديد وجرّب مرة ثانية.", ku: "نەتوانرا لۆگۆکە بخوێنرێتەوە — دڵنیابە لەوەی لە شوێنێک دانراوە کە CORS چالاککراوە." },
         // Toasts. tFormat: {hex} {slot}
         toast_applied_color: { en: "Applied {hex} to {slot}", ar: "{hex} انطبق على {slot}", ku: "{hex} بۆ {slot} جێبەجێکرا" },
         toast_palette_generated: { en: "New palette generated", ar: "انسوّت لوحة ألوان جديدة", ku: "پاڵێتێکی نوێ دروستکرا" },
@@ -1357,8 +1366,8 @@ export const STRINGS = {
         formality_sub_formal: { en: "Precise, polite", ar: "دقيق ومهذّب", ku: "ورد و بەڕێز" },
         formality_sub_casual: { en: "Friendly, easy", ar: "ودود وبسيط", ku: "دۆستانە و ئاسان" },
         formality_sub_playful: { en: "Fun, cheeky", ar: "مرح وجريء", ku: "خۆش و شۆخ" },
-        formality_sub_luxe: { en: "Elevated, refined", ar: "راقٍ وأنيق", ku: "بەرز و ناسک" },
-        notes_placeholder: { en: "Anything else worth knowing about how you want to speak…", ar: "أي شي ثاني لازم ننعرفه عن طريقة حجيك ويا زباينك…", ku: "هەر شتێکی تر کە پێویستە بزانرێت دەربارەی شێوازی قسەکردنت…" },
+        formality_sub_luxe: { en: "Elevated, refined", ar: "راقي وأنيق", ku: "بەرز و ناسک" },
+        notes_placeholder: { en: "Anything else worth knowing about how you want to speak…", ar: "أي شي ثاني لازم نعرفه عن طريقة حجيك ويا زباينك…", ku: "هەر شتێکی تر کە پێویستە بزانرێت دەربارەی شێوازی قسەکردنت…" },
         help_notes: { en: "Used as guidance for content writers and templates.", ar: "نستعملها كإرشادات لكتّاب المحتوى والقوالب.", ku: "وەکو ڕێنمایی بۆ نووسەرانی ناوەڕۆک و قاڵبەکان بەکاردێت." },
         // Color popover
         hue: { en: "Hue", ar: "درجة اللون", ku: "تۆنی ڕەنگ" },
@@ -1371,7 +1380,7 @@ export const STRINGS = {
         clear_aria: { en: "Clear {label}", ar: "مسح {label}", ku: "سڕینەوەی {label}" },
         // Upload toasts. tFormat: {label} {mb}
         upload_too_large: { en: "{label} must be under {mb}MB", ar: "لازم {label} يكون أقل من {mb}MB", ku: "پێویستە {label} لە {mb}MB کەمتر بێت" },
-        upload_missing_tenant: { en: "Missing tenant context for upload", ar: "سياق المتجر ناقص — ما كدرنا نرفع", ku: "زانیاری فرۆشگا بەردەست نییە — بارکردن نەکرا" },
+        upload_missing_tenant: { en: "Missing tenant context for upload", ar: "ما كدرنا نرفع الصورة. حدّث الصفحة وجرّب مرة ثانية.", ku: "زانیاری فرۆشگا بەردەست نییە — بارکردن نەکرا" },
         upload_success: { en: "{label} uploaded", ar: "{label} انرفع", ku: "{label} بارکرا" },
         upload_failed_title: { en: "Upload failed", ar: "ما انرفع", ku: "بارکردن شکستی هێنا" },
         upload_failed_body: { en: "Something went wrong while uploading. Please try again.", ar: "صار خطأ وقت الرفع. جرّب مرة ثانية.", ku: "هەڵەیەک ڕوویدا لە کاتی بارکردندا. تکایە دووبارە هەوڵبدەوە." },
@@ -1449,8 +1458,8 @@ export const STRINGS = {
         health_get_started: { en: "Get started", ar: "ابدأ هسه", ku: "دەست پێبکە" },
         health_all_passing_detail: { en: "All checks passing.", ar: "كل الفحوصات ناجحة.", ku: "هەموو پشکنینەکان سەرکەوتوون." },
         // tFormat: {n}
-        health_items_to_address_one: { en: "{n} item to fix first. You can still publish.", ar: "اكو شي واحد يحتاج تصليح أول. تكدر تنشر هم.", ku: "{n} بابەت یەکەم پێویستی بە چاککردنە. هێشتا دەتوانی بڵاوی بکەیتەوە." },
-        health_items_to_address_other: { en: "{n} items to fix first. You can still publish.", ar: "أشياء تحتاج تصليح أول: {n}. تكدر تنشر هم.", ku: "{n} بابەت یەکەم پێویستیان بە چاککردنە. هێشتا دەتوانی بڵاوی بکەیتەوە." },
+        health_items_to_address_one: { en: "{n} item to fix first. You can still publish.", ar: "اكو شي واحد يحتاج تصليح أول، بس تكدر تنشر.", ku: "{n} بابەت یەکەم پێویستی بە چاککردنە. هێشتا دەتوانی بڵاوی بکەیتەوە." },
+        health_items_to_address_other: { en: "{n} items to fix first. You can still publish.", ar: "أشياء تحتاج تصليح أول: {n}، بس تكدر تنشر.", ku: "{n} بابەت یەکەم پێویستیان بە چاککردنە. هێشتا دەتوانی بڵاوی بکەیتەوە." },
         // tFormat: {n} — open checks that do not stop publishing.
         health_problems_one: { en: "1 problem shoppers will notice. Fix it first.", ar: "مشكلة وحدة راح يلاحظها الزباين، صلّحها أول.", ku: "1 کێشە کە کڕیاران هەستی پێدەکەن. یەکەم چاکی بکە." },
         health_problems_other: { en: "{n} problems shoppers will notice. Fix them first.", ar: "مشاكل راح يلاحظها الزباين: {n}، صلّحها أول.", ku: "{n} کێشە کە کڕیاران هەستی پێدەکەن. یەکەم چاکیان بکە." },
@@ -1463,7 +1472,7 @@ export const STRINGS = {
         /* Pages card */
         pages_heading: { en: "Pages", ar: "الصفحات", ku: "پەڕەکان" },
         // tFormat: {n}
-        pages_count: { en: "{n} pages", ar: "{n} صفحة", ku: "{n} پەڕە" },
+        pages_count: { en: "{n} pages", ar: "العدد: {n}", ku: "{n} پەڕە" },
         pages_empty: { en: "No pages configured. Open the editor to start.", ar: "ماكو صفحات مظبوطة. افتح المحرّر حتى تبدي.", ku: "هیچ پەڕەیەک ڕێکنەخراوە. دەستکاریکەر بکەرەوە بۆ دەستپێکردن." },
         pages_edit: { en: "Edit", ar: "تعديل", ku: "دەستکاری" },
         /* Quick-settings tiles */
@@ -1471,9 +1480,9 @@ export const STRINGS = {
         tile_brand_label: { en: "Brand & theme", ar: "هوية العلامة", ku: "برێند و ڕووکار" },
         tile_brand_desc: { en: "Logo, colors, fonts, shapes", ar: "الشعار والألوان والخطوط والأشكال", ku: "لۆگۆ، ڕەنگ، فۆنت، شێوە" },
         tile_languages_label: { en: "Languages", ar: "اللغات", ku: "زمانەکان" },
-        tile_seo_label: { en: "Google search", ar: "الظهور في جوجل", ku: "دەرکەوتن لە گووگڵ" },
+        tile_seo_label: { en: "Google search", ar: "الظهور في كوكل", ku: "دەرکەوتن لە گووگڵ" },
         tile_seo_desc: { en: "Page titles & meta descriptions", ar: "عناوين الصفحات والأوصاف التعريفية", ku: "ناونیشانی پەڕەکان و وەسفی مێتا" },
-        tile_domain_label: { en: "Custom domain", ar: "نطاق مخصّص", ku: "دۆمەینی تایبەت" },
+        tile_domain_label: { en: "Custom domain", ar: "دومين خاص", ku: "دۆمەینی تایبەت" },
         tile_domain_desc: { en: "Connect your own domain", ar: "اربط دومينك الخاص", ku: "دۆمەینی خۆت ببەستەوە" },
         tile_share_label: { en: "Share", ar: "مشاركة", ku: "هاوبەشکردن" },
         tile_share_desc: { en: "Get a link or QR code for your store", ar: "خذ رابط أو رمز QR لمتجرك", ku: "بەستەر یان کۆدی QR بۆ فرۆشگاکەت وەربگرە" },
@@ -1488,13 +1497,13 @@ export const STRINGS = {
         share_copy: { en: "Copy", ar: "نسخ", ku: "کۆپی" },
 
         /* Custom-domain dialog */
-        domain_heading: { en: "Custom domain", ar: "نطاق مخصّص", ku: "دۆمەینی تایبەت" },
+        domain_heading: { en: "Custom domain", ar: "دومين خاص", ku: "دۆمەینی تایبەت" },
         domain_intro: { en: "Connect your own domain to this store.", ar: "اربط دومينك الخاص بهذا المتجر.", ku: "دۆمەینی خۆت بەم فرۆشگایەوە ببەستەوە." },
         domain_status_active: { en: "Active", ar: "نشط", ku: "چالاک" },
         domain_status_pending: { en: "Pending", ar: "قيد الانتظار", ku: "چاوەڕوان" },
         domain_verify: { en: "Verify", ar: "تحقّق", ku: "پشتڕاستکردنەوە" },
-        domain_connect_cta: { en: "Connect Custom Domain", ar: "ربط نطاق مخصّص", ku: "بەستنەوەی دۆمەینی تایبەت" },
-        domain_name_label: { en: "Domain Name", ar: "اسم النطاق", ku: "ناوی دۆمەین" },
+        domain_connect_cta: { en: "Connect Custom Domain", ar: "ربط دومين خاص", ku: "بەستنەوەی دۆمەینی تایبەت" },
+        domain_name_label: { en: "Domain Name", ar: "اسم الدومين", ku: "ناوی دۆمەین" },
         domain_dns_heading: { en: "DNS Configuration", ar: "إعدادات DNS", ku: "ڕێکخستنی DNS" },
         domain_dns_type: { en: "Type:", ar: "النوع:", ku: "جۆر:" },
         domain_dns_name: { en: "Name:", ar: "الاسم:", ku: "ناو:" },
@@ -1503,7 +1512,7 @@ export const STRINGS = {
         domain_cancel: { en: "Cancel", ar: "إلغاء", ku: "پاشگەزبوونەوە" },
         domain_toast_added: { en: "Domain added. Configure your DNS to complete setup.", ar: "الدومين انضاف. ظبّط إعدادات DNS حتى يكمل الإعداد.", ku: "دۆمەین زیادکرا. DNS ڕێکبخە بۆ تەواوکردنی ڕێکخستن." },
         domain_toast_add_failed: { en: "Failed to add domain", ar: "ما كدرنا نضيف الدومين", ku: "زیادکردنی دۆمەین سەرکەوتوو نەبوو" },
-        domain_toast_verified: { en: "Domain verified!", ar: "الدومين انتأكد!", ku: "دۆمەین پشتڕاست کرایەوە!" },
+        domain_toast_verified: { en: "Domain verified!", ar: "تأكدنا من الدومين!", ku: "دۆمەین پشتڕاست کرایەوە!" },
         domain_toast_ssl_pending: {
             en: "Domain connected. Its SSL certificate is being issued, this takes a few minutes.",
             ar: "الدومين انربط. شهادة SSL دا تطلع، وتاخذ كم دقيقة.",
@@ -1511,11 +1520,11 @@ export const STRINGS = {
         },
         domain_toast_ssl_misconfigured: {
             en: "Domain verified, but its DNS does not point to Fermi yet.",
-            ar: "الدومين انتأكد، بس إعدادات DNS بعدها ما تأشر على فيرمي.",
+            ar: "تأكدنا من الدومين، بس إعدادات DNS بعدها ما تأشر على فيرمي.",
             ku: "دۆمەین پشتڕاست کرایەوە، بەڵام DNS هێشتا ئاماژە بە Fermi ناکات.",
         },
-        domain_toast_verify_failed: { en: "Verification failed", ar: "ما انتأكد", ku: "پشتڕاستکردنەوە سەرکەوتوو نەبوو" },
-        domain_toast_not_pointing: { en: "Not verified yet. Make sure the CNAME (or A) record is saved; DNS can take up to 48 hours.", ar: "بعده ما انتأكد. تأكد إنك حفظت سجل CNAME (أو A)؛ DNS ممكن ياخذ لحد 48 ساعة.", ku: "هێشتا پشتڕاست نەکراوەتەوە. دڵنیابە تۆماری CNAME (یان A) پاشەکەوت کراوە؛ DNS دەکرێت تا ٤٨ کاتژمێر بخایەنێت." },
+        domain_toast_verify_failed: { en: "Verification failed", ar: "ما كدرنا نتأكد من الدومين", ku: "پشتڕاستکردنەوە سەرکەوتوو نەبوو" },
+        domain_toast_not_pointing: { en: "Not verified yet. Make sure the CNAME (or A) record is saved; DNS can take up to 48 hours.", ar: "بعدنا ما كدرنا نتأكد من الدومين. شوف إذا سجل CNAME (أو A) محفوظ؛ DNS ممكن ياخذ لحد 48 ساعة.", ku: "هێشتا پشتڕاست نەکراوەتەوە. دڵنیابە تۆماری CNAME (یان A) پاشەکەوت کراوە؛ DNS دەکرێت تا ٤٨ کاتژمێر بخایەنێت." },
         domain_steps_heading: { en: "How to connect, step by step", ar: "خطوات الربط", ku: "هەنگاوەکانی بەستنەوە" },
         domain_step_open: {
             en: "Open the DNS settings of your domain at the company you bought it from (Namecheap, GoDaddy, Cloudflare...).",
@@ -1549,7 +1558,7 @@ export const STRINGS = {
         },
         domain_toast_txt_missing: {
             en: "Not verified yet. Add the TXT record shown under the domain; DNS can take up to 48 hours.",
-            ar: "بعده ما انتأكد. ضيف سجل TXT اللي جوّه الدومين؛ DNS ممكن ياخذ لحد 48 ساعة.",
+            ar: "بعدنا ما كدرنا نتأكد من الدومين. ضيف سجل TXT اللي جوّه الدومين؛ DNS ممكن ياخذ لحد 48 ساعة.",
             ku: "هێشتا پشتڕاست نەکراوەتەوە. تۆماری TXT ی ژێر دۆمەینەکە زیاد بکە؛ DNS دەکرێت تا ٤٨ کاتژمێر بخایەنێت.",
         },
         domain_invalid: { en: "Enter a valid domain like shop.example.com", ar: "اكتب دومين صحيح مثل shop.example.com", ku: "دۆمەینێکی دروست بنووسە وەک shop.example.com" },
@@ -1655,7 +1664,7 @@ export const STRINGS = {
         exp_default_name: { en: "New test", ar: "اختبار جديد", ku: "تاقیکردنەوەی نوێ" },
         exp_field_name: { en: "Name", ar: "الاسم", ku: "ناو" },
         // tFormat: {name}
-        exp_delete_title: { en: "Delete «{name}»?", ar: "حذف «{name}»؟", ku: "«{name}» بسڕدرێتەوە؟" },
+        exp_delete_title: { en: "Delete «{name}»?", ar: "تحذف «{name}»؟", ku: "«{name}» بسڕدرێتەوە؟" },
         exp_not_started: { en: "Not started", ar: "ما بدا", ku: "دەستی پێنەکردووە" },
         exp_starts_soon: { en: "Starts soon", ar: "يبدي قريباً", ku: "بەم زووانە دەست پێدەکات" },
         exp_started_now: { en: "Started just now", ar: "هسه بدا", ku: "ئێستا دەستی پێکرد" },
@@ -1671,7 +1680,7 @@ export const STRINGS = {
         bun_add: { en: "Add bundle", ar: "إضافة حزمة", ku: "زیادکردنی کۆمەڵە" },
         bun_intro: {
             en: "Group 2 or more products into a \"frequently bought together\" bundle with a discount on their combined price. It shows on the page of every product in the bundle.",
-            ar: "جمّع منتجين أو أكثر بحزمة «ينشرون سوا» بخصم على سعرهم المجموع. الحزمة تطلع بصفحة كل منتج بيها.",
+            ar: "جمّع منتجين أو أكثر بحزمة «تنشرى سوا» بخصم على سعرهم المجموع. الحزمة تطلع بصفحة كل منتج بيها.",
             ku: "دوو بەرهەم یان زیاتر کۆبکەرەوە لە کۆمەڵەیەکی «زۆرجار پێکەوە دەکڕدرێن» بە داشکاندن لەسەر کۆی نرخەکەیان. لە پەڕەی هەر بەرهەمێکی ناو کۆمەڵەکە دەردەکەوێت.",
         },
         bun_kind_percent: { en: "% off", ar: "خصم %", ku: "داشکاندنی %" },
@@ -1707,7 +1716,7 @@ export const STRINGS = {
         // tFormat: {n}
         bun_price: { en: "{n} IQD", ar: "{n} د.ع", ku: "{n} د.ع" },
         ver_empty_title: { en: "No versions yet", ar: "ماكو نسخ بعد", ku: "هێشتا هیچ وەشانێک نییە" },
-        ver_empty_body: { en: "Snapshots are created automatically on publish, or you can save a named snapshot right now.", ar: "النسخ تنسوّى وحدها لما تنشر، أو تكدر تحفظ نسخة بإسم هسه.", ku: "وێنەگرتنەکان بە خۆکاری لە کاتی بڵاوکردنەوەدا دروست دەبن، یان دەتوانیت ئێستا وێنەیەکی ناودار هەڵبگریت." },
+        ver_empty_body: { en: "Snapshots are created automatically on publish, or you can save a named snapshot right now.", ar: "النسخ تنسوّى وحدها لما تنشر، أو تكدر تحفظ نسخة باسم هسه.", ku: "وێنەگرتنەکان بە خۆکاری لە کاتی بڵاوکردنەوەدا دروست دەبن، یان دەتوانیت ئێستا وێنەیەکی ناودار هەڵبگریت." },
         sched_empty_title: { en: "No scheduled changes", ar: "ماكو تغييرات مجدولة", ku: "هیچ گۆڕانکاریەکی کاتبەندیکراو نییە" },
         sched_empty_body: { en: "Use this screen to schedule future variants of any section — promo banners, hero swaps, free-shipping notices, and more.", ar: "استعمل هاي الشاشة حتى تجدول نسخ جاية لأي قسم — لافتات العروض، تبديل الأغلفة، تنبيهات التوصيل المجاني وغيرها.", ku: "ئەم پەردەیە بەکاربهێنە بۆ کاتبەندیکردنی وەشانی داهاتووی هەر بەشێک — بەنەڕی ئۆفەر، گۆڕینی بەرگ، ئاگاداری گەیاندنی بێبەرامبەر و زیاتر." },
 
@@ -1732,7 +1741,7 @@ export const STRINGS = {
         seg_default_name: { en: "New audience", ar: "جمهور جديد", ku: "بینەری نوێ" },
         seg_untitled: { en: "(Untitled)", ar: "(بلا اسم)", ku: "(بێ ناو)" },
         // tFormat: {name}
-        seg_delete_title: { en: "Delete «{name}»?", ar: "حذف «{name}»؟", ku: "«{name}» بسڕدرێتەوە؟" },
+        seg_delete_title: { en: "Delete «{name}»?", ar: "تحذف «{name}»؟", ku: "«{name}» بسڕدرێتەوە؟" },
         seg_field_combine: { en: "Who matches", ar: "منو يدخل بالجمهور", ku: "لۆژیکی تێکەڵکردن" },
         seg_match_all: { en: "Meets every rule", ar: "كل الشروط تنطبق عليه", ku: "هەموو ڕێساکان بگونجێنە" },
         seg_match_any: { en: "Meets any rule", ar: "أي شرط ينطبق عليه", ku: "هەر ڕێسایەک بگونجێنە" },
@@ -1744,7 +1753,7 @@ export const STRINGS = {
         seg_minutes_optional: { en: "minutes (optional)", ar: "دقيقة (اختياري)", ku: "خولەک (ئارەزوومەندانە)" },
         seg_no_config: { en: "No configuration.", ar: "ماكو إعدادات.", ku: "هیچ ڕێکخستنێک نییە." },
         seg_iqd: { en: "IQD", ar: "د.ع", ku: "دینار" },
-        seg_inactive_for: { en: "Inactive for at least", ar: "ما فاعل لمدة ما تقل عن", ku: "ناچالاک بۆ لانیکەم" },
+        seg_inactive_for: { en: "Inactive for at least", ar: "بلا حركة لمدة ما تقل عن", ku: "ناچالاک بۆ لانیکەم" },
         seg_minutes: { en: "minutes", ar: "دقيقة", ku: "خولەک" },
         seg_delete_refs_prefix: { en: "This audience is used by", ar: "هذا الجمهور مستعمل بـ", ku: "ئەم بینەرە بەکارهاتووە لەلایەن" },
         seg_delete_refs_suffix_one: { en: "variant. Deleting it will leave those variants matching nothing. Proceed?", ar: "نسخة وحدة. إذا تحذفه تبقى هاي النسخة بلا تطابق. نكمّل؟", ku: "وەشانێک. سڕینەوەی وا دەکات ئەو وەشانانە هیچ نەگونجێنن. بەردەوامبیت؟" },
@@ -1769,7 +1778,7 @@ export const STRINGS = {
         sched_no_targets: { en: "No targets.", ar: "ماكو أهداف.", ku: "هیچ ئامانجێک نییە." },
         sched_section_label: { en: "Section:", ar: "القسم:", ku: "بەش:" },
         sched_variant_label: { en: "Variant:", ar: "النسخة:", ku: "وەشان:" },
-        sched_variant_missing: { en: "(missing)", ar: "(مفقود)", ku: "(بزربووە)" },
+        sched_variant_missing: { en: "(missing)", ar: "(مو موجودة)", ku: "(بزربووە)" },
         sched_variant_override: { en: "Variant override", ar: "تعديلات النسخة", ku: "گۆڕانکارییەکانی وەشان" },
         sched_creator_subtitle: { en: "Show a section variant for a fixed time window.", ar: "اعرض نسخة قسم لفترة محددة.", ku: "وەشانێکی بەش بۆ ماوەیەکی کاتی دیاریکراو پیشان بدە." },
         sched_field_label: { en: "Label", ar: "الاسم", ku: "ناونیشان" },
@@ -1812,7 +1821,7 @@ export const STRINGS = {
         vh_error_load: { en: "Failed to load versions", ar: "ما كدرنا نحمّل النسخ", ku: "بارکردنی وەشانەکان سەرکەوتوو نەبوو" },
         vh_error_snapshot: { en: "Snapshot failed", ar: "ما كدرنا نحفظ اللقطة", ku: "هەڵگرتنی وێنە سەرکەوتوو نەبوو" },
         vh_error_restore: { en: "Restore failed", ar: "ما كدرنا نرجّعها", ku: "گەڕاندنەوە سەرکەوتوو نەبوو" },
-        vh_error_no_config: { en: "Version has no config payload", ar: "النسخة ما بيها بيانات إعدادات", ku: "ئەم وەشانە داتای ڕێکخستنی نییە" },
+        vh_error_no_config: { en: "Version has no config payload", ar: "هاي النسخة ما محفوظ بيها شي. اختار نسخة ثانية.", ku: "ئەم وەشانە داتای ڕێکخستنی نییە" },
         // tFormat: {label}
         vh_restored_label: { en: "Restored \"{label}\"", ar: "«{label}» رجعت", ku: "\"{label}\" گەڕێنرایەوە" },
         vh_you: { en: "You", ar: "انت", ku: "تۆ" },
@@ -1822,7 +1831,7 @@ export const STRINGS = {
         vh_chip_changed: { en: "{n} changed", ar: "انعدّل {n}", ku: "{n} گۆڕدرا" },
         vh_chip_removed: { en: "{n} removed", ar: "انحذف {n}", ku: "{n} سڕایەوە" },
         vh_by_author: { en: "by {name}", ar: "من {name}", ku: "لەلایەن {name}" },
-        vh_restore_body_prefix: { en: "Restore", ar: "استرجاع", ku: "گەڕاندنەوەی" },
+        vh_restore_body_prefix: { en: "Restore", ar: "ترجّع", ku: "گەڕاندنەوەی" },
         // tFormat: {time}
         vh_restore_body_suffix: { en: "from {time}? This replaces your current draft. You can undo this in this session.", ar: "من {time}؟ هذا راح يبدّل مسودتك الحالية. تكدر تتراجع خلال هاي الجلسة.", ku: "لە {time}؟ ئەمە ڕەشنووسی ئێستات دەگۆڕێت. دەتوانی لەم دانیشتنەدا پاشگەزبیتەوە." },
         vh_promote_body: { en: "Give this auto-save a memorable label so it doesn't get pruned.", ar: "انطي هذا الحفظ التلقائي اسم ما يننسى حتى ما ينحذف.", ku: "ناوێکی بیرهێنەرەوە بدە بەم خەزنە ئۆتۆماتیکە بۆ ئەوەی نەسڕدرێتەوە." },
@@ -1833,7 +1842,7 @@ export const STRINGS = {
         nav_close_aria: { en: "Close navigation", ar: "سدّ التنقّل", ku: "داخستنی ناڤیگەیشن" },
         nav_heading: { en: "Navigation", ar: "التنقّل", ku: "ناڤیگەیشن" },
         nav_add_link: { en: "Add link", ar: "إضافة رابط", ku: "زیادکردنی بەستەر" },
-        nav_intro_prefix: { en: "Header menu links. Point each at a path like", ar: "روابط قائمة الترويسة. ودّي كل رابط لمسار مثل", ku: "بەستەرەکانی مێنیوی سەرەوە. هەریەکەیان ئاراستەی ڕێچکەیەک بکە وەکو" },
+        nav_intro_prefix: { en: "Header menu links. Point each at a path like", ar: "روابط القائمة برأس المتجر. كل رابط يفتح صفحة مثل", ku: "بەستەرەکانی مێنیوی سەرەوە. هەریەکەیان ئاراستەی ڕێچکەیەک بکە وەکو" },
         nav_intro_suffix: { en: ", or a full URL.", ar: "، أو رابط كامل.", ku: "، یان بەستەری تەواو." },
         nav_empty: { en: "No nav links yet — add your first", ar: "ماكو روابط تنقل بعد — ضيف أول رابط", ku: "هێشتا هیچ بەستەرێک نییە — یەکەمیان زیاد بکە" },
         nav_label_en_aria: { en: "Label (English)", ar: "التسمية (بالإنكليزي)", ku: "ناونیشان (ئینگلیزی)" },
@@ -1857,7 +1866,7 @@ export const STRINGS = {
         disc_remove_aria: { en: "Remove code", ar: "شيل الكود", ku: "لابردنی کۆد" },
         // Use limits (security week #7): once per phone, a total cap, and the count.
         disc_once_per_phone: { en: "Each customer once (by phone)", ar: "كل زبون يستعمله مرة وحدة (حسب الرقم)", ku: "هەر کڕیارێک یەک جار (بەپێی ژمارە)" },
-        disc_max_uses: { en: "Most uses for everyone (empty = no limit)", ar: "أكثر شي مرات للكل (فارغ = بلا حد)", ku: "زۆرترین جار بۆ هەمووان (بەتاڵ = بێ سنوور)" },
+        disc_max_uses: { en: "Most uses for everyone (empty = no limit)", ar: "أقصى عدد مرات للكل (فاضي = بلا حد)", ku: "زۆرترین جار بۆ هەمووان (بەتاڵ = بێ سنوور)" },
         disc_usage_none: { en: "Not used yet", ar: "ما انستعمل بعد", ku: "هێشتا بەکارنەهاتووە" },
         disc_usage_count: { en: "Used {times}", ar: "انستعمل {times}", ku: "{times} بەکارهاتووە" },
         disc_usage_of: { en: "Used {count} of {max}", ar: "انستعمل {times} من {max}", ku: "{count} لە {max} جار بەکارهاتووە" },
@@ -1872,7 +1881,7 @@ export const STRINGS = {
         ship_intro: { en: "What a customer is charged for delivery at checkout. The same figure is shown in the cart, quoted on the order, and recorded with it.", ar: "المبلغ اللي ينحسب على الزبون للتوصيل لما يكمّل الطلب. نفس الرقم يطلع بالسلة وينثبت ويا الطلب.", ku: "ئەو بڕەی لە کڕیار وەردەگیرێت بۆ گەیاندن لە کاتی پارەدان. هەمان ژمارە لە سەبەتەدا دەردەکەوێت و لەگەڵ داواکاریەکەدا تۆمار دەکرێت." },
         ship_mode_free: { en: "Free delivery", ar: "توصيل مجاني", ku: "گەیاندنی بەخۆڕایی" },
         ship_mode_free_hint: { en: "Nobody is charged for delivery, anywhere.", ar: "محد يدفع أجور توصيل، بأي محافظة.", ku: "کەس کرێی گەیاندن نادات، لە هیچ پارێزگایەک." },
-        ship_mode_flat: { en: "One fee everywhere", ar: "أجرة واحدة لكل المحافظات", ku: "یەک کرێ بۆ هەموو شوێنێک" },
+        ship_mode_flat: { en: "One fee everywhere", ar: "أجرة وحدة لكل المحافظات", ku: "یەک کرێ بۆ هەموو شوێنێک" },
         ship_mode_flat_hint: { en: "The same fee for every governorate.", ar: "نفس الأجرة لكل محافظة.", ku: "هەمان کرێ بۆ هەموو پارێزگایەک." },
         ship_mode_by_gov: { en: "A fee per governorate", ar: "أجرة لكل محافظة", ku: "کرێیەک بۆ هەر پارێزگایەک" },
         ship_mode_by_gov_hint: { en: "A default fee, and your own figure wherever it differs.", ar: "أجرة افتراضية، ورقمك الخاص وين ما تختلف.", ku: "کرێیەکی بنەڕەتی، و ژمارەی خۆت لە هەر شوێنێک کە جیاواز بێت." },
@@ -1900,7 +1909,7 @@ export const STRINGS = {
         redir_add: { en: "Add redirect", ar: "إضافة قاعدة", ku: "زیادکردنی ئاراستەکردن" },
         redir_intro: {
             en: "Send an old link to a new one, so links you shared on WhatsApp, in ads or found on Google keep working after you change a product or category link.",
-            ar: "حوّل رابط قديم لرابط جديد، حتى الروابط اللي شاركتها على واتساب أو بالإعلانات أو اللي يعرضها جوجل تبقى تشتغل بعد ما تغيّر رابط منتج أو فئة.",
+            ar: "حوّل رابط قديم لرابط جديد، حتى الروابط اللي شاركتها على واتساب أو بالإعلانات أو اللي يعرضها كوكل تبقى تشتغل بعد ما تغيّر رابط منتج أو فئة.",
             ku: "بەستەرێکی کۆن بنێرە بۆ نوێیەک، بۆ ئەوەی ئەو بەستەرانەی لە واتسئاپ و ڕیکلامەکان بڵاوتکردوونەتەوە یان گووگڵ پیشانیان دەدات دوای گۆڕینی بەستەری بەرهەم یان پۆل کار بکەن.",
         },
         redir_empty: { en: "No redirects yet. Add your first", ar: "ماكو قواعد تحويل بعد. ضيف أول قاعدة", ku: "هێشتا هیچ ئاراستەکردنێک نییە. یەکەمیان زیاد بکە" },
@@ -1909,7 +1918,7 @@ export const STRINGS = {
         // tFormat: {n} = the earlier rule's 1-based number.
         redir_issue_duplicate: { en: "Same source as rule {n}.", ar: "نفس الرابط القديم في القاعدة رقم {n}.", ku: "هەمان بەستەری کۆن لە ئاراستەکردنی ژمارە {n}." },
         redir_issue_chain: { en: "Destination is itself redirected, so visitors take two hops.", ar: "الرابط الجديد هم يتحوّل، فالزائر يمر بخطوتين.", ku: "بەستەری نوێ خۆی ئاراستە کراوە، بۆیە سەردانکەر دوو جار دەگوازرێتەوە." },
-        redir_permanent: { en: "Permanent (Google updates its link)", ar: "دائم (يحدّث جوجل الرابط)", ku: "هەمیشەیی (گووگڵ بەستەرەکە نوێ دەکاتەوە)" },
+        redir_permanent: { en: "Permanent (Google updates its link)", ar: "دائم (يحدّث كوكل الرابط)", ku: "هەمیشەیی (گووگڵ بەستەرەکە نوێ دەکاتەوە)" },
         redir_col_from: { en: "Old link", ar: "الرابط القديم", ku: "بەستەری کۆن" },
         redir_col_to: { en: "New link", ar: "الرابط الجديد", ku: "بەستەری نوێ" },
         redir_permanent_hint: {
@@ -1969,8 +1978,8 @@ export const STRINGS = {
     /* ── Page templates ───────────────────────────────────────── */
     page_template: {
         title: { en: "Start from a template", ar: "ابدأ من قالب", ku: "لە قاڵبێکەوە دەستپێبکە" },
-        subtitle: { en: "Pick a starter pack, then edit each of its sections as you like.", ar: "اختار باقة بداية، وبعدين عدّل كل قسم بيها مثل ما تريد.", ku: "پاکێجێکی دەستپێک هەڵبژێرە، پاشان هەر بەشێکی دەستکاری بکە." },
-        close: { en: "Close template picker", ar: "سدّ منتقي القوالب", ku: "داخستنی هەڵبژێرەری قاڵب" },
+        subtitle: { en: "Pick a starter pack, then edit each of its sections as you like.", ar: "اختار قالب بداية، وبعدين عدّل كل قسم بيه مثل ما تريد.", ku: "پاکێجێکی دەستپێک هەڵبژێرە، پاشان هەر بەشێکی دەستکاری بکە." },
+        close: { en: "Close template picker", ar: "سدّ قائمة القوالب", ku: "داخستنی هەڵبژێرەری قاڵب" },
         // tFormat: {name}
         apply_title: { en: "Apply “{name}”?", ar: "تطبّق «{name}»؟", ku: "“{name}” جێبەجێبکرێت؟" },
         // tFormat: {n}
@@ -2014,7 +2023,7 @@ export const STRINGS = {
     /** Language names, written in the UI's own language. */
     languages: {
         ar: { en: "Arabic", ar: "العربية", ku: "عەرەبی" },
-        en: { en: "English", ar: "الإنجليزية", ku: "ئینگلیزی" },
+        en: { en: "English", ar: "الإنكليزية", ku: "ئینگلیزی" },
         ku: { en: "Kurdish", ar: "الكردية", ku: "کوردی" },
     },
     i18n_screen: {
@@ -2022,9 +2031,9 @@ export const STRINGS = {
         back: { en: "Back to preview", ar: "ارجع للمعاينة", ku: "گەڕانەوە بۆ پێشبینین" },
         // tFormat: {lang}
         showing: { en: "Text not yet written in {lang}. Pick a language above.", ar: "نصوص بعدها ما مترجمة لـ{lang}. اختار لغة من فوق.", ku: "دەقەکانی هێشتا بە {lang} نەنووسراون. زمانێک لە سەرەوە هەڵبژێرە." },
-        globals: { en: "Top bar, header and footer", ar: "الشريط العلوي والرأس والتذييل", ku: "شریتی سەرەوە، سەرپەڕە و پێپەڕە" },
+        globals: { en: "Top bar, header and footer", ar: "الشريط العلوي ورأس وأسفل المتجر", ku: "شریتی سەرەوە، سەرپەڕە و پێپەڕە" },
         translate: { en: "Translate", ar: "ترجم", ku: "وەرگێڕان" },
-        page_meta: { en: "Page title and description in Google", ar: "عنوان الصفحة ووصفها في جوجل", ku: "ناونیشان و وەسفی پەڕە لە گووگڵ" },
+        page_meta: { en: "Page title and description in Google", ar: "عنوان الصفحة ووصفها في كوكل", ku: "ناونیشان و وەسفی پەڕە لە گووگڵ" },
         section_fallback: { en: "Section", ar: "قسم", ku: "بەش" },
         // tFormat: {n}
         more: { en: "+ {n} more", ar: "+ {n} غيرها", ku: "+ {n}ی تر" },
@@ -2042,7 +2051,7 @@ export const STRINGS = {
         },
         enable: { en: "Enable loyalty points", ar: "تشغيل نقاط الولاء", ku: "چالاککردنی خاڵەکانی دڵسۆزی" },
         earn_label: { en: "Points earned per IQD", ar: "النقاط اللي تنكسب لكل 1 د.ع", ku: "خاڵ بۆ هەر دینارێک" },
-        earn_hint: { en: "e.g. 0.001 = 1 point per 1,000 IQD spent", ar: "مثال: 0.001 = نقطة واحدة لكل 1,000 د.ع", ku: "نموونە: 0.001 = یەک خاڵ بۆ هەر 1,000 دینار" },
+        earn_hint: { en: "e.g. 0.001 = 1 point per 1,000 IQD spent", ar: "مثال: 0.001 = نقطة وحدة لكل 1,000 د.ع", ku: "نموونە: 0.001 = یەک خاڵ بۆ هەر 1,000 دینار" },
         redeem_label: { en: "IQD value per point", ar: "قيمة النقطة (د.ع)", ku: "نرخی هەر خاڵێک بە دینار" },
         redeem_hint: { en: "e.g. 10 = each point is worth 10 IQD off", ar: "مثال: 10 = كل نقطة تخصم 10 د.ع", ku: "نموونە: 10 = هەر خاڵێک 10 دینار کەم دەکاتەوە" },
         min_label: { en: "Minimum points to redeem", ar: "أقل عدد نقاط للاستبدال", ku: "کەمترین خاڵ بۆ گۆڕینەوە" },
@@ -2063,9 +2072,9 @@ export const STRINGS = {
         },
         referral_enable: { en: "Enable referrals", ar: "شغّل دعوة الأصدقاء", ku: "چالاککردنی بانگهێشتی هاوڕێ" },
         friend_pct_label: { en: "Friend's discount (%)", ar: "خصم الصديق (%)", ku: "داشکاندنی هاوڕێ (%)" },
-        friend_pct_hint: { en: "Off their first order with the code", ar: "على أول طلب له بالرمز", ku: "لە یەکەم داواکاری بە کۆدەکە" },
+        friend_pct_hint: { en: "Off their first order with the code", ar: "على أول طلب إله بالرمز", ku: "لە یەکەم داواکاری بە کۆدەکە" },
         friend_cap_label: { en: "Cap on that discount (IQD)", ar: "حد أعلى للخصم (د.ع)", ku: "سنووری داشکاندن (دینار)" },
-        friend_cap_hint: { en: "Blank = no cap", ar: "فارغ = بلا حد", ku: "بەتاڵ = بێ سنوور" },
+        friend_cap_hint: { en: "Blank = no cap", ar: "فاضي = بلا حد", ku: "بەتاڵ = بێ سنوور" },
         referrer_label: { en: "Points for the referrer", ar: "نقاط صاحب الدعوة", ku: "خاڵ بۆ بانگهێشتکەر" },
         referrer_hint: { en: "Credited when the friend's order is delivered; needs loyalty on", ar: "تنضاف لما يتوصّل طلب الصديق، وتحتاج نقاط الولاء تكون شغّالة", ku: "کاتێک داواکاری هاوڕێ دەگات زیاد دەکرێت، پێویستی بە چالاکبوونی دڵسۆزی هەیە" },
         referral_needs_loyalty: { en: "Referrer points are paid through loyalty. Turn loyalty on, or the referrer gets nothing.", ar: "نقاط صاحب الدعوة تندفع من نقاط الولاء. شغّل نقاط الولاء وإلا ما ياخذ شي.", ku: "خاڵی بانگهێشتکەر لە ڕێگەی دڵسۆزییەوە دەدرێت. دڵسۆزی هەڵبکە، ئەگەرنا هیچ وەرناگرێت." },
@@ -2086,7 +2095,7 @@ export const STRINGS = {
             ar: "الأرقام تتحمّل بمتجرك وتسجّل وحدها زيارات الصفحات ومشاهدة المنتجات والإضافة للسلة وبدء الطلب والشراء.",
             ku: "ژمارەکان لە فرۆشگاکەت بار دەبن و بە خۆکاری سەردانی پەڕە و بینینی بەرهەم و زیادکردن بۆ سەبەتە و دەستپێکردنی داواکاری و کڕین تۆمار دەکەن.",
         },
-        capi_group: { en: "Conversions API (server-side)", ar: "واجهة التحويلات (من الخادم)", ku: "API ی گۆڕانکاری (لە ڕاژەکار)" },
+        capi_group: { en: "Conversions API (server-side)", ar: "واجهة التحويلات (من السيرفر)", ku: "API ی گۆڕانکاری (لە ڕاژەکار)" },
         capi_help: {
             en: "Tokens send each purchase from our server too, so ad platforms count it even when iPhone settings or ad blockers stop the pixel. Shoppers never see them.",
             ar: "الرموز تدز كل عملية شراء من سيرفرنا هم، فمنصات الإعلان تحسبها حتى لو إعدادات الآيفون أو مانعات الإعلانات وكّفت البكسل. زوار متجرك ما يشوفوها.",
@@ -2156,7 +2165,7 @@ export const STRINGS = {
         close: { en: "Close custom pages", ar: "سدّ الصفحات المخصصة", ku: "داخستنی پەڕە تایبەتەکان" },
         intro: {
             en: "Build campaign, landing, or lookbook pages. Each one lives at its own address under /p/. Add a page here, then add sections to it from the page list.",
-            ar: "سوّي صفحات للحملات أو الهبوط أو عرض المنتجات. كل صفحة إلها رابط خاص يبدي بـ /p/. ضيف الصفحة هنا وبعدين ضيفلها أقسام من قائمة الصفحات.",
+            ar: "سوّي صفحات للحملات أو الإعلانات أو عرض المنتجات. كل صفحة إلها رابط خاص يبدي بـ /p/. ضيف الصفحة هنا وبعدين ضيفلها أقسام من قائمة الصفحات.",
             ku: "پەڕە بۆ کەمپەین یان نیشتنەوە یان نمایشی بەرهەم دروست بکە. هەر پەڕەیەک بەستەری تایبەتی خۆی هەیە لە ژێر /p/. پەڕەکە لێرە زیاد بکە، پاشان بەشی بۆ زیاد بکە لە لیستی پەڕەکان.",
         },
         new_title: { en: "New page title", ar: "عنوان الصفحة الجديدة", ku: "ناونیشانی پەڕەی نوێ" },
@@ -2244,7 +2253,7 @@ export const STRINGS = {
     common: {
         // Preview toolbar over the selected section.
         section_edit: { en: "Edit section", ar: "تعديل القسم", ku: "دەستکاری بەش" },
-        section_duplicate: { en: "Duplicate section", ar: "انسخ القسم", ku: "لەبەرگرتنەوەی بەش" },
+        section_duplicate: { en: "Duplicate section", ar: "تكرار القسم", ku: "لەبەرگرتنەوەی بەش" },
         section_move_up: { en: "Move up", ar: "طلّع لفوق", ku: "بۆ سەرەوە" },
         section_move_down: { en: "Move down", ar: "نزّل لجوّه", ku: "بۆ خوارەوە" },
         section_delete: { en: "Delete section", ar: "حذف القسم", ku: "سڕینەوەی بەش" },

@@ -210,7 +210,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 right: menuPosition.right,
                                 zIndex: 9999
                             }}
-                            className="bg-[var(--card-bg)] rounded-2xl shadow-lg border border-[var(--card-border)] py-2 min-w-[140px] dark:shadow-[0_10px_40px_rgba(0,0,0,0.8)] dark:border-[#333]"
+                            className="animate-menu-in origin-top-right bg-[var(--card-bg)] rounded-2xl shadow-lg border border-[var(--card-border)] py-2 min-w-[140px] dark:shadow-[0_10px_40px_rgba(0,0,0,0.8)] dark:border-[#333]"
                         >
                             {/* Copy */}
                             <button

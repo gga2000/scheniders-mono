@@ -34,6 +34,8 @@ vi.mock("@/lib/repositories/order-repository", () => ({
         findTrustFor: H.findTrustFor,
         findLatestUpdatedAt: async () => "2026-10-22T09:00:00.000Z",
     },
+}));
+vi.mock("@/lib/orders/window-read", () => ({
     attachRiskData: (rows: Order[]) => rows.map((r) => ({ ...r, risk_data: { refreshed: true } })),
 }));
 vi.mock("@/components/auth/auth-provider", () => ({
@@ -43,6 +45,7 @@ vi.mock("@/app/actions/orders", () => ({ createOrderAction: vi.fn() }));
 
 import { orderKeys, setOrderBatcher, useOrdersQuery } from "./use-orders-query";
 import { RealtimeBatcher } from "@/lib/realtime-batcher";
+import { BOOT_ORDERS_GLOBAL } from "@/lib/boot/orders";
 
 class MemoryStorage implements BookStorage {
     map = new Map<string, unknown>();
@@ -113,6 +116,31 @@ describe("a saved order book", () => {
         const since = H.findChangedSince.mock.calls[0][1] as string;
         expect(Date.parse(since)).toBeLessThanOrEqual(Date.parse(MARK));
         expect(H.countWindow).toHaveBeenCalledWith(TENANT, null);
+    });
+
+    it("is not needed when the server's first-load list came with the page", async () => {
+        window[BOOT_ORDERS_GLOBAL] = Promise.resolve({
+            status: 200, at: Date.now(),
+            body: { v: 1, userId: USER, tenantId: TENANT, windowKey: "all", mark: MARK, rows: [row("a")] },
+        });
+        H.findChangedSince.mockResolvedValue([row("b", { created_at: "2026-10-22T08:30:00.000Z", updated_at: "2026-10-22T08:30:00.000Z" })]);
+
+        const { result } = setup();
+
+        // The list, then what changed while the page was loading; never a full read.
+        await waitFor(() => expect(result.current.data?.map((o) => o.id).sort()).toEqual(["a", "b"]));
+        expect(H.findWindow).not.toHaveBeenCalled();
+        expect(Date.parse(H.findChangedSince.mock.calls[0][1] as string)).toBeLessThanOrEqual(Date.parse(MARK));
+    });
+
+    it("the page reads for itself when the first-load list is another window's", async () => {
+        window[BOOT_ORDERS_GLOBAL] = Promise.resolve({
+            status: 200, at: Date.now(),
+            body: { v: 1, userId: USER, tenantId: TENANT, windowKey: "1-2", mark: MARK, rows: [row("a")] },
+        });
+        H.findWindow.mockResolvedValue([row("z")]);
+        const { result } = setup();
+        await waitFor(() => expect(result.current.data?.map((o) => o.id)).toEqual(["z"]));
     });
 
     it("is re-read from the server when its row count disagrees after the delta", async () => {

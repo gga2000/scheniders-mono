@@ -14,6 +14,7 @@ import { whatsappOrderLink } from "./whatsapp";
 import { isBoxProduct } from "./box";
 import { cardName } from "./product-name";
 import { useCart } from "./cart-store";
+import { useEarlyTap } from "./use-early-tap";
 
 type Tint = "mint" | "lilac" | "butter" | "sky" | "pink" | "cream";
 
@@ -115,6 +116,7 @@ export function SchneidersProductCard({
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1500);
   }
+  const earlyTap = useEarlyTap(quickAdd);
 
   return (
     <article className={cn("bento-card bg-bk-surface-alt p-4 relative flex flex-col", className)}>
@@ -166,7 +168,7 @@ export function SchneidersProductCard({
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-bk-ink-faint font-display font-bold text-sm uppercase">
-            {t ? "لا توجد صورة" : "No image"}
+            {t ? "ماكو صورة" : "No image"}
           </div>
         )}
         {!inStock && (
@@ -209,7 +211,7 @@ export function SchneidersProductCard({
             fontFamily: "var(--bk-font-display, inherit)",
           }}
         >
-          {t ? "اشترِ الآن" : "Buy Now"}
+          {t ? "اطلب الآن" : "Buy Now"}
         </StoreLink>
         {/* Quick-add sends one variant-less unit, which a product sold by
             variant cannot be bought as (the checkout refuses it), nor a box
@@ -220,13 +222,14 @@ export function SchneidersProductCard({
           type="button"
           onClick={quickAdd}
           disabled={!inStock}
+          {...earlyTap}
           aria-label={
             justAdded
               ? t
-                ? "أُضيف إلى السلة"
+                ? "انضاف للسلة"
                 : "Added to cart"
               : t
-                ? "أضف إلى السلة"
+                ? "أضف للسلة"
                 : "Add to cart"
           }
           className="bento-card-sm bg-bk-surface-alt p-2.5 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"

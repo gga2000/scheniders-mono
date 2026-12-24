@@ -8,7 +8,13 @@ import {
     findUnaffectedIds,
     MAX_NAMED_FAILURES,
 } from "./order-bulk-result";
+import { ar, en } from "./i18n-errors";
 import { ExchangedOrderStatusError } from "./order-status-guard";
+
+const read = (words: Record<string, string>) => (key: string, values: Record<string, string | number>) =>
+    Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), words[key]);
+const t = read(en);
+const tAr = read(ar);
 
 const ORDERS = [
     { id: "a", order_id: "1260901001", customer_name: "أحمد" },
@@ -45,14 +51,14 @@ describe("classifyBulkFailure", () => {
 });
 
 describe("describeBulkFailureReason", () => {
-    it("agrees with the count on singular and plural", () => {
-        expect(describeBulkFailureReason("conflict", 1)).toContain("1 order changed");
-        expect(describeBulkFailureReason("conflict", 3)).toContain("3 orders changed");
+    it("carries the count", () => {
+        expect(describeBulkFailureReason("conflict", 1, t)).toContain("someone else: 1");
+        expect(describeBulkFailureReason("conflict", 3, t)).toContain("someone else: 3");
     });
 
     it("does not blame a conflict for a permission failure", () => {
-        expect(describeBulkFailureReason("permission", 2)).toContain("permission");
-        expect(describeBulkFailureReason("permission", 2)).not.toContain("someone else");
+        expect(describeBulkFailureReason("permission", 2, t)).toContain("permission");
+        expect(describeBulkFailureReason("permission", 2, t)).not.toContain("someone else");
     });
 });
 
@@ -79,7 +85,7 @@ describe("formatFailedOrderList", () => {
     it("collapses the tail so the message stays readable", () => {
         const ids = Array.from({ length: MAX_NAMED_FAILURES + 3 }, (_, i) => `id-${i}`);
         const out = formatFailedOrderList(ids, ORDERS);
-        expect(out).toContain("+3 more");
+        expect(out).toContain("+3");
         expect(out.split(", ").length).toBe(MAX_NAMED_FAILURES);
     });
 
@@ -98,10 +104,11 @@ describe("summarizeBulkFailures", () => {
             ],
             ORDERS,
             10,
+            t,
         );
 
         expect(summary.total).toBe(3);
-        expect(summary.title).toBe("3 of 10 orders were not updated");
+        expect(summary.title).toBe("Not updated: 3 of 10");
         // Most common reason first.
         expect(summary.byReason[0]).toEqual({ reason: "conflict", count: 2 });
         expect(summary.byReason[1]).toEqual({ reason: "permission", count: 1 });
@@ -114,19 +121,16 @@ describe("summarizeBulkFailures", () => {
             [{ id: "b", error: new Error("x") }],
             ORDERS,
             4,
+            t,
         );
         expect(summary.failedIds).toEqual(["b"]);
-        expect(summary.title).toBe("1 of 4 order were not updated");
+        expect(summary.title).toBe("Not updated: 1 of 4");
     });
 
-    it("takes the verb from the caller so delete does not say updated", () => {
-        const summary = summarizeBulkFailures(
-            [{ id: "a", error: new Error("x") }],
-            ORDERS,
-            2,
-            "deleted",
-        );
-        expect(summary.title).toContain("not deleted");
+    it("speaks the merchant's language", () => {
+        const summary = summarizeBulkFailures([{ id: "a", error: new Error("CONFLICT_DETECTED") }], ORDERS, 2, tAr);
+        expect(summary.title).toBe("ما تحدّثت 1 من 2");
+        expect(summary.description).not.toMatch(/[A-Za-z]/);
     });
 });
 
@@ -156,9 +160,10 @@ describe("exchanged-original refusals", () => {
             [{ id: "a", error: guardError }, { id: "b", error: new Error("CONFLICT_DETECTED") }],
             [{ id: "a", order_id: "1001" }, { id: "b", order_id: "1002" }],
             5,
+            t,
         );
         expect(summary.byReason.map((r) => r.reason).sort()).toEqual(["conflict", "exchanged"]);
-        expect(summary.description).toContain("delivered with an exchange or return");
+        expect(summary.description).toContain("Delivered with an exchange or return");
         expect(summary.failedIds).toEqual(["a", "b"]);
         expect(summary.retryableIds).toEqual(["b"]);
     });

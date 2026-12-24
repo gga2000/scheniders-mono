@@ -78,13 +78,15 @@ function AnnouncementBar({
     props.speed === "slow" ? 32 : props.speed === "fast" ? 14 : 20;
   // Each fill takes its own foreground token. Pink and ink used to share a
   // literal #ffffff, which on a dark kit (where ink is the light colour) put
-  // white text on a near-white bar; the pastels stay on ink.
+  // white text on a near-white bar; the pastels take the ink that reads there.
   const fg =
     props.bg === "pink"
       ? "var(--bk-on-primary, #ffffff)"
       : props.bg === "ink"
         ? "var(--bk-surface, #ffffff)"
-        : "var(--bk-ink, #1a1a1a)";
+        : props.bg === "butter"
+          ? "var(--bk-ink-on-accent, var(--bk-ink, #1a1a1a))"
+          : "var(--bk-ink-on-decor, var(--bk-ink, #1a1a1a))";
 
   // Render the message list twice so the translateX(-50%) marquee loop
   // (see tailwind keyframes.marquee) seams invisibly at any viewport width.
@@ -132,7 +134,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Announcement bar", ar: "شريط الإعلان" },
   description: {
     en: "Slim scrolling promo bar pinned at the top of every page.",
-    ar: "شريط إعلاني متحرّك رفيع يظهر أعلى كل صفحة.",
+    ar: "شريط إعلاني رفيع ومتحرّك يطلع فوق كل صفحة.",
   },
   thumbnail: "/sections/marquee_strip.svg",
   valid_on: ["home", "category", "product", "cart", "checkout", "about", "faq"],
