@@ -1072,7 +1072,7 @@ describe("EditorShell", () => {
             await act(async () => {
                 await new Promise((r) => setTimeout(r, 30));
             });
-            expect(screen.getByTestId(c.shows)).toBeTruthy();
+            expect(await screen.findByTestId(c.shows)).toBeTruthy();
             expect(screen.queryByTestId("editor-shell-main")).toBeNull();
             unmount();
         }

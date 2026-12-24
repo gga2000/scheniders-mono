@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import * as xlsx from 'xlsx';
 import { cleanImportedPhone, mergeBackupIds, parseRawAddress, type SheetRow } from '@/lib/data-cleaner';
 
 export type ImportStep = 'upload' | 'map' | 'review' | 'export';
@@ -44,6 +43,8 @@ export function useDataImporter() {
     const [cleanedData, setCleanedData] = useState<CleanedRecord[]>([]);
 
     const parseFile = async (file: File): Promise<{ data: SheetRow[], headers: string[] }> => {
+        // The spreadsheet library (~135 kB) downloads with the first file.
+        const xlsx = await import('xlsx');
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = (e) => {
