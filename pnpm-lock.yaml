@@ -365,6 +365,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.0.2
         version: 6.0.2(vite@8.0.16(@types/node@20.19.39)(esbuild@0.28.0)(jiti@2.6.1)(terser@5.46.1)(tsx@4.22.0)(yaml@2.8.3))
+      axe-core:
+        specifier: 4.11.2
+        version: 4.11.2
       eslint:
         specifier: ^9
         version: 9.39.4(jiti@2.6.1)
@@ -529,6 +532,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.2.3(@types/react@19.2.14)
+      axe-core:
+        specifier: 4.11.2
+        version: 4.11.2
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1
