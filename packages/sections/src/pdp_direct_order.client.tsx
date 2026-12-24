@@ -85,6 +85,7 @@ import {
   readOrderDraft,
   writeOrderDraft,
 } from "./helpers/order-draft";
+import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import {
   BentoCard,
@@ -562,6 +563,10 @@ export function PdpDirectOrderRender({
     setForm((prev) => prefillFromMemory(prev, memory).next);
     setRecognised(true);
   }, [ctx.tenant.id]);
+
+  // Declared after the two above: what was typed before the scripts ran wins.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEarlyFormInput(formRef);
   function forgetMe(): void {
     clearCustomerMemory(ctx.tenant.id);
     setRecognised(false);
@@ -1435,6 +1440,7 @@ export function PdpDirectOrderRender({
           onSubmit: (e, opts) =>
             onSubmit(e, { ...opts, focusOrder: EXPRESS_FIELD_ORDER }),
           onFormFocus,
+          formRef,
           status,
           errorMsg,
           submitting,
@@ -1671,7 +1677,9 @@ export function PdpDirectOrderRender({
           </div>
 
           <form
+            ref={formRef}
             id={DIRECT_ORDER_FORM_ID}
+            suppressHydrationWarning // data-early-submit (helpers/early-form)
             // onSubmit validates every field and renders inline errors;
             // without noValidate the browser's constraint tooltip fires first
             // and the inline messages never show.

@@ -1,0 +1,171 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { ArrowDown, ChevronRight } from "lucide-react";
+import { useLanguage } from "@/hooks/use-language";
+import { OUTCOMES, sortRows, tabsOf, type ResultRow, type ResultSort, type ResultTab } from "@/lib/offers/offer-results";
+import { cn } from "@/lib/utils";
+import { CARD } from "../offers-ui";
+import { LiveMark } from "./live-mark";
+import { MoneyFigure } from "./money-figure";
+import { OutcomeBar } from "./outcome-bar";
+import { OUTCOME_LOOK } from "./outcome-look";
+import type { ResultFace } from "./use-result-face";
+
+const CELL = "px-4 py-3.5 align-middle";
+
+/** Every offer, add-on and code on one line each. A line opens its orders. */
+export function ResultsTable({ rows, faceOf, seesCost, onOpen }: { rows: readonly ResultRow[]; faceOf: (row: ResultRow) => ResultFace; seesCost: boolean; onOpen: (row: ResultRow) => void }) {
+    const { t } = useLanguage();
+    const [picked, setPicked] = useState<ResultTab | null>(null);
+    const [sort, setSort] = useState<ResultSort>(seesCost ? "kept" : "orders");
+    const tabs = tabsOf(rows);
+    // A period without the picked kind falls back to everything.
+    const tab = picked && tabs.includes(picked) ? picked : null;
+    const shown = sortRows(tab ? rows.filter((r) => r.tab === tab) : rows, sort);
+    const anyShown = rows.some((r) => r.shown !== null);
+
+    const head = (key: ResultSort, label: string) => (
+        <th scope="col" className={cn(CELL, "py-3 text-right font-semibold")} aria-sort={sort === key ? "descending" : undefined}>
+            <button
+                type="button"
+                onClick={() => setSort(key)}
+                aria-label={t("offers.res.sortBy", { name: label })}
+                className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-md hover:text-foreground", sort === key && "font-bold text-foreground")}
+                data-testid={`offer-results-sort-${key}`}
+            >
+                {sort === key && <ArrowDown className="h-3 w-3" aria-hidden="true" />}
+                {label}
+            </button>
+        </th>
+    );
+
+    return (
+        <section className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-left text-xl font-black tracking-[-0.02em] text-foreground">{t("offers.res.table")}</h2>
+                {tabs.length > 1 && (
+                    <div className="flex flex-wrap gap-2" role="group" aria-label={t("offers.res.table")}>
+                        {[null, ...tabs].map((x) => (
+                            <button
+                                key={x ?? "all"}
+                                type="button"
+                                aria-pressed={tab === x}
+                                onClick={() => setPicked(x)}
+                                className={cn(
+                                    "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-bold",
+                                    tab === x ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]" : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:border-[var(--ink)]/50",
+                                )}
+                                data-testid={`offer-results-tab-${x ?? "all"}`}
+                            >
+                                {t(`offers.res.tab.${x ?? "all"}`)}
+                                <span className="text-xs tabular-nums opacity-60">{x ? rows.filter((r) => r.tab === x).length : rows.length}</span>
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+            <div className={cn(CARD, "overflow-x-auto")}>
+                <table className="w-full min-w-[960px] border-collapse text-sm" data-testid="offer-results-table">
+                    <thead>
+                        <tr className="border-b border-[var(--card-border)] text-xs text-muted">
+                            <th scope="col" className={cn(CELL, "w-[32%] py-3 pl-6 text-left font-semibold")}>
+                                {t("offers.res.h.offer")}
+                            </th>
+                            {anyShown && (
+                                <th scope="col" className={cn(CELL, "py-3 text-right font-semibold")}>
+                                    {t("offers.res.h.shown")}
+                                </th>
+                            )}
+                            {head("orders", t("offers.res.h.orders"))}
+                            <th scope="col" className={cn(CELL, "w-[29%] py-3 text-left font-semibold")}>
+                                {t("offers.res.h.ended")}
+                            </th>
+                            {head("saved", t("offers.res.h.saved"))}
+                            {seesCost && head("kept", t("offers.res.h.kept"))}
+                            <th className="w-10" aria-hidden="true" />
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {shown.map((row) => (
+                            <Line key={row.key} row={row} face={faceOf(row)} anyShown={anyShown} seesCost={seesCost} onOpen={() => onOpen(row)} />
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    );
+}
+
+function Line({ row, face, anyShown, seesCost, onOpen }: { row: ResultRow; face: ResultFace; anyShown: boolean; seesCost: boolean; onOpen: () => void }) {
+    const { t } = useLanguage();
+    const dash: ReactNode = <span className="text-muted">—</span>;
+    return (
+        <tr onClick={onOpen} className="group cursor-pointer border-b border-[var(--card-border)] last:border-0 hover:bg-[var(--background-soft)]" data-testid={`offer-result-${row.kind}-${row.ids[0]}`}>
+            <td className={cn(CELL, "pl-6")}>
+                <div className="flex items-center gap-3">
+                    {face.picture(48)}
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onOpen();
+                            }}
+                            className="line-clamp-2 text-left text-sm font-bold leading-5 text-foreground"
+                            dir="auto"
+                        >
+                            {face.title}
+                        </button>
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span className="text-xs font-semibold text-muted">{face.place}</span>
+                            <LiveMark row={row} />
+                        </span>
+                    </div>
+                </div>
+            </td>
+            {anyShown && <td className={cn(CELL, "text-right text-base font-bold tabular-nums text-foreground")}>{row.shown === null ? dash : row.shown.toLocaleString("en-US")}</td>}
+            <td className={cn(CELL, "text-right text-xl font-black tabular-nums text-foreground")}>{row.orders.toLocaleString("en-US")}</td>
+            <td className={CELL}>
+                {row.orders === 0 ? (
+                    <span className="text-xs font-semibold text-muted">{t("offers.res.none")}</span>
+                ) : (
+                    <div className="flex flex-col gap-2">
+                        <OutcomeBar counts={row} />
+                        <div className="flex flex-wrap gap-x-3 gap-y-1">
+                            {OUTCOMES.filter((o) => row[o] > 0).map((o) => {
+                                const Icon = OUTCOME_LOOK[o].icon;
+                                return (
+                                    <span key={o} title={t(`offers.res.o.${o}`)} className={cn("inline-flex items-center gap-1 text-xs font-semibold", OUTCOME_LOOK[o].ink)}>
+                                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                                        {/* The words are in the card on top; a narrower screen keeps the icon. */}
+                                        <span className="sr-only min-[1400px]:not-sr-only">{t(`offers.res.o.${o}`)}</span>
+                                        <span className="font-black tabular-nums text-foreground">{row[o].toLocaleString("en-US")}</span>
+                                    </span>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
+            </td>
+            <td className={cn(CELL, "text-right text-base font-bold text-foreground")}>{row.saved === null || row.orders === 0 ? dash : <MoneyFigure amount={row.saved} />}</td>
+            {seesCost && (
+                <td className={cn(CELL, "text-right")}>
+                    {row.kept === null || row.orders === 0 ? (
+                        dash
+                    ) : (
+                        <div className="flex flex-col items-end gap-1">
+                            <MoneyFigure amount={row.kept} className="text-xl font-black" />
+                            <span className="whitespace-nowrap text-[11px] font-semibold text-muted" dir="auto">
+                                {row.costMissing > 0 ? t("offers.res.noCost", { n: row.costMissing }) : t(row.saved === null ? "offers.res.piece" : "offers.res.whole")}
+                            </span>
+                        </div>
+                    )}
+                </td>
+            )}
+            <td className="pr-4 text-muted">
+                <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </td>
+        </tr>
+    );
+}

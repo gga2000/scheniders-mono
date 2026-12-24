@@ -1,3 +1,4 @@
+import type { AdvancedFilters } from "@/types/admin";
 import { DEFAULT_MERCHANT_SORT } from "./merchant-sort";
 
 /**
@@ -13,6 +14,8 @@ export interface MerchantFilters {
   healthFilter: string | null;
   searchQuery: string;
   dateRange: { from: string | null; to: string | null };
+  /** What the Advanced filters window put on the list, finished lines only (lib/advanced-filters). */
+  advancedFilters: AdvancedFilters | null;
   /**
    * Only the signed-in person's shops with a support call due today or late.
    * The list sends `callsDue=1`; the server works out which shops those are
@@ -33,6 +36,7 @@ export const NO_MERCHANT_FILTERS: MerchantFilters = {
   healthFilter: null,
   searchQuery: "",
   dateRange: { from: null, to: null },
+  advancedFilters: null,
   callsDueFilter: false,
 };
 
@@ -51,6 +55,7 @@ function filterParams(f: MerchantStatsFilters): URLSearchParams {
   if (f.searchQuery) params.set("search", f.searchQuery);
   if (f.dateRange.from) params.set("date_from", f.dateRange.from);
   if (f.dateRange.to) params.set("date_to", f.dateRange.to);
+  if (f.advancedFilters) params.set("advanced", JSON.stringify(f.advancedFilters));
   return params;
 }
 
@@ -60,8 +65,8 @@ export function merchantSortParam(sortConfig: readonly { column: string; directi
 }
 
 function pick(f: MerchantStatsFilters): MerchantStatsFilters {
-  const { planFilter, statusFilter, cityFilter, balanceFilter, healthFilter, searchQuery, dateRange } = f;
-  return { planFilter, statusFilter, cityFilter, balanceFilter, healthFilter, searchQuery, dateRange };
+  const { planFilter, statusFilter, cityFilter, balanceFilter, healthFilter, searchQuery, dateRange, advancedFilters } = f;
+  return { planFilter, statusFilter, cityFilter, balanceFilter, healthFilter, searchQuery, dateRange, advancedFilters };
 }
 
 export function merchantsListKey(f: MerchantFilters, limit: number, sortParam: string) {
