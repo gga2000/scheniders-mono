@@ -59,8 +59,6 @@ export class OrderModalBoundary extends Component<Props, State> {
     }
 }
 
-export default OrderModalBoundary;
-
 /** Props every orders modal exposes for open state and dismissal. */
 type ModalLikeProps = {
     open?: boolean;

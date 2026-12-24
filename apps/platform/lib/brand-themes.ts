@@ -154,7 +154,3 @@ export const BRAND_THEMES: BrandTheme[] = [
         shape: { radius: "soft", border_thickness: "thin", shadow_style: "flat", rotation_intensity: "none" },
     },
 ];
-
-export function getBrandTheme(id: string): BrandTheme | undefined {
-    return BRAND_THEMES.find((t) => t.id === id);
-}

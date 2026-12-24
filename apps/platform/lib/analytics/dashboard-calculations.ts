@@ -32,14 +32,6 @@ export function baghdadDayStart(now: Date = new Date()): Date {
     ) - BAGHDAD_OFFSET_MS);
 }
 
-/** The instant at which the current Baghdad month began. */
-export function baghdadMonthStart(now: Date = new Date()): Date {
-    const shifted = new Date(now.getTime() + BAGHDAD_OFFSET_MS);
-    return new Date(Date.UTC(
-        shifted.getUTCFullYear(), shifted.getUTCMonth(), 1,
-    ) - BAGHDAD_OFFSET_MS);
-}
-
 /** Hour of day (0-23) in Baghdad for an instant. */
 export function baghdadHour(d: Date): number {
     return new Date(d.getTime() + BAGHDAD_OFFSET_MS).getUTCHours();
@@ -48,11 +40,6 @@ export function baghdadHour(d: Date): number {
 /** Day of week (0 = Sunday) in Baghdad for an instant. */
 export function baghdadDayOfWeek(d: Date): number {
     return new Date(d.getTime() + BAGHDAD_OFFSET_MS).getUTCDay();
-}
-
-/** Day of the month in Baghdad — used for "days elapsed" in the forecast. */
-export function baghdadDayOfMonth(d: Date): number {
-    return new Date(d.getTime() + BAGHDAD_OFFSET_MS).getUTCDate();
 }
 
 // =============================================
@@ -465,4 +452,3 @@ export interface StaffEntry {
     ordersThisWeek: number;
     rank: number;
 }
-

@@ -1,6 +1,5 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
-import type { PrimeClient, PrimeManifestCase, PrimePaymentReceipt } from "@/lib/prime/client";
-import type { PrimeConnection } from "@/lib/prime/connection";
+import type { PrimeManifestCase, PrimePaymentReceipt } from "@/lib/prime/client";
 import { labelReceiptNumber } from "@/lib/dispatch-label";
 import { computeCodAmount, courierAmount, doorCashAmounts } from "@/lib/order-money";
 import { matchPrimeStatement, primeCollectedAsExpected, type PrimeStatement, type PrimeStatementOurs } from "@/lib/prime/statement";
@@ -182,16 +181,4 @@ export function pickReceiptOrder(list: readonly PrimeStatementOurs[], primeColle
 export async function matchPrimeCases(db: ServiceDb, tenantId: string, cases: readonly PrimeManifestCase[]): Promise<PrimeStatement> {
     const { byCase, byReceipt } = await loadOurs(db, tenantId, cases);
     return matchPrimeStatement(cases, byCase, byReceipt);
-}
-
-/** One payment manifest laid against our orders. */
-export async function loadPrimeStatement(
-    db: ServiceDb,
-    client: PrimeClient,
-    tenantId: string,
-    connection: PrimeConnection,
-    paymentId: number,
-): Promise<PrimeStatement> {
-    const cases = await client.paymentCases(connection.merchantLoginId, paymentId);
-    return matchPrimeCases(db, tenantId, cases);
 }
