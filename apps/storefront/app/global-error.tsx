@@ -11,10 +11,8 @@ import { useEffect } from "react";
  */
 export default function GlobalError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
 }) {
   useEffect(() => {
     void import("@/lib/sentry-browser").then((Sentry) =>
@@ -40,8 +38,10 @@ export default function GlobalError({
         <div style={{ textAlign: "center", maxWidth: "28rem" }}>
           <h1 style={{ fontSize: "1.75rem", fontWeight: 700, margin: "0 0 0.5rem" }}>صار خطأ</h1>
           <p style={{ color: "#52525b", margin: "0 0 1.5rem", lineHeight: 1.6 }}>ما كدرنا نفتح الصفحة. جرّب مرة ثانية.</p>
+          {/* A full load: the root layout is what broke, so nothing in the
+              page is worth keeping. */}
           <button
-            onClick={reset}
+            onClick={() => window.location.reload()}
             style={{
               padding: "0.625rem 1.5rem",
               borderRadius: "0.75rem",

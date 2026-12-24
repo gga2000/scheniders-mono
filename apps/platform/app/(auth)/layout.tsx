@@ -12,7 +12,7 @@ export default function AuthLayout({
 }) {
     // The app's light cream (--background, light theme): the auth screens are light-only.
     return (
-        <div className="min-h-screen bg-[#F5F0E8]">
+        <div role="main" className="min-h-screen bg-[#F5F0E8]">
             {children}
         </div>
     );

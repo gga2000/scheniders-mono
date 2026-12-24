@@ -19,6 +19,7 @@ import { ContactLine } from "../helpers/contact-line";
 import { EXPRESS_SUBMIT_ID, useFormWatched } from "../helpers/express-order-store";
 import { formatPrice } from "../helpers/format";
 import { MaterialIcon, WhatsAppIcon } from "../helpers/primitives";
+import { TotalStatus } from "../helpers/total-status";
 import { useArrivalDay } from "./arrival-day";
 import { CartAddedStatus, CartTile, type CartAddOutcome, type CartNote } from "./cart-action";
 import { ExpressDock } from "./dock";
@@ -274,7 +275,12 @@ export function CheckoutRow({
           rtl={rtl}
           strong
           label={xs("totalPlain", locale)}
-          value={<bdi>{formatPrice(m.total, locale)}</bdi>}
+          value={
+            <>
+              <bdi>{formatPrice(m.total, locale)}</bdi>
+              <TotalStatus label={xs("totalPlain", locale)} total={formatPrice(m.total, locale)} />
+            </>
+          }
         />
         {(m.pointsEarn || m.pointsRedeem) && (
           <PointsEarn earn={m.pointsEarn} redeem={m.pointsRedeem} locale={locale} rtl={rtl} />

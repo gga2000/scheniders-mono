@@ -45,15 +45,6 @@ export function useCustomerAssignmentsQuery(phone: string) {
     });
 }
 
-export function useCustomerMetadataQuery(phone: string) {
-    const { tenantId } = useAuth();
-    return useQuery({
-        queryKey: customerKeys.metadata(tenantId, phone),
-        queryFn: () => customerRepository.findMetadataByPhone(requireStore(tenantId), phone),
-        enabled: !!tenantId && !!phone,
-    });
-}
-
 // =============================================
 // MUTATIONS
 // =============================================
@@ -166,35 +157,3 @@ export function useRemoveTagMutation() {
         },
     });
 }
-
-// Metadata
-export function useUpdateMetadataMutation() {
-    const queryClient = useQueryClient();
-    const { tenantId } = useAuth();
-    return useMutation({
-        mutationFn: async ({ phone, updates }: { phone: string; updates: { birthday?: string; manual_status?: CustomerStatus } }) => {
-            await customerRepository.upsertMetadata(phone, updates, tenantId);
-            return { phone, updates };
-        },
-        onMutate: async ({ phone, updates }) => {
-            const key = customerKeys.metadata(tenantId, phone);
-            await queryClient.cancelQueries({ queryKey: key });
-            const previous = queryClient.getQueryData<CustomerMetadata | null>(key);
-            queryClient.setQueryData<CustomerMetadata>(key, {
-                ...previous,
-                customer_phone: phone,
-                ...updates,
-                updated_at: new Date().toISOString(),
-                created_at: previous?.created_at || new Date().toISOString(),
-            });
-            return { previous, phone };
-        },
-        onError: (_err, _vars, context) => {
-            if (context) queryClient.setQueryData(customerKeys.metadata(tenantId, context.phone), context.previous);
-        },
-        onSettled: (_data, _error, vars) => {
-            queryClient.invalidateQueries({ queryKey: customerKeys.metadata(tenantId, vars.phone) });
-        },
-    });
-}
-

@@ -150,3 +150,12 @@ describe("express price plate — nothing runs under the seal", () => {
     expect(plate("ar", false)).not.toContain("clamp(56px, 17vw, 68px)");
   });
 });
+
+describe("express price plate — the paid price's label", () => {
+  it("names the discount only when there is one", () => {
+    expect(plate("ar", true)).toContain("السعر بعد الخصم");
+    const full = plate("ar", false);
+    expect(full).toContain("36,750");
+    expect(full).not.toContain("الخصم");
+  });
+});

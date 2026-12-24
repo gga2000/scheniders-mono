@@ -27,7 +27,7 @@ export const OW_WINDOW_FRAME =
     "inset-x-0 top-[var(--ow-top)] mx-auto w-[min(1160px,calc(100vw-32px))] max-h-[calc(100dvh-var(--ow-top)-16px)] rounded-[24px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)]";
 
 /** The warm dim behind the window, with no blur: the list stays readable behind it. */
-export const OW_OVERLAY = "bg-[rgba(24,22,18,0.46)] backdrop-blur-none";
+export const OW_OVERLAY = "bg-[rgba(24,22,18,0.46)] backdrop-blur-none md:backdrop-blur-none";
 
 /** A white card on the window's soft body: products, the customer rail, a note. */
 export const OW_CARD = "rounded-[18px] border border-[var(--card-border)] bg-[var(--card-bg)] shadow-[0_1px_2px_rgba(60,50,30,0.04)]";

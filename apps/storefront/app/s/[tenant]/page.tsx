@@ -13,6 +13,7 @@ import {
   getTenantPublicStats,
   getMaxDiscountPercent,
 } from "@/lib/queries";
+import { optionalPart } from "@/lib/catalog-lookup";
 import { getTemplate } from "@/templates/registry";
 import type { TemplateName } from "@/lib/types";
 import { buildRuntimeContext, pickV2Page, resolveV2PageMetadata } from "@/lib/storefront-runtime";
@@ -152,7 +153,7 @@ export default async function StorefrontHome({
   const ownProducts = loaded.slice(0, productLimit);
   const productsPartial = loaded.length > productLimit;
   // A new store is filled with marked examples until it has a few products.
-  const products = [...ownProducts, ...(await liveStoreExamples(tenant))];
+  const products = [...ownProducts, ...(await optionalPart(liveStoreExamples(tenant), []))];
 
   // Allow ?preview_template=<name> to temporarily override the saved template
   // (used by the admin template picker's live preview iframe).

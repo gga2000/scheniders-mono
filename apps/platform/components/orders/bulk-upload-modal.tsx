@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useObjectUrls } from "@/hooks/use-object-urls";
 import { toast } from "@/hooks/use-toast";
 import { authedFetch } from "@/lib/authed-fetch";
 import { GEMINI_REFUSAL_MESSAGE_KEY, geminiRefusalCode } from "@/lib/gemini-refusal";
@@ -64,6 +65,7 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
     const { tenantId } = useAuth();
     const queryClient = useQueryClient();
     const showUpgrade = useUpgradeStore((s) => s.show);
+    const previews = useObjectUrls();
 
     const updateRow = (id: string, change: (row: BulkRow) => BulkRow) => {
         setRows(prev => prev.map(row => row.id === id ? change(row) : row));
@@ -72,7 +74,7 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
     const handleFileSelect = async (files: FileList | null) => {
         if (!files || files.length === 0) return;
         const picked = Array.from(files);
-        const added = picked.map((file, index) => newBulkRow(`${Date.now()}-${index}`, URL.createObjectURL(file), crypto.randomUUID()));
+        const added = picked.map((file, index) => newBulkRow(`${Date.now()}-${index}`, previews.create(file), crypto.randomUUID()));
         setRows(prev => [...prev, ...added]);
 
         // One screenshot at a time: each is a billed read, capped per store.
@@ -129,7 +131,7 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
 
     const handleRemoveItem = (id: string) => {
         const removed = rows.find(row => row.id === id);
-        if (removed) URL.revokeObjectURL(removed.image);
+        if (removed) previews.release(removed.image);
         setRows(prev => prev.filter(row => row.id !== id));
     };
 
@@ -160,7 +162,7 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
         }
         setIsCreating(false);
         // The previews of the orders made are not shown again.
-        ready.filter(row => made.has(row.id)).forEach(row => URL.revokeObjectURL(row.image));
+        ready.filter(row => made.has(row.id)).forEach(row => previews.release(row.image));
         setRows(prev => prev
             .filter(row => !made.has(row.id))
             .map(row => {

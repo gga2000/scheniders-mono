@@ -144,3 +144,107 @@ BEGIN
     NULL;
   END;
 END $$;
+
+-- ---------------------------------------------------------------------------
+-- Order path audit round 1: a lead is kept once, never lost, never reborn.
+-- Each step is its own transaction, as the capture and the jobs are.
+-- ---------------------------------------------------------------------------
+CREATE TRIGGER trg_orders_abandoned_cart_before_insert BEFORE INSERT ON public.orders
+  FOR EACH ROW EXECUTE FUNCTION public.orders_abandoned_cart_before_insert();
+DELETE FROM public.abandoned_carts;
+DELETE FROM public.orders;
+
+CREATE FUNCTION pg_temp.capture(p_phone text, p_price int, p_name text DEFAULT NULL, p_gov text DEFAULT NULL, p_fee int DEFAULT NULL) RETURNS boolean LANGUAGE sql AS $$
+  SELECT public.capture_storefront_cart('10000000-0000-4000-8000-00000000000a', p_phone,
+    jsonb_build_array(jsonb_build_object('product_id', 'a0000000-0000-4000-8000-000000000002', 'quantity', 1, 'price', p_price)),
+    p_price, 3600, p_gov, 'ar', NULL, p_name, NULL, NULL, p_fee)
+$$;
+CREATE FUNCTION pg_temp.idle() RETURNS void LANGUAGE sql AS $$
+  UPDATE public.abandoned_carts SET updated_at = now() - interval '6 minutes' WHERE updated_at > now() - interval '5 minutes'
+$$;
+
+-- A1: a phone with no location survives the sweep; one from another source does not.
+SELECT pg_temp.capture('07701111111', 5000);
+SELECT pg_temp.idle();
+SELECT pg_temp.check(public.promote_abandoned_carts(5) = 1, 'A1: the phone-only cart makes a card');
+INSERT INTO public.orders (order_id, customer_name, phone, price, status, source, tenant_id, created_at)
+VALUES ('imported', 'x', '07709999999', 1, 'new', 'manual', '10000000-0000-4000-8000-00000000000a', now() - interval '3 days');
+UPDATE public.orders SET status = 'pending_checkout' WHERE order_id = 'imported';
+SELECT count(*) FROM public.sweep_abandoned_carts();
+SELECT pg_temp.check((SELECT deleted_at IS NULL FROM public.orders WHERE phone = '07701111111'), 'A1: the sweep keeps a store lead without a location');
+SELECT pg_temp.check((SELECT abandoned_cart_outcome = 'junk_location' AND deleted_at IS NOT NULL FROM public.orders WHERE order_id = 'imported'),
+  'A1: the sweep still trashes another source''s card without a location');
+
+-- A3 + A4: more typed while the card is open and untouched reaches the card, fee included.
+UPDATE public.orders SET created_at = now() - interval '1 hour' WHERE phone = '07701111111';
+SELECT pg_temp.capture('07701111111', 9000, 'Sara', 'BGD', 5000);
+UPDATE public.abandoned_carts SET updated_at = now() + interval '1 second' WHERE phone = '07701111111';
+SELECT pg_temp.check(public.promote_abandoned_carts(5) = 0, 'A3: a cart still being filled does not touch the card');
+ALTER TABLE public.orders DISABLE TRIGGER trg_orders_updated_at;
+UPDATE public.orders SET updated_at = now() - interval '30 minutes' WHERE phone = '07701111111';
+ALTER TABLE public.orders ENABLE TRIGGER trg_orders_updated_at;
+UPDATE public.abandoned_carts SET updated_at = now() - interval '6 minutes' WHERE phone = '07701111111';
+SELECT pg_temp.check(public.promote_abandoned_carts(5) = 0, 'A3: an open card is not doubled');
+SELECT pg_temp.check((SELECT count(*) = 1 AND min(price) = 9000 AND min(customer_name) = 'Sara' AND min(governorate_code) = 'BGD'
+    AND min(delivery_fee) = 5000 AND min(items->0->>'price') = '9000' FROM public.orders WHERE phone = '07701111111'), 'A3/A4: the open card follows the cart');
+
+-- A card staff contacted is theirs.
+ALTER TABLE public.orders DISABLE TRIGGER trg_orders_updated_at;
+UPDATE public.orders SET contact_count = 1, last_contacted_at = now(), updated_at = now() - interval '30 minutes' WHERE phone = '07701111111';
+ALTER TABLE public.orders ENABLE TRIGGER trg_orders_updated_at;
+SELECT pg_temp.capture('07701111111', 1000);
+SELECT pg_temp.idle();
+SELECT public.promote_abandoned_carts(5);
+SELECT pg_temp.check((SELECT count(*) = 1 AND min(price) = 9000 FROM public.orders WHERE phone = '07701111111'), 'A3: a card staff worked on stays as they left it');
+
+-- A3: once the card is closed, coming back is a new lead.
+UPDATE public.orders SET status = 'cancelled', created_at = now() - interval '3 days' WHERE phone = '07701111111';
+SELECT pg_temp.capture('07701111111', 24000, 'Sara', 'BGD', 0);
+SELECT pg_temp.idle();
+SELECT pg_temp.check(public.promote_abandoned_carts(5) = 1, 'A3: a shopper who comes back after the card closed makes a new card');
+SELECT pg_temp.check((SELECT count(*) = 1 FROM public.orders WHERE phone = '07701111111' AND status = 'pending_checkout' AND price = 24000), 'A3: the new card has the new cart');
+
+-- A2: the purge of a trashed card does not bring its cart back.
+DELETE FROM public.orders WHERE phone = '07701111111';
+UPDATE public.abandoned_carts SET order_id = NULL, updated_at = now() - interval '31 days' WHERE phone = '07701111111';
+SELECT pg_temp.check(public.promote_abandoned_carts(5) = 0, 'A2: a month-old cart is not a new lead');
+
+-- A11: a shop taking no orders, and a cart that cannot become a card, hold up nobody else.
+DELETE FROM public.abandoned_carts;
+DELETE FROM public.orders;
+INSERT INTO public.abandoned_carts (tenant_id, phone, items, subtotal_iqd, updated_at) VALUES
+  ('10000000-0000-4000-8000-00000000000b', '07501111111', '[{"product_id":"x","quantity":1,"price":1}]', 1, now() - interval '20 minutes'),
+  ('10000000-0000-4000-8000-00000000000a', '07701111112', '[{"product_id":"x","quantity":"many","price":1}]', 1, now() - interval '19 minutes'),
+  ('10000000-0000-4000-8000-00000000000a', '07701111113', '[{"product_id":"x","name":"y","quantity":1,"price":1}]', 1, now() - interval '18 minutes');
+DO $$
+BEGIN
+  PERFORM set_config('test.blocked', '10000000-0000-4000-8000-00000000000b', true);
+  PERFORM pg_temp.check(public.promote_abandoned_carts(5) = 1, 'A11: only the good cart of an open shop makes a card');
+END $$;
+SELECT pg_temp.check((SELECT phone = '07701111113' FROM public.orders), 'A11: and it is that one');
+SELECT pg_temp.check(public.promote_abandoned_carts(5) = 1, 'A11: the blocked shop''s cart waited and is promoted when it opens');
+
+-- ---------------------------------------------------------------------------
+-- Every cart function with the server's own rights, as the store calls them.
+-- ---------------------------------------------------------------------------
+GRANT USAGE ON SCHEMA public, auth TO service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+BEGIN;
+SET LOCAL ROLE service_role;
+SET LOCAL request.jwt.claims = '{"role": "service_role"}';
+DO $$
+DECLARE
+  _t uuid := '10000000-0000-4000-8000-00000000000a';
+  _lines jsonb := '[{"product_id":"x","name":"y","quantity":1,"price":1000}]';
+BEGIN
+  PERFORM public.capture_storefront_cart(_t, '07709999999', _lines, 1000, 1800, _delivery_fee_iqd => 5000);
+  ASSERT (SELECT delivery_fee_iqd = 5000 FROM public.abandoned_carts WHERE phone = '07709999999'), 'the cart is kept with its delivery fee';
+  UPDATE public.abandoned_carts SET updated_at = now() - interval '6 minutes' WHERE phone = '07709999999';
+  ASSERT public.promote_abandoned_carts(5) >= 1, 'and becomes a card';
+  ASSERT EXISTS (SELECT 1 FROM public.orders WHERE phone = '07709999999' AND status = 'pending_checkout'), 'its card is there';
+  ASSERT public.abandoned_cart_order_items(_t, _lines)->0->>'name' = 'y', 'the lines are written as an order''s';
+  ASSERT public.abandoned_cart_junk_reason('07709999999', NULL, NULL, NULL, 'storefront') IS NULL
+     AND public.abandoned_cart_junk_reason('07709999999', NULL, NULL, NULL, 'manual') = 'junk_location', 'a phone from the store''s own form is kept without a place';
+  PERFORM * FROM public.sweep_abandoned_carts();
+END $$;
+ROLLBACK;

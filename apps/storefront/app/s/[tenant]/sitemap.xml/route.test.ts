@@ -4,12 +4,12 @@ vi.mock("@/lib/tenant", () => ({
     getTenantBySlug: vi.fn(),
     getTenantByCustomDomain: vi.fn(),
 }));
-vi.mock("@/lib/queries", () => ({ listProductSitemapEntries: vi.fn(), listCategories: vi.fn() }));
+vi.mock("@/lib/queries", () => ({ listProductSitemapEntries: vi.fn(), readCategories: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 
 import { GET } from "./route";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
-import { listProductSitemapEntries, listCategories } from "@/lib/queries";
+import { listProductSitemapEntries, readCategories } from "@/lib/queries";
 import { headers } from "next/headers";
 
 /** `storeBase: null` means path mode (the proxy sent no x-store-base). */
@@ -65,7 +65,7 @@ beforeEach(() => {
         { id: "p1", slug: "oud", updated_at: "2026-09-05T10:00:00Z" },
         { id: "p2", slug: null, updated_at: null },
     ]);
-    vi.mocked(listCategories).mockResolvedValue([{ id: "c1", slug: "perfume" }] as never);
+    vi.mocked(readCategories).mockResolvedValue([{ id: "c1", slug: "perfume" }] as never);
 });
 
 describe("the sitemap exists at all", () => {

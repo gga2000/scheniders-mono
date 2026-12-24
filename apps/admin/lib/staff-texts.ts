@@ -185,10 +185,6 @@ export type StaffTextKey = (typeof STAFF_TEXTS)[number]["key"];
 
 const DEFS: ReadonlyMap<string, StaffTextDef> = new Map(STAFF_TEXTS.map((d) => [d.key, d]));
 
-export function staffTextDef(key: string): StaffTextDef | undefined {
-  return DEFS.get(key);
-}
-
 /** The texts staff changed, by key, as the database keeps them. */
 export type StaffTextOverrides = Readonly<Record<string, string>>;
 

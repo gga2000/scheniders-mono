@@ -12,6 +12,8 @@ import {
     type PaymentStatus,
 } from "@/lib/supabase";
 import { createBulkActions } from "@/hooks/order-crud/bulk-actions";
+import { keepsReason } from "@/lib/orders/status-update";
+import { isReplayedOrder, savedOrderMatches } from "@/lib/orders/replayed-order";
 import * as orderRecords from "@/lib/orders/order-records";
 import { exportOrdersToCSV } from "@/lib/order-export-utils";
 import { calculateTotal } from "@/lib/order-utils";
@@ -33,7 +35,7 @@ import { classifyTransition, resolveStatusForOrder } from "@/lib/order-status-ma
 import { reportOrderError } from "@/lib/order-telemetry";
 import { scheduleDayFromToday } from "@/lib/order-format-utils";
 import { routeCreateOrderDate, FutureOrderDateError, FUTURE_ORDER_DATE_CODE } from "@/lib/order-date-guard";
-import { orderWriteErrorMessage } from "@/lib/order-status-guard";
+import { ORDER_CONFLICT_CODE, orderWriteErrorMessage } from "@/lib/order-status-guard";
 import { useLanguage } from "@/hooks/use-language";
 import { toBaghdadDayKey } from "@/lib/order-window";
 import { duplicateCandidateKeys } from "@/hooks/use-duplicate-window-alerts";
@@ -95,6 +97,10 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     const updateOrderMutation = useUpdateOrderMutation();
     const createOrderMutation = useCreateOrderMutation();
 
+    // Per-order catch-up after a status change, one order or many. The
+    // next change to the same order waits for it before reading its version.
+    const catchUpRef = useRef(new Map<string, Promise<void>>());
+
     const { bulkUpdateStatus, bulkReschedule, bulkArchive, bulkUnarchive, bulkDelete } = createBulkActions({
         orders,
         tenantId,
@@ -102,6 +108,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
         authRef,
         tRef,
         queryClient,
+        catchUpRef,
         optimisticUpdate,
     });
 
@@ -121,10 +128,6 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
         timer: ReturnType<typeof setTimeout>;
         resolve: (result: { success: boolean; superseded: true }) => void;
     }>());
-
-    // Per-order catch-up after a status change (see updateOrderStatus). The
-    // next change to the same order waits for it before reading its version.
-    const catchUpRef = useRef(new Map<string, Promise<void>>());
 
     // Abort controller for fetch
     // const isMountedRef = useRef(true);
@@ -203,6 +206,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                 previousState: {
                     status: previousOrder.status,
                     rejection_reason: previousOrder.rejection_reason,
+                    reason_id: previousOrder.reason_id,
                 },
                 action: `Changed status to ${status}`,
                 timestamp: new Date(),
@@ -265,6 +269,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                         last_status_changed_by_name: changedBy,
                         last_status_changed_by_avatar: changedByAvatar || undefined,
                         expectedVersion: freshOrder?.version ?? previousOrder?.version,
+                        keepReason: keepsReason(freshOrder ?? previousOrder),
                     });
                     diag.log(`[Diag:StatusUpdate] MUTATION_OK orderId=${orderId} seq=${mySeq} took=${(performance.now() - _tMut).toFixed(1)}ms`);
 
@@ -322,8 +327,15 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
         });
     }
 
+    /**
+     * One edit of one order. Without `expectedVersion` (a single field changed
+     * from a card or a menu) a version conflict is retried on the fresh row.
+     * A caller that passes the version it read holds a form: the conflict is
+     * handed back (ORDER_CONFLICT_CODE) for it to merge or ask.
+     */
     async function updateOrder(orderId: string, updates: Partial<Order>, expectedVersion?: number, retryCount = 0): Promise<{ success: boolean; error?: string; code?: string; data?: Order }> {
         const _tUpdate = performance.now();
+        const heldVersion = expectedVersion;
         diag.log(`[Diag:UpdateOrder] START orderId=${orderId} fields=${Object.keys(updates).join(',')} retry=${retryCount}`);
         try {
             const cleanUpdates = { ...updates };
@@ -371,8 +383,13 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
             diag.log(`[Diag:UpdateOrder] MUTATION_OK orderId=${orderId} took=${(performance.now() - _tUpdate).toFixed(1)}ms`);
             return { success: true };
         } catch (err) {
+            const conflict = err instanceof Error && err.message === "CONFLICT_DETECTED";
+            if (conflict && heldVersion !== undefined) {
+                return { success: false, error: orderWriteErrorMessage(err, tRef.current), code: ORDER_CONFLICT_CODE };
+            }
+
             // Auto-retry on conflict (up to 2 times)
-            if (err instanceof Error && err.message === "CONFLICT_DETECTED" && retryCount < 2) {
+            if (conflict && retryCount < 2) {
                 diag.log(`[Diag:UpdateOrder] CONFLICT_RETRY orderId=${orderId} attempt=${retryCount + 1}`);
 
                 // Fetch the latest version from the server
@@ -392,10 +409,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                 return { success: false, error: err.message, code: FUTURE_ORDER_DATE_CODE };
             }
 
-            // Only show toast on final failure
-            if (!(err instanceof Error && err.message === "CONFLICT_DETECTED") || retryCount >= 2) {
-                toast.error(orderWriteErrorMessage(err, tRef.current));
-            }
+            toast.error(orderWriteErrorMessage(err, tRef.current));
 
             return {
                 success: false,
@@ -431,11 +445,16 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                 ...cleanOrderData,
                 last_status_changed_by_name: changedBy,
                 last_status_changed_by_avatar: changedByAvatar || undefined,
+                custom_created_at,
+                idempotency_key: cleanOrderData.idempotency_key ?? crypto.randomUUID(),
             };
 
             // Start order creation instantly for optimal perceived performance
             diag.log(`[Diag:CreateOrder] MUTATION_START`);
             const mutationPromise = createOrderMutation.mutateAsync(orderDataWithAttribution);
+            // The key was used by an earlier press whose answer was lost, and the
+            // form was changed since: the saved order is not what is on the form.
+            const isAnotherOrder = (saved: Order) => isReplayedOrder(saved) && !savedOrderMatches(saved, cleanOrderData);
 
             // Calculate risk assessment seamlessly in the background WITHOUT blocking the UI
             try {
@@ -459,7 +478,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
 
                             if (riskAssessment.level === 'high' || riskAssessment.level === 'blocked') {
                                 const data = await mutationPromise; // Wait for ID to exist
-                                if (data && data.id) {
+                                if (data && data.id && !isAnotherOrder(data)) {
                                     diag.log(`[Diag:CreateOrder] FRAUD_UPDATE_START orderId=${data.id}`);
                                     // Soft update the order with the background risk metadata
                                     await updateOrderMutation.mutateAsync({
@@ -483,6 +502,14 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
             }
 
             const data = await mutationPromise;
+
+            if (isAnotherOrder(data)) {
+                return {
+                    success: false,
+                    error: tRef.current("orders.create.savedEarlier", { id: data.order_id }),
+                    savedEarlier: data,
+                };
+            }
 
             // The form's date goes to one of two columns: a past date back-dates
             // the placement (`created_at`), a future one postpones the order
@@ -526,7 +553,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
             // none at all (35.7% coverage vs 100% for every other source). Doing it in
             // the database covers every ingestion path, including ones added later.
 
-            return { success: true, data };
+            return { success: true, data, alreadySaved: isReplayedOrder(data) };
         } catch (err) {
             console.error("Error creating order:", err);
             return { success: false, error: orderWriteErrorMessage(err, tRef.current) };

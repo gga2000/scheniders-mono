@@ -639,8 +639,8 @@ export async function buildPdfReport(options: PDFReportOptions, fonts: ReportFon
         const placesEnd = drawTable(placesY, [
             { header: t("orders.export.file.governorate") },
             { header: t("orders.export.file.orders"), numeric: true },
-            { header: t("orders.export.file.delivered"), numeric: true },
-            { header: t("orders.export.file.rejected"), numeric: true },
+            { header: t("orders.status.delivered"), numeric: true },
+            { header: t("orders.status.rejected"), numeric: true },
             { header: t("orders.export.file.deliveryRate"), numeric: true },
             { header: t("orders.export.file.revenue"), numeric: true },
         ], placeRows, { fontSize: 8.5, headFontSize: 8, cellPadding: 3.5, pageTitle: placesTitle });

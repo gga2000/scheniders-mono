@@ -7,6 +7,7 @@ import { Package, Trash2, Truck, Pencil } from "lucide-react";
 import { DiscountPresetSelector } from "../discount-preset-selector";
 import { QuickAddRow } from "../quick-add-row";
 import type { CreateOrderModel } from "./use-create-order-model";
+import { describedByError, FieldError } from "./field-error";
 import { PrimeFeeLine } from "./prime-fee-line";
 import { FillMark } from "./fill-effect";
 
@@ -35,9 +36,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                 </div>
 
                 <div className="relative isolate p-3">
-                    {errors.items && (
-                        <p className="text-xs text-red-500 bg-red-50 px-3 py-1.5 rounded-lg mb-2">{errors.items}</p>
-                    )}
+                    <FieldError field="items" error={errors.items} className="text-xs text-red-500 bg-red-50 px-3 py-1.5 rounded-lg mb-2" />
 
                     {formData.items.length === 0 ? (
                         <button
@@ -50,6 +49,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                     : "border-gray-200 bg-gray-50/30 text-gray-400 hover:border-green-300 hover:bg-green-50/30 hover:text-green-600"
                             )}
                             data-error={!!errors.items}
+                            {...describedByError("items", errors.items)}
                         >
                             <Package className="w-4 h-4" />
                             <span className="text-xs font-medium">{t("orders.create.clickToAdd")}</span>

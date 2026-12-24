@@ -13,13 +13,12 @@
 // =====================================================================
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import { cn } from "./helpers/utils";
 import { useCartBump } from "./helpers/cart-bump";
 import { MaterialIcon } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
-import { isOptimizableImageHost } from "./helpers/image";
+import { LogoImg } from "./helpers/logo-img";
 import { useMenuSheet, type NavLink } from "./site_header.menu";
 import { MenuDrawer, type DrawerCategory } from "./site_header.drawer";
 
@@ -192,15 +191,7 @@ export function OverlayHeader({
               {wordmark}
             </span>
             {logo && (
-              <Image
-                src={logo}
-                alt=""
-                width={28}
-                height={28}
-                unoptimized={!isOptimizableImageHost(logo)}
-                sizes="28px"
-                className="h-7 w-7 shrink-0 rounded-bk-pill object-cover"
-              />
+              <LogoImg src={logo} className="h-7 w-7 shrink-0 rounded-bk-pill object-cover" />
             )}
           </StoreLink>
           {cart ? (

@@ -8,6 +8,9 @@ import { isConnectionFailure } from "@/lib/connection";
  * refusal so it is shown as a plain answer instead of a retried failure.
  */
 
+/** The write was refused because the row is at a newer version than the caller read. */
+export const ORDER_CONFLICT_CODE = "ORDER_CONFLICT";
+
 /** Matches the trigger's own message, so an unrelated check violation is not mistaken for it. */
 const EXCHANGED_ORIGINAL_MESSAGE = "has an exchange or return";
 
