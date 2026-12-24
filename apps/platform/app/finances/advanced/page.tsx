@@ -7,10 +7,11 @@ import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useFinanceOrders, useOnTheRoadOrders, withOnTheRoad } from "@/hooks/use-finance-orders";
 import { useProductsCrud } from "@/hooks/use-products-crud";
-import { toBaghdadDayKey } from "@/lib/order-window";
+import { baghdadDayKey } from "@/lib/order-window";
 import { useExpenses } from "@/hooks/use-expenses";
 import { useFinancePeriod } from "@/hooks/use-finance-period";
 import { useFinanceOverview } from "@/hooks/use-finance-overview";
+import { useFinanceSummary } from "@/hooks/use-finance-summary";
 import { useFinanceInsights } from "@/hooks/use-finance-insights";
 import { useFinanceRevenue } from "@/hooks/use-finance-revenue";
 import { useCashPosition } from "@/hooks/use-cash-position";
@@ -188,7 +189,7 @@ function FinancesContent() {
 
     // Period state
     const {
-        period, compareRange, granularity, dateRangeStrings, expenseFetchRange,
+        period, compareRange, granularity, dateRangeStrings,
         applyPreset, setCustom, setCompareMode,
     } = useFinancePeriod("last30");
 
@@ -203,23 +204,27 @@ function FinancesContent() {
     const ordersLoading = periodOrders.loading || onTheRoad.loading;
     const ordersError = periodOrders.error ?? onTheRoad.error;
     const { products } = useProductsCrud();
-    // Loaded back to the comparison period's start so the Overview can net that period's
-    // profit of its expenses; every other tab keeps getting the selected period only.
-    const { expenses: fetchedExpenses, addExpense } = useExpenses(expenseFetchRange);
-    const expenses = useMemo(
-        () =>
-            fetchedExpenses.filter((e) => {
-                const day = toBaghdadDayKey(e.expense_date);
-                return day !== null && day >= dateRangeStrings.startDate && day <= dateRangeStrings.endDate;
-            }),
-        [fetchedExpenses, dateRangeStrings],
+    const { expenses, addExpense } = useExpenses(dateRangeStrings);
+
+    // The Overview's profit is the Finances page's: the same two summaries, through the same cache.
+    const compareDays = useMemo(
+        () => (compareRange ? { startDate: baghdadDayKey(compareRange.start), endDate: baghdadDayKey(compareRange.end) } : null),
+        [compareRange],
     );
+    const summary = useFinanceSummary(dateRangeStrings, compareDays);
+    const summaries = useMemo(
+        () => ({ current: summary.current.data ?? null, previous: summary.previous?.data ?? null }),
+        [summary.current.data, summary.previous?.data],
+    );
+    // While a new period is read the old one's figures are only a placeholder: not this period's profit.
+    const summaryLoading = [summary.current, summary.previous].some((read) => read?.isPending || read?.isPlaceholderData);
+    const summaryError = (summary.current.error ?? summary.previous?.error)?.message ?? null;
 
     const costSnapshots = useOrderCostSnapshots();
     const overview = useFinanceOverview(
         orders,
         products,
-        fetchedExpenses,
+        summaries,
         { start: period.start, end: period.end },
         compareRange,
         granularity,
@@ -246,8 +251,10 @@ function FinancesContent() {
         costSnapshots,
     );
 
+    const exportReady = !ordersLoading && !summaryLoading && !summaryError;
+
     const handleExport = () => {
-        if (ordersLoading) return;
+        if (!exportReady) return;
         exportFinanceHubToCSV({
             language,
             t,
@@ -259,7 +266,7 @@ function FinancesContent() {
     };
 
     const handlePrint = () => {
-        if (ordersLoading) return;
+        if (!exportReady) return;
         printFinanceHubReport({
             language,
             t,
@@ -277,6 +284,9 @@ function FinancesContent() {
     // Header, tabs and the tabs that read their own data render at once; only
     // the tabs built on the order book wait for it.
     const needsOrders = !ORDER_FREE_TABS.includes(activeTab);
+    const onOverview = activeTab === "overview";
+    const loadError = (needsOrders ? ordersError : null) ?? (onOverview ? summaryError : null);
+    const loading = (needsOrders && ordersLoading) || (onOverview && summaryLoading);
 
     return (
         <div className="min-h-screen bg-[var(--background)] pb-16">
@@ -286,8 +296,8 @@ function FinancesContent() {
                     onApplyPreset={applyPreset}
                     onApplyCustom={setCustom}
                     onChangeCompareMode={setCompareMode}
-                    onExport={ordersLoading ? undefined : handleExport}
-                    onPrint={ordersLoading ? undefined : handlePrint}
+                    onExport={exportReady ? handleExport : undefined}
+                    onPrint={exportReady ? handlePrint : undefined}
                 />
 
                 <TabsShell activeTab={activeTab} onChange={handleTabChange} />
@@ -302,12 +312,12 @@ function FinancesContent() {
                 {activeTab !== OPEN_TAB && !fullFinance.allowed ? (
                     // Business opens the full analysis; the courier's payouts stay open (OPEN_TAB).
                     <PlanGate feature="finance.full">{null}</PlanGate>
-                ) : needsOrders && ordersError ? (
+                ) : loadError ? (
                     <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-6 max-w-md mx-auto text-center">
                         <h2 className="text-lg font-bold text-rose-700 dark:text-rose-300 mb-1">{t("finances.loadError")}</h2>
-                        <p className="text-sm text-muted">{ordersError}</p>
+                        <p className="text-sm text-muted">{loadError}</p>
                     </div>
-                ) : needsOrders && ordersLoading ? (
+                ) : loading ? (
                     <PageSkeleton />
                 ) : (
                     <>

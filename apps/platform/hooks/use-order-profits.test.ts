@@ -22,6 +22,16 @@ describe("useOrderProfits product cost", () => {
     });
 });
 
+describe("useOrderProfits sales", () => {
+    it("leaves test orders out and takes an order's discount off its products", () => {
+        const paid = { ...order, price: 24000 } as Order;
+        const test = { ...order, id: "t", is_test: true } as Order;
+        const { profitSummary, productProfitAnalysis } = renderHook(() => useOrderProfits([paid, test], [])).result.current;
+        expect(profitSummary).toMatchObject({ orderCount: 1, totalRevenue: 24000 });
+        expect(productProfitAnalysis[0]).toMatchObject({ sold: 2, revenue: 24000 });
+    });
+});
+
 describe("useOrderProfits per-order costs", () => {
     const products = [{ id: "p1", name: "Oud", cost: 9000 }] as Product[];
 

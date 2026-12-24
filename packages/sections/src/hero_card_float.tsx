@@ -84,7 +84,7 @@ const defaultProps: Props = {
   headline_i18n: { en: "Welcome!", ar: "يا هلا ومرحبا!" },
   sub_i18n: {
     en: "Discover our hand-picked collection, delivered across Iraq.",
-    ar: "اكتشف تشكيلتنا المختارة بعناية، وتوصيل لكل العراق.",
+    ar: "شوف تشكيلتنا المختارة بعناية، ونوصّل لكل العراق.",
   },
   cta_label_i18n: { en: "Shop the collection", ar: "مجموعتنا" },
   cta_href: "/products",
@@ -93,7 +93,7 @@ const defaultProps: Props = {
   badge_i18n: { en: "New", ar: "جديد" },
   secondary_cta_kind: "whatsapp",
   secondary_cta_value: "",
-  secondary_cta_label_i18n: { en: "Chat on WhatsApp", ar: "تواصل عبر واتساب" },
+  secondary_cta_label_i18n: { en: "Chat on WhatsApp", ar: "راسلنا واتساب" },
 };
 
 /** Inline shopping-bag glyph for the primary CTA pill. */
@@ -489,7 +489,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Floating-card hero", ar: "غلاف ببطاقة عائمة" },
   description: {
     en: "Photo hero with a floating card: headline, sub, pill CTA, and an optional corner badge. Photo stacks above the card on mobile.",
-    ar: "غلاف بصورة وبطاقة عائمة تحتوي عنواناً ووصفاً وزراً رئيسياً وشارة اختيارية. الصورة فوق البطاقة على الجوال.",
+    ar: "غلاف بصورة وبطاقة عايمة بيها عنوان ووصف وزر رئيسي، وشارة إذا تحب. بالموبايل تطلع الصورة فوق البطاقة.",
   },
   thumbnail: "/sections/hero_card_float.svg",
   valid_on: ["home", "about"],

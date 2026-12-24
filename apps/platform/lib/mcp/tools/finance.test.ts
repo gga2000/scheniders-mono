@@ -13,13 +13,17 @@ vi.mock("@/lib/auth/member-has-permission", () => ({
     memberHasPermission: (...a: [{ role: string }]) => memberHasPermission(...a),
 }));
 
-import { firstNonNullWithin, REFUNDED_AT, registerFinanceTools } from "./finance";
+import { buildStatement } from "@/lib/finance/summary";
+import { financeSummaryFixture } from "@/lib/finance/__fixtures__/finance-summary";
+import { registerFinanceTools } from "./finance";
 
 type Handler = (args: Record<string, unknown>, ctx: unknown) => Promise<{ content: { text: string }[]; isError?: boolean }>;
 
 const STORE = "tenant-a";
 const OTHER = "tenant-b";
 const SERUM = "11111111-1111-4111-8111-111111111111";
+/** The store's month, as get_finance_summary() answers it. */
+const SUMMARY = financeSummaryFixture();
 const EXPENSE = "33333333-3333-4333-8333-333333333333";
 let env: ReturnType<typeof fakeDb>;
 
@@ -57,47 +61,53 @@ beforeEach(() => {
             order("o4", STORE, "confirmed", 30000, { city: "البصرة" }),
             order("o5", OTHER, "delivered", 99999),
         ].map((o) => ({ is_archived: false, ...o })),
-        products: [
-            { id: SERUM, tenant_id: STORE, name: "Serum", sku: "SR-1" },
-            { id: "foreign", tenant_id: OTHER, name: "Other", sku: null },
-        ],
         expenses: [
             { id: EXPENSE, tenant_id: STORE, expense_date: "2026-10-05", category: "marketing", amount: 8000, description: "Meta ads", notes: null },
             { id: "e-other", tenant_id: OTHER, expense_date: "2026-10-05", category: "other", amount: 777, description: "x", notes: null },
         ],
         activity_logs: [],
     }, {
-        // product_costs(): the store's costs, one row per product and variant.
-        product_costs: (args) =>
-            args.p_tenant_id === STORE ? [{ product_id: SERUM, variant_id: null, cost: 10000 }] : [{ product_id: "foreign", variant_id: null, cost: 1 }],
+        get_finance_summary: () => SUMMARY,
     });
     asCaller();
 });
 
-describe("firstNonNullWithin", () => {
-    it("is COALESCE written as one branch per column", () => {
-        expect(firstNonNullWithin(["a", "b"], "S", "E")).toBe("and(a.gte.S,a.lt.E),and(a.is.null,b.gte.S,b.lt.E)");
-    });
-});
-
-describe("refund date", () => {
-    it("files a refund on the day the money went back, as Finances does", () => {
-        // Audit R2 N3: refunded_at is never set, so delivered_at (often the
-        // original order's) put 40 of 93 live refunds in another month.
-        expect(REFUNDED_AT[0]).toBe("refund_paid_at");
-        expect(REFUNDED_AT).not.toContain("delivered_at");
-    });
-});
-
 describe("profit_report", () => {
-    it("reports this store's delivered revenue, cost and expenses", async () => {
-        const res = await call("profit_report", { from: "2026-10-01", to: "2026-10-31", top_products: 5 });
+    it("is the Finances statement: same net profit, courier fees and salaries taken off (PG-7)", async () => {
+        const res = await call("profit_report", { from: "2026-11-01", to: "2026-11-30", top_products: 5 });
         expect(res.isError).toBe(false);
-        expect(res.text).toContain("Revenue (2 delivered orders, 2 units): 60,000 IQD");
-        expect(res.text).toContain("Product cost: −20,000 IQD");
-        expect(res.text).toContain("Expenses: −8,000 IQD (marketing 8,000 IQD)");
-        expect(res.text).toContain("Net profit: 32,000 IQD");
-        expect(res.text).not.toContain("99,999");
+        expect(res.text).toContain("Sales (10 delivered orders, 12 units): 400,000 IQD");
+        expect(res.text).toContain("Product cost (frozen at delivery): −150,000 IQD");
+        expect(res.text).toContain("−40,000 IQD (Prime fees 30,000 IQD, shipping expenses 10,000 IQD)");
+        expect(res.text).toContain("Salaries paid: −20,000 IQD");
+        expect(res.text).toContain("Net profit: 70,000 IQD (17.5% of sales)");
+        expect(buildStatement(SUMMARY).netProfit).toBe(70_000);
+    });
+
+    it("asks for the caller's store with a GET, the only read the connector's guard lets through", async () => {
+        await call("profit_report", { from: "2026-11-01", to: "2026-11-30", top_products: 5 });
+        expect(env.rpcCalls).toEqual([
+            { name: "get_finance_summary", args: { _tenant_id: STORE, _from: "2026-11-01", _to: "2026-11-30" }, options: { get: true } },
+        ]);
+    });
+
+    it("names stock purchases without subtracting them", async () => {
+        const summary = financeSummaryFixture({ expenses: [...SUMMARY.expenses, { category: "product_cost", amount: 700_000 }] });
+        env = fakeDb({ activity_logs: [] }, { get_finance_summary: () => summary });
+        asCaller();
+        const res = await call("profit_report", { from: "2026-11-01", to: "2026-11-30", top_products: 5 });
+        expect(res.text).toContain("Net profit: 70,000 IQD");
+        expect(res.text).toContain("Stock bought in the period: 700,000 IQD (cash out, not part of the profit)");
+    });
+
+    it("says when units sold have no cost, and lists the products by sales", async () => {
+        const summary = financeSummaryFixture({ sales: { ...SUMMARY.sales, missing_cost_units: 1 } });
+        env = fakeDb({ activity_logs: [] }, { get_finance_summary: () => summary });
+        asCaller();
+        const res = await call("profit_report", { from: "2026-11-01", to: "2026-11-30", top_products: 1 });
+        expect(res.text).toContain("1 units sold have no cost price and count as free, so profit is overstated: Wayfarer ×1.");
+        expect(res.text).toContain("Envoy: 8 units, 300,000 IQD, profit 190,000 IQD");
+        expect(res.text).not.toContain("Wayfarer: 4 units");
     });
 
     it("is for admins only", async () => {

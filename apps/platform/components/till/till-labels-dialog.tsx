@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useMemo, useState } from "react";
 import { Minus, Package, Plus, Search, Tag } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
@@ -146,7 +147,7 @@ export function TillLabelsDialog({
                                 <li key={l.key} className="flex items-center gap-3 py-2.5">
                                     <span className="block h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[var(--card-border)]/25">
                                         {l.image_url ? (
-                                            <img src={l.image_url} alt="" className="h-full w-full object-cover" />
+                                            <ThumbImg size={44} src={l.image_url} alt="" className="h-full w-full object-cover" />
                                         ) : (
                                             <span className="flex h-full items-center justify-center text-muted">
                                                 <Package className="h-4 w-4" aria-hidden="true" />

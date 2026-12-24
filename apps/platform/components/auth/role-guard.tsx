@@ -7,6 +7,7 @@ import { PageSkeleton } from "@scheniders/ui/skeletons";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AccessDenied } from "@/components/auth/access-denied";
 import { useLanguage } from "@/hooks/use-language";
+import { ConnectionLost } from "@/components/auth/connection-lost";
 import { AccountNotProvisioned } from "@/components/auth/account-not-provisioned";
 import {
     UserRole,
@@ -69,7 +70,7 @@ export function PageGuard({
     allowedRoles?: UserRole[];
     requiredPermission?: PermissionKey
 }) {
-    const { user, role: contextRole, permissions, isLoading, profileLoaded, profileMissing, retryAuth, signOut } = useAuth();
+    const { user, role: contextRole, permissions, isLoading, profileLoaded, profileMissing, connectionLost, retryAuth, signOut } = useAuth();
     const router = useRouter();
     const pathname = usePathname();
     const [isRetrying, setIsRetrying] = useState(false);
@@ -86,6 +87,19 @@ export function PageGuard({
 
     const role = contextRole as UserRole;
 
+    // Ask again now, instead of waiting for the next automatic try.
+    const handleRetry = async () => {
+        setIsRetrying(true);
+        await retryAuth();
+        setIsRetrying(false);
+    };
+
+    // The server could not be asked who this is and the device remembers
+    // nothing: say so. The provider keeps asking and opens the page itself.
+    if (connectionLost && !profileLoaded) {
+        return <ConnectionLost retrying={isRetrying} onRetry={() => void handleRetry()} />;
+    }
+
     // Until the user and their tenant role are known, a page that some roles may
     // not open is withheld; every other page renders immediately so the chrome
     // appears at once and the page shows its own skeleton. The useEffect above
@@ -99,13 +113,6 @@ export function PageGuard({
     if (user && profileMissing) {
         return <AccountNotProvisioned email={user.email} onSignOut={() => { void signOut(); }} />;
     }
-
-    // Handle retry for auth failures
-    const handleRetry = async () => {
-        setIsRetrying(true);
-        await retryAuth();
-        setIsRetrying(false);
-    };
 
     let allowed = true;
 

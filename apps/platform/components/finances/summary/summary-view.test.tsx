@@ -37,7 +37,7 @@ function summary(over: Partial<FinanceSummary> = {}): FinanceSummary {
             { category: "packaging", amount: 5_000 },
         ],
         salaries_paid: 0,
-        courier: { prime_fee: 30_000, prime_parcels: 6, file_fee: 0, file_orders: 0 },
+        courier: { prime_fee: 30_000, prime_parcels: 6, file_fee: 0, file_orders: 0, customer_fee: 0, customer_orders: 0, refund_trip_fee: 0, refund_trips: 0 },
         cash: {
             in_transit: { count: 4, amount: 160_000 },
             stuck: { count: 0, amount: 0 },
@@ -204,18 +204,16 @@ describe("SummaryView", () => {
         expect(line("delivery")?.textContent).toContain("30,000");
     });
 
-    it("counts Prime's fee on parcels that came back in the delivery line", () => {
+    it("leaves Prime's fee on parcels that came back out of the delivery line: the customer pays it", () => {
         const s = summary();
         renderView(query(summary({
             failed: { ...s.failed, prime_returned_parcels: 3, prime_returned_fee: 15_000 },
-            daily: s.daily.map((d, i) => (i === 1 ? { ...d, courier: d.courier + 15_000 } : d)),
         })));
-        // 30,000 on delivered parcels + 15,000 on the 3 that came back.
-        expect(line("delivery")?.textContent).toContain("−45,000");
-        expect(stat("net_profit")).toContain("100,000");
+        expect(line("delivery")?.textContent).toContain("−30,000");
+        expect(stat("net_profit")).toContain("115,000");
         const toggle = line("delivery")?.querySelector("button");
         if (toggle) fireEvent.click(toggle);
-        expect(line("delivery")?.textContent).toContain("15,000");
+        expect(line("delivery")?.textContent).not.toContain("15,000");
     });
 
     it("splits the delivered sales into what reached you, the delivery fee and what is not paid yet, adding up to the sales", () => {
@@ -317,11 +315,11 @@ describe("SummaryView", () => {
 
     it("explains why the statement's delivery line is bigger than the fee in the money card", () => {
         const s = summary();
-        renderView(query(summary({ failed: { ...s.failed, prime_returned_parcels: 3, prime_returned_fee: 15_000 } })));
+        renderView(query(summary({ expenses: [...s.expenses, { category: "shipping", amount: 15_000 }] })));
         // 30,000 on delivered parcels here, 45,000 in the statement
         expect(byTestId("money-fee")?.textContent).toContain("30,000");
         // the why is in the row's info tip
-        expect(byTestId("money-fee")?.textContent).toContain("بند «التوصيل» بحساب الربح 45,000 د.ع، لأن بيه هم 15,000 د.ع أجرة برايم عن الطرود المرفوضة.");
+        expect(byTestId("money-fee")?.textContent).toContain("بند «التوصيل» بحساب الربح 45,000 د.ع، لأن بيه هم 15,000 د.ع من فواتير الشحن.");
     });
 
     it("shows what the courier paid out in the period, taken apart so the lines add up to it", () => {
@@ -376,8 +374,8 @@ describe("SummaryView", () => {
             "مبالغ مسترجعة سجّلتها (2)وهذا داخل «مبالغ مسترجعة» بحساب الربح، وهناك هو 40,000\u00a0د.ع لأن بيه هم مبالغ مسترجعة اندفعت بالفترة ومو موجودة بهاي الكشوف.−30,000د.ع",
             "مبالغ مسترجعة ما سجّلتها (1)غيّر حالة كل طلب لـ«تم الاسترجاع»، وإلا الربح يبقى أكبر من الحقيقي.RTN-4108-1−20,000د.ع",
             "أجرة طلبات مدفوعة مسبقاً (2)الزبون دفع ثمنها إلك مسبقاً، فشركة التوصيل خصمت أجرتها بس (5,000\u00a0د.ع عن كل طلب)، عدا الطلب 1261030001: الكشف يكول قبضت عنه 1\u00a0د.ع، فخصمت 4,999\u00a0د.ع. ما تحتاج تسوي شي. و3 طلبات ثانية دفعها الزبون مسبقاً بـ«اندفع لك» ما طلعت بكشوف هاي الفترة.1261030001−4,999د.ع1261104002−5,000د.ع−9,999د.ع",
-            "فرق في السعر (1)قُبض 5,000\u00a0د.ع أكثر من سعر الطلب. صحّح السعر إن كان خطأ.4261101004+5,000د.ع",
-            "مدفوعة وغير «مُسلَّمة» عندك (1)غيّر حالته إلى «مُسلَّم».4261102012+3,000د.ع",
+            "فرق في السعر (1)انقبض 5,000\u00a0د.ع أكثر من سعر الطلب. صحّح السعر إذا كان غلط.4261101004+5,000د.ع",
+            "مدفوعة وحالتها مو «تم التوصيل» (1)غيّر حالته لـ«تم التوصيل».4261102012+3,000د.ع",
             "فروق ثانية−28,001د.ع",
         ]);
         expect(byTestId("money-payments-parts")?.querySelector('a[href="/orders?order=u-1"]')?.textContent).toBe("4261102012");
@@ -403,8 +401,8 @@ describe("SummaryView", () => {
         const parts = byTestId("money-reached-parts")?.textContent ?? "";
         expect(parts).toContain("ثمن طلبات هاي الفترة بالكشوفاعرض الدفعات100,000");
         expect(byTestId("money-from-now-link")?.getAttribute("href")).toBe("#courier-payments");
-        expect(parts).toContain("طلبات اندفع ثمنها إلك من قبل، وسجّلتها «مُسلَّمة» متأخر بهاي الفترة200,000");
-        expect(parts).toContain("دفعهما الزبون مسبقاً (طلبين)20,000");
+        expect(parts).toContain("طلبات اندفع ثمنها إلك من قبل، وحوّلتها لـ«تم التوصيل» متأخر بهاي الفترة200,000");
+        expect(parts).toContain("دفعهم الزبون مسبقاً (طلبين)20,000");
         expect(parts).toContain("من كشوف لاحقة10,000");
         cleanup();
         // a refund of 20,000 on the same statements: the cash for these orders is 80,000, and the line says so
@@ -412,11 +410,11 @@ describe("SummaryView", () => {
         // folded until asked for, so the open card only shows parts that add up to "paid to you"; the note under
         // "paid to you" says up front that it is before what the statements took off
         expect(byTestId("money-from-now-lines")).toBeNull();
-        expect(byTestId("money-reached")?.textContent).toContain("بعد أجرة التوصيل. وهو قبل ما خصمته الكشوف من مبالغ مسترجعة وفروق.");
+        expect(byTestId("money-reached")?.textContent).toContain("بعد أجرة التوصيل. وهذا قبل ما تنخصم منه المبالغ المسترجعة والفروق اللي بالكشوف.");
         expect(byTestId("money-reached-parts")?.textContent).toContain("ثمن طلبات هاي الفترة بالكشوف100,000");
         fireEvent.click(byTestId("money-from-now-toggle") as HTMLElement);
         expect(byTestId("money-from-now-link")?.getAttribute("href")).toBe("#courier-payments");
-        expect(Array.from(byTestId("money-from-now-lines")?.querySelectorAll("li") ?? []).map((li) => li.textContent)).toEqual(["ثمن طلبات هاي الفترة بالكشوف (الرقم أعلاه)100,000د.ع", "ما خصمته الكشوف−20,000د.ع", "ما بقي منها80,000د.ع"]);
+        expect(Array.from(byTestId("money-from-now-lines")?.querySelectorAll("li") ?? []).map((li) => li.textContent)).toEqual(["ثمن طلبات هاي الفترة بالكشوف (الرقم اللي فوق)100,000د.ع", "اللي خصمته الكشوف−20,000د.ع", "اللي بقى منها80,000د.ع"]);
         cleanup();
         // the same statements also paid 3,000 for an order not marked delivered and took a 5,000 fee off a prepaid
         // order (already off "paid up front", so not in the gap): the lines name both, so 80,000 − 5,000 + 3,000
@@ -432,12 +430,12 @@ describe("SummaryView", () => {
         fireEvent.click(byTestId("money-from-now-toggle") as HTMLElement);
         expect(Array.from(byTestId("money-from-now-lines")?.querySelectorAll("li") ?? []).map((li) => li.textContent)).toEqual([
             // it starts again from the statements' part, so the lines read as one sum
-            "ثمن طلبات هاي الفترة بالكشوف (الرقم أعلاه)100,000د.ع",
-            "ما خصمته الكشوف−20,000د.ع",
-            "ما بقي منها80,000د.ع",
+            "ثمن طلبات هاي الفترة بالكشوف (الرقم اللي فوق)100,000د.ع",
+            "اللي خصمته الكشوف−20,000د.ع",
+            "اللي بقى منها80,000د.ع",
             "وأجرة طلب مدفوع مسبقاً−5,000د.ع",
-            "وطلب مدفوع غير «مُسلَّم» عندك+3,000د.ع",
-            "ما استلمته فعلاً78,000د.ع",
+            "وطلب مدفوع حالته مو «تم التوصيل»+3,000د.ع",
+            "اللي استلمته فعلاً78,000د.ع",
         ]);
         cleanup();
         renderView(query(summary()));
@@ -539,7 +537,7 @@ describe("SummaryView", () => {
         expect(document.querySelector('[data-cell="sales"]')?.textContent).toContain("27 طلب");
         expect(document.querySelector('[data-cell="on_road"]')?.textContent).toContain("27 طرد");
         expect(byTestId("returned-parcels")?.textContent).toContain("36 طلب بقيمة 80,000 د.ع");
-        expect(byTestId("returned-parcels")?.textContent).toContain("أجرة برايم عن هاي الطلبات65,000");
+        expect(byTestId("returned-parcels")?.textContent).toContain("أجرة برايم عن هاي الطلبات، يدفعها الزبون65,000");
         expect(byTestId("stock-shelf")?.textContent).toContain("29 منتج");
         expect(document.querySelector('[data-product="p1"]')?.textContent).toContain("5 قطع ·");
         expect(document.body.textContent).toContain("4 قطع مباعة بلا كلفة");
@@ -555,11 +553,11 @@ describe("SummaryView", () => {
         expect(figure).not.toMatch(/6,667\s*د\.ع/);
         expect(byTestId("ad-return")?.textContent).toContain("صرفت\u00a060,000\u00a0د.ع.");
         // the line to judge it by: 400,000 of sales leave 180,000 after goods, delivery and refunds
-        expect(byTestId("ad-return")?.textContent).toContain("يربح الإعلان ما دام هذا الرقم فوق 2,222.");
+        expect(byTestId("ad-return")?.textContent).toContain("الإعلان يربح طول ما هذا الرقم فوق 2,222.");
         // the break-even line comes first, so «هذا الرقم» sits next to the figure it means
         expect(byTestId("ad-return")?.textContent?.indexOf("يربح الإعلان ما دام")).toBeLessThan(byTestId("ad-return")?.textContent?.indexOf("صرفت") ?? -1);
         // what that line means sits behind its info icon
-        expect(byTestId("ad-return")?.textContent).toContain("يربح الإعلان إذا جلبت كل 1,000 د.ع منه مبيعات أكثر من هذا، إن كانت كل مبيعاتك منه.");
+        expect(byTestId("ad-return")?.textContent).toContain("الإعلان يربح إذا كل 1,000 د.ع منه تجيب مبيعات أكثر من هذا، وهذا إذا كل مبيعاتك منه.");
         // no period before: nothing to say about whether the ads raised sales
         expect(byTestId("ads-no-lift")).toBeNull();
         expect(byTestId("ad-return")?.textContent).toContain("صرفت\u00a060,000\u00a0د.ع");
@@ -588,7 +586,7 @@ describe("SummaryView", () => {
             },
         })));
         const top = byTestId("stock-top")?.textContent ?? "";
-        expect(top).toContain("أكثر ما يحبس أموالك");
+        expect(top).toContain("أكثر شي حابس فلوسك");
         expect(top).toContain("Envoy Blue");
         expect(top).toContain("991,760");
         expect(top).toContain("80 قطعة");
@@ -663,7 +661,7 @@ describe("SummaryView", () => {
         expect(byTestId("profit-path-big")?.textContent).toContain("أكبر يوم");
         expect(byTestId("profit-path-big")?.textContent).toContain("ربح 95,000\u00a0د.ع");
         // and what the other days did together, so the named days and the rest add up to the period's profit
-        expect(byTestId("profit-path-big")?.textContent).toContain("وباقي الأيام معاً ربح 20,000\u00a0د.ع.");
+        expect(byTestId("profit-path-big")?.textContent).toContain("وباقي الأيام سوا ربح 20,000\u00a0د.ع.");
     });
 
     it("puts the money card before the chart", () => {
@@ -718,7 +716,7 @@ describe("SummaryView", () => {
         const bar = byTestId("break-even-bar");
         expect(bar?.getAttribute("data-state")).toBe("above");
         expect(bar?.textContent).toContain("1.8 طلب يغطي مصروفات اليوم");
-        expect(bar?.textContent).toContain("من كل 5 طلبات في اليوم، 3.2 منها تترك لك ربحاً");
+        expect(bar?.textContent).toContain("من كل 5 طلبات باليوم، 3.2 منها تخلّي لك ربح");
         expect(bar?.textContent).toContain("18,000");
         expect(bar?.textContent).toContain("32,500");
         // and what each order leaves after the daily costs: the strip's profit per order
@@ -747,11 +745,11 @@ describe("SummaryView", () => {
         renderView(query(s), query(before));
         const ads = document.querySelector('[data-change="ads"]');
         expect(ads?.hasAttribute("data-new-cost")).toBe(true);
-        expect(ads?.textContent).toBe("شبه صفر في الفترة السابقة");
+        expect(ads?.textContent).toBe("تقريباً صفر بالفترة السابقة");
         expect(byTestId("statement-fall-cause")?.textContent).toBe("أغلب النزول من «الإعلانات»: 60,000 د.ع هسه، مقابل تقريباً صفر بالفترة اللي قبلها.");
         // the ads card says the new ads did not raise sales, beside the line that assumes they made every sale
         // the break-even line states its condition when sales did not rise, so the big figure is not read as "the ads pay"
-        expect(byTestId("ad-return")?.textContent).toContain("بس إذا كل مبيعاتك جت منه.");
+        expect(byTestId("ad-return")?.textContent).toContain("بس إذا كل مبيعاتك إجت منه.");
         expect(byTestId("ads-no-lift")?.textContent).toBe("مبيعاتك ما ارتفعت ويا الإعلانات: وكّف أضعف حملة أسبوع وراقب الطلبات الجديدة.إعلاناتك كانت تقريباً صفر بالفترة اللي قبلها. الرقم اللي فوق يفترض كل مبيعاتك من الإعلان، فلا تحكم بيه وحده.");
         cleanup();
         renderView(query(s), query(summary({ ...before, sales: { ...before.sales, revenue: 430_000 } })));
@@ -764,7 +762,7 @@ describe("SummaryView", () => {
         const bulkBefore = [1, 1, 1, 1, 1, 15].map((orders, i) => ({ ...bulkDay, day: `2026-10-0${i + 1}`, orders }));
         renderView(query(s), query(summary({ ...before, sales: { ...before.sales, revenue: 430_000 }, daily: bulkBefore })));
         expect(byTestId("ads-no-lift")?.textContent).toBe(
-            "مبيعاتك أقل بـ7% رغم الإعلانات: وكّف أضعف حملة أسبوع وراقب الطلبات الجديدة.إعلاناتك كانت تقريباً صفر بالفترة اللي قبلها. الرقم اللي فوق يفترض كل مبيعاتك من الإعلان، فلا تحكم بيه وحده. والمقارنة تقريبية لأن هواية طلبات صارت «مُسلَّم» مرة وحدة.",
+            "مبيعاتك أقل بـ7% رغم الإعلانات: وكّف أضعف حملة أسبوع وراقب الطلبات الجديدة.إعلاناتك كانت تقريباً صفر بالفترة اللي قبلها. الرقم اللي فوق يفترض كل مبيعاتك من الإعلان، فلا تحكم بيه وحده. والمقارنة تقريبية لأن هواية طلبات صارت «تم التوصيل» مرة وحدة.",
         );
         cleanup();
         renderView(query(s), query(summary()));
@@ -821,7 +819,7 @@ describe("SummaryView", () => {
             sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 },
             refunds: { count: 0, amount: 0 },
             expenses: [],
-            courier: { prime_fee: 0, prime_parcels: 0, file_fee: 0, file_orders: 0 },
+            courier: { prime_fee: 0, prime_parcels: 0, file_fee: 0, file_orders: 0, customer_fee: 0, customer_orders: 0, refund_trip_fee: 0, refund_trips: 0 },
             products: [],
         });
         // The period starts before the shop opened: a longer one cannot help.

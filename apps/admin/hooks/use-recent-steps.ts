@@ -19,6 +19,8 @@ const RecentStepsSchema = z.object({
       tenant_id: z.string().nullable(),
       /** The shop the step was about, by name: what the bell shows under the step. */
       business_name: z.string().nullable().catch(null),
+      /** Who took it, as the Activity page names them. */
+      actor: z.string().nullable().catch(null),
       created_at: z.string(),
     }),
   ),

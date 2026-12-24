@@ -21,9 +21,10 @@
 
 import { cn, pixelContentsFromItems } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
-import { useCart } from "../helpers/cart-store";
+import { loadSavedCart, useCart } from "../helpers/cart-store";
 import { trackPixel } from "../helpers/pixels";
 import { MaterialIcon } from "../helpers/primitives";
+import { useEarlyTap } from "../helpers/use-early-tap";
 import { StoreLink } from "../helpers/store-context";
 import { cartQuantityOf, expressCartLine } from "./cart-line";
 import type { ExpressModel } from "./model";
@@ -52,6 +53,7 @@ export function useExpressCartAdd(
       return;
     }
     const variant = m.chosen.variant;
+    loadSavedCart();
     const inCart = cartQuantityOf(useCart.getState().items, m.product.id, variant?.id ?? null);
     const qty = Math.min(m.qty, m.maxQty - inCart);
     if (qty <= 0) {
@@ -86,6 +88,7 @@ export function CartTile({
   onAdded: (outcome: CartAddOutcome) => void;
 }) {
   const add = useExpressCartAdd(m, onAdded);
+  const earlyTap = useEarlyTap(add);
 
   return (
     <button
@@ -93,6 +96,7 @@ export function CartTile({
       onClick={add}
       disabled={m.submitting}
       data-cart-add=""
+      {...earlyTap}
       className="flex w-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-bk-input border-bk border-bk-ink bg-bk-surface px-1.5 text-bk-ink transition-[transform,background-color] duration-bk-fast hover:bg-bk-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
     >
       <MaterialIcon name="shopping_bag" className="text-[22px] leading-none" />

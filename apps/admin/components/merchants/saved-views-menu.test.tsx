@@ -209,6 +209,12 @@ describe("the saved views menu", () => {
     await openMenu();
     expect(screen.queryByRole("button", { name: "Delete view Trials ending this week" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Delete view My big shops" }));
+    // One press asks; "No" keeps the view, "Yes, delete" deletes it.
+    expect(screen.getByText("Delete this view?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "No" }));
+    expect(sent.some((s) => s.method === "DELETE")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Delete view My big shops" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, delete" }));
     await waitFor(() => expect(sent.some((s) => s.method === "DELETE")).toBe(true));
     expect(sent.find((s) => s.method === "DELETE")?.url).toBe(`/api/merchants/saved-views/${BIG.id}`);
   });

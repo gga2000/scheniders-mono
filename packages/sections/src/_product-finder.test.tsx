@@ -81,7 +81,7 @@ describe("product_finder", () => {
 
   it("appears once the catalogue can answer at least one question", () => {
     const html = render(defaults, { products: [product({ scent_family: "oriental" })] });
-    expect(html).toContain("لكَّي عطرك");
+    expect(html).toContain("خلّينا نلكالك عطرك");
     expect(html).toContain("ابدأ");
   });
 

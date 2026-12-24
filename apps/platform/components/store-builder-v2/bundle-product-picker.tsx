@@ -8,6 +8,7 @@
 // shows every product that matches, picked or not, with its price.
 // =====================================================================
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useMemo, useState } from "react";
 import { Package, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -50,8 +51,7 @@ function fold(s: string): string {
 
 function Thumb({ src }: { src?: string | null }): React.ReactElement {
     return src ? (
-        // eslint-disable-next-line @next/next/no-img-element -- tiny catalogue thumbnail from Supabase storage; next/image adds nothing at 20px
-        <img src={src} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
+        <ThumbImg size={20} src={src} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
     ) : (
         <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted">
             <Package className="h-3 w-3 text-muted-foreground" aria-hidden="true" />

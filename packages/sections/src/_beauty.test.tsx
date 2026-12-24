@@ -386,7 +386,7 @@ describe("reading side and widths", () => {
     const html = renderSection(usage_steps, usage_steps.defaultProps, { product: p });
     expect(html).toContain("[direction:rtl]");
     expect(html).toContain("max-w-xl");
-    expect(html).toContain('role="group" aria-label="شلون تستخدمينه"');
+    expect(html).toContain('role="group" aria-label="شلون تستعملينه"');
   });
 
   it("a short row of catalogue cards keeps card size instead of empty columns", () => {

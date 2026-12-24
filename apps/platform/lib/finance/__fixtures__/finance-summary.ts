@@ -18,7 +18,7 @@ export function financeSummaryFixture(over: Partial<FinanceSummary> = {}): Finan
             { category: "other", amount: 15_000 },
         ],
         salaries_paid: 20_000,
-        courier: { prime_fee: 30_000, prime_parcels: 6, file_fee: 0, file_orders: 0 },
+        courier: { prime_fee: 30_000, prime_parcels: 6, file_fee: 0, file_orders: 0, customer_fee: 0, customer_orders: 0, refund_trip_fee: 0, refund_trips: 0 },
         cash: {
             in_transit: { count: 4, amount: 160_000 },
             stuck: { count: 1, amount: 40_000 },
@@ -35,7 +35,7 @@ export function financeSummaryFixture(over: Partial<FinanceSummary> = {}): Finan
         daily: [
             financeDay("2026-11-01", { orders: 6, revenue: 240_000, product_cost: 90_000, courier: 20_000, expenses: 50_000 }),
             financeDay("2026-11-02", { orders: 4, revenue: 160_000, product_cost: 60_000, courier: 10_000, refunds: 40_000, expenses: 40_000 }),
-            financeDay("2026-11-03", { courier: 5_000, salaries: 20_000 }),
+            financeDay("2026-11-03", { salaries: 20_000 }),
         ],
         products: [
             { key: "p1", name: "Envoy", image_url: "https://x.supabase.co/storage/v1/object/public/p/envoy.webp", units: 8, revenue: 300_000, cost: 110_000, missing_units: 0 },

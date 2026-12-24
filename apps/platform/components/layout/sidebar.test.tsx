@@ -30,6 +30,9 @@ vi.mock("@/hooks/use-prime-link", () => ({ usePrimeConnection: () => ({ connecte
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string, v?: { place?: string }) => (v?.place ? `${k} ${v.place}` : k) }) }));
 vi.mock("@/components/ui/notification-center", () => ({ NotificationCenter: () => null }));
 vi.mock("@/hooks/use-settings-attention", () => ({ useSettingsAttention: () => [] }));
+vi.mock("./quiet-link", () => ({
+    QuietLink: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
+}));
 vi.mock("./transition-link", () => ({
     TransitionLink: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
 }));

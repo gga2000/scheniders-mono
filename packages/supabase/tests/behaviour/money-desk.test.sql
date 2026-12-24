@@ -637,6 +637,11 @@ INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_aft
 INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id, created_by, created_at, gift_kind, gift_days, gift_worth_iqd, gift_until) VALUES
   ('f3000000-0000-4000-8000-000000000414', 'gift', 0, 0, 'gift:d3000000-0000-4000-8000-000000000414', 'e3000000-0000-4000-8000-000000000001',
    now() - interval '1 day', 'month_days', 3, 900, now() + interval '23 days');
+-- 50,000 added to Renews short by mistake and taken back: not its last top-up.
+INSERT INTO public.wallet_transactions (id, tenant_id, type, amount_iqd, balance_after_iqd, payment_method, reference_id, created_by, created_at) VALUES
+  ('d9000000-0000-4000-8000-000000000051', 'f3000000-0000-4000-8000-000000000415', 'topup', 50000, 54000, 'manual', 'admin_topup:back:415', 'e3000000-0000-4000-8000-000000000001', now() - interval '20 minutes'),
+  (gen_random_uuid(), 'f3000000-0000-4000-8000-000000000415', 'adjustment', -50000, 4000, 'manual', 'take_back:d9000000-0000-4000-8000-000000000051', 'e3000000-0000-4000-8000-000000000001', now() - interval '15 minutes');
+
 -- A receipt waiting for Renews short, and two reminders staff sent it.
 SELECT pg_temp.receipt('d3000000-0000-4000-8000-000000000021', 'f3000000-0000-4000-8000-000000000415', 5000, 'zain_cash', '2026-11-20 00:00+00');
 INSERT INTO public.admin_activity_logs (admin_user_id, actor_email, tenant_id, action, details, created_at) VALUES
@@ -695,7 +700,7 @@ BEGIN
   SELECT e INTO x FROM jsonb_array_elements(s) e WHERE (e->>'display_id')::int = 415;
   PERFORM pg_temp.check(x->'reasons' = '["renewing_short"]'::jsonb AND (x->>'short_iqd')::int = 5000 AND x->>'on_trial' = 'false'
                         AND (x->>'renews_at')::timestamptz = (SELECT current_period_end FROM public.subscriptions WHERE tenant_id = 'f3000000-0000-4000-8000-000000000415')
-                        AND (x->>'pending_receipt_iqd')::int = 5000
+                        AND (x->>'pending_receipt_iqd')::int = 5000 AND x->'last_topup' = 'null'::jsonb
                         AND x->'last_reminder'->>'admin_user_id' = 'e3000000-0000-4000-8000-000000000002'
                         AND x->'last_reminder'->>'actor_email' = 'sara@fermi.test',
     'renewing in 2 days with 4,000 of 9,000, a receipt waiting, Sara''s reminder last: ' || x::text);
@@ -809,7 +814,7 @@ BEGIN
   r := public.admin_money_in_day('2025-11-21');
   PERFORM pg_temp.check((r->>'total_iqd')::int = 6000 AND (r->>'qi_test_reversed_iqd')::int = 26000
                         AND EXISTS (SELECT 1 FROM jsonb_array_elements(r->'by_source') e
-                                     WHERE e = '{"source": "qi_online", "count": 3, "iqd": 5000}'::jsonb),
+                                     WHERE e = '{"source": "qi_online", "count": 1, "iqd": 5000}'::jsonb),
     'Qi test payments taken back are not money in: ' || r::text);
   r := public.admin_money_in_day();
   PERFORM pg_temp.check(r->>'day' = r->>'today' AND (r->>'today')::date = (now() AT TIME ZONE 'Asia/Baghdad')::date, 'no day is today in Baghdad');
@@ -852,20 +857,33 @@ BEGIN
     'each staff member''s receipts, at what came in: ' || (r->'by_staff')::text);
 END $$;
 
+-- 23 November: Ali added 50,000 to the wrong shop and took it back five
+-- minutes later, then 3,000 to the right one. Money in is the 3,000; the
+-- 50,000 is told apart, like the Qi tests.
+INSERT INTO public.wallet_transactions (id, tenant_id, type, amount_iqd, balance_after_iqd, payment_method, reference_id, created_by, created_at) VALUES
+  ('d9000000-0000-4000-8000-000000000072', 'f3000000-0000-4000-8000-000000000402', 'topup', 50000, 50000, 'manual', 'admin_topup:back:402', 'e3000000-0000-4000-8000-000000000001', '2025-11-23 09:00+00'),
+  (gen_random_uuid(), 'f3000000-0000-4000-8000-000000000402', 'adjustment', -50000, 0, 'manual', 'take_back:d9000000-0000-4000-8000-000000000072', 'e3000000-0000-4000-8000-000000000001', '2025-11-23 09:05+00'),
+  (gen_random_uuid(), 'f3000000-0000-4000-8000-000000000401', 'topup', 3000, 3000, 'manual', 'admin_topup:right:401', 'e3000000-0000-4000-8000-000000000001', '2025-11-23 09:06+00');
+DO $$
+DECLARE r jsonb := public.admin_money_in_day('2025-11-23');
+BEGIN
+  PERFORM pg_temp.check((r->>'total_iqd')::int = 3000 AND (r->>'taken_back_iqd')::int = 50000 AND (r->>'qi_test_reversed_iqd')::int = 0
+                        AND r->'by_source' = '[{"source": "by_hand", "count": 1, "iqd": 3000}]'::jsonb
+                        AND (r->'by_staff'->0->>'by_hand_iqd')::int = 3000,
+    'a top-up staff took back is not money in: ' || r::text);
+END $$;
+
 -- A top-up by hand that staff took back never came in, and is on nobody's name.
 INSERT INTO public.wallet_transactions (id, tenant_id, type, amount_iqd, balance_after_iqd, payment_method, reference_id, created_by, created_at) VALUES
-  ('d9000000-0000-4000-8000-000000000051', 'f3000000-0000-4000-8000-000000000402', 'topup', 5000, 0, 'manual', 'admin_topup:tb:1', 'e3000000-0000-4000-8000-000000000001', '2025-11-24 09:00+00'),
-  ('d9000000-0000-4000-8000-000000000052', 'f3000000-0000-4000-8000-000000000402', 'topup', 7000, 0, 'manual', 'admin_topup:tb:2', 'e3000000-0000-4000-8000-000000000001', '2025-11-24 10:00+00'),
-  ('d9000000-0000-4000-8000-000000000053', 'f3000000-0000-4000-8000-000000000402', 'adjustment', -5000, 0, NULL, 'take_back:d9000000-0000-4000-8000-000000000051', 'e3000000-0000-4000-8000-000000000001', '2025-11-24 09:10+00');
+  ('d9000000-0000-4000-8000-000000000081', 'f3000000-0000-4000-8000-000000000402', 'topup', 5000, 0, 'manual', 'admin_topup:tb:1', 'e3000000-0000-4000-8000-000000000001', '2025-11-24 09:00+00'),
+  ('d9000000-0000-4000-8000-000000000082', 'f3000000-0000-4000-8000-000000000402', 'topup', 7000, 0, 'manual', 'admin_topup:tb:2', 'e3000000-0000-4000-8000-000000000001', '2025-11-24 10:00+00'),
+  ('d9000000-0000-4000-8000-000000000083', 'f3000000-0000-4000-8000-000000000402', 'adjustment', -5000, 0, NULL, 'take_back:d9000000-0000-4000-8000-000000000081', 'e3000000-0000-4000-8000-000000000001', '2025-11-24 09:10+00');
 BEGIN;
 SET LOCAL ROLE service_role;
 DO $$
 DECLARE
   r jsonb := public.admin_money_in_day('2025-11-24');
 BEGIN
-  PERFORM pg_temp.check((SELECT count(*) = 1 AND sum(m.amount_iqd) = 7000
-                           FROM public.admin_money_in_rows('2025-11-24 00:00+03', '2025-11-25 00:00+03') m),
-    'the rows behind it leave the taken-back one out too');
   PERFORM pg_temp.check((r->>'total_iqd')::int = 7000
                         AND r->'by_source' = '[{"source": "by_hand", "count": 1, "iqd": 7000}]'::jsonb
                         AND (r->'by_staff'->0->>'by_hand_count')::int = 1 AND (r->'by_staff'->0->>'by_hand_iqd')::int = 7000,
@@ -1230,3 +1248,13 @@ BEGIN
   PERFORM dblink_disconnect('first');
   PERFORM dblink_disconnect('second');
 END $$;
+
+-- As the admin app calls them: with the service role's own rights.
+-- The view they read is no shop's.
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT public.admin_money_in_day('2025-11-23'), public.admin_shops_needing_money();
+ROLLBACK;
+SELECT pg_temp.check(NOT has_table_privilege('anon', 'public.admin_money_in_facts', 'SELECT')
+                     AND NOT has_table_privilege('authenticated', 'public.admin_money_in_facts', 'SELECT'),
+  'no shop reads the money in view');

@@ -8,6 +8,7 @@ import { Bold, Check, ChevronDown, CornerUpLeft, FileText, Italic, Link2, Paperc
 import { Textarea } from "@scheniders/ui/textarea";
 import { Button } from "@scheniders/ui/button";
 import { supabase } from "@/lib/supabase";
+import { uploadFile } from "@/lib/upload-file";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "@/hooks/use-toast";
 import { useToast } from "@/hooks/use-toast";
@@ -452,8 +453,7 @@ export function Composer({
                 prev.map((p) => (p.file === pf.file ? { ...p, uploading: true } : p))
             );
             const path = `${tenantId}/${conversationId}/${crypto.randomUUID()}-${pf.file.name}`;
-            const { error } = await supabase.storage.from("chat-attachments").upload(path, pf.file);
-            if (error) throw error;
+            await uploadFile("chat-attachments", path, pf.file);
             // Supabase storage .upload() does not expose byte-level progress — we
             // show an indeterminate spinner per chip while the upload is in-flight
             // (set above) rather than faking a percentage.

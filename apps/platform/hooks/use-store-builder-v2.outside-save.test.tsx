@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { StoreConfigV2 } from "@scheniders/shared";
 import { announceDraftFieldsSaved } from "@/lib/store-draft";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { useStoreBuilderV2 } from "./use-store-builder-v2";
 
 // The shop as the server holds it: a revision that moves on every change.
@@ -21,6 +22,8 @@ const saves: { config: StoreConfigV2; sentRev: number | undefined; accepted: boo
 const publishes: { config: StoreConfigV2; accepted: boolean }[] = [];
 // Saves the server fails for a reason other than a stale revision.
 let failSaves = 0;
+// The refusal the next publish gets, when the plan does not open what it starts.
+let refusePublish: string | null = null;
 
 type RpcArgs = { p_config: StoreConfigV2; p_expected_sync_rev?: number };
 
@@ -40,6 +43,7 @@ vi.mock("@/lib/supabase", () => ({
         return { data: { saved: true, rev: server.rev }, error: null };
       }
       // publish_store_config_v2
+      if (refusePublish) return { data: null, error: { code: "P0001", message: refusePublish } };
       publishes.push({ config: args.p_config, accepted: !stale });
       if (stale) return { data: null, error: { code: "40001", message: "draft_changed" } };
       server.live = args.p_config;
@@ -100,6 +104,7 @@ beforeEach(() => {
   saves.length = 0;
   publishes.length = 0;
   failSaves = 0;
+  refusePublish = null;
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ ok: true }) }));
 });
 afterEach(() => {
@@ -145,7 +150,8 @@ describe("an editor open while the draft changes elsewhere", () => {
     const written = server.draft as StoreConfigV2;
     expect(written.default_locale).toBe("en");
     expect(identity(written)).toEqual({ name: NEW_NAME, tagline: "kept", logo_url: LOGO });
-    expect(identity(result.current.config).name).toBe(NEW_NAME);
+    // The server can hold the retried save before the editor has drawn the merged copy.
+    await waitFor(() => expect(identity(result.current.config).name).toBe(NEW_NAME));
     unmount();
   }, 12_000);
 
@@ -237,6 +243,19 @@ describe("an editor open while the draft changes elsewhere", () => {
     act(() => announceDraftFieldsSaved("t2", [{ path: ["brand_kit", "identity", "name"], value: "x" }]));
     await wait(50);
     expect(identity(result.current.config).name).toBe("lm");
+    unmount();
+  });
+
+  it("a publish that starts a tool the plan does not open keeps the draft and opens the upgrade panel", async () => {
+    refusePublish = "plan_locked_loyalty.referrals";
+    const { result, unmount } = render();
+    let published = true;
+    await act(async () => {
+      published = await result.current.publish();
+    });
+    expect(published).toBe(false);
+    expect(result.current.publish_error).toBe("locked");
+    expect(useUpgradeStore.getState().feature).toBe("loyalty.referrals");
     unmount();
   });
 });

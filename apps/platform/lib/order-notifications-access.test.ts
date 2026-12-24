@@ -8,6 +8,10 @@ const FEED_HOOK = fs.readFileSync(
     path.join(APP_ROOT, "hooks/use-notification-feed.ts"),
     "utf8",
 );
+const SIDE_READS = fs.readFileSync(
+    path.join(APP_ROOT, "lib/side-reads.ts"),
+    "utf8",
+);
 
 function grep(pattern: string): string {
     // grep exits 1 when there are no matches, which is the passing case here.
@@ -57,7 +61,10 @@ describe("order notifications access path", () => {
         expect(FEED_HOOK).toContain('rpc("notification_feed"');
         // The badge must be counted server-side, or pagination silently caps it
         // at the page size.
-        expect(FEED_HOOK).toContain('rpc("notification_unread_count"');
+        expect(FEED_HOOK).toContain('sideRead("notificationUnread"');
+        // Both run on the server for the first page (lib/side-reads.ts), through the same RPCs.
+        expect(SIDE_READS).toContain('rpc("notification_unread_count"');
+        expect(SIDE_READS).toContain('rpc("notification_feed"');
     });
 
     /**

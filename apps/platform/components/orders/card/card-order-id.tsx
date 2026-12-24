@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { HighlightedText } from "@scheniders/ui/highlighted-text";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
@@ -70,7 +71,8 @@ export function StatusActorAvatar({ m }: { m: Pick<OrderCardModel, "order" | "st
                             <Bot className="w-3 h-3" />
                         </div>
                     ) : statusAvatarUrl ? (
-                        <img
+                        <ThumbImg
+                            size={20}
                             src={statusAvatarUrl}
                             alt={order.last_status_changed_by_name}
                             onError={() => markImageFailed(statusAvatarUrl)}

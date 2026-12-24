@@ -6,6 +6,8 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import { addDaysToDayKey, baghdadDayStart, toBaghdadDayKey } from "@/lib/order-window";
 import { IN_TRANSIT_STATUSES, projectInTransit } from "@/lib/payroll-projection";
+import { fetchPayrollOrderFacts, NO_PAYROLL_ORDER_FACTS, type PayrollOrderFacts } from "@/lib/payroll-order-facts";
+import { lastTouchedBy, type OrderStatusChange } from "@/lib/payroll-order-credit";
 import { payrollKeys } from "@/hooks/payroll-query-keys";
 import type {
     EmployeePayrollData,
@@ -21,8 +23,8 @@ import type {
     ReturnedAfterPayment,
 } from "@/types/salary";
 
-/** A completed order row, with the fields needed to classify it. */
-interface CompletedOrderRow {
+/** An order row with the fields needed to decide what it pays. */
+interface PayOrderRow {
     id: string;
     created_at: string;
     /** When the order entered `completed` status (set by the DB trigger). Drives payroll period bucketing. */
@@ -106,7 +108,7 @@ interface RefundedOriginals {
  *    (The original keeps `status='completed'`, so without this link a refunded
  *    delivery would be wrongly paid as genuine revenue.)
  */
-function classifyOrder(o: CompletedOrderRow, refunded: RefundedOriginals): OrderBucket {
+function classifyOrder(o: PayOrderRow, refunded: RefundedOriginals): OrderBucket {
     // Partly refunded: still a sale, paid in proportion to what was kept
     // (keptShare). Checked before the link fallbacks, which would otherwise
     // see its refund order and drop it whole.
@@ -131,7 +133,7 @@ function classifyOrder(o: CompletedOrderRow, refunded: RefundedOriginals): Order
  * partly refunded order the part of its price the customer kept (owner
  * decision 2026-10-27: commission on a partial refund is reduced in proportion).
  */
-export function keptShare(o: Pick<CompletedOrderRow, "refund_status" | "refunded_amount" | "price">): number {
+export function keptShare(o: Pick<PayOrderRow, "refund_status" | "refunded_amount" | "price">): number {
     if (o.refund_status !== "partial") return 1;
     const price = Number(o.price) || 0;
     if (price <= 0) return 0;
@@ -187,9 +189,6 @@ interface UserProfileRow {
 
 interface ActivityLogRow {
     user_id: string;
-    action: string;
-    entity_id: string | null;
-    details: Record<string, string> | null;
     created_at: string;
 }
 
@@ -274,6 +273,7 @@ interface PaidRecordRow {
     period_start: string;
     period_end: string;
     net_salary: number;
+    amount_paid: number | null;
     paid_at: string;
 }
 
@@ -281,8 +281,13 @@ interface PaidRecordRow {
 interface PayrollSource {
     employees: UserProfileRow[];
     activityLogs: ActivityLogRow[];
-    completedOrders: CompletedOrderRow[];
-    inTransitOrderIds: string[];
+    completedOrders: PayOrderRow[];
+    /** Unpaid orders finished on days a payroll already covered (any date), by id in `facts.late`. */
+    lateOrders: PayOrderRow[];
+    inTransitOrders: PayOrderRow[];
+    facts: PayrollOrderFacts;
+    /** First instant of the loaded window. */
+    windowStart: string;
     allOrders: StatusOrderRow[];
     returnOrders: ReturnOrderRow[];
     advances: SalaryAdvance[];
@@ -297,7 +302,8 @@ interface PayrollSource {
 }
 
 const EMPTY_SOURCE: PayrollSource = {
-    employees: [], activityLogs: [], completedOrders: [], inTransitOrderIds: [], allOrders: [], returnOrders: [],
+    employees: [], activityLogs: [], completedOrders: [], lateOrders: [], inTransitOrders: [], allOrders: [], returnOrders: [],
+    facts: NO_PAYROLL_ORDER_FACTS, windowStart: "",
     advances: [], penalties: [], bonuses: [], salaryConfigs: [], roleDefaults: [],
     lastPayrollDates: new Map(), paidRecordsInWindow: [],
 };
@@ -306,6 +312,44 @@ function must<T>(res: { data: T | null; error: { message: string } | null }): T 
     if (res.error) throw new Error(res.error.message);
     if (res.data === null) throw new Error("Payroll query returned no data");
     return res.data;
+}
+
+/** Orders that can earn a bonus: this store's, not trashed, not a test, not a gift or something staff took. */
+const payOrders = (tenantId: string) =>
+    supabase
+        .from("orders")
+        .select("id, created_at, completed_at, order_id, customer_name, status, is_replacement, is_return, price, sequence_number, refund_status, refunded_amount")
+        .eq("tenant_id", tenantId)
+        .is("deleted_at", null)
+        .or("is_test.is.null,is_test.eq.false")
+        .is("take_kind", null);
+
+/** Runs `read` for each slice of `ids` (a long id list does not fit in one request) and joins the rows. */
+async function readByIds<T>(ids: string[], read: (slice: string[]) => Promise<T[]>): Promise<T[]> {
+    const SLICE = 100;
+    const slices = Array.from({ length: Math.ceil(ids.length / SLICE) }, (_, i) => ids.slice(i * SLICE, (i + 1) * SLICE));
+    return (await Promise.all(slices.map(read))).flat();
+}
+
+/**
+ * Status changes for "By employee": every change since the window opened, plus the
+ * whole history of the loaded orders that have none in it (still on the road, or
+ * finished before the window). Oldest first.
+ */
+async function fetchStatusChanges(tenantId: string, source: PayrollSource): Promise<OrderStatusChange[]> {
+    const changes = () =>
+        supabase.from("order_status_history").select("order_id, from_status, changed_by").eq("tenant_id", tenantId);
+    const recent = await fetchAllRows<OrderStatusChange>((from, to) =>
+        changes().gte("changed_at", source.windowStart).order("changed_at", { ascending: true }).order("id", { ascending: true }).range(from, to)
+    );
+    const seen = new Set(recent.map((c) => c.order_id));
+    const older = [...source.inTransitOrders, ...source.lateOrders].map((o) => o.id).filter((id) => !seen.has(id));
+    const rest = await readByIds(older, (ids) =>
+        fetchAllRows<OrderStatusChange>((from, to) =>
+            changes().in("order_id", ids).order("changed_at", { ascending: true }).order("id", { ascending: true }).range(from, to)
+        )
+    );
+    return [...rest, ...recent];
 }
 
 /**
@@ -378,12 +422,15 @@ export async function fetchPayrollSource(tenantId: string, fetchStart: string, f
     const bounds = periodBounds(windowStart, fetchEnd);
     const wStart = new Date(bounds.from).toISOString();
     const wEnd = new Date(bounds.to).toISOString();
-    const [activityLogs, paidInWindowRes, completedOrders, returnOrders, inTransit, allOrders] = await Promise.all([
-        // Wide window — we'll slice per-employee client-side
+    const [facts, activityLogs, paidInWindowRes, completedOrders, returnOrders, inTransitOrders, allOrders] = await Promise.all([
+        // What earlier payrolls already paid, per employee.
+        fetchPayrollOrderFacts(tenantId, windowStart, fetchEnd),
+
+        // Presence days. Wide window — we'll slice per-employee client-side
         fetchAllRows<ActivityLogRow>((from, to) =>
             supabase
                 .from("activity_logs")
-                .select("user_id, action, entity_id, details, created_at")
+                .select("user_id, created_at")
                 .eq("tenant_id", tenantId)
                 .gte("created_at", wStart)
                 .lte("created_at", wEnd)
@@ -394,7 +441,7 @@ export async function fetchPayrollSource(tenantId: string, fetchStart: string, f
         // For duplicate guard: all paid records that overlap the fetch window
         supabase
             .from("payroll_records")
-            .select("id, employee_id, period_start, period_end, net_salary, paid_at")
+            .select("id, employee_id, period_start, period_end, net_salary, amount_paid, paid_at")
             .eq("tenant_id", tenantId)
             .eq("status", "paid")
             .lte("period_start", fetchEnd)
@@ -404,15 +451,9 @@ export async function fetchPayrollSource(tenantId: string, fetchStart: string, f
         // NOT created_at. An order placed before the window but completed inside it (late-arriving
         // money) belongs to the period it completed in; created_at bucketing would lose it.
         // Pull the flags + sequence so we can split genuine deliveries from replacements/refunds.
-        fetchAllRows<CompletedOrderRow>((from, to) =>
-            supabase
-                .from("orders")
-                .select("id, created_at, completed_at, order_id, customer_name, status, is_replacement, is_return, price, sequence_number, refund_status, refunded_amount")
-                .eq("tenant_id", tenantId)
+        fetchAllRows<PayOrderRow>((from, to) =>
+            payOrders(tenantId)
                 .eq("status", "completed")
-                // A trashed or test order earns no bonus.
-                .is("deleted_at", null)
-                .or("is_test.is.null,is_test.eq.false")
                 .gte("completed_at", wStart)
                 .lte("completed_at", wEnd)
                 .order("completed_at", { ascending: true })
@@ -429,20 +470,16 @@ export async function fetchPayrollSource(tenantId: string, fetchStart: string, f
                 .select("id, created_at, order_id, customer_name, status, original_order_id")
                 .eq("tenant_id", tenantId)
                 .eq("is_return", true)
+                .is("deleted_at", null)
                 .order("created_at", { ascending: true })
                 .range(from, to)
         ),
 
-        // Genuine orders out with the courier right now (any date): the "if they all
-        // arrive" projection only. Pay itself counts completed orders.
-        fetchAllRows<{ id: string }>((from, to) =>
-            supabase
-                .from("orders")
-                .select("id")
-                .eq("tenant_id", tenantId)
+        // Orders out with the courier right now (any date): the "if they all arrive"
+        // projection only, by the same rules as pay. Pay itself counts completed orders.
+        fetchAllRows<PayOrderRow>((from, to) =>
+            payOrders(tenantId)
                 .in("status", [...IN_TRANSIT_STATUSES])
-                .eq("is_return", false)
-                .eq("is_replacement", false)
                 .order("id", { ascending: true })
                 .range(from, to)
         ),
@@ -462,11 +499,19 @@ export async function fetchPayrollSource(tenantId: string, fetchStart: string, f
         ),
     ]);
 
+    const lateIds = [...new Set([...facts.late.values()].flatMap((ids) => [...ids]))];
+    const lateOrders = await readByIds(lateIds, async (ids) =>
+        must(await payOrders(tenantId).eq("status", "completed").in("id", ids)) as PayOrderRow[]
+    );
+
     return {
         employees,
         activityLogs,
         completedOrders,
-        inTransitOrderIds: inTransit.map((o) => o.id),
+        lateOrders,
+        inTransitOrders,
+        facts,
+        windowStart: wStart,
         allOrders,
         returnOrders,
         advances: must(advRes),
@@ -506,10 +551,19 @@ export function useSalaries(
         queryFn: () => (tenantId ? fetchPayrollSource(tenantId, fetchStart, fetchEnd, periodMode) : Promise.resolve(EMPTY_SOURCE)),
     });
 
+    const source = query.data;
+    const creditQuery = useQuery<OrderStatusChange[]>({
+        queryKey: payrollKeys.credit(tenantId, query.dataUpdatedAt),
+        enabled: attributionMode === "last_touched" && !!tenantId && !!source,
+        placeholderData: keepPreviousData,
+        queryFn: () => (tenantId && source ? fetchStatusChanges(tenantId, source) : Promise.resolve([])),
+    });
+    const statusChanges = creditQuery.data;
+
     const {
-        employees, activityLogs, completedOrders, inTransitOrderIds, allOrders, returnOrders,
+        employees, activityLogs, completedOrders, lateOrders, inTransitOrders, facts, allOrders, returnOrders,
         advances, penalties, bonuses, salaryConfigs, roleDefaults, lastPayrollDates, paidRecordsInWindow,
-    } = query.data ?? EMPTY_SOURCE;
+    } = source ?? EMPTY_SOURCE;
 
     const getEffectiveRate = useCallback(
         (employeeId: string, role: string): EffectiveSalaryRate => {
@@ -540,9 +594,9 @@ export function useSalaries(
         const ids = new Set<string>();
         const seqs = new Set<number>();
         for (const r of returnOrders) {
-            // A failed/rejected refund means the money was NOT returned, so the
-            // original stays genuine revenue — don't exclude it.
-            if (r.status === "refund_failed" || r.status === "rejected") continue;
+            // A failed, rejected or cancelled refund means the money was NOT returned,
+            // so the original stays genuine revenue — don't exclude it.
+            if (r.status === "refund_failed" || r.status === "rejected" || r.status === "cancelled") continue;
             if (r.original_order_id) ids.add(r.original_order_id);
             if (r.order_id?.startsWith("RTN-")) {
                 const seq = Number.parseInt(r.order_id.split("-")[1], 10);
@@ -555,14 +609,7 @@ export function useSalaries(
     const employeePayrollData = useMemo((): EmployeePayrollData[] => {
         if (!globalPeriodStart || !globalPeriodEnd) return [];
 
-        // Build full last-touched map from ALL logs in the fetch window
-        const orderLastTouchedBy = new Map<string, string>();
-        const sortedLogs = [...activityLogs]
-            .filter(l => l.action === "order.status_change" && l.entity_id && l.user_id)
-            .sort((a, b) => a.created_at.localeCompare(b.created_at));
-        for (const log of sortedLogs) {
-            orderLastTouchedBy.set(log.entity_id!, log.user_id);
-        }
+        const orderLastTouchedBy = lastTouchedBy(statusChanges ?? [], employees);
 
         return employees.map(emp => {
             // Resolve this employee's effective period
@@ -599,10 +646,29 @@ export function useSalaries(
                 l.user_id === emp.id && isInPeriod(l.created_at, periodStart, periodEnd)
             );
 
-            // Bucket by completion date, not order date — see isCompletedInPeriod.
-            const periodCompletedOrders = completedOrders.filter(o =>
-                isCompletedInPeriod(o.completed_at, periodStart, periodEnd)
+            const overlap = paidRecordsInWindow.find(
+                r => r.employee_id === emp.id && r.period_start <= periodEnd && r.period_end >= periodStart
             );
+            const overlappingPayroll = overlap
+                ? { ...overlap, fullyCovered: overlap.period_start <= periodStart && overlap.period_end >= periodEnd }
+                : null;
+
+            // An order pays a person once. A period paid in full keeps showing the orders it had.
+            const settled = overlappingPayroll?.fullyCovered ? undefined : facts.settled.get(emp.id);
+            // "Since last payroll" also takes along what was finished on paid days after that payroll ran.
+            const lateIds = !manualOverride && periodMode === "since_last" ? facts.late.get(emp.id) : undefined;
+            const late = lateIds
+                ? lateOrders.filter(o => lateIds.has(o.id) && classifyOrder(o, refundedOriginals) === "genuine")
+                : [];
+            const takenAlong = new Set(late.map(o => o.id));
+
+            // Bucket by completion date, not order date — see isCompletedInPeriod.
+            const periodCompletedOrders = [
+                ...late,
+                ...completedOrders.filter(o =>
+                    isCompletedInPeriod(o.completed_at, periodStart, periodEnd) && !settled?.has(o.id) && !takenAlong.has(o.id)
+                ),
+            ];
 
             // Attribution: all completed orders in period OR only those last-touched by this employee
             const attributedOrders = attributionMode === "all"
@@ -656,25 +722,27 @@ export function useSalaries(
             // Only genuine deliveries earn the per-order bonus; a partly refunded
             // one earns the share the customer kept.
             const completedOrdersCount = genuine;
+            const orderIds = orderDetails.filter(d => d.bucket === "genuine").map(d => d.id);
             const payableUnits = orderDetails.reduce((sum, d) => sum + (d.bucket === "genuine" ? d.share : 0), 0);
 
-            // Advisory: returns/refunds dated inside an already-paid period for this employee.
-            const lastPaid = lastPayrollDates.get(emp.id) ?? null;
-            const returnedAfterPayment: ReturnedAfterPayment[] = lastPaid
-                ? returnOrders
-                    .filter(r => Date.parse(r.created_at) <= periodBounds(lastPaid, lastPaid).to)
-                    .filter(r => attributionMode === "all" || orderLastTouchedBy.get(r.id) === emp.id)
-                    .map(r => ({
-                        id: r.id,
-                        orderId: r.order_id,
-                        customerName: r.customer_name ?? "—",
-                        createdAt: r.created_at,
-                        status: r.status,
-                    }))
-                : [];
+            // Advisory: returned after the payroll that paid this person for the order.
+            const returnedIds = facts.returned.get(emp.id);
+            const returnedAfterPayment: ReturnedAfterPayment[] = returnOrders
+                .filter(r => returnedIds?.has(r.id))
+                .map(r => ({
+                    id: r.id,
+                    orderId: r.order_id,
+                    customerName: r.customer_name ?? "—",
+                    createdAt: r.created_at,
+                    status: r.status,
+                }));
 
-            // Attendance: unique days with any activity log
-            const activeDays = new Set(empLogs.map(l => toBaghdadDayKey(l.created_at)));
+            // Attendance: days with any activity log, a clock-in or a till sale. Cashiers switch
+            // in by PIN on a shared login, so the till is the only trace of their day.
+            const activeDays = new Set([
+                ...empLogs.map(l => toBaghdadDayKey(l.created_at)),
+                ...[...(facts.tillDays.get(emp.id) ?? [])].filter(day => day >= periodStart && day <= periodEnd),
+            ]);
             const absenceDays = Math.max(0, workingDaysInPeriod - activeDays.size);
             // A day off costs that day's share of this period's base, so absence never exceeds the base.
             const dailyRate = workingDaysInPeriod > 0 ? baseSalary / workingDaysInPeriod : 0;
@@ -693,13 +761,15 @@ export function useSalaries(
 
             const grossSalary = baseSalary + orderBonus + performanceBonusesTotal;
             const netSalary = Math.max(0, grossSalary + carriedIn - absenceDeduction - advancesTotal - penaltiesTotal);
-            const inTransitCount = attributionMode === "all"
-                ? inTransitOrderIds.length
-                : inTransitOrderIds.filter(id => orderLastTouchedBy.get(id) === emp.id).length;
+            const arriving = inTransitOrders.filter(o =>
+                (attributionMode === "all" || orderLastTouchedBy.get(o.id) === emp.id) &&
+                classifyOrder(o, refundedOriginals) === "genuine" && !facts.settled.get(emp.id)?.has(o.id)
+            );
             const inTransit = projectInTransit(
                 { grossSalary, carriedIn, absenceDeduction, advancesTotal, penaltiesTotal },
-                inTransitCount,
+                arriving.length,
                 effectiveRate.perOrderBonus,
+                arriving.reduce((sum, o) => sum + keptShare(o), 0),
             );
 
             const calculation: PayrollCalculation = {
@@ -708,6 +778,9 @@ export function useSalaries(
                 periodEnd,
                 baseSalary,
                 completedOrdersCount,
+                orderIds,
+                ordersCounted: attributionMode,
+                lateOrders: orderIds.filter(id => takenAlong.has(id)).length,
                 orderBreakdown,
                 orderStatusBreakdown,
                 orderBonus,
@@ -737,24 +810,15 @@ export function useSalaries(
                 effectiveRate,
                 calculation,
                 lastPayrollDate: lastPayrollDates.get(emp.id) ?? null,
-                overlappingPayroll: (() => {
-                    const overlap = paidRecordsInWindow.find(
-                        r => r.employee_id === emp.id &&
-                            r.period_start <= periodEnd &&
-                            r.period_end >= periodStart
-                    );
-                    if (!overlap) return null;
-                    return {
-                        ...overlap,
-                        fullyCovered: overlap.period_start <= periodStart && overlap.period_end >= periodEnd,
-                    };
-                })(),
+                overlappingPayroll,
                 orderDetails,
                 returnedAfterPayment,
+                inTransitOrderIds: arriving.map(o => o.id),
             };
         });
     }, [
-        employees, activityLogs, completedOrders, inTransitOrderIds, allOrders, returnOrders, refundedOriginals, attributionMode,
+        employees, activityLogs, completedOrders, lateOrders, inTransitOrders, facts, statusChanges, allOrders, returnOrders,
+        refundedOriginals, attributionMode,
         advances, penalties, bonuses, getEffectiveRate,
         globalPeriodStart, globalPeriodEnd, periodOverrides, lastPayrollDates,
         paidRecordsInWindow, periodMode,
@@ -784,15 +848,6 @@ export function useSalaries(
         };
     }, [completedOrders, refundedOriginals, globalPeriodStart, globalPeriodEnd]);
 
-    const totalDue = useMemo(
-        () => employeePayrollData.reduce((s, e) => s + e.calculation.netSalary, 0),
-        [employeePayrollData]
-    );
-    /** What-if: total due if every genuine in-transit order completes (pay counts completed only). */
-    const totalProjected = useMemo(
-        () => employeePayrollData.reduce((s, e) => s + e.calculation.inTransit.projectedNet, 0),
-        [employeePayrollData]
-    );
     const totalPendingAdvances = useMemo(
         () => advances.reduce((s, a) => s + a.amount, 0),
         [advances]
@@ -804,15 +859,12 @@ export function useSalaries(
 
     return {
         employeePayrollData,
-        isLoading: query.isPending,
-        totalDue,
-        totalProjected,
-        inTransitOrderCount: inTransitOrderIds.length,
+        isLoading: query.isPending || (attributionMode === "last_touched" && creditQuery.isPending),
         totalPendingAdvances,
         totalPendingPenalties,
         periodBreakdown,
         lastPayrollDates,
-        failed: query.isError,
+        failed: query.isError || (attributionMode === "last_touched" && creditQuery.isError),
         refresh: query.refetch,
     };
 }

@@ -90,7 +90,7 @@ import { uniqueCopyValue } from "@/lib/unique-copy-value";
 import { normalizeArabicText } from "@/lib/order-filter-utils";
 import { clearsCompareAt } from "@/lib/utils/bulk-price";
 import { useProductStore, type ViewMode } from "@/store/use-product-store";
-import { ProductsFirstRunPreview } from "@/components/first-run/previews";
+import { ProductsFirstRunPreview } from "@/components/first-run/previews-on-demand";
 
 export default function ProductsPage() {
     return (

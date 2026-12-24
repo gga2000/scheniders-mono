@@ -59,7 +59,7 @@ describe("LeadBuildStoreDialog: a refusal is seen, and a wrong image link is nev
     fireEvent.click(screen.getByText("Advanced"));
     fireEvent.change(screen.getByPlaceholderText("Product name"), { target: { value: "Abaya" } });
     fireEvent.change(screen.getByPlaceholderText("Image URL (optional)"), { target: { value: image } });
-    fireEvent.click(screen.getByText("Create Store"));
+    fireEvent.click(screen.getByText("Create store"));
   };
 
   it("points at an image that is not a full link and sends nothing", () => {

@@ -73,6 +73,19 @@ describe("read tools", () => {
         expect(await call("get_store")).toContain("Store: lm (lm), status active");
     });
 
+    it("get_order names the cash the courier really collects or pays (PG-14)", async () => {
+        const money = (extra: Record<string, unknown>) => ({ ...row("10", STORE, "in_transit", 30000), ...extra });
+        const cash = async (extra: Record<string, unknown>) => {
+            env = fakeDb({ orders: [money(extra)], order_status_history: [], order_notes: [], activity_logs: [] });
+            asCaller("admin");
+            return (await call("get_order", { order: "10" })).split("\n").find((line) => line.startsWith("Money:"));
+        };
+        expect(await cash({ payment_status: "cod" })).toMatch(/courier collects 35,000 IQD$/);
+        expect(await cash({ payment_status: "prepaid" })).toMatch(/courier collects 0 IQD \(paid up front\)$/);
+        // A refund: the items back, less the pickup fee the shop keeps.
+        expect(await cash({ is_return: true, price: -30000, delivery_fee: 5000 })).toMatch(/courier pays the customer 25,000 IQD$/);
+    });
+
     it("search_orders reads only the caller's store", async () => {
         const text = await call("search_orders", { include_archived: false, limit: 20 });
         expect(text).toContain("2 order(s) match");

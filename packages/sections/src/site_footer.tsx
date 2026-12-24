@@ -112,7 +112,7 @@ const defaultProps: Props = {
       links: [
         { label_i18n: { ar: "تتبّع الطلب", en: "Track order" }, href: "/track" },
         { label_i18n: { ar: "الأسئلة الشائعة", en: "FAQ" }, href: "/faq" },
-        { label_i18n: { ar: "تواصل معنا", en: "Contact" }, href: "/contact" },
+        { label_i18n: { ar: "تواصل ويانا", en: "Contact" }, href: "/contact" },
       ],
     },
     {

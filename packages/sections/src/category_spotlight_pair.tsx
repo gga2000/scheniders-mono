@@ -55,7 +55,7 @@ type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
   eyebrow_i18n: { en: "Categories", ar: "الفئات" },
-  title_i18n: { en: "Shop by category", ar: "اختر حسب الفئة" },
+  title_i18n: { en: "Shop by category", ar: "اختار حسب الفئة" },
   items: [
     {
       image_url: "",
@@ -335,10 +335,10 @@ function CategorySpotlightPair({
 const definition: SectionDefinition<Props> = {
   type: "category_spotlight_pair",
   category: "content",
-  name: { en: "Two featured categories", ar: "فئتان مميزتان" },
+  name: { en: "Two featured categories", ar: "تصنيفين مميزين" },
   description: {
     en: "Eyebrow chip + title over large photo cards linking to categories, with a pill label on each photo.",
-    ar: "شريحة تمهيدية وعنوان فوق بطاقات صور كبيرة تفتح الفئات، مع تسمية بارزة على كل صورة.",
+    ar: "نص صغير وعنوان فوق بطاقات صور كبيرة تفتح التصنيفات، واسم واضح على كل صورة.",
   },
   thumbnail: "/sections/category_spotlight_pair.svg",
   valid_on: ["home", "category"],

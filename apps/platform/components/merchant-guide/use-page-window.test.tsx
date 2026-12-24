@@ -1,7 +1,7 @@
 /// <reference types="vitest/globals" />
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { pageWindowOpen, usePageWindowOpen } from "./use-page-window";
 
@@ -65,5 +65,17 @@ describe("usePageWindowOpen", () => {
 
         win.setAttribute("data-state", "closed");
         await waitFor(() => expect(screen.getByTestId("aside").textContent).toBe("false"));
+    });
+
+    it("looks through the page once for many changes, however many parts of the guide watch", async () => {
+        render(<><Probe target={null} /><Probe target={null} /><Probe target={null} /></>);
+        const look = vi.spyOn(document, "querySelectorAll");
+        for (let i = 0; i < 20; i++) {
+            document.body.appendChild(document.createElement("p"));
+            await Promise.resolve();
+        }
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        expect(look).toHaveBeenCalledTimes(1);
+        look.mockRestore();
     });
 });

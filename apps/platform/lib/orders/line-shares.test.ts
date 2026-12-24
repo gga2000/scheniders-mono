@@ -19,5 +19,7 @@ describe("linePaidShares", () => {
 describe("keptDiscount", () => {
     it("rounds like the database split", () => {
         expect(keptDiscount(1000, 10000, 30000)).toBe(333);
+        // Sold above its lines: the rise is shared the same way.
+        expect(keptDiscount(-4001, 30000, 60000)).toBe(-2001);
     });
 });

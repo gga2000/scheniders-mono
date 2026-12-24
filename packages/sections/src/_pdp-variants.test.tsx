@@ -141,7 +141,7 @@ describe("pdp_direct_order variants (W6.5)", () => {
     // 1 was a placeholder before the choice; it must never read as "only 1 left".
     expect(screen.queryByText(/باقي \d+ قطع فقط/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "200ml" }));
-    expect(screen.getByText(/باقي 2 قطع فقط/)).toBeTruthy();
+    expect(screen.getByText(/باقي 2 بس/)).toBeTruthy();
   });
 });
 
@@ -175,7 +175,9 @@ describe("one shared variant choice across the PDP", () => {
     expect(useVariantStore.getState().selected[plain.id]).toBeUndefined();
     // The buy box registers as the picker, so the form shows no second one.
     expect(screen.queryByRole("group", { name: "اختار الخيار" })).toBeNull();
-    const ctas = screen.getAllByRole("button", { name: /اختر الخيار/ });
+    // The order form's own button says the same words but stays live, so it is left out.
+    const ctas = screen.getAllByRole("button", { name: /اختار الخيار/ }).filter((b) => !b.closest("form"));
+    expect(ctas.length).toBeGreaterThan(0);
     expect(ctas.every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
     fireEvent.click(screen.getAllByRole("button", { name: /50ml/ })[0]);
     expect(useVariantStore.getState().selected[plain.id]).toBe(sized.variants![0].id);

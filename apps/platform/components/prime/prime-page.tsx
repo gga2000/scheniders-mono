@@ -9,6 +9,7 @@ import { usePrimeConnection } from "@/hooks/use-prime-link";
 import { usePrimeBoard, type PrimeBoardData } from "@/hooks/use-prime-board";
 import { usePrimeTicketTurns, usePrimeTickets, type PrimeTicketView } from "@/hooks/use-prime-tickets";
 import { usePrimeAreaNorms } from "@/hooks/use-prime-returns";
+import { usePrimeAddressAnswers } from "@/hooks/use-prime-address";
 import { usePrimeRefresh } from "@/hooks/use-prime-refresh";
 import { isAdminRole } from "@/lib/permissions";
 import { primeLastChecked } from "@/lib/prime/track";
@@ -96,6 +97,7 @@ export function PrimePage() {
     // «اسأل برايم» on an orders-page card links here with the order to ask about.
     const linkedAsk = params.get("ask");
     const [ticketFor, setTicketFor] = useState<{ orderId: string; draft?: PrimeTicketDraft; label?: string } | null>(linkedAsk ? { orderId: linkedAsk } : null);
+    const answers = usePrimeAddressAnswers(connection.connected);
     const refreshPrime = usePrimeRefresh();
     const [refresh, setRefresh] = useState<"idle" | "busy" | "failed">("idle");
     const statements = usePrimeStatements(admin);
@@ -222,7 +224,7 @@ export function PrimePage() {
                             </p>
                         </div>
                     </div>
-                    <div role="tablist" className="flex rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] p-1">
+                    <div role="tablist" className="flex max-w-full rounded-full max-md:overflow-x-auto max-md:[scrollbar-width:none] border border-[var(--card-border)] bg-[var(--card-bg)] p-1">
                         {tabs.map((item) => (
                             <button
                                 key={item.id}
@@ -231,7 +233,7 @@ export function PrimePage() {
                                 aria-selected={tab === item.id}
                                 onClick={() => setTab(item.id)}
                                 className={cn(
-                                    "inline-flex h-10 items-center gap-2 rounded-full px-[18px] text-sm font-semibold transition-colors",
+                                    "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-[18px] max-md:px-3 text-sm font-semibold transition-colors",
                                     tab === item.id ? "bg-[var(--ink)] text-white dark:bg-white dark:text-[var(--ink)]" : "text-muted hover:text-foreground",
                                 )}
                             >
@@ -273,6 +275,7 @@ export function PrimePage() {
                                             norms={norms}
                                             onAskPrime={askPrime}
                                             tickets={tickets.data?.connected ? tickets.data.tickets : undefined}
+                                            answers={answers}
                                             calm={{
                                                 checkedMinutesAgo: minutesAgo,
                                                 oldest: !ages.on_road ? null : { orderNumber: oldestOrderNumber(data, "on_road"), days: ages.on_road },

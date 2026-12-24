@@ -19,8 +19,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }
 /** Whether the browser's sign-in is within the age limit: a new one, not the one the console ended. */
 const live = vi.hoisted(() => ({ signIn: false }));
 vi.mock("@/lib/admin-fetch", () => ({ holdsLiveSignIn: async () => live.signIn }));
-// Like the real hook, a sign-in shows the hook as loading while it runs, and
-// the page shows its spinner in place of the card meanwhile.
+// Like the real hook, a sign-in shows the hook as loading while it runs. The
+// page keeps its card meanwhile (it used to blink away to a bare spinner).
 vi.mock("@/hooks/use-admin-auth", async () => {
   const { useState } = await import("react");
   return {
@@ -87,7 +87,7 @@ describe("the login page", () => {
     open("/login?error=expired", { id: "u1" });
     expect(screen.getByRole("alert").textContent).toBe("Your sign-in ended after 16 hours. Sign in again.");
     expect(push).not.toHaveBeenCalled();
-    // Round 14: the card is white in both themes; the dark theme's red on it was 1.76:1.
+    // Round 14: the alert names its red for each theme itself; the page ink's dark red once sat on white at 1.76:1.
     expect(screen.getByRole("alert").className).not.toMatch(/var\(--/);
   });
 
@@ -260,6 +260,20 @@ describe("the login page with the security check on", () => {
     });
     expect(screen.getByRole("alert").textContent).toBe("A reset link was sent a moment ago. Wait a minute, then ask again.");
     expect(screen.getByRole("button", { name: "Email me a reset link" })).toHaveProperty("disabled", true);
+  });
+});
+
+describe("while a sign-in runs", () => {
+  it("keeps the card, with the button saying so", async () => {
+    auth.signIn.mockReturnValueOnce(new Promise(() => {}));
+    open("/login", null);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "staff@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    });
+    expect(screen.getByRole("button", { name: "Signing in..." })).toHaveProperty("disabled", true);
+    expect(screen.getByLabelText<HTMLInputElement>("Email").value).toBe("staff@example.com");
   });
 });
 

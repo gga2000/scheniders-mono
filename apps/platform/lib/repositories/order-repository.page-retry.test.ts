@@ -20,7 +20,8 @@ import type { TrustRow } from "@/lib/customer-trust-risk";
 vi.mock("@/lib/supabase", async () =>
     (await import("@/lib/__fixtures__/recording-supabase")).recordingSupabaseModule());
 
-import { isTransientReadFailure, orderRepository, PAGE_RETRIES } from "./order-repository";
+import { orderRepository } from "./order-repository";
+import { isTransientReadFailure, PAGE_RETRIES } from "@/lib/orders/window-read";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const ABORTED = { data: null, error: { message: "AbortError: signal is aborted without reason", code: "" }, status: 0 };
