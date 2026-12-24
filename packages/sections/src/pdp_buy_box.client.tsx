@@ -25,9 +25,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { stockLeftFor, useSelectedVariant, useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel } from "@scheniders/shared";
 import { trackPixel, trackProductView } from "./helpers/pixels";
+import { AddToCartButton } from "./helpers/add-to-cart-button";
 import {
   BentoCard,
-  ChunkyButton,
   CodCard,
   MaterialIcon,
   Sticker,
@@ -252,7 +252,7 @@ export function PdpBuyBoxRender({
               borderRadius: "calc(var(--bk-radius-input, 0.5rem) * 0.6)",
             }}
           >
-            {onSale ? (t ? "تخفيض" : "On Sale") : t ? "وصل حديثاً" : "New Arrival"}
+            {onSale ? (t ? "تخفيض" : "On Sale") : t ? "وصل جديد" : "New Arrival"}
           </span>
 
           <h1
@@ -397,7 +397,7 @@ export function PdpBuyBoxRender({
                 </div>
                 {!oos && !needsVariant && stockLeft > 0 && stockLeft <= 10 && (
                   <p className="text-xs font-label font-bold text-bk-ink-soft mt-bk-2xs">
-                    {t ? `بقي ${stockLeft} فقط` : `Only ${stockLeft} left`}
+                    {t ? `باقي ${stockLeft} بس` : `Only ${stockLeft} left`}
                   </p>
                 )}
               </div>
@@ -412,21 +412,20 @@ export function PdpBuyBoxRender({
           data-layer-label="Add to cart button"
           data-layer-kind="button"
         >
-          <ChunkyButton
-            type="button"
+          <AddToCartButton
             bg="pink"
             size="lg"
             fullWidth
-            onClick={handleAdd}
+            onAdd={handleAdd}
             disabled={oos || needsVariant}
           >
             <MaterialIcon name="shopping_bag" />
             {oos
               ? t ? "نفد المخزون" : "Out of stock"
               : needsVariant
-                ? t ? "اختر الخيار" : "Choose an option"
+                ? t ? "اختار الخيار" : "Choose an option"
                 : ctaLabel}
-          </ChunkyButton>
+          </AddToCartButton>
         </div>
 
         {/* ── WhatsApp order ── */}
@@ -508,14 +507,14 @@ export function PdpBuyBoxRender({
             </span>
           </div>
           <div className="shrink-0">
-            <ChunkyButton type="button" bg="pink" size="md" onClick={handleAdd} disabled={oos || needsVariant}>
+            <AddToCartButton bg="pink" size="md" onAdd={handleAdd} disabled={oos || needsVariant}>
               <MaterialIcon name="shopping_bag" />
               {oos
                 ? t ? "نفد" : "Sold Out"
                 : needsVariant
-                  ? t ? "اختر الخيار" : "Choose an option"
+                  ? t ? "اختار الخيار" : "Choose an option"
                   : ctaLabel}
-            </ChunkyButton>
+            </AddToCartButton>
           </div>
         </div>
       </div>

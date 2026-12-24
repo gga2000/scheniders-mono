@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
-import { billingLockKey } from "@/hooks/use-billing-lock";
+import { billingLockKey } from "@/lib/frame-reads";
 import { tillBranchesKey } from "@/lib/till/branch-room";
 
 /**

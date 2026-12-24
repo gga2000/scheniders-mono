@@ -26,10 +26,10 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Get the drops first", ar: "كن أول من يعرف" },
+  heading_i18n: { en: "Get the drops first", ar: "كون أول واحد يعرف" },
   body_i18n: {
     en: "Subscribe for restocks and first-look launches.",
-    ar: "اشترك ليصلك كل جديد وإعادة التوفير.",
+    ar: "اشترك ونخبرك بكل جديد، ولما ترجع القطع اللي خلصت.",
   },
   placeholder_i18n: { en: "you@email.com", ar: "بريدك الإلكتروني" },
   cta_label_i18n: { en: "Sign me up", ar: "اشترك" },

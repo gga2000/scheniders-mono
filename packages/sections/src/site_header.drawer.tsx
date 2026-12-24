@@ -45,7 +45,7 @@ const COPY = {
   search: { ar: "دوّر على منتج", en: "Find a product" },
   shop: { ar: "تسوّق", en: "Shop" },
   track: { ar: "تتبّع طلبك", en: "Track your order" },
-  whatsapp: { ar: "كلّمنا واتساب", en: "WhatsApp us" },
+  whatsapp: { ar: "راسلنا واتساب", en: "WhatsApp us" },
 } as const;
 
 function copy(key: keyof typeof COPY, locale: LocaleCode): string {
@@ -55,9 +55,9 @@ function copy(key: keyof typeof COPY, locale: LocaleCode): string {
 function countLabel(n: number, locale: LocaleCode): string {
   return formatCount(n, locale, {
     one: locale === "en" ? "1 product" : "منتج واحد",
-    two: locale === "en" ? "2 products" : "منتجان",
+    two: locale === "en" ? "2 products" : "منتجين",
     few: locale === "en" ? "{count} products" : "{count} منتجات",
-    many: locale === "en" ? "{count} products" : "{count} منتجاً",
+    many: locale === "en" ? "{count} products" : "{count} منتج",
     other: locale === "en" ? "{count} products" : "{count} منتج",
   });
 }

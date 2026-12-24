@@ -110,3 +110,11 @@ CREATE TABLE public.support_view_sessions (
     expires_at timestamptz NOT NULL,
     ended_at timestamptz
 );
+
+-- The shop's plan and unpaid lock: a paying Team shop unless a check says otherwise.
+CREATE FUNCTION public.tenant_billing_lock(p_tenant_id uuid) RETURNS TABLE (reason text) LANGUAGE sql STABLE AS $$
+    SELECT 'past_due' WHERE current_setting('test.locked', true) = 'yes'
+$$;
+CREATE FUNCTION public.tenant_has_feature(p_tenant_id uuid, p_key text) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT p_key = 'payroll' AND coalesce(current_setting('test.plan', true), '') <> 'starter'
+$$;

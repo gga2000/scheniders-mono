@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
 import type { UserRole } from "@/lib/permissions";
 import { authedFetch } from "@/lib/authed-fetch";
@@ -13,6 +14,7 @@ import { asksForStepUp, withStepUpToken } from "@/lib/team-admin-client";
 export function InviteUserModal({ onClose, onUserCreated }: { onClose: () => void; onUserCreated: () => void; }) {
     const { tenantId } = useAuth();
     const { t } = useLanguage();
+    const errorText = useErrorText();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [displayName, setDisplayName] = useState("");
@@ -105,7 +107,7 @@ export function InviteUserModal({ onClose, onUserCreated }: { onClose: () => voi
                     </div>
                     {error && (
                         <p role="alert" className="text-sm text-rose-600 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2">
-                            {error}
+                            {errorText(error)}
                         </p>
                     )}
                     <button className="w-full bg-primary text-primary-foreground py-2 rounded-lg" disabled={loading}>

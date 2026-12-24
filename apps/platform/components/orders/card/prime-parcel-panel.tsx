@@ -35,12 +35,15 @@ export function PrimeParcelPanel({
     focus,
     returning,
     canResend,
+    newAddress,
 }: {
     order: PanelOrder;
     view: PrimeShipmentView;
     focus: PrimePanelFocus;
     returning: boolean;
     canResend: boolean;
+    /** The address the customer sent through their link, for the next attempt. */
+    newAddress?: string;
 }) {
     const { t } = useLanguage();
     // The customer's record with Prime is Team's (orders.pro, round 8).
@@ -87,7 +90,7 @@ export function PrimeParcelPanel({
                     )}
                 </section>
 
-                {canResend && <PrimeResendForm order={order} autoFocus={focus === "resend"} />}
+                {canResend && <PrimeResendForm order={order} autoFocus={focus === "resend"} newAddress={newAddress} />}
 
                 <div className="flex flex-wrap gap-2">
                     {order.status === "in_transit" && !returning && view.cancelledAt === null && <PrimePullBackButton orderId={order.id} caseId={view.caseId} />}

@@ -109,7 +109,7 @@ describe("every screen that shows the courier's cash reads it from doorCashAmoun
     });
 
     it("the Prime board, month report and daily summary read the refund flags doorCashAmounts needs", () => {
-        expect(source("hooks/use-prime-board.ts")).toMatch(/const ORDER_COLUMNS = "[^"]*\bis_return\b[^"]*\bis_replacement\b/);
+        expect(source("hooks/use-prime-shipments.ts")).toMatch(/const ORDER_COLUMNS = "[^"]*\bis_return\b[^"]*\bis_replacement\b/);
         expect(source("hooks/use-prime-month-report.ts")).toMatch(/const ORDER_COLUMNS = "[^"]*\bis_return\b[^"]*\bis_replacement\b/);
         expect(source("lib/prime/money-watch.ts")).toMatch(/orders!inner\([^)]*\bis_return\b[^)]*\bis_replacement\b/);
     });

@@ -56,6 +56,7 @@ const order = (id: string, over: Partial<Row["orders"]>): Row["orders"] => ({
     address_details: undefined,
     is_return: false,
     is_replacement: false,
+    deleted_at: null,
     ...over,
 });
 

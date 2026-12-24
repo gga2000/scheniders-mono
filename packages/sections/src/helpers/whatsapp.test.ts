@@ -161,8 +161,8 @@ describe("whatsappOrderLink", () => {
       "ar",
     )!;
     const decoded = decodeURIComponent(link.split("?text=")[1]!);
-    expect(decoded).toContain("مرحبًا");
-    expect(decoded).toContain("أريد طلب");
+    expect(decoded).toContain("هلا");
+    expect(decoded).toContain("أريد أطلب");
     expect(decoded).toContain("هودي");
     expect(decoded).toContain("السعر");
   });

@@ -53,7 +53,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Will it fit?", ar: "تجي ببيتك؟" },
   description: {
     en: "The piece drawn to scale next to a 170 cm person, with its width, depth and height. Shows only when the product has its size.",
-    ar: "القطعة مرسومة بقياسها جنب شخص طوله 170 سم، ويا العرض والعمق والارتفاع. تطلع بس إذا المنتج بي قياسه.",
+    ar: "القطعة مرسومة بقياسها جنب شخص طوله 170 سم، ويا العرض والعمق والارتفاع. تطلع بس إذا المنتج بيه قياسه.",
   },
   thumbnail: "/sections/fit_preview.svg",
   valid_on: ["product"],

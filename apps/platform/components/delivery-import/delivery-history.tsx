@@ -13,6 +13,7 @@ import {
     RotateCcw,
 } from "lucide-react";
 import { cn, formatIQD } from "@/lib/utils";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
 import { formatBaghdadDate } from "@/lib/customer-format";
 import { formatTime } from "@/lib/order-format-utils";
@@ -22,6 +23,7 @@ import type { DeliveryImport } from "@/types/delivery-import";
 export function DeliveryHistory() {
     const { t, language } = useLanguage();
     const { imports, isLoading, error, completeImport, rollbackImport } = useDeliveryHistory();
+    const readable = useErrorText();
     const [expandedId, setExpandedId] = useState<string | null>(null);
     const [completingId, setCompletingId] = useState<string | null>(null);
     const [rollingBackId, setRollingBackId] = useState<string | null>(null);
@@ -96,7 +98,7 @@ export function DeliveryHistory() {
         return (
             <div className="text-center py-16 text-muted">
                 <XCircle className="w-12 h-12 mx-auto mb-3 text-rose-400" />
-                <p>{error}</p>
+                <p>{readable(error)}</p>
             </div>
         );
     }
