@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # R2 — SECURITY sweep (read-only; prod 0cb1b8ca; NEW project)
 
 Scope: PostgREST exposes only `public`. 126 SECDEF fns in public, all owned by postgres; they use auth.role()/auth.uid() (current_user bug fixed by 20260518193802). Public signup (/api/auth/signup) creates user_profiles.role='admin' + tenant_members admin active → any signup = authenticated admin of own new tenant. 25 auth users, 28 tenants (11 live); 4 non-admin members (all in b5c4); 2 super_admin.

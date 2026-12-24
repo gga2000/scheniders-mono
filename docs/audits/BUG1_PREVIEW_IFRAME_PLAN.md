@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written before November 2026. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../README.md).
+
 # BUG1 — Viewport-accurate device preview (iframe revival) — implementation plan
 
 **Status:** planned, not started. Multi-round (~9 dev-days, 10 steps). The

@@ -4,10 +4,10 @@ import path from "node:path";
 import { db, rows } from "./backend";
 import type { Product, Shop } from "./shop";
 
-export const fixture = (name: string): string => path.join(__dirname, "../fixtures", name);
+export const testFile = (name: string): string => path.join(__dirname, "../files", name);
 
 /** Gives a product a main photo. */
-export async function havePhoto(shop: Shop, product: Product, file = fixture("photo.jpg")): Promise<void> {
+export async function havePhoto(shop: Shop, product: Product, file = testFile("photo.jpg")): Promise<void> {
     const stored = `products/${product.id}-${randomUUID()}${path.extname(file)}`;
     const bucket = db.storage.from("product-images");
     const { error } = await bucket.upload(stored, readFileSync(file), { contentType: path.extname(file) === ".png" ? "image/png" : "image/jpeg" });
@@ -16,7 +16,7 @@ export async function havePhoto(shop: Shop, product: Product, file = fixture("ph
 }
 
 /** Gives a product a clip the way the editor stores it: the file in the shop's folder, its path on the product. */
-export async function haveClip(shop: Shop, product: Product, { file = fixture("clip.mp4"), seconds = 2 } = {}): Promise<string> {
+export async function haveClip(shop: Shop, product: Product, { file = testFile("clip.mp4"), seconds = 2 } = {}): Promise<string> {
     const stored = `${shop.id}/${randomUUID()}.mp4`;
     const { error } = await db.storage.from("product-clips").upload(stored, readFileSync(file), { contentType: "video/mp4" });
     if (error) throw error;

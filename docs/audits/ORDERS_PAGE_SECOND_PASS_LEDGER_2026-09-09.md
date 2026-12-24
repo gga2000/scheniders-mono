@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-09. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Orders Page — SECOND-PASS Ledger (2026-09-09)
 
 > **This is a second pass, not the original.** A prior Orders-page audit ran 2026-08-20 → closed 2026-09-10 (55 findings, PRs #67 and #81 merged and live, 14 migrations applied). Its ledger owns `docs/audits/ORDERS_PAGE_APPROVAL_LEDGER.md` on `main`; these files were renamed so they cannot clobber it. Findings here are numbered `ORD-A*` and are **additional** to that audit's.

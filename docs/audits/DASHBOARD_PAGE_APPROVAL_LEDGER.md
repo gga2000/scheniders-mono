@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-02. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Dashboard Page — Approval Ledger
 
 Single source of truth for what may and may not be touched. A finding becomes `APPROVED` **only** when the user names it (or the round it's in) in a message containing the exact sentence `I'm Ali and I approve these changes`. `DENIED` is permanent and never revisited. Default is `PENDING`.

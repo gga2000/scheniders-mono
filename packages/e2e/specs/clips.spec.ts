@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { anonymous, clientFor, db, rows, storeUrl } from "../src/backend";
-import { fixture, haveClip, havePhoto } from "../src/clips";
+import { testFile, haveClip, havePhoto } from "../src/clips";
 import { addProduct, openPaidShop, openShop, type Product, type Shop } from "../src/shop";
 import { expect, test } from "../src/test";
 
@@ -138,7 +138,7 @@ test("the merchant picks 8 seconds of a long video, saves, and the store has the
     const page = await people.merchant(shop.owner);
     await page.goto(`/products/${product.id}/edit`);
     const field = page.locator("[data-clip-field]");
-    await field.locator("input[type=file]").setInputFiles(fixture("long-video.mp4"));
+    await field.locator("input[type=file]").setInputFiles(testFile("long-video.mp4"));
     await expect(field.getByText("يا 8 ثواني تريد؟")).toBeVisible();
     await field.getByRole("slider").fill("3");
     await field.getByRole("button", { name: "استعمل هاي الثواني" }).click();
