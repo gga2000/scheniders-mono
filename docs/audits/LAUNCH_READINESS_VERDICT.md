@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-17. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Launch Readiness Verdict
 
 **Date:** 2026-09-17 · **Question:** is this platform ready to onboard 150 merchants processing 3,750 orders/day?

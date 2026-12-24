@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-11-01. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # Storefront conversion fixes — design concepts (brainstorm)
 
 Date: 2026-11-01. Source: storefront audit rounds 1-2 (`/mnt/project-files/storefront-audit/`, 66 → 62 / 100 on deeper evidence). Status: **concepts for Ali to pick; nothing built yet.**

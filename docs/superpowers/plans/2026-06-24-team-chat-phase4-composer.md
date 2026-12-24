@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-06-24. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../../README.md).
+
 # Team Chat — Phase 4: Composer & Rich Content — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development. Steps use checkbox (`- [ ]`).

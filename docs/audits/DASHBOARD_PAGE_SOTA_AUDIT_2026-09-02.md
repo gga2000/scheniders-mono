@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-02. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Dashboard Page — World-Class Launch-Readiness Audit
 
 **Date:** 2026-09-02 · **Auditor:** Claude Fable 5 (principal product engineer / staff data engineer / staff security reviewer mode)

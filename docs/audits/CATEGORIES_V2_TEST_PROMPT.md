@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written before November 2026. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # QA Agent Prompt — Categories Tab V2
 
 > Paste everything below (from the `===BEGIN===` line onward) into a fresh Claude Code session. The agent will execute the checklist end-to-end using Playwright MCP + Supabase MCP and return a structured report.
