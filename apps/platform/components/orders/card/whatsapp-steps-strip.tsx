@@ -100,11 +100,12 @@ export function WhatsAppStepsStrip({ order, docked, onOpenHistory }: { order: Or
                     type="button"
                     dir={dir}
                     onClick={(e) => e.stopPropagation()}
-                    aria-label={t("orders.wa.panel.open")}
                     data-testid="whatsapp-steps"
                     data-mode={strip.mode}
                     className={cn(ROW, "transition-colors", docked ? cn(ROW_DOCKED, HOVER_DOCKED) : cn(ROW_BOX, HOVER_BOX))}
                 >
+                    {/* What a press does, said before the line the button shows. */}
+                    <span className="sr-only">{t("orders.wa.panel.open")}: </span>
                     {strip.mode === "running" ? (
                         <CaptionRow caption={strip.caption} text={text} now={now} />
                     ) : (

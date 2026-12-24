@@ -1,21 +1,12 @@
+import { isValidIraqiMobile, normalizeIraqiMobile, toLatinDigits } from "@scheniders/shared/phone";
 import type { Lead } from "@/types/leads";
 
-// Iraqi phone normalizer — handles Arabic-Indic numerals, +964 / 00964 / leading-0.
-const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
-
+/** A mobile as 07XXXXXXXXX; anything else as its digits, so a half-typed number stays as typed. */
 export function normalizeIraqiPhone(input: string): string {
-  if (!input) return "";
-  let d = input
-    .replace(/[٠-٩]/g, (x) => String(AR_DIGITS.indexOf(x)))
-    .replace(/\D/g, "");
-  if (d.startsWith("00964")) d = d.slice(5);
-  else if (d.startsWith("964")) d = d.slice(3);
-  d = d.replace(/^0+/, "");
-  if (d.startsWith("7")) d = "0" + d;
-  return d;
+  return normalizeIraqiMobile(input) ?? toLatinDigits(input).replace(/\D/g, "");
 }
 
-export const isValidIraqiPhone = (v: string) => /^07\d{8,9}$/.test(normalizeIraqiPhone(v));
+export const isValidIraqiPhone = isValidIraqiMobile;
 
 /** First usable phone for a lead (page phone, else first additional number). */
 export function leadPhone(lead: Lead): string | null {
@@ -26,10 +17,8 @@ export function leadPhone(lead: Lead): string | null {
   );
 }
 
-/** Convert an Iraqi number to international digits (9647XXXXXXXX) for wa.me. */
+/** Convert an Iraqi number to international digits (9647XXXXXXXXX) for wa.me. */
 export function toIntlIraqi(raw: string): string | null {
-  const d = raw.replace(/\D/g, "");
-  if (d.startsWith("964")) return d;
-  const n = d.replace(/^0+/, "");
-  return n.startsWith("7") ? `964${n}` : null;
+  const local = normalizeIraqiMobile(raw);
+  return local ? `964${local.slice(1)}` : null;
 }

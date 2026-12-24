@@ -1,0 +1,27 @@
+// The English half of i18n-whatsapp.ts, in its own file so that Arabic pages never download it.
+
+export const en: Record<string, string> = {
+    "whatsapp.usage.title": "WhatsApp messages",
+    "whatsapp.usage.month": "This month: {count} messages = {amount}",
+    "whatsapp.usage.monthCount": "This month: {count} messages",
+    "whatsapp.usage.none": "No messages delivered this month yet.",
+    "whatsapp.usage.paid": "Each message is taken from your wallet when it reaches the customer. A message that does not arrive costs nothing.",
+    "whatsapp.usage.paused": "Your balance does not cover a message, so automatic messages are paused. New orders keep coming in. Top up to turn messages back on.",
+    "whatsapp.usage.held": "Automatic messages are paused for your store: most of its recent messages did not reach the customer, often because of wrong numbers. New orders keep coming in: confirm them from your own WhatsApp. Contact support to turn messages back on.",
+    "whatsapp.trial.counter": "Trial messages: {sent} of {cap}",
+    "whatsapp.trial.free": "Free during the trial, we pay for them. After the trial each message is paid from your wallet.",
+    "whatsapp.trial.capped": "The trial's free messages are used up, so automatic messages stopped. Pick a plan and top up your wallet to turn them back on. New orders keep coming in: confirm them from your own WhatsApp.",
+    "whatsapp.purpose.confirmation": "Order confirmation",
+    "whatsapp.purpose.reminder": "Reminder",
+    "whatsapp.purpose.discount": "Discount offer",
+    "whatsapp.purpose.deliveryUpdate": "Delivery update",
+    "whatsapp.purpose.staffAlert": "New-order alert to staff",
+    "whatsapp.purpose.cartRecovery": "Abandoned cart reminder",
+    "whatsapp.purpose.other": "Other",
+    "orders.card.attn.whatsapp_trial_cap": "Not sent: trial messages used up",
+    "orders.card.attn.whatsapp_paused": "Not sent: messages paused",
+    "orders.card.confirmByHand": "Confirm by hand",
+    "orders.card.confirmByHandTip": "The WhatsApp confirmation was not sent. Send it from your own WhatsApp",
+    "orders.filter.whatsappUnsent": "WhatsApp not sent",
+    "orders.filter.whatsappUnsentTip": "Orders still waiting for the customer whose automatic WhatsApp did not go out, in the last {days} days",
+};

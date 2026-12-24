@@ -57,7 +57,7 @@ export function SettingsOverview() {
     const { data: tenant } = useTenant();
     const { data: lock } = useBillingLock();
     const { data: snapshot } = useStoreSnapshot();
-    const { data: shipping, isLoading: shippingLoading } = useStoreShipping();
+    const { data: shipping, isSuccess: shippingLoaded, isLoadingError: shippingFailed } = useStoreShipping();
     const { settings, get, loaded: settingsLoaded } = useSettings();
     const { settings: reminder } = useReminderSettings();
     // Reminders only go out while auto-send is on (cron auto-follow-up), so the row reads both.
@@ -95,7 +95,10 @@ export function SettingsOverview() {
     const planOk = !!tenant && !!lock && !lock.locked && !owes && !attention.some((a) => a.kind === "wallet");
 
     let feesLine: string | null = null;
-    if (!shippingLoading) {
+    if (shippingFailed) {
+        // Never the platform's default fees in place of the shop's own; the row opens the fees page, which has the retry.
+        feesLine = t("common.loadFailedTitle");
+    } else if (shippingLoaded) {
         const glance = feesAtAGlance(governorateFees(shipping ?? null));
         const fee = (iqd: number) => (iqd === 0 ? t("settings.fees.free") : formatIQD(iqd));
         if (glance.otherMin === glance.otherMax && glance.otherMin === glance.baghdad) {

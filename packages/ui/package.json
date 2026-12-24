@@ -10,6 +10,7 @@
     "./badge": "./src/badge.tsx",
     "./card": "./src/card.tsx",
     "./dialog": "./src/dialog.tsx",
+    "./focus-return": "./src/focus-return.tsx",
     "./dropdown-menu": "./src/dropdown-menu.tsx",
     "./input": "./src/input.tsx",
     "./label": "./src/label.tsx",

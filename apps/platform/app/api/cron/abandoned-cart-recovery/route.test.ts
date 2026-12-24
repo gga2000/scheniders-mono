@@ -15,6 +15,11 @@ vi.mock("@/lib/abandoned-cart-sender", () => ({
 vi.mock("@/lib/interakt", () => ({ sharedSenderAllows: (id: string) => id !== "t-blocked" }));
 const limiter = vi.hoisted(() => ({ consumeRateLimit: vi.fn() }));
 vi.mock("@/lib/rate-limit", () => limiter);
+const hours = vi.hoisted(() => ({ open: true }));
+vi.mock("@/lib/follow-up-window", async (original) => ({
+    ...(await original<typeof import("@/lib/follow-up-window")>()),
+    isInsideWindow: () => hours.open,
+}));
 
 import { hasFeature, type PlanFeature, type PlanSubject } from "@scheniders/shared/plan-features";
 import { GET } from "./route";
@@ -36,6 +41,7 @@ function makeClient(
     carts: Cart[],
     tenants: unknown[],
     sweptCheckouts: Array<{ tenant_id: string; outcome: string; removed: number }> = [],
+    more: { orders?: Cart[]; failed?: Cart[] } = {},
 ) {
     // tenants_with_feature answers as the database would with the starting
     // plans; every other call is the cart sweep.
@@ -103,13 +109,23 @@ function makeClient(
     };
     // Every send is logged, so its delivery receipt can charge the shop.
     const logged: Array<Record<string, unknown>> = [];
-    const logs = { insert: vi.fn(async (row: Record<string, unknown>) => { logged.push(row); return { error: null }; }) };
+    const answer = (rows: Cart[]) => {
+        const chain: Record<string, unknown> = {
+            maybeSingle: () => Promise.resolve({ data: rows[0] ?? null, error: null }),
+            then: (done: (r: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(done),
+        };
+        for (const op of ["eq", "in", "gte"]) chain[op] = () => chain;
+        return { select: () => chain };
+    };
+    const logs = { ...answer(more.failed ?? []), insert: vi.fn(async (row: Record<string, unknown>) => { logged.push(row); return { error: null }; }) };
     const client = {
         rpc,
         from: (table: string) =>
             table === "tenants"
                 ? { select: () => tenantsChain }
-                : table === "whatsapp_logs"
+                : table === "app_settings" || table === "orders"
+                  ? answer(table === "orders" ? more.orders ?? [] : [])
+                  : table === "whatsapp_logs"
                   ? logs
                   : { select: () => cartsChain, update: () => ({ eq: updateEq }) },
     };
@@ -144,6 +160,7 @@ const optedIn = {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    hours.open = true;
     limiter.consumeRateLimit.mockResolvedValue({ allowed: true, remaining: 39, retryAfterSeconds: 0 });
 });
 
@@ -193,6 +210,36 @@ describe("GET /api/cron/abandoned-cart-recovery", () => {
             // One call is the claim; a release is a second update on the same cart.
             expect(updateEq).toHaveBeenCalledTimes(releases ? 2 : 1);
         }
+    });
+
+    it("waits for the store's sending hours", async () => {
+        hours.open = false;
+        const { client } = makeClient([cart()], [optedIn]);
+        (createSupabaseServiceClient as ReturnType<typeof vi.fn>).mockReturnValue(client);
+        expect(await (await GET(authedRequest())).json()).toMatchObject({ success: true, processed: 0, sent: 0 });
+        expect(sendCartRecoveryMessage).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["still waiting", { status: "pending_checkout", deleted_at: null }, 1],
+        ["taken up by staff", { status: "contacted", deleted_at: null }, 0],
+        ["in the trash", { status: "pending_checkout", deleted_at: "2026-12-20T00:00:00Z" }, 0],
+    ])("a cart whose checkout order is %s", async (_name, order, sends) => {
+        const { client } = makeClient([cart({ order_id: "o1" })], [optedIn], [], { orders: [{ id: "o1", ...order }] });
+        (createSupabaseServiceClient as ReturnType<typeof vi.fn>).mockReturnValue(client);
+        (sendCartRecoveryMessage as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true });
+        await GET(authedRequest());
+        expect(sendCartRecoveryMessage).toHaveBeenCalledTimes(sends);
+    });
+
+    it("gives a cart up after three refusals, and moves on to the next", async () => {
+        const refused = Array.from({ length: 3 }, () => ({ cart_id: "c1" }));
+        const { client } = makeClient([cart(), cart({ id: "c2" })], [optedIn], [], { failed: refused });
+        (createSupabaseServiceClient as ReturnType<typeof vi.fn>).mockReturnValue(client);
+        (sendCartRecoveryMessage as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true });
+        await GET(authedRequest());
+        expect(vi.mocked(sendCartRecoveryMessage).mock.calls.map(([c]) => c.id)).toEqual(["c2"]);
+        expect(limiter.consumeRateLimit).toHaveBeenCalledTimes(1);
     });
 
     it("stops a store's paid sends at the daily cap, and when the limiter is down", async () => {

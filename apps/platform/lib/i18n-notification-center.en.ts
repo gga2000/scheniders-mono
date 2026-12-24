@@ -1,0 +1,82 @@
+// The English half of i18n-notification-center.ts, in its own file so that Arabic pages never download it.
+
+export const en: Record<string, string> = {
+    // Kind buttons (lib/notification-kinds.ts)
+    "notifications.kind.all": "All",
+    "notifications.kind.attention": "Needs you",
+    "notifications.kind.new_orders": "New orders",
+    "notifications.kind.changes": "Changes",
+    "notifications.kind.delivery": "Delivery",
+    "notifications.kind.team": "Team",
+    "notifications.kind.money": "Money",
+    "notifications.kind.other": "Other",
+    "notifications.unreadOnly": "Unread only",
+    "notifications.openHistory": "Open the full history",
+    "notifications.kindEmpty": "Nothing here yet",
+    // Settings: 5 kinds × computer / phone (push round 2)
+    "notifications.device.computer": "Computer",
+    "notifications.device.phone": "Phone",
+    "notifications.switch.attentionHint": "Stock, wallet, Prime, orders waiting",
+    "notifications.switch.changesHint": "Confirmed, with the courier, delivered, cancelled",
+    "notifications.switch.teamHint": "Mentions, new teammates, support replies",
+    "notifications.switch.moneyHint": "Prime payments",
+    // Turn on pop-ups, at the top of the bell
+    "notifications.turnOn.title": "Get orders on this computer",
+    "notifications.turnOn.body": "They reach you even when the page is closed",
+    "notifications.turnOn.button": "Turn on",
+    "notifications.turnOn.later": "Not now",
+    "notifications.turnOn.movedTitle": "Fermi moved, turn notifications on again",
+    "notifications.turnOn.movedBody": "So they come from {host} instead of the old address",
+
+    // «يحتاجك» strip
+    "notifications.needs.more": "+{count} more",
+    "notifications.needs.allClear": "Nothing needs you right now",
+    "notifications.needs.waiting": "{count} new orders waiting over 2 hours",
+    "notifications.needs.waiting.one": "1 new order waiting over 2 hours",
+    "notifications.needs.hide": "Hide until something changes",
+    "notifications.action.restock": "Restock",
+    "notifications.action.openPrime": "Open Prime",
+    "notifications.action.openOrders": "Open them",
+    "notifications.action.topUp": "Top up",
+    "notifications.action.reply": "Reply",
+    "notifications.action.open": "Open",
+
+    // Richer lines
+    "notifications.order.moreItems": "+{count} more",
+    "notifications.source.storefront": "From the store",
+    "notifications.source.whatsapp": "From WhatsApp",
+    "notifications.actorWhatsApp": "WhatsApp",
+    "notifications.cart.afterReminder": "Came back after the WhatsApp reminder: {name}",
+    "notifications.cart.later": "An abandoned cart came back: {name}",
+
+    // Order lines (round 2): what changed, and where the order is now
+    "notifications.now": "Now: {status}",
+    "notifications.edit.added": "Added {item}",
+    "notifications.edit.addedQty": "Added {item} ×{qty}",
+    "notifications.edit.removed": "Removed {item}",
+    "notifications.edit.more": "+{count} more",
+    "notifications.edit.offer": "The customer added {items} from the after-order offer",
+    "notifications.edit.changed": "Order edited",
+    "notifications.actorStoreCustomer": "Customer · store",
+    "notifications.primeLine.cancelled": "Prime cancelled the parcel",
+    "notifications.primeLine.attemptFailed": "Delivery failed · call the customer",
+    "notifications.primeLine.returning": "The parcel is coming back",
+    "notifications.primeLine.partial": "Part of it was delivered · check it",
+    "notifications.primeLine.priceChanged": "Delivered at a new price · check it",
+    "notifications.primeLine.delivered": "Delivered · moved to Delivered",
+    "notifications.primeLine.deliveredOnly": "Delivered",
+
+    // Side drawer
+    "notifications.drawer.title": "Activity history",
+    "notifications.drawer.kinds": "Kinds",
+    "notifications.drawer.people": "Who did it",
+    "notifications.drawer.everyone": "Everyone",
+    "notifications.drawer.search": "Search by order number, customer or phone",
+    "notifications.drawer.empty": "Nothing matches these choices",
+    "notifications.drawer.close": "Close",
+    "notifications.drawer.newOrdersTotal": "Unread new orders",
+    "notifications.range.today": "Today",
+    "notifications.range.7": "7 days",
+    "notifications.range.30": "30 days",
+    "notifications.range.90": "90 days",
+};

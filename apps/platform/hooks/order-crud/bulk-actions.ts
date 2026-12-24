@@ -26,6 +26,9 @@ import { authedFetch } from "@/lib/authed-fetch";
 // Built fresh on every render from the hook's current state, so each call sees
 // the same closure the hook itself would.
 
+/** Orders with a piece held for them or a parcel on the road: archiving one would hide it from everyone while it still holds stock. */
+const NOT_ARCHIVABLE: readonly Order["status"][] = ["confirmed", "in_transit", "return_pending"];
+
 /** What a bulk status change did, order by order. */
 export type BulkStatusResult = {
     /** True only when every order changed. */
@@ -264,6 +267,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
                 .from("orders")
                 .update({ is_archived: true })
                 .in("id", orderIds)
+                .not("status", "in", `(${NOT_ARCHIVABLE.join(",")})`)
                 .select("id");
 
             if (updateError) throw updateError;
@@ -271,9 +275,10 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
             const archivedIds = (archived ?? []).map((row) => row.id);
             const skipped = findUnaffectedIds(orderIds, archivedIds);
             if (skipped.length > 0) {
+                const stillOpen = orders.some((o) => skipped.includes(o.id) && NOT_ARCHIVABLE.includes(o.status));
                 toast.warning(
                     tRef.current("orders.toast.notArchived", { skipped: skipped.length, count: orderIds.length }),
-                    tRef.current("orders.toast.notArchivedDesc", { list: formatFailedOrderList(skipped, orders) }),
+                    tRef.current(stillOpen ? "orders.toast.notArchivedOpen" : "orders.toast.notArchivedDesc", { list: formatFailedOrderList(skipped, orders) }),
                 );
             }
 

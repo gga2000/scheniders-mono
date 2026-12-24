@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { isOAuthClientToken } from "@scheniders/shared";
+import { supabaseServerFetch } from "@scheniders/shared/supabase-fetch";
 import { requireAdmin, resolveAdminRole } from "./admin-supabase";
 import { env } from "./admin-env";
 import { AdminAuthError } from "./admin-auth-error";
@@ -33,6 +34,7 @@ export async function adminFromCookies(): Promise<AdminContext | null> {
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
+      global: { fetch: supabaseServerFetch() },
       cookies: {
         getAll() {
           return cookieStore.getAll();

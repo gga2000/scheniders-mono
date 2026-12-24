@@ -12,6 +12,8 @@ import {
 import { resolveCartRecovery } from "@scheniders/shared";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { sharedSenderAllows } from "@/lib/interakt";
+import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
+import { isInsideWindow } from "@/lib/follow-up-window";
 import type { AbandonedCartItem, StoreConfigV2 } from "@scheniders/shared";
 import { CRON_MONITORS, withCronMonitor, withFailureReport } from "@/lib/job-monitor";
 
@@ -23,8 +25,10 @@ export const maxDuration = 30;
 const MIN_DELAY_MINUTES = 5;
 // Runs every 10 minutes (vercel.json), so a cart is nudged within 10 minutes of its delay.
 const BATCH_SIZE = 50;
-// Carts read per store per run, so every opted-in store gets a turn.
+// Carts nudged per store per run, so every opted-in store gets a turn.
 const PER_STORE_BATCH = 10;
+// Carts read per store: more than are nudged, because some are taken up or given up.
+const PER_STORE_READ = 50;
 // A nudge more than a day after the latest possible delay (24 h) reaches a shopper who
 // has moved on; such carts, and the backlog from before a store turned recovery on,
 // are never sent.
@@ -35,6 +39,9 @@ const CHECKOUT_EXPIRE_AFTER = "14 days";
 // so a store's paid recovery sends are capped per day: a flood of fake phones
 // costs at most this many messages, and a real store rarely has more.
 const RECOVERY_SENDS_PER_STORE_PER_DAY = 40;
+// A cart Interakt keeps refusing is given up after this many tries: every try
+// takes one of the store's daily sends.
+const MAX_TRIES_PER_CART = 3;
 
 interface SweepResult {
     processed: number;
@@ -42,6 +49,44 @@ interface SweepResult {
     failed: number;
     /** Not sent because the store's daily budget is spent or the limiter is down. */
     skipped: number;
+}
+
+type Db = ReturnType<typeof createSupabaseServiceClient>;
+
+/** The store's own sending hours, the ones its order reminders keep. */
+async function openNow(db: Db, tenantId: string, at: Date): Promise<boolean> {
+    const { data, error } = await db
+        .from("app_settings")
+        .select("value")
+        .eq("key", AUTO_SEND_SETTINGS_KEY)
+        .eq("tenant_id", tenantId)
+        .maybeSingle();
+    if (error) throw new Error(error.message);
+    return isInsideWindow(at, parseAutoSendSettings(data?.value).reminder_window);
+}
+
+/** The carts whose checkout order staff already took up (or trashed): no nudge for those. */
+async function takenUp(db: Db, tenantId: string, orderIds: string[]): Promise<Set<string>> {
+    if (orderIds.length === 0) return new Set();
+    const { data, error } = await db.from("orders").select("id, status, deleted_at").eq("tenant_id", tenantId).in("id", orderIds);
+    if (error) throw new Error(error.message);
+    const waiting = new Set((data ?? []).filter((o) => o.status === "pending_checkout" && !o.deleted_at).map((o) => o.id));
+    return new Set(orderIds.filter((id) => !waiting.has(id)));
+}
+
+/** How many times each cart's nudge was refused since `since`. */
+async function refusedTries(db: Db, tenantId: string, since: string): Promise<Map<string, number>> {
+    const { data, error } = await db
+        .from("whatsapp_logs")
+        .select("cart_id:payload->>cart_id")
+        .eq("tenant_id", tenantId)
+        .eq("template_name", CART_RECOVERY_TEMPLATE)
+        .eq("status", "failed")
+        .gte("created_at", since);
+    if (error) throw new Error(error.message);
+    const tries = new Map<string, number>();
+    for (const row of data ?? []) if (row.cart_id) tries.set(row.cart_id, (tries.get(row.cart_id) ?? 0) + 1);
+    return tries;
 }
 
 /**
@@ -90,10 +135,11 @@ async function sweepAbandonedCarts(): Promise<SweepResult> {
     // budget can then only hold up that store, never another one.
     for (const store of stores) {
         if (processed >= BATCH_SIZE) break;
+        if (!(await openNow(db, store.id, new Date(now)))) continue;
         const dueCutoff = new Date(now - Math.max(MIN_DELAY_MINUTES, store.cfg.delayMinutes) * 60_000).toISOString();
         const { data, error } = await db
             .from("abandoned_carts")
-            .select("id, tenant_id, phone, items, subtotal_iqd, updated_at")
+            .select("id, tenant_id, phone, items, subtotal_iqd, updated_at, order_id")
             .eq("tenant_id", store.id)
             .is("reminded_at", null)
             .is("recovered_at", null)
@@ -104,7 +150,7 @@ async function sweepAbandonedCarts(): Promise<SweepResult> {
             .lte("updated_at", dueCutoff)
             .gte("updated_at", staleCutoff)
             .order("updated_at", { ascending: true })
-            .limit(Math.min(PER_STORE_BATCH, BATCH_SIZE - processed));
+            .limit(PER_STORE_READ);
         if (error) throw new Error(error.message);
 
         const carts = (data ?? []) as Array<{
@@ -114,8 +160,15 @@ async function sweepAbandonedCarts(): Promise<SweepResult> {
             items: AbandonedCartItem[];
             subtotal_iqd: number;
             updated_at: string;
+            order_id: string | null;
         }>;
-        for (const c of carts) {
+        if (carts.length === 0) continue;
+        const taken = await takenUp(db, store.id, carts.flatMap((c) => (c.order_id ? [c.order_id] : [])));
+        const tries = await refusedTries(db, store.id, staleCutoff);
+        const due = carts
+            .filter((c) => !(c.order_id && taken.has(c.order_id)) && (tries.get(c.id) ?? 0) < MAX_TRIES_PER_CART)
+            .slice(0, Math.min(PER_STORE_BATCH, BATCH_SIZE - processed));
+        for (const c of due) {
             processed += 1;
             const budget = await consumeRateLimit(
                 `cart-recovery:${store.id}`,

@@ -19,7 +19,9 @@ const NewOrderRowSchema = z.object({
     status: z.string().nullish(),
     priority: z.enum(["normal", "high", "urgent"]).nullish(),
     is_archived: z.boolean().nullish(),
+    created_at: z.string().nullish(),
 });
+type NewOrderRow = z.infer<typeof NewOrderRowSchema>;
 
 /** Statuses a new order rings for; an unfinished checkout is not an order yet. */
 const RINGING_STATUSES = new Set(["new", "confirmed"]);
@@ -36,6 +38,12 @@ async function browserHasPush(): Promise<boolean> {
     return (await registration.pushManager.getSubscription()) !== null;
 }
 
+/** "Sara · الكرادة · #4261207011" */
+function orderLine(order: NewOrderRow, t: (key: string) => string): string {
+    const who = order.customer_name?.trim() || t("notifications.popup.customer");
+    return [who, order.city?.trim(), `#${order.order_id}`].filter(Boolean).join(" · ");
+}
+
 /**
  * The new-order pop-up from an open tab, on every route, for browsers that do
  * not have web push switched on (most shops). Worded like the server push and
@@ -44,6 +52,9 @@ async function browserHasPush(): Promise<boolean> {
  * Scoped to the active tenant: RLS admits every tenant the user belongs to, and
  * another tenant's orders must not be announced here. Archived inserts and
  * unfinished checkouts are not announced.
+ *
+ * Realtime does not replay what was missed, so after a dropped connection the
+ * orders that came in meanwhile are read once and announced in ONE pop-up.
  */
 export function useNewOrderAlerts(): void {
     const { tenantId } = useAuth();
@@ -57,6 +68,61 @@ export function useNewOrderAlerts(): void {
 
     useEffect(() => {
         if (!tenantId) return;
+        let stopped = false;
+        let dropped = false;
+        let catchUps = Promise.resolve();
+        // Every order up to here was announced, or was there when the tab opened.
+        let seenUpTo = Date.now();
+        const markSeen = (createdAt: string | null | undefined) => {
+            const at = createdAt ? Date.parse(createdAt) : NaN;
+            // An order can be dated ahead by hand; that must not hide the ones before it.
+            if (at > seenUpTo) seenUpTo = Math.min(at, Math.max(seenUpTo, Date.now()));
+        };
+
+        const announceOne = (order: NewOrderRow) => {
+            const tr = tRef.current;
+            return notificationService.showNotification({
+                title: order.price && order.price > 0
+                    ? tr("notifications.popup.newOrderAmount", { amount: formatIQD(order.price) })
+                    : tr("notifications.popup.newOrder"),
+                body: orderLine(order, tr),
+                tag: `order:${order.id ?? order.order_id}`,
+                requireInteraction: order.priority === "urgent",
+            });
+        };
+
+        const catchUp = async () => {
+            if (stopped || await browserHasPush()) return;
+            const { data, count, error } = await supabase
+                .from("orders")
+                .select("id, order_id, customer_name, city, price, status, priority, is_archived, created_at", { count: "exact" })
+                .eq("tenant_id", tenantId)
+                .eq("is_archived", false)
+                .is("deleted_at", null)
+                .in("status", [...RINGING_STATUSES])
+                .gt("created_at", new Date(seenUpTo).toISOString())
+                .order("created_at", { ascending: false })
+                .limit(1);
+            if (stopped) return;
+            if (error) {
+                // Asked again at the next reconnect, from the same point.
+                dropped = true;
+                diag.warn(`[new-order-alerts] catch-up failed: ${error.message}`);
+                return;
+            }
+            const newest = NewOrderRowSchema.safeParse(data?.[0]);
+            if (!newest.success) return;
+            markSeen(newest.data.created_at);
+            const missed = count ?? 1;
+            if (missed === 1) return announceOne(newest.data);
+            const tr = tRef.current;
+            return notificationService.showNotification({
+                title: tr("notifications.popup.missed", { count: missed }),
+                body: tr("notifications.popup.missedBody", { order: orderLine(newest.data, tr) }),
+                tag: "orders:missed",
+            });
+        };
+
         const channel = supabase
             .channel(`orders_new_alerts:${tenantId}:${instanceId}`)
             .on(
@@ -69,32 +135,32 @@ export function useNewOrderAlerts(): void {
                         return;
                     }
                     const order = row.data;
+                    markSeen(order.created_at);
                     if (order.is_archived) return;
                     if (!RINGING_STATUSES.has(order.status ?? "new")) return;
                     void browserHasPush().then((hasPush) => {
                         if (hasPush) return;
-                        const tr = tRef.current;
-                        const title = order.price && order.price > 0
-                            ? tr("notifications.popup.newOrderAmount", { amount: formatIQD(order.price) })
-                            : tr("notifications.popup.newOrder");
-                        const who = order.customer_name?.trim() || tr("notifications.popup.customer");
-                        return notificationService.showNotification(
-                            {
-                                title,
-                                body: [who, order.city?.trim(), `#${order.order_id}`].filter(Boolean).join(" · "),
-                                tag: `order:${order.id ?? order.order_id}`,
-                                requireInteraction: order.priority === "urgent",
-                            },
-                        );
+                        return announceOne(order);
                     });
                 },
             )
             .subscribe((status, err) => {
-                if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+                if (status === "SUBSCRIBED") {
+                    if (!dropped) return;
+                    dropped = false;
+                    catchUps = catchUps.then(catchUp).catch((e: unknown) => {
+                        dropped = true;
+                        diag.warn(`[new-order-alerts] catch-up failed: ${String(e)}`);
+                    });
+                    return;
+                }
+                dropped = true;
+                if (status !== "CLOSED") {
                     diag.warn(`[new-order-alerts] channel ${status}${err ? ` ${err.message}` : ""}`);
                 }
             });
         return () => {
+            stopped = true;
             void supabase.removeChannel(channel);
         };
     }, [tenantId, instanceId]);
