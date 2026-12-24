@@ -18,12 +18,11 @@ export function useCartRecoverySetting() {
         queryFn: async () => {
             const { data, error } = await supabase
                 .from("tenants")
-                .select("store_config_v2")
+                .select("cart_recovery:store_config_v2->commerce->cart_recovery")
                 .eq("id", tenantId as string)
                 .single();
             if (error) throw error;
-            const cfg = data?.store_config_v2 as { commerce?: { cart_recovery?: Parameters<typeof resolveCartRecovery>[0] } } | null;
-            return resolveCartRecovery(cfg?.commerce?.cart_recovery);
+            return resolveCartRecovery((data.cart_recovery ?? undefined) as Parameters<typeof resolveCartRecovery>[0]);
         },
     });
 }

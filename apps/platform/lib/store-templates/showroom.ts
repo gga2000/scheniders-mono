@@ -90,7 +90,7 @@ const FAQ: PackFaqItem[] = [
     {
         q_i18n: { ar: "أكدر أدفع عند الاستلام؟", en: "Can I pay on delivery?", ku: "دەتوانم لە کاتی وەرگرتن پارە بدەم؟" },
         a_i18n: {
-            ar: "نعم، تدفع كاش للمندوب لما توصلك القطعة.",
+            ar: "إي، تدفع كاش للمندوب لما توصلك القطعة.",
             en: "Yes, you pay the courier in cash when the piece arrives.",
             ku: "بەڵێ، کاتێک پارچەکە دەگات بە کاش پارە بە نێردەرەکە دەدەیت.",
         },
@@ -109,7 +109,7 @@ const ORDER_FAQ: PackFaqItem[] = [
     {
         q_i18n: { ar: "شلون أتابع طلبي؟", en: "How do I track my order?", ku: "چۆن بەدواداچوون بۆ داواکارییەکەم بکەم؟" },
         a_i18n: {
-            ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب.",
+            ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب.",
             en: "From the order tracking page, with your phone number and order number.",
             ku: "لە پەڕەی بەدواداچوونی داواکاری، بە ژمارەی مۆبایل و ژمارەی داواکارییەکەت.",
         },

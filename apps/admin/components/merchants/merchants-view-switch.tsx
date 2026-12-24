@@ -32,7 +32,7 @@ export function MerchantsViewSwitch({ bare = false }: { bare?: boolean }) {
   const subscriptionsLook = useAdminStore((s) => s.subscriptionsLook);
   const setSubscriptionsLook = useAdminStore((s) => s.setSubscriptionsLook);
   return (
-    <div className={cn("flex items-center", bare ? "gap-1.5" : "gap-0.5 bg-[var(--background)] rounded-xl p-1 border border-[var(--card-border)]")}>
+    <div className={cn("flex items-center", bare ? "gap-1" : "gap-0.5 bg-[var(--background)] rounded-xl p-1 border border-[var(--card-border)]")}>
       {VIEW_MODES.map((mode) => {
         const Icon = mode.icon;
         const on = viewMode === mode.value && (mode.look === undefined || subscriptionsLook === mode.look);

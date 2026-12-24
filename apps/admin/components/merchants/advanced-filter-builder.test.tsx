@@ -16,7 +16,7 @@ function open(applied: AdvancedFilters | null = null) {
   return { onApply, onClose, field, operator, pick, press };
 }
 
-const APPLY = /Apply Filters|طبّق الفلاتر/;
+const APPLY = /Apply filters|طبّق الفلاتر/;
 const CLEAR = /Clear all|شيل الكل/;
 
 describe("AdvancedFilterBuilder", () => {

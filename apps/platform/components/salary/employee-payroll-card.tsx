@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useEffect, useRef } from "react";
 import {
     CheckCircle, Settings, TrendingDown, AlertCircle, Star,
@@ -82,7 +83,7 @@ function Avatar({ name, avatarUrl }: { name: string; avatarUrl: string | null })
     const initials = name.split(/\s+/).map(p => p.match(/\p{L}/u)?.[0] ?? "").join("").toUpperCase().slice(0, 2) || "?";
 
     if (avatarUrl) {
-        return <img src={avatarUrl} alt={name} className="w-11 h-11 rounded-xl object-cover shrink-0 ring-1 ring-[var(--card-border)]" />;
+        return <ThumbImg size={44} src={avatarUrl} alt={name} className="w-11 h-11 rounded-xl object-cover shrink-0 ring-1 ring-[var(--card-border)]" />;
     }
     return (
         <div role="img" aria-label={name} className="w-11 h-11 rounded-xl bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-center text-foreground font-semibold text-sm shrink-0">
@@ -512,6 +513,9 @@ export function EmployeePayrollCard({
                                     type="positive"
                                 />
                             )}
+                            {calculation.lateOrders > 0 && perOrderBonus > 0 && (
+                                <p className="py-[3px] text-[11px] text-muted">{t("payroll.card.lateOrders", { count: calculation.lateOrders })}</p>
+                            )}
                             {notCounted > 0 && perOrderBonus > 0 && (
                                 <button
                                     type="button"
@@ -622,7 +626,7 @@ export function EmployeePayrollCard({
                                             {t("payroll.card.paid")}
                                         </span>
                                         <span className="text-xs text-muted tabular-nums">
-                                            <bdi>{fd(overlappingPayroll.paid_at, true)}</bdi> · <bdi>{formatIqdNumber(overlappingPayroll.net_salary)} {iqd}</bdi>
+                                            <bdi>{fd(overlappingPayroll.paid_at, true)}</bdi> · <bdi>{formatIqdNumber(overlappingPayroll.amount_paid ?? overlappingPayroll.net_salary)} {iqd}</bdi>
                                         </span>
                                     </div>
                                     <p className="text-xs text-muted mt-1 tabular-nums">
@@ -856,7 +860,7 @@ export function EmployeePayrollCard({
                                                     <p className="text-xs text-muted italic mt-0.5">&ldquo;{p.notes}&rdquo;</p>
                                                 )}
                                             </div>
-                                            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">{formatIqdNumber(p.net_salary)} {iqd}</p>
+                                            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">{formatIqdNumber(p.amount_paid ?? p.net_salary)} {iqd}</p>
                                         </div>
                                     ))}
                                 </div>

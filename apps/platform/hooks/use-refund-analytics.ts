@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import type { Order } from "@/lib/supabase";
 import { normalizeGovernorate, governorateLabel } from "@/lib/governorate-normalize";
-import { refundPaidAt } from "@/lib/refunds/refund-reporting";
+import { OPEN_RETURN_STATUSES, refundPaidAt } from "@/lib/refunds/refund-reporting";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 
 export interface RefundReasonRow {
@@ -77,11 +77,22 @@ function normalizeReason(raw: string): string {
     return firstChunk.slice(0, 57).trim() + "…";
 }
 
+/**
+ * A row that sends money back, by the Finances page's rule: a return, never a
+ * test one. A sale that carries a refund status by mistake moved no money.
+ */
 function isRefund(o: Order): boolean {
-    return Boolean(o.is_return) ||
-        o.status === "refund_delivered" ||
-        o.status === "refund_failed" ||
-        o.status === "return_pending";
+    return Boolean(o.is_return) && !o.is_test;
+}
+
+/** A return still open: written, waiting to go out, or already with the courier. Not paid yet. */
+function isOpenReturn(o: Order): boolean {
+    return isRefund(o) && OPEN_RETURN_STATUSES.includes(o.status);
+}
+
+/** When the refunds tab files an order: a paid refund on the day the customer was paid, anything else on its last change. */
+function filedAt(o: Order): Date {
+    return refundPaidAt(o) ?? new Date(o.updated_at || o.created_at);
 }
 
 export function useRefundAnalytics(
@@ -108,12 +119,19 @@ export function useRefundAnalytics(
         const refundOrders: RefundOrderRow[] = [];
 
         for (const o of orders) {
-            const refTime = new Date(o.updated_at || o.created_at).getTime();
+            const filed = filedAt(o);
+            const refTime = filed.getTime();
             const inPeriod = refTime >= startMs && refTime <= endMs;
-            if (!inPeriod) continue;
+            // An open return is owed now, whatever month it began in.
+            if (isOpenReturn(o)) {
+                pendingReturns++;
+                pendingReturnsValue += Math.abs(o.price || 0);
+            } else if (!inPeriod) continue;
 
             // Track total shipped (denominator for rate) — orders that left warehouse
-            if (
+            if (!inPeriod || o.is_test) {
+                // Not one of the period's parcels.
+            } else if (
                 o.status === "delivered" ||
                 o.status === "completed" ||
                 o.status === "in_transit" ||
@@ -137,10 +155,6 @@ export function useRefundAnalytics(
                 totalCount++;
             }
 
-            if (o.status === "return_pending") {
-                pendingReturns++;
-                pendingReturnsValue += value;
-            }
             if (o.status === "refund_failed") {
                 failedReturns++;
             }
@@ -197,8 +211,8 @@ export function useRefundAnalytics(
                 is_return: !!o.is_return,
                 items: (o.items || []).reduce((s, it) => s + it.quantity, 0),
                 reason: o.rejection_reason,
-                refunded_at: o.updated_at || o.created_at,
-                days_since: ageInDays(o.updated_at || o.created_at, now),
+                refunded_at: filed.toISOString(),
+                days_since: ageInDays(filed.toISOString(), now),
             });
         }
 
@@ -210,8 +224,8 @@ export function useRefundAnalytics(
             const ps = previous.start.getTime();
             const pe = previous.end.getTime();
             for (const o of orders) {
-                const t = new Date(o.updated_at || o.created_at).getTime();
-                if (t < ps || t > pe) continue;
+                const t = filedAt(o).getTime();
+                if (t < ps || t > pe || o.is_test) continue;
                 if (
                     o.status === "delivered" ||
                     o.status === "completed" ||

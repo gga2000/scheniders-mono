@@ -56,17 +56,25 @@ export const en: Record<string, string> = {
     "androidApp.play.walletEmptyBody": "WhatsApp messages are on hold because the wallet is empty. Orders carry on as normal.",
     "androidApp.play.suspendedBody": "Your account is on hold because the balance is not enough.",
     "androidApp.play.renewalShort": "Your plan renews on {date} for {price}. Your wallet is {short} short",
-    "androidApp.play.customWaHint": "Fermi sends these to your customers on WhatsApp for free.",
+    "androidApp.play.customWaHint": "Fermi sends these to your customers on WhatsApp.",
     "androidApp.play.teamFull": "Your team is full on this plan. Remove a member or cancel a pending invite.",
     "androidApp.play.branchLimit": "Your plan has no room for another POS branch.",
     "androidApp.play.branchLimitStarter": "The Start plan has no POS.",
     "androidApp.play.open": "Open",
+
+    // The line at the top of the app on a phone (app-phone-line.tsx).
+    "androidApp.line.updateTitle": "A newer Fermi app is ready",
+    "androidApp.line.updateBody": "Update it to get every alert.",
+    "androidApp.line.updateButton": "Update",
+    "androidApp.line.mutedTitle": "This phone doesn't ring for orders",
+    "androidApp.line.mutedBody": "Open your phone's Settings, then Apps, Fermi, Notifications, and switch them on.",
+    "androidApp.line.later": "Not now",
 };
 
 export const ar: Record<string, string> = {
     "androidApp.card.title": "تطبيق Fermi للأندرويد",
     "androidApp.card.body": "كل طلب جديد يرن على موبايلك بصوته الخاص، وبطاقته تتبع الطلب لحد ما يوصل.",
-    "androidApp.card.scan": "صوّر الرمز بكامرة موبايلك",
+    "androidApp.card.scan": "صوّر الرمز بكاميرا موبايلك",
     "androidApp.card.qrLabel": "رمز يفتح تنزيل تطبيق Fermi",
     "androidApp.card.openLink": "افتح صفحة التنزيل",
 
@@ -80,9 +88,9 @@ export const ar: Record<string, string> = {
     "androidApp.ring.desc": "الكل بالفريق يرنلهم. هذا يطفيه عندك بس.",
     "androidApp.ring.failed": "ما كدرنا نحفظ. جرّب مرة ثانية.",
     "androidApp.ring.test": "جرّب الرنة",
-    "androidApp.ring.testSent": "انبعثت. موبايلك يرن خلال ثواني.",
+    "androidApp.ring.testSent": "اندزت. موبايلك يرن خلال ثواني.",
     "androidApp.ring.testNotReady": "هذا الموبايل بعده ما يكدر يرن. سدّ Fermi وافتحه مرة ثانية.",
-    "androidApp.ring.testFailed": "ما كدرنا نبعث التجربة. جرّب مرة ثانية.",
+    "androidApp.ring.testFailed": "ما كدرنا ندز التجربة. جرّب مرة ثانية.",
 
     "androidApp.page.title": "خلّي الطلبات ترن على موبايلك",
     "androidApp.page.lede": "تطبيق Fermi يرن بصوته الخاص لكل طلب جديد، وبعدين يبيّن كل خطوة على نفس البطاقة: تأكّد، عند المندوب، وصل.",
@@ -105,15 +113,22 @@ export const ar: Record<string, string> = {
 
     "androidApp.play.lockOrdersLeft": "متجرك بعده يستقبل طلبات (باقي {count} طلب).",
     "androidApp.play.lockOrdersLeft.one": "متجرك بعده يستقبل طلبات (باقي طلب واحد).",
-    "androidApp.play.lockPaused": "متجرك وقف يستقبل طلبات جديدة.",
+    "androidApp.play.lockPaused": "متجرك وكف وما يستقبل طلبات جديدة.",
     "androidApp.play.previousStoreHelp": "راسلنا من زر الدعم ونرجعلك بيانات متجرك السابق.",
     "androidApp.play.planUnpaid": "الاشتراك الشهري ما اندفع.",
     "androidApp.play.walletEmptyBody": "رسائل واتساب واكفة لأن رصيد المحفظة خلص. الطلبات تستمر كالمعتاد.",
     "androidApp.play.suspendedBody": "حسابك وكف لأن الرصيد ما يكفي.",
     "androidApp.play.renewalShort": "باقتك تتجدد {date} وسعرها {price}. محفظتك ناقصها {short}",
-    "androidApp.play.customWaHint": "فيرمي يدز هالرسائل لزباينك بالواتساب مجاناً.",
-    "androidApp.play.teamFull": "فريقك تِرس بهاي الباقة. احذف عضو أو ألغِ دعوة معلّقة.",
+    "androidApp.play.customWaHint": "فيرمي يدز هالرسائل لزباينك على واتساب.",
+    "androidApp.play.teamFull": "فريقك مليان بهاي الباقة. احذف عضو أو ألغي دعوة معلّقة.",
     "androidApp.play.branchLimit": "ما بقى مكان لفرع كاشير بباقتك.",
     "androidApp.play.branchLimitStarter": "باقة البداية ما بيها كاشير.",
     "androidApp.play.open": "افتح",
+
+    "androidApp.line.updateTitle": "أكو نسخة أجدد من تطبيق Fermi",
+    "androidApp.line.updateBody": "حدّثه حتى توصلك كل التنبيهات.",
+    "androidApp.line.updateButton": "حدّث",
+    "androidApp.line.mutedTitle": "هذا الموبايل ما يرن للطلبات",
+    "androidApp.line.mutedBody": "افتح إعدادات الموبايل، بعدين التطبيقات، Fermi، الإشعارات، وشغّلها.",
+    "androidApp.line.later": "مو هسه",
 };

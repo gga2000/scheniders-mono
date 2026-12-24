@@ -1,6 +1,6 @@
 import { daysAr, formatCount, formatDay, formatUntilDay, formatWhen } from "@/lib/format";
 import { coversNextCharge, type DeskShop } from "@/lib/subscription-desk";
-import { CALL_OUTCOME_LABELS } from "@/lib/support";
+import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR } from "@/lib/support";
 import type { ConsoleLang } from "@/lib/console-lang";
 
 type Tone = "red" | "amber" | "green" | "plain";
@@ -80,6 +80,17 @@ export function daysAgo(value: string, now: Date = new Date(), lang: ConsoleLang
   const days = Math.floor((now.getTime() - new Date(value).getTime()) / 86_400_000);
   if (lang === "ar") return days <= 0 ? "اليوم" : days === 1 ? "البارحة" : `قبل ${daysAr(days)}`;
   return days <= 0 ? "today" : days === 1 ? "yesterday" : `${formatCount(days)} days ago`;
+}
+
+/** A day without its weekday, "30 Nov": for the card's narrow lines, where the whole date is in the tooltip. */
+export function shortDay(value: string, now: Date = new Date(), lang: ConsoleLang = "en"): string {
+  return formatDay(value, now, lang).split(" ").slice(1).join(" ");
+}
+
+/** formatWhen with the weekday left out once the time has become a day: "2 h ago", "21 Dec". */
+function shortWhen(value: string, now: Date, lang: ConsoleLang): string {
+  const when = formatWhen(value, now, lang);
+  return when === formatDay(value, now, lang) ? shortDay(value, now, lang) : when;
 }
 
 const many = (n: number, one: string, more: string) => `${formatCount(n)} ${n === 1 ? one : more}`;
@@ -167,11 +178,8 @@ export const TEXT_TONE: Readonly<Record<Tone, string>> = {
 };
 
 /** How a call ended, in the support desk's own words. An outcome it does not know is said as stored. */
-const CALL_OUTCOME_AR: Readonly<Record<string, string | undefined>> = { done: "خلص", no_answer: "ما رد", later: "بعدين" };
-
-function outcomeWords(outcome: string, lang: ConsoleLang): string {
-  if (lang === "ar") return CALL_OUTCOME_AR[outcome] ?? outcome.replaceAll("_", " ");
-  const known = (CALL_OUTCOME_LABELS as Readonly<Record<string, string | undefined>>)[outcome];
+export function outcomeWords(outcome: string, lang: ConsoleLang): string {
+  const known = ((lang === "ar" ? CALL_OUTCOME_LABELS_AR : CALL_OUTCOME_LABELS) as Readonly<Record<string, string | undefined>>)[outcome];
   return (known ?? outcome.replaceAll("_", " ")).toLowerCase();
 }
 
@@ -179,15 +187,15 @@ function outcomeWords(outcome: string, lang: ConsoleLang): string {
 export function ownerLine(shop: DeskShop, now: Date = new Date(), lang: ConsoleLang = "en"): { owner: string; call: string } {
   const call = shop.last_call;
   if (lang === "ar") {
-    const callerAr = call && call.by !== shop.owner_name ? `${call.by} اتصل` : "اتصلنا";
+    const callerAr = call && call.by !== shop.owner_name ? `اتصل ${call.by}` : "اتصلنا";
     return {
       owner: shop.owner_name ?? "ماكو مسؤول بعد",
-      call: call ? `${callerAr} ${formatWhen(call.at, now, lang)} · ${outcomeWords(call.outcome, lang)}` : "محد اتصل بعد",
+      call: call ? `${callerAr} ${shortWhen(call.at, now, lang)} · ${outcomeWords(call.outcome, lang)}` : "محد اتصل بعد",
     };
   }
   const caller = call && call.by !== shop.owner_name ? `${call.by} called` : "Called";
   return {
     owner: shop.owner_name ?? "No owner yet",
-    call: call ? `${caller} ${formatWhen(call.at, now)} · ${outcomeWords(call.outcome, lang)}` : "Nobody called yet",
+    call: call ? `${caller} ${shortWhen(call.at, now, lang)} · ${outcomeWords(call.outcome, lang)}` : "Nobody called yet",
   };
 }

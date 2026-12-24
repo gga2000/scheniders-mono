@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Trophy } from "lucide-react";
 import { Sparkline } from "@/components/shared/sparkline";
 import type { LeaderboardEntry } from "@/types/dashboard";
-import { formatIQD } from "@/lib/format";
+import { formatCount, formatIQD } from "@/lib/format";
+import { shopInk } from "@/lib/shop-ink";
 
 interface TopMerchantsProps {
   merchants: LeaderboardEntry[] | undefined;
@@ -37,7 +38,7 @@ export function TopMerchants({ merchants }: TopMerchantsProps) {
         <div className="w-8 h-8 rounded-xl bg-[var(--pastel-yellow)]/40 flex items-center justify-center">
           <Trophy className="w-4 h-4 text-[var(--ink-amber)]" />
         </div>
-        <h3 className="font-bold text-foreground text-sm">Top Merchants, last 90 days</h3>
+        <h3 className="font-bold text-foreground text-sm">Top merchants, last 90 days</h3>
       </div>
 
       {!merchants ? (
@@ -58,10 +59,10 @@ export function TopMerchants({ merchants }: TopMerchantsProps) {
               <Link
                 key={merchant.tenantId}
                 href={`/merchants/${merchant.tenantId}`}
-                className="flex items-center gap-3 py-3 border-b border-[var(--card-border)] last:border-0 hover:bg-foreground/[0.04] transition-colors rounded-lg px-1 -mx-1"
+                className="flex items-center gap-2 py-2 border-b border-[var(--card-border)] last:border-0 hover:bg-foreground/[0.04] transition-colors rounded-lg px-1 -mx-1"
               >
                 {/* Rank */}
-                <span className="w-6 text-center text-sm font-bold text-foreground/70 flex-shrink-0">
+                <span className="w-5 text-center text-sm font-bold text-foreground/70 flex-shrink-0">
                   {idx + 1}
                 </span>
 
@@ -70,39 +71,34 @@ export function TopMerchants({ merchants }: TopMerchantsProps) {
                   {merchant.businessName.charAt(0).toUpperCase()}
                 </div>
 
-                {/* Name + orders */}
+                {/* Name, orders and sales */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate" title={merchant.businessName}>
-                    {merchant.businessName}
-                  </p>
-                  <p className="text-xs text-foreground/70">
-                    {merchant.orderCount} orders
-                  </p>
+                  {/* The name has the line to itself, beside its small chart; the figures sit under it. */}
+                  <div className="flex items-center gap-2">
+                    <p className="name-dir min-w-0 flex-1 truncate text-sm font-semibold text-foreground" title={merchant.businessName}>
+                      {merchant.businessName}
+                    </p>
+                    <div className="w-12 shrink-0">
+                      <Sparkline data={merchant.sparkline} color={shopInk(merchant.primaryColor)} height={18} />
+                    </div>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-1 whitespace-nowrap text-xs tabular-nums">
+                    <span className="text-foreground/70">
+                      {formatCount(merchant.orderCount)} {merchant.orderCount === 1 ? "order" : "orders"}
+                    </span>
+                    <span className="font-bold text-foreground">{formatIQD(merchant.revenue)}</span>
+                  </div>
                   {/* Progress bar */}
                   <div className="mt-1 h-1 w-full rounded-full bg-[var(--card-border)] overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{
                         width: `${proportion}%`,
-                        backgroundColor: merchant.primaryColor || "var(--pastel-green)",
+                        backgroundColor: shopInk(merchant.primaryColor),
                       }}
                     />
                   </div>
                 </div>
-
-                {/* Sparkline */}
-                <div className="w-16 flex-shrink-0">
-                  <Sparkline
-                    data={merchant.sparkline}
-                    color={merchant.primaryColor || "var(--pastel-green)"}
-                    height={20}
-                  />
-                </div>
-
-                {/* Revenue */}
-                <span className="text-xs font-bold text-foreground whitespace-nowrap flex-shrink-0">
-                  {formatIQD(merchant.revenue)}
-                </span>
               </Link>
             );
           })}

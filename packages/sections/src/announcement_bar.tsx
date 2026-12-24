@@ -134,7 +134,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Announcement bar", ar: "شريط الإعلان" },
   description: {
     en: "Slim scrolling promo bar pinned at the top of every page.",
-    ar: "شريط إعلاني متحرّك رفيع يظهر أعلى كل صفحة.",
+    ar: "شريط إعلاني رفيع ومتحرّك يطلع فوق كل صفحة.",
   },
   thumbnail: "/sections/marquee_strip.svg",
   valid_on: ["home", "category", "product", "cart", "checkout", "about", "faq"],

@@ -44,7 +44,7 @@ export function validatePhoneDetailed(phone: string | undefined | null): PhoneVa
             formattedNumber: '',
             error: 'missing',
             errorMessage: 'Phone number is missing',
-            errorMessageAr: 'رقم الهاتف مفقود',
+            errorMessageAr: 'ماكو رقم موبايل',
         };
     }
 
@@ -87,7 +87,7 @@ export function validatePhoneDetailed(phone: string | undefined | null): PhoneVa
             formattedNumber: cleaned,
             error: 'too_short',
             errorMessage: `Phone number is ${missing} digit${missing > 1 ? 's' : ''} short`,
-            errorMessageAr: `رقم الهاتف ينقصه ${missing} ${missing > 1 ? 'أرقام' : 'رقم'}`,
+            errorMessageAr: `رقم الموبايل ناقص ${missing} ${missing > 1 ? 'أرقام' : 'رقم'}`,
         };
     }
 
@@ -98,7 +98,7 @@ export function validatePhoneDetailed(phone: string | undefined | null): PhoneVa
             formattedNumber: cleaned,
             error: 'too_long',
             errorMessage: `Phone number has ${extra} extra digit${extra > 1 ? 's' : ''}`,
-            errorMessageAr: `رقم الهاتف به ${extra} ${extra > 1 ? 'أرقام' : 'رقم'} زائدة`,
+            errorMessageAr: `رقم الموبايل زايد ${extra} ${extra > 1 ? 'أرقام' : 'رقم'}`,
         };
     }
 
@@ -109,7 +109,7 @@ export function validatePhoneDetailed(phone: string | undefined | null): PhoneVa
             formattedNumber: cleaned,
             error: 'invalid_format',
             errorMessage: 'Phone contains invalid characters',
-            errorMessageAr: 'رقم الهاتف يحتوي على أحرف غير صالحة',
+            errorMessageAr: 'رقم الموبايل بيه حروف أو رموز. اكتب أرقام بس.',
         };
     }
 

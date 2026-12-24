@@ -145,7 +145,7 @@ export function ShopWindowForm({ form, data, daysKind, requestIds, writing, fact
           <OwnerContactForm shopId={tenant.id} field="email" current={facts?.owner.email ?? tenant.contact_email} onDone={onDone} />
         )}
         {form === "renewal" && (
-          <div className="[&>section]:border-0 [&>section]:bg-transparent [&>section]:p-0 [&>section]:shadow-none [&_dl]:grid-cols-1 [&_dl]:gap-y-2.5">
+          <div className="[&_dl]:grid-cols-1 [&_dl]:gap-y-2.5">
             <p className="mb-3 pr-9 text-[15px] font-semibold text-foreground">{t("Trial, month and renewal", "التجربة والشهر والتجديد التلقائي")}</p>
             <SubscriptionCard
               merchantId={tenant.id}
@@ -153,6 +153,7 @@ export function ShopWindowForm({ form, data, daysKind, requestIds, writing, fact
               subscription={subscription}
               billingLock={billingLock}
               walletIqd={balance}
+              bare
             />
           </div>
         )}

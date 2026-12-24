@@ -144,6 +144,7 @@ DO $$
 DECLARE
     _r record;
     _desk jsonb;
+    _exact uuid;
     _first jsonb;
 BEGIN
     FOR _r IN
@@ -230,6 +231,17 @@ BEGIN
     PERFORM pg_temp.check('service role: reads the desk, sign-in times included',
         (_desk ->> 'all')::int = 15
         AND (_desk -> 'shops' -> 0 ->> 'last_seen_at')::timestamptz BETWEEN now() - interval '3 hours' AND now() - interval '1 hour');
+
+    -- Add-ons are part of what the renewal takes (money audit B6): the shop
+    -- with exactly 25,000 bought 2 extra members, so its month is 35,000.
+    INSERT INTO public.tenant_addons (tenant_id, kind, quantity)
+    SELECT id, 'extra_member', 2 FROM tt_shops WHERE name = 'renews in 3, exact' RETURNING tenant_id INTO _exact;
+    SET LOCAL ROLE service_role;
+    SELECT to_jsonb(s) INTO _desk FROM public.admin_subscription_states() s
+     WHERE s.tenant_id = _exact;
+    RESET ROLE;
+    PERFORM pg_temp.check('add-ons: 35,000 to renew, 10,000 short, got ' || _desk::text,
+        _desk ->> 'state' = 'renew_short' AND (_desk ->> 'plan_price_iqd')::int = 35000 AND (_desk ->> 'short_iqd')::numeric = 10000);
 END $$;
 
 DO $$

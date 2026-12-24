@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 import { PlansSkeleton } from "@/components/plans/plans-skeleton";
 import { PlansView, type PlanActions } from "@/components/plans/plans-view";
+import { PageHead } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -81,7 +82,7 @@ export default function PlansPage() {
         },
         end: (id) => {
           setEnding(id);
-          void sendStep("/api/plans/tries", { id }, "DELETE")
+          return sendStep("/api/plans/tries", { id }, "DELETE")
             .then(refresh)
             .finally(() => setEnding(null));
         },
@@ -96,10 +97,20 @@ export default function PlansPage() {
   return (
     <ConsoleLangProvider lang={lang}>
       <div className="p-4 md:p-6" lang={lang}>
-        {read.isError && !read.data ? (
-          <LoadError what={t("the plans", "الخطط")} onRetry={() => void read.refetch()} retrying={read.isFetching} error={read.error} />
-        ) : !read.data ? (
-          <PlansSkeleton />
+        {!read.data ? (
+          <div className="space-y-5">
+            <PageHead
+              title={t("Plans and prices", "الخطط والأسعار")}
+              note={t("What each plan costs and holds. A new price reaches each shop at its next renewal.", "شكد تكلف كل خطة وشنو بيها. السعر الجديد يوصل كل متجر بتجديده الجاي.")}
+            >
+              <MerchantsLangSwitch lang={lang} onChange={setLang} />
+            </PageHead>
+            {read.isError && !read.data ? (
+              <LoadError what={t("the plans", "الخطط")} onRetry={() => void read.refetch()} retrying={read.isFetching} error={read.error} />
+            ) : (
+              <PlansSkeleton />
+            )}
+          </div>
         ) : (
           <>
             <StaleLine read={read} what={t("the plans", "الخطط")} className="mb-4" />

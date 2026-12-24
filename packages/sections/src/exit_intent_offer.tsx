@@ -28,12 +28,12 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Wait! Take 10% off", ar: "انتظر! خصم 10٪ لك" },
+  heading_i18n: { en: "Wait! Take 10% off", ar: "لحظة! إلك خصم 10٪" },
   body_i18n: {
     en: "Use this code at checkout — valid for the next 24 hours.",
-    ar: "استخدم هذا الكود عند الدفع — صالح لمدة 24 ساعة.",
+    ar: "استعمل هذا الكود لما تكمّل طلبك. ينفع لمدة 24 ساعة.",
   },
-  cta_label_i18n: { en: "Claim my discount", ar: "اطلب الخصم" },
+  cta_label_i18n: { en: "Claim my discount", ar: "خذ الخصم" },
   cta_href: "/products",
   discount_code: "SAVE10",
   triggered_after_seconds: 30,
@@ -46,7 +46,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Exit-intent offer", ar: "عرض عند المغادرة" },
   description: {
     en: "Modal triggered on exit intent with offer card and copy-code button.",
-    ar: "نافذة تظهر عند نية المغادرة مع عرض وزر نسخ الكود.",
+    ar: "نافذة تطلع لما الزبون يريد يترك المتجر، بيها العرض وزر ينسخ الكود.",
   },
   thumbnail: "/sections/exit_intent_offer.svg",
   valid_on: ["home", "product", "category"],

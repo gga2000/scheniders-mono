@@ -70,3 +70,10 @@ describe("permission and page names exist in both languages", async () => {
         });
     }
 });
+
+describe("the WhatsApp messages hint", () => {
+    it.each(["en", "ar"] as const)("%s: says the wallet pays for delivered messages, never that they are free", (locale) => {
+        for (const key of ["customWa.hint", "androidApp.play.customWaHint"]) expect(translations[locale][key]).not.toMatch(/for free|مجان/);
+        expect(translations[locale]["customWa.hint"]).toMatch(locale === "en" ? /paid from your wallet/ : /تنخصم من محفظتك/);
+    });
+});

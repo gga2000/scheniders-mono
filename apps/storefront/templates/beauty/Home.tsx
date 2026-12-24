@@ -29,17 +29,17 @@ export default function BeautyHome({ tenant, products, categories }: TemplateHom
             {tenant.business_name}
           </p>
           <h1 className="text-5xl md:text-6xl font-serif font-light text-zinc-900 mb-6">
-            {hero?.title ?? "جمال طبيعي، ثقة لا متناهية"}
+            {hero?.title ?? "جمال طبيعي، وثقة ما إلها حدود"}
           </h1>
           <p className="text-lg text-zinc-600 mb-10 leading-relaxed">
             {hero?.subtitle ??
-              "منتجات عناية وتجميل مختارة بعناية لكِ"}
+              "منتجات عناية وتجميل مختارة إلك"}
           </p>
           <a
             href="#products"
             className="inline-block bg-zinc-900 text-white px-12 py-4 rounded-full font-medium hover:bg-rose-500 transition"
           >
-            {hero?.cta_text ?? "اكتشفي المجموعة"}
+            {hero?.cta_text ?? "شوفي المجموعة"}
           </a>
         </div>
       </section>
@@ -64,7 +64,7 @@ export default function BeautyHome({ tenant, products, categories }: TemplateHom
     about: about?.enabled ? (
       <section key="about" className="py-16 bg-rose-50">
         <div className="max-w-4xl mx-auto px-6 text-center">
-          <h2 className="text-3xl font-serif text-zinc-900 mb-4">{about.title || "من نحن"}</h2>
+          <h2 className="text-3xl font-serif text-zinc-900 mb-4">{about.title || "منو احنا"}</h2>
           <div className="w-12 h-0.5 bg-rose-400 mx-auto mb-6" />
           <AboutBody className="text-zinc-600 leading-relaxed text-lg prose prose-sm max-w-none" body={about.body} />
         </div>

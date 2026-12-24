@@ -257,7 +257,7 @@ export const MERCHANT_COLUMNS: MerchantColumn[] = [
   { id: "orders", label: "Orders, 30 days" },
   { id: "health", label: "Health" },
   { id: "revenue", label: "Our fees, 30 days" },
-  { id: "lastActive", label: "Last Active" },
+  { id: "lastActive", label: "Last active" },
   { id: "tags", label: "Tags" },
   { id: "sparkline", label: "Trend" },
   { id: "actions", label: "Actions" },

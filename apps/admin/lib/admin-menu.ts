@@ -124,7 +124,7 @@ export const SETTINGS_SECTION: MenuSection = {
   href: "/settings",
   icon: "settings",
   links: [
-    { label: "Settings", href: "/settings" },
+    { label: "General", href: "/settings" },
     { label: "Team", href: "/team" },
     { label: "Activity log", href: "/activity" },
     // Build plan package 1: is every part of Fermi working, open to all staff.
@@ -143,6 +143,45 @@ export const SETTINGS_SECTION: MenuSection = {
  * super admins.
  */
 export const MY_WORK_SECTION: MenuSection = { label: "My work", href: "/my-work", icon: "mywork", links: [] };
+
+/** The menu's pages in Arabic, for the Arabic pages that name them (System status). The menu itself is English. */
+const PAGE_NAMES_AR: Readonly<Record<string, string>> = {
+  "/": "الرئيسية",
+  "/my-work": "شغلي",
+  "/merchants": "المتاجر",
+  "/merchants/[id]": "صفحة متجر",
+  "/merchants/[id]/import": "استيراد لمتجر",
+  "/leads/[id]": "صفحة عميل محتمل",
+  "/team/[id]": "صفحة موظف",
+  "/trials": "التجارب",
+  "/paying": "المتاجر الدافعة",
+  "/health": "متاجر بخطر",
+  "/delivered-rate": "نسبة التوصيل",
+  "/all-orders": "كل الطلبات",
+  "/all-customers": "كل الزباين",
+  "/leads": "العملاء المحتملين",
+  "/leads/analytics": "أرقام العملاء المحتملين",
+  "/support": "الدعم",
+  "/payments": "الفلوس",
+  "/billing": "المحافظ",
+  "/whatsapp": "كلفة الواتساب",
+  "/plans": "الباقات والأسعار",
+  "/revenue": "الأرقام",
+  "/usage": "الطلبات حسب الساعة",
+  "/weekly-numbers": "أرقام الأسبوع",
+  "/grow": "النمو",
+  "/settings": "الإعدادات",
+  "/team": "الفريق",
+  "/activity": "سجل الشغل",
+  "/status": "حالة النظام",
+  "/texts": "نصوص الواتساب",
+  "/preview": "المعاينات",
+};
+
+/** A menu page's name in Arabic, or null for a page off the menu. */
+export function pageNameAr(page: string): string | null {
+  return PAGE_NAMES_AR[page] ?? null;
+}
 
 /** The places on the menu, in the order `role` sees them. */
 export function menuFor(role: AdminRole | null): readonly MenuSection[] {

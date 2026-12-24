@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { takeEarlyInput, type EarlyField } from "./early-form";
 
 /**
@@ -32,21 +32,28 @@ function replayTyped(field: EarlyField): void {
  */
 export function useEarlyFormInput(formRef: RefObject<HTMLFormElement | null>): void {
   const [submitWaiting, setSubmitWaiting] = useState(false);
+  const [typedIn, setTypedIn] = useState(false);
+
+  const typedRef = useRef<EarlyField[]>([]);
+
+  useLayoutEffect(() => {
+    if (!formRef.current) return;
+    const { fields, submitted } = takeEarlyInput(formRef.current);
+    typedRef.current.push(...fields);
+    if (submitted) setSubmitWaiting(true);
+  }, [formRef]);
 
   useEffect(() => {
-    const form = formRef.current;
-    if (!form) return;
-    const { fields, submitted } = takeEarlyInput(form);
-    const texts = fields.filter(
+    const texts = typedRef.current.splice(0).filter(
       (field) => !(field instanceof HTMLInputElement && (field.type === "checkbox" || field.type === "radio")),
     );
     // The form also missed the focus that says "the shopper has started".
     texts[0]?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     texts.forEach(replayTyped);
-    if (submitted) setSubmitWaiting(true);
-  }, [formRef]);
+    setTypedIn(true);
+  }, []);
 
   useEffect(() => {
-    if (submitWaiting) formRef.current?.requestSubmit();
-  }, [submitWaiting, formRef]);
+    if (submitWaiting && typedIn) formRef.current?.requestSubmit();
+  }, [submitWaiting, typedIn, formRef]);
 }

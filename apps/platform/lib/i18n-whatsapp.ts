@@ -28,7 +28,7 @@ export const en: Record<string, string> = {
 };
 
 export const ar: Record<string, string> = {
-    "whatsapp.usage.title": "رسائل الواتساب",
+    "whatsapp.usage.title": "رسائل واتساب",
     "whatsapp.usage.month": "هالشهر: {count} رسالة = {amount}",
     "whatsapp.usage.month.two": "هالشهر: رسالتين = {amount}",
     "whatsapp.usage.month.few": "هالشهر: {count} رسائل = {amount}",
@@ -37,12 +37,12 @@ export const ar: Record<string, string> = {
     "whatsapp.usage.monthCount.two": "هالشهر: رسالتين",
     "whatsapp.usage.monthCount.few": "هالشهر: {count} رسائل",
     "whatsapp.usage.monthCount.many": "هالشهر: {count} رسالة",
-    "whatsapp.usage.none": "بعد ما وصلت رسائل هالشهر.",
-    "whatsapp.usage.paid": "كل رسالة تنقص من محفظتك لما توصل للزبون. الرسالة اللي ما توصل ما تنحسب.",
+    "whatsapp.usage.none": "ماكو رسائل وصلت هالشهر بعد.",
+    "whatsapp.usage.paid": "كل رسالة تنخصم من محفظتك لما توصل للزبون. الرسالة اللي ما توصل ما تنحسب.",
     "whatsapp.usage.paused": "رصيدك ما يكفي لرسالة، فوقفت الرسائل التلقائية. الطلبات الجديدة تبقى توصلك. اشحن المحفظة حتى ترجع الرسائل.",
     "whatsapp.usage.held": "الرسائل التلقائية موقوفة لمتجرك: أغلب رسائله الأخيرة ما وصلت للزبون، غالباً بسبب أرقام غلط. الطلبات الجديدة تبقى توصلك: أكّدها من واتسابك. راسل الدعم حتى ترجع الرسائل.",
     "whatsapp.trial.counter": "رسائل التجربة: {sent} من {cap}",
-    "whatsapp.trial.free": "مجانية خلال التجربة، علينا. بعد التجربة كل رسالة تنقص من محفظتك.",
+    "whatsapp.trial.free": "مجانية خلال التجربة، علينا. بعد التجربة كل رسالة تنخصم من محفظتك.",
     "whatsapp.trial.capped": "خلصت رسائل التجربة المجانية، فوقفت الرسائل التلقائية. اختار باقة واشحن المحفظة حتى ترجع. الطلبات الجديدة تبقى توصلك: أكّدها من واتسابك.",
     "whatsapp.purpose.confirmation": "تأكيد الطلب",
     "whatsapp.purpose.reminder": "تذكير",

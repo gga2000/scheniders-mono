@@ -2,11 +2,15 @@ package com.usefermi.app;
 
 import android.app.Application;
 import android.content.Context;
+import android.net.http.HttpResponseCache;
 import android.util.Log;
 
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.FirebaseMessaging;
+
+import java.io.File;
+import java.io.IOException;
 
 /**
  * Catches crashes, makes the alert channels and starts push before any screen
@@ -14,6 +18,7 @@ import com.google.firebase.messaging.FirebaseMessaging;
  */
 public final class FermiApp extends Application {
     private static final String TAG = "FermiApp";
+    private static final long PICTURE_CACHE_BYTES = 4 * 1024 * 1024;
 
     @Override
     public void onCreate() {
@@ -21,7 +26,17 @@ public final class FermiApp extends Application {
         CrashReports.install(this);
         CrashReports.sendPending(this);
         Alerts.createChannels(this);
+        keepPictures(this);
         startPush(this);
+    }
+
+    /** Product pictures repeat from order to order: each is downloaded once, then only checked. */
+    private static void keepPictures(Context context) {
+        try {
+            HttpResponseCache.install(new File(context.getCacheDir(), "pictures"), PICTURE_CACHE_BYTES);
+        } catch (IOException e) {
+            Log.w(TAG, "no picture cache; each alert downloads its picture", e);
+        }
     }
 
     /** True once the Firebase identifiers are in gradle.properties. */

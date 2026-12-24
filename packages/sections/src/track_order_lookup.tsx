@@ -41,7 +41,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Track order lookup", ar: "نموذج تتبّع الطلب" },
   description: {
     en: "Phone + order number lookup form for tracking orders.",
-    ar: "نموذج بحث برقم الهاتف ورقم الطلب لتتبّع الطلبات.",
+    ar: "نموذج بحث برقم الموبايل ورقم الطلب لتتبّع الطلبات.",
   },
   thumbnail: "/sections/track_order_lookup.svg",
   valid_on: ["track", "checkout_success", "home"],

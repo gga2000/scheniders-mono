@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { z } from "zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import {
   CreditCard,
   Wallet,
@@ -13,11 +12,15 @@ import {
 } from "lucide-react";
 import { ExportButton } from "@/components/shared/export-button";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
+import { EmptyState, PageHead, SkeletonRows, TABLE_HEAD } from "@/components/shared/kit";
+import { ShopNameLink } from "@/components/shared/shop-name-link";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import { keptRequestIds, requestKey, shopKey } from "@/lib/request-ids";
 import { STAFF_REASON_MAX } from "@/lib/billing-lock-tools";
+import { STAFF_TOPUP_MIN_IQD } from "@/lib/topup-queue";
+import { cn } from "@/lib/utils";
 import { quickTopUpPlan } from "@/lib/quick-top-up";
 import { formatCount, formatIQD, formatWhen } from "@/lib/format";
 import { useAdminAuth, useCan } from "@/hooks/use-admin-auth";
@@ -30,7 +33,10 @@ import { planLabel } from "@/types/admin";
 // ---------------------------------------------------------------------------
 
 /** The top-up route's answer: a repeat of a done request moved no money. */
-const topupAnswerSchema = z.object({ newBalance: z.number(), duplicate: z.boolean().default(false) });
+const topupAnswerSchema = z
+  .object({ newBalance: z.number(), walletNow: z.number().optional(), duplicate: z.boolean().default(false) })
+  // An answer from before walletNow says only the credit's own balance.
+  .transform((answer) => ({ ...answer, walletNow: answer.walletNow ?? answer.newBalance }));
 
 interface WalletRow {
   tenant_id: string;
@@ -71,9 +77,17 @@ interface BillingData {
 
 const TYPE_STYLES: Record<string, string> = {
   topup: "bg-green-500/15 text-[var(--ink-green)]",
-  charge: "bg-amber-500/15 text-[var(--ink-amber)]",
+  charge: "bg-foreground/[0.06] text-foreground/80",
   refund: "bg-blue-500/15 text-[var(--ink-blue)]",
   adjustment: "bg-purple-500/15 text-[var(--ink-violet)]",
+};
+
+/** The wallet's line kinds, as staff say them; the database writes "topup". */
+const TYPE_LABELS: Record<string, string> = {
+  topup: "Top-up",
+  charge: "Charge",
+  refund: "Refund",
+  adjustment: "Correction",
 };
 
 const PRESET_AMOUNTS = [25_000, 50_000, 100_000, 250_000, 500_000];
@@ -154,10 +168,6 @@ export default function BillingPage() {
     });
   }
 
-  if (isError && !data) {
-    return <LoadError what="the wallets" error={error} onRetry={() => refetch()} retrying={isFetching} />;
-  }
-
   const wallets = data?.wallets ?? [];
   const transactions = data?.recentTransactions ?? [];
   const summary = data?.summary;
@@ -171,20 +181,28 @@ export default function BillingPage() {
   const topupPlan = quickTopUpPlan(topupShop, topupAmount, topupDescription);
   const toppedUpShop = wallets.find((w) => w.tenant_id === topupMutation.variables?.tenant_id);
 
+  const header = (
+    <>
+      <PageHead title="Wallets" note="Every shop's wallet, its top-ups and its charges.">
+        {/* The transactions file needs adjust_balance (api/export). */}
+        {can("adjust_balance") && <ExportButton type="transactions" label="Export transactions" />}
+      </PageHead>
+      <StaleLine read={pageRead} what="the wallets" />
+    </>
+  );
+
+  if (isError && !data) {
+    return (
+      <div className="p-4 md:p-6 space-y-6">
+        {header}
+        <LoadError what="the wallets" error={error} onRetry={() => refetch()} retrying={isFetching} />
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 md:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-[22px] font-semibold text-foreground">Wallets</h1>
-          <p className="text-[13px] text-foreground/70">
-            Every shop&apos;s wallet, its top-ups and its charges.
-          </p>
-          <StaleLine read={pageRead} what="the wallets" className="mt-2" />
-        </div>
-        {/* The transactions file needs adjust_balance (api/export). */}
-        {can("adjust_balance") && <ExportButton type="transactions" label="Export Transactions" />}
-      </div>
+      {header}
 
       {/* Headline numbers, each naming its window (board v6: one surface). */}
       <NumberStrip columns={4} label="Wallet numbers">
@@ -202,24 +220,24 @@ export default function BillingPage() {
       {showTopUp && (
         <div className="pastel-card p-4 md:p-5">
           <h2 className="text-sm font-semibold text-foreground mb-3">
-            Quick Top-Up
+            Quick top-up
           </h2>
           <form
             onSubmit={handleTopup}
-            className="flex flex-col sm:flex-row gap-3 items-end"
+            className="grid gap-x-3 gap-y-1.5 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
           >
-            {/* Merchant Select */}
-            <div className="flex-1 min-w-0">
-              <label className="block text-xs font-medium text-foreground/70 mb-1">
-                Merchant
+            <div className="min-w-0">
+              <label htmlFor="topup-shop" className="block text-xs font-medium text-foreground/70 mb-1">
+                Shop
               </label>
               <select
+                id="topup-shop"
                 value={topupTenantId}
                 onChange={(e) => changeTopup(() => setTopupTenantId(e.target.value))}
                 disabled={topupMutation.isPending}
                 className="w-full rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20 disabled:opacity-60"
               >
-                <option value="">Select merchant...</option>
+                <option value="">Pick a shop</option>
                 {sortedWallets.map((w) => (
                   <option key={w.tenant_id} value={w.tenant_id}>
                     {w.business_name} ({formatIQD(w.balance_iqd)})
@@ -228,47 +246,31 @@ export default function BillingPage() {
               </select>
             </div>
 
-            {/* Amount */}
-            <div className="flex-1 min-w-0">
-              <label className="block text-xs font-medium text-foreground/70 mb-1">
+            <div className="min-w-0">
+              <label htmlFor="topup-amount" className="block text-xs font-medium text-foreground/70 mb-1">
                 Amount (IQD)
               </label>
-              <div className="flex gap-1.5 flex-wrap mb-1.5">
-                {PRESET_AMOUNTS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => changeTopup(() => setTopupAmount(preset))}
-                    disabled={topupMutation.isPending}
-                    className={`px-2 py-0.5 rounded-lg text-xs font-semibold border transition-all disabled:opacity-60 ${
-                      topupAmount === preset
-                        ? "bg-foreground text-background border-foreground"
-                        : "bg-[var(--card-bg)] text-foreground/70 border-[var(--card-border)] hover:border-foreground/30"
-                    }`}
-                  >
-                    {formatCount(preset)}
-                  </button>
-                ))}
-              </div>
               <input
+                id="topup-amount"
                 type="number"
                 value={topupAmount}
                 onChange={(e) =>
                   changeTopup(() => setTopupAmount(e.target.value ? Number(e.target.value) : ""))
                 }
                 disabled={topupMutation.isPending}
-                placeholder="Custom amount"
-                min={1}
+                placeholder="Another amount"
+                min={STAFF_TOPUP_MIN_IQD}
                 className="w-full rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20 disabled:opacity-60"
               />
             </div>
 
             {/* Reason: on the wallet line and in the staff log */}
-            <div className="flex-1 min-w-0">
-              <label className="block text-xs font-medium text-foreground/70 mb-1">
+            <div className="min-w-0">
+              <label htmlFor="topup-reason" className="block text-xs font-medium text-foreground/70 mb-1">
                 Reason (saved in the log)
               </label>
               <input
+                id="topup-reason"
                 type="text"
                 value={topupDescription}
                 onChange={(e) => changeTopup(() => setTopupDescription(e.target.value))}
@@ -290,8 +292,28 @@ export default function BillingPage() {
               ) : (
                 <ArrowUpRight className="w-4 h-4" />
               )}
-              {topupPlan.kind === "ready" ? topupPlan.button : "Top Up"}
+              {topupPlan.kind === "ready" ? topupPlan.button : "Top up"}
             </button>
+
+            <div className="flex flex-wrap items-center gap-1.5 sm:col-span-4 sm:mt-1">
+              {PRESET_AMOUNTS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  aria-pressed={topupAmount === preset}
+                  onClick={() => changeTopup(() => setTopupAmount(preset))}
+                  disabled={topupMutation.isPending}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums border transition-all disabled:opacity-60 ${
+                    topupAmount === preset
+                      ? "bg-foreground text-background border-foreground"
+                      : "bg-[var(--card-bg)] text-foreground/70 border-[var(--card-border)] hover:border-foreground/30"
+                  }`}
+                >
+                  {formatCount(preset)}
+                </button>
+              ))}
+              <span className="ml-1 text-xs text-foreground/70">At least {formatIQD(STAFF_TOPUP_MIN_IQD)} at once</span>
+            </div>
           </form>
 
           {topupPlan.kind === "ready" && (
@@ -312,48 +334,36 @@ export default function BillingPage() {
                   today's: the wallet list below, read again, shows today's. */}
               {topupMutation.data.duplicate
                 ? `${formatIQD(topupMutation.variables.amount)} was already added${toppedUpShop ? ` to ${toppedUpShop.business_name}` : ""}, so it was not added again.`
-                : `Added ${formatIQD(topupMutation.variables.amount)}${toppedUpShop ? ` to ${toppedUpShop.business_name}` : ""}. Wallet now ${formatIQD(topupMutation.data.newBalance)}.`}
+                : `Added ${formatIQD(topupMutation.variables.amount)}${toppedUpShop ? ` to ${toppedUpShop.business_name}` : ""}. Wallet now ${formatIQD(topupMutation.data.walletNow)}.`}
             </p>
           )}
         </div>
       )}
 
       {/* Two Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 items-start lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4">
         {/* Left: Wallet Balances Table */}
         <div className="pastel-card overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--card-border)]">
             <h2 className="text-sm font-semibold text-foreground">
-              Wallet Balances
+              Wallet balances
             </h2>
           </div>
 
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-foreground/70" />
-            </div>
+            <SkeletonRows count={10} row="h-9" className="p-4" />
           ) : sortedWallets.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-foreground/70">
-              <Wallet className="w-10 h-10 mb-2" />
-              <p className="text-sm">No wallets found</p>
-            </div>
+            <EmptyState icon={Wallet} title="No wallets yet">
+              Every shop gets a wallet when it opens. It shows here at once.
+            </EmptyState>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[var(--card-border)]">
-                    <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-                      Business
-                    </th>
-                    <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-                      Plan
-                    </th>
-                    <th className="p-3 text-right text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-                      Balance
-                    </th>
-                    <th className="p-3 text-center text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-                      Status
-                    </th>
+                    <th className={cn(TABLE_HEAD, "px-3")}>Shop</th>
+                    <th className={cn(TABLE_HEAD, "px-3")}>Plan</th>
+                    <th className={cn(TABLE_HEAD, "px-3 text-right")}>Balance</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -366,32 +376,25 @@ export default function BillingPage() {
                           isLow ? "bg-rose-500/5" : ""
                         }`}
                       >
-                        <td className="p-3">
-                          <Link
-                            href={`/merchants/${w.tenant_id}`}
-                            className="font-medium text-foreground hover:underline"
-                          >
-                            {w.business_name}
-                          </Link>
+                        <td className="max-w-56 max-[1360px]:max-w-44 px-3 py-2.5">
+                          <ShopNameLink id={w.tenant_id} name={w.business_name} displayId={null} />
                         </td>
-                        <td className="p-3">
-                          <span className="text-xs font-semibold">
+                        <td className="px-3 py-2.5">
+                          <span className="whitespace-nowrap text-xs font-semibold">
                             {planLabel(w.plan)}
                           </span>
                         </td>
-                        <td className="p-3 text-right font-medium tabular-nums">
-                          {formatIQD(w.balance_iqd)}
-                        </td>
-                        <td className="p-3 text-center">
-                          {isLow ? (
-                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-[var(--ink-red)]">
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-medium tabular-nums">
+                          {/* Colour only where a shop needs a call: a wallet that is fine says nothing. */}
+                          {isLow && (
+                            <span
+                              className="mr-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-[var(--ink-red)]"
+                              title={`Under its alert amount, ${formatIQD(w.threshold_iqd)}`}
+                            >
                               Low
                             </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-green-500/15 text-[var(--ink-green)]">
-                              OK
-                            </span>
                           )}
+                          {formatIQD(w.balance_iqd)}
                         </td>
                       </tr>
                     );
@@ -403,22 +406,21 @@ export default function BillingPage() {
         </div>
 
         {/* Right: Recent Transactions */}
-        <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground mb-4">
-            Recent Transactions
-          </h2>
+        <div className="pastel-card overflow-hidden lg:sticky lg:top-4">
+          <div className="border-b border-[var(--card-border)] px-4 py-3">
+            <h2 className="text-sm font-semibold text-foreground">
+              Recent wallet lines
+            </h2>
+          </div>
 
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-foreground/70" />
-            </div>
+            <SkeletonRows count={10} row="h-9" className="p-4" />
           ) : transactions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-foreground/70">
-              <CreditCard className="w-10 h-10 mb-2" />
-              <p className="text-sm">No transactions yet</p>
-            </div>
+            <EmptyState icon={CreditCard} title="Nothing moved yet">
+              Top-ups, charges, refunds and corrections show here, newest first.
+            </EmptyState>
           ) : (
-            <div className="space-y-3 max-h-[600px] overflow-y-auto">
+            <div className="max-h-[calc(100vh-9rem)] overflow-y-auto px-4 py-1.5">
               {transactions.map((tx) => (
                 <div
                   key={tx.id}
@@ -426,28 +428,28 @@ export default function BillingPage() {
                 >
                   {/* Type badge */}
                   <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-semibold capitalize shrink-0 ${
-                      TYPE_STYLES[tx.type] ?? "bg-gray-500/15 text-foreground"
+                    className={`px-2 py-0.5 rounded-full text-xs font-semibold shrink-0 ${
+                      TYPE_STYLES[tx.type] ?? "bg-foreground/[0.06] text-foreground"
                     }`}
                   >
-                    {tx.type}
+                    {TYPE_LABELS[tx.type] ?? tx.type}
                   </span>
 
                   {/* Amount + direction icon */}
-                  <div className="flex items-center gap-1 min-w-0">
+                  <div className="flex shrink-0 items-center gap-1">
                     {tx.type === "topup" || tx.type === "refund" ? (
                       <ArrowUpRight className="w-3.5 h-3.5 text-[var(--ink-green)] shrink-0" />
                     ) : (
-                      <ArrowDownRight className="w-3.5 h-3.5 text-[var(--ink-amber)] shrink-0" />
+                      <ArrowDownRight className="w-3.5 h-3.5 text-foreground/70 shrink-0" />
                     )}
-                    <span className="text-sm font-semibold text-foreground tabular-nums">
+                    <span className="whitespace-nowrap text-sm font-semibold text-foreground tabular-nums">
                       {formatIQD(Number(tx.amount_iqd) || 0)}
                     </span>
                   </div>
 
                   {/* Business name */}
-                  <span className="text-xs text-foreground/70 truncate name-dir flex-1 min-w-0" title={tx.tenants?.business_name ?? "Unknown"}>
-                    {tx.tenants?.business_name ?? "Unknown"}
+                  <span className="text-xs text-foreground/70 truncate name-dir flex-1 min-w-0" title={tx.tenants?.business_name ?? "Shop removed"}>
+                    {tx.tenants?.business_name ?? "Shop removed"}
                   </span>
 
                   {/* Time ago */}

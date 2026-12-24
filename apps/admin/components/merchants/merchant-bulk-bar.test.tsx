@@ -28,9 +28,9 @@ describe("MerchantBulkBar over 100 shops", () => {
     bar(150);
 
     expect(screen.getByRole("status").textContent).toBe("Pick at most 100 shops (150 ticked).");
-    expect(button("Top Up").disabled).toBe(true);
-    expect(button("Extend Trial").disabled).toBe(true);
-    expect(button("Change Plan").disabled).toBe(true);
+    expect(button("Top up").disabled).toBe(true);
+    expect(button("Extend trial").disabled).toBe(true);
+    expect(button("Change plan").disabled).toBe(true);
     expect(button("Assign owner").disabled).toBe(true);
     expect(button("Export").disabled).toBe(false);
   });
@@ -39,7 +39,7 @@ describe("MerchantBulkBar over 100 shops", () => {
     bar(100);
 
     expect(screen.queryByRole("status")).toBeNull();
-    for (const name of ["Assign owner", "Top Up", "Extend Trial", "Change Plan", "Export"]) expect(button(name).disabled).toBe(false);
+    for (const name of ["Assign owner", "Top up", "Extend trial", "Change plan", "Export"]) expect(button(name).disabled).toBe(false);
   });
 });
 
@@ -49,7 +49,7 @@ describe("MerchantBulkBar Assign owner", () => {
     render(<MerchantBulkBar selectedCount={3} onClearSelection={() => {}} onBulkAction={onBulkAction} compare={false} />);
 
     const labels = screen.getAllByRole("button").map((b) => b.textContent);
-    expect(labels.slice(1)).toEqual(["Assign owner", "Top Up", "Extend Trial", "Export", "Change Plan"]);
+    expect(labels.slice(1)).toEqual(["Assign owner", "Top up", "Extend trial", "Export", "Change plan"]);
     fireEvent.click(button("Assign owner"));
     expect(onBulkAction).toHaveBeenCalledWith("assign-owner");
   });

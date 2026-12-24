@@ -70,7 +70,7 @@ export function PrimePipeline({
             </button>
         );
     };
-    const line = <span aria-hidden="true" className="h-0.5 min-w-3 flex-1 rounded-full bg-[#E4DED2] dark:bg-white/10" />;
+    const line = <span aria-hidden="true" className="h-0.5 min-w-3 flex-1 rounded-full bg-[#E4DED2] max-md:hidden dark:bg-white/10" />;
     const side = (list: PrimeBoardList, tone: keyof typeof SIDE_TONE, label: string) =>
         lists[list].length === 0 ? null : (
             <button
@@ -88,7 +88,7 @@ export function PrimePipeline({
 
     return (
         <section aria-label={t("prime.page.pipelineTitle")} className="flex flex-wrap items-center gap-x-2 gap-y-2 rounded-[22px] bg-[var(--card-bg)] shadow-[var(--card-shadow)] px-3 py-2">
-            <div className="flex min-w-0 flex-[1_1_560px] items-center gap-1.5">
+            <div className="flex min-w-0 flex-[1_1_560px] items-center gap-1.5 max-md:flex-auto max-md:flex-wrap">
                 {stage("handed_today", t("prime.page.handedToday"), cash.handed_today)}
                 {line}
                 {stage("at_branch", t("prime.page.atBranch", { branch: branchName ?? t("orders.prime.stop.branch") }), null)}

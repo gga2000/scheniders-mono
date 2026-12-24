@@ -404,22 +404,22 @@ const defaultProps: Props = {
   show_price_row: true,
   form_title_i18n: {
     en: "Fill in your details below to reserve your order:",
-    ar: "لتثبيت الحجز سجّل المعلومات أدناه:",
+    ar: "حتى نثبّت طلبك، اكتب معلوماتك هنا:",
   },
-  qty_title_i18n: { en: "Choose the quantity", ar: "اختر الكمية" },
+  qty_title_i18n: { en: "Choose the quantity", ar: "اختار الكمية" },
   payment_title_i18n: { en: "Payment method", ar: "طريقة الدفع" },
   submit_label_i18n: {
     en: "Click here to confirm your order",
-    ar: "اضغط هنا لتأكيد الطلب",
+    ar: "ثبّت طلبي",
   },
   whatsapp_label_i18n: {
     en: "Click here to order via WhatsApp",
-    ar: "اضغط هنا للحجز عبر واتساب",
+    ar: "اطلب عبر واتساب",
   },
   show_whatsapp: true,
   stock_urgency_i18n: {
     en: "Hurry — only {count} left in stock!",
-    ar: "أسرع! باقي {count} قطع فقط",
+    ar: "لحّق! باقي {count} بس",
   },
   show_description: true,
   max_qty: DEFAULT_MAX_QTY,

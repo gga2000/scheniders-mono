@@ -63,7 +63,7 @@ const WEEKDAY: Record<ContactWeekday, { ar: string; en: string; ku: string }> = 
 };
 
 const TODAY = { ar: "اليوم", en: "Today", ku: "ئەمڕۆ" };
-const TOMORROW = { ar: "باچر", en: "Tomorrow", ku: "سبەی" };
+const TOMORROW = { ar: "باجر", en: "Tomorrow", ku: "سبەی" };
 
 type Period = "morning" | "noon" | "evening";
 const PERIOD: Record<Period, { ar: string; ku: string }> = {

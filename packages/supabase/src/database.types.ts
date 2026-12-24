@@ -4632,6 +4632,7 @@ export type Database = {
         Row: {
           changed_at: string
           changed_by: string | null
+          changed_by_id: string | null
           from_status: string | null
           id: string
           notes: string | null
@@ -4642,6 +4643,7 @@ export type Database = {
         Insert: {
           changed_at?: string
           changed_by?: string | null
+          changed_by_id?: string | null
           from_status?: string | null
           id?: string
           notes?: string | null
@@ -4652,6 +4654,7 @@ export type Database = {
         Update: {
           changed_at?: string
           changed_by?: string | null
+          changed_by_id?: string | null
           from_status?: string | null
           id?: string
           notes?: string | null
@@ -5074,6 +5077,56 @@ export type Database = {
         }
         Relationships: []
       }
+      payroll_orders: {
+        Row: {
+          employee_id: string
+          order_id: string
+          payroll_id: string
+          tenant_id: string
+        }
+        Insert: {
+          employee_id: string
+          order_id: string
+          payroll_id: string
+          tenant_id: string
+        }
+        Update: {
+          employee_id?: string
+          order_id?: string
+          payroll_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_orders_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_orders_payroll_id_fkey"
+            columns: ["payroll_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payroll_records: {
         Row: {
           absence_days: number
@@ -5090,6 +5143,7 @@ export type Database = {
           net_salary: number
           notes: string | null
           order_bonus: number
+          orders_counted: string | null
           paid_at: string | null
           paid_by: string | null
           payment_method: string | null
@@ -5116,6 +5170,7 @@ export type Database = {
           net_salary?: number
           notes?: string | null
           order_bonus?: number
+          orders_counted?: string | null
           paid_at?: string | null
           paid_by?: string | null
           payment_method?: string | null
@@ -5142,6 +5197,7 @@ export type Database = {
           net_salary?: number
           notes?: string | null
           order_bonus?: number
+          orders_counted?: string | null
           paid_at?: string | null
           paid_by?: string | null
           payment_method?: string | null
@@ -8470,6 +8526,33 @@ export type Database = {
           },
         ]
       }
+      store_speed_daily: {
+        Row: {
+          day: string
+          loads: number
+          measure: string
+          page: string
+          phone: string
+          step: number
+        }
+        Insert: {
+          day: string
+          loads?: number
+          measure: string
+          page: string
+          phone: string
+          step: number
+        }
+        Update: {
+          day?: string
+          loads?: number
+          measure?: string
+          page?: string
+          phone?: string
+          step?: number
+        }
+        Relationships: []
+      }
       store_visual_baselines: {
         Row: {
           breakpoint: string
@@ -11253,6 +11336,10 @@ export type Database = {
         Returns: boolean
       }
       order_source_actor_label: { Args: { p_source: string }; Returns: string }
+      payroll_order_facts: {
+        Args: { p_from: string; p_tenant_id: string; p_to: string }
+        Returns: Json
+      }
       post_purchase_append_line: {
         Args: {
           _delivery_fee: number
@@ -11380,6 +11467,8 @@ export type Database = {
           p_employee_id: string
           p_notes?: string
           p_order_bonus: number
+          p_order_ids?: string[]
+          p_orders_counted?: string
           p_payment_method?: string
           p_period_end: string
           p_period_start: string
@@ -11431,6 +11520,15 @@ export type Database = {
           _until: string
         }
         Returns: number
+      }
+      record_store_speed: {
+        Args: {
+          _ip_key?: string
+          _page: string
+          _phone: string
+          _steps: Json
+        }
+        Returns: string
       }
       record_storefront_beacon: {
         Args: {
