@@ -47,6 +47,14 @@ import { doorCheckSlot, shownLabel } from "@scheniders/shared/service-promises";
 import { trackPixel, newPixelEventId, handOffPurchase } from "./helpers/pixels";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
+import {
+  cartSignature,
+  clearCheckoutDraft,
+  mergeCheckoutDraft,
+  readCheckoutDraft,
+  writeCheckoutDraft,
+  type UnansweredOrder,
+} from "./helpers/checkout-draft";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
 import {
   clearCustomerMemory,
@@ -375,6 +383,25 @@ export function CheckoutFormRender({
     };
   }, [referralProgram?.enabled, referralCode, form.phone]);
 
+  // What was typed before a reload of this tab, and the key of an order that
+  // was sent and never answered (helpers/checkout-draft). Declared before the
+  // customer-memory prefill, which only fills what is still blank.
+  const unansweredRef = useRef<UnansweredOrder | null>(null);
+  useEffect(() => {
+    const draft = readCheckoutDraft(tenantId);
+    if (!draft) return;
+    unansweredRef.current = draft.unanswered;
+    setForm((prev) => mergeCheckoutDraft(prev, draft.form));
+  }, [tenantId]);
+  useEffect(() => {
+    writeCheckoutDraft(tenantId, { form, unanswered: unansweredRef.current });
+  }, [tenantId, form]);
+  /** Remember (or, with null, drop) the order that is waiting for its answer. */
+  function keepUnanswered(order: UnansweredOrder | null): void {
+    unansweredRef.current = order;
+    writeCheckoutDraft(tenantId, { form, unanswered: order });
+  }
+
   // A returning shopper's details, from THIS browser only — see
   // helpers/customer-memory for why nothing is looked up by phone. Applied
   // after mount so server HTML and first client render agree; only blank
@@ -599,6 +626,13 @@ export function CheckoutFormRender({
     setDeliveryMissing(false);
     setStatus("submitting");
     setErrorLines([]);
+    // An order sent before a reload and never answered may have been placed:
+    // the same cart sends its key again and gets that order back.
+    const cart = cartSignature(items, couponCode);
+    if (!idempotencyKeyRef.current && unansweredRef.current?.cart === cart) {
+      idempotencyKeyRef.current = unansweredRef.current.idempotencyKey;
+      purchaseEventIdRef.current = unansweredRef.current.purchaseEventId;
+    }
     // Reuse the existing key on a retry; mint one on the first attempt.
     if (!idempotencyKeyRef.current) {
       idempotencyKeyRef.current = newIdempotencyKey();
@@ -606,6 +640,8 @@ export function CheckoutFormRender({
     if (!purchaseEventIdRef.current) {
       purchaseEventIdRef.current = newPixelEventId();
     }
+    // Written before the request, so a reload while it runs still knows it.
+    keepUnanswered({ idempotencyKey: idempotencyKeyRef.current, purchaseEventId: purchaseEventIdRef.current, cart });
     // A deadline per attempt and one resend of this same body, so the same
     // key, when an attempt is not answered (helpers/submit-order). A bare
     // fetch here had no deadline: on a stalled connection the spinner ran
@@ -664,6 +700,7 @@ export function CheckoutFormRender({
       if (couponRefused === "used_by_phone" || couponRefused === "used_up") {
         setCoupon(null);
         idempotencyKeyRef.current = null;
+        keepUnanswered(null);
         setErrorLines([s(couponRefused === "used_by_phone" ? "errCouponUsedByPhone" : "errCouponUsedUp")]);
         setStatus("error");
         return;
@@ -695,6 +732,7 @@ export function CheckoutFormRender({
       }
       if (issues.length > 0) {
         idempotencyKeyRef.current = null;
+        keepUnanswered(null);
         setErrorLines([
           namedSubmit ? s("errReviewAction").replace("{action}", () => namedSubmit) : s("errReview"),
           ...lines,
@@ -714,6 +752,7 @@ export function CheckoutFormRender({
       // as it is because nothing new was placed.
       idempotencyKeyRef.current = null;
       purchaseEventIdRef.current = null;
+      keepUnanswered(null);
       setStatus("duplicate");
       return;
     }
@@ -771,6 +810,8 @@ export function CheckoutFormRender({
     // against this one.
     idempotencyKeyRef.current = null;
     purchaseEventIdRef.current = null;
+    unansweredRef.current = null;
+    clearCheckoutDraft(tenantId);
     // Pixel Purchase — same event_id the server sent to CAPI (dedup),
     // handed to the thank-you page so the navigation below cannot cancel
     // it (helpers/pixels handOffPurchase).

@@ -33,6 +33,9 @@ import { FutureOrderDateError } from "@/lib/order-date-guard";
 import { reportOrderError } from "@/lib/order-telemetry";
 import type { OrderListPreview } from "@/lib/orders/list-preview";
 import { freshAccessToken } from "@/lib/authed-fetch";
+import { resendUntilAnswered } from "@/lib/connection";
+import { orderWriteErrorMessage } from "@/lib/order-status-guard";
+import { useLanguage } from "@/hooks/use-language";
 // Refetch trigger constants
 export const orderRefetchTriggers = {
     appReopen: "appReopen",
@@ -1242,16 +1245,22 @@ export function useCreateOrderMutation() {
     // The server action derives the tenant from this token — the client no
     // longer tells the server which tenant to write into.
     const { tenantId } = useAuth();
+    const { t } = useLanguage();
 
     return useMutation({
         mutationKey: [...ORDERS_LIST_MUTATION_KEY, "create"],
         mutationFn: async (orderData: CreateOrderInput) => {
-            const result = await createOrderAction(orderData, await freshAccessToken());
-            if (!result.success || !result.data) {
-                console.error("[createOrderMutation] Server action failed:", result.error);
-                throw new Error(result.error || "Failed to create order");
-            }
-            return result.data;
+            // One key for every try: a resend after a lost answer gets back
+            // the order the first try made, never a second one.
+            const keyed: CreateOrderInput = { ...orderData, idempotency_key: orderData.idempotency_key ?? crypto.randomUUID() };
+            return resendUntilAnswered(async () => {
+                const result = await createOrderAction(keyed, await freshAccessToken());
+                if (!result.success || !result.data) {
+                    console.error("[createOrderMutation] Server action failed:", result.error);
+                    throw new Error(result.error || "Failed to create order");
+                }
+                return result.data;
+            });
         },
         onMutate: async (newOrder) => {
             await cancelListFetches(queryClient, tenantId);
@@ -1296,7 +1305,7 @@ export function useCreateOrderMutation() {
             if (context?.previousOrders) {
                 queryClient.setQueryData(orderKeys.lists(), context.previousOrders);
             }
-            toast.error(err instanceof Error ? err.message : "Failed to create order");
+            toast.error(orderWriteErrorMessage(err, t));
         },
     });
 }

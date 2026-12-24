@@ -2,6 +2,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import { env } from '@/lib/env';
 import { diag } from '@/lib/diag';
 import { perfTrace } from '@/lib/perf-trace';
+import { noteServerAnswered, noteServerUnreachable, setConnectionProbe } from '@/lib/connection';
 
 // =============================================
 // JWT UTILITIES
@@ -76,46 +77,57 @@ export function supabaseTimeoutReason(): DOMException {
     return new DOMException(`Supabase request timed out after ${SUPABASE_FETCH_TIMEOUT_MS / 1000}s`, "AbortError");
 }
 
+/** Statuses the gateway gives when nothing behind it answered: the line is up, the server is not. */
+const NO_ANSWER_STATUSES = new Set([502, 503, 504, 522, 523, 524]);
+
+/** Every Supabase request of this browser: never cached, never hanging, and telling lib/connection how it went. */
+const supabaseFetch: typeof fetch = (url, options) => {
+    const _t = performance.now();
+    const urlStr = typeof url === 'string' ? url : (url instanceof Request ? url.url : 'unknown');
+    const shortUrl = urlStr.split('?')[0].replace(/https?:\/\/[^/]+/, '');
+
+    const controller = new AbortController();
+    const callerSignal = options?.signal;
+    if (callerSignal) {
+        if (callerSignal.aborted) controller.abort();
+        else callerSignal.addEventListener('abort', () => controller.abort(), { once: true });
+    }
+    const timeoutId = setTimeout(() => {
+        diag.warn(`[Supabase:Fetch] TIMEOUT after ${SUPABASE_FETCH_TIMEOUT_MS}ms url=${shortUrl}`);
+        controller.abort(supabaseTimeoutReason());
+    }, SUPABASE_FETCH_TIMEOUT_MS);
+
+    diag.log(`[Supabase:Fetch] START url=${shortUrl} method=${options?.method ?? 'GET'}`);
+    const traceId = perfTrace.requestStart(urlStr, options);
+
+    return fetch(url, { ...options, signal: controller.signal, cache: 'no-store' as RequestCache })
+        .then(response => {
+            if (NO_ANSWER_STATUSES.has(response.status)) noteServerUnreachable();
+            else noteServerAnswered();
+            perfTrace.requestDone(traceId, response);
+            diag.log(`[Supabase:Fetch] DONE url=${shortUrl} status=${response.status} took=${(performance.now() - _t).toFixed(1)}ms`);
+            return response;
+        })
+        .catch(err => {
+            if (!callerSignal?.aborted) noteServerUnreachable();
+            perfTrace.requestDone(traceId, null);
+            diag.error(`[Supabase:Fetch] FAILED url=${shortUrl} err=${err instanceof Error ? err.message : err} took=${(performance.now() - _t).toFixed(1)}ms`);
+            throw err;
+        })
+        .finally(() => clearTimeout(timeoutId));
+};
+
 export const supabase = createBrowserClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    {
-        global: {
-            fetch: (url, options) => {
-                const _t = performance.now();
-                const urlStr = typeof url === 'string' ? url : (url instanceof Request ? url.url : 'unknown');
-                const shortUrl = urlStr.split('?')[0].replace(/https?:\/\/[^/]+/, '');
-
-                const controller = new AbortController();
-                const callerSignal = options?.signal;
-                if (callerSignal) {
-                    if (callerSignal.aborted) controller.abort();
-                    else callerSignal.addEventListener('abort', () => controller.abort(), { once: true });
-                }
-                const timeoutId = setTimeout(() => {
-                    diag.warn(`[Supabase:Fetch] TIMEOUT after ${SUPABASE_FETCH_TIMEOUT_MS}ms url=${shortUrl}`);
-                    controller.abort(supabaseTimeoutReason());
-                }, SUPABASE_FETCH_TIMEOUT_MS);
-
-                diag.log(`[Supabase:Fetch] START url=${shortUrl} method=${options?.method ?? 'GET'}`);
-                const traceId = perfTrace.requestStart(urlStr, options);
-
-                return fetch(url, { ...options, signal: controller.signal, cache: 'no-store' as RequestCache })
-                    .then(response => {
-                        perfTrace.requestDone(traceId, response);
-                        diag.log(`[Supabase:Fetch] DONE url=${shortUrl} status=${response.status} took=${(performance.now() - _t).toFixed(1)}ms`);
-                        return response;
-                    })
-                    .catch(err => {
-                        perfTrace.requestDone(traceId, null);
-                        diag.error(`[Supabase:Fetch] FAILED url=${shortUrl} err=${err instanceof Error ? err.message : err} took=${(performance.now() - _t).toFixed(1)}ms`);
-                        throw err;
-                    })
-                    .finally(() => clearTimeout(timeoutId));
-            }
-        }
-    }
+    { global: { fetch: supabaseFetch } }
 );
+
+// While the line is down, the auth server's own health page says when it is
+// back: it reads nothing from the database.
+setConnectionProbe(() =>
+    supabaseFetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/health`, { headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY } })
+        .catch(() => undefined /* still down: supabaseFetch already said so */));
 
 // =============================================
 // CONNECTION HEALTH MONITORING

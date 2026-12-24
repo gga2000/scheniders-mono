@@ -54,7 +54,8 @@ function stubOrders(...answers: OrderAnswer[]) {
   return keys;
 }
 
-function renderForm() {
+/** The form as the shopper finds it: `typed` fills every field first. */
+function renderForm({ typed = true }: { typed?: boolean } = {}) {
   const Section = checkout_form.render;
   const view = render(
     <StoreBaseProvider base="/s/fixture-store">
@@ -74,11 +75,13 @@ function renderForm() {
     if (!el) throw new Error(`missing ${sel}`);
     return el;
   };
-  fireEvent.change(q<HTMLInputElement>('input[name="name"]'), { target: { value: "زبون تجريبي" } });
-  fireEvent.change(q<HTMLInputElement>('input[name="phone"]'), { target: { value: "07802301677" } });
-  fireEvent.change(q<HTMLSelectElement>('select[name="governorate"]'), { target: { value: "BG" } });
-  fireEvent.change(q<HTMLInputElement>('input[name="city"]'), { target: { value: "الكرادة" } });
-  fireEvent.change(q<HTMLTextAreaElement>('textarea[name="address"]'), { target: { value: "قرب الجسر" } });
+  if (typed) {
+    fireEvent.change(q<HTMLInputElement>('input[name="name"]'), { target: { value: "زبون تجريبي" } });
+    fireEvent.change(q<HTMLInputElement>('input[name="phone"]'), { target: { value: "07802301677" } });
+    fireEvent.change(q<HTMLSelectElement>('select[name="governorate"]'), { target: { value: "BG" } });
+    fireEvent.change(q<HTMLInputElement>('input[name="city"]'), { target: { value: "الكرادة" } });
+    fireEvent.change(q<HTMLTextAreaElement>('textarea[name="address"]'), { target: { value: "قرب الجسر" } });
+  }
   const submit = () =>
     act(async () => {
       fireEvent.submit(q<HTMLFormElement>("form"));
@@ -124,5 +127,37 @@ describe("checkout_form on a bad connection", () => {
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
     expect(useCart.getState().items).toHaveLength(0);
+  });
+
+  it("keeps what was typed and the order's key across a reload, so the next tap cannot order twice", async () => {
+    const keys = stubOrders(dropped, dropped, answer(200, { success: true, orderNumber: "SH-1", total: 18000 }));
+    const first = renderForm();
+    await first.submit();
+    await waitFor(() => expect(first.view.container.textContent).toContain("ما كدرنا نتصل. تأكد من الإنترنت"));
+    first.view.unmount();
+
+    const second = renderForm({ typed: false });
+    await waitFor(() =>
+      expect(second.view.container.querySelector<HTMLInputElement>('input[name="phone"]')?.value).toBe("07802301677"),
+    );
+    expect(second.view.container.querySelector<HTMLTextAreaElement>('textarea[name="address"]')?.value).toBe("قرب الجسر");
+    await second.submit();
+    await waitFor(() => expect(window.sessionStorage.getItem("schn:last-order")).toContain("SH-1"));
+    expect(keys).toHaveLength(3);
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it("takes a changed cart after a reload as a new order", async () => {
+    const keys = stubOrders(dropped, dropped, answer(200, { success: true, orderNumber: "SH-2", total: 36000 }));
+    const first = renderForm();
+    await first.submit();
+    await waitFor(() => expect(keys).toHaveLength(2));
+    first.view.unmount();
+
+    useCart.setState({ items: [{ ...LINE, quantity: 2 }] });
+    const second = renderForm({ typed: false });
+    await second.submit();
+    await waitFor(() => expect(keys).toHaveLength(3));
+    expect(keys[2]).not.toBe(keys[0]);
   });
 });

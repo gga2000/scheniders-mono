@@ -26,7 +26,8 @@ import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { calcSuggestedQty, supplyReorderState, urgencyFor } from "@/lib/utils/supply-reorder";
 import { purchaseOrderErrorKey } from "@/lib/po-error-message";
-import { createPurchaseOrder } from "@/lib/repositories/purchase-orders";
+import { createPurchaseOrder, type NewPurchaseOrder } from "@/lib/repositories/purchase-orders";
+import { saveOnce } from "@/lib/save-once";
 import { PoSendConfirmDialog } from "./po-send-confirm-dialog";
 import { useDraftPosBySupply, useDraftPoBySupplier, supplierKey } from "@/hooks/use-draft-pos-by-supply";
 import { usePurchaseOrderActions } from "@/hooks/use-purchase-order-actions";
@@ -222,7 +223,7 @@ export function ReorderDrawer({
 
             // One database call: number, header, lines and total in a single
             // transaction, so a failure never leaves an empty or half-priced draft.
-            const created = await createPurchaseOrder({
+            const po: NewPurchaseOrder = {
                 tenantId,
                 supplierName: group.supplierName,
                 supplierContact: group.supplierContact || null,
@@ -232,7 +233,9 @@ export function ReorderDrawer({
                     .toISOString()
                     .split("T")[0],
                 lines,
-            });
+            };
+            // A repeat would add the quantities to the supplier's draft again.
+            const created = await saveOnce("purchase-order", po, (requestId) => createPurchaseOrder({ ...po, requestId }));
             return { poNumber: created.poNumber, itemCount: lines.length, addedToDraft: draftOf(group)?.id === created.id };
         },
         // Returned so the mutation (and the "generating" spinner) waits for the

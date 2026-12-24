@@ -1,0 +1,162 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { runInNewContext } from "node:vm";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+
+/*
+ * public/sw.js decides what opens without internet. It is a plain script, so
+ * it runs here in its own context with an in-memory cache.
+ */
+
+const SOURCE = readFileSync(resolve(__dirname, "../public/sw.js"), "utf8");
+const ORIGIN = "https://app.test";
+const PAGE = '<html><script src="/_next/static/a.js"></script></html>';
+
+type FetchEventLike = {
+    request: { url: string; mode: string; method: string; headers: Headers };
+    respondWith: (answer: Promise<Response>) => void;
+    waitUntil: (work: Promise<unknown>) => void;
+};
+
+function startWorker(network: (url: string) => Promise<Response>, openPages: string[] = []) {
+    const stores = new Map<string, Map<string, Response>>();
+    const keyOf = (request: string | { url: string }) =>
+        new URL(typeof request === "string" ? request : request.url, ORIGIN).href;
+    const open = async (name: string) => {
+        const store = stores.get(name) ?? new Map<string, Response>();
+        stores.set(name, store);
+        return {
+            match: async (request: string) => store.get(keyOf(request))?.clone(),
+            put: async (request: string, response: Response) => void store.set(keyOf(request), response),
+            add: async (request: string) => {
+                const response = await network(keyOf(request));
+                if (!response.ok) throw new TypeError("bad response");
+                store.set(keyOf(request), response);
+            },
+            keys: async () => [...store.keys()].map((url) => ({ url })),
+            delete: async (request: { url: string }) => store.delete(keyOf(request)),
+        };
+    };
+    const listeners = new Map<string, (event: FetchEventLike) => void>();
+    runInNewContext(SOURCE, {
+        self: {
+            location: { origin: ORIGIN },
+            clients: { claim: async () => undefined, matchAll: async () => openPages.map((path) => ({ url: ORIGIN + path })) },
+            addEventListener: (type: string, listener: (event: FetchEventLike) => void) => listeners.set(type, listener),
+        },
+        caches: {
+            open,
+            keys: async () => [...stores.keys()],
+            delete: async (name: string) => stores.delete(name),
+            match: async (request: string, options?: { cacheName?: string }) => {
+                const names = options?.cacheName ? [options.cacheName] : [...stores.keys()];
+                for (const name of names) {
+                    const found = stores.get(name)?.get(keyOf(request));
+                    if (found) return found.clone();
+                }
+                return undefined;
+            },
+        },
+        fetch: (request: string | { url: string }) => network(keyOf(request)),
+        URL, Response, Date, Promise, Set, Math, setTimeout,
+    });
+
+    /** Sends one request through the worker and lets its background work finish. */
+    async function request(path: string, over: Partial<FetchEventLike["request"]> = {}) {
+        let answer: Promise<Response> | undefined;
+        const work: Promise<unknown>[] = [];
+        listeners.get("fetch")?.({
+            request: { url: ORIGIN + path, mode: "navigate", method: "GET", headers: new Headers(), ...over },
+            respondWith: (response) => { answer = response; },
+            waitUntil: (promise) => { work.push(promise); },
+        });
+        await vi.runAllTimersAsync();
+        const response = await answer;
+        await vi.runAllTimersAsync();
+        await Promise.all(work);
+        return response?.text();
+    }
+    async function activate() {
+        const work: Promise<unknown>[] = [];
+        listeners.get("activate")?.({
+            request: { url: ORIGIN, mode: "", method: "GET", headers: new Headers() },
+            respondWith: () => undefined,
+            waitUntil: (promise) => { work.push(promise); },
+        });
+        await vi.runAllTimersAsync();
+        await Promise.all(work);
+    }
+    return { request, open, activate };
+}
+
+const page = (body = PAGE) =>
+    new Response(body, { headers: { "content-type": "text/html; charset=utf-8", date: new Date().toUTCString() } });
+const offline = () => Promise.reject(new TypeError("Failed to fetch"));
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe("service worker pages", () => {
+    it("opens a visited page offline, whatever its query", async () => {
+        let up = true;
+        const worker = startWorker(async (url) => (up ? (url.endsWith(".js") ? new Response("js") : page()) : offline()));
+        await worker.request("/orders");
+        up = false;
+        expect(await worker.request("/orders?status=confirmed")).toBe(PAGE);
+    });
+
+    it("keeps the page that was already open when it started", async () => {
+        let up = true;
+        const worker = startWorker(
+            async (url) => (up ? (url.endsWith(".js") ? new Response("js") : page()) : offline()),
+            ["/orders?status=new"],
+        );
+        await worker.activate();
+        up = false;
+        expect(await worker.request("/orders")).toBe(PAGE);
+    });
+
+    it("keeps the page of an in-app click too", async () => {
+        let up = true;
+        const worker = startWorker(async (url) => (up ? (url.endsWith(".js") ? new Response("js") : page()) : offline()));
+        await worker.request("/customers?_rsc=x1", { mode: "cors", headers: new Headers({ RSC: "1" }) });
+        up = false;
+        expect(await worker.request("/customers")).toBe(PAGE);
+    });
+
+    it("opens the kept copy when the line hangs", async () => {
+        let hang = false;
+        const worker = startWorker(async (url) => {
+            if (url.endsWith(".js")) return new Response("js");
+            if (hang) await new Promise((done) => setTimeout(done, 60_000));
+            return page(hang ? `${PAGE}late` : PAGE);
+        });
+        await worker.request("/orders");
+        hang = true;
+        expect(await worker.request("/orders")).toBe(PAGE);
+    });
+
+    it("leaves the older copy when a new page's files do not arrive", async () => {
+        let next = false;
+        let up = true;
+        const worker = startWorker(async (url) => {
+            if (!up || url.endsWith("b.js")) return offline();
+            if (url.endsWith(".js")) return new Response("js");
+            return page(next ? PAGE.replace("a.js", "b.js") : PAGE);
+        });
+        await worker.request("/orders");
+        next = true;
+        await worker.request("/orders");
+        up = false;
+        expect(await worker.request("/orders")).toBe(PAGE);
+    });
+
+    it("never keeps a redirect or an error", async () => {
+        let up = true;
+        const worker = startWorker(async () => (up ? new Response("no", { status: 500, headers: { "content-type": "text/html" } }) : offline()));
+        await (await worker.open("schenider-v4")).put("/offline", new Response("offline page"));
+        await worker.request("/orders");
+        up = false;
+        expect(await worker.request("/orders")).toBe("offline page");
+    });
+});

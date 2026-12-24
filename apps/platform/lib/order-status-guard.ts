@@ -1,3 +1,5 @@
+import { isConnectionFailure } from "@/lib/connection";
+
 /**
  * A delivered order that has an exchange or return cannot be moved to
  * rejected, cancelled or no answer: `orders_guard_exchanged_original_status`
@@ -33,6 +35,8 @@ export function orderWriteErrorMessage(error: unknown, t: (key: string) => strin
         return t("orders.status.exchangedOriginal");
     }
     if (error instanceof Error && error.message === "CONFLICT_DETECTED") return t("orders.error.conflict");
+    // No answer: the browser's own words for it are English and say nothing useful.
+    if (isConnectionFailure(error)) return t("connection.noAnswer");
     if (error instanceof Error && error.message) return error.message;
     return t("orders.error.updateFailed");
 }
