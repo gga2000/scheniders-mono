@@ -19,14 +19,15 @@ BEGIN
 END $$;
 
 -- Reference: the counts of refresh_tenant_public_stats from
--- 20261104011510_orders_stock_taken_excluded_from_sales.sql, every shop.
+-- 20261104011510_orders_stock_taken_excluded_from_sales.sql, every shop, with
+-- one change (20261224162832): a delivered order counts like a completed one.
 CREATE FUNCTION pg_temp.full_count()
 RETURNS TABLE (tenant_id uuid, completed_orders bigint, customers bigint, governorates_served bigint,
                first_order_at timestamptz, orders_7d bigint)
 LANGUAGE sql STABLE AS $$
     SELECT
         o.tenant_id,
-        count(*) FILTER (WHERE o.status = 'completed'),
+        count(*) FILTER (WHERE o.status IN ('delivered', 'completed')),
         count(DISTINCT public.normalize_phone(o.phone))
             FILTER (WHERE o.phone IS NOT NULL AND o.phone <> ''),
         count(DISTINCT coalesce(

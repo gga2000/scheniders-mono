@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect, useRef, useLayoutEffect } from "react";
-import { supabase, type Order, type MessageTemplate } from "@/lib/supabase";
+import type { Order, MessageTemplate } from "@/lib/supabase";
+import { sideRead } from "@/lib/side-read";
 import { normalizePhoneForSearch } from "@/lib/order-utils";
 import { useAuth } from "@/components/auth/auth-provider";
 import { computeCustomerOrderCounts, findOrderDuplicates } from "@/lib/order-duplicates";
@@ -58,9 +59,9 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
 
     useEffect(() => {
         const mounted = { value: true };
-        async function fetchBlacklist() {
+        async function fetchBlacklist(shop: string) {
             try {
-                const { data } = await supabase.from("blacklist").select("phone, reason, notes, added_by").eq("tenant_id", tenantId);
+                const data = await sideRead("blacklist", shop);
                 if (mounted.value) {
                     setAuxData(prev => ({
                         ...prev,
@@ -71,7 +72,7 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
                         // blacklisted customer saved as "+964…" or "7…" would never
                         // have matched — the blacklist would silently let the order
                         // through, which is the one thing it exists to prevent.
-                        blacklistMap: new Map((data || []).map((b: BlacklistEntry) => [normalizePhoneForSearch(b.phone), b])),
+                        blacklistMap: new Map(data.map((b) => [normalizePhoneForSearch(b.phone), b])),
                     }));
                 }
             } catch (err) {
@@ -80,7 +81,7 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
         }
 
         if (tenantId) {
-            fetchBlacklist();
+            fetchBlacklist(tenantId);
         }
 
         return () => { mounted.value = false; };
@@ -88,13 +89,13 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
 
     useEffect(() => {
         const mounted = { value: true };
-        async function fetchTemplates() {
+        async function fetchTemplates(shop: string) {
             try {
-                const { data } = await supabase.from("message_templates").select("*").eq("is_active", true).order("sort_order");
+                const data = await sideRead("messageTemplates", shop);
                 if (mounted.value) {
                     setAuxData(prev => ({
                         ...prev,
-                        messageTemplates: data || [],
+                        messageTemplates: data,
                     }));
                 }
             } catch (err) {
@@ -103,7 +104,7 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
         }
 
         if (tenantId && listSettled) {
-            fetchTemplates();
+            fetchTemplates(tenantId);
         }
 
         return () => { mounted.value = false; };

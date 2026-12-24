@@ -34,6 +34,8 @@ CREATE TABLE public.tenant_members (
     user_id uuid NOT NULL,
     role text NOT NULL,
     status text NOT NULL DEFAULT 'active',
+    invited_at timestamptz NOT NULL DEFAULT '2026-01-01',
+    joined_at timestamptz,
     PRIMARY KEY (tenant_id, user_id)
 );
 
@@ -110,6 +112,41 @@ CREATE TABLE public.support_view_sessions (
     expires_at timestamptz NOT NULL,
     ended_at timestamptz
 );
+
+-- What payroll_order_facts and the order list of run_payroll read.
+CREATE TABLE public.user_permissions (tenant_id uuid, user_id uuid, permission text, is_granted boolean);
+CREATE TABLE public.role_permissions (role text, permission text);
+INSERT INTO public.role_permissions VALUES ('viewer', 'system.financials.view');
+CREATE TABLE public.tenants (id uuid PRIMARY KEY);
+CREATE TYPE public.refund_status AS ENUM ('none', 'pending', 'partially_refunded', 'refunded');
+CREATE TABLE public.orders (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL,
+    status text NOT NULL DEFAULT 'completed',
+    completed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    deleted_at timestamptz,
+    is_test boolean NOT NULL DEFAULT false,
+    is_return boolean DEFAULT false,
+    is_replacement boolean NOT NULL DEFAULT false,
+    original_order_id uuid,
+    take_kind text,
+    refund_status public.refund_status NOT NULL DEFAULT 'none',
+    till_session_id uuid,
+    entered_by uuid
+);
+CREATE TABLE public.order_status_history (
+    order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+    from_status text,
+    to_status text NOT NULL,
+    changed_by text,
+    changed_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.till_clock (tenant_id uuid, user_id uuid, clock_in timestamptz, clock_out timestamptz);
+
+-- run_payroll as it was before the order list, for the migration to replace.
+CREATE FUNCTION public.run_payroll(uuid, date, date, numeric, integer, numeric, integer, numeric, text, text, numeric)
+RETURNS public.payroll_records LANGUAGE sql AS $$ SELECT NULL::public.payroll_records $$;
 
 -- The shop's plan and unpaid lock: a paying Team shop unless a check says otherwise.
 CREATE FUNCTION public.tenant_billing_lock(p_tenant_id uuid) RETURNS TABLE (reason text) LANGUAGE sql STABLE AS $$

@@ -250,6 +250,24 @@ describe("what lands on the order", () => {
     expect(storedOrder(fake).delivery_fee).toBe(0);
   });
 
+  it("applies the shop's delivery offer, as the checkout would for the same basket (audit OR-15)", async () => {
+    const freeFrom50 = {
+      id: "0f000000-0000-4000-8000-000000000003", tenant_id: TENANT, scope_kind: "store", group_id: null, product_ids: null,
+      min_subtotal_iqd: 50000, min_pieces: null, governorates: null, reward_kind: "free_delivery", reward_value: null,
+      is_active: true, combines: true, starts_at: null, ends_at: null, created_at: "2026-12-16T00:00:00Z",
+    };
+    // 45,000 pays 5,000 delivery; the add-on's 8,000 takes it past 50,000.
+    const store = () => tables({ offers: [freeFrom50], orders: [order({ price: 45000, items: [{ ...parentLine, price: 45000 }] })] });
+    install(store());
+    const listed = await (await GET(getReq(proofFor()), ctx())).json();
+    expect(listed.offers[0].total_if_added).toBe(53000);
+
+    const fake = install(store());
+    const res = await POST(postReq({ product_id: ADDON }, proofFor()), ctx());
+    expect(await res.json()).toMatchObject({ success: true, total: 53000, delivery_fee: 0 });
+    expect(storedOrder(fake).delivery_fee).toBe(0);
+  });
+
   it("leaves a delivery fee the merchant set by hand alone", async () => {
     const fake = install(tables({ orders: [order({ price: 55000, delivery_fee: 2500, items: [{ ...parentLine, price: 55000 }] })] }));
     await POST(postReq({ product_id: ADDON }, proofFor()), ctx());

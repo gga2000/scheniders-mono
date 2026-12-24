@@ -3,7 +3,7 @@ import { primeDayBatches } from "./day-batches";
 import type { PrimeMonthParcel } from "./month-report";
 
 const NOW = Date.parse("2026-11-05T09:00:00Z");
-const parcel = (sentAt: string, orderStatus: string): PrimeMonthParcel => ({ orderNumber: "1", customerName: "", city: null, sentAt, orderStatus, collected: null, fee: null, primeStatus: null });
+const parcel = (sentAt: string, orderStatus: string): PrimeMonthParcel => ({ orderNumber: "1", customerName: "", city: null, sentAt, orderStatus, collected: null, fee: null, primeStatus: null, shipmentStatus: null, stepCode: null, primeCancelled: false });
 
 describe("primeDayBatches", () => {
     it("files each parcel under the Baghdad day it was handed over and by what became of it", () => {

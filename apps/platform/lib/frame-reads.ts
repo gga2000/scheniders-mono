@@ -101,6 +101,14 @@ const billingLockSchema = z.object({
      * the shop is never told which store or why.
      */
     previous_store: z.boolean().default(false),
+    /** Renewal is switched off: the paid month ends and is not charged. */
+    renewal_off: z.boolean().default(false),
+    /**
+     * What a delivered order takes from this shop now (plan_order_fee): the fee
+     * in force when its paid month started, which a price change since does not
+     * reach. Null until 20261224162337 is live; then the plan's own price stands in.
+     */
+    order_fee_iqd: z.coerce.number().nullable().default(null),
 });
 export type BillingLock = z.infer<typeof billingLockSchema>;
 

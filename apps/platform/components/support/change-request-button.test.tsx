@@ -8,6 +8,7 @@ const thread: { data: { whatsapp: string | null } | undefined } = { data: undefi
 const openChat = vi.fn();
 vi.mock("@/hooks/use-support", () => ({
     useSupportThread: () => thread,
+    useWarmSupportThread: () => vi.fn(),
     useSupportAction: () => ({ mutate, isPending: false }),
 }));
 vi.mock("@/components/providers/language-provider", () => ({

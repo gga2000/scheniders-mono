@@ -16,7 +16,10 @@ const ORDER_COLUMNS = "order_id, customer_name, city, status, price, delivery_fe
 
 const rowSchema = z.object({
     sent_at: z.string(),
+    shipment_status: z.string().nullable(),
+    step_code: z.string().nullable(),
     step_name: z.string().nullable(),
+    cancelled_at: z.string().nullable(),
     receipt_amount_iqd: z.coerce.number().nullable(),
     shipment_charge: z.coerce.number().nullable(),
     orders: z.object({
@@ -51,6 +54,9 @@ export function primeMonthParcel(r: PrimeMonthRow): PrimeMonthParcel {
         collected: r.receipt_amount_iqd === null ? null : primeCollectIqd(r.receipt_amount_iqd, r.orders),
         fee: r.shipment_charge,
         primeStatus: r.step_name,
+        shipmentStatus: r.shipment_status,
+        stepCode: r.step_code,
+        primeCancelled: r.cancelled_at !== null,
     };
 }
 
@@ -60,7 +66,7 @@ async function fetchRange(tenantId: string, range: { from: string; to: string })
     for (let from = 0; ; from += PAGE) {
         const { data, error } = await supabase
             .from("prime_shipments")
-            .select(`sent_at, step_name, receipt_amount_iqd, shipment_charge, orders!inner(${ORDER_COLUMNS})`)
+            .select(`sent_at, shipment_status, step_code, step_name, cancelled_at, receipt_amount_iqd, shipment_charge, orders!inner(${ORDER_COLUMNS})`)
             .eq("tenant_id", tenantId)
             .gte("sent_at", range.from)
             .lt("sent_at", range.to)

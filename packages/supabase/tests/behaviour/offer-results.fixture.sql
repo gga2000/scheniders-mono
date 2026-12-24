@@ -107,3 +107,6 @@ CREATE TABLE public.wallet_transactions (
     reference_id text,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- The plan's lock has its own suite (plan-server-lock); this shop's plan opens offers.
+CREATE FUNCTION public.require_plan_feature(p_tenant_id uuid, VARIADIC p_keys text[]) RETURNS void LANGUAGE sql STABLE AS $$ SELECT $$;

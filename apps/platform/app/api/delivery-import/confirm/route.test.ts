@@ -24,7 +24,7 @@ const state = vi.hoisted(() => ({
     importError: null as null | { code: string; message: string; details?: string },
     auditError: null as null | { message: string },
     readStatus: "in_transit",
-    readDeliveredAt: null as string | null,
+    readOrder: {} as Record<string, unknown>,
 }));
 
 vi.mock("@/lib/supabase-server", () => ({ createSupabaseServiceClient: () => recordingSupabase }));
@@ -51,7 +51,7 @@ beforeEach(() => {
     state.importError = null;
     state.auditError = null;
     state.readStatus = "in_transit";
-    state.readDeliveredAt = null;
+    state.readOrder = {};
     respond((q) => {
         if (q.target === "delivery_import_items" && q.ops.some((o) => o.op === "insert")) {
             return { data: null, error: state.auditError };
@@ -68,8 +68,8 @@ beforeEach(() => {
             // The server's own read of the orders: what the browser claims is ignored.
             return {
                 data: [ORDER_1, ORDER_2].map((id) => ({
-                    id, status: state.readStatus, price: 30000, delivered_at: state.readDeliveredAt,
-                    needs_attention: false, attention_reasons: null, delivery_note: null,
+                    id, status: state.readStatus, price: 30000, discount_amount: 0, items: [{ price: 30000, quantity: 1 }], delivery_fee: 0,
+                    payment_status: "cod", needs_attention: false, attention_reasons: null, delivery_note: null, ...state.readOrder,
                 })),
                 error: null,
             };
@@ -146,12 +146,32 @@ describe("POST /api/delivery-import/confirm", () => {
         expect(update?.ops.some((o) => o.op === "eq" && o.args[0] === "status" && o.args[1] === "in_transit")).toBe(true);
         const [audit] = auditRows();
         expect(audit).toMatchObject({ previous_status: "in_transit", new_status: "delivered" });
-        expect(audit.previous_values).toMatchObject({ status: "in_transit", price: 30000, delivered_at: null });
+        expect(audit.previous_values).toMatchObject({ status: "in_transit", price: 30000, discount_amount: 0 });
+        // The database stamps the sale day (OR-9).
+        expect(values).not.toHaveProperty("delivered_at");
+    });
+
+    const PDF_PRICE = [{ pdfRowNumber: 1, orderId: ORDER_1, matchCategory: "amount_mismatch", matchDetails: "", resolutionAction: "process_with_pdf_price" }];
+
+    it("takes the delivery fee out of the statement's cash and records the change as a discount (audit OR-5, OR-8)", async () => {
+        state.readOrder = { delivery_fee: 5000 };
+        await post(PDF_PRICE);
+        const update = queriesOn("orders").find((q) => q.ops.some((o) => o.op === "update"));
+        expect(update?.ops.find((o) => o.op === "update")?.args[0]).toMatchObject({ price: 20000, discount_amount: 10000, status: "delivered" });
+    });
+
+    it.each([
+        ["was already paid", { payment_status: "prepaid" }],
+        ["costs more to deliver than the statement's cash", { delivery_fee: 30000 }],
+    ])("never writes the statement's cash as the price of an order that %s", async (_, order) => {
+        state.readOrder = order;
+        await post(PDF_PRICE);
+        expect(queriesOn("orders").some((q) => q.ops.some((o) => o.op === "update"))).toBe(false);
+        expect(auditRows()[0]).toMatchObject({ action: "failed" });
     });
 
     it("leaves a completed order completed and keeps its delivery day (audit R3-1)", async () => {
         state.readStatus = "completed";
-        state.readDeliveredAt = "2026-10-28T09:00:00Z";
         const res = await post([{ pdfRowNumber: 1, orderId: ORDER_1, matchCategory: "already_delivered", matchDetails: "already completed" }]);
         expect(res.status).toBe(200);
         const update = queriesOn("orders").find((q) => q.ops.some((o) => o.op === "update"));

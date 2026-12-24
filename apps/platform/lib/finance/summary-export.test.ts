@@ -9,7 +9,7 @@ const summary: FinanceSummary = {
     refunds: { count: 0, amount: 0 },
     expenses: [{ category: "marketing", amount: 10_000 }],
     salaries_paid: 0,
-    courier: { prime_fee: 5_000, prime_parcels: 1, file_fee: 4_000, file_orders: 1 },
+    courier: { prime_fee: 5_000, prime_parcels: 1, file_fee: 4_000, file_orders: 1, customer_fee: 0, customer_orders: 0, refund_trip_fee: 0, refund_trips: 0 },
     cash: {
         in_transit: { count: 0, amount: 0 },
         stuck: { count: 0, amount: 0 },

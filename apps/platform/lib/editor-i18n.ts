@@ -555,6 +555,7 @@ export const STRINGS = {
         disabled_no_changes: { en: "Nothing to publish — make a change first.", ar: "ماكو شي للنشر — غيّر شي أول.", ku: "هیچ شت بۆ بڵاوکردنەوە نییە — سەرەتا گۆڕانکارییەک بکە." },
         failed: { en: "Publish failed — please try again.", ar: "ما كدرنا ننشر — جرّب مرة ثانية.", ku: "بڵاوکردنەوە سەرنەکەوت — تکایە دووبارە هەوڵبدەرەوە." },
         retry: { en: "Retry publish", ar: "إعادة المحاولة", ku: "دووبارە هەوڵبدەرەوە" },
+        locked_message: { en: "Your draft turns on a tool your plan does not open. Switch it off, then publish.", ar: "مسودتك بيها أداة ما مفتوحة بباقتك. طفّيها وانشر.", ku: "ڕەشنووسەکەت ئامرازێک چالاک دەکات کە پلانەکەت نایکاتەوە. بیکوژێنەوە، پاشان بڵاوی بکەرەوە." },
         conflict_message: { en: "Someone else published changes since you opened the editor. Reload to get the latest before publishing again — your draft is kept.", ar: "واحد ثاني نشر تغييرات من فتحت المحرر. حدّث الصفحة حتى تاخذ الأحدث قبل ما تنشر مرة ثانية — مسودتك محفوظة.", ku: "کەسێکی تر گۆڕانکاری بڵاوکردەوە لەو کاتەوەی دەستکاریکەرەکەت کردەوە. دووبارە باری بکەرەوە بۆ وەرگرتنی نوێترین پێش بڵاوکردنەوە — ڕەشنووسەکەت پارێزراوە." },
         conflict_reload: { en: "Reload", ar: "حدّث الصفحة", ku: "دووبارە بارکردنەوە" },
         // Another editor open at the same time: whole-draft saves overwrite

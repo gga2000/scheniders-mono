@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ProductVariant } from "@/types/product";
 import { hasStockWithoutCost } from "./missing-cost";
 
-const base = { product_type: "physical" as const, is_archived: false, stock_quantity: 5, cost: undefined, variants: [] as ProductVariant[] };
+const base = { product_type: "physical" as const, is_archived: false, stock_quantity: 5, price: 10_000, cost: undefined, variants: [] as ProductVariant[] };
 const variant = (stock: number, cost?: number): ProductVariant =>
     ({ id: "v", product_id: "p", created_at: "", name: "v", stock_quantity: stock, cost }) as ProductVariant;
 
