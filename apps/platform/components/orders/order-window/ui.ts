@@ -15,7 +15,7 @@ export const OW_WINDOW_VARS = [
     "[--ow-top:clamp(12px,4.4dvh,40px)] [--ow-line:#CFCAC4] [--ow-soft:var(--background-soft)] dark:[--ow-line:#4a4842] dark:[--ow-soft:#242320]",
     "[--ow-body:#F7F4EF] [--ow-tint:#FBFAF7] dark:[--ow-body:#131211] dark:[--ow-tint:#211F1D]",
     "[--ow-on:#1E1E1E] [--ow-on-text:#FFFFFF] [--ow-on-line:#1E1E1E]",
-    "dark:[--ow-on:rgba(229,36,59,0.12)] dark:[--ow-on-text:#E5243B] dark:[--ow-on-line:rgba(229,36,59,0.4)]",
+    "dark:[--ow-on:rgba(244,242,237,0.12)] dark:[--ow-on-text:#F4F2ED] dark:[--ow-on-line:rgba(244,242,237,0.4)]",
 ].join(" ");
 
 /**

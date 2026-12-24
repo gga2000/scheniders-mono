@@ -7,10 +7,13 @@ import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { CreateOrderModal } from "@/components/orders/create-order-modal";
 import { useOrderCrud } from "@/hooks/use-order-crud";
 import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
-import { Plus, Download } from "lucide-react";
+import { Activity, AlertTriangle, ArrowLeftRight, CalendarDays, CalendarRange, Clock, Download, Flame, MapPin, Megaphone, Package, PackageCheck, Plus, Timer, TrendingUp, Trophy } from "lucide-react";
 import { baghdadHour, ordersDrillQuery, type DateRangeKey } from "@/lib/analytics/dashboard-calculations";
 import { workQueueFromStatusCounts } from "@/lib/analytics/dashboard-work-queue";
-import { useGeoFacts } from "@/hooks/use-dashboard-order-facts";
+import { useGeoFacts, useTrendFacts } from "@/hooks/use-dashboard-order-facts";
+import { useDashboardMonthlySales } from "@/hooks/use-dashboard-monthly-sales";
+import { REJECTION_MIN_ORDERS, quietForecast, quietHeatmap, quietMonths, quietStageTimes, quietWeeks, rejectionRows } from "@/lib/analytics/dashboard-quiet";
+import { QuietCard, WidgetRow, type QuietLine } from "@/components/dashboard/widget-row";
 import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-query-state";
 import { useAuth } from "@/hooks/use-auth";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
@@ -22,7 +25,7 @@ import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { WidgetBoundary } from "@/components/dashboard/widget-boundary";
 import { StoreOverviewRow } from "@/components/dashboard/bento/store-overview-row";
 import { useDashboardRange } from "@/hooks/use-dashboard-range";
-import type { RevenueWindowPick } from "@/lib/analytics/dashboard-bento";
+import { BENTO_FACT_DAYS, type RevenueWindowPick } from "@/lib/analytics/dashboard-bento";
 import { TodayStrip } from "@/components/dashboard/widgets/today-strip";
 import { BuildStoreBanner } from "@/components/dashboard/build-store-banner";
 import { TrialReportSlot } from "@/components/billing/trial-report-slot";
@@ -122,6 +125,11 @@ export default function Home() {
   const rangeQuery = useDashboardMetricsQuery(dateRange);
   const rangeScoped = rangeQuery.data;
   const geoFacts = useGeoFacts(dateRange);
+  // The same reads the charts below share; here only to know whether they have anything to draw.
+  const onDesktop = isMounted && !isMobile;
+  const noOrdersLately = useTrendFacts(BENTO_FACT_DAYS, onDesktop).data?.length === 0;
+  const monthlySales = useDashboardMonthlySales(onDesktop && seasonality.allowed);
+  const [writingAnnouncement, setWritingAnnouncement] = useState(false);
 
   const aggregatesQuery = useOrdersAggregates({});
   const workQueue = useMemo(
@@ -221,6 +229,12 @@ export default function Home() {
     router.push(`/orders?${query.toString()}`);
   };
 
+  const quietPeak: QuietLine | false = !!rangeScoped && quietHeatmap(rangeScoped.peakHeatmap) && { icon: Flame, title: t("dashboard.heatmap.title"), why: t("dashboard.bento.noOrdersPeriod") };
+  const quietRate: QuietLine | false = dashboardMetrics.deliveryRate.currentRate === null && { icon: PackageCheck, title: t("dashboard.deliveryRate.title"), why: t("dashboard.deliveryRate.noData") };
+  const quietTimes: QuietLine | false = !!rangeScoped && quietStageTimes(rangeScoped.avgTimePerStage) && { icon: Timer, title: t("dashboard.avgTime.title"), why: t("dashboard.bento.noOrdersPeriod") };
+  const deliveryRateCard = <WidgetBoundary label="delivery-rate"><DeliverySuccessRate metrics={dashboardMetrics.deliveryRate} /></WidgetBoundary>;
+  const avgTimeCard = <WidgetBoundary label="avg-time-per-stage">{rangeScoped ? <AvgTimePerStage metrics={rangeScoped.avgTimePerStage} periodLabel={periodLabel} /> : rangePlaceholder}</WidgetBoundary>;
+
   return (
     <div className="bidi-text min-h-screen p-6 md:p-8 bg-[var(--background)]">
       <div className="max-w-[1920px] mx-auto space-y-6">
@@ -284,10 +298,21 @@ export default function Home() {
           </div>
         </div>
 
+        {/* Today's work first: the two work queues now, refused at the door in the period */}
+        <WidgetBoundary label="stats-grid">
+          {workQueue ? (
+            <StatsGrid stats={workQueue} rejectedInPeriod={rejectedInPeriod} periodLabel={periodLabel} onCardClick={handleStatCardClick} />
+          ) : aggregatesQuery.isError ? (
+            <WidgetLoadError onRetry={() => void aggregatesQuery.refetch()} className="min-h-[70px]" />
+          ) : (
+            <WidgetPending className="min-h-[70px]" />
+          )}
+        </WidgetBoundary>
+
         {/* Trial report: the shop's own trial numbers from day 5 until it pays (Fermi B12 item 2) */}
         <WidgetBoundary label="trial-report"><TrialReportSlot place="home" /></WidgetBoundary>
 
-        {/* Store overview: the header's period from the first-party storefront log, above everything else */}
+        {/* Store overview: the header's period from the first-party storefront log */}
         <WidgetBoundary label="store-overview"><StoreOverviewRow range={dateRange} /></WidgetBoundary>
 
         {/* S3-02c: store-less tenants get one visible route to the builder */}
@@ -295,17 +320,6 @@ export default function Home() {
 
         {/* Today at a Glance */}
         <WidgetBoundary label="today-strip"><TodayStrip metrics={dashboardMetrics.todayStrip} /></WidgetBoundary>
-
-        {/* Stats Grid: the two work queues now, refused at the door in the period */}
-        <WidgetBoundary label="stats-grid">
-          {workQueue ? (
-            <StatsGrid stats={workQueue} rejectedInPeriod={rejectedInPeriod} periodLabel={periodLabel} onCardClick={handleStatCardClick} />
-          ) : aggregatesQuery.isError ? (
-            <WidgetLoadError onRetry={() => void aggregatesQuery.refetch()} className="min-h-[140px]" />
-          ) : (
-            <WidgetPending className="min-h-[140px]" />
-          )}
-        </WidgetBoundary>
 
         {/* Prime: what Prime holds, its delivery rate, where the parcels are (stores with the Prime link only) */}
         <WidgetBoundary label="prime-home"><PrimeHomeRow /></WidgetBoundary>
@@ -323,102 +337,132 @@ export default function Home() {
           ) : rangePlaceholder}
         </WidgetBoundary>
 
+        {/* From here down a card with no data yet is one thin line (lib/analytics/dashboard-quiet). */}
+
         {/* Bento Row: how much (revenue / orders over time) | when (orders by hour).
             Both cards carry their own window and read one shared 60-day facts query. */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <div className="xl:col-span-5 min-h-[400px]">
-            <WidgetBoundary label="bento-revenue"><RevenueCard range={dateRange} pick={revenuePick} onPick={setRevenuePick} /></WidgetBoundary>
-          </div>
-          <div className="xl:col-span-7 min-h-[400px]">
-            <WidgetBoundary label="bento-order-waves">{history.allowed ? <OrderWavesCard /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.bento.hourlyTitle")} />}</WidgetBoundary>
-          </div>
-        </div>
+        <WidgetRow cards={[
+          {
+            key: "revenue", span: 5, className: "min-h-[400px]",
+            quiet: noOrdersLately && { icon: TrendingUp, title: t(showFinancials && canReveal ? "dashboard.bento.revenue" : "dashboard.bento.orders"), why: t("dashboard.quiet.nextOrder") },
+            children: <WidgetBoundary label="bento-revenue"><RevenueCard range={dateRange} pick={revenuePick} onPick={setRevenuePick} /></WidgetBoundary>,
+          },
+          {
+            key: "order-waves", span: 7, className: "min-h-[400px]",
+            quiet: history.allowed && noOrdersLately && { icon: Clock, title: t("dashboard.bento.hourlyTitle"), why: t("dashboard.quiet.nextOrder") },
+            children: <WidgetBoundary label="bento-order-waves">{history.allowed ? <OrderWavesCard /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.bento.hourlyTitle")} />}</WidgetBoundary>,
+          },
+        ]} />
 
-        {/* Timing Row: Peak Hours (8col) | Delivery Rate over Avg Time Per Stage (4col) */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <div className="xl:col-span-8 min-h-[280px]">
-            <WidgetBoundary label="peak-heatmap">{rangeScoped ? <PeakHoursHeatmap data={rangeScoped.peakHeatmap} periodLabel={periodLabel} /> : rangePlaceholder}</WidgetBoundary>
-          </div>
-          <div className="xl:col-span-4 flex flex-col gap-6">
-            <WidgetBoundary label="delivery-rate"><DeliverySuccessRate metrics={dashboardMetrics.deliveryRate} /></WidgetBoundary>
-            <div className="flex-1 min-h-[280px]">
-              <WidgetBoundary label="avg-time-per-stage">{rangeScoped ? <AvgTimePerStage metrics={rangeScoped.avgTimePerStage} periodLabel={periodLabel} /> : rangePlaceholder}</WidgetBoundary>
-            </div>
-          </div>
-        </div>
+        {/* Timing Row: Peak Hours (8col) | Delivery Rate over Avg Time Per Stage (4col); without
+            the heatmap the two stand side by side */}
+        <WidgetRow cards={quietPeak ? [
+          { key: "peak-heatmap", span: 4, quiet: quietPeak, children: null },
+          { key: "delivery-rate", span: 4, quiet: quietRate, children: deliveryRateCard },
+          { key: "avg-time", span: 4, quiet: quietTimes, children: avgTimeCard },
+        ] : [
+          { key: "peak-heatmap", span: 8, className: "min-h-[280px]", children: <WidgetBoundary label="peak-heatmap">{rangeScoped ? <PeakHoursHeatmap data={rangeScoped.peakHeatmap} periodLabel={periodLabel} /> : rangePlaceholder}</WidgetBoundary> },
+          ...(quietRate && quietTimes ? [
+            { key: "delivery-rate", span: 4 as const, quiet: quietRate, children: null },
+            { key: "avg-time", span: 4 as const, quiet: quietTimes, children: null },
+          ] : [{
+            key: "delivery", span: 4 as const, className: "flex flex-col gap-6",
+            children: <>
+              {quietRate ? <QuietCard {...quietRate} /> : deliveryRateCard}
+              {quietTimes ? <QuietCard {...quietTimes} /> : <div className="flex-1 min-h-[280px]">{avgTimeCard}</div>}
+            </>,
+          }]),
+        ]} />
 
         {/* Intelligence Row: WoW | Forecast | Rejection */}
-        <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-12 gap-6">
-          <div className="md:col-span-1 xl:col-span-4 min-h-[240px]">
-            <WidgetBoundary label="week-over-week"><WeekOverWeek metrics={dashboardMetrics.weekOverWeek} /></WidgetBoundary>
-          </div>
-          <div className="md:col-span-1 xl:col-span-4 min-h-[240px]">
-            <WidgetBoundary label="month-forecast">{history.allowed ? <MonthForecast forecast={dashboardMetrics.monthForecast} /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.forecast.title")} />}</WidgetBoundary>
-          </div>
-          <div className="md:col-span-1 xl:col-span-4 min-h-[240px]">
-            <WidgetBoundary label="rejection-breakdown">{rangeScoped ? (
+        <WidgetRow from="md" cards={[
+          {
+            key: "week-over-week", span: 4, className: "min-h-[240px]",
+            quiet: quietWeeks(dashboardMetrics.weekOverWeek) && { icon: ArrowLeftRight, title: t("dashboard.wow.title"), why: t("dashboard.quiet.weeks") },
+            children: <WidgetBoundary label="week-over-week"><WeekOverWeek metrics={dashboardMetrics.weekOverWeek} /></WidgetBoundary>,
+          },
+          {
+            key: "month-forecast", span: 4, className: "min-h-[240px]",
+            quiet: history.allowed && quietForecast(dashboardMetrics.monthForecast) && { icon: CalendarDays, title: t("dashboard.forecast.title"), why: t("dashboard.quiet.month") },
+            children: <WidgetBoundary label="month-forecast">{history.allowed ? <MonthForecast forecast={dashboardMetrics.monthForecast} /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.forecast.title")} />}</WidgetBoundary>,
+          },
+          {
+            key: "rejection-breakdown", span: 4, className: "min-h-[240px]",
+            quiet: !!rangeScoped && rejectionRows(rangeScoped.urgency.cityRejectionStats).length === 0 && { icon: AlertTriangle, title: t("dashboard.rejection.title"), why: t("dashboard.quiet.rejection", { count: REJECTION_MIN_ORDERS }) },
+            children: <WidgetBoundary label="rejection-breakdown">{rangeScoped ? (
               <RejectionBreakdown
                 cityRejectionStats={rangeScoped.urgency.cityRejectionStats}
                 periodLabel={periodLabel}
                 onCityClick={(city) => goToOrders({ status: 'rejected', city }, 'rejection-breakdown')}
               />
-            ) : rangePlaceholder}</WidgetBoundary>
-          </div>
-        </div>
+            ) : rangePlaceholder}</WidgetBoundary>,
+          },
+        ]} />
 
         {/* Bento Row: where orders come from (governorates) | the shape of the year */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <div className="xl:col-span-7">
-            <WidgetBoundary label="bento-governorates">{history.allowed ? <GovernorateCard range={dateRange} /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.bento.govTitle")} />}</WidgetBoundary>
-          </div>
-          <div className="xl:col-span-5">
-            <WidgetBoundary label="bento-seasonality">{seasonality.allowed ? <SeasonalityCard /> : <PlanLockedTile feature="analytics.pro" title={t("dashboard.bento.seasonTitle")} />}</WidgetBoundary>
-          </div>
-        </div>
+        <WidgetRow cards={[
+          {
+            key: "governorates", span: 7,
+            quiet: history.allowed && noOrdersLately && { icon: MapPin, title: t("dashboard.bento.govTitle"), why: t("dashboard.quiet.nextOrder") },
+            children: <WidgetBoundary label="bento-governorates">{history.allowed ? <GovernorateCard range={dateRange} /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.bento.govTitle")} />}</WidgetBoundary>,
+          },
+          {
+            key: "seasonality", span: 5,
+            quiet: seasonality.allowed && !!monthlySales.data && quietMonths(monthlySales.data) && { icon: CalendarRange, title: t("dashboard.bento.seasonTitle"), why: t("dashboard.quiet.nextOrder") },
+            children: <WidgetBoundary label="bento-seasonality">{seasonality.allowed ? <SeasonalityCard /> : <PlanLockedTile feature="analytics.pro" title={t("dashboard.bento.seasonTitle")} />}</WidgetBoundary>,
+          },
+        ]} />
 
         {/* Map (header range) | Top Products */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <div className="xl:col-span-7 h-[400px] xl:h-[460px]">
-            <WidgetBoundary label="iraq-map">{geoFacts.data ? (
+        <WidgetRow cards={[
+          {
+            key: "iraq-map", span: 7, className: "h-[400px] xl:h-[460px]",
+            quiet: geoFacts.data?.length === 0 && { icon: MapPin, title: t("map.title"), why: t("dashboard.bento.noOrdersPeriod") },
+            children: <WidgetBoundary label="iraq-map">{geoFacts.data ? (
               <IraqMap orders={geoFacts.data} periodLabel={periodLabel} />
             ) : geoFacts.isError ? (
               <WidgetLoadError onRetry={() => void geoFacts.refetch()} />
             ) : (
               <WidgetPending />
-            )}</WidgetBoundary>
-          </div>
-          <div className="xl:col-span-5 xl:h-[460px]">
-            <WidgetBoundary label="product-leaderboard">{rangeScoped ? (
+            )}</WidgetBoundary>,
+          },
+          {
+            key: "product-leaderboard", span: 5, className: "xl:h-[460px]",
+            quiet: rangeScoped?.enhancedLeaderboard.topProductsEnhanced.length === 0 && { icon: Package, title: t("dashboard.products.title"), why: t("dashboard.bento.noOrdersPeriod") },
+            children: <WidgetBoundary label="product-leaderboard">{rangeScoped ? (
               <ProductLeaderboard
                 products={rangeScoped.enhancedLeaderboard.topProductsEnhanced}
                 periodLabel={periodLabel}
                 onProductClick={(product) => goToOrders({ product }, 'product-leaderboard')}
               />
-            ) : rangePlaceholder}</WidgetBoundary>
-          </div>
-        </div>
+            ) : rangePlaceholder}</WidgetBoundary>,
+          },
+        ]} />
 
-        {/* Operational Row: Recent Orders | Staff Leaderboard (admin) | Announcements */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <div className="xl:col-span-5 h-[440px]">
-            <WidgetBoundary label="recent-orders-feed">
+        {/* Operational Row: Recent Orders | Staff Leaderboard (admin) | Announcements (wider for non-admins) */}
+        <WidgetRow cards={[
+          {
+            key: "recent-orders", span: 5, className: "h-[440px]",
+            quiet: dashboardMetrics.recentOrders.length === 0 && { icon: Activity, title: t("dashboard.recent.title"), why: t("dashboard.recent.noOrders") },
+            children: <WidgetBoundary label="recent-orders-feed">
               <RecentOrdersFeed
                 orders={dashboardMetrics.recentOrders}
                 updatedAt={metricsQuery.dataUpdatedAt}
               />
-            </WidgetBoundary>
-          </div>
-
-          {/* Staff Leaderboard — admin only */}
-          {isAdmin ? (
-            <div className="xl:col-span-4 h-[440px]">
-              <WidgetBoundary label="staff-leaderboard"><StaffLeaderboard staff={dashboardMetrics.staffLeaderboard} /></WidgetBoundary>
-            </div>
-          ) : null}
-
-          {/* Team Announcements: wider for non-admins */}
-          <div className={`${isAdmin ? 'xl:col-span-3' : 'xl:col-span-7'} h-[440px]`}>
-            <WidgetBoundary label="team-announcements">
+            </WidgetBoundary>,
+          },
+          ...(isAdmin ? [{
+            key: "staff", span: 4 as const, className: "h-[440px]",
+            quiet: dashboardMetrics.staffLeaderboard.length === 0 && { icon: Trophy, title: t("dashboard.staff.title"), why: t("dashboard.staff.noActivity") },
+            children: <WidgetBoundary label="staff-leaderboard"><StaffLeaderboard staff={dashboardMetrics.staffLeaderboard} /></WidgetBoundary>,
+          }] : []),
+          {
+            key: "announcements", span: isAdmin ? 3 : 7, className: "h-[440px]",
+            quiet: !announcementsLoading && !announcementsError && announcements.length === 0 && !writingAnnouncement && {
+              icon: Megaphone, title: t("dashboard.announcements.title"), why: t("dashboard.announcements.noAnnouncements"),
+              action: isAdmin ? { label: t("dashboard.announcements.add"), onClick: () => setWritingAnnouncement(true) } : undefined,
+            },
+            children: <WidgetBoundary label="team-announcements">
               <TeamAnnouncements
                 announcements={announcements}
                 isAdmin={isAdmin}
@@ -427,10 +471,12 @@ export default function Home() {
                 onCreate={createAnnouncement}
                 onTogglePin={togglePin}
                 onDelete={deleteAnnouncement}
+                startComposing={writingAnnouncement}
+                onComposeCancel={() => setWritingAnnouncement(false)}
               />
-            </WidgetBoundary>
-          </div>
-        </div>
+            </WidgetBoundary>,
+          },
+        ]} />
 
         <CreateOrderModal
           open={isCreateModalOpen}

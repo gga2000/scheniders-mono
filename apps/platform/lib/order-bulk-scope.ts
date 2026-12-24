@@ -26,6 +26,9 @@ export function canShipWithoutSelection(args: {
     return args.ordersAreComplete;
 }
 
+/** How many orders the "select all" tick takes at first; the bulk bar offers the rest. */
+export const PAGE_SELECT_LIMIT = 50;
+
 /**
  * Whether to offer "Select all N orders". Hidden when the loaded list is only a
  * window, because N would describe the window rather than the filter.

@@ -73,7 +73,8 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     const dayCardAllowed = usePlanFeature("orders.pro").allowed;
 
     const [manual, setManual] = useState(initialOrder);
-    const [fallbackReason, setFallbackReason] = useState("");
+    /** The reason for the ticked parcels Prime gave none for. */
+    const [bulkReason, setBulkReason] = useState("");
     const [fast, setFast] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(FAST_KEY) === "true");
     const [fastDone, setFastDone] = useState<FastDone | null>(null);
     const [lookKey, setLookKey] = useState<string | null>(null);
@@ -92,7 +93,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     }, [session.pairingUrl]);
 
     const viewOf = useCallback((orderId: string) => prime.data?.views.get(orderId), [prime.data]);
-    const reasonFor = useCallback((orderId: string) => courierReturnReason(viewOf(orderId)) ?? fallbackReason, [viewOf, fallbackReason]);
+    const reasonFor = useCallback((orderId: string) => courierReturnReason(viewOf(orderId)) ?? "", [viewOf]);
 
     // ── Lanes ──
     const pendingScans = session.items.filter((i) => i.result !== "done");
@@ -210,7 +211,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
         if (result.done.length > 0) toast.success(t("returnsPage.bulk.done", { count: result.done.length }));
         const numbers = (orders: readonly Order[]) => orders.map((o) => `#${o.order_id}`).join("، ");
         if (result.failed.length > 0) toast.error(t("intake.toast.bulkFailed", { numbers: numbers(result.failed) }));
-        if (skipped.length > 0) toast.error(t("intake.toast.bulkNoReason", { numbers: numbers(skipped) }));
+        if (skipped.length > 0) toast.error(t("returnsPage.bulkNoReason", { numbers: numbers(skipped) }));
         if (result.afterSale.length > 0) toast.warning(t("intake.toast.afterSaleSkipped", { numbers: numbers(result.afterSale) }));
     };
 
@@ -226,7 +227,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
         const targets: TakeInTarget[] = [];
         const skipped: Order[] = [];
         for (const order of orders) {
-            const reasonLabel = reasonFor(order.id);
+            const reasonLabel = reasonFor(order.id) || bulkReason;
             if (reasonLabel) targets.push({ order, reasonLabel, dest });
             else skipped.push(order);
         }
@@ -234,6 +235,8 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
         setTicked((prev) => {
             const next = new Set(prev);
             for (const { order } of result.done) next.delete(order.id);
+            // Left without a reason: ticked, so the bar below asks for one.
+            for (const order of skipped) next.add(order.id);
             return next;
         });
         report(result, skipped);
@@ -242,6 +245,8 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     // A tick on a parcel that has since left the lanes does not count.
     const laneIds = new Set([...onTheWay, ...ready, ...handedBack].map((p) => p.orderId));
     const tickedIds = [...ticked].filter((id) => laneIds.has(id));
+
+    const tickedNoReason = tickedIds.filter((id) => !reasonFor(id)).length;
 
     const atPrime = lanes?.atPrime;
     // «ماكو شي هنا» is only said once Prime's board has been read.
@@ -253,10 +258,6 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                 <div className="min-w-0 flex-1">
                     <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("returnsPage.title")}</h1>
                     <p className="mt-1 text-sm text-muted">{t("returnsPage.sub")}</p>
-                </div>
-                <div className="flex items-center gap-2 max-md:w-full max-md:flex-col max-md:items-stretch">
-                    <span className="whitespace-nowrap text-xs text-muted">{t("returnsPage.fallbackReason")}</span>
-                    <ReturnReasonPicker value={fallbackReason} onChange={setFallbackReason} options={reasonOptions} />
                 </div>
                 {afterSaleWaiting > 0 && (
                     <button
@@ -445,6 +446,12 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     ) : (
                         <>
                             <b className="me-2 text-sm tabular-nums">{t("returnsPage.ticked", { count: tickedIds.length })}</b>
+                            {tickedNoReason > 0 && (
+                                <span data-bulk-reason className="me-2 flex items-center gap-2">
+                                    <span className="whitespace-nowrap text-xs text-white/70">{t("returnsPage.bulk.noReason", { count: tickedNoReason })}</span>
+                                    <ReturnReasonPicker value={bulkReason} onChange={setBulkReason} options={reasonOptions} />
+                                </span>
+                            )}
                             <button type="button" onClick={() => void takeIn(tickedIds, "restock")} className="h-8 rounded-full bg-emerald-500 px-3 text-xs font-bold text-white hover:bg-emerald-600">{t("returnsPage.bulk.shelf")}</button>
                             <button type="button" onClick={() => void takeIn(tickedIds, "open_box")} className="h-8 rounded-full bg-sky-500 px-3 text-xs font-bold text-white hover:bg-sky-600">{t("returnsPage.bulk.openBox")}</button>
                             <button type="button" onClick={() => void takeIn(tickedIds, "write_off")} className="h-8 rounded-full bg-rose-500 px-3 text-xs font-bold text-white hover:bg-rose-600">{t("returnsPage.bulk.damaged")}</button>
@@ -494,7 +501,6 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                             order={look.order}
                             isAnomaly={look.result === "anomaly" || look.result === "never_shipped"}
                             isProcessing={processReturn.isPending}
-                            defaultReasonLabel={fallbackReason}
                             courierReason={courierReturnReason(viewOf(look.order.id))}
                             primeReturning={(() => { const v = viewOf(look.order.id); return !!v && primeTrack(v).state === "returning"; })()}
                             onConfirm={confirmLook}

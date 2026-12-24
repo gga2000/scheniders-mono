@@ -16,7 +16,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useLoadFailureHint } from "@/hooks/use-load-failure-hint";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { getQueueFlags, groupForPacking, hasBlockingFlag, tickedOnDesk, type PackGroup } from "@/lib/dispatch-queue";
+import { deskRows, getQueueFlags, groupForPacking, hasBlockingFlag, tickedOnDesk, type PackGroup } from "@/lib/dispatch-queue";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { totalPieces } from "@/lib/orders/fold-lines";
 import { doorCash } from "@/lib/dispatch-label";
@@ -303,45 +303,55 @@ export default function PrintingPage() {
                                         {orders.length === 0 && <p className="mt-1 text-sm text-muted">{t("printing.noOrdersDesc")}</p>}
                                     </div>
                                 ) : (
-                                    visibleGroups.map((g) => {
-                                        const printable = g.orders.filter(canPrint);
-                                        const allTicked = printable.length > 0 && printable.every(isTicked);
-                                        return (
-                                            <div key={g.key}>
-                                                <PackGroupHeader
-                                                    kind={g.kind}
-                                                    label={groupLabel(g)}
-                                                    orderCount={g.orders.length}
-                                                    pieces={
-                                                        g.kind === "item" || g.kind === "bundle"
-                                                            ? g.orders.reduce((sum, o) => sum + totalPieces(mergeOrderItems(o.items)), 0)
-                                                            : null
-                                                    }
-                                                    allTicked={allTicked}
-                                                    canTick={printable.length > 0}
-                                                    onToggle={() => setTick(printable.map((o) => o.id), !allTicked)}
-                                                    imageUrl={g.kind === "item" ? g.orders[0]?.items?.[0]?.image_url : null}
-                                                    packed={packingUsed ? g.orders.filter((o) => packedIds.has(o.id)).length : null}
-                                                />
-                                                <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-2 p-3">
-                                                    {g.orders.map((order) => (
-                                                        <OrderCard
-                                                            key={order.id}
-                                                            order={order}
-                                                            selected={isTicked(order)}
-                                                            focused={focused?.id === order.id}
-                                                            showItems={g.kind !== "item"}
-                                                            onToggle={() => setTick([order.id], !isTicked(order))}
-                                                            onFocus={() => setFocusId(order.id)}
-                                                            prime={primeOf(order)}
-                                                            pack={packs.get(order.id)}
-                                                            onBoxesSaved={() => void refreshQueue()}
+                                    deskRows(visibleGroups).map((row) => (
+                                        <div key={row[0].key} className={cn(row.length > 1 && "-mr-px flex flex-wrap")}>
+                                            {row.map((g) => {
+                                                const printable = g.orders.filter(canPrint);
+                                                const allTicked = printable.length > 0 && printable.every(isTicked);
+                                                return (
+                                                    <div
+                                                        key={g.key}
+                                                        data-pack-group={g.kind}
+                                                        className={cn(row.length > 1 && "min-w-0 border-r border-[var(--card-border)]")}
+                                                        // Room for its cards side by side (218 = the narrowest card and its gap, 24 = the padding), then a fair share of what is left.
+                                                        style={row.length > 1 ? { flex: `${g.orders.length} 1 ${g.orders.length * 218 + 24}px` } : undefined}
+                                                    >
+                                                        <PackGroupHeader
+                                                            kind={g.kind}
+                                                            label={groupLabel(g)}
+                                                            orderCount={g.orders.length}
+                                                            pieces={
+                                                                g.kind === "item" || g.kind === "bundle"
+                                                                    ? g.orders.reduce((sum, o) => sum + totalPieces(mergeOrderItems(o.items)), 0)
+                                                                    : null
+                                                            }
+                                                            allTicked={allTicked}
+                                                            canTick={printable.length > 0}
+                                                            onToggle={() => setTick(printable.map((o) => o.id), !allTicked)}
+                                                            imageUrl={g.kind === "item" ? g.orders[0]?.items?.[0]?.image_url : null}
+                                                            packed={packingUsed ? g.orders.filter((o) => packedIds.has(o.id)).length : null}
                                                         />
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        );
-                                    })
+                                                        <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-2 p-3">
+                                                            {g.orders.map((order) => (
+                                                                <OrderCard
+                                                                    key={order.id}
+                                                                    order={order}
+                                                                    selected={isTicked(order)}
+                                                                    focused={focused?.id === order.id}
+                                                                    showItems={g.kind !== "item"}
+                                                                    onToggle={() => setTick([order.id], !isTicked(order))}
+                                                                    onFocus={() => setFocusId(order.id)}
+                                                                    prime={primeOf(order)}
+                                                                    pack={packs.get(order.id)}
+                                                                    onBoxesSaved={() => void refreshQueue()}
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    ))
                                 )}
                             </section>
                             <DispatchActionBar

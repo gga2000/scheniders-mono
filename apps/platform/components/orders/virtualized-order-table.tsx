@@ -17,7 +17,7 @@ import { useOrderStore } from '@/store/use-order-store';
 import { useLanguage } from '@/components/providers/language-provider';
 import type { DuplicateWindowAlert } from '@/lib/duplicate-window';
 import { getOrderStatusLabel } from '@/lib/order-status-labels';
-import { DEFAULT_COLUMN_WIDTHS, COLUMN_KEYS, RESIZABLE_COLUMNS, loadColumnWidths, DENSITY_CONFIG } from './table/table-layout';
+import { DEFAULT_COLUMN_WIDTHS, COLUMN_KEYS, RESIZABLE_COLUMNS, loadColumnWidths, DENSITY_CONFIG, PINNED_STATUS } from './table/table-layout';
 import { ResizeHandle } from './table/resize-handle';
 import { VirtualTableRow } from './table/virtual-table-row';
 
@@ -110,6 +110,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
     const hiddenColumns = useOrderStore((s) => s.hiddenColumns);
 
     const dc = DENSITY_CONFIG[density];
+    const statusHidden = hiddenColumns.has("status");
     const gridTemplate = useMemo(() => {
         return COLUMN_KEYS.map(key => {
             if (hiddenColumns.has(key)) return '0px';
@@ -324,7 +325,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                 ref={parentRef}
                 className="flex-1 overflow-x-auto overflow-y-visible"
             >
-                <div data-orders-table className="w-max relative flex flex-col min-w-[max(100%,1200px)] rounded-xl border border-gray-200/80 shadow-sm bg-white overflow-hidden" role="table">
+                <div data-orders-table className="w-max relative flex flex-col min-w-[max(100%,1200px)] rounded-xl border border-gray-200/80 shadow-sm bg-white overflow-clip" role="table">
                     <div data-table-head className="bg-gray-50/80 border-b-2 border-gray-200 sticky top-0 z-30 grid" style={{ gridTemplateColumns: gridTemplate }} role="row">
                             <div role="columnheader" aria-sort={ariaSort('order_id')} className="px-3 py-3 text-center text-xs font-semibold text-muted cursor-pointer hover:bg-gray-50"
                                 onClick={(e) => toggleSort('order_id', e.shiftKey)}
@@ -519,9 +520,9 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                 <ResizeHandle columnKey="amount" onResizeStart={handleResizeStart} onDoubleClick={handleResizeDoubleClick} />
                             </div>
 
-                            <div role="columnheader" className="px-3 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wider relative">{t("orders.header.status")}<ResizeHandle columnKey="status" onResizeStart={handleResizeStart} onDoubleClick={handleResizeDoubleClick} /></div>
                             <div role="columnheader" className="px-3 py-3 text-center text-xs font-semibold text-muted uppercase tracking-wider">{t("orders.header.source")}</div>
                             <div role="columnheader" className="px-3 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wider relative">{t("orders.header.date")}<ResizeHandle columnKey="date" onResizeStart={handleResizeStart} onDoubleClick={handleResizeDoubleClick} /></div>
+                            <div role="columnheader" className={cn("bg-gray-50 px-3 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wider", PINNED_STATUS, statusHidden && "hidden")}>{t("orders.header.status")}<ResizeHandle columnKey="status" onResizeStart={handleResizeStart} onDoubleClick={handleResizeDoubleClick} /></div>
                     </div>
                     <div style={{ height: `${rowVirtualizer.getTotalSize()}px`, position: 'relative' }} role="rowgroup">
                         {rowVirtualizer.getVirtualItems().map((virtualRow) => {
@@ -595,6 +596,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                     onStartEdit={handleStartEdit}
                                     onContextMenu={handleContextMenu}
                                     gridTemplate={gridTemplate}
+                                    statusHidden={statusHidden}
                                     onMouseEnter={handleRowMouseEnter}
                                     onMouseLeave={handleRowMouseLeave}
                                     onRowDrop={!sortConfig && sortConfigs.length === 0 ? handleRowDrop : undefined}

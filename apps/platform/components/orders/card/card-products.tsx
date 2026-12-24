@@ -15,6 +15,8 @@ import { foldOrderLines, foldedSizesText, totalPieces } from "@/lib/orders/fold-
 import { BIG_ORDER_PIECES } from "@/lib/orders/big-order";
 import { CardProductsPeek } from "./card-products-peek";
 import { useShortLines } from "@/hooks/use-short-lines";
+import { useProductPhotos } from "@/hooks/use-product-photos";
+import { linePhoto } from "@/lib/orders/line-photo";
 import { stockLineKey } from "@/lib/orders/short-lines";
 
 /**
@@ -30,7 +32,7 @@ import { stockLineKey } from "@/lib/orders/short-lines";
  * «+N» for the rest, names cut short with the full one on hover.
  */
 export function CardProducts({ m, showReason = true, showUnsent = true, showPieces = true, oneLine = false, duplicateShown = false }: { m: OrderCardModel; showReason?: boolean; showUnsent?: boolean; showPieces?: boolean; oneLine?: boolean; duplicateShown?: boolean }) {
-    const { failedImageUrls, compact, confirmByHand, hasDuplicates, isNew, isVerifiedCustomer, items: lines, markImageFailed, order, orderReasonInfo, riskLevel, t, thumbnailUrl } = m;
+    const { failedImageUrls, compact, confirmByHand, hasDuplicates, isNew, isVerifiedCustomer, items: lines, markImageFailed, order, orderReasonInfo, riskLevel, t } = m;
     // Many-item board (16 Dec): sizes of one product fold into one chip
     // («تيشيرت ×3 · M L XL»), and every count on the card is pieces, not lines.
     const pieces = totalPieces(lines);
@@ -43,7 +45,10 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
             : entry.lines[0]),
         is_short: entry.lines.some((line) => short.has(stockLineKey(line))),
     }));
-    const photoOf = (item: (typeof items)[number]) => (item.image_url && !failedImageUrls.has(item.image_url) ? item.image_url : null);
+    // A line saved without a photo borrows its product's (lib/orders/line-photo).
+    const photos = useProductPhotos(compact === 0 && items.some((item) => !linePhoto(item, undefined, failedImageUrls)));
+    const photoOf = (item: (typeof items)[number]) => linePhoto(item, photos, failedImageUrls);
+    const thumbnailUrl = items[0] ? photoOf(items[0]) : null;
     // The last of the stack lies on top: a line with no photo goes to the back, so the card never shows an empty box over a photo.
     const stack = items.slice(0, 3).sort((a, b) => Number(photoOf(a) !== null) - Number(photoOf(b) !== null));
     const attention = order.needs_attention ? (order.attention_reasons ?? []) : [];

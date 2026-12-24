@@ -18,7 +18,7 @@ import type { TableDensity } from './density-toggle';
 import { useLanguage } from '@/components/providers/language-provider';
 import type { DuplicateWindowAlert } from '@/lib/duplicate-window';
 import { mergeOrderItems } from '@/lib/merge-order-items';
-import { getAvatarColor, getInitials, formatDateShort, DENSITY_CONFIG } from './table-layout';
+import { getAvatarColor, getInitials, formatDateShort, DENSITY_CONFIG, PINNED_STATUS } from './table-layout';
 import { StatusDropdown } from './status-dropdown';
 import { copyToClipboard } from './copy-to-clipboard';
 import { EnteredByMark } from '../card/entered-by-mark';
@@ -56,6 +56,8 @@ export interface VirtualTableRowProps {
     onStartEdit: (orderId: string | null, field: string | null) => void;
     onContextMenu: (e: React.MouseEvent, order: Order) => void;
     gridTemplate: string;
+    /** The status column is switched off in the columns menu. */
+    statusHidden?: boolean;
     onMouseEnter: (e: React.MouseEvent, order: Order) => void;
     onMouseLeave: () => void;
     onRowDrop?: (e: React.DragEvent, targetOrderId: string) => void;
@@ -87,6 +89,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
     onStartEdit,
     onContextMenu,
     gridTemplate,
+    statusHidden,
     onMouseEnter,
     onMouseLeave,
     onRowDrop,
@@ -119,6 +122,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                 gridTemplateColumns: gridTemplate,
             }}
             role="row"
+            data-table-row={isSelected ? "selected" : isCancelled ? "cancelled" : isReturn ? "return" : isPriority ? "priority" : isOddRow ? "odd" : "even"}
             onContextMenu={(e) => {
                 e.preventDefault();
                 onContextMenu?.(e, order);
@@ -127,13 +131,10 @@ export const VirtualTableRow = memo(function VirtualTableRow({
             onDrop={onRowDrop ? (e: React.DragEvent) => onRowDrop(e, order.id) : undefined}
             className={cn(
                 "grid",
-                "items-center overflow-hidden",
-                "hover:bg-gray-50/80 transition-all group relative border-b border-gray-200/60",
-                isOddRow && "bg-gray-50/40",
-                isSelected && "bg-blue-50/70 hover:bg-blue-50/80",
-                isReturn && !isSelected && "bg-red-50/40",
-                isPriority && !isSelected && !isReturn && "bg-amber-50/60",
-                isCancelled && "opacity-60 bg-gray-50",
+                // clip, not hidden: hidden would make the row its own scroller and unpin the status.
+                "items-center overflow-clip",
+                "transition-all group relative border-b border-gray-200/60",
+                isCancelled && "opacity-60",
                 isFlashing && "animate-[statusFlash_0.8s_ease-out]",
                 isFocused && "ring-2 ring-inset ring-primary/30"
             )}
@@ -349,11 +350,6 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                 </div>
             </div>
 
-            {/* Status - Custom Dropdown */}
-            <div role="cell" className={`px-3 ${cellPy} h-full flex items-center border-r border-gray-100/60`} onClick={(e) => e.stopPropagation()}>
-                <StatusDropdown status={order.status} orderId={order.id} isReturn={isReturn} updateOrderStatus={updateOrderStatus} onStatusChanged={onStatusChanged} />
-            </div>
-
             {/* Source */}
             <div role="cell" className={`px-3 ${cellPy} h-full flex items-center justify-center border-r border-gray-100/60`}>
                 <span className={cn("px-1.5 py-0.5 text-[11px] font-bold rounded",
@@ -386,6 +382,10 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                 </div>
             </div>
 
+            {/* Status, pinned to the right edge */}
+            <div role="cell" data-status-cell className={cn(`px-3 ${cellPy} h-full flex items-center`, PINNED_STATUS, statusHidden && "hidden")} onClick={(e) => e.stopPropagation()}>
+                <StatusDropdown status={order.status} orderId={order.id} isReturn={isReturn} updateOrderStatus={updateOrderStatus} onStatusChanged={onStatusChanged} />
+            </div>
         </div>
     );
 }, (prevProps, nextProps) => {
@@ -402,6 +402,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
         prevProps.density === nextProps.density &&
         prevProps.editingCell === nextProps.editingCell &&
         prevProps.gridTemplate === nextProps.gridTemplate &&
+        prevProps.statusHidden === nextProps.statusHidden &&
         prevProps.scrollMargin === nextProps.scrollMargin &&
         prevProps.virtualRow.size === nextProps.virtualRow.size &&
         prevProps.virtualRow.start === nextProps.virtualRow.start &&

@@ -1,6 +1,7 @@
 "use client";
 
 import { UrgencyMetrics } from "@/lib/analytics/dashboard-calculations";
+import { rejectionRows } from "@/lib/analytics/dashboard-quiet";
 import { AlertTriangle } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { PeriodTag } from "@/components/dashboard/period-tag";
@@ -15,11 +16,7 @@ interface RejectionBreakdownProps {
 
 export function RejectionBreakdown({ cityRejectionStats, onCityClick, periodLabel }: RejectionBreakdownProps) {
     const { t } = useLanguage();
-    // Sort by rejection rate desc, only show cities with >= 5 orders and > 0 rejections
-    const rows = Object.entries(cityRejectionStats)
-        .filter(([, s]) => s.total >= 5 && s.rejected > 0)
-        .sort((a, b) => b[1].rate - a[1].rate)
-        .slice(0, 8);
+    const rows = rejectionRows(cityRejectionStats);
 
     const maxRate = rows.length > 0 ? Math.max(...rows.map(([, s]) => s.rate)) : 100;
 

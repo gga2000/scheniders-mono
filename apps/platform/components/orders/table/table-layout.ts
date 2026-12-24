@@ -1,10 +1,12 @@
 // Column definitions for resizable columns
 export const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
     rowNum: 48, checkbox: 40, orderId: 100, customer: 180, phone: 140, phone2: 140,
-    city: 100, address: 170, products: 190, amount: 100, status: 140, source: 72, date: 100,
+    city: 100, address: 170, products: 190, amount: 100, source: 72, date: 100, status: 140,
 };
 
-export const COLUMN_KEYS = ['rowNum', 'checkbox', 'orderId', 'customer', 'phone', 'phone2', 'city', 'address', 'products', 'amount', 'status', 'source', 'date'] as const;
+// The status is last: it stays pinned to the table's right edge while the others slide under it.
+export const COLUMN_KEYS = ['rowNum', 'checkbox', 'orderId', 'customer', 'phone', 'phone2', 'city', 'address', 'products', 'amount', 'source', 'date', 'status'] as const;
+export const PINNED_STATUS = "sticky right-0 z-10 shadow-[-12px_0_14px_-12px_rgba(15,23,42,0.28)] dark:shadow-[-14px_0_16px_-10px_rgba(0,0,0,0.75)]";
 export const RESIZABLE_COLUMNS = new Set(['customer', 'phone', 'phone2', 'city', 'address', 'products', 'amount', 'status', 'date']);
 
 export const loadColumnWidths = (): Record<string, number> => {

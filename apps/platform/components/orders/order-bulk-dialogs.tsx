@@ -19,13 +19,15 @@ import { withOrderModalBoundary } from "@/components/orders/order-modal-boundary
 import type { OrderBulkOperations } from "@/hooks/use-order-bulk-operations";
 import type { Order } from "@/types/order";
 import { useResolvedOrders } from "@/hooks/use-resolved-orders";
-import { partitionForReschedule } from "@/lib/order-bulk-scope";
+import { canOfferSelectAll, PAGE_SELECT_LIMIT, partitionForReschedule } from "@/lib/order-bulk-scope";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { formatScheduledDate, scheduleDayFromToday } from "@/lib/order-format-utils";
 import { DateTimePicker } from "@scheniders/ui/datetime-picker";
 
-const FloatingActionBar = dynamic(
-    () => import("@/components/orders/floating-action-bar").then(mod => ({ default: mod.FloatingActionBar })),
-    { ssr: false, loading: () => <div className="hidden" /> }
+const OrdersBulkBar = dynamic(
+    () => import("@/components/orders/orders-bulk-bar").then(mod => ({ default: mod.OrdersBulkBar })),
+    { ssr: false, loading: () => null }
 );
 const ExportReportModal = withOrderModalBoundary(
     "ExportReportModal",
@@ -50,8 +52,8 @@ const MoveToTransitDialog = withOrderModalBoundary(
 );
 
 /**
- * The dialogs that act on a SELECTION rather than on one order: the floating
- * action bar, the processing overlay, the export report, the delete
+ * The dialogs that act on a SELECTION rather than on one order: the bulk
+ * bar, the processing overlay, the export report, the delete
  * confirmation, and the courier export with its post-export prompt.
  *
  * ARCH-1: these were inline in `page.tsx`. They take one prop — the return of
@@ -69,13 +71,27 @@ export function OrderBulkDialogs({
 }) {
     const { t } = useLanguage();
     const { orders, filteredOrders, filters, ordersAreComplete } = useOrdersContext();
-    const { selectedOrders, isExportModalOpen, setIsExportModalOpen } = useOrderStore(
+    const { selectedOrders, setSelectedOrders, selectAll, setTemplatePanelOpen, isExportModalOpen, setIsExportModalOpen } = useOrderStore(
         useShallow((s) => ({
             selectedOrders: s.selectedOrders,
+            setSelectedOrders: s.setSelectedOrders,
+            selectAll: s.selectAll,
+            setTemplatePanelOpen: s.setTemplatePanelOpen,
             isExportModalOpen: s.isExportModalOpen,
             setIsExportModalOpen: s.setIsExportModalOpen,
         })),
     );
+
+    // WhatsApp to many orders is Team's (whatsapp.broadcast); archive, postpone
+    // and delete open Team's panel through bulkActions (orders.bulk).
+    const broadcast = usePlanFeature("whatsapp.broadcast");
+    const showUpgrade = useUpgradeStore((s) => s.show);
+    const offerSelectAll = canOfferSelectAll({
+        selectedCount: selectedOrders.size,
+        loadedCount: filteredOrders.length,
+        pageSelectLimit: PAGE_SELECT_LIMIT,
+        ordersAreComplete,
+    });
 
     const {
         isBulkProcessing,
@@ -111,12 +127,12 @@ export function OrderBulkDialogs({
 
     return (
         <>
-            <FloatingActionBar
+            <OrdersBulkBar
                 selectedCount={selectedOrders.size}
-                onConfirm={bulkActions.confirm}
-                onReject={bulkActions.reject}
-                onArchive={bulkActions.archive}
-                onDelete={bulkActions.remove}
+                actions={bulkActions}
+                onSendTemplate={() => (broadcast.allowed ? setTemplatePanelOpen(true) : showUpgrade("whatsapp.broadcast"))}
+                onClear={() => setSelectedOrders(new Set())}
+                selectAll={offerSelectAll ? { count: filteredOrders.length, onSelect: () => selectAll(filteredOrders.map((o) => o.id)) } : undefined}
                 disabled={isBulkProcessing}
             />
 

@@ -23,20 +23,21 @@ body {
    instead of prefers-color-scheme, matching our ThemeProvider config */
 @variant dark (&:where(.dark, .dark *));
 
-/* Fermi red is the merchant app's accent (Ali, 2026-11-28), in place of the
-   shared tokens' neon yellow. Only this app: the staff console keeps its own.
-   Money (--financial) keeps its colour: red would read as a loss. */
+/* The dark theme's main and selected buttons are white on black, the mirror of
+   light mode's black on white (Ali, 2026-12-24). Fermi red (#E5243B) is left for
+   refusing, deleting and problems, and the brand mark. Only this app: the staff
+   console keeps the shared tokens' accent. */
 .dark,
 [data-theme='dark'] {
-  --primary: #E5243B;
-  --primary-fg: #FFFFFF;
-  --button-primary: #E5243B;
-  --button-primary-hover: #C81E33;
+  --primary: #F4F2ED;
+  --primary-fg: #161513;
+  --button-primary: #F4F2ED;
+  --button-primary-hover: #DDDAD3;
 }
 
 /* The sidebar's brand colour: the logo mark and the open page's highlight.
    Neon yellow by default (Ali, 2026-11-29); Fermi red if the merchant picks
-   «فيرمي الأبيض» in the top bar's «المظهر» menu. The rest of the app stays red.
+   «فيرمي الأبيض» in the top bar's «المظهر» menu. The rest of the app has no accent colour.
    lib/nav-accent.ts sets data-accent before the first paint. */
 :root {
   --nav-accent: #EFFF00;
@@ -388,13 +389,13 @@ body {
 
 /* Pastel stat cards → deep glass with neon accent borders */
 .dark .pastel-card-yellow {
-  background: linear-gradient(135deg, rgba(229, 36, 59, 0.08) 0%, rgba(229, 36, 59, 0.03) 100%) !important;
-  border: 1px solid rgba(229, 36, 59, 0.15) !important;
+  background: linear-gradient(135deg, rgba(233, 185, 73, 0.08) 0%, rgba(233, 185, 73, 0.03) 100%) !important;
+  border: 1px solid rgba(233, 185, 73, 0.15) !important;
 }
 
 .dark .pastel-card-yellow h3,
 .dark .pastel-card-yellow .text-amber-900\/70 {
-  color: #E5243B !important;
+  color: #E9B949 !important;
 }
 
 .dark .pastel-card-yellow p[class*="text-amber-950"],
@@ -407,12 +408,12 @@ body {
 }
 
 .dark .pastel-card-yellow span[class*="bg-amber-600"] {
-  background: rgba(229, 36, 59, 0.5) !important;
+  background: rgba(233, 185, 73, 0.5) !important;
 }
 
 .dark .pastel-card-yellow span[class*="text-amber-800"] {
-  color: #E5243B !important;
-  background: rgba(229, 36, 59, 0.1) !important;
+  color: #E9B949 !important;
+  background: rgba(233, 185, 73, 0.1) !important;
 }
 
 .dark .pastel-card-yellow div[class*="bg-white"] {
@@ -420,7 +421,7 @@ body {
 }
 
 .dark .pastel-card-yellow svg {
-  color: #E5243B !important;
+  color: #E9B949 !important;
 }
 
 .dark .pastel-card-green {
@@ -582,8 +583,8 @@ body {
 
 /* Product ranking badges */
 .dark span[class*="bg-amber-100"][class*="text-amber-700"] {
-  background: rgba(229, 36, 59, 0.12) !important;
-  color: #E5243B !important;
+  background: rgba(233, 185, 73, 0.12) !important;
+  color: #E9B949 !important;
 }
 
 .dark span[class*="bg-gray-200"][class*="text-gray-700"] {
@@ -624,17 +625,29 @@ body {
   border-color: #3F3F3F !important;
 }
 
-/* Active tab → neon yellow (only buttons whose background IS --ink, not those that just hover-border it) */
+/* Active tab → accent (only buttons whose background IS --ink, not those that just hover-border it) */
 .dark button[class*="bg-[var(--ink)]"][class*="rounded-lg"] {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
+  background: #F4F2ED !important;
+  color: #161513 !important;
 }
 
 /* Add Expense button (same precise targeting) */
 .dark button[class*="bg-[var(--ink)]"][class*="rounded-xl"] {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
+  background: #F4F2ED !important;
+  color: #161513 !important;
 }
+
+/* Orders table rows. Solid colours, one per kind of row, because the pinned status
+   cell repeats its row's colour and must hide the cells that slide under it. */
+[data-table-row] { --row: #ffffff; background: var(--row); }
+[data-table-row="odd"] { --row: #fcfcfd; }
+[data-table-row="cancelled"] { --row: #f9fafb; }
+[data-table-row="return"] { --row: #fff8f8; }
+[data-table-row="priority"] { --row: #fffcf1; }
+[data-table-row]:hover { --row: #f8f9fb; }
+[data-table-row="selected"],
+[data-table-row="selected"]:hover { --row: #eef5ff; }
+[data-table-row] > [data-status-cell] { background: var(--row); }
 
 /* A button that declares its own disabled look keeps it in dark mode too;
    the neon rules above would otherwise make "nothing to save" look clickable. */
@@ -645,7 +658,7 @@ body {
 
 /* ============================================
    Orders Dark Mode — Stitch Neon Reference  
-   Deep charcoal + neon yellow/cyan accents
+   Deep charcoal + accent/cyan accents
    ============================================ */
 
 /* Page background: subtle cyan grid pattern applied globally to main to put grid at the top */
@@ -684,19 +697,19 @@ body {
 }
 
 .dark .orders-page .orders-toolbar-group>span {
-  color: rgba(229, 36, 59, 0.5) !important;
+  color: rgba(244, 242, 237, 0.5) !important;
 }
 
 /* Toolbar divider — neon-tinted */
 .dark .orders-page .orders-toolbar-divider {
-  background: linear-gradient(to bottom, transparent, rgba(229, 36, 59, 0.12), transparent);
+  background: linear-gradient(to bottom, transparent, rgba(244, 242, 237, 0.12), transparent);
 }
 
 /* Date popover — flat dark surface with glow border */
 .dark .orders-page .orders-date-popover {
   background: #2A2A2A;
   border-color: #3F3F3F;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(229, 36, 59, 0.1);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(244, 242, 237, 0.1);
 }
 
 /* Search panel — flat ui-card */
@@ -798,9 +811,9 @@ body {
 .dark .orders-page .orders-card-surface [class*="inline-flex"][class*="h-6"][class*="text-orange"],
 .dark .orders-page .orders-card-surface [class*="inline-flex"][class*="h-6"][class*="text-amber"],
 .dark .orders-page .orders-card-surface [class*="inline-flex"][class*="h-6"][class*="text-yellow"] {
-  background: rgba(229, 36, 59, 0.1) !important;
-  color: #E5243B !important;
-  border-color: rgba(229, 36, 59, 0.3) !important;
+  background: rgba(233, 185, 73, 0.1) !important;
+  color: #E9B949 !important;
+  border-color: rgba(233, 185, 73, 0.3) !important;
 }
 
 /* Blue/purple status tags */
@@ -843,14 +856,14 @@ body {
   border-color: #00FFFF !important;
 }
 
-/* Green action buttons (chat/WhatsApp) — primary neon yellow */
+/* Green action buttons (chat/WhatsApp) — primary accent */
 .dark .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-green"],
 .dark .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-emerald"],
 .dark .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-teal"] {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
+  background: #F4F2ED !important;
+  color: #161513 !important;
   border-color: transparent !important;
-  box-shadow: 0 0 20px rgba(229, 36, 59, 0.4);
+  box-shadow: none;
 }
 
 /* Red action buttons */
@@ -865,9 +878,9 @@ body {
 .dark .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-orange"],
 .dark .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-amber"],
 .dark .orders-page .orders-card-surface button[class*="w-10"][class*="h-10"][class*="rounded-xl"][class*="text-yellow"] {
-  background: rgba(229, 36, 59, 0.12) !important;
-  color: #E5243B !important;
-  border-color: rgba(229, 36, 59, 0.3) !important;
+  background: rgba(233, 185, 73, 0.12) !important;
+  color: #E9B949 !important;
+  border-color: rgba(233, 185, 73, 0.3) !important;
 }
 
 /* Blue/purple action buttons */
@@ -880,9 +893,9 @@ body {
   border-color: rgba(0, 255, 255, 0.3) !important;
 }
 
-/* Dark mode scrollbar — neon yellow accent on hover */
+/* Dark mode scrollbar — accent accent on hover */
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #E5243B;
+  background: #F4F2ED;
 }
 
 /* ============================================
@@ -922,7 +935,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   background: rgba(0, 255, 100, 0.1) !important;
 }
 .dark .customers-page .trust-stat-card .bg-amber-50 {
-  background: rgba(229, 36, 59, 0.1) !important;
+  background: rgba(233, 185, 73, 0.1) !important;
 }
 .dark .customers-page .trust-stat-card .bg-red-50 {
   background: rgba(255, 80, 100, 0.1) !important;
@@ -936,7 +949,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   color: #66FFAA !important;
 }
 .dark .customers-page .trust-stat-card .bg-amber-50 svg {
-  color: #E5243B !important;
+  color: #E9B949 !important;
 }
 .dark .customers-page .trust-stat-card .bg-red-50 svg {
   color: #FF8899 !important;
@@ -977,11 +990,11 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 255, 255, 0.08) !important;
 }
 
-/* WhatsApp button on customer cards → neon yellow */
+/* WhatsApp button on customer cards → accent */
 .dark .customers-page .customer-card button.hover\:text-green-600:hover,
 .dark .customers-page .customer-card button.hover\:bg-green-50:hover {
-  background: rgba(229, 36, 59, 0.12) !important;
-  color: #E5243B !important;
+  background: rgba(244, 242, 237, 0.12) !important;
+  color: #F4F2ED !important;
 }
 
 /* City pill on customer cards */
@@ -998,10 +1011,10 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* ---- Filter Chips ---- */
 
-/* Active chip → neon yellow in dark mode */
+/* Active chip → accent in dark mode */
 .dark .customers-page .trust-filter-active {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
+  background: #F4F2ED !important;
+  color: #161513 !important;
 }
 
 /* Inactive chips → flat charcoal */
@@ -1044,8 +1057,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 }
 
 .dark .customers-page .pagination-btn-active {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
+  background: #F4F2ED !important;
+  color: #161513 !important;
   border-color: transparent !important;
 }
 
@@ -1104,15 +1117,15 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   border: 1px solid #3F3F3F !important;
 }
 
-/* FAB → neon yellow */
+/* FAB → accent */
 .dark .customer-profile .fab-shipment {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
-  box-shadow: 0 0 25px rgba(229, 36, 59, 0.4), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  background: #F4F2ED !important;
+  color: #161513 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
 }
 
 .dark .customer-profile .fab-shipment:hover {
-  box-shadow: 0 0 35px rgba(229, 36, 59, 0.5), 0 12px 32px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
 }
 
 /* ============================================
@@ -1132,10 +1145,10 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
 }
 
-/* Star selectors — neon yellow fill */
+/* Star selectors — accent fill */
 .dark .customer-modal-surface .star-filled {
-  color: #E5243B !important;
-  filter: drop-shadow(0 0 4px rgba(229, 36, 59, 0.5));
+  color: #E9B949 !important;
+  filter: drop-shadow(0 0 4px rgba(233, 185, 73, 0.5));
 }
 
 .dark .customer-modal-surface .star-empty {
@@ -1186,8 +1199,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 }
 
 .dark .customer-modal-surface .reason-card-selected {
-  border-color: #E5243B !important;
-  box-shadow: 0 0 12px rgba(229, 36, 59, 0.15) !important;
+  border-color: #F4F2ED !important;
+  box-shadow: none !important;
 }
 
 /* Live score delta badge */
@@ -1277,10 +1290,10 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--foreground) 45%, transparent) !important;
 }
 
-/* Modal primary action buttons → neon yellow */
+/* Modal primary action buttons → accent */
 .dark .customer-modal-surface .btn-primary {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
+  background: #F4F2ED !important;
+  color: #161513 !important;
 }
 
 .dark .customer-modal-surface .btn-primary:hover {
@@ -1317,10 +1330,10 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   color: #FFFFFF !important;
 }
 
-/* Mobile active indicator — neon yellow */
+/* Mobile active indicator — accent */
 .dark .mobile-nav-item div[class*="bg-"][class*="pastel-yellow"] {
-  background: #E5243B !important;
-  box-shadow: 0 0 8px rgba(229, 36, 59, 0.5) !important;
+  background: #F4F2ED !important;
+  box-shadow: none !important;
 }
 
 /* Mobile "More" bottom sheet */
@@ -1338,8 +1351,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 /* Active nav item in the bottom sheet. A plan's upgrade link keeps Team's
    ink and accent (components/plans/plan-look.ts PLAN_BUTTON). */
 .dark a[class*="bg-"][class*="ink"][class*="rounded-2xl"]:not([data-plan-button]) {
-  background: rgba(229, 36, 59, 0.15) !important;
-  color: #E5243B !important;
+  background: rgba(244, 242, 237, 0.15) !important;
+  color: #F4F2ED !important;
 }
 
 /* Inactive nav items in the bottom sheet */
@@ -1396,15 +1409,15 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Primary WhatsApp Buttons (Variable Based) */
 .dark .orders-card-surface button[class*="bg-yellow-500"] {
-  background: rgba(229, 36, 59, 0.15) !important;
-  color: #E5243B !important;
+  background: rgba(233, 185, 73, 0.15) !important;
+  color: #E9B949 !important;
   box-shadow: none !important;
-  border: 1px solid rgba(229, 36, 59, 0.3) !important;
+  border: 1px solid rgba(233, 185, 73, 0.3) !important;
 }
 
 .dark .orders-card-surface button[class*="bg-yellow-500"]:hover {
-  background: rgba(229, 36, 59, 0.25) !important;
-  box-shadow: 0 0 10px rgba(229, 36, 59, 0.2) !important;
+  background: rgba(233, 185, 73, 0.25) !important;
+  box-shadow: none !important;
 }
 
 .dark .orders-card-surface button[class*="bg-orange-500"] {
@@ -1434,20 +1447,20 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 /* Primary Neon (No Contact Yet) */
 .dark .orders-card-surface button[class*="bg-"][class*="primary"] {
   background: var(--primary) !important;
-  color: #FFFFFF !important;
-  box-shadow: 0 0 15px rgba(229, 36, 59, 0.15) !important;
+  color: var(--primary-fg) !important;
+  box-shadow: none !important;
 }
 
 .dark .orders-card-surface button[class*="bg-"][class*="primary"]:hover {
-  box-shadow: 0 0 20px rgba(229, 36, 59, 0.4) !important;
+  box-shadow: none !important;
   transform: scale(1.05);
 }
 
 /* Contact Badges (on buttons) */
 .dark .orders-card-surface span[class*="bg-white"][class*="text-yellow-600"] {
   background: #1A1A1A !important;
-  border-color: rgba(229, 36, 59, 0.3) !important;
-  color: #E5243B !important;
+  border-color: rgba(233, 185, 73, 0.3) !important;
+  color: #E9B949 !important;
 }
 
 .dark .orders-card-surface span[class*="bg-white"][class*="text-orange-600"] {
@@ -1618,8 +1631,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 .dark .orders-card-surface:has(input[type="checkbox"]:checked) {
   --tw-ring-shadow: 0 0 transparent !important;
   outline: none !important;
-  border: 1px solid #E5243B !important;
-  box-shadow: 0 0 15px rgba(229, 36, 59, 0.2) !important;
+  border: 1px solid #F4F2ED !important;
+  box-shadow: none !important;
 }
 
 /* Dropdown styling */
@@ -1659,7 +1672,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 .dark [role="dialog"][class*="bg-"]:not([class*="bg-black"]) {
   background: #1A1A1A !important;
   border-color: #3F3F3F !important;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(229, 36, 59, 0.08) !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(244, 242, 237, 0.08) !important;
 }
 
 /* Dialog close button hover — cyan accent */
@@ -1690,7 +1703,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   border-color: #3F3F3F !important;
 }
 
-/* Active state (ink bg) → neon yellow. Matched on the ink background classes
+/* Active state (ink bg) → accent. Matched on the ink background classes
    themselves: a bare [class*="ink"] also matched "inline-flex", so every
    inline-flex button with any hover:bg-* in a dark dialog turned neon. */
 .dark [role="dialog"] button[class*="bg-(--ink)"],
@@ -1703,8 +1716,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Pastel action buttons → muted dark versions */
 .dark [role="dialog"] button[class*="bg-"][class*="pastel-yellow"] {
-  background: rgba(229, 36, 59, 0.12) !important;
-  color: #E5243B !important;
+  background: rgba(244, 242, 237, 0.12) !important;
+  color: #F4F2ED !important;
 }
 
 .dark [role="dialog"] button[class*="bg-"][class*="pastel-green"] {
@@ -1727,9 +1740,9 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   color: #FFB380 !important;
 }
 
-/* Current status ring — neon yellow glow */
+/* Current status ring — accent glow */
 .dark [role="dialog"] button[class*="ring-"][class*="foreground"] {
-  box-shadow: 0 0 0 2px var(--primary), 0 0 8px rgba(229, 36, 59, 0.3) !important;
+  box-shadow: 0 0 0 2px var(--primary) !important;
 }
 
 /* Priority icons hover */
@@ -1738,7 +1751,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 }
 
 .dark [role="dialog"] button[class*="hover:bg-amber-50"]:hover {
-  background: rgba(229, 36, 59, 0.1) !important;
+  background: rgba(233, 185, 73, 0.1) !important;
 }
 
 .dark [role="dialog"] button[class*="hover:bg-red-50"]:hover {
@@ -1749,7 +1762,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   background: rgba(0, 150, 255, 0.1) !important;
 }
 
-/* Active priority icon — neon yellow */
+/* Active priority icon — accent */
 .dark [role="dialog"] button[class*="bg-blue-100"][class*="ring-1"] {
   background: rgba(0, 150, 255, 0.15) !important;
   border-color: rgba(0, 150, 255, 0.3) !important;
@@ -1775,32 +1788,32 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Date modified styling — neon amber in dark mode */
 .dark .order-detail-customer div[class*="bg-amber-50"] {
-  background: rgba(229, 36, 59, 0.06) !important;
-  border-color: rgba(229, 36, 59, 0.2) !important;
-  border-left-color: #E5243B !important;
+  background: rgba(233, 185, 73, 0.06) !important;
+  border-color: rgba(233, 185, 73, 0.2) !important;
+  border-left-color: #E9B949 !important;
 }
 
 .dark .order-detail-customer span[class*="text-amber-900"] {
-  color: #E5243B !important;
+  color: #E9B949 !important;
 }
 
 .dark .order-detail-customer span[class*="bg-amber-100"][class*="text-amber"] {
-  background: rgba(229, 36, 59, 0.12) !important;
-  color: #E5243B !important;
-  border-color: rgba(229, 36, 59, 0.3) !important;
+  background: rgba(233, 185, 73, 0.12) !important;
+  color: #E9B949 !important;
+  border-color: rgba(233, 185, 73, 0.3) !important;
 }
 
 .dark .order-detail-customer span[class*="bg-amber-100"][class*="rounded-full"] {
-  background: rgba(229, 36, 59, 0.15) !important;
-  color: #E5243B !important;
+  background: rgba(233, 185, 73, 0.15) !important;
+  color: #E9B949 !important;
 }
 
 .dark .order-detail-customer span[class*="text-amber-500"] {
-  color: rgba(229, 36, 59, 0.5) !important;
+  color: rgba(233, 185, 73, 0.5) !important;
 }
 
 .dark .order-detail-customer span[class*="text-amber-600"] {
-  color: rgba(229, 36, 59, 0.6) !important;
+  color: rgba(233, 185, 73, 0.6) !important;
 }
 
 /* --- Items Editor --- */
@@ -1857,20 +1870,20 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 /* Order notes (amber theme) → warm neon */
 .dark .order-detail-notes>div[data-note="invoice"] {
   background: #2A2A2A !important;
-  border-color: rgba(229, 36, 59, 0.2) !important;
+  border-color: rgba(233, 185, 73, 0.2) !important;
 }
 
 .dark .order-detail-notes>div[data-note="invoice"]>div:first-child {
-  background: rgba(229, 36, 59, 0.06) !important;
-  border-color: rgba(229, 36, 59, 0.15) !important;
+  background: rgba(233, 185, 73, 0.06) !important;
+  border-color: rgba(233, 185, 73, 0.15) !important;
 }
 
 .dark .order-detail-notes>div[data-note="invoice"] span[class*="text-amber-900"] {
-  color: #E5243B !important;
+  color: #E9B949 !important;
 }
 
 .dark .order-detail-notes>div[data-note="invoice"] span[class*="text-amber-600"] {
-  color: rgba(229, 36, 59, 0.5) !important;
+  color: rgba(233, 185, 73, 0.5) !important;
 }
 
 .dark .order-detail-notes>div[data-note="invoice"] p[class*="text-amber-800"] {
@@ -1879,7 +1892,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 .dark .order-detail-notes>div[data-note="invoice"] textarea {
   background: #1E1E1E !important;
-  border-color: rgba(229, 36, 59, 0.2) !important;
+  border-color: rgba(233, 185, 73, 0.2) !important;
   color: white !important;
 }
 
@@ -2026,16 +2039,16 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Deduct delivery fee checkbox area */
 .dark [role="dialog"] label[class*="bg-amber-50"] {
-  background: rgba(229, 36, 59, 0.06) !important;
-  border-color: rgba(229, 36, 59, 0.2) !important;
+  background: rgba(233, 185, 73, 0.06) !important;
+  border-color: rgba(233, 185, 73, 0.2) !important;
 }
 
 .dark [role="dialog"] p[class*="text-amber-800"] {
-  color: #E5243B !important;
+  color: #E9B949 !important;
 }
 
 .dark [role="dialog"] p[class*="text-amber-600"] {
-  color: rgba(229, 36, 59, 0.6) !important;
+  color: rgba(233, 185, 73, 0.6) !important;
 }
 
 /* Refund preview */
@@ -2122,9 +2135,9 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 }
 
 .dark .create-order-modal button[class*="border-amber-500"] {
-  border-color: rgba(229, 36, 59, 0.5) !important;
-  background: rgba(229, 36, 59, 0.1) !important;
-  color: #E5243B !important;
+  border-color: rgba(233, 185, 73, 0.5) !important;
+  background: rgba(233, 185, 73, 0.1) !important;
+  color: #E9B949 !important;
 }
 
 .dark .create-order-modal button[class*="border-gray-200"] {
@@ -2140,8 +2153,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Shop order notice */
 .dark .create-order-modal p[class*="bg-amber-50"] {
-  background: rgba(229, 36, 59, 0.06) !important;
-  color: #E5243B !important;
+  background: rgba(233, 185, 73, 0.06) !important;
+  color: #E9B949 !important;
 }
 
 /* Header icon */

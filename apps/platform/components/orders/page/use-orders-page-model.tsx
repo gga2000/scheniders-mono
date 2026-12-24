@@ -33,6 +33,7 @@ import { desktopPreviewRows } from "@/lib/orders/list-preview";
 import { perfTrace } from "@/lib/perf-trace";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useOrderBulkOperations } from "@/hooks/use-order-bulk-operations";
+import { PAGE_SELECT_LIMIT } from "@/lib/order-bulk-scope";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { useSidebar } from "@/components/layout/dashboard-layout";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -863,8 +864,6 @@ export function useOrdersPageModel() {
         useOrderStore.getState().toggleOrderSelection(orderId);
     }, []);
 
-    const PAGE_SELECT_LIMIT = 50;
-
     const selectAll = useCallback(() => {
         // Nothing to select from a preview: its rows are read-only.
         if (previewing) return;
@@ -1304,7 +1303,6 @@ export function useOrdersPageModel() {
         mergeWithPrevious,
         openSplitDialog,
         toggleOrderSelection,
-        PAGE_SELECT_LIMIT,
         selectAll,
         bulk,
         isBulkProcessing,

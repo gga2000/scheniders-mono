@@ -48,7 +48,7 @@ export function DeskToolbar({
 }: DeskToolbarProps) {
     const { t } = useLanguage();
     return (
-        <div className="sticky top-0 z-20 border-b border-[var(--card-border)] bg-[var(--card-bg)]">
+        <div className="sticky top-0 z-20 rounded-t-2xl border-b border-[var(--card-border)] bg-[var(--card-bg)]">
             <div className="flex flex-wrap items-center gap-3 px-4 pt-3">
                 <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--card-border)] px-3 py-1.5">
                     <input

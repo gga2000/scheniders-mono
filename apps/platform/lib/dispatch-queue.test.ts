@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getQueueFlags, groupForPacking, hasBlockingFlag, packKey, tickedOnDesk } from "./dispatch-queue";
+import { deskRows, getQueueFlags, groupForPacking, hasBlockingFlag, packKey, tickedOnDesk, type PackGroup } from "./dispatch-queue";
 import type { OrderItem } from "@/lib/supabase";
 
 const NOW = new Date("2026-10-31T09:00:00Z").getTime();
@@ -127,5 +127,19 @@ describe("groupForPacking: lines sold by an amount", () => {
         expect(packKey(pack("a", [honey(6)]))).toEqual({ kind: "item", item: "عسل 1.5 كغم" });
         const groups = groupForPacking([pack("a", [honey(6)]), pack("b", [honey(6)]), pack("c", [honey(4)])]);
         expect(groups.map((g) => g.key)).toEqual(["item:عسل 1.5 كغم", "single"]);
+    });
+});
+
+describe("deskRows", () => {
+    const group = (key: string, orders: number): PackGroup<number> => ({ key, kind: "item", orders: Array.from({ length: orders }, (_, i) => i) });
+    const keys = (rows: PackGroup<number>[][]) => rows.map((row) => row.map((g) => g.key));
+
+    it("small groups share a row, a big one has its own", () => {
+        expect(keys(deskRows([group("a", 9), group("b", 4), group("c", 3), group("d", 1), group("e", 2)]))).toEqual([["a"], ["b"], ["c", "d", "e"]]);
+    });
+
+    it("never moves a group out of its packing order", () => {
+        expect(keys(deskRows([group("a", 2), group("b", 6), group("c", 1), group("d", 1)]))).toEqual([["a"], ["b"], ["c", "d"]]);
+        expect(deskRows([])).toEqual([]);
     });
 });

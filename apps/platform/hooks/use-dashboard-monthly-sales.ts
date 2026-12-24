@@ -18,7 +18,7 @@ import {
  * Keyed under "dashboard-metrics" so the orders-changed invalidation in
  * useDashboardMetricsQuery refreshes it with every other dashboard figure.
  */
-export function useDashboardMonthlySales() {
+export function useDashboardMonthlySales(wanted = true) {
     const { session, clientReady, tenantId } = useAuth();
 
     return useQuery<MonthlySales[]>({
@@ -34,7 +34,7 @@ export function useDashboardMonthlySales() {
             // surfaces as the widget's error state, not as NaN on the chart.
             return monthlySalesSchema.parse(data);
         },
-        enabled: !!session && clientReady && !!tenantId,
+        enabled: wanted && !!session && clientReady && !!tenantId,
         // Months move slowly; the orders-changed invalidation still applies.
         staleTime: CACHE_PRESETS.FREQUENT.staleTime,
         gcTime: CACHE_PRESETS.FREQUENT.gcTime,

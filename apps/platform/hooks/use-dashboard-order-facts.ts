@@ -25,7 +25,7 @@ import {
  * Keyed under "dashboard-metrics" so the same orders-changed invalidation that
  * refreshes the metrics RPC refreshes these too.
  */
-function useOrderFacts<T>(window: OrderFactsWindow, schema: z.ZodType<T>) {
+function useOrderFacts<T>(window: OrderFactsWindow, schema: z.ZodType<T>, wanted = true) {
     const { session, clientReady, tenantId } = useAuth();
     const { canReveal } = useFinancialVisibility();
     const param = window.kind === "trend" ? window.days : window.range;
@@ -56,7 +56,7 @@ function useOrderFacts<T>(window: OrderFactsWindow, schema: z.ZodType<T>) {
             });
             return schema.array().parse(rows);
         },
-        enabled: !!session && clientReady && !!tenantId,
+        enabled: wanted && !!session && clientReady && !!tenantId,
         staleTime: CACHE_PRESETS.FREQUENT.staleTime,
         gcTime: CACHE_PRESETS.FREQUENT.gcTime,
         refetchOnWindowFocus: true,
@@ -65,8 +65,8 @@ function useOrderFacts<T>(window: OrderFactsWindow, schema: z.ZodType<T>) {
 }
 
 /** Orders created, scheduled or realized in the last `days` Baghdad days. */
-export function useTrendFacts(days: TrendDays) {
-    return useOrderFacts<TrendFact>({ kind: "trend", days }, trendFactSchema);
+export function useTrendFacts(days: TrendDays, wanted = true) {
+    return useOrderFacts<TrendFact>({ kind: "trend", days }, trendFactSchema, wanted);
 }
 
 /** The dashboard range's orders (arrived or scheduled in it), by governorate. */

@@ -16,6 +16,10 @@ interface TeamAnnouncementsProps {
     onCreate: (content: string) => Promise<boolean | void>;
     onTogglePin: (id: string, currentlyPinned: boolean) => Promise<void>;
     onDelete: (id: string) => Promise<void>;
+    /** Opened from its thin line on the dashboard: straight to writing. */
+    startComposing?: boolean;
+    /** The writer closed the box without posting. */
+    onComposeCancel?: () => void;
 }
 
 export function TeamAnnouncements({
@@ -26,8 +30,10 @@ export function TeamAnnouncements({
     onCreate,
     onTogglePin,
     onDelete,
+    startComposing = false,
+    onComposeCancel,
 }: TeamAnnouncementsProps) {
-    const [isComposing, setIsComposing] = useState(false);
+    const [isComposing, setIsComposing] = useState(startComposing);
     const [draft, setDraft] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -88,6 +94,7 @@ export function TeamAnnouncements({
                 <div className="mb-3 rounded-2xl bg-white/50 p-3 space-y-2">
                     <textarea
                         ref={textareaRef}
+                        autoFocus={startComposing}
                         value={draft}
                         onChange={e => setDraft(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleSubmit(); }}
@@ -97,7 +104,7 @@ export function TeamAnnouncements({
                     />
                     <div className="flex justify-end gap-2">
                         <button
-                            onClick={() => { setIsComposing(false); setDraft(''); }}
+                            onClick={() => { setIsComposing(false); setDraft(''); onComposeCancel?.(); }}
                             className="p-1.5 rounded-lg hover:bg-white/60 text-green-700 transition-colors"
                         >
                             <X className="w-3.5 h-3.5" />

@@ -29,23 +29,23 @@ export function PackGroupHeader({ kind, label, orderCount, pieces, allTicked, ca
     const { t } = useLanguage();
     const Icon = ICON[kind];
     return (
-        <div className="flex items-center gap-3 border-b border-[var(--card-border)] bg-[var(--background)] px-5 py-2.5">
+        <div className="flex min-h-14 items-center gap-3 whitespace-nowrap border-b border-[var(--card-border)] bg-[var(--background)] px-5 py-2.5">
             <input
                 type="checkbox"
                 checked={allTicked}
                 disabled={!canTick}
                 onChange={onToggle}
                 aria-label={label}
-                className="h-[18px] w-[18px] cursor-pointer rounded-md accent-[var(--foreground)] disabled:cursor-not-allowed"
+                className="h-[18px] w-[18px] shrink-0 cursor-pointer rounded-md accent-[var(--foreground)] disabled:cursor-not-allowed"
             />
             {imageUrl ? (
                 <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-[var(--card-bg)]">
                     <ProductThumb src={imageUrl} alt="" sizes="36px" />
                 </span>
             ) : (
-                <Icon className="h-4 w-4 text-muted" />
+                <Icon className="h-4 w-4 shrink-0 text-muted" />
             )}
-            <span className="text-sm font-semibold text-foreground">{label}</span>
+            <span className="min-w-0 truncate text-sm font-semibold text-foreground" title={label}>{label}</span>
             <span className="font-mono text-xs tabular-nums text-muted">{t("printing.groupOrders", { count: orderCount })}</span>
             {packed != null && (
                 <bdi
