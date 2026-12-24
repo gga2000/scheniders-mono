@@ -275,21 +275,32 @@ describe("GET /api/cron/hourly-jobs", () => {
   it("fails out loud when the custom WhatsApp queue cannot be read", async () => {
     stub.state.failing.add("whatsapp_custom_templates");
     expect((await run()).status).toBe(500);
-    expect(console.error).toHaveBeenCalledWith("Scheduled hourly jobs check failed:", { message: "connection lost" });
+    expect(console.error).toHaveBeenCalledWith("Scheduled hourly check failed (custom WhatsApp):", { message: "connection lost" });
   });
 
   it("fails out loud when the money check cannot run", async () => {
     stub.state.functions.admin_money_check = () => ({ data: null, error: { message: "canceling statement due to statement timeout" } });
     const res = await run();
     expect(res.status).toBe(500);
-    expect(console.error).toHaveBeenCalledWith("Scheduled hourly jobs check failed:", { message: "canceling statement due to statement timeout" });
+    expect(console.error).toHaveBeenCalledWith("Scheduled hourly check failed (money):", { message: "canceling statement due to statement timeout" });
   });
 
   it("fails out loud when the check cannot read, so Sentry hears of that too", async () => {
     stub.state.functions.staff_cron_latest_runs = () => ({ data: null, error: { message: "permission denied" } });
     const res = await run();
     expect(res.status).toBe(500);
-    expect(console.error).toHaveBeenCalledWith("Scheduled hourly jobs check failed:", { message: "permission denied" });
+    expect(console.error).toHaveBeenCalledWith("Scheduled hourly check failed (jobs):", { message: "permission denied" });
+    expect(sentry.flush).toHaveBeenCalled();
+  });
+
+  // 24 Dec 2026: one check that could not run hid what every other one found.
+  it("still sends what the other checks found when one cannot run, and answers that it failed", async () => {
+    stub.state.functions.admin_money_check = () => ({ data: null, error: { message: "statement timeout" } });
+    stub.state.functions.staff_cron_latest_runs = () => ({ data: [ran("lift-ended-pauses", 80), ran("refresh-lead-scores", 13)], error: null });
+    const res = await run();
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "Some hourly checks could not run", failed: ["money"] });
+    expect(sentry.captureException.mock.calls.map(([error]) => String(error))).toEqual(["Error: Hourly job lift-ended-pauses has not run within the hour"]);
     expect(sentry.flush).toHaveBeenCalled();
   });
 
