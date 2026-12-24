@@ -24,9 +24,15 @@ const IP_WINDOW_SECONDS = 60 * 60;
 const DEVICE_LIMIT = 10;
 const DEVICE_WINDOW_SECONDS = 24 * 60 * 60;
 
+/** Nobody signs in here, so with no limiter there is no writing: a flood would fill the table. */
+function limiterDown(reason: string): NextResponse {
+    reportOrderError(new Error(`Rate limiter unavailable: ${reason}`), { operation: "app-crash-rate-limit" });
+    return NextResponse.json({ error: "Try again later" }, { status: 503 });
+}
+
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const byIp = await consumeRateLimit(`app-crash-ip:${requestIp(request)}`, IP_LIMIT, IP_WINDOW_SECONDS);
-    if (byIp.error) reportOrderError(new Error(`Rate limiter unavailable: ${byIp.error}`), { operation: "app-crash-rate-limit" });
+    if (byIp.error) return limiterDown(byIp.error);
     if (!byIp.allowed) {
         return NextResponse.json({ error: "too_many" }, { status: 429, headers: rateLimitHeaders(byIp, IP_LIMIT) });
     }
@@ -36,6 +42,7 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const report = body.data;
 
     const byDevice = await consumeRateLimit(`app-crash-device:${report.deviceId}`, DEVICE_LIMIT, DEVICE_WINDOW_SECONDS);
+    if (byDevice.error) return limiterDown(byDevice.error);
     if (!byDevice.allowed) {
         return NextResponse.json({ error: "too_many" }, { status: 429, headers: rateLimitHeaders(byDevice, DEVICE_LIMIT) });
     }

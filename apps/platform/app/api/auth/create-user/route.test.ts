@@ -7,6 +7,15 @@ const CALLER = "aaaaaaaa-0000-4000-8000-000000000001";
 let respond: (call: FakeCall) => FakeResult;
 let fake = fakeServiceClient((call) => respond(call));
 
+/** The limiter's next answers; it allows when none is queued. */
+const consumeRateLimit = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/rate-limit", () => ({ consumeRateLimit, rateLimitHeaders: () => ({ "Retry-After": "60" }) }));
+const allowed = { allowed: true, remaining: 9, resetAt: null, retryAfterSeconds: 0 };
+const refused = { ...allowed, allowed: false, remaining: 0, retryAfterSeconds: 60 };
+beforeEach(() => {
+    consumeRateLimit.mockReset().mockResolvedValue(allowed);
+});
+
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: async () => ({ user: { id: CALLER }, error: null }),
     createSupabaseServiceClient: () => fake.client,
@@ -245,6 +254,14 @@ describe("POST /api/auth/create-user — team seats (Fermi A2)", () => {
         const res = await POST(request({}));
         expect(res.status).toBe(402);
         expect(await res.json()).toMatchObject({ code: "billing_locked" });
+        expect(fake.created).toEqual([]);
+    });
+});
+
+describe("POST /api/auth/create-user — limits", () => {
+    it("makes no login once the shop made too many this hour", async () => {
+        consumeRateLimit.mockResolvedValueOnce(refused);
+        expect((await POST(request({}))).status).toBe(429);
         expect(fake.created).toEqual([]);
     });
 });

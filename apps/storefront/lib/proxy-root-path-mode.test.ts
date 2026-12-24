@@ -46,4 +46,21 @@ describe("path-mode store links on the root domain", () => {
     expect(res.headers.get("location")).toBeNull();
     expect(res.headers.get("x-middleware-request-x-store-base")).toBe("/s/acme");
   });
+
+  it("gives a path with a dot in it no way around the rule", async () => {
+    const proxy = await proxyFor("usefermi.com");
+    expect(proxy(get("usefermi.com", "/s/acme/products/x.y")).headers.get("location")).toBe(
+      "https://acme.usefermi.com/products/x.y",
+    );
+  });
+
+  it("never serves one store on another store's address", async () => {
+    const proxy = await proxyFor("usefermi.com");
+    for (const [host, key] of [["shop.usefermi.com", "shop"], ["shop.example", "__domain__shop.example"]]) {
+      for (const path of ["/s/acme/products/x.y", "/s/acme/manifest.webmanifest", "/s/acme/products/x"]) {
+        const rewrite = proxy(get(host, path)).headers.get("x-middleware-rewrite");
+        expect(new URL(rewrite ?? "").pathname).toBe(`/s/${key}${path}`);
+      }
+    }
+  });
 });

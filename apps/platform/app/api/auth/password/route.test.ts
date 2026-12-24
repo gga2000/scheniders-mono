@@ -18,6 +18,12 @@ vi.mock("@/lib/supabase-server", () => ({
 vi.mock("@/lib/password-reminder", () => ({
     recordPasswordStrength: (...args: unknown[]) => recordPasswordStrength(...args),
 }));
+const provisionInvitedUserIfNeeded = vi.fn();
+const recordMailboxProven = vi.fn();
+vi.mock("@/lib/team-provisioning", () => ({
+    provisionInvitedUserIfNeeded: (...args: unknown[]) => provisionInvitedUserIfNeeded(...args),
+    recordMailboxProven: (...args: unknown[]) => recordMailboxProven(...args),
+}));
 vi.mock("@/lib/rate-limit", () => ({
     consumeRateLimit: (...args: unknown[]) => consumeRateLimit(...args),
     rateLimitHeaders: () => ({ "Retry-After": "60" }),
@@ -207,17 +213,43 @@ describe("POST /api/auth/password", () => {
             const removal = fake.calls.find((call) => call.table === "user_passkeys");
             expect(removal).toMatchObject({ op: "delete" });
             expect(removal?.filters).toContainEqual({ method: "eq", args: ["user_id", TEST_USER_ID] });
+            // The phones and browsers its order alerts went to.
+            for (const table of ["app_devices", "chat_push_subscriptions"]) {
+                expect(fake.calls.find((call) => call.table === table)).toMatchObject({
+                    op: "delete",
+                    filters: [{ method: "eq", args: ["user_id", TEST_USER_ID] }],
+                });
+            }
+            // A reset is no answer to an invite: only a person without a shop joins by it.
+            expect(provisionInvitedUserIfNeeded).toHaveBeenCalledWith(expect.objectContaining({ byInvite: false }));
             // The grant was spent, so the link cannot set a second password.
             expect(fake.calls.filter(isGrantSpend)).toHaveLength(1);
         });
 
-        it("lets a team invite set the first password without removing anything", async () => {
+        it("ends every other way in when a team invite sets the password, then takes the invites", async () => {
+            // The admin who made the login may be signed in to it, with a passkey of their own.
             signIn({});
             grant = { method: "invite" };
             const res = await POST(request({ password: "Layla2024!" }));
-            expect(await res.json()).toEqual({ success: true, data: { weak: false, recovered: false, passkeys_removed: 0 } });
-            expect(session.auth.signOut).not.toHaveBeenCalled();
-            expect(fake.calls.some((call) => call.table === "user_passkeys")).toBe(false);
+            expect(await res.json()).toEqual({ success: true, data: { weak: false, recovered: false, passkeys_removed: 2 } });
+            expect(session.auth.signOut).toHaveBeenCalledWith({ scope: "others" });
+            expect(recordMailboxProven).toHaveBeenCalledWith(fake.client, TEST_USER_ID, "owner@shop.iq");
+            expect(provisionInvitedUserIfNeeded).toHaveBeenCalledWith(expect.objectContaining({ id: TEST_USER_ID, byInvite: true, mailbox: "new_password" }));
+        });
+
+        it("takes no invite when the proof could not be saved, and still says the password is changed", async () => {
+            signIn({});
+            grant = { method: "recovery" };
+            recordMailboxProven.mockRejectedValueOnce(new Error("db down"));
+            expect((await POST(request({ password: "Layla2024!" }))).status).toBe(200);
+            expect(provisionInvitedUserIfNeeded).not.toHaveBeenCalled();
+            expect(reportOrderError).toHaveBeenCalledTimes(1);
+        });
+
+        it("takes no invite when the password was set without a link", async () => {
+            expect((await POST(request({ password: "Layla2024!" }))).status).toBe(200);
+            expect(recordMailboxProven).not.toHaveBeenCalled();
+            expect(provisionInvitedUserIfNeeded).not.toHaveBeenCalled();
         });
 
         it("says so, and reports it, when the passkeys could not be removed after a reset", async () => {

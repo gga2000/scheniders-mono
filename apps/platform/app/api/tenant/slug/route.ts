@@ -3,6 +3,8 @@ import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { normalizeSlug, slugRejection } from "@/lib/tenant-slug";
+import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
+import { reportOrderError } from "@/lib/order-telemetry";
 import { withFailureReport } from "@/lib/job-monitor";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +29,14 @@ export const dynamic = "force-dynamic";
 const patchSchema = z.object({
     slug: z.string().min(1).max(64),
 });
+
+/**
+ * Address changes a shop may ask for in 30 days. Every name a shop leaves stays
+ * its own forever (its old links redirect), so unlimited changes would let one
+ * shop hold every good name.
+ */
+const RENAMES_PER_MONTH = 10;
+const RENAME_WINDOW_SECONDS = 30 * 24 * 60 * 60;
 
 /** claim_tenant_slug returns the previous slug. */
 const claimResultSchema = z.string();
@@ -91,6 +101,12 @@ async function handlePATCH(request: Request): Promise<NextResponse> {
     const rejection = slugRejection(slug);
     if (rejection) {
         return NextResponse.json({ error: "Invalid slug", reason: rejection }, { status: 422 });
+    }
+
+    const limit = await consumeRateLimit(`tenant-slug:${caller.tenantId}`, RENAMES_PER_MONTH, RENAME_WINDOW_SECONDS);
+    if (limit.error) reportOrderError(new Error(`Rate limiter unavailable: ${limit.error}`), { operation: "tenant-slug-rate-limit" });
+    if (!limit.allowed) {
+        return NextResponse.json({ error: "Too many address changes", reason: "too_many" }, { status: 429, headers: rateLimitHeaders(limit, RENAMES_PER_MONTH) });
     }
 
     const { data, error } = await admin().rpc("claim_tenant_slug", {

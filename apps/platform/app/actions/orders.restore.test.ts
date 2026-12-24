@@ -175,11 +175,11 @@ describe("restoreOrdersAction", () => {
         });
     });
 
-    it("drops take, practice and channel columns from a new row", async () => {
+    it("drops take, practice, test and channel columns from a new row", async () => {
         signedInAs("admin");
         const { recorded } = serviceClient([]);
-        await restoreOrdersAction([backupRow(ORDER_A, { take_kind: "sample", taken_by: "x", guide_practice: true, created_via: "till" })], "token");
+        await restoreOrdersAction([backupRow(ORDER_A, { take_kind: "sample", taken_by: "x", guide_practice: true, is_test: true, created_via: "till" })], "token");
         const row = recorded.upserted?.[0] ?? {};
-        for (const column of ["take_kind", "taken_by", "guide_practice", "created_via"]) expect(row).not.toHaveProperty(column);
+        for (const column of ["take_kind", "taken_by", "guide_practice", "is_test", "created_via"]) expect(row).not.toHaveProperty(column);
     });
 });
