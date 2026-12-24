@@ -4,7 +4,7 @@ import type { createAdminClient } from "@/lib/admin-supabase";
 /**
  * What admin_money_check reports (20261129161651_admin_money_check.sql, with
  * the gift checks of 20261129225951_free_days_gift_rows.sql and the month and
- * total checks of 20261224150600_money_check_months_and_totals.sql), in the words the
+ * total checks of 20261224164546_money_check_months_and_totals.sql), in the words the
  * bell and Sentry use. money-check.test.ts keeps this list and
  * the SQL's kinds the same.
  */
