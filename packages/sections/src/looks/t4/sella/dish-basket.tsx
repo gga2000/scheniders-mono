@@ -19,6 +19,9 @@ import { listItems } from "./list-items";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,
+  /** What the dish stands on. */
+  image_url: z.string().describe("image"),
+  wide_image_url: z.string().describe("image"),
   dishes: z
     .array(
       z.object({
@@ -37,6 +40,8 @@ const photo = (name: string) => `/example-products/looks/t4_sella/dish-${name}.w
 
 const defaultProps: Props = {
   heading_i18n: { ar: "شنو نطبخ اليوم؟", en: "What are we cooking?", ku: "ئەمڕۆ چی لێ بنێین؟" },
+  image_url: "/example-products/looks/t4_sella/cloth.webp",
+  wide_image_url: "/example-products/looks/t4_sella/cloth-wide.webp",
   dishes: [
     {
       name_i18n: { ar: "مخلمة", en: "Makhlama", ku: "مەخلەمە" },
@@ -72,7 +77,15 @@ function DishBasketRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
     }))
     .filter((d) => d.name && isCookable(d.ingredients, ctx.product?.id ?? null));
   if (dishes.length === 0) return null;
-  return <DishBasketClient heading={resolveI18n(props.heading_i18n, locale)} dishes={dishes} locale={locale} />;
+  return (
+    <DishBasketClient
+      heading={resolveI18n(props.heading_i18n, locale)}
+      dishes={dishes}
+      cloth={props.image_url}
+      wideCloth={props.wide_image_url}
+      locale={locale}
+    />
+  );
 }
 
 const definition: SectionDefinition<Props> = {

@@ -14,12 +14,14 @@ import { useAddAll } from "../shell/use-add-all";
 import { BASKET_LIST_CSS } from "./basket-list.styles";
 import { amountIn, matchLine, splitList, type ListItem } from "./match-list";
 
-/** The shopping list as people really write it: a line per thing, each
- *  matched to a product as it is written, then one button for all of it. */
+/** One field over a photo of the season's fruit: the shopper writes what the
+ *  house needs, each thing finds its product and price in the sheet above
+ *  the field, and one button takes all of it. */
 export function BasketListClient({
   heading,
   placeholder,
   photo,
+  widePhoto,
   items,
   tries,
   locale,
@@ -27,6 +29,7 @@ export function BasketListClient({
   heading: string;
   placeholder: string;
   photo: string;
+  widePhoto: string;
   items: ListItem[];
   tries: string[];
   locale: LocaleCode;
@@ -45,7 +48,6 @@ export function BasketListClient({
     item && item.left > 0 && !item.byVariant ? [{ item, qty: Math.min(qty, item.left) }] : [],
   );
   const total = buying.reduce((sum, { item, qty }) => sum + item.price * qty, 0);
-  const left = tries.filter((t) => !lines.includes(t));
 
   const write = (text: string) => {
     const next = splitList(text).filter((line) => !lines.includes(line));
@@ -66,36 +68,39 @@ export function BasketListClient({
       <LookStyle id="basket-list" css={BASKET_LIST_CSS} />
       {photo && (
         <div className="t4bl-photo">
-          <Photo src={photo} alt="" priority sizes="100vw" />
+          <Photo src={photo} alt="" priority sizes="(max-width: 899px) 100vw, 1px" className="t4bl-tall object-cover" />
+          <Photo src={widePhoto || photo} alt="" priority sizes="(max-width: 899px) 1px, 100vw" className="t4bl-wide object-cover" />
         </div>
       )}
+      <h1 data-i18n-field="heading_i18n">{heading}</h1>
       <div className="t4bl-pad">
-        <h1 data-i18n-field="heading_i18n">{heading}</h1>
         <div className="t4bl-sheet">
-          <ul>
-            {rows.map(({ line, item, qty }) => (
-              <li key={line} className={cn("t4bl-line", !item && "t4bl-miss")}>
-                <button
-                  type="button"
-                  onClick={() => setLines(lines.filter((l) => l !== line))}
-                  aria-label={`${t4String("remove_line", locale)}: ${line}`}
-                >
-                  <MaterialIcon name="close" className="text-lg" />
-                </button>
-                {item?.image && (
-                  <span className="t4bl-thumb">
-                    <Photo src={item.image} alt="" sizes="48px" className="object-contain" />
+          {rows.length > 0 && (
+            <ul className="t4bl-lines">
+              {rows.map(({ line, item, qty }) => (
+                <li key={line} className={cn("t4bl-line", !item && "t4bl-miss")}>
+                  <button
+                    type="button"
+                    onClick={() => setLines(lines.filter((l) => l !== line))}
+                    aria-label={`${t4String("remove_line", locale)}: ${line}`}
+                  >
+                    <MaterialIcon name="close" className="text-lg" />
+                  </button>
+                  {item?.image && (
+                    <span className="t4bl-thumb">
+                      <Photo src={item.image} alt="" sizes="50px" />
+                    </span>
+                  )}
+                  <span className="t4bl-what">
+                    {item?.name ?? line} {qty > 1 && item && <small>× {qty}</small>}
                   </span>
-                )}
-                <span className="t4bl-what">
-                  {item?.name ?? line} {qty > 1 && item && <small>× {qty}</small>}
-                </span>
-                {!item && <span className="t4bl-say">{t4String("not_found", locale)}</span>}
-                {item && item.left === 0 && <span className="t4bl-say">{t4String("sold_out", locale)}</span>}
-                {item && item.left > 0 && <Price price={item.price * qty} locale={locale} />}
-              </li>
-            ))}
-          </ul>
+                  {!item && <span className="t4bl-say">{t4String("not_found", locale)}</span>}
+                  {item && item.left === 0 && <span className="t4bl-say">{t4String("sold_out", locale)}</span>}
+                  {item && item.left > 0 && <Price price={item.price * qty} locale={locale} />}
+                </li>
+              ))}
+            </ul>
+          )}
           <form
             className="t4bl-new"
             onSubmit={(e) => {
@@ -126,20 +131,23 @@ export function BasketListClient({
               <MaterialIcon name="add" className="text-3xl" />
             </button>
           </form>
+          {(rows.length > 0 || added) && (
+            <button type="button" className="t4bl-go" onClick={buyAll} disabled={buying.length === 0}>
+              <span aria-live="polite">{t4String(added && buying.length === 0 ? "added_all" : "add_all", locale)}</span>
+              {buying.length > 0 && <bdi>{formatPrice(total, locale)}</bdi>}
+            </button>
+          )}
         </div>
-        {left.length > 0 && (
+        {rows.length === 0 && (
           <div className="t4bl-tries">
-            {left.map((t) => (
+            {tries.map((t) => (
               <button key={t} type="button" onClick={() => write(t)}>
+                <MaterialIcon name="add" className="text-xl" />
                 {t}
               </button>
             ))}
           </div>
         )}
-        <button type="button" className="t4bl-go" onClick={buyAll} disabled={buying.length === 0}>
-          <span aria-live="polite">{t4String(added && buying.length === 0 ? "added_all" : "add_all", locale)}</span>
-          {buying.length > 0 && <bdi className="tabular-nums">{formatPrice(total, locale)}</bdi>}
-        </button>
       </div>
     </section>
   );

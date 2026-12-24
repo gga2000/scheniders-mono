@@ -25,7 +25,7 @@ export interface T4Look {
     browseExtras?: (s: SectionFactory) => SectionInstance[];
     productExtras?: (s: SectionFactory) => SectionInstance[];
     /** How the product's own words are drawn on its page (product_story). */
-    story_style: "wall" | "syrup" | "packet" | "tags" | "notebook";
+    story_style: "wall" | "syrup" | "panel" | "tags" | "page";
     /** The look's own sections after the product's story. */
     productAfter?: (s: SectionFactory) => SectionInstance[];
     /** The photo on the page about the shop. */

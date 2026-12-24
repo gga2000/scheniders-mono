@@ -70,19 +70,3 @@ export const ORDER_FAQ: PackFaqItem[] = [
 
 export const MAY_LIKE: I18nString = { ar: "ممكن يعجبك", en: "You may also like", ku: "لەوانەیە بەدڵت بێت" };
 export const ADD_TO_CART: I18nString = { ar: "ضيف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" };
-
-/** What happens after an order in every store on the platform. */
-export const ORDER_STEPS: { title_i18n: I18nString; body_i18n: I18nString }[] = [
-    {
-        title_i18n: { ar: "تختار وتطلب", en: "Choose and order", ku: "هەڵبژێرە و داوا بکە" },
-        body_i18n: { ar: "اسمك ورقمك وعنوانك بس.", en: "Just your name, number and address.", ku: "تەنها ناو و ژمارە و ناونیشانت." },
-    },
-    {
-        title_i18n: { ar: "نأكد وياك", en: "We confirm with you", ku: "لەگەڵت دڵنیای دەکەینەوە" },
-        body_i18n: { ar: "وأجرة التوصيل تشوفها قبل ما تأكد الطلب.", en: "You see the delivery fee before you place the order.", ku: "کرێی گەیاندن پێش ناردنی داواکاری دەبینیت." },
-    },
-    {
-        title_i18n: { ar: "تستلم وتدفع كاش", en: "Receive it and pay cash", ku: "وەری بگرە و بە کاش پارە بدە" },
-        body_i18n: { ar: "الدفع عند الاستلام، للمندوب.", en: "Cash on delivery, to the courier.", ku: "پارەدان لە کاتی وەرگرتن، بە نێردەرەکە." },
-    },
-];

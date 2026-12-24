@@ -22,7 +22,19 @@ export interface Dish {
 
 /** «شنو نطبخ اليوم؟»: a dish rolls in, its things are ticked under it, the
  *  shopper unticks what the kitchen already has and takes the rest. */
-export function DishBasketClient({ heading, dishes, locale }: { heading: string; dishes: Dish[]; locale: LocaleCode }) {
+export function DishBasketClient({
+  heading,
+  dishes,
+  cloth,
+  wideCloth,
+  locale,
+}: {
+  heading: string;
+  dishes: Dish[];
+  cloth: string;
+  wideCloth: string;
+  locale: LocaleCode;
+}) {
   const [at, setAt] = useState(0);
   // What the kitchen already has, by its word, so it stays unticked in
   // the next dish too.
@@ -52,6 +64,12 @@ export function DishBasketClient({ heading, dishes, locale }: { heading: string;
   return (
     <section className={cn("t4di", readsRtl(locale) && "[direction:rtl]")}>
       <LookStyle id="dish-basket" css={DISH_BASKET_CSS} />
+      {cloth && (
+        <div className="t4di-cloth">
+          <Photo src={cloth} alt="" sizes="(max-width: 899px) 100vw, 1px" className="t4di-tall object-cover" />
+          <Photo src={wideCloth || cloth} alt="" sizes="(max-width: 899px) 1px, 100vw" className="t4di-wide object-cover" />
+        </div>
+      )}
       <div className="t4di-in">
         {heading && <h2 data-i18n-field="heading_i18n">{heading}</h2>}
         {dishes.length > 1 && (
@@ -64,7 +82,7 @@ export function DishBasketClient({ heading, dishes, locale }: { heading: string;
           </div>
         )}
         <div className="t4di-plate" key={dish.name}>
-          {dish.image && <Photo src={dish.image} alt={dish.name} sizes="(max-width: 899px) 86vw, 40rem" className="object-contain" />}
+          {dish.image && <Photo src={dish.image} alt={dish.name} sizes="(max-width: 899px) 94vw, 43rem" className="object-contain" />}
         </div>
         <div className="t4di-list">
           {dishes.length === 1 && <h3>{dish.name}</h3>}
@@ -76,7 +94,7 @@ export function DishBasketClient({ heading, dishes, locale }: { heading: string;
                 <li key={word}>
                   <button type="button" aria-pressed={sold && !home} disabled={!sold} onClick={() => toggle(word)}>
                     <i>{sold && !home && <MaterialIcon name="check" className="text-xl" />}</i>
-                    <span className="t4di-thumb">{item?.image && <Photo src={item.image} alt="" sizes="56px" className="object-contain" />}</span>
+                    <span className="t4di-thumb">{item?.image && <Photo src={item.image} alt="" sizes="56px" />}</span>
                     <span className="t4di-name">{sold ? item.name : word}</span>
                     {sold ? (
                       home ? (
@@ -94,7 +112,7 @@ export function DishBasketClient({ heading, dishes, locale }: { heading: string;
           </ul>
           <button type="button" className="t4di-go" onClick={buy} disabled={buying.length === 0}>
             <span aria-live="polite">{t4String(added ? "added_all" : "add_dish", locale)}</span>
-            {buying.length > 0 && <bdi className="tabular-nums">{formatPrice(total, locale)}</bdi>}
+            {buying.length > 0 && <bdi>{formatPrice(total, locale)}</bdi>}
           </button>
         </div>
       </div>

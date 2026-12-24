@@ -1,10 +1,10 @@
 // =====================================================================
 // Section — basket_list
 // =====================================================================
-// The shopping list, on paper over a photo of the market. The shopper
-// writes a thing per line (or pastes the list someone sent them), every
-// line finds its product and price as it is written, and one button puts
-// the lot in the cart. A thing the shop does not have says so.
+// The opening: one photo, a few words and a field that takes the shopping
+// list. The shopper writes a thing at a time (or pastes the list someone
+// sent them), each finds its product and price as it is written, and one
+// button puts the lot in the cart. A thing the shop does not have says so.
 //
 // The suggested words are taken from the shop's own products, so none of
 // them leads nowhere.
@@ -22,6 +22,7 @@ const schema = z.object({
   heading_i18n: i18nStringSchema,
   placeholder_i18n: i18nStringOptional,
   image_url: z.string().describe("image"),
+  wide_image_url: z.string().describe("image"),
   /** How many of the shop's products are offered as ready words. */
   suggestions: z.number().int().min(0).max(8),
 });
@@ -29,10 +30,11 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { ar: "اكتب مسواكك", en: "Write your list", ku: "لیستەکەت بنووسە" },
-  placeholder_i18n: { ar: "طماطة، خبز، بيض…", en: "Tomatoes, bread, eggs…", ku: "تەماتە، نان، هێلکە…" },
-  image_url: "/example-products/looks/t4_sella/crates.webp",
-  suggestions: 5,
+  heading_i18n: { ar: "طازج لباب بيتك", en: "Fresh, to your door", ku: "تازە، بۆ بەر دەرگات" },
+  placeholder_i18n: { ar: "اكتب مسواكك: طماطة، بيض…", en: "Write your list: tomatoes, eggs…", ku: "لیستەکەت بنووسە: تەماتە، هێلکە…" },
+  image_url: "/example-products/looks/t4_sella/hero.webp",
+  wide_image_url: "/example-products/looks/t4_sella/hero-wide.webp",
+  suggestions: 3,
 };
 
 /** The word people would write for a product: its name without the size. */
@@ -51,6 +53,7 @@ function BasketListRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
       heading={resolveI18n(props.heading_i18n, locale)}
       placeholder={resolveI18n(props.placeholder_i18n, locale)}
       photo={props.image_url}
+      widePhoto={props.wide_image_url}
       items={items}
       tries={tries.slice(0, props.suggestions)}
       locale={locale}
@@ -63,8 +66,8 @@ const definition: SectionDefinition<Props> = {
   category: "hero",
   name: { en: "Shopping list", ar: "قائمة المسواك" },
   description: {
-    en: "The shopper writes or pastes a shopping list; each line finds its product and one button adds them all.",
-    ar: "الزبون يكتب أو يلصق قائمة المسواك، كل سطر يلگه منتجه وسعره، وزر واحد يضيفهم كلهم.",
+    en: "One large photo with a field the shopper writes a shopping list in; each thing finds its product and one button adds them all.",
+    ar: "صورة كبيرة وخانة يكتب بيها الزبون مسواكه، كل شي يلگه منتجه وسعره، وزر واحد يضيفهم كلهم.",
   },
   thumbnail: "/sections/basket_list.svg",
   valid_on: ["home"],

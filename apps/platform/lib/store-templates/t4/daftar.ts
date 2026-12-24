@@ -1,32 +1,31 @@
 // Store template — Daftar («دفتر»), books, stationery and handmade.
-// Products stand on a shelf as book spines, the catalogue is a table of
-// contents whose page numbers are the prices, and the pages are a school
-// notebook with its red margin.
+// A pile of cloth-bound books whose spines are the products, a real open
+// book that is the shop's contents, a sheet of paper to try the pen on and a
+// room of shelves to end in: lilac, oxblood, marigold and cream.
 
 import { buildT4 } from "./build";
-import { ORDER_STEPS } from "./words";
 import { generalPack } from "../content-packs/general";
 
 export const daftarTemplate = buildT4({
     id: "t4_daftar",
     name_i18n: { en: "Daftar", ar: "دفتر" },
     description_i18n: {
-        en: "For books, stationery and handmade: products are book spines the shopper pulls off a shelf, and the whole shop fits a table of contents.",
-        ar: "للكتب والقرطاسية وشغل الإيد: المنتجات كعوب كتب يسحبها الزبون من الرف، والمتجر كله بفهرس واحد.",
-        ku: "بۆ کتێب و قرتاسییە و کاری دەست: بەرهەمەکان پشتی کتێبن کڕیار لە ڕەفەکە دەریاندەهێنێت، و هەموو فرۆشگاکە لە یەک ناوەڕۆکدایە.",
+        en: "For books, stationery and handmade: products are cloth-bound books in a pile, and the whole shop is the contents page of an open book.",
+        ar: "للكتب والقرطاسية وشغل الإيد: المنتجات كتب بغلاف قماش فوق بعضها، والمتجر كله فهرس بكتاب مفتوح.",
+        ku: "بۆ کتێب و قرتاسییە و کاری دەست: بەرهەمەکان کتێبی بەرگ قوماشن لەسەر یەک، و هەموو فرۆشگاکە ناوەڕۆکی کتێبێکی کراوەیە.",
     },
     brand_kit: {
         colors: {
-            primary: "#2333b8",
-            secondary: "#d9301f",
-            accent: "#ffc91f",
-            surface: "#fbfcfe",
-            surface_alt: "#e3e9f7",
-            ink: "#171f63",
+            primary: "#6b1224",
+            secondary: "#f5a30a",
+            accent: "#bfa6e6",
+            surface: "#f9f5fd",
+            surface_alt: "#ebe1f7",
+            ink: "#2a0d2e",
             success: "#1c6b45",
             danger: "#c22415",
         },
-        typography: { display: "Bricolage Grotesque", body: "DM Sans", display_ar: "Estedad", body_ar: "IBM Plex Sans Arabic", scale: "comfortable" },
+        typography: { display: "Alyamama", body: "DM Sans", display_ar: "Alyamama", body_ar: "IBM Plex Sans Arabic", scale: "comfortable" },
         shape: { radius: "soft", border_thickness: "thin", shadow_style: "flat", rotation_intensity: "subtle" },
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },
@@ -41,23 +40,18 @@ export const daftarTemplate = buildT4({
             ku: "دوکانێکی بچووک کە کاغەزی خۆش دەوێت. دەفتەر و قەڵەم و کاری دەست هەڵدەبژێرین و دەیگەیەنینە بەر دەرگات.",
         },
     },
-    aboutPhoto: "/example-products/looks/t4_daftar/binding.webp",
+    aboutPhoto: "/example-products/looks/t4_daftar/bookcase.webp",
     shopLabel: { ar: "شوف كل المنتجات", en: "See all products", ku: "هەموو بەرهەمەکان ببینە" },
     productPhoto: "portrait",
-    story_style: "notebook",
+    relatedCount: 4,
+    story_style: "page",
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
-        s("spine_shelf"),
-        s("contents_page"),
+        s("book_stack"),
+        s("open_book"),
         grid({ heading_i18n: { ar: "على الميز", en: "On the desk", ku: "لەسەر مێزەکە" }, query: { sort: "newest", limit: 8, sold_out_last: true } }),
         s("pen_test"),
-        s("notebook_note"),
-        s("notebook_note", {
-            heading_i18n: { ar: "شلون تطلب؟", en: "How to order", ku: "چۆن داوا بکەم؟" },
-            body_i18n: undefined,
-            image_url: "",
-            steps: ORDER_STEPS,
-        }),
+        s("book_room"),
         s("cart_bar"),
     ],
 });

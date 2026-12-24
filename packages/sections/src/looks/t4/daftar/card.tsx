@@ -6,16 +6,16 @@ import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
 import { toTile } from "../shell/product-tile";
 
-/** A ruled index card with the photo taped on it. */
+/** A thing on the table: its tall photo, its name, its price and one tap
+ *  to add it. */
 export function DaftarCard({ product, locale, priority }: LookCardProps) {
   const t = toTile(product);
   return (
     <article className={cn("t4n-card", t.left === 0 && "t4n-gone")}>
-      <span className="t4n-tape" aria-hidden="true" />
       <div className="t4n-shot">
-        {t.image && <Photo src={t.image} alt="" priority={priority} sizes="(max-width: 899px) 45vw, 22vw" />}
+        {t.image && <Photo src={t.image} alt="" priority={priority} sizes="(max-width: 899px) 46vw, 19rem" />}
       </div>
-      <h3 className="t4n-name">
+      <h3>
         <StoreLink href={t.href}>{t.name}</StoreLink>
       </h3>
       <div className="t4n-row">

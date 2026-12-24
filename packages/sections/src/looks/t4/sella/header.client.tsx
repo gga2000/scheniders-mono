@@ -3,8 +3,7 @@
 import type { LookHeaderProps } from "../../types";
 import { chromeString } from "../../../helpers/chrome-strings";
 import { MaterialIcon } from "../../../helpers/primitives";
-import { souqString } from "../../../helpers/souq-strings";
-import { StoreLink, useStoreBase } from "../../../helpers/store-context";
+import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { BASE_CSS } from "../shell/base.styles";
 import { Logo } from "../shell/logo";
@@ -16,11 +15,9 @@ import { useChrome } from "../shell/use-chrome";
 import { SELLA_SKIN_CSS } from "./skin.styles";
 import { SELLA_CSS } from "./styles";
 
-/** The shop front: a striped awning, the name, the basket and one wide
- *  search field, since people come here knowing what they want. */
+/** One pale round bar floating over the photos: menu, name, search, cart. */
 export function SellaHeader(props: LookHeaderProps) {
   const chrome = useChrome(props);
-  const base = useStoreBase();
   const { locale } = chrome;
   return (
     <>
@@ -29,12 +26,11 @@ export function SellaHeader(props: LookHeaderProps) {
       <LookStyle id="product-page" css={PRODUCT_PAGE_CSS} />
       <LookStyle id="sella" css={SELLA_CSS + SELLA_SKIN_CSS} />
       <header className={cn("t4m-head", chrome.rtl && "[direction:rtl]")} data-t4-rtl={chrome.rtl || undefined}>
-        <div className="t4m-valance" aria-hidden="true" />
         <div className="t4m-bar">
           <button
             ref={chrome.toggleRef}
             type="button"
-            className="t4m-toggle"
+            className="t4m-icon"
             onClick={chrome.toggle}
             aria-label={chromeString("menu", locale)}
             aria-expanded={chrome.open}
@@ -53,15 +49,14 @@ export function SellaHeader(props: LookHeaderProps) {
             ))}
           </nav>
           {chrome.showSearch && (
-            <form className="t4m-search" action={`${base}/search`} role="search">
+            <StoreLink href="/search" className="t4m-icon" aria-label={chromeString("search", locale)}>
               <MaterialIcon name="search" className="text-2xl" />
-              <input type="search" name="q" data-own-focus autoComplete="off" enterKeyHint="search" placeholder={souqString("search", locale)} aria-label={souqString("search", locale)} />
-            </form>
+            </StoreLink>
           )}
           {chrome.showCart && (
             <StoreLink href="/cart" className="t4m-cart" aria-label={chrome.cartLabel} data-bump={chrome.bump || undefined}>
               <MaterialIcon name="shopping_basket" className="text-2xl" />
-              <span>{chrome.count}</span>
+              {chrome.count > 0 && <span>{chrome.count}</span>}
             </StoreLink>
           )}
         </div>

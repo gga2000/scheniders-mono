@@ -30,9 +30,9 @@ ${S} [data-gift-cta] button{border-radius:0!important;background:var(--bk-second
 @media (min-width:1200px){
 ${S}${PDP}{grid-template-columns:[full-start] minmax(2.5rem,1fr) [name-start] minmax(0,21rem) [name-end] 3.5rem [photo-start] minmax(0,36rem) [photo-end] 3.5rem [side-start] minmax(0,21rem) [side-end] minmax(2.5rem,1fr) [full-end]}
 ${S}${PDP}${RTL}{grid-template-columns:[full-start] minmax(2.5rem,1fr) [side-start] minmax(0,21rem) [side-end] 3.5rem [photo-start] minmax(0,36rem) [photo-end] 3.5rem [name-start] minmax(0,21rem) [name-end] minmax(2.5rem,1fr) [full-end]}
-${S}${PDP}>div:has(>[data-section-type=pdp_info_block]){grid-column:name;grid-row:2/span 60;align-self:center;padding:0}
-${S}${PDP}>div:has(>[data-section-type=pdp_gallery]){grid-row:2/span 60;padding-block:1rem 0}
-${S}${PDP}>div:has(>[data-section-type=pdp_variants]){padding-top:clamp(2rem,22svh,13rem)}
+${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){grid-column:name;grid-row:2/span 60;align-self:center;padding:0}
+${S}${PDP}>main>div:has(>[data-section-type=pdp_gallery]){grid-row:2/span 60;padding-block:1rem 0}
+${S}${PDP}>main>div:has(>[data-section-type=pdp_variants]){padding-top:clamp(2rem,22svh,13rem)}
 ${S} [data-section-type=pdp_info_block] h1{font-size:4.75rem;line-height:1.35}
 }
 `;

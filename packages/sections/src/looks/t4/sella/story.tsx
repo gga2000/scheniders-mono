@@ -5,8 +5,7 @@ import { StoryExtras } from "../shell/story-extras";
 import type { StoryProps } from "../shell/story-types";
 import { SELLA_STORY_CSS } from "./story.styles";
 
-/** The panel printed on the back of every packet, heavy rules and all, with
- *  only what the shop wrote on it. */
+/** What the shop wrote, set large on one round panel. */
 export function SellaStory({ story, heading, locale }: StoryProps) {
   return (
     <section className={cn("t4m-st", readsRtl(locale) && "[direction:rtl]")}>

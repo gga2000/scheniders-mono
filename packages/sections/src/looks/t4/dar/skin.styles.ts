@@ -26,7 +26,7 @@ ${photoToEdge(S)}
 ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S}${PDP} [data-section-type=pdp_gallery] .bento-card{max-width:none;aspect-ratio:auto;height:max(34rem,calc(100svh - 4.5rem))}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important;object-position:50% 72%}
-${S}${PDP}>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(3rem,20svh,12rem)}
+${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(3rem,20svh,12rem)}
 ${S} [data-section-type=pdp_info_block] h1{font-weight:300;font-size:3.5rem;line-height:1.3}
 }
 `;

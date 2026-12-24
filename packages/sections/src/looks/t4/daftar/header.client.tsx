@@ -15,8 +15,8 @@ import { useChrome } from "../shell/use-chrome";
 import { DAFTAR_SKIN_CSS } from "./skin.styles";
 import { DAFTAR_CSS } from "./styles";
 
-/** The top edge of a notebook: the name, and the categories as coloured
- *  dividers sticking out of the pages. */
+/** One quiet lilac line, the same ground the page opens on: menu, name,
+ *  cart. */
 export function DaftarHeader(props: LookHeaderProps) {
   const chrome = useChrome(props);
   return (
@@ -27,22 +27,6 @@ export function DaftarHeader(props: LookHeaderProps) {
       <LookStyle id="daftar" css={DAFTAR_CSS + DAFTAR_SKIN_CSS} />
       <header className={cn("t4n-head", chrome.rtl && "[direction:rtl]")} data-t4-rtl={chrome.rtl || undefined}>
         <div className="t4n-bar">
-          <StoreLink href="/" className="t4n-mark">
-            <Logo src={chrome.logo} name={chrome.name} />
-          </StoreLink>
-          <nav className="t4n-links">
-            {chrome.links.map((l) => (
-              <StoreLink key={`${l.href}-${l.label}`} href={l.href}>
-                {l.label}
-              </StoreLink>
-            ))}
-          </nav>
-          {chrome.showCart && (
-            <StoreLink href="/cart" className="t4n-cart" aria-label={chrome.cartLabel} data-bump={chrome.bump || undefined}>
-              <MaterialIcon name="shopping_bag" className="text-3xl" />
-              {chrome.count > 0 && <b>{chrome.count}</b>}
-            </StoreLink>
-          )}
           <button
             ref={chrome.toggleRef}
             type="button"
@@ -54,16 +38,28 @@ export function DaftarHeader(props: LookHeaderProps) {
           >
             <MaterialIcon name="menu" className="text-3xl" />
           </button>
-        </div>
-        {chrome.categories.length > 0 && (
-          <ul className="t4n-tabs">
-            {chrome.categories.map((c) => (
-              <li key={c.id}>
-                <StoreLink href={c.href}>{c.label}</StoreLink>
-              </li>
+          <StoreLink href="/" className="t4n-mark">
+            <Logo src={chrome.logo} name={chrome.name} />
+          </StoreLink>
+          <nav className="t4n-links">
+            {chrome.links.map((l) => (
+              <StoreLink key={`${l.href}-${l.label}`} href={l.href}>
+                {l.label}
+              </StoreLink>
             ))}
-          </ul>
-        )}
+          </nav>
+          {chrome.showSearch && (
+            <StoreLink href="/search" className="t4n-toggle" aria-label={chromeString("search", chrome.locale)}>
+              <MaterialIcon name="search" className="text-2xl" />
+            </StoreLink>
+          )}
+          {chrome.showCart && (
+            <StoreLink href="/cart" className="t4n-cart" aria-label={chrome.cartLabel} data-bump={chrome.bump || undefined}>
+              <MaterialIcon name="shopping_bag" className="text-3xl" />
+              {chrome.count > 0 && <b>{chrome.count}</b>}
+            </StoreLink>
+          )}
+        </div>
       </header>
       <MenuPanel chrome={chrome} className="t4n-menu" photos />
     </>

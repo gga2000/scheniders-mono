@@ -711,6 +711,7 @@ export function FontCombo({
 export const ARABIC_GOOGLE_FONTS: readonly string[] = [
     "Cairo",
     "Tajawal",
+    "Alyamama",
     "Almarai",
     "IBM Plex Sans Arabic",
     "Readex Pro",

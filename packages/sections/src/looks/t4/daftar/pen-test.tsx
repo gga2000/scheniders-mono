@@ -1,10 +1,9 @@
 // =====================================================================
 // Section — pen_test
 // =====================================================================
-// «جرّب القلم»: the scrap of paper stationers keep by the pens. The shopper
-// picks a pen, a pencil or a marker and an ink, and really writes on the
-// ruled page: a slow nib lays a wide line and a fast one a thin line.
-// Nothing written is kept or sent.
+// «جرّب القلم»: the sheet of paper stationers keep by the pens. The shopper
+// picks an ink and really writes on it: a slow nib lays a wide line and a
+// fast one a thin line. Nothing written is kept or sent.
 // =====================================================================
 
 import { z } from "zod";
@@ -48,8 +47,8 @@ const definition: SectionDefinition<Props> = {
   category: "story",
   name: { en: "Try the pen", ar: "جرّب القلم" },
   description: {
-    en: "A ruled page the shopper can write on with a pen, a pencil or a marker in your shop's colours.",
-    ar: "ورقة مسطّرة يكتب عليها الزبون بقلم حبر أو رصاص أو ماركر بألوان متجرك.",
+    en: "A sheet of real paper the shopper can write on with a fountain pen, in four inks.",
+    ar: "ورقة يكتب عليها الزبون بقلم حبر، بأربع ألوان حبر.",
   },
   thumbnail: "/sections/pen_test.svg",
   valid_on: ["home"],

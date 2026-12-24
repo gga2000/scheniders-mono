@@ -1,10 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Try the pen section preview">
-  <rect x="0" y="0" width="320" height="200" rx="0" fill="#2333b8"/>
-  <rect x="196" y="18" width="96" height="14" rx="3" fill="#fbfcfe"/>
-  <g transform="rotate(-1.5 160 110)"><rect x="28" y="48" width="264" height="110" rx="0" fill="#fbfcfe"/><rect x="28" y="48" width="264" height="9" rx="0" fill="#d9301f"/><rect x="28" y="74" width="264" height="1" rx="0" fill="#b9c3ea"/><rect x="28" y="92" width="264" height="1" rx="0" fill="#b9c3ea"/><rect x="28" y="110" width="264" height="1" rx="0" fill="#b9c3ea"/><rect x="28" y="128" width="264" height="1" rx="0" fill="#b9c3ea"/><rect x="28" y="146" width="264" height="1" rx="0" fill="#b9c3ea"/><path d="M52 104c4-34 26-30 22 0s-18 20-8-4 32-40 30-6-20 28-10 2 32-40 30-6-20 28-10 2 34-36 34-6 30 0 44-6 40-8 62-2" fill="none" stroke="#2333b8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
-  <rect x="28" y="172" width="60" height="14" rx="3" fill="#ffc91f"/>
-  <rect x="96" y="172" width="60" height="14" rx="3" fill="#4a58c9"/>
-  <rect x="164" y="172" width="60" height="14" rx="3" fill="#4a58c9"/>
-  <circle cx="250" cy="179" r="7" fill="#d9301f"/>
-  <circle cx="272" cy="179" r="7" fill="#ffc91f"/>
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#f3a20f"/>
+  <rect x="34" y="18" width="226" height="164" rx="2" fill="#fdf8ef"/>
+  <rect x="158" y="34" width="86" height="18" rx="6" fill="#6b1224"/>
+  <path d="M58 118c4-34 26-30 22 0s-18 20-8-4 32-40 30-6-20 28-10 2 32-40 30-6-20 28-10 2 34-36 34-6 30 0 44-6" fill="none" stroke="#6b1224" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="270" y="76" width="12" height="86" rx="6" fill="#1c1418"/>
+  <circle cx="288" cy="46" r="17" fill="#1c1418"/>
+  <circle cx="56" cy="164" r="8" fill="#6b1224"/>
+  <circle cx="80" cy="164" r="8" fill="#1b3f8f"/>
+  <circle cx="104" cy="164" r="8" fill="#1d5a41"/>
+  <circle cx="128" cy="164" r="8" fill="#1c1418"/>
 </svg>

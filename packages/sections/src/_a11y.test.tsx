@@ -112,6 +112,9 @@ const PAGES: Record<string, Partial<SectionRenderContext>> = {
 const RECORDS: Record<string, Record<string, unknown>> = {
   category_spotlight_pair: { category_slugs: ["perfume"] },
   category_grid: { manual_category_ids: ["c1"] },
+  dish_basket: {
+    dishes: [{ name_i18n: { ar: "ريوك" }, ingredients_i18n: { ar: `${product.name}، ${extra.name}` }, image_url: "https://cdn.example.com/dish.jpg" }],
+  },
   product_finder: {
     questions: [{ attribute_key: "season", prompt_i18n: { ar: "لأي موسم؟" }, answers: [{ value: "summer", label_i18n: { ar: "صيف" } }, { value: "winter", label_i18n: { ar: "شتا" } }] }],
   },

@@ -1,20 +1,23 @@
-import { SQUARES, TORN } from "./styles";
+import { PDP, photoToEdge } from "../shell/product-page.styles";
 
-// Every page is squared paper; the product's photo is taped onto it.
+// A product's photo runs edge to edge on its own colour, straight out of the
+// lilac header; the forms sit on pale lilac.
 const S = "[data-store-root]:has(.t4n-head)";
 
 export const DAFTAR_SKIN_CSS = `
-${S}{--t4-head:800}
-${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:4/5;margin:1rem;border:.6rem solid var(--bk-surface);border-radius:0!important;rotate:1.6deg;box-shadow:0 0 0 1px var(--bk-surface-alt),0 1.4rem 2rem -1.2rem color-mix(in srgb,var(--bk-ink) 55%,transparent)}
-${S}{--t4-photo:.75}
-${S}{background:${SQUARES},var(--bk-surface)!important}
-${S} .bento-card{box-shadow:none!important}
-${S} [data-catalog-rail] button{border-radius:.35rem!important}
-${S} [data-section-type=pdp_gallery] section{padding:2.5rem 2rem .5rem}
-${S} [data-section-type=pdp_gallery] .bento-card{border:.6rem solid var(--bk-surface)!important;border-radius:0!important;background:var(--bk-surface)!important;rotate:-1.2deg;box-shadow:0 0 0 1px var(--bk-surface-alt),0 1.4rem 2rem -1.2rem color-mix(in srgb,var(--bk-ink) 55%,transparent)!important}
+${S}{--t4-head:900}
+${S} .bento-card,${S} main button{box-shadow:none!important}
+${S} :is([data-brand-story=plain],[data-section-type=faq_contact_split],[data-section-type=policy_content],[data-section-type=order_tracker],[data-section-type=cart_line_items]) h1{color:var(--bk-primary)}
+${S} [data-brand-story=plain]>div:has(>img){border-radius:.4rem!important}
+${S} [data-section-type=pdp_gallery] section{padding:0}
+${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radius:0!important;background:none!important;aspect-ratio:4/5!important}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}
-${S} [data-section-type=pdp_info_block] h1{font-weight:800;font-size:clamp(2.2rem,10vw,3.5rem);line-height:1.2}
-${S} [data-section-type=pdp_gallery] section{position:relative}
-${S} [data-section-type=pdp_gallery] section::before{content:"";position:absolute;z-index:1;top:1.6rem;left:50%;width:7rem;height:2rem;translate:-50% 0;rotate:-4deg;background:color-mix(in srgb,var(--bk-accent) 86%,transparent);clip-path:${TORN};pointer-events:none}
-@media (min-width:1024px){${S} [data-section-type=pdp_info_block] h1{font-size:4.25rem}${S} [data-section-type=pdp_gallery] section::before{width:9rem;height:2.4rem}}
+${S} [data-section-type=pdp_info_block] h1{font-weight:900;font-size:clamp(2.6rem,12vw,3.75rem);line-height:1.25;color:var(--bk-primary)}
+${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);font-weight:900}
+@media (min-width:1024px){
+${photoToEdge(S)}
+${S} [data-section-type=pdp_gallery] .bento-card{max-width:none!important;aspect-ratio:auto!important;height:min(calc(100svh - 5rem),58rem)}
+${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(2.5rem,11svh,7rem)}
+${S} [data-section-type=pdp_info_block] h1{font-size:4.5rem;line-height:1.2}
+}
 `;

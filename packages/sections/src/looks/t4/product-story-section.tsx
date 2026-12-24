@@ -21,7 +21,7 @@ import type { StoryProps } from "./shell/story-types";
 import { SiniyaStory } from "./siniya/story";
 import { WardaStory } from "./warda/story";
 
-const STYLES = ["wall", "syrup", "packet", "tags", "notebook"] as const;
+const STYLES = ["wall", "syrup", "panel", "tags", "page"] as const;
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,
@@ -39,9 +39,9 @@ const defaultProps: Props = {
 const DRAWN: Record<Props["story_style"], (props: StoryProps) => ReactNode> = {
   wall: DarStory,
   syrup: SiniyaStory,
-  packet: SellaStory,
+  panel: SellaStory,
   tags: WardaStory,
-  notebook: DaftarStory,
+  page: DaftarStory,
 };
 
 function ProductStoryRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
