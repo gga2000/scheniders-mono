@@ -1,5 +1,6 @@
 // apps/platform/components/chat/conversation-list.tsx
 "use client";
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useMemo, useState } from "react";
 import { AtSign, Bell, BellOff, BellRing, CheckCheck, CheckCircle, ChevronDown, ChevronRight, Hash, MessagesSquare, Package, Plus, Users, Pencil } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui";
@@ -123,7 +124,8 @@ function Section({
                                     // every other channel wears its chosen glyph.
                                     if (isWorkspaceChannel(c) && brandLogoUrl) {
                                         return (
-                                            <img
+                                            <ThumbImg
+                                                size={24}
                                                 src={brandLogoUrl}
                                                 alt=""
                                                 className="h-6 w-6 shrink-0 rounded-md object-cover ring-1 ring-(--card-border)"

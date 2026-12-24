@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -240,7 +241,8 @@ export function TeamLeaderboard({ employees }: TeamLeaderboardProps) {
                           className="flex items-center gap-3 hover:opacity-80 transition-opacity"
                         >
                           {emp.avatar_url ? (
-                            <img
+                            <ThumbImg
+                              size={32}
                               src={emp.avatar_url}
                               alt=""
                               className="w-8 h-8 rounded-lg object-cover shrink-0"

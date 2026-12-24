@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useMemo } from "react";
 import { Layers, Package, Plus, Zap } from "lucide-react";
 import { cn, formatIQD } from "@/lib/utils";
@@ -84,7 +85,7 @@ export function QuickAddRow({ items, onAdd, onQuantity, onBrowse, className }: Q
                     >
                         <span className="relative shrink-0">
                             {product.image_url ? (
-                                <img loading="lazy" decoding="async" src={product.image_url} alt="" className="h-9 w-9 rounded-[10px] object-cover" />
+                                <ThumbImg size={36} loading="lazy" decoding="async" src={product.image_url} alt="" className="h-9 w-9 rounded-[10px] object-cover" />
                             ) : (
                                 <span className="flex h-9 w-9 items-center justify-center rounded-[10px]" style={{ backgroundColor: product.tag_color || "#e5e7eb" }}>
                                     <Package aria-hidden="true" className="h-4 w-4 text-white/80" />

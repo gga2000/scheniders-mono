@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -404,7 +405,7 @@ export function TeamSettings() {
                                                 <div className="relative">
                                                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center text-primary font-bold text-sm overflow-hidden">
                                                         {user.avatar_url ? (
-                                                            <img loading="lazy" decoding="async" src={user.avatar_url} alt={user.display_name || user.email} className="w-full h-full object-cover" />
+                                                            <ThumbImg size={36} loading="lazy" decoding="async" src={user.avatar_url} alt={user.display_name || user.email} className="w-full h-full object-cover" />
                                                         ) : (
                                                             (user.display_name || user.email)[0].toUpperCase()
                                                         )}
