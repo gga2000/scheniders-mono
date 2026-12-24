@@ -289,7 +289,7 @@ describe("PrimeProblemsTab", () => {
         expect([...calls].map((c) => c.getAttribute("data-prime-call"))).toEqual(["o1"]);
         fireEvent.click(calls[0].querySelector('[data-call-result="noAnswer"]') as HTMLElement);
         await waitFor(() => expect(mark).toHaveBeenLastCalledWith({ action: "handled", orderId: "o1", note: "No answer" }));
-        expect(screen.getByText("1 of 1 done")).toBeTruthy();
+        expect(await screen.findByText("1 of 1 done")).toBeTruthy();
     });
 
     it("drafts the ticket that stops a delivery", () => {
