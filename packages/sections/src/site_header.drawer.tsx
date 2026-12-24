@@ -19,6 +19,7 @@
 // (`flex-row-reverse`, `text-right`), as the rest of the header does.
 // =====================================================================
 
+import { useRef, useState } from "react";
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import { cn } from "./helpers/utils";
@@ -27,6 +28,8 @@ import { StoreLink, useStoreBase } from "./helpers/store-context";
 import { isOptimizableImageHost } from "./helpers/image";
 import { chromeString } from "./helpers/chrome-strings";
 import { LocaleSwitch } from "./helpers/locale-switch";
+import { LiveResults } from "./helpers/live-results";
+import type { SearchEntry } from "./helpers/live-search";
 import { readsRtl } from "./helpers/reading";
 import { formatCount } from "./helpers/format";
 import { MenuCloseForReader, type NavLink } from "./site_header.menu";
@@ -95,7 +98,28 @@ export function MenuDrawer({
   showSearch: boolean;
 }) {
   const base = useStoreBase();
+  const [draft, setDraft] = useState("");
+  const [entries, setEntries] = useState<SearchEntry[] | null>(null);
+  const asked = useRef(false);
   if (!open) return null;
+
+  /** The store's product list, asked for once, when the box is first used.
+   *  Without it the box is the plain search form it always was. */
+  const loadEntries = async () => {
+    if (asked.current) return;
+    asked.current = true;
+    try {
+      const res = await fetch("/api/search");
+      if (!res.ok) throw new Error(`search list ${res.status}`);
+      setEntries(((await res.json()) as { entries: SearchEntry[] }).entries);
+    } catch (err) {
+      // Asked again on the next touch of the box.
+      asked.current = false;
+      console.error("[menu search]", err);
+    }
+  };
+  const typing = entries !== null && draft.trim() !== "";
+
   const rtl = readsRtl(locale);
   /** Row direction: Arabic starts at the right edge. */
   const flow = rtl ? "flex-row-reverse" : "flex-row";
@@ -135,6 +159,13 @@ export function MenuDrawer({
                 type="search"
                 name="q"
                 inputMode="search"
+                autoComplete="off"
+                value={draft}
+                onFocus={loadEntries}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  void loadEntries();
+                }}
                 enterKeyHint="search"
                 placeholder={copy("search", locale)}
                 aria-label={copy("search", locale)}
@@ -144,7 +175,14 @@ export function MenuDrawer({
           </form>
         )}
 
-        {categories.length > 0 && (
+        {/* What matches takes the menu's place until the box is empty. */}
+        {typing && (
+          <div className="-mt-4">
+            <LiveResults entries={entries} query={draft} locale={locale} onPick={onClose} />
+          </div>
+        )}
+
+        {!typing && categories.length > 0 && (
           <nav aria-label={copy("shop", locale)}>
             <p
               className={cn("mb-1 font-bk-body text-xs font-bold tracking-wide text-bk-ink-soft", align, ROW_ENTER)}
@@ -198,7 +236,7 @@ export function MenuDrawer({
           </nav>
         )}
 
-        {navLinks.length > 0 && (
+        {!typing && navLinks.length > 0 && (
           <ul
             className={cn("flex flex-wrap", flow, ROW_ENTER)}
             style={stagger(row++)}

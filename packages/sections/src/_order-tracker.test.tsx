@@ -106,8 +106,14 @@ describe("OrderStatusPanel", () => {
   it("marks the current rung on the happy path", () => {
     const html = panel("shipped");
     expect(html).toContain('aria-current="step"');
-    // Four rungs reached (placed → shipped), delivered not yet.
-    expect(html.split("task_alt").length - 1).toBe(0);
+    // Four rungs reached (placed → shipped), delivered not yet: three behind
+    // it are ticked and the road is filled three quarters of the way.
+    expect(html.split(">check<").length - 1).toBe(3);
+    expect(html).toContain("width:75%");
+  });
+
+  it("fills the road from the reading edge", () => {
+    expect(panel("shipped")).toContain("right-0 origin-right");
   });
 
   it("lights no current rung for an order that left the happy path", () => {

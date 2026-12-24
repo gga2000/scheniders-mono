@@ -12,6 +12,7 @@ import { Stars } from "./primitives";
 import { StoreLink } from "./store-context";
 import { chromeString } from "./chrome-strings";
 import { formatPrice, discountPercent, formatPercent, formatSavings } from "./format";
+import { readsRtl } from "./reading";
 import { cn, PRESSABLE } from "./utils";
 import type { Product } from "../types";
 import { cardName } from "./product-name";
@@ -93,6 +94,7 @@ export function PricePillCard({
   lowStockThreshold?: number;
 }) {
   const t = locale !== "en";
+  const rtl = readsRtl(locale);
   const compareAt = product.compare_at_price;
   const onSale = compareAt != null && compareAt > product.price;
   const inStock =
@@ -231,7 +233,10 @@ export function PricePillCard({
             // the scrim past the bottle. Sitting on the photo it no longer
             // affects card height at all — the plate is the photo plus a
             // fixed price well, so rows cannot go ragged.
-            className="absolute inset-x-0 bottom-0 z-10 px-3 pb-3 text-start text-[15px] font-semibold leading-snug tracking-[-0.01em] line-clamp-2 text-balance sm:text-base"
+            className={cn(
+              "absolute inset-x-0 bottom-0 z-10 px-3 pb-3 text-start text-[15px] font-semibold leading-snug tracking-[-0.01em] line-clamp-2 text-balance sm:text-base",
+              rtl && "[direction:rtl]",
+            )}
             style={{
               color: "var(--bk-surface, #ffffff)",
               fontFamily: "var(--bk-font-display, inherit)",
@@ -242,9 +247,11 @@ export function PricePillCard({
           </h3>
         </div>
 
-        {/* The well now carries one thing: what this costs. */}
+        {/* The well now carries one thing: what this costs. It reads from the
+            name's side: some shelves around the card are right-to-left
+            already and some follow the page, so it says so itself. */}
         <div
-          className="flex flex-1 flex-col px-3 pb-2.5 pt-2.5"
+          className={cn("flex flex-1 flex-col px-3 pb-2.5 pt-2.5", rtl && "[direction:rtl]")}
           style={{ borderTop: "1px solid var(--bk-divider, rgb(26 26 26 / 0.08))" }}
         >
           {/* Two columns, each captioned. The numbers used to differ only

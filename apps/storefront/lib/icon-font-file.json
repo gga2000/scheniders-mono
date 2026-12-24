@@ -1,5 +1,5 @@
 {
-  "file": "material-symbols.bfe4aa75b043.woff2",
+  "file": "material-symbols.d67518e5d59c.woff2",
   "names": [
     "ac_unit",
     "add",
@@ -20,6 +20,7 @@
     "cached",
     "calendar_month",
     "call",
+    "cancel",
     "cards",
     "category",
     "chat",
@@ -69,10 +70,12 @@
     "notes",
     "open_in_new",
     "package_2",
+    "pause_circle",
     "payments",
     "percent",
     "person",
     "person_add",
+    "phone_missed",
     "photo_camera",
     "photo_library",
     "pill",

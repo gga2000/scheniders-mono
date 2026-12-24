@@ -71,6 +71,7 @@ import {
   writeCustomerMemory,
 } from "./helpers/customer-memory";
 import type { StoreConfigV2, LocaleCode } from "@scheniders/shared";
+import { OrderBar } from "./checkout_form/order-bar.client";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
@@ -286,6 +287,7 @@ export function CheckoutFormRender({
   const base = useStoreBase();
   const phoneErrorId = useId();
   const submitErrorId = useId();
+  const formId = useId();
   const [status, setStatus] = useState<"idle" | "submitting" | "ok" | "duplicate" | "error">(
     "idle",
   );
@@ -410,6 +412,8 @@ export function CheckoutFormRender({
   // Declared after the prefill: what was typed before the scripts ran wins.
   const formRef = useRef<HTMLFormElement>(null);
   useEarlyFormInput(formRef);
+  /** Around the form's own order button (the bottom bar watches it). */
+  const ownButtonRef = useRef<HTMLDivElement>(null);
   function forgetMe(): void {
     clearCustomerMemory(tenantId);
     setRecognised(false);
@@ -603,6 +607,13 @@ export function CheckoutFormRender({
       },
       locale,
     ) ?? "#";
+
+  // The order can be sent from the bottom bar, far from where the answer
+  // is written: bring a refusal to the shopper.
+  useEffect(() => {
+    if (status !== "error" && status !== "duplicate") return;
+    document.getElementById(submitErrorId)?.scrollIntoView({ block: "center" });
+  }, [status, errorLines, submitErrorId]);
 
   function set<K extends keyof typeof form>(k: K, v: (typeof form)[K]) {
     setForm((st) => ({ ...st, [k]: v }));
@@ -872,8 +883,7 @@ export function CheckoutFormRender({
       </span>
     ) : null;
 
-  // The soft layout keeps the row order its stores already run with.
-  const rowCls = soft ? "" : readingRowClass(locale);
+  const rowCls = readingRowClass(locale);
 
   const steps = [s("stepCart"), s("stepDetails"), s("stepConfirm")];
   const submitting = status === "submitting";
@@ -999,6 +1009,7 @@ export function CheckoutFormRender({
           )}
           <form
             ref={formRef}
+            id={formId}
             suppressHydrationWarning // data-early-submit (helpers/early-form)
             onSubmit={onSubmit}
             className="space-y-bk-sm"
@@ -1386,7 +1397,7 @@ export function CheckoutFormRender({
             {pointsToEarn > 0 && (
               <p
                 data-points-to-earn={pointsToEarn}
-                className={cn("items-center gap-1.5 font-body text-sm text-bk-ink-soft", soft ? "inline-flex" : "flex", rowCls)}
+                className={cn("flex items-center gap-1.5 font-body text-sm text-bk-ink-soft", rowCls)}
               >
                 <MaterialIcon name="loyalty" className="shrink-0 text-base" />
                 {s("earnOnDelivery").replace("{points}", formatPoints(pointsToEarn, locale))}
@@ -1471,6 +1482,7 @@ export function CheckoutFormRender({
 
             {/* Primary CTA with running total. Stays focusable while pending
                 (aria-busy/aria-disabled) so focus isn't dropped mid-submit. */}
+            <div ref={ownButtonRef}>
             {soft ? (
               <button
                 type="submit"
@@ -1537,6 +1549,7 @@ export function CheckoutFormRender({
               )}
             </ChunkyButton>
             )}
+            </div>
             {!soft && (
             <p className="text-center font-body text-xs text-bk-ink-soft">
               {s("finePrint")}
@@ -1585,7 +1598,7 @@ export function CheckoutFormRender({
               </p>
             )}
             {status === "duplicate" && (
-              <p role="status" className="font-label font-bold text-sm text-bk-success">
+              <p id={submitErrorId} role="status" className="font-label font-bold text-sm text-bk-success">
                 {s("alreadyOrdered")}
               </p>
             )}
@@ -1603,6 +1616,20 @@ export function CheckoutFormRender({
           </form>
         </div>
       </div>
+      {cartLoaded && items.length > 0 && (
+        <OrderBar
+          formId={formId}
+          formRef={formRef}
+          ownButtonRef={ownButtonRef}
+          items={items}
+          total={payTotal}
+          delivery={!delivery.known ? "unknown" : delivery.fee_iqd === 0 ? "free" : "included"}
+          label={submitLabel}
+          busyLabel={s("placingOrder")}
+          busy={submitting}
+          locale={locale}
+        />
+      )}
     </section>
   );
 }

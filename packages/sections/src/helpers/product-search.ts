@@ -29,7 +29,7 @@ import type { Product } from "../types";
  * product by typing "oriental" at an Arabic storefront. Without a locale
  * there is no label to read, so only the product's own text is searched.
  */
-function searchableText(product: Product, locale: LocaleCode | undefined): string {
+export function searchableText(product: Product, locale: LocaleCode | undefined): string {
   const parts = [
     product.name,
     product.sku ?? "",

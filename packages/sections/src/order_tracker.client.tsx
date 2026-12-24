@@ -31,7 +31,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   TIMELINE_STAGES,
   governorateLabel,
@@ -47,9 +47,11 @@ import {
   type StoreConfigV2,
 } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
-import { CenteredSectionHeader, ChunkyButton, ChunkyLink, MaterialIcon } from "./helpers/primitives";
+import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
+import { EarlyForm } from "./helpers/early-form-element";
 import { formatPieces } from "./helpers/format";
-import { readsRtl } from "./helpers/reading";
+import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
+import { SOFT_CARD, SOFT_LABEL, SOFT_PRIMARY, SoftPrimaryBody, SoftWhatsappLink } from "./helpers/soft-commerce";
 import { FIELD_BORDER, cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "./helpers/whatsapp";
 import type { ClientSectionContext } from "./_types";
@@ -65,6 +67,21 @@ const STAGE_LABEL: Record<TimelineStage, { en: string; ar: string; icon: string 
   shipped: { en: "On the way", ar: "بالطريق", icon: "local_shipping" },
   delivered: { en: "Delivered", ar: "تم التسليم", icon: "task_alt" },
 };
+
+/** The icon of a stage that left the happy path; the others wear their rung's. */
+const OFF_PATH_ICON: Record<Exclude<CustomerOrderStage, TimelineStage>, string> = {
+  no_response: "phone_missed",
+  on_hold: "pause_circle",
+  returning: "undo",
+  refunded: "payments",
+  cancelled: "cancel",
+};
+
+function stageIcon(stage: CustomerOrderStage): string {
+  return stage in STAGE_LABEL
+    ? STAGE_LABEL[stage as TimelineStage].icon
+    : OFF_PATH_ICON[stage as keyof typeof OFF_PATH_ICON];
+}
 
 /** Tone of the status banner: moving, arrived, or needs the shopper. */
 function toneFor(stage: CustomerOrderStage): "progress" | "positive" | "attention" {
@@ -91,6 +108,11 @@ const STRINGS = {
   orderNumber: { en: "Order number", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
   optional: { en: "optional", ar: "اختياري", ku: "ئارەزوومەندانە" },
   yourOrders: { en: "Your latest orders", ar: "آخر طلباتك", ku: "دوایین داواکارییەکانت" },
+  addNumber: { en: "Have the order number? Add it", ar: "عندك رقم الطلب؟ ضيفه", ku: "ژمارەی داواکاریت هەیە؟ زیادی بکە" },
+  resultsFor: { en: "Orders for", ar: "طلبات الرقم", ku: "داواکارییەکانی ژمارە" },
+  change: { en: "Change", ar: "غيّر", ku: "بیگۆڕە" },
+  progress: { en: "Order progress", ar: "مراحل الطلب", ku: "قۆناغەکانی داواکاری" },
+  askUs: { en: "Ask us on WhatsApp", ar: "اسألنا على واتساب", ku: "لە واتسئاپ لێمان بپرسە" },
   live: { en: "Updates by itself", ar: "تتحدّث وحدها", ku: "خۆی نوێ دەبێتەوە" },
   updated: { en: "Updated {time}", ar: "آخر تحديث {time}", ku: "دوایین نوێکردنەوە {time}" },
   changed: {
@@ -290,11 +312,6 @@ export function classifyLookupFailure(status: number, retryAfter: string | null)
   return "server";
 }
 
-const INK_BORDER =
-  "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)";
-const DASHED_DIVIDER =
-  "var(--bk-border-thickness, 3px) dashed var(--bk-divider, rgb(26 26 26 / 0.15))";
-
 /** sessionStorage key the lookup form uses to hand over the phone. */
 const TRACK_PHONE_KEY = "sch:track:phone";
 
@@ -358,7 +375,6 @@ export function OrderTrackerRender({
 }) {
   const locale: LocaleCode = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);
-  const t = locale !== "en";
 
   // Contact numbers and the merchant's per-stage copy both come from the
   // tenant — nothing here is hardcoded to any store.
@@ -371,6 +387,11 @@ export function OrderTrackerRender({
   const errorId = useId();
   const [phone, setPhone] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
+  /** The order-number field is folded until asked for: the phone is enough. */
+  const [numberOpen, setNumberOpen] = useState(false);
+  /** The shopper asked for the form again while an answer is on screen. */
+  const [editing, setEditing] = useState(false);
+  const resultTopRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ok" | "error">(
     "idle",
   );
@@ -406,6 +427,7 @@ export function OrderTrackerRender({
       setQuery(q);
       setLivePaused(false);
       setUpdatedAt(Date.now());
+      setEditing(false);
       setStatus("ok");
     },
     [tenantId],
@@ -430,7 +452,10 @@ export function OrderTrackerRender({
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const orderParam = params.get("order")?.trim() || null;
-    if (orderParam) setOrderNumber(orderParam);
+    if (orderParam) {
+      setOrderNumber(orderParam);
+      setNumberOpen(true);
+    }
 
     let stored: string | null = null;
     try {
@@ -457,6 +482,13 @@ export function OrderTrackerRender({
       if (isValidIraqiMobile(resolved)) void search({ phone: resolved, orderNumber: orderParam });
     }
   }, [search]);
+
+  // The answer replaces the form, and the pressed button with it: focus moves
+  // to the answer so a keyboard or a screen reader is not left on nothing.
+  const answered = status === "ok" && !editing;
+  useEffect(() => {
+    if (answered) resultTopRef.current?.focus({ preventScroll: true });
+  }, [answered]);
 
   // Live refresh. Quiet: a failed refresh keeps what is on screen (the last
   // good answer is still true enough); only the rate limit stops it.
@@ -525,111 +557,125 @@ export function OrderTrackerRender({
       : shownRow && phoneOrderAsResult(shownRow)
     : null;
 
-  const inputCls =
-    "w-full px-3 py-3 font-body text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus";
-  const inputStyle: React.CSSProperties = {
+  const rtl = readsRtl(locale);
+  const fieldStyle: React.CSSProperties = {
     backgroundColor: "var(--bk-surface, #ffffff)",
     border: FIELD_BORDER,
     borderRadius: "var(--bk-radius-input, 0.75rem)",
     color: "var(--bk-ink, #1a1a1a)",
   };
-  const labelCls =
-    "block font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft mb-bk-2xs";
+  const fieldCls =
+    "min-h-14 w-full px-4 font-bk-body text-lg tabular-nums placeholder:text-bk-ink-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus";
+  const labelCls = cn(SOFT_LABEL, readingTextClass(locale));
   const loading = status === "loading";
+
+  const pickOrder = (rowKey: string) => {
+    setSelected(rowKey);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resultTopRef.current?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+  };
 
   return (
     <section className="px-4 py-bk-section-dense">
-      <div
-        // On a computer screen the card is wide enough that start-aligned
-        // Arabic reads as misplaced: there, Arabic and Kurdish sit right.
-        className={cn("mx-auto max-w-2xl p-bk-lg sm:p-bk-xl", readsRtl(locale) && "lg:text-right")}
-        style={{
-          backgroundColor: "var(--bk-surface, #ffffff)",
-          color: "var(--bk-ink, #1a1a1a)",
-          border: INK_BORDER,
-          borderRadius: "var(--bk-radius-card, 1rem)",
-          boxShadow: "var(--bk-shadow-card, 4px 4px 0px 0px #1a1a1a)",
-        }}
-      >
+      <div className={cn("mx-auto max-w-xl text-bk-ink", readingTextClass(locale))}>
         <CenteredSectionHeader
           // On /track this is the page heading; on checkout_success the
           // confirmation owns the h1.
           as={ctx.runtime.page_id === "track" ? "h1" : "h2"}
-          align="start"
+          align="reading"
+          locale={locale}
           title={heading}
           titleField="heading_i18n"
-          subtitle={resolveI18n(STRINGS.intro, locale)}
-          className={cn("mb-bk-md", readsRtl(locale) && "lg:items-end lg:text-right")}
+          subtitle={answered ? undefined : resolveI18n(STRINGS.intro, locale)}
+          className="mb-bk-md"
         />
-        <form onSubmit={onSubmit} className="space-y-bk-sm" noValidate>
-          <label className="block">
-            <span className={labelCls}>
-              {resolveI18n(STRINGS.phone, locale)}
-            </span>
-            <input
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              dir="ltr"
-              placeholder="0770 000 0000"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className={inputCls}
-              style={inputStyle}
-              required
-              aria-invalid={error === "invalid" || undefined}
-              aria-describedby={error ? errorId : undefined}
-            />
-          </label>
-          <label className="block">
-            <span className={labelCls}>
-              {resolveI18n(STRINGS.orderNumber, locale)}{" "}
-              <span className="font-normal normal-case tracking-normal">
-                ({resolveI18n(STRINGS.optional, locale)})
-              </span>
-            </span>
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              dir="ltr"
-              value={orderNumber}
-              onChange={(e) => setOrderNumber(e.target.value)}
-              className={inputCls}
-              style={inputStyle}
-            />
-          </label>
-          {/* Stays focusable while pending so focus isn't dropped mid-submit. */}
-          <ChunkyButton
-            type="submit"
-            bg="pink"
-            size="md"
-            fullWidth
-            aria-busy={loading || undefined}
-            aria-disabled={loading || undefined}
-          >
-            {loading ? (
-              <>
-                <MaterialIcon
-                  name="progress_activity"
-                  className="animate-spin motion-reduce:animate-none"
+
+        {!answered && (
+          <>
+            <EarlyForm onSubmit={onSubmit} className={cn(SOFT_CARD, "space-y-bk-sm p-4 sm:p-6")} noValidate>
+              <label className="block">
+                <span className={labelCls}>{resolveI18n(STRINGS.phone, locale)}</span>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  dir="ltr"
+                  placeholder="0770 000 0000"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className={fieldCls}
+                  style={fieldStyle}
+                  required
+                  aria-invalid={error === "invalid" || undefined}
+                  aria-describedby={error ? errorId : undefined}
                 />
-                {resolveI18n(STRINGS.searching, locale)}
-              </>
-            ) : (
-              resolveI18n(STRINGS.find, locale)
+              </label>
+              {numberOpen ? (
+                <label className="block">
+                  <span className={labelCls}>
+                    {resolveI18n(STRINGS.orderNumber, locale)}{" "}
+                    <span className="font-normal">({resolveI18n(STRINGS.optional, locale)})</span>
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    dir="ltr"
+                    value={orderNumber}
+                    onChange={(e) => setOrderNumber(e.target.value)}
+                    className={fieldCls}
+                    style={fieldStyle}
+                  />
+                </label>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setNumberOpen(true)}
+                  className={cn(
+                    "flex min-h-11 w-full items-center gap-1 font-bk-body text-sm font-bold text-bk-ink",
+                    readingRowClass(locale),
+                  )}
+                >
+                  <MaterialIcon name="add" className="text-lg" />
+                  {resolveI18n(STRINGS.addNumber, locale)}
+                </button>
+              )}
+              {status === "error" && error && (
+                <p
+                  id={errorId}
+                  role="alert"
+                  className={cn("flex items-start gap-1.5 font-bk-body text-sm font-bold text-bk-danger", readingRowClass(locale))}
+                >
+                  <MaterialIcon name="error" className="shrink-0 text-lg" />
+                  <bdi className={readingTextClass(locale)}>{lookupErrorText(error, locale)}</bdi>
+                </p>
+              )}
+              {/* Stays focusable while pending so focus isn't dropped mid-submit. */}
+              <button
+                type="submit"
+                className={SOFT_PRIMARY}
+                aria-busy={loading || undefined}
+                aria-disabled={loading || undefined}
+              >
+                <SoftPrimaryBody
+                  label={resolveI18n(loading ? STRINGS.searching : STRINGS.find, locale)}
+                  rtl={rtl}
+                  busy={loading}
+                />
+              </button>
+            </EarlyForm>
+            {/* A lookup that found nothing still leads to a person. */}
+            {status === "error" && error !== "invalid" && whatsapp && (
+              <div className="mt-bk-sm">
+                <SoftWhatsappLink
+                  href={`https://wa.me/${whatsappDigits(whatsapp)}`}
+                  label={resolveI18n(STRINGS.askUs, locale)}
+                  rtl={rtl}
+                />
+              </div>
             )}
-          </ChunkyButton>
-          {status === "error" && error && (
-            <p
-              id={errorId}
-              role="alert"
-              className="font-label font-bold text-sm text-bk-danger"
-            >
-              {lookupErrorText(error, locale)}
-            </p>
-          )}
-        </form>
+          </>
+        )}
 
         {/* Polite: a stage that changes during a live refresh is read out
             once; the visible panel below already shows it. */}
@@ -637,31 +683,25 @@ export function OrderTrackerRender({
           {announcement}
         </p>
 
-        {result && shown && status === "ok" && (
-          <>
-            {result.kind === "list" && (
-              <PhoneOrderList
-                orders={result.orders}
-                selected={shownRow ? phoneRowKey(shownRow) : ""}
-                onSelect={setSelected}
-                locale={locale}
-                titleOf={(row) => narrative(phoneOrderAsResult(row)).title}
-              />
-            )}
+        {result && shown && answered && (
+          <div ref={resultTopRef} tabIndex={-1} className="scroll-mt-24 outline-none">
             <OrderStatusPanel
+              // A picked order draws its own road again.
+              key={shownRow ? phoneRowKey(shownRow) : shown.order_number}
               order={shown}
               narrative={narrative(shown)}
               showTimeline={props.show_timeline}
               locale={locale}
               whatsapp={whatsapp}
               phone={phone_number}
+              facts={shownRow ? <RowFacts row={shownRow} locale={locale} /> : undefined}
             />
             {updatedAt !== null && (
               <p
                 data-tracker-live={live ? "on" : "off"}
                 className={cn(
-                  "mt-bk-md flex items-center gap-2 font-body text-xs text-bk-ink-soft",
-                  readsRtl(locale) ? "flex-row-reverse" : "flex-row",
+                  "mt-bk-sm flex items-center justify-center gap-2 font-bk-body text-xs tabular-nums text-bk-ink-soft",
+                  readingRowClass(locale),
                 )}
               >
                 {live && (
@@ -676,10 +716,54 @@ export function OrderTrackerRender({
                 </bdi>
               </p>
             )}
-          </>
+            {result.kind === "list" && result.orders.length > 1 && (
+              <PhoneOrderList
+                orders={result.orders}
+                selected={shownRow ? phoneRowKey(shownRow) : ""}
+                onSelect={pickOrder}
+                locale={locale}
+                titleOf={(row) => narrative(phoneOrderAsResult(row)).title}
+              />
+            )}
+            <div
+              className={cn(
+                "mt-bk-md flex items-center justify-between gap-3 border-t-bk border-bk-divider pt-2 font-bk-body text-sm",
+                readingRowClass(locale),
+              )}
+            >
+              <span className={cn("flex min-w-0 flex-wrap gap-x-1.5 text-bk-ink-soft", readingRowClass(locale))}>
+                <span>{resolveI18n(STRINGS.resultsFor, locale)}</span>
+                <bdi className="tabular-nums text-bk-ink">{query?.phone}</bdi>
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="min-h-11 shrink-0 px-2 font-bold text-bk-ink underline underline-offset-4"
+              >
+                {resolveI18n(STRINGS.change, locale)}
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </section>
+  );
+}
+
+/** «30 أكتوبر · قطعتين», each part isolated (bdi) so the day keeps its
+ *  digits on the right side in the LTR document. */
+function RowFacts({ row, locale }: { row: PhoneOrder; locale: LocaleCode }) {
+  const day = placedDay(row.placed_at, locale);
+  return (
+    <span className={cn("flex flex-wrap gap-x-1.5", readingRowClass(locale))}>
+      {day && (
+        <>
+          <bdi>{day}</bdi>
+          <span aria-hidden="true">·</span>
+        </>
+      )}
+      <bdi>{formatPieces(row.item_count, locale)}</bdi>
+    </span>
   );
 }
 
@@ -702,12 +786,11 @@ export function PhoneOrderList({
   /** The merchant's short title for a row's stage. */
   titleOf: (row: PhoneOrder) => string;
 }) {
-  const rtl = readsRtl(locale);
   return (
-    <div className="mt-bk-lg pt-bk-lg" style={{ borderTop: DASHED_DIVIDER }}>
-      <p className="mb-bk-xs font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft">
+    <div className="mt-bk-lg">
+      <h3 className={cn("mb-bk-xs font-bk-display text-lg font-black text-bk-ink", readingTextClass(locale))}>
         {resolveI18n(STRINGS.yourOrders, locale)}
-      </p>
+      </h3>
       <ul className="space-y-2" data-tracker-orders="">
         {orders.map((row) => {
           const key = phoneRowKey(row);
@@ -720,41 +803,27 @@ export function PhoneOrderList({
                 aria-pressed={current}
                 data-tracker-order={row.order_number}
                 className={cn(
-                  "flex min-h-14 w-full items-center gap-3 px-4 py-2 transition-colors duration-bk-fast motion-reduce:transition-none",
-                  rtl ? "flex-row-reverse text-right" : "flex-row text-left",
+                  "flex min-h-16 w-full items-center gap-3 rounded-bk-input border-bk px-3 py-2 transition-[transform,border-color,background-color] duration-bk-fast active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus motion-reduce:transition-none",
+                  current ? "border-bk-ink bg-bk-surface-alt" : "border-bk-divider bg-bk-surface",
+                  readingRowClass(locale),
                 )}
-                style={{
-                  border: current ? INK_BORDER : DASHED_DIVIDER,
-                  borderRadius: "var(--bk-radius-input, 0.75rem)",
-                  backgroundColor: current
-                    ? "var(--bk-surface-alt, #f7f4ee)"
-                    : "var(--bk-surface, #ffffff)",
-                }}
               >
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-display text-base font-black tabular-nums text-bk-ink">
-                    <bdi>{row.order_number}</bdi>
-                  </span>
-                  {/* Each part isolated (bdi) so «30 أكتوبر» keeps its digits
-                      on the right side in the LTR document. */}
-                  <span
-                    className={cn(
-                      "flex flex-wrap gap-x-1.5 font-body text-xs tabular-nums text-bk-ink-soft",
-                      rtl ? "flex-row-reverse" : "flex-row",
-                    )}
-                  >
-                    {placedDay(row.placed_at, locale) && (
-                      <>
-                        <bdi>{placedDay(row.placed_at, locale)}</bdi>
-                        <span aria-hidden="true">·</span>
-                      </>
-                    )}
-                    <bdi>{formatPieces(row.item_count, locale)}</bdi>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-bk-pill",
+                    current ? "bg-bk-ink text-bk-surface" : "bg-bk-surface-alt text-bk-ink",
+                  )}
+                >
+                  <MaterialIcon name={stageIcon(coerceStage(row.stage))} className="text-xl" />
+                </span>
+                <span className={cn("flex min-w-0 flex-1 flex-col", readingTextClass(locale))}>
+                  <bdi className="truncate font-bk-body text-[15px] font-bold text-bk-ink">{titleOf(row)}</bdi>
+                  <span className="font-bk-body text-xs tabular-nums text-bk-ink-soft">
+                    <RowFacts row={row} locale={locale} />
                   </span>
                 </span>
-                <bdi className="max-w-[45%] truncate font-body text-sm font-bold text-bk-ink">
-                  {titleOf(row)}
-                </bdi>
+                <bdi className="shrink-0 font-bk-body text-sm tabular-nums text-bk-ink-soft">{row.order_number}</bdi>
               </button>
             </li>
           );
@@ -814,6 +883,7 @@ export function OrderStatusPanel({
   locale,
   whatsapp,
   phone,
+  facts,
 }: {
   order: OrderResult;
   narrative: ResolvedNarrative;
@@ -821,127 +891,134 @@ export function OrderStatusPanel({
   locale: LocaleCode;
   whatsapp: string | null;
   phone: string | null;
+  /** The line beside the number: the day and pieces of a phone's order. */
+  facts?: ReactNode;
 }) {
-  const t = locale !== "en";
+  const rtl = readsRtl(locale);
   const stage = narrative.stage;
   const tone = toneFor(stage);
   const onPath = narrative.timeline_index >= 0;
   const href = narrative.cta ? ctaHref(narrative.cta, order, whatsapp, phone) : null;
   const external = href?.startsWith("http") || href?.startsWith("tel:");
+  const reached = onPath ? narrative.timeline_index : reachedBeforeLeaving(stage);
+  const buyer = order.customer_name
+    ? `${order.customer_name}${order.governorate ? ` — ${governorateLabel(order.governorate, locale)}` : ""}`
+    : null;
 
   return (
-    <div className="mt-bk-lg pt-bk-lg" style={{ borderTop: DASHED_DIVIDER }} data-stage={stage}>
+    <article
+      data-stage={stage}
+      className={cn("overflow-hidden rounded-bk-card bg-bk-surface-alt text-bk-ink", readingTextClass(locale))}
+    >
       {/* The merchant's own words for where this order is and what happens
           next. Nothing invented: no ETA, no driver, no minutes. */}
-      <div
-        className="mb-bk-md p-bk-md"
-        style={{
-          backgroundColor: HERO_BG[tone],
-          border: INK_BORDER,
-          borderRadius: "var(--bk-radius-card, 1rem)",
-        }}
-      >
-        <p className="font-display font-black text-lg text-balance text-bk-ink">{narrative.title}</p>
-        <p className="mt-bk-2xs font-body text-sm text-bk-ink">{narrative.body}</p>
-        {narrative.next && (
-          <p className="mt-bk-xs font-body text-sm text-bk-ink-soft">{narrative.next}</p>
-        )}
-        {narrative.cta && href && (
-          <div className="mt-bk-sm">
-            <ChunkyLink
-              href={href}
-              bg={tone === "attention" ? "pink" : "butter"}
-              size="md"
-              {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-            >
-              {narrative.cta.label}
-            </ChunkyLink>
-          </div>
-        )}
+      <div className="px-4 pb-5 pt-5 sm:px-6" style={{ backgroundColor: HERO_BG[tone] }}>
+        <div className={cn("flex items-center gap-3", readingRowClass(locale))}>
+          <span
+            aria-hidden="true"
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-bk-pill bg-bk-ink text-bk-surface"
+          >
+            <MaterialIcon name={stageIcon(stage)} className="text-3xl" />
+          </span>
+          <h3 className={cn("min-w-0 flex-1 font-bk-display text-2xl font-black leading-tight text-balance", readingTextClass(locale))}>
+            {narrative.title}
+          </h3>
+        </div>
+        <p className="mt-3 font-bk-body text-base leading-relaxed text-pretty">{narrative.body}</p>
+        {showTimeline && <OrderRoad reached={reached} current={onPath} locale={locale} />}
       </div>
 
-      <p className="font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft">
-        {resolveI18n(STRINGS.order, locale)}
-      </p>
-      <p className="font-display font-black text-xl tabular-nums text-bk-ink">
-        <bdi>{order.order_number}</bdi>
-      </p>
-      {order.customer_name && (
-        <p className="font-body text-sm text-bk-ink-soft mt-bk-2xs">
-          {order.customer_name}
-          {order.governorate ? ` — ${governorateLabel(order.governorate, locale)}` : ""}
-        </p>
-      )}
+      <div className="space-y-4 px-4 py-4 sm:px-6">
+        {narrative.next && (
+          <p className="font-bk-body text-sm leading-relaxed text-bk-ink-soft text-pretty">{narrative.next}</p>
+        )}
+        {narrative.cta && href && (
+          <a
+            href={href}
+            className={
+              tone === "attention"
+                ? SOFT_PRIMARY
+                : "flex min-h-[52px] w-full items-center justify-center rounded-bk-input border-bk border-bk-ink bg-bk-surface px-5 font-bk-body text-base font-bold text-bk-ink transition-transform duration-bk-fast active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus motion-reduce:transition-none"
+            }
+            {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          >
+            {tone === "attention" ? <SoftPrimaryBody label={narrative.cta.label} rtl={rtl} /> : narrative.cta.label}
+          </a>
+        )}
+        <dl
+          className={cn("flex items-end justify-between gap-4 font-bk-body", readingRowClass(locale))}
+        >
+          <div className={readingTextClass(locale)}>
+            <dt className="text-xs text-bk-ink-soft">{resolveI18n(STRINGS.order, locale)}</dt>
+            <dd className="font-bk-display text-lg font-black tabular-nums">
+              <bdi>{order.order_number}</bdi>
+            </dd>
+          </div>
+          {(buyer || facts) && (
+            <dd className={cn("text-sm tabular-nums text-bk-ink-soft", rtl ? "text-left" : "text-right")}>
+              {buyer ? <bdi>{buyer}</bdi> : facts}
+            </dd>
+          )}
+        </dl>
+      </div>
+    </article>
+  );
+}
 
-      {/* The timeline is the happy path. An order that has left it
-          (cancelled, returning, on hold…) keeps the rungs it reached and
-          nothing lights up beyond them — the banner above already says what
-          happened. */}
-      {showTimeline && (
-        <ol className="mt-bk-md" aria-label={t ? "مراحل الطلب" : "Order progress"}>
-          {TIMELINE_STAGES.map((step, i) => {
-            const reachedIndex = onPath ? narrative.timeline_index : reachedBeforeLeaving(stage);
-            const reached = i <= reachedIndex;
-            const isCurrent = onPath && i === reachedIndex;
-            const isLast = i === TIMELINE_STAGES.length - 1;
-            return (
-              <li
-                key={step}
-                className="relative flex items-center gap-bk-sm pb-bk-md last:pb-0"
-                aria-current={isCurrent ? "step" : undefined}
-              >
-                {!isLast && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-10"
-                    style={{
-                      left: "18px",
-                      bottom: "0",
-                      width: "var(--bk-border-thickness, 3px)",
-                      backgroundColor:
-                        i < reachedIndex
-                          ? "var(--bk-success, #7cf0bd)"
-                          : "var(--bk-divider, rgb(26 26 26 / 0.15))",
-                    }}
-                  />
+/** The road from placed to delivered, starting at the reading edge. It is the
+ *  happy path: an order that has left it (cancelled, returning, on hold…)
+ *  keeps the stops it reached and none is current; the words above already
+ *  say what happened. */
+function OrderRoad({ reached, current, locale }: { reached: number; current: boolean; locale: LocaleCode }) {
+  const rtl = readsRtl(locale);
+  const last = TIMELINE_STAGES.length - 1;
+  return (
+    <div className="relative mt-6">
+      {/* From the centre of the first stop to the centre of the last. */}
+      <span aria-hidden="true" className="absolute inset-x-[10%] top-4 h-1 rounded-bk-pill bg-bk-ink/15">
+        <span
+          data-order-road=""
+          className={cn("absolute inset-y-0 rounded-bk-pill bg-bk-ink", rtl ? "right-0 origin-right" : "left-0 origin-left")}
+          style={{ width: `${(Math.max(reached, 0) / last) * 100}%` }}
+        />
+      </span>
+      <ol
+        className={cn("relative flex", readingRowClass(locale))}
+        aria-label={resolveI18n(STRINGS.progress, locale)}
+      >
+        {TIMELINE_STAGES.map((step, i) => {
+          const done = i <= reached;
+          const isCurrent = current && i === reached;
+          return (
+            <li
+              key={step}
+              aria-current={isCurrent ? "step" : undefined}
+              className="flex w-1/5 flex-col items-center gap-2 text-center"
+            >
+              <span
+                className={cn(
+                  "relative flex h-9 w-9 items-center justify-center rounded-bk-pill",
+                  isCurrent
+                    ? "scale-110 bg-bk-primary text-bk-on-primary ring-4 ring-bk-primary/25"
+                    : done
+                      ? "bg-bk-ink text-bk-surface"
+                      : "border-bk border-bk-ink/20 bg-bk-surface text-bk-ink-faint",
                 )}
-                <span
-                  className="relative z-10 flex items-center justify-center shrink-0 transition-[width,height,background-color] duration-bk-fast motion-reduce:transition-none"
-                  style={{
-                    width: isCurrent ? "44px" : "36px",
-                    height: isCurrent ? "44px" : "36px",
-                    backgroundColor: isCurrent
-                      ? "var(--bk-primary, #ff5a8a)"
-                      : reached
-                        ? "var(--bk-success, #7cf0bd)"
-                        : "var(--bk-surface, #ffffff)",
-                    color: isCurrent ? "var(--bk-on-primary, #ffffff)" : "var(--bk-ink, #1a1a1a)",
-                    border: INK_BORDER,
-                    borderRadius: "var(--bk-radius-pill, 9999px)",
-                    boxShadow: isCurrent
-                      ? "0 0 0 5px color-mix(in srgb, var(--bk-primary, #ff5a8a) 28%, transparent)"
-                      : "var(--bk-shadow-button, 2px 2px 0px 0px #1a1a1a)",
-                  }}
-                >
-                  <MaterialIcon
-                    name={reached ? STAGE_LABEL[step].icon : "circle"}
-                    className={isCurrent ? "text-xl" : "text-base"}
-                  />
-                </span>
-                <span
-                  className={
-                    "font-display font-black " +
-                    (isCurrent ? "text-base " : "text-sm ") +
-                    (reached ? "text-bk-ink" : "text-bk-ink-faint")
-                  }
-                >
-                  {t ? STAGE_LABEL[step].ar : STAGE_LABEL[step].en}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+              >
+                <MaterialIcon name={done && !isCurrent && i < reached ? "check" : STAGE_LABEL[step].icon} className="text-lg" />
+              </span>
+              <span
+                className={cn(
+                  "font-bk-body text-xs leading-tight",
+                  isCurrent ? "font-black text-bk-ink" : done ? "font-bold text-bk-ink" : "text-bk-ink-soft",
+                )}
+              >
+                {locale === "en" ? STAGE_LABEL[step].en : STAGE_LABEL[step].ar}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

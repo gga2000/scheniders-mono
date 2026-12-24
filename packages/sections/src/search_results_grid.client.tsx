@@ -17,7 +17,7 @@
 
 "use client";
 
-import { useId } from "react";
+import { useId, useMemo, useState } from "react";
 import { isBookableService, resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { ChunkyButton, ChunkyLink, MaterialIcon, Section, WhatsAppButton } from "./helpers/primitives";
@@ -25,7 +25,10 @@ import { SchneidersProductCard } from "./helpers/product-card";
 import { PricePillCard } from "./helpers/price-pill-card";
 import { isBuyable } from "./helpers/stock";
 import { useStoreBase } from "./helpers/store-context";
-import { FIELD_BORDER } from "./helpers/utils";
+import { LiveResults } from "./helpers/live-results";
+import { searchEntries } from "./helpers/live-search";
+import { readingRowClass, readingTextClass } from "./helpers/reading";
+import { FIELD_BORDER, cn } from "./helpers/utils";
 import { formatCount } from "./helpers/format";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import type { SectionRenderContext } from "./_types";
@@ -144,6 +147,17 @@ export function SearchResultsGridRender({
   const query = ctx.runtime.search_query?.trim() ?? "";
   const results = filterProductsByQuery(ctx.products, query, ctx.runtime.locale);
 
+  // While the shopper types something new, its products show at once; the
+  // answered page returns when the box is back to the answered words.
+  const [draft, setDraft] = useState(query);
+  const [answeredQuery, setAnsweredQuery] = useState(query);
+  if (answeredQuery !== query) {
+    setAnsweredQuery(query);
+    setDraft(query);
+  }
+  const typing = draft.trim() !== "" && draft.trim() !== query;
+  const entries = useMemo(() => (typing ? searchEntries(ctx.products, locale) : []), [typing, ctx.products, locale]);
+
   const emptyMessage = resolveI18n(props.empty_state_message_i18n, locale);
   const phone = resolveTenantWhatsapp(ctx.tenant);
   const searchLabel = resolveI18n(STRINGS.searchLabel, locale);
@@ -165,7 +179,7 @@ export function SearchResultsGridRender({
       role="search"
       method="get"
       action={`${base}/search`}
-      className="mb-bk-md flex gap-bk-xs"
+      className={cn("mb-bk-md flex gap-bk-xs", readingRowClass(locale))}
     >
       <label htmlFor={searchId} className="sr-only">
         {searchLabel}
@@ -177,8 +191,12 @@ export function SearchResultsGridRender({
         autoComplete="off"
         enterKeyHint="search"
         defaultValue={query}
+        onChange={(e) => setDraft(e.target.value)}
         placeholder={searchLabel}
-        className="min-w-0 flex-1 px-3 py-3 font-body text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
+        className={cn(
+          "min-w-0 flex-1 px-3 py-3 font-body text-base [&::-webkit-search-cancel-button]:grayscale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus",
+          readingTextClass(locale),
+        )}
         style={{
           backgroundColor: "var(--bk-surface, #ffffff)",
           border: FIELD_BORDER,
@@ -200,6 +218,16 @@ export function SearchResultsGridRender({
   const heading = query
     ? resultsLine(results.length, query, locale)
     : searchLabel;
+
+  if (typing) {
+    return (
+      <Section density="dense">
+        <h1 className="sr-only">{searchLabel}</h1>
+        {searchForm}
+        <LiveResults entries={entries} query={draft} locale={locale} />
+      </Section>
+    );
+  }
 
   if (results.length === 0) {
     return (
@@ -253,7 +281,7 @@ export function SearchResultsGridRender({
       {query && (
         <p
           aria-live="polite"
-          className="mb-bk-md font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft tabular-nums"
+          className={cn(readingTextClass(locale), "mb-bk-md font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft tabular-nums")}
         >
           {heading}
         </p>
