@@ -39,6 +39,7 @@ import { isOptimizableImageHost } from "./helpers/image";
 import { orderKeyFor, readOrderRefusal, refusalMessage, useAgreedTotal, type CheckoutIssue, type OrderKey } from "./helpers/order-submission";
 import { trackPixel } from "./helpers/pixels";
 import { readsRtl } from "./helpers/reading";
+import { offersChanged, offersShown } from "./helpers/offer-basket";
 import { postOrderWithResubmit, readPlacedOrder } from "./helpers/submit-order";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { VariantSelect } from "./helpers/variant-select";
@@ -633,6 +634,7 @@ export function GiftFlowClient({
       locale,
       idempotency_key: orderKey.key,
       event_id: orderKey.eventId,
+      ...offersShown(offers, lines, shipping, form.governorate),
     });
     setStatus("sending");
     setError("");
@@ -647,6 +649,9 @@ export function GiftFlowClient({
     }
     if (!outcome.ok) {
       const refusal = readOrderRefusal(outcome.data);
+      // An offer this page counted no longer holds: the page takes the prices
+      // that hold now, and the next tap is a fresh order at that total.
+      if (offersChanged(outcome.data)) keyRef.current = null;
       setStatus("error");
       if (refusal.totalChanged) setAgreed(refusal.totalChanged);
       setError(adoptCorrections(refusal.issues, item, extra) ?? refusalMessage(refusal, locale) ?? s("failed"));
