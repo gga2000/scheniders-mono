@@ -17,7 +17,6 @@ export async function still(opening: Promise<Page>): Promise<Page> {
 export async function steady(page: Page, shop?: Shop): Promise<void> {
     // A button under the resting mouse is drawn pressed or lit.
     await page.mouse.move(0, 0);
-    await page.waitForLoadState("networkidle");
     await page.evaluate(async (slug) => {
         await document.fonts.ready;
         const shown = [...document.images].filter((image) => {
@@ -42,12 +41,23 @@ export async function steady(page: Page, shop?: Shop): Promise<void> {
             [/قبل (\d+ )?(ثانية|ثواني|ثوان|دقيقة|دقيقتين|دقائق)|هسه|الآن/g, "هسه"],
             [/\b\d+ ?(s|sec|m|min|minutes?|seconds?) ago\b|just now/g, "just now"],
         ];
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            let text = node.nodeValue ?? "";
-            if (slug) text = text.replaceAll(slug, "shop");
-            for (const [found, value] of fixed) text = text.replace(found, value);
-            if (text !== node.nodeValue) node.nodeValue = text;
-        }
+        const overwrite = (root: Node) => {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            for (let node: Node | null = walker.currentNode; node; node = walker.nextNode()) {
+                if (node.nodeType !== Node.TEXT_NODE) continue;
+                let text = node.nodeValue ?? "";
+                if (slug) text = text.replaceAll(slug, "shop");
+                for (const [found, value] of fixed) text = text.replace(found, value);
+                if (text !== node.nodeValue) node.nodeValue = text;
+            }
+        };
+        overwrite(document.body);
+        // What a page fetches after its main content is written over as it arrives.
+        new MutationObserver((changes) => {
+            for (const change of changes) {
+                if (change.type === "characterData") overwrite(change.target);
+                else change.addedNodes.forEach(overwrite);
+            }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true });
     }, shop?.slug);
 }
