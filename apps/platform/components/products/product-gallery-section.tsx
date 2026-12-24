@@ -25,6 +25,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { supabase } from "@/lib/supabase";
+import { uploadFile as sendFile } from "@/lib/upload-file";
 import { menuItemClass } from "./editor/product-editor-menu";
 import {
     useProductImagesQuery,
@@ -136,14 +137,7 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
             const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
             const fileName = `gallery/${productId}/${Date.now()}.${fileExt}`;
 
-            const { error: uploadError } = await supabase.storage
-                .from("product-images")
-                .upload(fileName, file, {
-                    cacheControl: "3600",
-                    upsert: true,
-                });
-
-            if (uploadError) throw uploadError;
+            await sendFile("product-images", fileName, file, { cacheControl: "3600" });
 
             const { data: urlData } = supabase.storage
                 .from("product-images")

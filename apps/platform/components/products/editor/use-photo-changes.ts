@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { uploadFile } from "@/lib/upload-file";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { productWriteErrorKey } from "@/lib/product-write-error";
@@ -253,8 +254,7 @@ export function usePhotoChanges(productId?: string) {
             const done = await attempt(async () => {
                 const ext = a.file.name.split(".").pop()?.toLowerCase() || "jpg";
                 const path = `gallery/${id}/${Date.now()}-${i}.${ext}`;
-                const { error } = await supabase.storage.from("product-images").upload(path, a.file, { cacheControl: "3600", upsert: true });
-                if (error) throw error;
+                await uploadFile("product-images", path, a.file, { cacheControl: "3600" });
                 const { data } = supabase.storage.from("product-images").getPublicUrl(path);
                 await addImage.mutateAsync({ product_id: id, image_url: data.publicUrl, alt_text: "", display_order: base + i });
             });

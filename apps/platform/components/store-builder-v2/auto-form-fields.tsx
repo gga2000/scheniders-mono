@@ -35,6 +35,7 @@ import { parseVideoUrl } from "@scheniders/shared";
 import { promiseFieldKey, type PromiseField } from "@scheniders/sections/helpers/promise-fields";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
+import { uploadFile } from "@/lib/upload-file";
 import { toast } from "@/hooks/use-toast";
 import { STRINGS, t as tx, tFormat } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
@@ -728,10 +729,7 @@ export function ImageControl(p: ImageControlProps): ReactElement {
             const path = `${p.tenantId}/section-${Date.now()}.${ext}`;
             setUploading(true);
             try {
-                const { error } = await supabase.storage
-                    .from("tenant-assets")
-                    .upload(path, file, { upsert: true });
-                if (error) throw error;
+                await uploadFile("tenant-assets", path, file);
                 const {
                     data: { publicUrl },
                 } = supabase.storage.from("tenant-assets").getPublicUrl(path);

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { StickyNote, Plus, Trash2, ArrowUp, ArrowDown, Upload, X, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { uploadFile as sendFile } from "@/lib/upload-file";
 import type { NoteCardFormData } from "@/hooks/use-product-editor";
 import { useLanguage } from "@/hooks/use-language";
 import { publicEnv as env } from "@/lib/env-public";
@@ -130,10 +131,7 @@ function NoteCardRow({
             // Same bucket + prefixing pattern as the gallery / main image uploads.
             const filePath = `note-cards/${productId || "temp"}/${Date.now()}.${fileExt}`;
 
-            const { error } = await supabase.storage
-                .from("product-images")
-                .upload(filePath, file, { cacheControl: "3600", upsert: true });
-            if (error) throw error;
+            await sendFile("product-images", filePath, file, { cacheControl: "3600" });
 
             const { data: urlData } = supabase.storage
                 .from("product-images")

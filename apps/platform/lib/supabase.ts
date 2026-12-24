@@ -65,6 +65,15 @@ export function getStoredSupabaseSession(): {
 // Global fetch timeout — still useful to keep a request from hanging forever on
 // a stale TCP connection after device sleep.
 const SUPABASE_FETCH_TIMEOUT_MS = 10_000;
+// A file takes as long as the line needs: 5 MB at 300 kbit/s is over two
+// minutes, and the ten seconds above cut every such upload.
+const UPLOAD_TIMEOUT_MS = 180_000;
+
+function timeoutFor(url: string, options: RequestInit | undefined): number {
+    const method = options?.method?.toUpperCase();
+    const sendsFile = (method === "POST" || method === "PUT") && /\/storage\/v1\/object\/(?!sign\/|list\/)/.test(url);
+    return sendsFile ? UPLOAD_TIMEOUT_MS : SUPABASE_FETCH_TIMEOUT_MS;
+}
 
 /**
  * Why the timeout aborted a request. A bare abort() reported only "signal is
@@ -73,8 +82,8 @@ const SUPABASE_FETCH_TIMEOUT_MS = 10_000;
  * failed GET up to 3 times unless it was aborted, and readPage
  * (order-repository) owns the one re-send instead.
  */
-export function supabaseTimeoutReason(): DOMException {
-    return new DOMException(`Supabase request timed out after ${SUPABASE_FETCH_TIMEOUT_MS / 1000}s`, "AbortError");
+export function supabaseTimeoutReason(timeoutMs = SUPABASE_FETCH_TIMEOUT_MS): DOMException {
+    return new DOMException(`Supabase request timed out after ${timeoutMs / 1000}s`, "AbortError");
 }
 
 /** Statuses the gateway gives when nothing behind it answered: the line is up, the server is not. */
@@ -92,10 +101,11 @@ const supabaseFetch: typeof fetch = (url, options) => {
         if (callerSignal.aborted) controller.abort();
         else callerSignal.addEventListener('abort', () => controller.abort(), { once: true });
     }
+    const timeoutMs = timeoutFor(urlStr, options);
     const timeoutId = setTimeout(() => {
-        diag.warn(`[Supabase:Fetch] TIMEOUT after ${SUPABASE_FETCH_TIMEOUT_MS}ms url=${shortUrl}`);
-        controller.abort(supabaseTimeoutReason());
-    }, SUPABASE_FETCH_TIMEOUT_MS);
+        diag.warn(`[Supabase:Fetch] TIMEOUT after ${timeoutMs}ms url=${shortUrl}`);
+        controller.abort(supabaseTimeoutReason(timeoutMs));
+    }, timeoutMs);
 
     diag.log(`[Supabase:Fetch] START url=${shortUrl} method=${options?.method ?? 'GET'}`);
     const traceId = perfTrace.requestStart(urlStr, options);

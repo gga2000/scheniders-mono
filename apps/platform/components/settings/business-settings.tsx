@@ -22,6 +22,8 @@ import {
 import { storeAddress } from "@scheniders/shared/store-address";
 import { normalizeShopName, resolveShopIdentity, SHOP_NAME_MAX, type ShopIdentity } from "@scheniders/shared";
 import { supabase } from "@/lib/supabase";
+import { uploadFile } from "@/lib/upload-file";
+import { isConnectionFailure } from "@/lib/connection";
 import { publicEnv as env } from "@/lib/env-public";
 import { useAuth } from "@/components/auth/auth-provider";
 import { toast } from "@/hooks/use-toast";
@@ -197,11 +199,10 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
         setIsUploadingLogo(true);
         const ext = file.name.split(".").pop() || "png";
         const path = `${tenantId}/logo-${Date.now()}.${ext}`;
-        const { error: uploadError } = await supabase.storage
-            .from("tenant-assets")
-            .upload(path, file, { cacheControl: "3600", upsert: true });
-        if (uploadError) {
-            toast.error(t("settings.biz.uploadFailed"), uploadError.message);
+        try {
+            await uploadFile("tenant-assets", path, file, { cacheControl: "3600" });
+        } catch (uploadError) {
+            toast.error(t("settings.biz.uploadFailed"), isConnectionFailure(uploadError) ? t("connection.noAnswer") : uploadError instanceof Error ? uploadError.message : undefined);
             setIsUploadingLogo(false);
             return;
         }
