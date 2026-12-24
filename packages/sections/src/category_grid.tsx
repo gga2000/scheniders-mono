@@ -358,10 +358,10 @@ function CategoryGridRender({
 const definition: SectionDefinition<Props> = {
   type: "category_grid",
   category: "content",
-  name: { en: "Category grid", ar: "شبكة الفئات" },
+  name: { en: "Category grid", ar: "شبكة التصنيفات" },
   description: {
     en: "Grid of category cards with image and name, auto or manual.",
-    ar: "شبكة بطاقات الفئات بالصور والأسماء، آلية أو يدوية.",
+    ar: "شبكة بطاقات التصنيفات بالصور والأسماء، آلية أو يدوية.",
   },
   thumbnail: "/sections/category_grid.svg",
   valid_on: ["home", "category"],

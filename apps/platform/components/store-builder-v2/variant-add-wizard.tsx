@@ -51,6 +51,7 @@ import {
 import { cn } from "@/lib/utils";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useEditorLocale } from "@/lib/editor-locale-context";
+import { nextRamadan } from "@/lib/next-ramadan";
 import { summarizeVariantConditions, VARIANT_PAGE_LABELS } from "@/lib/variant-summary";
 import { VARIANT_KIND_ICON } from "./variant-list";
 import { PlanTabLock } from "@/components/plans/plan-gate";
@@ -358,10 +359,10 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
                 }
                 case "ramadan": {
                     setKind("time_window");
-                    // Ramadan 2026 approx — Feb 18 to Mar 20 (Asia/Baghdad).
+                    const ramadan = nextRamadan(new Date());
                     setState({
-                        start_iso: "2026-02-18T00:00",
-                        end_iso: "2026-03-20T00:00",
+                        start_iso: `${ramadan.start}T00:00`,
+                        end_iso: `${ramadan.end}T00:00`,
                         timezone: "Asia/Baghdad",
                     } as KindStateMap["time_window"]);
                     setOverrideSeed({});
