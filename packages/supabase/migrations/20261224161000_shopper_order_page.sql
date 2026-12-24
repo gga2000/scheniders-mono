@@ -13,6 +13,9 @@
 --   orders.shopper_request     the kind of the oldest request still waiting
 --                              for the shop, kept by a trigger, so the order
 --                              card shows it without a second read.
+--   orders.shopper_edited      what the shopper changed on the order themselves
+--                              (phone, address, items), so staff who already
+--                              read the order see that it is not the same.
 --   order_shopper_requests     the requests and what the shop answered.
 --
 -- Every shopper write goes through a function here, called by the storefront
@@ -26,16 +29,21 @@
 ALTER TABLE public.orders
     ADD COLUMN self_confirmed_at timestamptz,
     ADD COLUMN shopper_request text
-        CONSTRAINT orders_shopper_request_check CHECK (shopper_request IN ('not_home', 'exchange', 'problem', 'cancel'));
+        CONSTRAINT orders_shopper_request_check CHECK (shopper_request IN ('not_home', 'exchange', 'problem', 'cancel')),
+    ADD COLUMN shopper_edited text[]
+        CONSTRAINT orders_shopper_edited_check CHECK (shopper_edited <@ ARRAY['phone', 'address', 'items']);
 
 COMMENT ON COLUMN public.orders.self_confirmed_at IS
     'When the shopper confirmed their own details on the store page. Not proof of the phone number. Cleared when the phone changes. Written by shopper_confirm_order only.';
 COMMENT ON COLUMN public.orders.shopper_request IS
     'Kind of the oldest open order_shopper_requests row, or NULL. Kept by order_shopper_requests_mark.';
 
-GRANT SELECT (self_confirmed_at, shopper_request) ON public.orders TO authenticated;
+COMMENT ON COLUMN public.orders.shopper_edited IS
+    'What the shopper changed on their order page: phone, address, items. Written by shopper_edit_order only.';
 
--- Neither column is the browser's to write, and a new phone was not confirmed
+GRANT SELECT (self_confirmed_at, shopper_request, shopper_edited) ON public.orders TO authenticated;
+
+-- None of the three is the browser's to write, and a new phone was not confirmed
 -- by anyone. Kept rather than refused: a restored backup sends whole rows.
 CREATE FUNCTION public.orders_keep_shopper_marks()
  RETURNS trigger
@@ -46,6 +54,7 @@ BEGIN
     IF current_user = 'authenticated' THEN
         NEW.self_confirmed_at := CASE WHEN TG_OP = 'UPDATE' THEN OLD.self_confirmed_at END;
         NEW.shopper_request := CASE WHEN TG_OP = 'UPDATE' THEN OLD.shopper_request END;
+        NEW.shopper_edited := CASE WHEN TG_OP = 'UPDATE' THEN OLD.shopper_edited END;
     END IF;
     IF TG_OP = 'UPDATE' AND NEW.phone IS DISTINCT FROM OLD.phone THEN
         NEW.self_confirmed_at := NULL;
@@ -57,7 +66,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.orders_keep_shopper_marks() FROM PUBLIC, anon, authenticated;
 
 CREATE TRIGGER trg_orders_keep_shopper_marks
-    BEFORE INSERT OR UPDATE OF self_confirmed_at, shopper_request, phone ON public.orders
+    BEFORE INSERT OR UPDATE OF self_confirmed_at, shopper_request, shopper_edited, phone ON public.orders
     FOR EACH ROW EXECUTE FUNCTION public.orders_keep_shopper_marks();
 
 -- ---------------------------------------------------------------------
@@ -88,7 +97,8 @@ COMMENT ON TABLE public.order_shopper_requests IS
 -- One open request of a kind per order: sending again changes the open one.
 CREATE UNIQUE INDEX order_shopper_requests_one_open ON public.order_shopper_requests (order_id, kind) WHERE status = 'open';
 CREATE INDEX order_shopper_requests_order_idx ON public.order_shopper_requests (order_id, created_at);
-CREATE INDEX order_shopper_requests_open_idx ON public.order_shopper_requests (tenant_id, created_at) WHERE status = 'open';
+-- The order cards read the shop's last weeks in one go, newest first.
+CREATE INDEX order_shopper_requests_recent_idx ON public.order_shopper_requests (tenant_id, created_at DESC);
 CREATE INDEX order_shopper_requests_result_idx ON public.order_shopper_requests (result_order_id) WHERE result_order_id IS NOT NULL;
 CREATE INDEX order_shopper_requests_resolved_by_idx ON public.order_shopper_requests (resolved_by) WHERE resolved_by IS NOT NULL;
 
@@ -267,7 +277,12 @@ BEGIN
                 THEN (SELECT array_agg(DISTINCT r) FROM unnest(
                         coalesce(o.attention_reasons, '{}')
                         || ARRAY(SELECT jsonb_array_elements_text(_patch -> 'attention_reasons'))) AS r)
-                ELSE o.attention_reasons END
+                ELSE o.attention_reasons END,
+           shopper_edited   = (SELECT array_agg(DISTINCT e.part ORDER BY e.part)
+                FROM (SELECT unnest(o.shopper_edited) AS part
+                      UNION ALL SELECT 'phone'   WHERE _patch ? 'phone'
+                      UNION ALL SELECT 'address' WHERE _patch ?| ARRAY['governorate_code', 'city', 'address_details']
+                      UNION ALL SELECT 'items'   WHERE _patch ? 'items') AS e)
      WHERE o.id = _order_id
        AND o.tenant_id = _tenant_id
        AND o.version = _version

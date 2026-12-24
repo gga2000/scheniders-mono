@@ -7,6 +7,7 @@ import { OfferChip } from "./offer-chip";
 import { TakeChip } from "./take-chip";
 import { SelfConfirmedChip } from "./self-confirmed-chip";
 import { ShopperRequestChip } from "./shopper-request-chip";
+import { NeedsYouRing } from "./needs-you-ring";
 import { AbandonedCartBadge } from "@/components/orders/abandoned-cart-badge";
 import { AbandonedCartAccent } from "@/components/orders/abandoned-cart-accent";
 
@@ -47,6 +48,7 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                     order.is_archived && "opacity-65 grayscale-[0.4] bg-gray-50/10",
                 )}
             >
+                {order.shopper_request && <NeedsYouRing />}
                 {/* Status bar top */}
                 <div className={cn("relative overflow-hidden h-1.5 w-full flex-shrink-0", isBlacklisted ? "bg-gray-900" : getStatusColor(order.status, isReturn))}>
                     {!isBlacklisted && <AbandonedCartAccent order={order} orientation="horizontal" />}

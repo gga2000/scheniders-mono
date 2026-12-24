@@ -62,6 +62,7 @@ SELECT pg_temp.expect((SELECT actor_name FROM public.notifications WHERE type = 
 SELECT public.shopper_edit_order(pg_temp.ord('a1'), pg_temp.shop('a'), 3, '{"phone":"07800000000","needs_attention":false,"attention_reasons":[]}');
 SELECT pg_temp.expect((SELECT concat_ws(' ', phone, self_confirmed_at IS NULL, needs_attention) FROM public.orders WHERE id = pg_temp.ord('a1')),
     '07800000000 t t', 'a new phone is not confirmed, a warning stays');
+SELECT pg_temp.expect((SELECT shopper_edited::text FROM public.orders WHERE id = pg_temp.ord('a1')), '{address,phone}', 'the card can say what the shopper changed');
 SELECT pg_temp.refused($q$SELECT public.shopper_edit_order(pg_temp.ord('a1'), pg_temp.shop('a'), 4, '{"items":[]}')$q$, '22023', 'an order with no pieces');
 
 -- The shop confirmed: the address may change, the phone may not.
@@ -147,9 +148,9 @@ SELECT pg_temp.expect((SELECT count(*)::text FROM public.notification_attention(
 -- The browser: no shopper function, no direct write, no self-confirm mark.
 SELECT pg_temp.refused($q$SELECT public.shopper_confirm_order(pg_temp.ord('a1'), pg_temp.shop('a'))$q$, '42501', 'a member confirms for the shopper');
 SELECT pg_temp.refused($q$INSERT INTO public.order_shopper_requests (tenant_id, order_id, kind) VALUES (pg_temp.shop('a'), pg_temp.ord('a4'), 'problem')$q$, '42501', 'a member writes a request');
-UPDATE public.orders SET self_confirmed_at = now(), shopper_request = 'problem' WHERE id = pg_temp.ord('a4');
+UPDATE public.orders SET self_confirmed_at = now(), shopper_request = 'problem', shopper_edited = '{items}' WHERE id = pg_temp.ord('a4');
 RESET ROLE;
-SELECT pg_temp.expect((SELECT concat_ws(' ', self_confirmed_at IS NULL, shopper_request IS NULL) FROM public.orders WHERE id = pg_temp.ord('a4')), 't t', 'the browser cannot set the marks');
+SELECT pg_temp.expect((SELECT concat_ws(' ', self_confirmed_at IS NULL, shopper_request IS NULL, shopper_edited IS NULL) FROM public.orders WHERE id = pg_temp.ord('a4')), 't t t', 'the browser cannot set the marks');
 SET LOCAL ROLE anon;
 SELECT pg_temp.refused($q$SELECT public.shopper_cancel_order(pg_temp.ord('a4'), pg_temp.shop('a'), 'x')$q$, '42501', 'anon cancels');
 SELECT pg_temp.refused($q$SELECT public.resolve_shopper_request(current_setting('test.request')::uuid, true)$q$, '42501', 'anon answers');

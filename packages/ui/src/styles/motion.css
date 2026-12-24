@@ -30,6 +30,7 @@
   --animate-fade-out: motion-fade-out var(--motion-exit) linear both;
   --animate-window-in: motion-window-in var(--motion-slow) var(--motion-ease-out);
   --animate-menu-in: motion-menu-in var(--motion-base) var(--motion-ease-out);
+  --animate-attention: motion-attention 1.8s var(--motion-ease-move) infinite;
   --animate-pop-in: motion-pop-in var(--motion-slow) var(--motion-ease-pop);
 }
 
@@ -40,6 +41,8 @@
 @keyframes motion-window-in { from { opacity: 0; transform: translateY(10px); scale: 0.985; } }
 @keyframes motion-menu-in { from { opacity: 0; transform: translateY(-4px); scale: 0.97; } }
 @keyframes motion-pop-in { from { opacity: 0.2; scale: 0.82; } }
+/* Something waits for a person: it breathes, it never blinks off. */
+@keyframes motion-attention { 50% { opacity: 0.25; } }
 @keyframes motion-sweep { to { transform: translateX(100%); } }
 @keyframes motion-draw { from { stroke-dashoffset: 1; } }
 

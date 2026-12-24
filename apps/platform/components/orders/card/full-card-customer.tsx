@@ -19,7 +19,6 @@ import { GiftChip } from "./gift-chip";
 import { OfferChip } from "./offer-chip";
 import { TakeChip } from "./take-chip";
 import { SelfConfirmedChip } from "./self-confirmed-chip";
-import { ShopperRequestChip } from "./shopper-request-chip";
 import { PaymentCheckButton } from "./payment-check-button";
 import { EnteredByMark } from "./entered-by-mark";
 import { ClaudeChip } from "./claude-chip";
@@ -206,7 +205,6 @@ export function FullCardCustomer({ m }: { m: OrderCardModel }) {
                         <OfferChip items={order.items} />
                         <TakeChip kind={order.take_kind} />
                         <SelfConfirmedChip order={order} />
-                        <ShopperRequestChip request={order.shopper_request} />
                     </div>
                 )}
 

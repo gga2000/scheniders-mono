@@ -28,7 +28,8 @@ import {
 } from "@scheniders/ui/dropdown-menu";
 import { RefundOrderChip, OriginalRefundChip } from "@/components/orders/refund-chips";
 import { SelfConfirmedChip } from "@/components/orders/card/self-confirmed-chip";
-import { ShopperRequestChip } from "@/components/orders/card/shopper-request-chip";
+import { ShopperBand } from "@/components/orders/card/shopper-band";
+import { NeedsYouRing } from "@/components/orders/card/needs-you-ring";
 import { CourierNameChip } from "@/components/orders/card/courier-name-chip";
 import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 import { orderListTotal } from "@/lib/order-money";
@@ -149,6 +150,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
         <div
             className="bg-(--card-bg) border border-(--card-border)/60 rounded-2xl p-3 pr-3 pl-4 shadow-sm transition-all relative overflow-hidden flex flex-col gap-2"
         >
+            {order.shopper_request && <NeedsYouRing />}
             {/* Status Side Color Accent — pulses amber/red when follow-up needed */}
             <div
                 className={cn(
@@ -248,10 +250,9 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                         </div>
                     )}
 
-                    {/* The shopper's own page: they confirmed it, or wait for an answer */}
-                    {(order.self_confirmed_at || order.shopper_request) && (
+                    {/* The shopper confirmed it on their own page */}
+                    {order.self_confirmed_at && (
                         <div className="flex flex-wrap gap-1.5 items-center mt-1 empty:hidden">
-                            <ShopperRequestChip request={order.shopper_request} />
                             <SelfConfirmedChip order={order} />
                         </div>
                     )}
@@ -525,6 +526,11 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                         </div>
                     )}
                 </div>
+            </div>
+
+            {/* What the shopper asked or changed on their own page, to the card's edges */}
+            <div className="-mb-3 -ml-4 -mr-3 empty:hidden">
+                <ShopperBand order={order} onOpen={() => onViewDetails(order)} />
             </div>
         </div>
     );

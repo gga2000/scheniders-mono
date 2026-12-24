@@ -10,6 +10,7 @@ import { isWhatsAppSlot } from '@/lib/whatsapp-contact';
 import type { Order, OrderStatus } from '@/lib/supabase';
 import { MapPin as Pin, CopyPlus, TrendingUp, TrendingDown, Copy, Calendar, GripVertical, AlertTriangle } from 'lucide-react';
 import { RiskBadge } from '@/components/orders/risk-badge';
+import { ShopperRequestChip } from "@/components/orders/card/shopper-request-chip";
 import { AdChannelBadge } from '@/components/orders/ad-channel-badge';
 import { getOrderAge, getScheduledState, isScheduledToday, formatScheduledDate, formatTime } from '@/lib/order-format-utils';
 import { OrderInlineEdit } from './order-inline-edit';
@@ -223,7 +224,10 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                         <div className={cn("rounded-full flex items-center justify-center font-bold shrink-0", dc.avatarSize, avatarColor.bg, avatarColor.text)}>
                             {getInitials(order.customer_name)}
                         </div>
-                        <span className="font-medium text-sm text-foreground truncate">{order.customer_name}</span>
+                        <span className="flex min-w-0 flex-col items-start gap-0.5">
+                            <span className="max-w-full truncate font-medium text-sm text-foreground">{order.customer_name}</span>
+                            <ShopperRequestChip request={order.shopper_request} className="py-0" />
+                        </span>
                         {getRiskLevel(order.phone) && (getRiskLevel(order.phone) === 'blocked') && (
                             <RiskBadge level="blocked" showLabel={true} />
                         )}

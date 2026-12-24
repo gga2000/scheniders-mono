@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeftRight, Ban, CalendarClock, Check, MessageCircle, MessageSquareWarning, Truck, X } from "lucide-react";
-import type { ShopperRequestKind } from "@scheniders/shared/order-page";
+import { Ban, Check, MessageCircle, Truck, X } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useOrderPageUrl } from "@/hooks/use-order-page-url";
 import { usePermission } from "@/hooks/use-permission";
@@ -11,6 +10,7 @@ import { useAnswerShopperRequest, type ShopperRequestRow } from "@/hooks/use-sho
 import { toast } from "@/hooks/use-toast";
 import { formatOrderNamedDateTime } from "@/lib/order-format-utils";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
+import { SHOPPER_REQUEST_ICON } from "@/lib/orders/shopper-request-icon";
 import { shopperRequestText } from "@/lib/orders/shopper-request-text";
 import { PERMISSIONS } from "@/lib/permissions";
 import { PRIME_TICKET_SUBJECT } from "@/lib/prime/ticket-drafts";
@@ -19,19 +19,12 @@ import type { Order } from "@/types/order";
 import { ReplaceEntry } from "./replace-entry";
 import { OW_BTN } from "./order-window/ui";
 
-const ICON: Record<ShopperRequestKind, typeof Check> = {
-    not_home: CalendarClock,
-    exchange: ArrowLeftRight,
-    problem: MessageSquareWarning,
-    cancel: Ban,
-};
-
 /** One request: what the shopper asked, and the one press that settles it. */
 export function ShopperRequestItem({ order, request, onCancel }: { order: Order; request: ShopperRequestRow; onCancel?: () => void }) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const { can } = usePermission();
-    const answer = useAnswerShopperRequest(order.id);
+    const answer = useAnswerShopperRequest();
     const writeTicket = usePrimeTicketWrite();
     const pageUrl = useOrderPageUrl();
     const [reply, setReply] = useState("");
@@ -39,7 +32,7 @@ export function ShopperRequestItem({ order, request, onCancel }: { order: Order;
 
     const open = request.status === "open";
     const mayAnswer = open && can(PERMISSIONS.EDIT_ORDERS);
-    const Icon = ICON[request.kind];
+    const Icon = SHOPPER_REQUEST_ICON[request.kind];
     const text = shopperRequestText(request, t, language);
 
     const settle = async (done: boolean, resultOrderId?: string) => {

@@ -1,9 +1,9 @@
 "use client";
 
-import { MessageSquareWarning } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { Order } from "@/types/order";
+import { PulseDot } from "./pulse-dot";
 
 /** The shopper asked for something on their order page and waits for an answer. */
 export function ShopperRequestChip({ request, className }: { request: Order["shopper_request"]; className?: string }) {
@@ -19,7 +19,7 @@ export function ShopperRequestChip({ request, className }: { request: Order["sho
                 className,
             )}
         >
-            <MessageSquareWarning className="h-3 w-3" aria-hidden="true" />
+            <PulseDot className="h-1.5 w-1.5 text-rose-500" />
             <bdi>{t(`orders.shopperRequest.chip.${request}`)}</bdi>
         </span>
     );

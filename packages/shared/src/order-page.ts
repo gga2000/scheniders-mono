@@ -11,6 +11,9 @@ import { z } from "zod";
 export const SHOPPER_REQUEST_KINDS = ["not_home", "exchange", "problem", "cancel"] as const;
 export type ShopperRequestKind = (typeof SHOPPER_REQUEST_KINDS)[number];
 
+/** What a shopper can change on an order themselves (`orders.shopper_edited`). */
+export type ShopperEditPart = "phone" | "address" | "items";
+
 export const EXCHANGE_REASONS = ["small", "large", "color", "faulty", "other"] as const;
 export type ExchangeReason = (typeof EXCHANGE_REASONS)[number];
 

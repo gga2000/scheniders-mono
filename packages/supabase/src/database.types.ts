@@ -4863,6 +4863,7 @@ export type Database = {
           sequence_number: number | null
           shield_excused: boolean
           shield_snapshot: Json | null
+          shopper_edited: string[] | null
           shopper_request: string | null
           source: string | null
           status: string
@@ -4974,6 +4975,7 @@ export type Database = {
           sequence_number?: number | null
           shield_excused?: boolean
           shield_snapshot?: Json | null
+          shopper_edited?: string[] | null
           shopper_request?: string | null
           source?: string | null
           status?: string
@@ -5085,6 +5087,7 @@ export type Database = {
           sequence_number?: number | null
           shield_excused?: boolean
           shield_snapshot?: Json | null
+          shopper_edited?: string[] | null
           shopper_request?: string | null
           source?: string | null
           status?: string

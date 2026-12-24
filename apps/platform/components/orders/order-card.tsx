@@ -19,6 +19,8 @@ import { FullCardActions } from "./card/full-card-actions";
 import { PrimeChip } from "./card/prime-chip";
 import { WhatsAppStepsStrip } from "./card/whatsapp-steps-strip";
 import { PrimeBands } from "./card/prime-bands";
+import { ShopperBand } from "./card/shopper-band";
+import { NeedsYouRing } from "./card/needs-you-ring";
 import { NewCardRow } from "./card/new/new-card-row";
 import { useCardLook, useNewCardRoom } from "@/hooks/use-card-look";
 
@@ -100,6 +102,7 @@ function FullOrderCard(props: OrderCardProps) {
                         : "ring-2 ring-amber-400 bg-amber-50/50 dark:bg-amber-500/[0.06]")
                 )}
             >
+                {order.shopper_request && <NeedsYouRing />}
                 {/* Shop Order Glow */}
                 {isShopOrder && !isReturn && !isBlacklisted && (
                     <div className="absolute -inset-0.5 bg-amber-200 rounded-[22px] blur-md opacity-30 group-hover:opacity-50 transition-opacity -z-10" />
@@ -212,6 +215,7 @@ function FullOrderCard(props: OrderCardProps) {
                     </>}
                     </div>
                 </div>
+                <ShopperBand order={order} onCancel={() => onCancelWithReason?.(order)} />
                 <PrimeBands m={m} />
                 </div>
 

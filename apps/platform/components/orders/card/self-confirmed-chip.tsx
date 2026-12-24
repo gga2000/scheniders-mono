@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { orderSelfConfirm } from "@/lib/orders/self-confirm";
 import type { Order } from "@/types/order";
+import { PulseDot } from "./pulse-dot";
 
 /** Before the shop confirmed it itself. */
 const WAITING: ReadonlySet<string> = new Set(["new", "contacted", "no_response"]);
@@ -13,7 +14,7 @@ const WAITING: ReadonlySet<string> = new Set(["new", "contacted", "no_response"]
  * The shopper confirmed their own details on the thank-you page. Always its
  * own mark, never the shop's «مؤكد»: blue when the number already received an
  * order here, amber with a phone when it is new or flagged and still needs
- * the call. Gone once the shop confirmed or closed the order.
+ * the call (with a dot that beats, so it is not missed). Gone once the shop confirmed or closed the order.
  */
 export function SelfConfirmedChip({ order, className }: { order: Order; className?: string }) {
     const { t } = useLanguage();
@@ -33,6 +34,7 @@ export function SelfConfirmedChip({ order, className }: { order: Order; classNam
                 className,
             )}
         >
+            {call && <PulseDot className="h-1.5 w-1.5 text-amber-500" />}
             <Icon className="h-3 w-3" aria-hidden="true" />
             <bdi>{t(call ? "orders.selfConfirm.call" : "orders.selfConfirm.known")}</bdi>
         </span>

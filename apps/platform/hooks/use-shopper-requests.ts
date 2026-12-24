@@ -11,6 +11,7 @@ import type { Order } from "@/types/order";
 
 const rowSchema = z.object({
     id: z.string(),
+    order_id: z.string(),
     kind: z.string(),
     details: z.unknown(),
     status: z.enum(["open", "done", "declined"]),
@@ -18,36 +19,48 @@ const rowSchema = z.object({
     created_at: z.string(),
 });
 
-export type ShopperRequestRow = ShopperRequest & Pick<z.infer<typeof rowSchema>, "id" | "status" | "reply" | "created_at">;
+export type ShopperRequestRow = ShopperRequest & Pick<z.infer<typeof rowSchema>, "id" | "order_id" | "status" | "reply" | "created_at">;
 
-const key = (tenantId: string | null, orderId: string) => ["shopper-requests", tenantId, orderId] as const;
+export const shopperRequestKeys = {
+    all: (tenantId: string | null) => ["shopper-requests", tenantId] as const,
+    order: (tenantId: string | null, orderId: string) => ["shopper-requests", tenantId, "order", orderId] as const,
+    /** The shop's last weeks, for the order cards. */
+    board: (tenantId: string | null) => ["shopper-requests", tenantId, "board"] as const,
+};
+
+export const shopperRequestSelect = "id, order_id, kind, details, status, reply, created_at";
+
+/** Rows as read, without any this version of the app cannot name. */
+export function toShopperRequests(rows: unknown): ShopperRequestRow[] {
+    return z.array(rowSchema).parse(rows).flatMap(({ kind, details, ...row }) => {
+        const request = parseShopperRequest(kind, details);
+        return request ? [{ ...row, ...request }] : [];
+    });
+}
 
 /** What the shopper asked for on this order, newest first. */
 export function useShopperRequests(order: Pick<Order, "id" | "shopper_request">) {
     const { tenantId } = useAuth();
     return useQuery({
-        queryKey: [...key(tenantId, order.id), order.shopper_request ?? null],
+        queryKey: [...shopperRequestKeys.order(tenantId, order.id), order.shopper_request ?? null],
         enabled: !!tenantId,
         staleTime: 30_000,
         queryFn: async (): Promise<ShopperRequestRow[]> => {
             if (!tenantId) return [];
             const { data, error } = await supabase
                 .from("order_shopper_requests")
-                .select("id, kind, details, status, reply, created_at")
+                .select(shopperRequestSelect)
                 .eq("tenant_id", tenantId)
                 .eq("order_id", order.id)
                 .order("created_at", { ascending: false });
             if (error) throw error;
-            return z.array(rowSchema).parse(data).flatMap(({ kind, details, ...row }) => {
-                const request = parseShopperRequest(kind, details);
-                return request ? [{ ...row, ...request }] : [];
-            });
+            return toShopperRequests(data);
         },
     });
 }
 
 /** Answers one request; the shopper reads the answer on their page. False when someone else answered it first. */
-export function useAnswerShopperRequest(orderId: string) {
+export function useAnswerShopperRequest() {
     const { tenantId } = useAuth();
     const queryClient = useQueryClient();
     return useCallback(
@@ -60,11 +73,11 @@ export function useAnswerShopperRequest(orderId: string) {
             });
             if (error) throw error;
             await Promise.all([
-                queryClient.invalidateQueries({ queryKey: key(tenantId, orderId) }),
+                queryClient.invalidateQueries({ queryKey: shopperRequestKeys.all(tenantId) }),
                 queryClient.invalidateQueries({ queryKey: orderKeys.lists() }),
             ]);
             return data === true;
         },
-        [orderId, queryClient, tenantId],
+        [queryClient, tenantId],
     );
 }
