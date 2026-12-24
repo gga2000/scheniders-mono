@@ -1,5 +1,6 @@
 // apps/platform/components/chat/chat-avatar.tsx
 "use client";
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState } from "react";
 import { initials, colorFromId } from "@/lib/chat/avatar-identity";
 import type { PresenceStatus } from "@/hooks/chat/use-tenant-presence";
@@ -56,8 +57,8 @@ export function ChatAvatar({
     return (
         <span className={`relative inline-flex shrink-0 ${className ?? ""}`}>
             {showImg ? (
-                // eslint-disable-next-line @next/next/no-img-element -- chat avatar needs an onError→initials fallback and xs sizing that the shared next/image Avatar cannot provide (same pattern already used in composer.tsx)
-                <img
+                <ThumbImg
+                    size={48}
                     src={avatarUrl ?? undefined}
                     alt={name}
                     onError={() => setErrored(true)}

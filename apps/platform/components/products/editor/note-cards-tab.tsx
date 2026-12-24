@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useRef, useState } from "react";
 import { StickyNote, Plus, Trash2, ArrowUp, ArrowDown, Upload, X, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -166,7 +167,8 @@ function NoteCardRow({
                     />
                     {card.image_url ? (
                         <div className="group relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--card-border)] bg-muted/20">
-                            <img
+                            <ThumbImg
+                                size={80}
                                 src={storefrontAssetUrl(card.image_url, env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN)}
                                 alt={card.title || "Note card image"}
                                 className="w-full h-full object-cover"

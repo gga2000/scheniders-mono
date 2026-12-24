@@ -1,3 +1,4 @@
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import Link from "next/link";
 import type { AdminEmployee } from "@/types/leads";
 
@@ -12,7 +13,7 @@ export function PersonLink({ person, note }: { person: AdminEmployee; note?: str
   return (
     <Link href={`/team/${person.id}`} className="group/person flex w-fit max-w-full items-center gap-3">
       {person.avatar_url ? (
-        <img src={person.avatar_url} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />
+        <ThumbImg size={32} src={person.avatar_url} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />
       ) : (
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-foreground/10 text-xs font-bold text-foreground" aria-hidden="true">
           {name.charAt(0).toUpperCase()}

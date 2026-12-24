@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { ChevronDown, Search, X } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
@@ -73,8 +74,7 @@ export function ShopBadge({
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-1.5", className)} title={shop.code ? `${name} #${shop.code}` : name}>
       {shop.logo ? (
-        // eslint-disable-next-line @next/next/no-img-element -- shop logos live on any host the shop chose; next/image needs each host listed.
-        <img src={shop.logo} alt="" className={cn("shrink-0 object-cover", tile)} />
+        <ThumbImg size={24} src={shop.logo} alt="" className={cn("shrink-0 object-cover", tile)} />
       ) : (
         <span className={cn("flex shrink-0 items-center justify-center font-bold", tile, TONE[shopTone(shop.id)].soft)} aria-hidden="true">
           {initialOf(shop.name)}

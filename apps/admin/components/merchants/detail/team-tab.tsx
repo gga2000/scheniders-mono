@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import { CopyableText } from "@/components/shared/copyable-text";
 import { cn } from "@/lib/utils";
@@ -99,7 +100,7 @@ export function TeamTab({ team }: TeamTabProps) {
           return (
             <li key={member.id} className="flex items-center gap-3 py-3">
               {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+                <ThumbImg size={36} src={profile.avatar_url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
               ) : (
                 <span
                   aria-hidden

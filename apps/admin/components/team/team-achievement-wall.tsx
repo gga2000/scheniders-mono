@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useMemo } from "react";
 import { ACHIEVEMENTS, type AdminEmployee } from "@/types/leads";
 import { AchievementCard } from "./achievement-card";
@@ -37,7 +38,8 @@ export function TeamAchievementWall({ employees }: { employees: AdminEmployee[] 
                     <div className="flex items-center -space-x-2">
                       {people.slice(0, FACES).map((emp) =>
                         emp.avatar_url ? (
-                          <img
+                          <ThumbImg
+                            size={28}
                             key={emp.id}
                             src={emp.avatar_url}
                             alt={personName(emp)}

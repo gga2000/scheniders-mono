@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { Eye, Loader2, Package, Phone, RotateCcw, Repeat2, UserRound } from "lucide-react";
 import { StripCard, ToneChip, useReducedMotion } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
@@ -111,8 +112,8 @@ export function OrderStreamCard({
           <div className="flex shrink-0 -space-x-2">
             {order.items.map((item, i) =>
               item.image ? (
-                // eslint-disable-next-line @next/next/no-img-element -- product photos live on each shop's storage; next/image needs every host listed.
-                <img
+                <ThumbImg
+                  size={32}
                   key={i}
                   src={item.image}
                   alt=""
