@@ -26,7 +26,7 @@ describe("tab title", () => {
 
     it("names a page by its sidebar label, and leaves pages without one unnamed", () => {
         const labels: Record<string, string> = { "nav.orders": "الطلبات", "nav.finances": "المالية", "finances.header.title": "المالية المتقدّمة" };
-        const t = (key: string) => labels[key] ?? key;
+        const t = (key: string, fallback?: string) => labels[key] ?? fallback ?? key;
         expect(pageTabTitle("/orders", t)).toBe("الطلبات");
         expect(pageTabTitle("/finances/advanced", t)).toBe("المالية المتقدّمة");
         expect(pageTabTitle("/finances", t)).toBe("المالية");
