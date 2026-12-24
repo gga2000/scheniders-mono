@@ -2472,18 +2472,24 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
    Animation & Transitions
    ============================================ */
 
-* {
-  transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 200ms;
+/* Colour changes ease everywhere. In the base layer: outside any layer this
+   beat every Tailwind transition class, so nothing in the app that slides,
+   turns or scales was ever animated (switches, arrows, buttons). */
+@layer base {
+  * {
+    transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow;
+    transition-timing-function: var(--motion-ease-move);
+    transition-duration: var(--motion-base);
+  }
 }
 
-/* The rule above sits outside any layer, so it beats every Tailwind transition
-   class and the button press from the motion system. This lets the press ease
-   without turning the rest on. */
-:is(button, [role="button"]):active {
-  transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow, scale;
-  transition-duration: var(--motion-fast);
+/* `transition-all` here means colour, shadow and Tailwind's own scale, slide
+   and turn. Not size or margin (they re-lay the page out every frame), and not
+   `transform`, which framer-motion and the virtual lists drive themselves. */
+@layer utilities {
+  .transition-all {
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, filter, backdrop-filter, scale, translate, rotate;
+  }
 }
 
 @keyframes fadeInUp {
