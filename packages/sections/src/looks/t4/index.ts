@@ -13,7 +13,7 @@ import { DarHeader } from "./dar/header.lazy";
 import planSteps from "./dar/plan-steps";
 import roomFit from "./dar/room-fit";
 import roomWalk from "./dar/room-walk";
-import productStory from "./product-story-section";
+import pieceStory from "./piece-story-section";
 import basketList from "./sella/basket-list";
 import { SellaCard } from "./sella/card";
 import { SellaCategoryHead } from "./sella/category-head";
@@ -50,7 +50,7 @@ export const t4Looks: LookPack = {
     worldPages,
     giftBudget,
     deskSkyline,
-    productStory,
+    pieceStory,
     roomFit,
     guestTable,
     doilySteps,

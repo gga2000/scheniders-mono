@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// =====================================================================
+// ==============================================================  },
 // axe over every store section, filled in, in every layout
-// =====================================================================
+// ==============================================================  },
 // Catches what a screen reader cannot use: a control or picture without a
 // name, a field without a label, broken lists, aria that means nothing. Two
 // checks are off because jsdom draws nothing to measure: colour contrast and
@@ -9,7 +9,7 @@
 //
 // A new section or layout is covered by itself (see `_filled-props.ts`). If
 // it renders nothing here, add the store data it needs to `ctx` below.
-// =====================================================================
+// ==============================================================  },
 
 import type { ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -135,6 +135,13 @@ const RECORDS: Record<string, Record<string, unknown>> = {
   category_grid: { manual_category_ids: ["c1"] },
   dish_basket: {
     dishes: [{ name_i18n: { ar: "ريوك" }, ingredients_i18n: { ar: `${product.name}، ${extra.name}` }, image_url: "https://cdn.example.com/dish.jpg" }],
+  },
+  // These two only show words that a product in `ctx` carries.
+  stage_tape: {
+    items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word } })),
+  },
+  torch_notes: {
+    items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word }, image_url: "https://cdn.example.com/a.jpg" })),
   },
   product_finder: {
     questions: [{ attribute_key: "season", prompt_i18n: { ar: "لأي موسم؟" }, answers: [{ value: "summer", label_i18n: { ar: "صيف" } }, { value: "winter", label_i18n: { ar: "شتا" } }] }],

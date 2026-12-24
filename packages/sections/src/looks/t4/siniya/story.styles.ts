@@ -4,9 +4,9 @@ export const SINIYA_STORY_CSS = `
 .t4s-st{--d:6rem;position:relative;margin-top:2.5rem;padding-bottom:var(--d);background:linear-gradient(var(--bk-primary) 0 0) 0 0/100% calc(100% - var(--d) + 1px) no-repeat;color:var(--bk-surface-alt);text-align:center}
 .t4s-st::after{content:"";position:absolute;inset-inline:0;bottom:0;height:var(--d);background:var(--bk-primary);-webkit-mask:${DRIP} 0 0/21rem auto repeat-x;mask:${DRIP} 0 0/21rem auto repeat-x;pointer-events:none}
 /* it runs down over whatever comes next: the cloth, or the amber table */
-div:has(>[data-section-type=product_story]):has(+div>[data-section-type=guest_table]) .t4s-st{background-color:var(--bk-secondary)}
-div:has(>[data-section-type=product_story]):has(+div .t4gt){margin-bottom:-1px}
-div:has(>[data-section-type=product_story])+div .t4gt{padding-top:2.5rem}
+div:has(>[data-section-type=piece_story]):has(+div>[data-section-type=guest_table]) .t4s-st{background-color:var(--bk-secondary)}
+div:has(>[data-section-type=piece_story]):has(+div .t4gt){margin-bottom:-1px}
+div:has(>[data-section-type=piece_story])+div .t4gt{padding-top:2.5rem}
 .t4s-st-in{display:grid;justify-items:center;gap:2rem;max-width:62rem;margin-inline:auto;padding:3.5rem 1.25rem 2.5rem}
 .t4s-st h2{font-weight:700;font-size:1.0625rem;margin-bottom:-1.25rem}
 .t4s-st-lead{font-family:var(--bk-font-display);font-weight:800;font-size:clamp(1.7rem,7.6vw,3.9rem);line-height:1.38;color:var(--bk-secondary);text-wrap:balance}

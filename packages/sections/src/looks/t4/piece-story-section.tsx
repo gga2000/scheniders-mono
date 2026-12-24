@@ -1,5 +1,5 @@
 // =====================================================================
-// Section — product_story
+// Section — piece_story
 // =====================================================================
 // What the shop wrote about the product, given a page of its own: the
 // description set large when it is short, the highlight cards, the size
@@ -53,14 +53,14 @@ function ProductStoryRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
 }
 
 const definition: SectionDefinition<Props> = {
-  type: "product_story",
+  type: "piece_story",
   category: "story",
   name: { en: "About the product", ar: "عن المنتج" },
   description: {
     en: "The product's description set large, with its highlight cards, size, specs and page parts. Hidden when the product has none.",
     ar: "وصف المنتج مكتوب بخط كبير ويا مميزاته وقياسه ومواصفاته. إذا المنتج ما بيه وصف، ما يطلع.",
   },
-  thumbnail: "/sections/product_story.svg",
+  thumbnail: "/sections/piece_story.svg",
   valid_on: ["product"],
   schema,
   defaultProps,

@@ -24,7 +24,7 @@ export interface T4Look {
     /** Extra sections: a cart bar while browsing, a gift button on the product page … */
     browseExtras?: (s: SectionFactory) => SectionInstance[];
     productExtras?: (s: SectionFactory) => SectionInstance[];
-    /** How the product's own words are drawn on its page (product_story). */
+    /** How the product's own words are drawn on its page (piece_story). */
     story_style: "wall" | "syrup" | "panel" | "tags" | "page";
     /** The look's own sections after the product's story. */
     productAfter?: (s: SectionFactory) => SectionInstance[];
@@ -121,7 +121,7 @@ export function buildT4(look: T4Look): StoreTemplate {
                     column: true,
                     items: POLICIES.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
                 }),
-                s("product_story", { story_style: look.story_style }),
+                s("piece_story", { story_style: look.story_style }),
                 ...(look.productAfter?.(s) ?? []),
                 grid({
                     query: {
