@@ -57,7 +57,7 @@ export type Props = z.infer<typeof schema>;
 // option the merchant owns — swap the taxonomy and the same section asks
 // about roast and origin instead.
 const defaultProps: Props = {
-  heading_i18n: { en: "Find your scent", ar: "لكَّي عطرك" },
+  heading_i18n: { en: "Find your scent", ar: "خلّينا نلكالك عطرك" },
   intro_i18n: {
     en: "Three questions, and we'll narrow it down for you.",
     ar: "ثلاث أسئلة وننطيك الأنسب إلك.",
@@ -87,7 +87,7 @@ const defaultProps: Props = {
       ],
     },
     {
-      prompt_i18n: { en: "When will you wear it?", ar: "وين راح تستخدمه؟" },
+      prompt_i18n: { en: "When will you wear it?", ar: "إيمتى راح تستعمله؟" },
       attribute_key: "season",
       answers: [
         { label_i18n: { en: "Summer", ar: "بالصيف" }, value: "summer" },

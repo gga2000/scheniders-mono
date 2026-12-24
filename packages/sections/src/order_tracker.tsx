@@ -40,7 +40,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Order tracker", ar: "تتبّع الطلب" },
   description: {
     en: "Phone + order-number lookup with an optional 5-step status timeline.",
-    ar: "بحث برقم الهاتف ورقم الطلب مع خط زمني بخمس خطوات.",
+    ar: "بحث برقم الموبايل ورقم الطلب، ويا خط زمني بخمس خطوات.",
   },
   thumbnail: "/sections/order_tracker.svg",
   valid_on: ["track", "checkout_success"],

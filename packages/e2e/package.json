@@ -1,0 +1,20 @@
+{
+  "name": "@scheniders/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser tests of the paths that must never break, across the three apps, on a throwaway copy of the backend.",
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "backend": "stack/up.sh",
+    "apps:build": "stack/apps.sh build",
+    "apps:start": "stack/apps.sh start",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.59.1",
+    "@supabase/ssr": "^0.8.0",
+    "@supabase/supabase-js": "^2.50.1",
+    "@types/node": "^20",
+    "typescript": "^5"
+  }
+}

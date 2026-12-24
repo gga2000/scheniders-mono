@@ -75,7 +75,7 @@ export const ar: Record<string, string> = {
     "intake.pieces.more": "قطعة زيادة رجعت من {name}",
     "intake.pieces.missing": "ناقص {count}",
     "intake.pieces.missingAmount": "ناقص {amount}",
-    "intake.pieces.missingTotal": "ما رجعت {count} قطع، تنشطب من المخزون. تابعها ويا المندوب أو الزبون",
+    "intake.pieces.missingTotal": "قطع ما رجعت: {count}. تنشطب من المخزون. تابعها ويا المندوب أو الزبون",
     "sellUnit.soldBy": "تنباع بـ",
     "sellUnit.profit": "ربحك {amount} بال{unit}",
     "sellUnit.loss": "تخسر {amount} بال{unit}",

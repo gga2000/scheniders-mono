@@ -31,7 +31,7 @@ const schema = z.object({
 type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Press loves us", ar: "أحبّتنا الصحافة" },
+  heading_i18n: { en: "Press loves us", ar: "الصحافة حبّتنا" },
   // Empty on purpose: sample reviews, press quotes or numbers would show
   // invented proof on a real store. Empty -> the section renders nothing.
   items: [],

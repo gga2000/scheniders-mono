@@ -38,12 +38,12 @@ export function ProductCard({ product, variant = "default", className }: Props) 
         )}
         {onSale && (
           <span className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded">
-            تخفيض
+            خصم
           </span>
         )}
         {!inStock && (
           <span className="absolute top-2 left-2 bg-zinc-700 text-white text-xs px-2 py-1 rounded">
-            نفذت الكمية
+            نفد المخزون
           </span>
         )}
       </div>

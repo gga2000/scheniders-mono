@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo, useEffect, useRef, useLayoutEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase, type Order, type RejectionReason, type MessageTemplate } from "@/lib/supabase";
+import { supabase, type Order, type MessageTemplate } from "@/lib/supabase";
 import { normalizePhoneForSearch } from "@/lib/order-utils";
 import { useAuth } from "@/components/auth/auth-provider";
 import { computeCustomerOrderCounts, findOrderDuplicates } from "@/lib/order-duplicates";
@@ -19,9 +19,8 @@ import { addToBlacklist as addBlacklistEntry, removeFromBlacklist as removeBlack
 
 // =============================================
 // ORDER AUXILIARY HOOK
-// Manages reference data (rejection reasons,
-// message templates, blacklist), customer
-// history helpers, and analytics/stats.
+// Manages reference data (message templates,
+// blacklist), customer history helpers, and analytics/stats.
 // =============================================
 
 interface UseOrderAuxiliaryOptions {
@@ -49,17 +48,15 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
     // =============================================
 
     const [auxData, setAuxData] = useState<{
-        rejectionReasons: RejectionReason[];
         messageTemplates: MessageTemplate[];
     }>({
-        rejectionReasons: [],
         messageTemplates: [],
     });
 
-    // The blacklist marks cards, so it loads with the tenant. Reject reasons
-    // and message templates are read only when a menu or the template panel
-    // opens, so they wait for the list: on a cold load they were two of ~17
-    // requests racing the list's own (see useOrdersListSettledOnce).
+    // The blacklist marks cards, so it loads with the tenant. Message
+    // templates are read only when a menu or the template panel opens, so
+    // they wait for the list: on a cold load they were one of ~17 requests
+    // racing the list's own (see useOrdersListSettledOnce).
     const listSettled = useOrdersListSettledOnce();
 
     // A query, not a one-shot read: a dropped read is retried, and again when
@@ -103,26 +100,22 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
 
     useEffect(() => {
         const mounted = { value: true };
-        async function fetchMenus() {
+        async function fetchTemplates() {
             try {
-                const [reasonsRes, templatesRes] = await Promise.all([
-                    supabase.from("order_reasons").select("*").eq("is_active", true).eq("kind", "reject").order("sort_order"),
-                    supabase.from("message_templates").select("*").eq("is_active", true).order("sort_order"),
-                ]);
+                const { data } = await supabase.from("message_templates").select("*").eq("is_active", true).order("sort_order");
                 if (mounted.value) {
                     setAuxData(prev => ({
                         ...prev,
-                        rejectionReasons: reasonsRes.data || [],
-                        messageTemplates: templatesRes.data || [],
+                        messageTemplates: data || [],
                     }));
                 }
             } catch (err) {
-                console.error("Error fetching reasons and templates:", err);
+                console.error("Error fetching templates:", err);
             }
         }
 
         if (tenantId && listSettled) {
-            fetchMenus();
+            fetchTemplates();
         }
 
         return () => { mounted.value = false; };
@@ -362,7 +355,6 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
 
     return {
         // Reference data
-        rejectionReasons: auxData.rejectionReasons,
         messageTemplates: auxData.messageTemplates,
         /** The blocked list never arrived: nobody can be marked as blocked, and the screen must say so. */
         blacklistFailed,

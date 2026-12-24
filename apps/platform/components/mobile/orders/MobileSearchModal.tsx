@@ -55,7 +55,7 @@ export function MobileSearchModal({ open, onClose }: MobileSearchModalProps) {
                             <input
                                 ref={inputRef}
                                 type="text"
-                                placeholder={t ? t("orders.searchPlaceholder") : "Search orders..."}
+                                placeholder={t("orders.searchPlaceholder")}
                                 value={localSearchQuery}
                                 onChange={(e) => setLocalSearchQuery(e.target.value)}
                                 className="w-full pl-10 pr-10 py-3 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-full text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/50 transition-all font-medium"
@@ -71,7 +71,7 @@ export function MobileSearchModal({ open, onClose }: MobileSearchModalProps) {
                             )}
                         </form>
                         <button onClick={onClose} className="px-2 text-sm font-semibold text-muted-foreground shrink-0">
-                            Cancel
+                            {t("common.cancel")}
                         </button>
                     </div>
 
@@ -81,7 +81,7 @@ export function MobileSearchModal({ open, onClose }: MobileSearchModalProps) {
                     {/* Placeholder for recent searches if needed */}
                     <div className="flex flex-col items-center justify-center h-full text-muted-foreground/60 gap-3">
                         <Search className="w-12 h-12 stroke-[1.5]" />
-                        <p className="text-sm font-medium">Search every order by phone, order number or name</p>
+                        <p className="text-sm font-medium">{t("orders.mobile.searchHint")}</p>
                     </div>
                 </div>
             </BottomSheetContent>

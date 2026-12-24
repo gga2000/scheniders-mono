@@ -25,7 +25,7 @@ export async function generateMetadata({
   const v2 = tenant?.store_config_v2 ?? null;
   const locale = v2?.default_locale ?? "ar";
   // Fallback title: localised page name + the tenant's own name.
-  const pageName = locale === "en" ? "About" : "من نحن";
+  const pageName = locale === "en" ? "About" : "منو احنا";
   return {
     title: tenant ? `${pageName} — ${storeDisplayName(tenant)}` : pageName,
     ...(await storeCanonical(tenantParam, "/about")),

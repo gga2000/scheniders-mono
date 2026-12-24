@@ -12,7 +12,7 @@ import { GuideCaption } from "./guide-caption";
 import { GuideSoundButton } from "./guide-sound-button";
 import { GuideTiles } from "./guide-tiles";
 import { useGuideVoice } from "./use-guide-voice";
-import type { GuideAnswers } from "./use-merchant-guide-data";
+import type { GuideAnswers } from "@/lib/merchant-guide/progress";
 
 type Channel = NonNullable<GuideAnswers["channel"]>;
 type Team = "solo" | "staff";

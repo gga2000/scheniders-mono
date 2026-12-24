@@ -34,7 +34,7 @@ export function categorizeWhatsAppFailure(
     const errorMsg = result.error || "Unknown error";
 
     let reason = "whatsapp_send_failed";
-    let notePrefix = "فشل إرسال واتساب";
+    let notePrefix = "ما اندزت رسالة واتساب";
     const msg = errorMsg.toLowerCase();
 
     // Categorize by Interakt's own reason first: it answers 400 for an empty
@@ -57,31 +57,31 @@ export function categorizeWhatsAppFailure(
         notePrefix = "ما اندزت رسالة واتساب: المتجر وصل حد الرسائل اليومي";
     } else if (msg.includes("sufficient balance") || msg.includes("recharge your wallet")) {
         reason = "whatsapp_wallet_empty";
-        notePrefix = "رصيد محفظة Interakt ما يكفي — اشحن المحفظة";
+        notePrefix = "ما اندزت رسالة واتساب: الخدمة واكفة من عدنا، مو من محفظتك. أكّد الطلب يدوياً من واتسابك";
     } else if (/phone ?number|country ?code/.test(msg)) {
         reason = "whatsapp_invalid_number";
-        notePrefix = "رقم واتساب مو صحيح";
+        notePrefix = "ما اندزت رسالة واتساب: رقم الزبون مو صحيح";
     } else if (statusCode === 429 || msg.includes("rate limit")) {
         reason = "whatsapp_rate_limited";
-        notePrefix = "عدّينا حد الإرسال";
+        notePrefix = "ما اندزت رسالة واتساب: وصلنا حد الإرسال، جرّب مرة ثانية بعد شوية";
     } else if (
         statusCode >= 500 ||
         msg.includes("network") ||
         msg.includes("invalid response")
     ) {
         reason = "whatsapp_network_error";
-        notePrefix = "خطأ في الشبكة";
+        notePrefix = "ما اندزت رسالة واتساب: صار خلل بالاتصال، جرّب مرة ثانية";
     } else if (
         statusCode === 403 ||
         msg.includes("not configured") ||
         msg.includes("template")
     ) {
         reason = "whatsapp_config_error";
-        notePrefix = "خطأ في إعدادات واتساب";
+        notePrefix = "ما اندزت رسالة واتساب: صار خلل بإعدادات واتساب، راجعنا";
     }
 
     // Build a clean, human-readable delivery note (no raw error dumps)
-    const deliveryNote = `${notePrefix} - رقم: ${phone} - طلب: ${orderId} (HTTP ${statusCode || 'N/A'})`;
+    const deliveryNote = `${notePrefix} - رقم: ${phone} - طلب: ${orderId} (رمز الخطأ ${statusCode || 'N/A'})`;
 
     return {
         needs_attention: true,

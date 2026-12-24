@@ -1,0 +1,73 @@
+import { storeUrl } from "../src/backend";
+import { orderById, ordersOf, stockOf } from "../src/orders";
+import { addProduct, openShop, uniquePhone } from "../src/shop";
+import { alive, expect, test, type } from "../src/test";
+import type { Page } from "@playwright/test";
+
+async function fillOrder(page: Page, phone: string): Promise<void> {
+    await type(page.getByLabel("رقم الموبايل (يفضّل عليه واتساب)"), phone);
+    await type(page.getByLabel("اسمك"), "علي حسن");
+    await page.getByLabel("المحافظة").selectOption("بغداد");
+    await type(page.getByLabel("المنطقة والشارع"), "المنصور، شارع 14 رمضان");
+}
+
+test("a shopper orders cash on delivery and the shop gets the order", async ({ people }) => {
+    const shop = await openShop();
+    const product = await addProduct(shop, { price: 25_000, stock: 10 });
+    const phone = uniquePhone();
+
+    const page = await people.shopper();
+    await page.goto(storeUrl(shop.slug, `/products/${product.id}`));
+    await fillOrder(page, phone);
+    // Double press, as shoppers on a slow line do: still one order.
+    await page.getByRole("button", { name: "ثبّت طلبي" }).dblclick();
+    await expect(page).toHaveURL(/\/checkout\/success/);
+
+    const orders = await ordersOf(shop);
+    expect(orders).toHaveLength(1);
+    expect(orders[0]).toMatchObject({ status: "new", price: 25_000, delivery_fee: 5_000, customer_name: "علي حسن" });
+    expect(orders[0].phone.replace(/\D/g, "").slice(-10)).toBe(phone.slice(-10));
+    await expect(page.locator("body")).toContainText(orders[0].order_id);
+
+    const merchant = await people.merchant(shop.owner);
+    await merchant.goto("/orders");
+    await expect(merchant.getByText("علي حسن")).toBeVisible();
+    await expect(merchant.getByRole("button", { name: "جديد", exact: true })).toBeVisible();
+    expect((await orderById(orders[0].id)).status).toBe("new");
+    expect((await stockOf(product)).stock_quantity).toBe(10);
+});
+
+test("a shopper orders two products through the cart", async ({ people }) => {
+    const shop = await openShop();
+    const first = await addProduct(shop, { name: "عطر الورد", price: 20_000 });
+    const second = await addProduct(shop, { name: "عطر العود", price: 35_000 });
+    const page = await people.shopper();
+    for (const product of [first, second]) {
+        await page.goto(storeUrl(shop.slug, `/products/${product.id}`));
+        await (await alive(page.getByRole("button", { name: "أضف للسلة" }))).click();
+        await expect(page.getByRole("link", { name: product === first ? /\(1\)/ : /\(2\)/ })).toBeVisible();
+    }
+    await page.goto(storeUrl(shop.slug, "/checkout"));
+    await expect(page.locator("body")).toContainText("عطر الورد");
+    await expect(page.locator("body")).toContainText("عطر العود");
+});
+
+test("the price the shop set is charged, whatever the browser sends", async ({ people }) => {
+    const shop = await openShop();
+    const product = await addProduct(shop, { price: 25_000 });
+    const page = await people.shopper();
+    let changed = 0;
+    await page.route("**/api/checkout/orders", async (route) => {
+        const body = route.request().postData();
+        if (!body) return route.continue();
+        changed += body.split("25000").length - 1;
+        await route.continue({ postData: body.replaceAll("25000", "250") });
+    });
+    await page.goto(storeUrl(shop.slug, `/products/${product.id}`));
+    await fillOrder(page, uniquePhone());
+    await page.getByRole("button", { name: "ثبّت طلبي" }).click();
+    // Refused, or taken at the shop's price. Never at the browser's.
+    await expect.poll(() => changed).toBeGreaterThan(0);
+    await expect(page.getByRole("button", { name: "ثبّت طلبي" }).or(page.locator("[data-checkout-success]")).first()).toBeVisible();
+    expect((await ordersOf(shop)).filter((order) => order.price !== 25_000)).toHaveLength(0);
+});

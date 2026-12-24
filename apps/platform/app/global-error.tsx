@@ -61,7 +61,7 @@ export default function GlobalError({
                         صار خطأ مو متوقع
                     </h1>
                     <p style={{ color: "#57534e", margin: "0 0 1.5rem", lineHeight: 1.6 }}>
-                        صار خلل ومنعدر نكمل. جرّب مرة ثانية، وإذا تكرر راجعنا.
+                        صار خلل وما كدرنا نكمل. جرّب مرة ثانية، وإذا تكرر راسلنا.
                     </p>
                     {/* The digest is the only handle support has on a specific
                         occurrence, so it is shown rather than hidden. */}

@@ -5,6 +5,9 @@
 // the same config against accidental drift: any diff here must come with a
 // deliberate bump of the direction's `version`, which is what tells every
 // store already on this direction that an update exists.
+//
+// A reworded section default is the one exception: the planner only ever adds
+// sections, so a bump for words alone would badge an update with nothing in it.
 import { describe, expect, it } from "vitest";
 import { emptyStoreConfigV2 } from "@scheniders/shared";
 import { applyStoreTemplate } from "./index";

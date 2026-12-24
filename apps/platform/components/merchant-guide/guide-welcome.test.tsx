@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LanguageProvider, loadEnglish } from "@/components/providers/language-provider";
 import { GuideWelcome } from "./guide-welcome";
-import type { GuideAnswers } from "./use-merchant-guide-data";
+import type { GuideAnswers } from "@/lib/merchant-guide/progress";
 
 beforeAll(async () => {
     await loadEnglish();

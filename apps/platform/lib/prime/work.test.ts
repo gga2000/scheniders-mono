@@ -79,6 +79,15 @@ describe("primeWork", () => {
         expect(work.map((w) => [w.orderId, w.kind])).toEqual([["week", "not_picked"], ["day", "not_picked"]]);
     });
 
+    it("keeps an order Prime delivered in part or at another price until it is closed", () => {
+        const parts = { a: view({ status: "PART_DELIVERED", stepCode: "PART_SUCC", statusChangedAt: ago(9) }), b: view({ status: "DELIVERED_CHANGE_PRICE", stepCode: "SUCC_CHANGEPRICE" }) };
+        expect(primeWork(data(parts), fast)).toMatchObject([{ orderId: "a", kind: "settle", since: ago(9) }, { orderId: "b", kind: "settle" }]);
+        expect(primeWork(data(parts, { status: "delivered" }), fast)).toEqual([]);
+        const can = { canResend: false, hasPhone: true, today: "2026-12-24" };
+        expect(primeNextStep("settle", parts.a, { ...can, amountAgrees: true }).action).toBe("close");
+        expect(primeNextStep("settle", parts.a, can).action).toBe("fix");
+    });
+
     it("counts a resend as a new trip and leaves closed orders alone", () => {
         expect(primeWork(data({ a: view({ sentAt: ago(6), resentAt: ago(1) }) }), fast)).toEqual([]);
         expect(primeWork(data({ a: view({ sentAt: ago(6) }) }, { status: "completed" }), fast)).toEqual([]);

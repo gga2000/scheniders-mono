@@ -203,7 +203,7 @@ export async function copyOrderToClipboard(order: {
 
     const text = `📦 طلب رقم: #${order.order_id}
 👤 الزبون: ${order.customer_name}
-📱 الهاتف: ${order.phone}
+📱 الموبايل: ${order.phone}
 📍 العنوان: ${address}
 
 🛒 المنتجات:

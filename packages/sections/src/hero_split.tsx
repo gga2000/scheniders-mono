@@ -143,7 +143,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Split Hero", ar: "غلاف مزدوج" },
   description: {
     en: "Two-column hero with image on one side and headline + CTA on the other.",
-    ar: "غلاف بعمودين: صورة في جهة وعنوان وزر في الجهة الأخرى.",
+    ar: "غلاف بعمودين: صورة بجهة، وعنوان وزر بالجهة الثانية.",
   },
   thumbnail: "/sections/hero_split.svg",
   valid_on: ["home"],

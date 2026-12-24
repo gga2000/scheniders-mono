@@ -6,6 +6,7 @@ import { financeSummaryKey, readFinanceSummary } from "@/lib/finance/summary-rea
 import { readCashOnTheRoad, type CashOnTheRoad } from "@/lib/finance/cash-on-the-road";
 import { openingSummaryDays, StoredPeriodSchema, type StoredPeriod } from "@/lib/finance/period";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
+import { readFrame } from "@/lib/boot/frame";
 import { BootSessionSchema, bootDashboardRange, type BootPayload, type BootRequest, type BootSession } from "@/lib/boot/schema";
 
 /** Who the verified token says is signed in. */
@@ -30,14 +31,14 @@ function storedFinancePeriod(raw: string | undefined): StoredPeriod | null {
 }
 
 /**
- * The reads a page opens with, under the keys its hooks use, for `tenantId`.
- * Each is the hook's own read function. A read that fails is left out (dehydrate
+ * The reads a page opens with, under the keys its hooks use, for `tenantId`:
+ * the frame's on every page (lib/boot/frame.ts), then the page's own. Each is the hook's own read function. A read that fails is left out (dehydrate
  * keeps successful reads only): the page then asks for it itself and shows its
  * failure the usual way.
  */
-async function readPageQueries(client: SupabaseClient, tenantId: string, request: BootRequest): Promise<DehydratedState | null> {
+async function readPageQueries(client: SupabaseClient, userId: string, tenantId: string, request: BootRequest): Promise<DehydratedState> {
     const queryClient = new QueryClient();
-    const reads: Promise<void>[] = [];
+    const reads: Promise<void>[] = [readFrame(queryClient, client, userId, tenantId)];
     if (request.path === "/dashboard") {
         const range = bootDashboardRange(request);
         reads.push(queryClient.prefetchQuery({
@@ -71,7 +72,6 @@ async function readPageQueries(client: SupabaseClient, tenantId: string, request
             }));
         }
     }
-    if (reads.length === 0) return null;
     await Promise.all(reads);
     return dehydrate(queryClient);
 }
@@ -105,7 +105,7 @@ export async function readBoot(client: SupabaseClient, user: BootUser, request: 
             platformRole: profile.role,
             isSupportViewer: async () => user.supportViewer,
         }),
-        tenantId ? readPageQueries(client, tenantId, request) : Promise.resolve(null),
+        tenantId ? readPageQueries(client, userId, tenantId, request) : Promise.resolve(null),
     ]);
     const session: BootSession = { userId, profile, tenantId, ...access };
     return { v: 1, serverNow: now(), session, queries };

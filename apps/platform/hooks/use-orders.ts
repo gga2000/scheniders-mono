@@ -326,7 +326,6 @@ export function useOrders() {
         stats: serverAggregates ? { ...auxiliaryHook.stats, ...serverAggregates.stats } : auxiliaryHook.stats,
 
         // Reference data
-        rejectionReasons: auxiliaryHook.rejectionReasons,
         messageTemplates: auxiliaryHook.messageTemplates,
         filterPresets: filterHook.filterPresets,
         availableCities: serverAggregates?.cities ?? filterHook.availableCities,

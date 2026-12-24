@@ -10,6 +10,7 @@ import {
     FlipVertical2,
     Check,
 } from "lucide-react";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
 
 interface ImageEditorModalProps {
@@ -21,6 +22,7 @@ interface ImageEditorModalProps {
 
 export function ImageEditorModal({ imageUrl, onSave, onClose }: ImageEditorModalProps) {
     const { t } = useLanguage();
+    const errorText = useErrorText();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const previewContainerRef = useRef<HTMLDivElement>(null);
     const [saving, setSaving] = useState(false);
@@ -448,7 +450,7 @@ export function ImageEditorModal({ imageUrl, onSave, onClose }: ImageEditorModal
 
                 {/* Footer */}
                 {saveError && (
-                    <p role="alert" className="px-5 pb-3 text-sm text-destructive">{saveError}</p>
+                    <p role="alert" className="px-5 pb-3 text-sm text-destructive">{errorText(saveError)}</p>
                 )}
                 <div className="flex items-center justify-between p-5 border-t border-[var(--card-border)]">
                     <button

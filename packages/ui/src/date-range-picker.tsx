@@ -79,14 +79,14 @@ const COPY: Record<"en" | "ar", Copy> = {
     },
     ar: {
         presets: {
-            dayZero: "منذ اليوم الأول",
+            dayZero: "من أول يوم",
             today: "اليوم",
             yesterday: "أمس",
             thisWeek: "هذا الأسبوع",
             thisMonth: "هذا الشهر",
             last7: "آخر 7 أيام",
-            last30: "آخر 30 يوماً",
-            thisYear: "هذه السنة",
+            last30: "آخر 30 يوم",
+            thisYear: "هاي السنة",
             pastYear: "آخر سنة",
         },
         quickPick: "اختيار سريع",

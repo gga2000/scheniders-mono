@@ -42,7 +42,7 @@ const defaultProps: Props = {
   },
   subtitle_i18n: {
     en: "Watch the new film.",
-    ar: "شاهد الفيلم الجديد.",
+    ar: "شوف الفيلم الجديد.",
   },
   cta_label_i18n: { en: "Shop the look", ar: "تسوّق الإطلالة" },
   cta_href: "/products",
@@ -119,7 +119,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Video Hero", ar: "غلاف فيديو" },
   description: {
     en: "Looping muted video background with overlay headline and CTA.",
-    ar: "غلاف فيديو متكرّر مع عنوان فوقي وزر دعوة.",
+    ar: "غلاف بفيديو يعيد نفسه، وعليه عنوان وزر.",
   },
   thumbnail: "/sections/hero_video.svg",
   valid_on: ["home"],
