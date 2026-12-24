@@ -59,7 +59,8 @@ DECLARE
     taken jsonb;
 BEGIN
     PERFORM pg_temp.check('no row is off', public.helper_status(start_shop) = '{"on": false, "used": 0, "limit": 30}');
-    PERFORM pg_temp.check('no row is refused', pg_temp.take(start_shop, 1000, 2000) = '{"ok": false, "reason": "off"}');
+    PERFORM pg_temp.check('no row is refused', public.helper_take_question(
+        start_shop, person, 1000, 2000, 1000000000, 1000000000, 100000) = '{"ok": false, "reason": "off"}');
     INSERT INTO public.helper_settings (tenant_id, enabled) VALUES (start_shop, false), (trial_shop, true), (business_shop, true);
     PERFORM pg_temp.check('switched off is refused', pg_temp.take(start_shop, 1000, 2000)->>'reason' = 'off');
     PERFORM pg_temp.check('a refusal counts nothing', NOT EXISTS (SELECT 1 FROM public.helper_questions));
