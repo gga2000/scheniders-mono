@@ -38,4 +38,13 @@ describe("uploading a file on a weak line", () => {
         expect((await send()).status).toBe("rejected");
         expect(H.upload).toHaveBeenCalledTimes(1);
     });
+
+    it("stops when the line is too slow for the file, instead of sending it five times", async () => {
+        H.upload.mockImplementation(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 180_000));
+            return { error: { message: "Supabase request timed out after 180s" } };
+        });
+        expect((await send()).status).toBe("rejected");
+        expect(H.upload).toHaveBeenCalledTimes(2);
+    });
 });

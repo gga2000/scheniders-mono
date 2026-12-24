@@ -115,17 +115,19 @@ export const WAIT_FOR_LINE_MS = 30_000;
 /**
  * Run a save, sending it again while it gets no answer. Only for saves that
  * are safe to send twice: guarded by a version, an idempotency key or a
- * client-made id. Any other refusal is thrown at once.
+ * client-made id. Any other refusal is thrown at once, and no new try starts
+ * once `giveUpAfterMs` has passed.
  */
 export async function resendUntilAnswered<T>(
     send: (attempt: number) => Promise<T>,
-    waits: readonly number[] = RESEND_WAITS_MS,
+    { waits = RESEND_WAITS_MS, giveUpAfterMs = Infinity }: { waits?: readonly number[]; giveUpAfterMs?: number } = {},
 ): Promise<T> {
+    const startedAt = Date.now();
     for (let attempt = 0; ; attempt++) {
         try {
             return await send(attempt);
         } catch (error) {
-            if (attempt >= waits.length || !isConnectionFailure(error)) throw error;
+            if (attempt >= waits.length || Date.now() - startedAt > giveUpAfterMs || !isConnectionFailure(error)) throw error;
             await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
             await waitForConnection(WAIT_FOR_LINE_MS);
         }

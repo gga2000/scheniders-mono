@@ -3,6 +3,9 @@ import { supabase } from "@/lib/supabase";
 
 type UploadOptions = { contentType?: string; cacheControl?: string };
 
+/** After this long the line is too weak for this file: say so instead of spending more of the person's data on it. */
+const GIVE_UP_AFTER_MS = 4 * 60 * 1000;
+
 /** What storage answers when the path is already taken. */
 function isAlreadyStored(error: unknown): boolean {
     if (typeof error !== "object" || error === null) return false;
@@ -25,5 +28,5 @@ export async function uploadFile(bucket: string, path: string, file: File | Blob
         if (!error || (mayHaveLanded && isAlreadyStored(error))) return;
         mayHaveLanded ||= isConnectionFailure(error);
         throw error;
-    });
+    }, { giveUpAfterMs: GIVE_UP_AFTER_MS });
 }

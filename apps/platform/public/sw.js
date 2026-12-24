@@ -11,7 +11,7 @@
 // next deploy, giving every client a clean slate once. v3: the app icons
 // (favicon + /icons/icon-*.png) changed; those PNGs are served Cache-First, so
 // the bump is required to evict the stale v2-cached copies. v4: pages are kept
-// under their path alone (openPage), so copies kept under a full URL go.
+// under their path alone (pageKey), so copies kept under a full URL go.
 const CACHE_NAME = 'schenider-v4';
 const DYNAMIC_CACHE = 'schenider-dynamic-v4';
 // Signing out deletes every cache starting 'schenider-dynamic-' (components/auth/auth-provider.tsx):
@@ -154,6 +154,10 @@ self.addEventListener('fetch', (event) => {
     // HTML / page navigations -> Network First (always get the latest shell with
     // current chunk hashes), falling back to the last good copy, then /offline.
     if (event.request.mode === 'navigate') {
+        if (!mayKeep(event.request.url)) {
+            event.respondWith(fetch(event.request).catch(async () => (await caches.match('/offline')) || Response.error()));
+            return;
+        }
         event.respondWith(openPage(event));
         return;
     }
@@ -177,10 +181,24 @@ const PAGE_FRESH_MS = 12 * 60 * 60 * 1000;
 // Old builds' files stay in the shell cache until it is this large.
 const MAX_SHELL_ENTRIES = 900;
 
-// One copy per page: the query only picks what the page shows, not its HTML.
+// Pages whose HTML the server fills in for this person and this moment: a
+// request to approve, the store as last saved, what a new owner typed. A kept
+// copy would show an old one as if it were now, so these always come from the
+// server. lib/service-worker.test.ts fails when such a page is missing here.
+const SERVER_FILLED_PAGES = new Set(['/oauth/consent', '/signup', '/store/edit', '/store/onboarding']);
+// Pages whose HTML depends on the query: one copy per full address.
+const QUERY_PAGES = new Set(['/returns']);
+
+function mayKeep(url) {
+    return !SERVER_FILLED_PAGES.has(new URL(url).pathname);
+}
+
+// One copy per page: elsewhere the query only picks what the page shows, not its HTML.
 function pageKey(url) {
     const page = new URL(url);
-    return page.origin + page.pathname;
+    if (!QUERY_PAGES.has(page.pathname)) return page.origin + page.pathname;
+    page.searchParams.delete('_rsc'); // the router's own marker on an in-app click
+    return page.origin + page.pathname + page.search;
 }
 
 function isKeepable(response) {
@@ -226,6 +244,7 @@ async function openPage(event) {
 }
 
 async function keepPage(url) {
+    if (!mayKeep(url)) return;
     const key = pageKey(url);
     const kept = await caches.match(key, { cacheName: DYNAMIC_CACHE });
     const keptAt = kept ? Date.parse(kept.headers.get('date') || '') : NaN;

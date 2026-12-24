@@ -88,16 +88,16 @@ describe("isConnectionFailure", () => {
 describe("resendUntilAnswered", () => {
     it("sends again while there is no answer", async () => {
         const send = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValue("saved");
-        await expect(resendUntilAnswered(send, [0, 0])).resolves.toBe("saved");
+        await expect(resendUntilAnswered(send, { waits: [0, 0] })).resolves.toBe("saved");
         expect(send.mock.calls).toEqual([[0], [1]]);
     });
 
     it("throws a refusal at once and the last failure after the last try", async () => {
         const refused = vi.fn().mockRejectedValue(new Error("no permission"));
-        await expect(resendUntilAnswered(refused, [0, 0])).rejects.toThrow("no permission");
+        await expect(resendUntilAnswered(refused, { waits: [0, 0] })).rejects.toThrow("no permission");
         expect(refused).toHaveBeenCalledTimes(1);
         const lost = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
-        await expect(resendUntilAnswered(lost, [0, 0])).rejects.toThrow("Failed to fetch");
+        await expect(resendUntilAnswered(lost, { waits: [0, 0] })).rejects.toThrow("Failed to fetch");
         expect(lost).toHaveBeenCalledTimes(3);
     });
 });

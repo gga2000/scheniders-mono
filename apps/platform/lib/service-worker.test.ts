@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
@@ -158,5 +158,39 @@ describe("service worker pages", () => {
         await worker.request("/orders");
         up = false;
         expect(await worker.request("/orders")).toBe("offline page");
+    });
+
+    it("never keeps a page the server fills in, so an old request to approve cannot come back", async () => {
+        let up = true;
+        const worker = startWorker(async (url) => (up ? (url.endsWith(".js") ? new Response("js") : page()) : offline()));
+        await (await worker.open("schenider-v4")).put("/offline", new Response("offline page"));
+        await worker.request("/oauth/consent?authorization_id=1");
+        await worker.request("/store/edit?_rsc=x1", { mode: "cors", headers: new Headers({ RSC: "1" }) });
+        up = false;
+        expect(await worker.request("/oauth/consent?authorization_id=2")).toBe("offline page");
+        expect(await worker.request("/store/edit")).toBe("offline page");
+    });
+
+    it("keeps the returns page apart for each order it opens on", async () => {
+        let up = true;
+        const worker = startWorker(async (url) => (up ? (url.endsWith(".js") ? new Response("js") : page(`${PAGE}${url}`)) : offline()));
+        await (await worker.open("schenider-v4")).put("/offline", new Response("offline page"));
+        await worker.request("/returns?order=11");
+        up = false;
+        expect(await worker.request("/returns?order=11")).toContain("order=11");
+        expect(await worker.request("/returns?order=22")).toBe("offline page");
+    });
+
+    it("knows every page whose HTML the server fills in", () => {
+        const app = resolve(__dirname, "../app");
+        const filled = globSync("**/page.tsx", { cwd: app })
+            .filter((file) => {
+                const code = readFileSync(resolve(app, file), "utf8");
+                return !/^\s*["']use client["']/.test(code) && /searchParams|supabase-server|next\/headers/.test(code);
+            })
+            .map((file) => `/${file.replace(/\([^)]*\)\//g, "").replace(/\/page\.tsx$/, "")}`);
+        const listed = [...SOURCE.matchAll(/_PAGES = new Set\(\[(.*?)\]\)/g)].flatMap((set) => [...set[1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
+        expect(filled.length).toBeGreaterThan(0);
+        expect(filled.filter((path) => !listed.includes(path))).toEqual([]);
     });
 });
