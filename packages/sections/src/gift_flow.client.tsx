@@ -38,6 +38,7 @@ import { giftString, type GiftStringKey } from "./helpers/gift-strings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { newPixelEventId, trackPixel } from "./helpers/pixels";
 import { readsRtl } from "./helpers/reading";
+import { offersChanged, offersShown } from "./helpers/offer-basket";
 import { postOrderWithResubmit, readPlacedOrder } from "./helpers/submit-order";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { VariantSelect } from "./helpers/variant-select";
@@ -581,6 +582,7 @@ export function GiftFlowClient({
       locale,
       idempotency_key: keyRef.current,
       event_id: eventRef.current,
+      offers_shown: offersShown(offers, lines, shipping, form.governorate),
       ...(when ? { delivery: { date: when.date, window_id: when.window_id } } : {}),
       gift: {
         message,
@@ -605,6 +607,9 @@ export function GiftFlowClient({
     if (!outcome.ok) {
       const d = outcome.data;
       const said = typeof d === "object" && d !== null && "error" in d && typeof d.error === "string" ? d.error : "";
+      // An offer this page counted no longer holds: the page takes the prices
+      // that hold now, and the next tap is a fresh order at that total.
+      if (offersChanged(d)) keyRef.current = null;
       setStatus("error");
       setError(said || s("failed"));
       return;

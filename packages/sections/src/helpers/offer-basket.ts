@@ -11,17 +11,101 @@
 // =====================================================================
 import {
   NO_BASKET_DISCOUNT,
+  computeDeliveryFee,
   offerBasketDiscount,
+  offerIsLive,
   resolveGovernorate,
+  keyRule,
+  offerDeliveryFee,
   type DeliveryBasket,
+  type GovernorateShippingConfig,
   type LiveOffers,
   type OfferBasketDiscount,
+  type OfferCartLine,
 } from "@scheniders/shared";
 
 /** The live offers a store page carries; null when none. */
 export function liveOffersOf(tenant: unknown): LiveOffers | null {
   const live = (tenant as { live_offers?: LiveOffers | null } | null | undefined)?.live_offers;
-  return live && live.rules.length > 0 ? live : null;
+  return live && (live.rules.length > 0 || live.key) ? live : null;
+}
+
+/** The offer this shopper's code or link opens, live now; null when none.
+ *  While it is on, an older typed code (cart coupon) steps aside: the two
+ *  never add up, here or at the checkout. */
+export function codeOfferOn(tenant: unknown): boolean {
+  return keyRule(liveOffersOf(tenant), new Date()) !== null;
+}
+
+/** Fired on `window` when the shopper's code or offers changed on the server:
+ *  the store's layout reads the page again with the prices that hold now. */
+export const OFFERS_CHANGED_EVENT = "store:offers-changed";
+
+/** Whether the checkout refused the order because an offer the page showed
+ *  no longer holds (submitCheckout `offersChanged`). Asks for fresh prices. */
+export function offersChanged(answer: unknown): boolean {
+  if ((answer as { offersChanged?: unknown } | null)?.offersChanged !== true) return false;
+  window.dispatchEvent(new Event(OFFERS_CHANGED_EVENT));
+  return true;
+}
+
+/** Orders left on the offer this product shows, when the merchant shows it. */
+export function offerLeft(tenant: unknown, productId: string): number | null {
+  const live = liveOffersOf(tenant);
+  if (!live) return null;
+  const lefts = live.rules.flatMap((r) => {
+    if (typeof r.left !== "number" || offerIsLive(r, new Date()) !== "live") return [];
+    const { scope } = r;
+    const on =
+      scope.kind === "store" ||
+      (scope.kind === "products"
+        ? scope.productIds.includes(productId)
+        : live.groups.some((g) => g.id === scope.groupId && g.productIds.includes(productId)));
+    return on ? [r.left] : [];
+  });
+  return lefts.length > 0 ? Math.min(...lefts) : null;
+}
+
+interface PricedItem {
+  product_id: string;
+  price: number;
+  quantity: number;
+  gift_wrap?: boolean;
+  gift_wrap_price?: number;
+}
+
+/** The lines the shop's price offers are measured on: goods, wrap left out. */
+function goodsLines(items: readonly PricedItem[]): OfferCartLine[] {
+  return items.map((i) => ({
+    productId: i.product_id,
+    unitPrice: i.price - (i.gift_wrap === true ? Math.max(0, i.gift_wrap_price ?? 0) : 0),
+    quantity: i.quantity,
+  }));
+}
+
+/**
+ * The offers the page counted into the total it showed, sent with the order.
+ * If one of them ended or ran out meanwhile, the checkout says so instead of
+ * charging more than the shopper saw.
+ */
+export function offersShown(
+  live: LiveOffers | null,
+  items: readonly PricedItem[],
+  shipping: GovernorateShippingConfig | null | undefined,
+  governorate: string | null | undefined,
+): string[] {
+  if (!live) return [];
+  const code = governorate ? (resolveGovernorate(governorate)?.code ?? null) : null;
+  const now = new Date();
+  const shown = new Set(offerBasketDiscount(live, goodsLines(items), code, now).parts.map((p) => p.offerId));
+  if (code) {
+    const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+    const pieces = items.reduce((sum, i) => sum + i.quantity, 0);
+    const lines = items.map((i) => ({ productId: i.product_id, unitPrice: i.price, quantity: i.quantity }));
+    const fee = offerDeliveryFee(computeDeliveryFee(subtotal, pieces, { shipping, governorate: code }), live, lines, code, now);
+    if (fee.offerId) shown.add(fee.offerId);
+  }
+  return [...shown];
 }
 
 /** The `offers` part of a delivery basket for these cart lines. */
@@ -46,15 +130,10 @@ export function offerBasket(
  */
 export function offerDiscount(
   tenant: unknown,
-  items: ReadonlyArray<{ product_id: string; price: number; quantity: number; gift_wrap?: boolean; gift_wrap_price?: number }>,
+  items: readonly PricedItem[],
   governorate: string | null | undefined,
 ): OfferBasketDiscount {
   const live = liveOffersOf(tenant);
   if (!live) return NO_BASKET_DISCOUNT;
-  const lines = items.map((i) => ({
-    productId: i.product_id,
-    unitPrice: i.price - (i.gift_wrap === true ? Math.max(0, i.gift_wrap_price ?? 0) : 0),
-    quantity: i.quantity,
-  }));
-  return offerBasketDiscount(live, lines, governorate ? (resolveGovernorate(governorate)?.code ?? null) : null, new Date());
+  return offerBasketDiscount(live, goodsLines(items), governorate ? (resolveGovernorate(governorate)?.code ?? null) : null, new Date());
 }

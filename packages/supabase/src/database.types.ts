@@ -1995,28 +1995,43 @@ export type Database = {
       }
       coupon_redemptions: {
         Row: {
+          code_id: string | null
           code_lower: string
+          commission_kind: string | null
+          commission_value: number | null
           created_at: string
           id: string
           order_id: string
+          own_order: boolean
+          partner_id: string | null
           phone_normalized: string
           saved_iqd: number | null
           tenant_id: string
         }
         Insert: {
+          code_id?: string | null
           code_lower: string
+          commission_kind?: string | null
+          commission_value?: number | null
           created_at?: string
           id?: string
           order_id: string
+          own_order?: boolean
+          partner_id?: string | null
           phone_normalized: string
           saved_iqd?: number | null
           tenant_id: string
         }
         Update: {
+          code_id?: string | null
           code_lower?: string
+          commission_kind?: string | null
+          commission_value?: number | null
           created_at?: string
           id?: string
           order_id?: string
+          own_order?: boolean
+          partner_id?: string | null
           phone_normalized?: string
           saved_iqd?: number | null
           tenant_id?: string
@@ -4049,6 +4064,128 @@ export type Database = {
           },
         ]
       }
+      offer_code_visits: {
+        Row: {
+          code_id: string
+          created_at: string
+          tenant_id: string
+          visitor: string
+        }
+        Insert: {
+          code_id: string
+          created_at?: string
+          tenant_id: string
+          visitor: string
+        }
+        Update: {
+          code_id?: string
+          created_at?: string
+          tenant_id?: string
+          visitor?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_code_visits_code_id_fkey"
+            columns: ["code_id"]
+            isOneToOne: false
+            referencedRelation: "offer_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_code_visits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offer_codes: {
+        Row: {
+          batch_id: string | null
+          code: string
+          code_lower: string | null
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          label: string | null
+          landing_product_id: string | null
+          max_uses: number | null
+          offer_id: string | null
+          once_per_phone: boolean
+          partner_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          batch_id?: string | null
+          code: string
+          code_lower?: never
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          label?: string | null
+          landing_product_id?: string | null
+          max_uses?: number | null
+          offer_id?: string | null
+          once_per_phone?: boolean
+          partner_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          batch_id?: string | null
+          code?: string
+          code_lower?: never
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          label?: string | null
+          landing_product_id?: string | null
+          max_uses?: number | null
+          offer_id?: string | null
+          once_per_phone?: boolean
+          partner_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_codes_landing_product_id_fkey"
+            columns: ["landing_product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_codes_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_codes_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "offer_partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_codes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       offer_events: {
         Row: {
           actor_id: string | null
@@ -4099,6 +4236,59 @@ export type Database = {
           },
           {
             foreignKeyName: "offer_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offer_partners: {
+        Row: {
+          commission_kind: string
+          commission_value: number
+          created_at: string
+          created_by: string | null
+          handle: string | null
+          id: string
+          is_active: boolean
+          name: string
+          phone: string | null
+          phone_key: string | null
+          platform: string | null
+          tenant_id: string
+        }
+        Insert: {
+          commission_kind: string
+          commission_value: number
+          created_at?: string
+          created_by?: string | null
+          handle?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          phone?: string | null
+          phone_key?: never
+          platform?: string | null
+          tenant_id: string
+        }
+        Update: {
+          commission_kind?: string
+          commission_value?: number
+          created_at?: string
+          created_by?: string | null
+          handle?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          phone?: string | null
+          phone_key?: never
+          platform?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_partners_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -4169,6 +4359,7 @@ export type Database = {
       }
       offers: {
         Row: {
+          access: string
           combines: boolean
           created_at: string
           created_by: string | null
@@ -4178,18 +4369,22 @@ export type Database = {
           id: string
           is_active: boolean
           loss_confirmed_at: string | null
+          max_orders: number | null
           min_pieces: number | null
           min_subtotal_iqd: number | null
           name: string | null
+          once_per_phone: boolean
           product_ids: string[]
           reward_kind: string
           reward_value: number | null
           scope_kind: string
+          show_left: boolean
           starts_at: string | null
           tenant_id: string
           updated_at: string
         }
         Insert: {
+          access?: string
           combines?: boolean
           created_at?: string
           created_by?: string | null
@@ -4199,18 +4394,22 @@ export type Database = {
           id?: string
           is_active?: boolean
           loss_confirmed_at?: string | null
+          max_orders?: number | null
           min_pieces?: number | null
           min_subtotal_iqd?: number | null
           name?: string | null
+          once_per_phone?: boolean
           product_ids?: string[]
           reward_kind: string
           reward_value?: number | null
           scope_kind: string
+          show_left?: boolean
           starts_at?: string | null
           tenant_id: string
           updated_at?: string
         }
         Update: {
+          access?: string
           combines?: boolean
           created_at?: string
           created_by?: string | null
@@ -4220,13 +4419,16 @@ export type Database = {
           id?: string
           is_active?: boolean
           loss_confirmed_at?: string | null
+          max_orders?: number | null
           min_pieces?: number | null
           min_subtotal_iqd?: number | null
           name?: string | null
+          once_per_phone?: boolean
           product_ids?: string[]
           reward_kind?: string
           reward_value?: number | null
           scope_kind?: string
+          show_left?: boolean
           starts_at?: string | null
           tenant_id?: string
           updated_at?: string
@@ -4439,6 +4641,7 @@ export type Database = {
           kind: string
           offer_id: string
           order_id: string
+          phone_normalized: string | null
           saved_iqd: number
           tenant_id: string
         }
@@ -4448,6 +4651,7 @@ export type Database = {
           kind: string
           offer_id: string
           order_id: string
+          phone_normalized?: string | null
           saved_iqd: number
           tenant_id: string
         }
@@ -4457,6 +4661,7 @@ export type Database = {
           kind?: string
           offer_id?: string
           order_id?: string
+          phone_normalized?: string | null
           saved_iqd?: number
           tenant_id?: string
         }
@@ -5019,6 +5224,60 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      partner_payments: {
+        Row: {
+          amount_iqd: number
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          paid_on: string
+          partner_id: string
+          tenant_id: string
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          amount_iqd: number
+          created_at?: string
+          created_by?: string | null
+          id: string
+          note?: string | null
+          paid_on: string
+          partner_id: string
+          tenant_id: string
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount_iqd?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          paid_on?: string
+          partner_id?: string
+          tenant_id?: string
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_payments_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "offer_partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_payments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payroll_records: {
         Row: {
@@ -11156,11 +11415,44 @@ export type Database = {
         }[]
       }
       notification_unread_count: { Args: never; Returns: number }
+      offer_code_flags: {
+        Args: { _tenant_id: string }
+        Returns: {
+          code_id: string
+          flag: string
+          n: number
+          of_total: number
+          phone: string
+          shop_percent: number
+        }[]
+      }
+      offer_code_stats: {
+        Args: { _tenant_id: string }
+        Returns: {
+          cancelled: number
+          code_id: string
+          delivered: number
+          open: number
+          orders: number
+          returned: number
+          sales: number
+          saved: number
+          used: number
+          visits: number
+        }[]
+      }
       offer_in_dates: {
         Args: { p_ends_at: string; p_starts_at: string }
         Returns: boolean
       }
       offer_insights: { Args: { _tenant_id: string }; Returns: Json }
+      offer_limit_counts: {
+        Args: { _tenant_id: string }
+        Returns: {
+          offer_id: string
+          used: number
+        }[]
+      }
       offer_result_detail: {
         Args: {
           _from: string
@@ -11178,6 +11470,13 @@ export type Database = {
       offer_stats: {
         Args: { _since: string; _tenant_id: string }
         Returns: Json
+      }
+      offers_left: {
+        Args: { _tenant_id: string }
+        Returns: {
+          offer_id: string
+          orders_left: number
+        }[]
       }
       order_base_id: { Args: { _order_id: string }; Returns: string }
       order_search_matches: {
@@ -11363,6 +11662,36 @@ export type Database = {
         Args: { p_tenant_id?: string }
         Returns: undefined
       }
+      partner_balances: {
+        Args: { _tenant_id: string }
+        Returns: {
+          cancelled: number
+          delivered: number
+          earned: number
+          open: number
+          owed: number
+          paid: number
+          partner_id: string
+          returned: number
+          sales: number
+          visits: number
+          waiting: number
+        }[]
+      }
+      partner_statement_orders: {
+        Args: { _partner_id: string; _tenant_id: string }
+        Returns: {
+          base: number
+          code_id: string
+          commission: number
+          delivered_at: string
+          order_id: string
+          order_no: string
+          outcome: string
+          own_order: boolean
+          placed_at: string
+        }[]
+      }
       record_free_days_gift: {
         Args: {
           _admin_user_id: string
@@ -11374,6 +11703,10 @@ export type Database = {
           _until: string
         }
         Returns: number
+      }
+      record_partner_payment: {
+        Args: { _amount_iqd: number; _id: string; _note?: string; _paid_on: string; _partner_id: string; _tenant_id: string }
+        Returns: string
       }
       record_storefront_beacon: {
         Args: {
@@ -11708,6 +12041,14 @@ export type Database = {
       use_custom_whatsapp_template: {
         Args: { p_id: string; p_use: boolean }
         Returns: Json
+      }
+      store_offer_key: {
+        Args: { _code: string; _tenant_id: string }
+        Returns: Json
+      }
+      void_partner_payment: {
+        Args: { _id: string; _tenant_id: string }
+        Returns: undefined
       }
       void_payroll: { Args: { p_record_id: string }; Returns: undefined }
       uuid_generate_v4: { Args: never; Returns: string }

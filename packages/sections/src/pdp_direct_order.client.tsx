@@ -30,7 +30,8 @@
 
 "use client";
 
-import { offerBasket, offerDiscount } from "./helpers/offer-basket";
+import { StoreCodeEntry } from "./helpers/store-code-entry";
+import { liveOffersOf, offerBasket, offerDiscount, offersChanged, offersShown } from "./helpers/offer-basket";
 import { NOTES_MAX_LENGTH } from "./helpers/order-notes";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -180,6 +181,11 @@ export const STRINGS = {
   enterPoints: { en: "Enter points to redeem", ar: "اكتب عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
   pointsOff: { en: "{amount} off", ar: "خصم {amount}", ku: "{amount} داشکاندن" },
   earnOnDelivery: { en: "Earn {points} when it is delivered", ar: "تكسب {points} لما يوصلك الطلب", ku: "{points} بەدەست دەهێنیت کاتێک داواکارییەکەت دەگاتە دەستت" },
+  errOffersChanged: {
+    en: "That offer is over, so the price is back to normal. Check the total and confirm again.",
+    ar: "العرض خلص ورجع السعر العادي. راجع المجموع وأكّد الطلب.",
+    ku: "ئۆفەرەکە تەواو بوو و نرخەکە گەڕایەوە ئاسایی. کۆی گشتی ببینە و دووبارە پشتڕاستی بکەرەوە.",
+  },
   referralLabel: { en: "Friend's code (optional)", ar: "رمز صديق (اختياري)", ku: "کۆدی هاوڕێ (ئارەزوومەندانە)" },
   referralPlaceholder: { en: "e.g. AB3K7M", ar: "مثل: AB3K7M", ku: "نموونە: AB3K7M" },
   referralOff: { en: "{amount} off with your friend's code", ar: "خصم {amount} برمز صديقك", ku: "{amount} داشکاندن بە کۆدی هاوڕێکەت" },
@@ -1129,6 +1135,7 @@ export function PdpDirectOrderRender({
       ...(purchaseEventIdRef.current
         ? { event_id: purchaseEventIdRef.current }
         : {}),
+      offers_shown: offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
       ab_test_arms: ctx.runtime.ab_test_arms,
     });
     // A deadline per attempt and one resend of this same body — so the same
@@ -1250,7 +1257,10 @@ export function PdpDirectOrderRender({
       issues?: CheckoutIssue[];
     } | null;
     const issues = failure && Array.isArray(failure.issues) ? failure.issues : [];
-    if (issues.length > 0) {
+    // An offer or a code this page counted no longer holds: the page takes the
+    // prices that hold now, and the next tap is a fresh order at that total.
+    const changed = offersChanged(failure);
+    if (issues.length > 0 || changed) {
       idempotencyKeyRef.current = null;
       writeOrderDraft(ctx.tenant.id, product.id, {
         form,
@@ -1273,7 +1283,7 @@ export function PdpDirectOrderRender({
     } else {
       // The server's own messages are Arabic; show them to Arabic-script
       // locales and the localised generic line to English readers.
-      setErrorMsg((t && failure?.error) || s("errGeneric"));
+      setErrorMsg((t && failure?.error) || s(changed ? "errOffersChanged" : "errGeneric"));
     }
     setStatus("error");
   }
@@ -2264,6 +2274,8 @@ export function PdpDirectOrderRender({
                 </span>
               </label>
             )}
+
+            <StoreCodeEntry tenant={ctx.tenant} productId={product.id} locale={locale} />
 
             {referralProgram?.enabled === true && (
               <div data-testid="referral-field" className="space-y-1">

@@ -41,7 +41,10 @@ export type OfferReward =
   | { kind: "amount"; value: number }
   | { kind: "fixed_price"; value: number }
   | { kind: "free_delivery" }
-  | { kind: "delivery_fee"; value: number };
+  | { kind: "delivery_fee"; value: number }
+  /** An amount off the whole order, once. Only an offer opened by a code or
+   *  a link has it (`LiveOffers.key`); the cart engine never prices it. */
+  | { kind: "order_amount"; value: number };
 
 export interface OfferCondition {
   /** Touched lines' total (whole IQD) from which the offer holds. */
@@ -64,6 +67,8 @@ export interface OfferRule {
   endsAt: string | null;
   /** false = this offer never applies beside another one. */
   combines: boolean;
+  /** Orders the offer still has room for, when the merchant shows it. */
+  left?: number | null;
 }
 
 export interface OfferGroup {
@@ -101,6 +106,9 @@ export interface OfferCart {
 
 const isPriceReward = (r: OfferReward): r is Extract<OfferReward, { kind: "percent" | "amount" | "fixed_price" }> =>
   r.kind === "percent" || r.kind === "amount" || r.kind === "fixed_price";
+
+const isDeliveryReward = (r: OfferReward): r is Extract<OfferReward, { kind: "free_delivery" | "delivery_fee" }> =>
+  r.kind === "free_delivery" || r.kind === "delivery_fee";
 
 /** Is the offer on and inside its dates at `now`? */
 export function offerIsLive(offer: Pick<OfferRule, "isActive" | "startsAt" | "endsAt">, now: Date): "live" | "off" | "dates" {
@@ -180,7 +188,7 @@ function priceWith(
         const price = offerUnitPrice(offer.reward, cart.lines[i].unitPrice);
         if (price !== null && price < lines[i].unitPrice) lines[i] = { unitPrice: price, offerId: offer.id };
       }
-    } else {
+    } else if (isDeliveryReward(offer.reward)) {
       const fee = offer.reward.kind === "free_delivery" ? 0 : Math.max(0, Math.round(offer.reward.value));
       if (Number.isFinite(fee) && fee < deliveryFee) {
         deliveryFee = fee;
@@ -262,17 +270,37 @@ export function offerShownPrice(
 // The store's side: live offers on the page, and the database row
 // =====================================================================
 
+/** The code or link this shopper came with, and the offer it opens. */
+export interface OfferKey {
+  codeId: string;
+  /** As the merchant wrote it: "SARA". */
+  code: string;
+  /** The creator or partner it belongs to, by the name the store shows. */
+  partnerName: string | null;
+  /** The offer it opens; null when it only marks who sent the shopper. */
+  rule: OfferRule | null;
+  group: OfferGroup | null;
+  /** Uses left, when the merchant shows it. */
+  left: number | null;
+}
+
 /** A shop's live offers as the store pages and the checkout carry them. */
 export interface LiveOffers {
   rules: OfferRule[];
   groups: OfferGroup[];
+  key?: OfferKey | null;
+  /** The code this shopper came with, when it no longer works: the store
+   *  says so rather than quietly showing the full price. */
+  endedCode?: string | null;
+  /** The shop has codes a shopper can type, so its pages offer a place to. */
+  takesCodes?: boolean;
 }
 
 export const NO_LIVE_OFFERS: LiveOffers = { rules: [], groups: [] };
 
 /** The columns of public.offers the store reads (never the loss mark). */
 export const OFFER_STORE_COLUMNS =
-  "id, scope_kind, group_id, product_ids, min_subtotal_iqd, min_pieces, governorates, reward_kind, reward_value, is_active, combines, starts_at, ends_at, created_at";
+  "id, scope_kind, group_id, product_ids, min_subtotal_iqd, min_pieces, governorates, reward_kind, reward_value, is_active, combines, starts_at, ends_at, created_at, access, max_orders, show_left";
 
 export interface OfferRow {
   id: string;
@@ -308,7 +336,8 @@ export function offerRuleFromRow(row: OfferRow): OfferRule | null {
       : (row.reward_kind === "percent" ||
             row.reward_kind === "amount" ||
             row.reward_kind === "fixed_price" ||
-            row.reward_kind === "delivery_fee") &&
+            row.reward_kind === "delivery_fee" ||
+            row.reward_kind === "order_amount") &&
           typeof v === "number"
         ? { kind: row.reward_kind, value: v }
         : null;
@@ -348,7 +377,22 @@ export function isBasketPriceOffer(offer: OfferRule): boolean {
 
 /** A delivery offer (free or cheaper delivery). */
 export function isDeliveryOffer(offer: OfferRule): boolean {
-  return !isPriceReward(offer.reward);
+  return isDeliveryReward(offer.reward);
+}
+
+/** The offer the shopper's code opens, when it is live. An offer every
+ *  shopper already gets is not given twice: the code only marks the order. */
+export function keyRule(live: LiveOffers | null | undefined, now: Date): OfferRule | null {
+  const rule = live?.key?.rule;
+  if (!rule || offerIsLive(rule, now) !== "live" || live.rules.some((r) => r.id === rule.id)) return null;
+  return rule;
+}
+
+/** The shop's groups, with the one the code's offer names. */
+function groupsOf(live: LiveOffers | null | undefined): readonly OfferGroup[] {
+  const groups = live?.groups ?? [];
+  const extra = live?.key?.group;
+  return extra && !groups.some((g) => g.id === extra.id) ? [...groups, extra] : groups;
 }
 
 /**
@@ -364,9 +408,10 @@ export function offerDeliveryFee(
   governorate: GovernorateCode | null | undefined,
   now: Date,
 ): { fee: number; offerId: string | null } {
-  const delivery = (live?.rules ?? []).filter(isDeliveryOffer);
+  const key = keyRule(live, now);
+  const delivery = [...(live?.rules ?? []), ...(key ? [key] : [])].filter(isDeliveryOffer);
   if (delivery.length === 0 || baseFee <= 0) return { fee: Math.max(0, Math.round(baseFee)), offerId: null };
-  const outcome = evaluateOffers(delivery, live?.groups ?? [], {
+  const outcome = evaluateOffers(delivery, groupsOf(live), {
     lines,
     baseDeliveryFee: baseFee,
     governorate: governorate ?? null,
@@ -397,7 +442,15 @@ export const NO_BASKET_DISCOUNT: OfferBasketDiscount = { amount: 0, parts: [] };
  *
  * A line whose product already sells at a plain offer price keeps that
  * price: it counts toward the condition, but no second offer comes off the
- * same piece. Pure: the cart, the order form and the checkout server all
+ * same piece.
+ *
+ * The offer a shopper's code opens is given here too, whatever its
+ * condition: a product's own price is the same for everyone, so a code's
+ * saving is always its own row. Per piece it competes like any other offer
+ * (the lowest price wins); an amount off the whole order is one sum, and the
+ * shopper gets it or the other offers' discount, whichever is more.
+ *
+ * Pure: the cart, the order form and the checkout server all
  * call this with the same lines and get the same answer.
  */
 export function offerBasketDiscount(
@@ -407,9 +460,11 @@ export function offerBasketDiscount(
   now: Date,
 ): OfferBasketDiscount {
   const rules = live?.rules ?? [];
-  const basket = rules.filter(isBasketPriceOffer);
-  if (basket.length === 0 || lines.length === 0) return NO_BASKET_DISCOUNT;
-  const groups = live?.groups ?? [];
+  const key = keyRule(live, now);
+  const basket = [...rules.filter(isBasketPriceOffer), ...(key && isPriceReward(key.reward) ? [key] : [])];
+  const orderAmount = key?.reward.kind === "order_amount" ? { rule: key, value: key.reward.value } : null;
+  if ((basket.length === 0 && !orderAmount) || lines.length === 0) return NO_BASKET_DISCOUNT;
+  const groups = groupsOf(live);
   const groupMap = new Map(groups.map((g) => [g.id, g]));
   const plainScopes = rules
     .filter((r) => isPlainPriceOffer(r) && offerIsLive(r, now) === "live")
@@ -424,7 +479,16 @@ export function offerBasketDiscount(
     if (saved > 0) byOffer.set(priced.offerId, (byOffer.get(priced.offerId) ?? 0) + saved);
   });
   const parts = [...byOffer].map(([offerId, saved]) => ({ offerId, saved }));
-  return { amount: parts.reduce((sum, p) => sum + p.saved, 0), parts };
+  const best: OfferBasketDiscount = { amount: parts.reduce((sum, p) => sum + p.saved, 0), parts };
+  if (!orderAmount) return best;
+
+  const products = scopeProducts(orderAmount.rule.scope, groupMap);
+  const touched = lines.filter((l) => l.quantity > 0 && (!products || products.has(l.productId)));
+  const cart: OfferCart = { lines, baseDeliveryFee: 0, governorate: governorate ?? null, now };
+  if (touched.length === 0 || !conditionHolds(orderAmount.rule.condition, touched, cart)) return best;
+  const open = touched.filter((l) => !hasOfferPrice(l.productId)).reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
+  const off = Math.min(Math.round(orderAmount.value), open);
+  return off > 0 && off >= best.amount ? { amount: off, parts: [{ offerId: orderAmount.rule.id, saved: off }] } : best;
 }
 
 /** A product's prices with the shop's plain price offers in: the shown

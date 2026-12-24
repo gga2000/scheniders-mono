@@ -7,6 +7,8 @@ import {
   offerDeliveryFee,
   offerBasketDiscount,
   offerShownPrice,
+  offerIsLive,
+  keyRule,
   computeDiscount,
   findActiveDiscount,
   discountCodeKey,
@@ -47,9 +49,11 @@ import { DEAL_COLUMNS, dealHoldMinutes, dealHoldSeconds, dealsOpenAtCheckout, th
 import { readStoreOffersOn } from "@/lib/offer-gate";
 import { currentVisitorKey, runningPriceTestsFresh, visitorPrices } from "@/lib/price-tests";
 import { liveOffersFresh } from "@/lib/store-offers";
+import { visitorOffers } from "@/lib/offer-key";
+import { offerRefusal, OFFER_ENDED_MESSAGE, type OfferRefusal } from "@/lib/offer-refusal";
 import { recordPriceTestOrder } from "@/lib/price-test-events";
 import { recordOfferEvents, type OfferEvent } from "@/lib/offer-events";
-import { orderOfferRows, recordCodeSaving, recordOrderOffers, type LineOfferHit } from "@/lib/order-offers";
+import { orderOfferRows, recordCodeSaving, type LineOfferHit } from "@/lib/order-offers";
 import { checkoutRateLimited } from "@/lib/checkout-rate-limit";
 import { checkoutIsBot } from "@/lib/checkout-bot-check";
 import { submitCheckoutPayloadSchema, type SubmitCheckoutPayload } from "@/lib/checkout-payload";
@@ -101,6 +105,12 @@ interface SubmitCheckoutResult {
    *  was placed: this phone already used the code, or the code has no uses
    *  left. The shopper removes the code to order without the discount. */
   couponRefused?: CouponRefusalReason;
+  /** An offer or a code the page counted into its total no longer holds, and
+   *  nothing was placed: the route drops it from this browser and the page
+   *  asks for the prices that hold now, never charging more than was shown. */
+  offersChanged?: true;
+  /** What the route drops: these offers, and the shopper's code. */
+  dropOffers?: Pick<OfferRefusal, "offerIds" | "key">;
   /** EC24: populated on a validation failure so the client can self-heal. */
   issues?: CheckoutIssue[];
   /** Proof that the receiving browser placed this order, for the thank-you
@@ -414,7 +424,7 @@ export async function submitCheckout(
   // variants, price breaks, bumps) only need the order's own ids, so they go
   // out together: one wait instead of five. Each result is checked in the
   // order it always was, so a failed read answers the shopper exactly as before.
-  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOn, priceTests, visitorKey, liveOffers] = await Promise.all([
+  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOn, priceTests, visitorKey, shopOffers] = await Promise.all([
     supabase
       .from("products")
       .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id, sell_unit, unit_step")
@@ -457,8 +467,13 @@ export async function submitCheckout(
     currentVisitorKey(),
     // The offer builder's live offers: plain price offers price the lines,
     // delivery offers the fee, as every page showed them (lib/store-offers).
-    liveOffersFresh(payload.tenantId),
+    // With them, the offer this shopper's code or link opens (lib/offer-key).
+    visitorOffers(payload.tenantId).then((visitor) => liveOffersFresh(payload.tenantId, visitor)),
   ]);
+  // An older typed code and the offer a code opens never add up: the page
+  // sends a coupon only when no such offer was on it, so the coupon wins and
+  // the code only marks who sent the shopper.
+  const liveOffers = payload.couponCode && shopOffers.key ? { ...shopOffers, key: { ...shopOffers.key, rule: null } } : shopOffers;
   const { data: products, error: productsErr } = productsRead;
 
   if (productsErr || !products) {
@@ -865,6 +880,29 @@ export async function submitCheckout(
     payload.customer.governorate_code,
     offersNow,
   );
+  // Every offer the page counted into its total must still hold. One that
+  // ended or ran out since is said plainly, before anything is spent.
+  const openRule = keyRule(liveOffers, offersNow);
+  const holding = new Set(liveOffers.rules.filter((rule) => offerIsLive(rule, offersNow) === "live").map((rule) => rule.id));
+  if (openRule) holding.add(openRule.id);
+  const gone = (payload.offersShown ?? []).filter((id) => !holding.has(id));
+  if (gone.length > 0) {
+    return { success: false, error: OFFER_ENDED_MESSAGE, offersChanged: true, dropOffers: { offerIds: gone, key: false } };
+  }
+  // What the shopper's own code took off this order.
+  const keySaved = openRule
+    ? (basketOffer.parts.find((part) => part.offerId === openRule.id)?.saved ?? 0) +
+      (deliveryOffer.offerId === openRule.id ? baseDeliveryFee - deliveryFee : 0)
+    : 0;
+  const offerRows = orderOfferRows({
+    lines: paidItems.map((i): LineOfferHit | null => {
+      const hit = i.variant_id && plainOfferHits.has(i.variant_id) ? plainOfferHits.get(i.variant_id) : plainOfferHits.get(i.product_id);
+      return hit ? { ...hit, quantity: i.quantity } : null;
+    }),
+    // Taken off first and never above the goods, so whole.
+    basket: basketOffer,
+    delivery: { offerId: deliveryOffer.offerId, saved: baseDeliveryFee - deliveryFee },
+  });
   // Discount engine: re-resolve the coupon against the PUBLISHED discounts
   // server-side (never trust a client-supplied amount); records discount_amount
   // and reduces the collected total. Free-shipping threshold stays on the
@@ -1073,6 +1111,12 @@ export async function submitCheckout(
     // order lock, so two first orders from one phone at once cannot both get
     // it (lib/referral-refusal). Never stored on the order row.
     ...(referral ? { referral: { code: referral.code } } : {}),
+    // The code or link that brought this shopper and what its offer took off,
+    // and every offer that priced the order: the same function holds their
+    // limits, copies the partner's terms onto the order and writes the rows
+    // (never stored on the order row).
+    ...(liveOffers.key ? { offer_key: { code_id: liveOffers.key.codeId, saved_iqd: keySaved } } : {}),
+    ...(offerRows.length > 0 ? { offer_rows: offerRows.map((row) => ({ ...row })) } : {}),
     // EC17: create_order_atomic returns the existing order for a repeated key
     // instead of inserting a duplicate.
     idempotency_key: payload.idempotencyKey ?? null,
@@ -1109,6 +1153,15 @@ export async function submitCheckout(
     // WhatsApp lets the sale go through by hand.
     await refundRedemption();
     return { success: false, paused: true, error: billingPausedMessage(tenant.store_config?.contact?.whatsapp_number) };
+  }
+
+  // An offer's or the code's own limit refused the order under the lock.
+  // Checked before the older coupon: they share the "used by this phone" and
+  // "used up" answers, and a coupon is never priced beside a code's offer.
+  const refusedOffer = offerRefusal(error, keySaved > 0);
+  if (refusedOffer) {
+    await refundRedemption();
+    return { success: false, error: refusedOffer.message, offersChanged: true, dropOffers: { offerIds: refusedOffer.offerIds, key: refusedOffer.key } };
   }
 
   // The coupon's use limit refused the order. Nothing was placed: the shopper
@@ -1250,17 +1303,6 @@ export async function submitCheckout(
   if (typeof createdRowId === "string" && !draftView) {
     const formEvents = formOfferEvents(tenant.id, createdRowId, payload.offerShown, bumpOffers, orderData.items);
     if (formEvents.length > 0) after(() => recordOfferEvents(supabase, formEvents));
-    // The offer builder's offers that priced this order, for its results.
-    const offerRows = orderOfferRows(tenant.id, createdRowId, {
-      lines: paidItems.map((i): LineOfferHit | null => {
-        const hit = i.variant_id && plainOfferHits.has(i.variant_id) ? plainOfferHits.get(i.variant_id) : plainOfferHits.get(i.product_id);
-        return hit ? { ...hit, quantity: i.quantity } : null;
-      }),
-      // Taken off first and never above the goods, so whole.
-      basket: basketOffer,
-      delivery: { offerId: deliveryOffer.offerId, saved: baseDeliveryFee - deliveryFee },
-    });
-    if (offerRows.length > 0) after(() => recordOrderOffers(supabase, offerRows));
     // The code's own part of the discount, for the same results.
     if (discount && couponDefinition) {
       const codeUse = {
