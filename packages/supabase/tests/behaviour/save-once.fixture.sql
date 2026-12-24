@@ -1,5 +1,7 @@
 -- The two real create functions are stand-ins that count their runs: this
 -- suite is about the *_once wrappers around them.
+-- As on live, where Supabase lets the server run every new public function.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO service_role;
 CREATE TABLE public.tenants (id uuid PRIMARY KEY);
 INSERT INTO public.tenants VALUES ('a0000000-0000-4000-8000-000000000001'), ('a0000000-0000-4000-8000-000000000002');
 CREATE TABLE public.runs (n serial PRIMARY KEY, kind text NOT NULL, tenant_id uuid NOT NULL);
