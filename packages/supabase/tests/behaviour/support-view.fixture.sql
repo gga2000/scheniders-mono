@@ -73,10 +73,22 @@ CREATE TABLE public.admin_users (
 CREATE TABLE public.user_profiles (
     id uuid PRIMARY KEY,
     email varchar NOT NULL,
+    role text NOT NULL DEFAULT 'employee',
     is_active boolean DEFAULT true,
     current_tenant_id uuid,
     updated_at timestamptz DEFAULT now()
 );
+
+CREATE TABLE public.admin_push_subscriptions (
+    admin_user_id uuid NOT NULL,
+    endpoint text NOT NULL UNIQUE
+);
+
+-- What shield_report_wrong asks before its own checks.
+CREATE FUNCTION public.require_current_tenant() RETURNS uuid LANGUAGE sql STABLE AS $$
+    SELECT '10000000-0000-4000-8000-000000000001'::uuid
+$$;
+CREATE FUNCTION public.normalize_phone_for_search(_p text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT ltrim(_p, '0') $$;
 
 CREATE TABLE public.admin_activity_logs (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

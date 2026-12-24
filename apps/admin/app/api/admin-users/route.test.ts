@@ -91,6 +91,14 @@ function from(table: string) {
           }),
         };
       }
+      if (table === "user_passkeys" || table === "admin_push_subscriptions") {
+        return {
+          eq: async (column: string, value: string) => {
+            steps.push(`delete ${table} ${column}=${value}`);
+            return { error: clearSignInsError };
+          },
+        };
+      }
       deleted += 1;
       return { eq: async () => ({ error: null }) };
     },
@@ -321,11 +329,22 @@ describe("POST /api/admin-users promoting a store login to staff", () => {
     expect(steps.some((step) => step.startsWith("admin_clear_other_sign_ins"))).toBe(false);
   });
 
-  it("leaves a staff member's own sign-ins alone when only their password is reset", async () => {
+  it("keeps a staff member's Google login when only their password is reset, but not their passkeys and alert devices", async () => {
     staffRow = { user_id: "u1" };
     expect((await add()).status).toBe(200);
-    expect(steps).toContain("reset");
     expect(steps.some((step) => step.startsWith("admin_clear_other_sign_ins"))).toBe(false);
+    for (const gone of ["delete user_passkeys user_id=u1", "delete admin_push_subscriptions admin_user_id=u1"]) {
+      expect(steps.indexOf(gone)).toBeGreaterThan(steps.indexOf("reset"));
+    }
+  });
+
+  it("says so when a staff member's old passkeys could not be removed", async () => {
+    staffRow = { user_id: "u1" };
+    clearSignInsError = { message: "db down" };
+    const res = await add();
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toContain("The new password is set, but the old passkeys");
+    expect(logged).toEqual([]);
   });
 });
 

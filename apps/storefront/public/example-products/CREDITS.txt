@@ -1,5 +1,6 @@
-Example product photos shown only in the store editor's preview while a store has no products yet.
-All 48 photos were AI-made (Z Image via Higgsfield, December 2026) as 2x2 sheets on a cream studio
-background and cut into one square photo per product. No brands, logos or people.
+Example product photos, shown while a store started from a template has fewer than four products of its own.
+All 240 photos were AI-made (Muse Image 2.0 via Higgsfield, 24 December 2026). No brands, logos or faces.
 
-File names: <kind of shop>-<1..4>.webp, matching packages/shared/src/example-products.ts.
+File names: <kind of shop>-<1..4>-<shot>.webp, matching packages/shared/src/example-products.ts.
+Shots: main = product photo, a and b = gallery photos, f1 and f2 = highlight card photos.
+Change a photo under a new file name, so no cache keeps showing the old one.

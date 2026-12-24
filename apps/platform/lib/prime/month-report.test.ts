@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { primeMonthKey, primeMonthOutcome, primeMonthRange, primeMonthReport, primeRecentMonths, type PrimeMonthParcel } from "./month-report";
+import { primeMonthKey, primeMonthOutcome, primeMonthPayments, primeMonthRange, primeMonthReport, primeRecentMonths, type PrimeMonthParcel } from "./month-report";
 
 const parcel = (orderStatus: string, collected: number | null = 12500, fee: number | null = 5000): PrimeMonthParcel => ({
     orderNumber: "1",
@@ -61,5 +61,22 @@ describe("Baghdad months", () => {
 
     it("lists recent months newest first across a year end", () => {
         expect(primeRecentMonths(Date.parse("2027-01-10T10:00:00Z"), 3)).toEqual(["2027-01", "2026-12", "2026-11"]);
+    });
+});
+
+describe("primeMonthPayments", () => {
+    const pay = (id: number, at: string | null) => ({ id, at, amount: 1 });
+
+    it("takes the Baghdad month's payments, oldest first", () => {
+        const list = [pay(3, "2026-12-16T09:00:00Z"), pay(2, "2026-11-30T21:30:00Z"), pay(1, "2026-11-30T20:30:00Z")];
+        // 21:30Z on 30 Nov is already 1 Dec in Baghdad.
+        expect(primeMonthPayments(list, "2026-12", 3)?.map((p) => p.id)).toEqual([2, 3]);
+    });
+
+    it("says nothing when the list does not reach back to the month's start", () => {
+        const list = [pay(3, "2026-12-16T09:00:00Z"), pay(2, "2026-12-10T09:00:00Z")];
+        expect(primeMonthPayments(list, "2026-12", 2)).toBeNull();
+        // A shorter list than Prime's page is all there is.
+        expect(primeMonthPayments(list, "2026-12", 20)?.map((p) => p.id)).toEqual([2, 3]);
     });
 });

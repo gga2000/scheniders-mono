@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { usePrimeStatement, usePrimeStatementAction, usePrimeStatements } from "@/hooks/use-prime-statements";
+import { usePrimeStatement, usePrimeStatements } from "@/hooks/use-prime-statements";
 import { PrimeReadError } from "@/lib/prime/read-error";
-import { primePaidButNotDelivered } from "@/lib/prime/statement";
-import { useActionProblem } from "./use-action-problem";
+import { primeClosableCount, primePaidButNotDelivered } from "@/lib/prime/statement";
+import { usePrimeApproval } from "./use-prime-approval";
 
 const amount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
@@ -16,42 +16,32 @@ const ghost = "inline-flex h-[42px] items-center justify-center rounded-full bor
  * «الكشف الجديد»: Prime's newest payment that the store has not approved, in
  * plain words (how many parcels, how many match, the difference), with the
  * same two-step approval the statement page has. Gone once the newest
- * payment is approved: nothing is left to do.
+ * payment is approved: a bar with the way back stays for a short while.
  */
 export function PrimeStatementCard({ onOpen }: { onOpen: (id: number) => void }) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const statements = usePrimeStatements(true);
-    const action = usePrimeStatementAction();
-    const problemOf = useActionProblem();
+    const { approveWithUndo, approving } = usePrimeApproval();
     const [confirming, setConfirming] = useState(false);
-    const [note, setNote] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+    const [problem, setProblem] = useState<string | null>(null);
     const answer = statements.data;
     const entry = answer?.connected ? answer.statements[0] : undefined;
     const latest = answer?.connected ? answer.latest : null;
     // The rows say how many parcels the approval can still close.
     const payment = usePrimeStatement(entry && latest && entry.approval === null ? entry.id : null);
-    const closable = payment.data?.statement.rows.filter((r) => r.kind === "match" && (r.ours?.status === "delivered" || r.ours?.status === "in_transit")).length ?? 0;
+    const closable = payment.data ? primeClosableCount(payment.data.statement.rows) : 0;
 
     const paidNotDelivered = payment.data?.statement.rows.filter(primePaidButNotDelivered).length ?? 0;
 
-    if (answer?.connected && (!entry || entry.approval !== null) && !note) return null;
+    if (answer?.connected && (!entry || entry.approval !== null)) return null;
 
     const approve = async () => {
         if (!entry) return;
-        setNote(null);
-        try {
-            const result = await action.mutateAsync({ action: "approve", id: entry.id });
-            const problem = problemOf(result);
-            if (problem) return setNote({ tone: "bad", text: problem });
-            if (result.success && result.outcome.kind === "approved") {
-                setNote({ tone: "ok", text: result.outcome.completed > 0 ? t("prime.cash.approvedDone", { count: result.outcome.completed }) : t("prime.cash.nothingToApprove") });
-            }
-        } catch {
-            setNote({ tone: "bad", text: t("prime.cash.error.failed") });
-        } finally {
-            setConfirming(false);
-        }
+        setProblem(null);
+        const result = await approveWithUndo(entry.id);
+        if (result.kind === "problem") setProblem(result.text);
+        setConfirming(false);
     };
 
     const off = latest ? latest.summary.different + latest.summary.unknown : 0;
@@ -80,7 +70,7 @@ export function PrimeStatementCard({ onOpen }: { onOpen: (id: number) => void })
                 </p>
             ) : !entry || !latest ? (
                 <p dir={dir} className="text-left text-sm text-muted">
-                    {note ? note.text : t("prime.page.noStatements")}
+                    {t("prime.page.noStatements")}
                 </p>
             ) : (
                 <>
@@ -104,9 +94,9 @@ export function PrimeStatementCard({ onOpen }: { onOpen: (id: number) => void })
                             {t("prime.cash.paidNotDelivered", { count: paidNotDelivered })}
                         </p>
                     )}
-                    {note && (
-                        <p role={note.tone === "bad" ? "alert" : "status"} dir={dir} className={note.tone === "bad" ? "text-left text-xs font-semibold text-[#B42318] dark:text-rose-300" : "text-left text-xs font-semibold text-[#165C39] dark:text-emerald-300"}>
-                            {note.text}
+                    {problem && (
+                        <p role="alert" dir={dir} className="text-left text-xs font-semibold text-[#B42318] dark:text-rose-300">
+                            {problem}
                         </p>
                     )}
                     {entry.approval === null &&
@@ -116,8 +106,8 @@ export function PrimeStatementCard({ onOpen }: { onOpen: (id: number) => void })
                                     {t("prime.cash.confirmApprove", { count: closable })}
                                 </span>
                                 <div className="flex gap-2">
-                                    <button type="button" disabled={action.isPending} onClick={approve} className={light}>
-                                        {action.isPending ? "…" : t("prime.cash.confirm")}
+                                    <button type="button" disabled={approving} onClick={approve} className={light}>
+                                        {approving ? "…" : t("prime.cash.confirm")}
                                     </button>
                                     <button type="button" onClick={() => setConfirming(false)} className={ghost}>
                                         {t("prime.cash.cancel")}

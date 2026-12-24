@@ -167,9 +167,11 @@ BEGIN
         (SELECT sum(value::int) FROM jsonb_each_text(_desk -> 'counts')) = 15);
     PERFORM pg_temp.check('desk: paying chip = 3', (_desk -> 'counts' ->> 'paying')::int = 3);
     PERFORM pg_temp.check('desk: renew_short chip = 2', (_desk -> 'counts' ->> 'renew_short')::int = 2);
-    -- Paid months that cover now: the 3 paying, the 2 short, renewal off = 6. On hold and the demo store never count.
-    PERFORM pg_temp.check('bar: paying = 6, got ' || (_desk -> 'bar' ->> 'paying'), (_desk -> 'bar' ->> 'paying')::int = 6);
-    -- starter 9,000 + growth 25,000 x 4 + the waiting professional 89,000.
+    -- Paid months that cover now: the 3 paying, the 2 short, renewal off, and the
+    -- shop on hold inside a month it paid = 7, the same shops the Paying page, the goal and staff pay count.
+    -- The demo store never counts.
+    PERFORM pg_temp.check('bar: paying = 7, got ' || (_desk -> 'bar' ->> 'paying'), (_desk -> 'bar' ->> 'paying')::int = 7);
+    -- starter 9,000 + growth 25,000 x 4 + the waiting professional 89,000; a shop on hold is not charged again.
     PERFORM pg_temp.check('bar: plan prices = 198,000, got ' || (_desk -> 'bar' ->> 'plan_prices_iqd'), (_desk -> 'bar' ->> 'plan_prices_iqd')::int = 198000);
     PERFORM pg_temp.check('bar: renews in 7 days = 3, short 2',
         (_desk -> 'bar' ->> 'renews_7d')::int = 3 AND (_desk -> 'bar' ->> 'renews_7d_short')::int = 2);
