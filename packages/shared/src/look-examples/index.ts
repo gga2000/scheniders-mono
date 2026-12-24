@@ -1,0 +1,21 @@
+// Example products of the templates that bring their own set, by template id.
+
+import type { LookExample } from "./types";
+import { T1_EXAMPLES } from "./t1";
+import { T2_EXAMPLES } from "./t2";
+import { T3_EXAMPLES } from "./t3";
+import { T4_EXAMPLES } from "./t4";
+
+export type { LookExample } from "./types";
+
+export const LOOK_EXAMPLES: Record<string, LookExample[]> = {
+  ...T1_EXAMPLES,
+  ...T2_EXAMPLES,
+  ...T3_EXAMPLES,
+  ...T4_EXAMPLES,
+};
+
+/** The template's own examples; none for a template without a set. */
+export function lookExamplesFor(templateId: string | undefined): LookExample[] {
+  return templateId && Object.hasOwn(LOOK_EXAMPLES, templateId) ? LOOK_EXAMPLES[templateId] : [];
+}
