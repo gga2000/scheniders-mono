@@ -13,6 +13,7 @@ import { trackPixel } from "./helpers/pixels";
 import { QuantityNumber } from "./helpers/quantity-number";
 import { StoreLink } from "./helpers/store-context";
 import { readsRtl } from "./helpers/reading";
+import { useEarlyTap } from "./helpers/use-early-tap";
 import { cn, PRESSABLE } from "./helpers/utils";
 
 export interface MenuRow {
@@ -71,6 +72,21 @@ function QuickAdd({ row, locale }: { row: MenuRow; locale: LocaleCode }) {
   const addItem = useCart((s) => s.addItem);
   const updateQuantity = useCart((s) => s.updateQuantity);
 
+  const add = () => {
+    addItem({
+      product_id: row.id,
+      variant_id: null,
+      name: row.name,
+      variant_name: null,
+      price: row.price,
+      base_price: row.price,
+      quantity: 1,
+      image_url: row.image,
+    });
+    trackPixel("AddToCart", pixelContentsFromItems([{ product_id: row.id, price: row.price, quantity: 1 }]));
+  };
+  const earlyTap = useEarlyTap(add);
+
   if (row.soldOut) {
     return <span className="font-bk-body text-xs font-semibold text-bk-ink-soft">{menuString("sold_out", locale)}</span>;
   }
@@ -85,24 +101,12 @@ function QuickAdd({ row, locale }: { row: MenuRow; locale: LocaleCode }) {
       </StoreLink>
     );
   }
-  const add = () => {
-    addItem({
-      product_id: row.id,
-      variant_id: null,
-      name: row.name,
-      variant_name: null,
-      price: row.price,
-      base_price: row.price,
-      quantity: 1,
-      image_url: row.image,
-    });
-    trackPixel("AddToCart", pixelContentsFromItems([{ product_id: row.id, price: row.price, quantity: 1 }]));
-  };
   if (qty === 0) {
     return (
       <button
         type="button"
         data-menu-add={row.id}
+        {...earlyTap}
         aria-label={menuString("add", locale, { name: row.name })}
         onClick={add}
         className={cn("grid size-10 place-items-center rounded-full bg-bk-ink text-bk-surface", PRESSABLE)}
