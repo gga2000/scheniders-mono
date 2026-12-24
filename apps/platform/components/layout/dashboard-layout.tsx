@@ -15,6 +15,7 @@ import { PasswordReminderBanner } from "@/components/auth/password-reminder-bann
 import { BillingLockGate } from "@/components/billing/billing-lock-gate";
 import { ComputerSetupGate } from "@/components/computer-setup/computer-setup-gate";
 import { AmbientBackdrop } from "./ambient-backdrop";
+import { OrderRingCard } from "./order-ring-card";
 import { usePageTabTitle } from "@/hooks/use-page-tab-title";
 import { useJustChanged } from "@/hooks/use-just-changed";
 import { noteOpened } from "@/lib/usual-pages";
@@ -164,6 +165,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                         onMenuClick={() => handleSetMobileMenuOpen(true)}
                         isMobile={isMobile}
                     />
+
+                    <OrderRingCard />
 
                     <div key={pathname} className={cn("max-w-[1800px] mx-auto", moved && "motion-page-in")}>
                         <PageGuard>
