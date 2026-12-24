@@ -103,11 +103,32 @@ const ctx: SectionRenderContext = {
   articles: [{ id: "a1", slug: "guide", title: { ar: "دليل العطور" }, excerpt: { ar: "شلون تختار" }, cover_url: "https://cdn.example.com/a.jpg" }],
 };
 
+/** A shop of devices: written specs, real sizes and two categories, for the sections that compare or pick between them. */
+const devices: Product[] = [0, 1, 2, 3].map((i) => ({
+  ...plainProduct,
+  id: `device-${i}`,
+  slug: `device-${i}`,
+  name: `جهاز ${i + 1}`,
+  category_id: i % 2 ? "c2" : "c1",
+  dimensions: { width_cm: 40 + i * 10, height_cm: 60 + i * 20, depth_cm: 50 },
+  feature_cards: [{ title: "الوزن", body: `${i + 2} كغم` }, { title: "القدرة", body: `${(i + 1) * 500} واط` }],
+}));
+const deviceShop: Partial<SectionRenderContext> = {
+  product: undefined,
+  products: devices,
+  categories: [category, { ...category, id: "c2", name: "شاشات", slug: "screens" }],
+  category_product_ids: {},
+};
+
 /** The page a section sits on, where the perfume's page would leave it empty. */
 const PAGES: Record<string, Partial<SectionRenderContext>> = {
   booking_service: { product: service },
   // One category alone draws no lanes.
   category_lanes: { categories: [category, { ...category, id: "c2", name: "بخور", slug: "incense" }], category_product_ids: { c1: [product.id], c2: [extra.id] } },
+  spec_compare: deviceShop,
+  setup_builder: deviceShop,
+  fit_finder: deviceShop,
+  job_picker: deviceShop,
 };
 
 /** What each section needs beyond its own schema: names of records in `ctx`. */

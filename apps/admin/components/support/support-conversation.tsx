@@ -9,7 +9,6 @@ import {
   Loader2,
   MessageSquareText,
   Package,
-  Pencil,
   RotateCcw,
   Send,
   StickyNote,
@@ -19,9 +18,9 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useSupportCaseAction, useSupportMarkSeen, useSupportTeam } from "@/hooks/use-support-cases";
-import { useSavedReplies } from "@/hooks/use-saved-replies";
+import { useKeptLink } from "@/hooks/use-kept-link";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
-import { SavedRepliesDialog } from "@/components/support/saved-replies-dialog";
+import { SavedRepliesMenu } from "@/components/support/saved-replies-menu";
 import {
   NOTE_MAX_LENGTH,
   SUPPORT_NO_REASON_LABELS,
@@ -31,7 +30,6 @@ import {
   SUPPORT_REASON_LABELS_AR,
   SUPPORT_STATUS_LABELS,
   SUPPORT_STATUS_LABELS_AR,
-  fillSavedReply,
   latestOrderNumber,
   supportTimeline,
   type SupportCaseNote,
@@ -83,17 +81,6 @@ function ContextChips({ message }: { message: SupportMessageRow }) {
       )}
     </div>
   );
-}
-
-/**
- * The page refetches every 5 seconds and each answer signs a fresh link to the
- * same file. Keep the first one, so the browser does not download a picture
- * again on every refetch and a voice note that is playing does not restart;
- * take the newest only when the kept one stops working (it lasts 15 minutes).
- */
-function useKeptLink(url: string): [string, () => void] {
-  const [src, setSrc] = useState(url);
-  return [src, () => setSrc(url)];
 }
 
 function ScreenPicture({ url }: { url: string }) {
@@ -335,9 +322,8 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
   const [solving, setSolving] = useState(false);
   const [handingOver, setHandingOver] = useState(false);
   const [reason, setReason] = useState<SupportReason | "">("");
-  const [editingReplies, setEditingReplies] = useState(false);
   const action = useSupportCaseAction(supportCase.id);
-  const savedReplies = useSavedReplies();
+  const replyRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLDivElement>(null);
   const talkRef = useRef<HTMLDivElement>(null);
@@ -349,7 +335,7 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
     endRef.current?.scrollIntoView({ block: "end" });
   }, [lastItemKey]);
 
-  // The saved replies and a slow picture land after the first scroll and pushed
+  // A slow picture and a growing reply box land after the first scroll and pushed
   // the newest message out of sight. A reader at the end stays at the end; one
   // who scrolled up to read is left where they are.
   useEffect(() => {
@@ -372,14 +358,23 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
     };
   }, []);
 
+  const replyFill = {
+    name: supportCase.opened_by_name,
+    shop: supportCase.tenants?.business_name,
+    order: latestOrderNumber(messages),
+  };
+
   /** A saved reply never wipes what was already typed: it lands on a new line. */
-  const addReply = (body: string) => {
-    const filled = fillSavedReply(body, {
-      name: supportCase.opened_by_name,
-      shop: supportCase.tenants?.business_name,
-      order: latestOrderNumber(messages),
-    });
+  const addReply = (filled: string) =>
     setDraft((typed) => (typed.trim() === "" ? filled : `${typed.trimEnd()}\n${filled}`));
+
+  /** The reply box takes the cursor at its end, ready to go on typing. */
+  const writeOn = () => {
+    const box = replyRef.current;
+    if (!box) return;
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
+    box.scrollTop = box.scrollHeight;
   };
 
   // "Seen by Noor" for the merchant: only once this conversation is on a
@@ -623,51 +618,30 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
         <div className="border-t border-[var(--card-border)] p-3">
           <div className="mb-2 flex items-center gap-1.5">
             <ComposerTabs mode={mode} onChange={setMode} solved={isSolved} />
-            <button
-              type="button"
-              onClick={() => setEditingReplies(true)}
-              className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium text-foreground/70 transition-colors hover:bg-foreground/5 hover:text-foreground"
-            >
-              <Pencil className="h-3 w-3" />
-              {t("Edit replies", "عدّل الردود")}
-            </button>
           </div>
-          {/* One line that scrolls sideways: four rows of replies left no room for the messages. */}
-          {(savedReplies.data ?? []).length > 0 && (
-            <div className="mb-2 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
-            {(savedReplies.data ?? []).map((saved) => (
-              <button
-                key={saved.id}
-                type="button"
-                title={saved.body}
-                onClick={() => addReply(saved.body)}
-                className="shrink-0 whitespace-nowrap rounded-full border border-[var(--card-border)] px-2.5 py-1 text-xs font-medium text-foreground/70 transition-colors hover:bg-foreground/5"
-              >
-                {saved.title}
-              </button>
-            ))}
-            </div>
-          )}
-          <SavedRepliesDialog open={editingReplies} onOpenChange={setEditingReplies} />
           <div className="flex items-end gap-2">
             <textarea
+              ref={replyRef}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               rows={2}
               maxLength={4000}
               placeholder={t("Write a reply to the merchant", "اكتب رد للتاجر")}
               aria-label={t("Reply to the merchant", "رد للتاجر")}
-              className="name-dir max-h-48 min-h-[52px] flex-1 resize-none [field-sizing:content] rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2.5 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-foreground/20"
+              className="name-dir max-h-48 min-h-[84px] flex-1 resize-none [field-sizing:content] rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2.5 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-foreground/20"
             />
-            <button
-              type="button"
-              onClick={send}
-              disabled={draft.trim().length === 0 || action.isPending}
-              className="inline-flex h-[52px] items-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-fg)] transition-colors disabled:cursor-not-allowed disabled:bg-[#e4e1db] disabled:text-[#5f5b55] dark:disabled:bg-[#3a3a3a] dark:disabled:text-[#b5b5b5]"
-            >
-              {action.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              {t("Send", "دز")}
-            </button>
+            <div className="flex shrink-0 flex-col gap-2">
+              <SavedRepliesMenu fill={replyFill} onPick={addReply} onPicked={writeOn} />
+              <button
+                type="button"
+                onClick={send}
+                disabled={draft.trim().length === 0 || action.isPending}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-fg)] transition-colors disabled:cursor-not-allowed disabled:bg-[#e4e1db] disabled:text-[#5f5b55] dark:disabled:bg-[#3a3a3a] dark:disabled:text-[#b5b5b5]"
+              >
+                {action.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                {t("Send", "دز")}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -2,6 +2,9 @@ import { z } from "zod";
 import { PLAN_KEYS } from "@scheniders/shared/plans";
 import { ownerWhatsAppNumber, whatsAppChatLink } from "@/lib/owner-whatsapp";
 import { fillStaffText, helloLine, staffTextBody, type StaffTextKey, type StaffTextOverrides } from "@/lib/staff-texts";
+import { dayOf } from "@/lib/baghdad-day";
+import { shopStop, type ShopStop, type ShopStopFacts } from "@/lib/shop-stop";
+import { arabicDay } from "@scheniders/shared/trial-report";
 import type { ConsoleLang } from "@/lib/console-lang";
 
 /**
@@ -138,7 +141,11 @@ export const deskAnswerSchema = z.object({
   shops: z.array(deskShopSchema),
 });
 
-export type DeskShop = z.infer<typeof deskShopSchema> & { owner_name: string | null };
+export type DeskShop = z.infer<typeof deskShopSchema> & {
+  owner_name: string | null;
+  /** What its stop day is worked out from (lib/shop-stop); null when that could not be read. */
+  stop_facts?: ShopStopFacts | null;
+};
 export type DeskAnswer = Omit<z.infer<typeof deskAnswerSchema>, "shops"> & { shops: DeskShop[]; page: number; limit: number };
 
 export const DESK_PAGE_SIZE = 50;
@@ -177,24 +184,53 @@ export function coversNextCharge(shop: Pick<DeskShop, "state" | "short_iqd" | "a
   return shop.short_iqd <= 0;
 }
 
+/** The day the shop stops, or that its wallet covers the next charge. "none" too when the facts were not read. */
+export function deskStop(shop: Pick<DeskShop, "stop_facts">, now: Date = new Date()): ShopStop {
+  return shop.stop_facts ? shopStop(shop.stop_facts, now) : { kind: "none" };
+}
+
+/** A paying shop that stops within these days is asked for money, whatever its wallet holds today. */
+const ASK_DAYS = 7;
+
+/**
+ * The state the owner is written to about: the shop's own, or "renews soon,
+ * wallet short" for a paying shop that has the plan price today and will not
+ * on its renewal day, once its order fees are taken.
+ */
+export function askState(shop: Pick<DeskShop, "state" | "stop_facts">, now: Date = new Date()): SubscriptionState {
+  if (shop.state !== "paying" && shop.state !== "free") return shop.state;
+  const stop = deskStop(shop, now);
+  return stop.kind === "stops" && stop.reason === "short" && stop.daysUntil <= ASK_DAYS ? "renew_short" : shop.state;
+}
+
 /**
  * The message staff send the owner from their own WhatsApp, written for the
  * shop's state (Iraqi dialect, as the merchant app speaks). Null for a state
  * with nothing to ask, or a number that is not an Iraqi mobile.
  */
 export function reminderLink(
-  shop: Pick<DeskShop, "state" | "phone" | "name" | "short_iqd" | "plan_price_iqd">,
+  shop: Pick<DeskShop, "state" | "phone" | "name" | "short_iqd" | "plan_price_iqd" | "stop_facts" | "due_at">,
   overrides: StaffTextOverrides = {},
+  now: Date = new Date(),
 ): string | null {
   const number = ownerWhatsAppNumber(shop.phone);
   if (!number) return null;
   const hello = helloLine(shop.name);
   const iqd = (n: number) => `${Math.round(n).toLocaleString("en-US")} د.ع`;
-  const key = REMINDER_TEXT_KEY[shop.state];
+  const key = REMINDER_TEXT_KEY[askState(shop, now)];
+  // The day and the missing money are the ones the card and the shop window show.
+  const stop = deskStop(shop, now);
+  const day = stop.kind !== "none" ? stop.day : shop.due_at ? dayOf(shop.due_at) : null;
+  const short = stop.kind === "stops" && stop.reason === "short" ? stop.short : shop.short_iqd;
   if (!key) return whatsAppChatLink(number, hello);
   return whatsAppChatLink(
     number,
-    fillStaffText(staffTextBody(key, overrides), { hello, plan_price: iqd(shop.plan_price_iqd), short: iqd(shop.short_iqd) }),
+    fillStaffText(staffTextBody(key, overrides), {
+      hello,
+      plan_price: iqd(shop.plan_price_iqd),
+      short: iqd(short),
+      due_day: day === null ? "قريب" : day === dayOf(now) ? "اليوم" : `يوم ${arabicDay(day)}`,
+    }),
   );
 }
 

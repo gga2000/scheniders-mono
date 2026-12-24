@@ -1256,15 +1256,18 @@ SELECT pg_temp.check(
 INSERT INTO public.tenants (id, plan, status) VALUES
   ('20000000-0000-4000-8000-0000000000f1', 'starter', 'active'),
   ('20000000-0000-4000-8000-0000000000f2', 'starter', 'active'),
-  ('20000000-0000-4000-8000-0000000000f3', 'starter', 'active');
+  ('20000000-0000-4000-8000-0000000000f3', 'starter', 'active'),
+  ('20000000-0000-4000-8000-0000000000f4', 'starter', 'active');
 INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES
   ('20000000-0000-4000-8000-0000000000f1', 9000),
   ('20000000-0000-4000-8000-0000000000f2', 9000),
-  ('20000000-0000-4000-8000-0000000000f3', 9000);
+  ('20000000-0000-4000-8000-0000000000f3', 9000),
+  ('20000000-0000-4000-8000-0000000000f4', 0);
 INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start, current_period_end, auto_renew, created_at) VALUES
   ('20000000-0000-4000-8000-0000000000f1', 'starter', 'past_due', now() - interval '30 days 1 hour', now() - interval '1 hour', false, now() - interval '60 days'),
   ('20000000-0000-4000-8000-0000000000f2', 'starter', 'past_due', now() - interval '30 days 1 hour', now() - interval '1 hour', true, now() - interval '60 days'),
-  ('20000000-0000-4000-8000-0000000000f3', 'starter', 'past_due', now() - interval '30 days 1 hour', now() - interval '1 hour', false, now() - interval '60 days');
+  ('20000000-0000-4000-8000-0000000000f3', 'starter', 'past_due', now() - interval '30 days 1 hour', now() - interval '1 hour', false, now() - interval '60 days'),
+  ('20000000-0000-4000-8000-0000000000f4', 'starter', 'past_due', now() - interval '30 days 1 hour', now() - interval '1 hour', true, now() - interval '60 days');
 -- Session B waits on session A: it holds a lock it has not been granted.
 CREATE FUNCTION pg_temp.wait_for(p_pid integer, p_label text) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE _tries integer := 0;
@@ -1360,8 +1363,38 @@ BEGIN
         AND pg_temp.logs('20000000-0000-4000-8000-0000000000f3', 'auto_renew_toggle') = 1,
         'two writers, f3: one charge and one log row');
 
+    -- f4: money comes in while an order of the shop is being saved. Every
+    -- INSERT that points at the shop holds this lock on its row until it ends.
+    PERFORM dblink_exec('a', 'BEGIN');
+    PERFORM * FROM dblink('a', 'SELECT 1 FROM public.tenants WHERE id = ''20000000-0000-4000-8000-0000000000f4'' FOR KEY SHARE') AS t(x integer);
+    PERFORM dblink_exec('b', 'SET lock_timeout = ''5s''');
+    PERFORM dblink_exec('b', 'WITH paid AS (UPDATE public.wallet SET balance_iqd = 9000 WHERE tenant_id = ''20000000-0000-4000-8000-0000000000f4'' RETURNING tenant_id) '
+        'INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd) SELECT tenant_id, ''topup'', 9000, 9000 FROM paid');
+    PERFORM pg_temp.check(
+        pg_temp.lock('20000000-0000-4000-8000-0000000000f4') IS NULL
+        AND pg_temp.debits('20000000-0000-4000-8000-0000000000f4') = 1
+        AND pg_temp.balance('20000000-0000-4000-8000-0000000000f4') = 0
+        AND pg_temp.sub_status('20000000-0000-4000-8000-0000000000f4') = 'active',
+        'two writers, f4: the money pays the month at once, without waiting for the order');
+    PERFORM dblink_exec('a', 'COMMIT');
+
     PERFORM dblink_disconnect('a');
     PERFORM dblink_disconnect('b');
+END $$;
+
+-- Only the service role is granted settle_billing_lock, so it is also run
+-- with that role's own rights, not the database owner's.
+DO $$
+DECLARE
+    _r jsonb;
+BEGIN
+    SET LOCAL ROLE service_role;
+    IF current_user <> 'service_role' THEN
+        RAISE EXCEPTION 'not running as service_role';
+    END IF;
+    _r := public.settle_billing_lock('20000000-0000-4000-8000-0000000000f4', true);
+    RESET ROLE;
+    PERFORM pg_temp.check(_r->>'outcome' = 'not_locked', 'f4 as the service role: the paid shop reads as not locked');
 END $$;
 
 -- Security week B-01 (20261129213537): settle_billing_lock and

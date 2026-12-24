@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-07-02. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../README.md).
+
 # Store Builder Editor — UX Improvement Plan (2026-07-02)
 
 Companion to [STORE_BUILDER_UX_AUDIT_2026-07-02.md](STORE_BUILDER_UX_AUDIT_2026-07-02.md). Finding IDs (`UX-*`, prior-audit `[X]`) reference that report.

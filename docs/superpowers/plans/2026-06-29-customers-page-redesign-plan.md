@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-06-29. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../../README.md).
+
 # Customers Page Redesign — Implementation Plan
 
 > **For agentic workers:** Implement phase-by-phase. Each phase ends GREEN (`pnpm type-check` + `pnpm lint`) and is independently shippable. Steps use checkbox (`- [ ]`) syntax. Spec: `docs/superpowers/specs/2026-06-29-customers-page-redesign-design.md`.

@@ -150,10 +150,10 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                                 {t("orderDetail.reorder")}
                             </button>
                             {/* Refund - only for delivered/completed orders */}
-                            {(order.status === "delivered" || order.status === "completed") && !order.is_return && !order.is_replacement && (
+                            {(order.status === "delivered" || order.status === "completed") && !order.is_return && (
                                 <RefundEntry order={order} />
                             )}
-                            {(order.status === "delivered" || order.status === "completed") && !order.is_return && !order.is_replacement && (
+                            {(order.status === "delivered" || order.status === "completed") && !order.is_return && (
                                 <ReplaceEntry order={order} />
                             )}
                         </div>

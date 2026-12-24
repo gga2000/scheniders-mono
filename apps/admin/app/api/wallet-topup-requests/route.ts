@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest } from "@/lib/api-auth";
+import { receiptsAsked } from "@/lib/receipts-asked";
 import { receiptKind, topupQueueSchema } from "@/lib/topup-queue";
 
 /** How long a receipt link stays valid once the page has loaded it. */
@@ -11,7 +12,8 @@ const RECEIPT_URL_SECONDS = 15 * 60;
  * transfer and uploaded the receipt, waiting for our team (Fermi B3). Oldest
  * first, each with what staff need to decide it (the shop's plan, what it
  * owes, its wallet, any repeat receipt; counted in the database, one answer)
- * and a short-lived link to the receipt in the private wallet-receipts bucket.
+ * a short-lived link to the receipt in the private wallet-receipts bucket, and
+ * whether staff already asked the shop about it.
  * Read by every active admin; deciding needs `check_payments`.
  */
 export async function GET(request: NextRequest) {
@@ -25,9 +27,10 @@ export async function GET(request: NextRequest) {
     const rows = topupQueueSchema.parse(data).requests;
     if (rows.length === 0) return NextResponse.json({ requests: [] });
 
-    const { data: signed, error: signError } = await supabase.storage
-      .from("wallet-receipts")
-      .createSignedUrls(rows.map((r) => r.receipt_path), RECEIPT_URL_SECONDS);
+    const [{ data: signed, error: signError }, asked] = await Promise.all([
+      supabase.storage.from("wallet-receipts").createSignedUrls(rows.map((r) => r.receipt_path), RECEIPT_URL_SECONDS),
+      receiptsAsked(supabase, rows),
+    ]);
     if (signError) throw signError;
     const urlByPath = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
 
@@ -36,6 +39,7 @@ export async function GET(request: NextRequest) {
         ...r,
         receipt_url: urlByPath.get(receipt_path) ?? null,
         receipt_kind: receiptKind(receipt_path),
+        asked: asked.get(r.id) ?? null,
       })),
     });
   } catch (error) {

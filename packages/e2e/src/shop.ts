@@ -60,8 +60,10 @@ export async function openShop(name = "متجر الاختبار"): Promise<Shop
         headers: { "content-type": "application/json", "x-forwarded-for": uniqueAddress() },
         body: JSON.stringify({ email, password: PASSWORD, business_name: name, contact_phone: phone, business_types: ["perfume"], slug }),
     });
-    const body: { tenant_id?: string; user_id?: string; error?: string } = await answer.json();
+    const body: { tenant_id?: string; user_id?: string; error?: string; setup_errors?: string[] } = await answer.json();
     if (!answer.ok || !body.tenant_id || !body.user_id) throw new Error(`Sign-up refused (${answer.status}): ${body.error ?? "no reason"}`);
+    // The door answers 201 for a half-made shop too (no wallet, say): stop here with the reason, not later without one.
+    if (body.setup_errors) throw new Error(`Sign-up left a half-made shop: ${body.setup_errors.join("; ")}`);
     const confirmed = await db.auth.admin.updateUserById(body.user_id, { email_confirm: true });
     if (confirmed.error) throw confirmed.error;
     await finishGuide(body.tenant_id, body.user_id);
@@ -128,3 +130,18 @@ export async function addProduct(shop: Shop, { name = "عطر الاختبار",
     );
     return { id: product.id, name, price, stock };
 }
+
+interface StoreSettings {
+    commerce?: { shipping?: object; [part: string]: unknown };
+    [part: string]: unknown;
+}
+
+/** Changes the shop's published store settings, as publishing from the store editor does. */
+export async function changeStore(shop: Shop, change: (saved: StoreSettings) => StoreSettings): Promise<void> {
+    const saved: { store_config_v2: StoreSettings } = await rows(db.from("tenants").select("store_config_v2").eq("id", shop.id).single());
+    await rows(db.from("tenants").update({ store_config_v2: change(saved.store_config_v2) }).eq("id", shop.id).select("id"));
+}
+
+/** One delivery fee for the whole country. */
+export const setDeliveryFee = (shop: Shop, fee: number): Promise<void> =>
+    changeStore(shop, (saved) => ({ ...saved, commerce: { ...saved.commerce, shipping: { default_rate: { fee_iqd: fee } } } }));
