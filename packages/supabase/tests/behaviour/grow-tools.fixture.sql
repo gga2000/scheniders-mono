@@ -13,8 +13,6 @@ ALTER TABLE public.subscriptions ADD COLUMN auto_renew boolean NOT NULL DEFAULT 
 ALTER TABLE public.tenant_members ADD COLUMN joined_at timestamptz;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
 
-CREATE TABLE public.prime_shipments (order_id uuid NOT NULL);
-
 CREATE TABLE public.notifications (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL,

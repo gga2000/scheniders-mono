@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { env } from '@/lib/env';
-import { provisionInvitedUserIfNeeded } from '@/lib/team-provisioning';
+import { inviteLinkIsFresh, provisionInvitedUserIfNeeded } from '@/lib/team-provisioning';
 import { safeRedirectPath } from '@scheniders/shared/safe-redirect-path';
 import { withFailureReport } from "@/lib/job-monitor";
 import { recordEmailLinkGrant, sessionClaims } from '@/lib/auth/step-up';
@@ -23,6 +23,13 @@ import { DASHBOARD_HOSTS, dashboardRedirectUrl } from '@/lib/dashboard-host';
  * Template link: /api/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password
  */
 const otpTypeSchema = z.enum(['recovery', 'signup', 'email', 'email_change', 'invite', 'magiclink']);
+
+/**
+ * The links that carry a team invite (lib/team-invite-email.ts). A sign-up or
+ * email-change link can be asked for by someone who chose the password; a
+ * reset link takes the invite once the new password is set.
+ */
+const INVITE_LINKS: ReadonlySet<z.infer<typeof otpTypeSchema>> = new Set(['invite', 'magiclink', 'email']);
 
 type LinkClient = ReturnType<typeof createServerClient>;
 type OpenedSession = { access_token: string } | null;
@@ -86,17 +93,21 @@ async function handleGET(request: NextRequest) {
             }
         );
 
+        // Asked first: opening an invite stores a password on the account.
+        const freshInvite = type.data === 'invite' && (await inviteLinkIsFresh(createSupabaseServiceClient(), tokenHash));
         const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type.data });
 
         if (!error) {
             const u = data.user;
             if (u) {
                 const meta = u.user_metadata as { full_name?: string; name?: string } | undefined;
-                await provisionInvitedUserIfNeeded({
+                const { reason } = await provisionInvitedUserIfNeeded({
                     id: u.id,
                     email: u.email,
                     name: meta?.full_name ?? meta?.name ?? null,
                     emailConfirmed: Boolean(u.email_confirmed_at),
+                    byInvite: INVITE_LINKS.has(type.data),
+                    mailbox: freshInvite ? 'new_password' : INVITE_LINKS.has(type.data) ? 'opened' : 'none',
                 });
                 // A reset or invite link opens the new-password page, which may
                 // then set a password without the old one (lib/auth/step-up.ts).
@@ -107,6 +118,15 @@ async function handleGET(request: NextRequest) {
                 // fresh link, instead of an error page.
                 if ((type.data === 'recovery' || type.data === 'invite') && !(await linkGrantRecorded(supabase, data.session, u.id, type.data))) {
                     return NextResponse.redirect(`${origin}/forgot-password?link=expired`);
+                }
+                // A sign-in link that carries a team invite, on an account whose
+                // password someone else may know: a new password first, which
+                // then takes the invite.
+                if (reason === 'needs-password' && type.data !== 'invite') {
+                    if (!(await linkGrantRecorded(supabase, data.session, u.id, 'invite'))) {
+                        return NextResponse.redirect(`${origin}/forgot-password?link=expired`);
+                    }
+                    response.headers.set('location', `${origin}/reset-password`);
                 }
             }
             return response;

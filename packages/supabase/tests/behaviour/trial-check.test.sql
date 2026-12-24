@@ -5,7 +5,8 @@
 -- Rules under test:
 --   the same owner phone as an earlier store flags the new store for review
 --   and keeps its trial; the same Prime account ends the running trial now and
---   logs it; two medium signals (phone and mailbox) end it at signup;
+--   logs it; two medium signals (phone and mailbox) end it at signup, when the
+--   earlier store really held them (typed in later, they only go to staff);
 --   an earlier store that pays now (a second brand) is not counted; the house
 --   store, the demo store, a sales prospect store and an exempt test shop are
 --   never checked and never counted; staff are left out of member emails;
@@ -188,6 +189,23 @@ SELECT pg_temp.shop('b0000000-0000-4000-8000-00000000000e', 'trial', interval '0
 SELECT pg_temp.check(pg_temp.verdict('b0000000-0000-4000-8000-00000000000e') = 'no_trial', 'phone and mailbox together -> no trial');
 SELECT pg_temp.check(NOT pg_temp.running('b0000000-0000-4000-8000-00000000000e'), 'ended at signup');
 
+-- 8b. A rival cannot end a stranger's trial (security audit, 24 Dec 2026): the
+-- phone and the email typed into an old unpaid store after the new one opened,
+-- with a login the rival made for that email, only reach the staff list.
+SELECT pg_temp.shop('b0000000-0000-4000-8000-0000000000f1', 'trial', interval '30 days', '07901230001', 'rival@example.com');
+SELECT pg_temp.shop('b0000000-0000-4000-8000-0000000000f2', 'trial', interval '1 hour', '07901230002', 'victim@example.com');
+SELECT pg_temp.check(pg_temp.verdict('b0000000-0000-4000-8000-0000000000f2') IS NULL, 'the new store matches nobody');
+UPDATE public.tenants SET contact_phone = '07901230002', contact_email = 'victim@example.com'
+ WHERE id = 'b0000000-0000-4000-8000-0000000000f1';
+INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at) VALUES
+  ('a0000000-0000-4000-8000-000000000005', 'victim@example.com', 'set by the rival', now());
+INSERT INTO public.tenant_members (tenant_id, user_id, status) VALUES
+  ('b0000000-0000-4000-8000-0000000000f1', 'a0000000-0000-4000-8000-000000000005', 'active');
+-- Any change of its own identifiers checks the new store again.
+UPDATE public.tenants SET contact_phone = '7901230002' WHERE id = 'b0000000-0000-4000-8000-0000000000f2';
+SELECT pg_temp.check(pg_temp.verdict('b0000000-0000-4000-8000-0000000000f2') = 'review', 'typed-in identifiers go to staff');
+SELECT pg_temp.check(pg_temp.running('b0000000-0000-4000-8000-0000000000f2'), 'and never end the stranger''s trial');
+
 -- 9. Never checked, never counted: house, demo, prospect, exempt.
 SELECT pg_temp.shop('b0000000-0000-4000-8000-000000000101', 'active', interval '90 days', '07711110000', NULL, 'internal');
 SELECT pg_temp.shop('b0000000-0000-4000-8000-000000000102', 'trial', interval '40 days', '07722220000', NULL, 'growth', true);
@@ -275,6 +293,8 @@ SELECT pg_temp.check(
 -- deleted), plus orders never delivered (cancelled, rejected, unanswered, an
 -- unconfirmed cart), a test order and a practice order.
 SELECT pg_temp.shop('c0000000-0000-4000-8000-00000000000f', 'trial', interval '20 days', '07910000001', 'f@example.com');
+-- F had its phone all along, not from the moment this test typed it in.
+UPDATE public.trial_fingerprints SET first_seen_at = now() - interval '20 days' WHERE tenant_id = 'c0000000-0000-4000-8000-00000000000f';
 SELECT pg_temp.orders('c0000000-0000-4000-8000-00000000000f', array(SELECT generate_series(1, 40)), now() - interval '57 minutes');
 UPDATE public.orders SET deleted_at = now()
  WHERE tenant_id = 'c0000000-0000-4000-8000-00000000000f' AND phone = '07800000005';
@@ -384,6 +404,10 @@ SELECT pg_temp.check(
   NOT pg_temp.signals('c0000000-0000-4000-8000-000000000001') @> '[{"tenant_id": "c0000000-0000-4000-8000-000000000005"}]'::jsonb,
   'a later store is never an earlier store');
 
+-- F's owner signs in with F's store email, through Google (no password).
+INSERT INTO auth.users (id, email) VALUES ('a0000000-0000-4000-8000-000000000006', 'f@example.com');
+INSERT INTO public.tenant_members (tenant_id, user_id, status) VALUES
+  ('c0000000-0000-4000-8000-00000000000f', 'a0000000-0000-4000-8000-000000000006', 'active');
 -- S: trial since 30 minutes, F's store email, and 10 of its first 30
 -- customers are F's: two medium signs end the running trial.
 SELECT pg_temp.shop('c0000000-0000-4000-8000-000000000011', 'trial', interval '30 minutes', '07910000012', 'f@example.com');

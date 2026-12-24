@@ -13,10 +13,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessToken, createSupabaseServiceClient } from "@/lib/supabase-server";
 import { resolveActiveTenant } from "@/lib/auth/resolve-active-tenant";
 import { withFailureReport } from "@/lib/job-monitor";
-import { AppDeviceLinkSchema, AppDeviceUnlinkSchema } from "@/lib/android-app";
+import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
+import { reportOrderError } from "@/lib/order-telemetry";
+import { AppDeviceLinkRequestSchema, AppDeviceUnlinkSchema } from "@/lib/android-app";
 import { deviceSecretMatches, hashDeviceSecret, releaseTokenFromOtherDevices } from "@/lib/app-devices-server";
 
 export const dynamic = "force-dynamic";
+
+/** Links one person may make in an hour: the app asks once per launch. */
+const LINK_LIMIT = 60;
+const LINK_WINDOW_SECONDS = 60 * 60;
 
 async function bearerUser(request: NextRequest) {
     const raw = request.headers.get("Authorization")?.replace("Bearer ", "");
@@ -29,9 +35,15 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const user = await bearerUser(request);
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const body = AppDeviceLinkSchema.safeParse(await request.json().catch(() => null));
+    const body = AppDeviceLinkRequestSchema.safeParse(await request.json().catch(() => null));
     if (!body.success) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
     const link = body.data;
+
+    const limit = await consumeRateLimit(`app-device-link:${user.id}`, LINK_LIMIT, LINK_WINDOW_SECONDS);
+    if (limit.error) reportOrderError(new Error(`Rate limiter unavailable: ${limit.error}`), { operation: "app-device-link-rate-limit" });
+    if (!limit.allowed) {
+        return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(limit, LINK_LIMIT) });
+    }
 
     const active = await resolveActiveTenant(user.id);
     if (!active.ok) return NextResponse.json({ error: active.error }, { status: active.status });
@@ -49,6 +61,14 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     // secret. A different secret means someone is trying to take the id over.
     if (existing && !deviceSecretMatches(link.secret, existing.secret_hash)) {
         return NextResponse.json({ error: "Device mismatch" }, { status: 409 });
+    }
+
+    // The launch hash can also be typed into a link sent to a merchant, naming
+    // the sender's phone: its orders would ring there. So a phone that is not
+    // yet this person's is linked only when the app opened the page or they
+    // said yes (lib/android-app-client.ts).
+    if (existing?.user_id !== user.id && !link.confirmed) {
+        return NextResponse.json({ error: "Confirmation needed" }, { status: 428 });
     }
 
     if (link.fcmToken) await releaseTokenFromOtherDevices(link.fcmToken, link.deviceId);

@@ -677,3 +677,36 @@ BEGIN
     END IF;
 END;
 $sessions$;
+
+-- Who may take a team invite (security audit, 24 Dec 2026, S-1): only a login
+-- whose password nobody but the mailbox's owner can know.
+INSERT INTO auth.users (id, email, encrypted_password, confirmation_sent_at, email_confirmed_at, invited_at, confirmation_token, raw_app_meta_data) VALUES
+  ('a0000000-0000-4000-8000-0000000000d1', 'made@example.com', 'hash', NULL, now(), NULL, NULL, '{}'),
+  ('a0000000-0000-4000-8000-0000000000d2', 'google@example.com', '', NULL, now(), NULL, NULL, '{}'),
+  ('a0000000-0000-4000-8000-0000000000d3', 'alone@example.com', 'hash', now(), now(), NULL, NULL, '{}'),
+  ('a0000000-0000-4000-8000-0000000000d4', 'Owner@example.com', 'hash', NULL, now(), NULL, NULL, '{"mailbox_proven": "owner@example.com"}'),
+  ('a0000000-0000-4000-8000-0000000000d5', 'moved@example.com', 'hash', NULL, now(), NULL, NULL, '{"mailbox_proven": "old@example.com"}'),
+  ('a0000000-0000-4000-8000-0000000000d6', 'opened@example.com', 'hash', now(), now(), now(), NULL, '{}'),
+  ('a0000000-0000-4000-8000-0000000000d7', 'waiting@example.com', '', NULL, NULL, now(), 'fresh-token', '{}'),
+  ('a0000000-0000-4000-8000-0000000000d8', 'waiting-made@example.com', 'hash', NULL, NULL, now(), 'made-token', '{}'),
+  ('a0000000-0000-4000-8000-0000000000da', 'fixed@example.com', 'hash', now(), now(), NULL, NULL, '{"signup_email_moved": true}'),
+  ('a0000000-0000-4000-8000-0000000000d9', 'unopened@example.com', 'hash', now(), NULL, NULL, NULL, '{}');
+DO $mailbox$
+DECLARE
+    got text;
+BEGIN
+    SELECT string_agg(right(u.id::text, 1), '' ORDER BY u.id) INTO got
+      FROM auth.users u
+     WHERE u.id::text LIKE 'a0000000-0000-4000-8000-0000000000d_' AND public.auth_mailbox_proven(u.id);
+    IF got IS DISTINCT FROM '2347' THEN RAISE EXCEPTION 'mailbox proven for %, expected 2347', got; END IF;
+    IF public.auth_mailbox_proven('a0000000-0000-4000-8000-0000000000ff') THEN RAISE EXCEPTION 'an unknown login is proven'; END IF;
+    IF NOT public.auth_invite_link_is_fresh('fresh-token') THEN RAISE EXCEPTION 'a new invite is not fresh'; END IF;
+    IF public.auth_invite_link_is_fresh('made-token') OR public.auth_invite_link_is_fresh('') OR public.auth_invite_link_is_fresh('nope') THEN
+        RAISE EXCEPTION 'a link to a login with a password, or no link, is fresh';
+    END IF;
+    IF has_function_privilege('authenticated', 'public.auth_mailbox_proven(uuid)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.auth_invite_link_is_fresh(text)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'the browser can ask about logins';
+    END IF;
+END;
+$mailbox$;
