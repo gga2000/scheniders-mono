@@ -1,5 +1,5 @@
 import type { McpCaller } from "@/lib/mcp/caller";
-import type { HelperChange, HelperRunError, HelperRunReply } from "@/lib/helper/protocol";
+import { helperChangeSchema, type HelperChange, type HelperRunError, type HelperRunReply } from "@/lib/helper/protocol";
 import { memberHasPermission } from "@/lib/auth/member-has-permission";
 import { canSeeMoney } from "@/lib/mcp/tool";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -59,7 +59,8 @@ async function problem(caller: McpCaller, change: HelperChange): Promise<HelperR
     return current === change.from ? null : "stale";
 }
 
-async function apply(caller: McpCaller, change: HelperChange): Promise<void> {
+/** False when the price moved between the check and the write: nothing was written. */
+async function apply(caller: McpCaller, change: HelperChange): Promise<boolean> {
     if (change.kind === "stock") {
         const line = { p_product_id: change.productId, p_variant_id: change.variantId, p_notes: NOTE };
         const { error } =
@@ -67,18 +68,19 @@ async function apply(caller: McpCaller, change: HelperChange): Promise<void> {
                 ? await caller.db.rpc("set_counted_stock", { ...line, p_counted: change.to })
                 : await caller.db.rpc("adjust_product_stock", { ...line, p_delta: change.to - change.from, p_reason: change.reason });
         if (error) throw error;
-        return;
+        return true;
     }
     if (change.kind === "price") {
-        const { data, error } = await caller.db
+        // Only while the row still holds the price on the card, so a change made this second is never written over.
+        const row = caller.db
             .from(change.variantId ? "product_variants" : "products")
             .update({ price: change.to })
             .eq("tenant_id", caller.tenantId)
-            .eq("id", change.variantId ?? change.productId)
-            .select("id");
+            .eq("id", change.variantId ?? change.productId);
+        const old = change.followedProduct ? null : change.from;
+        const { data, error } = await (old === null ? row.is("price", null) : row.eq("price", old)).select("id");
         if (error) throw error;
-        if (data.length === 0) throw new Error("Helper price change touched no row");
-        return;
+        return data.length > 0;
     }
     const { error } = await caller.db.from("expenses").insert({
         tenant_id: caller.tenantId,
@@ -89,13 +91,19 @@ async function apply(caller: McpCaller, change: HelperChange): Promise<void> {
         notes: NOTE,
     });
     if (error) throw error;
+    return true;
 }
 
 /** The card that puts the old value back, for as long as a card lives. An expense is removed on its own page. */
 function undoOf(change: HelperChange): HelperChange | null {
-    if (change.kind === "stock") return { ...change, from: change.to, to: change.from, reason: change.reason === "count" ? "count" : "other" };
-    if (change.kind === "price" && change.from !== null && !change.followedProduct) return { ...change, from: change.to, to: change.from };
-    return null;
+    if (change.kind === "expense" || (change.kind === "price" && change.followedProduct)) return null;
+    const back =
+        change.kind === "stock"
+            ? { ...change, from: change.to, to: change.from, reason: change.reason === "count" ? "count" : "other" }
+            : { ...change, from: change.to, to: change.from, website: change.website && { from: change.website.to, to: change.website.from } };
+    // An old value no card may set (an oversell under zero, a price of 0) cannot be put back from here.
+    const parsed = helperChangeSchema.safeParse(back);
+    return parsed.success ? parsed.data : null;
 }
 
 /**
@@ -113,7 +121,7 @@ export async function runChange(caller: McpCaller, token: string): Promise<Helpe
     const wrong = await problem(caller, change);
     if (wrong) return refuse(wrong);
 
-    await apply(caller, change);
+    if (!(await apply(caller, change))) return refuse("stale");
     await logHelperChange(caller, change);
     const undo = undoOf(change);
     return { ok: true, ...(undo ? { undo: issueProposal(caller, undo).token } : {}) };

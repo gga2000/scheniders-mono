@@ -57,7 +57,10 @@ export function openProposal(token: string, owner: Owner, now: number = Date.now
     const given = Buffer.from(sent, "base64url");
     if (given.length !== expected.length || !timingSafeEqual(given, expected)) return { ok: false, error: "failed" };
 
-    const payload = payloadSchema.parse(JSON.parse(Buffer.from(body, "base64url").toString("utf8")));
+    // Ours, but drawn by an older version of the app: ask again.
+    const parsed = payloadSchema.safeParse(JSON.parse(Buffer.from(body, "base64url").toString("utf8")));
+    if (!parsed.success) return { ok: false, error: "expired" };
+    const payload = parsed.data;
     if (payload.tenantId !== owner.tenantId || payload.userId !== owner.userId) return { ok: false, error: "failed" };
     if (payload.expiresAt <= Math.floor(now / 1000)) return { ok: false, error: "expired" };
     return { ok: true, change: payload.change, nonce: payload.nonce };

@@ -1,3 +1,4 @@
+import { SELL_UNITS } from "@scheniders/shared";
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/order-status-labels";
 import { EXPENSE_CATEGORIES } from "@/types/expense";
@@ -7,12 +8,21 @@ import { EXPENSE_CATEGORIES } from "@/types/expense";
 export const QUESTION_MAX = 1_000;
 /** Earlier messages sent along with a question, newest last. */
 export const HISTORY_MAX = 8;
-const HISTORY_TEXT_MAX = 2_000;
+/** The panel cuts a longer line before it is sent along. */
+export const HISTORY_TEXT_MAX = 2_000;
+export const HISTORY_NOTE_MAX = 600;
 
 export const helperAskSchema = z.object({
     question: z.string().trim().min(1).max(QUESTION_MAX),
     history: z
-        .array(z.object({ from: z.enum(["me", "helper"]), text: z.string().trim().min(1).max(HISTORY_TEXT_MAX) }))
+        .array(
+            z.object({
+                from: z.enum(["me", "helper"]),
+                text: z.string().trim().min(1).max(HISTORY_TEXT_MAX),
+                /** What the person did with the cards under this answer. */
+                note: z.string().trim().min(1).max(HISTORY_NOTE_MAX).optional(),
+            }),
+        )
         .max(HISTORY_MAX)
         .default([]),
     /** Google Play's copy of the app says nothing about paying (hooks/use-play-app.ts). */
@@ -33,6 +43,8 @@ export const helperChangeSchema = z.discriminatedUnion("kind", [
         name: z.string(),
         from: z.number().int(),
         to: z.number().int().min(0),
+        /** Of the shelf, the pieces confirmed orders already hold. */
+        held: z.number().int().min(0),
         /** `count`: the shelf was counted. Anything else adds or removes for that reason. */
         reason: z.enum(["count", "received", "damaged", "other"]),
     }),
@@ -43,8 +55,10 @@ export const helperChangeSchema = z.discriminatedUnion("kind", [
         name: z.string(),
         from: z.number().nullable(),
         to: z.number().int().min(1),
-        /** The website's own price, which this change leaves alone. */
-        websitePrice: z.number().nullable(),
+        /** What the website charges for it before and after, when that is not simply `from` and `to`. */
+        website: z.object({ from: z.number(), to: z.number() }).nullable(),
+        /** Sizes with a price of their own, which this change leaves alone. */
+        ownSizes: z.number().int().min(0),
         /** A size that followed the product's price until now, so there is no old price of its own to put back. */
         followedProduct: z.boolean(),
     }),
@@ -81,6 +95,8 @@ export const helperCardSchema = z.discriminatedUnion("kind", [
     }),
     z.object({
         kind: z.literal("orders"),
+        /** The search stopped counting here: there may be more. */
+        atLeast: z.boolean(),
         rows: z.array(z.object({ id: z.string(), number: z.string(), customer: z.string(), status: z.enum(ORDER_STATUSES) })),
         total: z.number(),
     }),
@@ -90,7 +106,16 @@ export const helperCardSchema = z.discriminatedUnion("kind", [
     }),
     z.object({
         kind: z.literal("stock"),
-        rows: z.array(z.object({ name: z.string(), available: z.number(), low: z.boolean(), href: z.string() })),
+        rows: z.array(
+            z.object({
+                name: z.string(),
+                available: z.number(),
+                /** Sold by weight, length or volume: `available` counts steps of this. */
+                soldBy: z.object({ unit: z.enum(SELL_UNITS), step: z.number() }).nullable(),
+                low: z.boolean(),
+                href: z.string(),
+            }),
+        ),
         total: z.number(),
     }),
     z.object({ kind: z.literal("page"), title: z.object({ ar: z.string(), en: z.string() }), href: z.string() }),
@@ -99,7 +124,7 @@ export const helperCardSchema = z.discriminatedUnion("kind", [
 export type HelperCard = z.infer<typeof helperCardSchema>;
 
 /** Why no answer came, as the panel words it (helper.error.*). */
-export const HELPER_ERRORS = ["off", "limit", "paused", "too_fast", "locked", "failed", "declined"] as const;
+export const HELPER_ERRORS = ["off", "limit", "day", "paused", "too_fast", "locked", "failed", "declined"] as const;
 export type HelperError = (typeof HELPER_ERRORS)[number];
 
 /** One line of the answer stream (newline-delimited JSON). */

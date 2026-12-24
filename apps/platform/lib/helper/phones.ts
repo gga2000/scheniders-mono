@@ -5,8 +5,16 @@ import { foldDigits } from "@/lib/order-server-search";
  * swapped for a mark ([phone-1]) the order search turns back on our server;
  * a number inside a name or a note is hidden for good.
  */
-const PHONE = /(?<!\d)(?:\+|00)?(?:964[\s-]?)?0?7[3-9](?:[\s-]?\d){8}(?!\d)/g;
-const MARK = /\[phone-(\d+)\]/;
+/** What people put between a number's digits: spaces, dots, dashes, slashes, brackets, and the marks a phone's keyboard adds unseen. */
+const GAP = "[\\s.\\-\u2010-\u2015_/()\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069]{0,3}";
+const PHONE = new RegExp(
+    // With its 0 or country code it is a phone however it is spaced; a bare 7… only when it
+    // is grouped like one, because two prices («75000 25000») are ten digits as well.
+    `(?<!\\d[,.]?)(?:(?:\\+|00)?${GAP}9${GAP}6${GAP}4${GAP}(?:0${GAP})?|0${GAP})7${GAP}[3-9](?:${GAP}\\d){8}(?!\\d)` +
+        "|(?<!\\d[,.]?)7[3-9]\\d[\\s.\\-_/]?\\d{3}[\\s.\\-_/]?\\d{4}(?!\\d)",
+    "g",
+);
+const MARK = /\[phone-(\d+)\]/g;
 
 export const HIDDEN_PHONE = "[phone hidden]";
 
@@ -26,9 +34,8 @@ export class PhoneMarks {
         });
     }
 
-    /** The number behind a mark, or the text itself when it holds none. */
+    /** The words with every mark turned back into the number behind it. Never for the model's eyes. */
     resolve(text: string): string {
-        const mark = MARK.exec(text);
-        return (mark && this.numbers[Number(mark[1]) - 1]) ?? text;
+        return text.replace(MARK, (mark, n: string) => this.numbers[Number(n) - 1] ?? mark);
     }
 }

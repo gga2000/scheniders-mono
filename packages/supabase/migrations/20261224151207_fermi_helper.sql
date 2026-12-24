@@ -4,8 +4,10 @@
 --   2. helper_settings: one switch per shop, no row = off.
 --   3. helper_questions: one row per question (who, tokens, cost), never the
 --      words of the question or the answer.
---   4. helper_status / helper_take_question: the count and the limit in one
---      step, so two people asking together cannot pass it.
+--   4. helper_status / helper_take_question: the count and every limit in one
+--      step, so two people asking together cannot pass it. A shop has a month
+--      (its plan) and a day; all shops together have a day in questions, and a
+--      day and a month in money.
 -- Written and read by the server only (service_role).
 
 ALTER TABLE public.plan_limits
@@ -40,7 +42,7 @@ CREATE TABLE IF NOT EXISTS public.helper_questions (
     cost_micro_usd bigint NOT NULL DEFAULT 0
 );
 COMMENT ON TABLE public.helper_questions IS
-    'One row per question to Fermi''s helper: who, when, tokens and cost. Holds no words. A failed one does not count against the shop.';
+    'One row per question to Fermi''s helper: who, when, tokens and cost. Holds no words. A failed one that cost nothing does not count against the shop.';
 
 CREATE INDEX IF NOT EXISTS helper_questions_tenant_asked_idx ON public.helper_questions (tenant_id, asked_at);
 CREATE INDEX IF NOT EXISTS helper_questions_asked_idx ON public.helper_questions (asked_at);
@@ -61,22 +63,36 @@ AS $function$
         'used', (SELECT count(*) FROM public.helper_questions q
                   WHERE q.tenant_id = p_tenant_id
                     AND q.asked_at >= public.plan_month_start()
-                    AND q.outcome <> 'failed'),
+                    AND NOT (q.outcome = 'failed' AND q.cost_micro_usd = 0)),
         'limit', COALESCE((SELECT pl.monthly_helper_questions FROM public.plan_limits pl
                             WHERE pl.plan = public.tenant_effective_plan(p_tenant_id)), 0)
     );
 $function$;
 
 -- Takes one question for the shop, or says why not: off, limit (the shop's
--- month) or paused (the whole platform's day, failed questions included
--- because they may have cost money).
-CREATE OR REPLACE FUNCTION public.helper_take_question(p_tenant_id uuid, p_user_id uuid, p_platform_daily integer)
+-- month), day (the shop's day) or paused (all shops together: questions in 24
+-- hours, money in 24 hours, money this month). Every question counts towards
+-- the day and the money, failed ones too. One without its cost yet (still being
+-- answered, or cut off) counts as p_open_micro_usd.
+CREATE OR REPLACE FUNCTION public.helper_take_question(
+    p_tenant_id uuid,
+    p_user_id uuid,
+    p_shop_daily integer,
+    p_platform_daily integer,
+    p_day_micro_usd bigint,
+    p_month_micro_usd bigint,
+    p_open_micro_usd bigint
+)
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
     _status jsonb;
+    _shop_today integer;
+    _asked integer;
+    _day_cost numeric;
+    _month_cost numeric;
     _id uuid;
 BEGIN
     PERFORM pg_advisory_xact_lock(hashtextextended('helper_take_question:' || p_tenant_id::text, 0));
@@ -87,9 +103,30 @@ BEGIN
     IF (_status->>'used')::integer >= (_status->>'limit')::integer THEN
         RETURN jsonb_build_object('ok', false, 'reason', 'limit');
     END IF;
-    IF (SELECT count(*) FROM public.helper_questions WHERE asked_at >= now() - interval '24 hours') >= p_platform_daily THEN
+
+    SELECT count(*) INTO _shop_today
+      FROM public.helper_questions
+     WHERE tenant_id = p_tenant_id
+       AND asked_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Baghdad') AT TIME ZONE 'Asia/Baghdad';
+    IF _shop_today >= p_shop_daily THEN
+        RETURN jsonb_build_object('ok', false, 'reason', 'day');
+    END IF;
+
+    WITH spent AS (
+        SELECT q.asked_at,
+               CASE WHEN q.outcome = 'asked' THEN GREATEST(q.cost_micro_usd, p_open_micro_usd) ELSE q.cost_micro_usd END AS cost
+          FROM public.helper_questions q
+         WHERE q.asked_at >= LEAST(public.plan_month_start(), now() - interval '24 hours')
+    )
+    SELECT count(*) FILTER (WHERE asked_at >= now() - interval '24 hours'),
+           COALESCE(sum(cost) FILTER (WHERE asked_at >= now() - interval '24 hours'), 0),
+           COALESCE(sum(cost) FILTER (WHERE asked_at >= public.plan_month_start()), 0)
+      INTO _asked, _day_cost, _month_cost
+      FROM spent;
+    IF _asked >= p_platform_daily OR _day_cost >= p_day_micro_usd OR _month_cost >= p_month_micro_usd THEN
         RETURN jsonb_build_object('ok', false, 'reason', 'paused');
     END IF;
+
     INSERT INTO public.helper_questions (tenant_id, user_id) VALUES (p_tenant_id, p_user_id) RETURNING id INTO _id;
     RETURN jsonb_build_object('ok', true, 'id', _id,
         'used', (_status->>'used')::integer + 1, 'limit', (_status->>'limit')::integer);
@@ -98,5 +135,5 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.helper_status(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.helper_status(uuid) TO service_role;
-REVOKE ALL ON FUNCTION public.helper_take_question(uuid, uuid, integer) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.helper_take_question(uuid, uuid, integer) TO service_role;
+REVOKE ALL ON FUNCTION public.helper_take_question(uuid, uuid, integer, integer, bigint, bigint, bigint) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.helper_take_question(uuid, uuid, integer, integer, bigint, bigint, bigint) TO service_role;

@@ -61,8 +61,9 @@ function Line({ line, onOpenPage }: { line: HelperLine; onOpenPage: () => void }
  * ever a card waiting for a tap. Same place and layer as the support chat.
  */
 export function HelperPanel({ status }: { status: HelperStatus }) {
-    const { isOpen, close, lines, tenantId: linesOf, startFor } = useHelperStore();
-    const { tenantId } = useAuth();
+    const { isOpen, close, lines, owner: linesOf, startFor } = useHelperStore();
+    const { user, tenantId } = useAuth();
+    const owner = user && tenantId ? `${user.id}:${tenantId}` : null;
     const { t } = useLanguage();
     const { ask, stop, busy } = useHelperAsk();
     const [draft, setDraft] = useState("");
@@ -70,10 +71,10 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
     const endRef = useRef<HTMLDivElement>(null);
     const last = lines.at(-1);
 
-    // One shop's answers never show in another.
+    // One person's answers never show to another, nor one shop's in another.
     useEffect(() => {
-        if (linesOf !== tenantId) startFor(tenantId);
-    }, [linesOf, tenantId, startFor]);
+        if (linesOf !== owner) startFor(owner);
+    }, [linesOf, owner, startFor]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -125,7 +126,7 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                                 <p dir="auto" className="text-left text-xs tabular-nums text-muted">{t("helper.left", { used: status.used, limit: status.limit })}</p>
                             </div>
                             {lines.length > 0 && !busy && (
-                                <button type="button" onClick={() => startFor(tenantId)} title={t("helper.restart")} aria-label={t("helper.restart")} className={ICON_BUTTON}>
+                                <button type="button" onClick={() => startFor(owner)} title={t("helper.restart")} aria-label={t("helper.restart")} className={ICON_BUTTON}>
                                     <RotateCcw className="h-4 w-4" />
                                 </button>
                             )}

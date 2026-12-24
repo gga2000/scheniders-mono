@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
 import { closeQuestion, helperApiKey, takeQuestion } from "@/lib/helper/access";
 import { answerQuestion } from "@/lib/helper/answer";
@@ -34,27 +34,32 @@ async function handlePOST(request: NextRequest): Promise<Response> {
     const apiKey = helperApiKey();
     if (!apiKey) return refuse("off", 403);
     const taken = await takeQuestion(signedIn.tenantId, signedIn.userId);
-    if (!taken.ok) return refuse(taken.reason, taken.reason === "off" ? 403 : 429);
+    if (!taken.ok) {
+        // Every shop is paused: someone has to know, because only raising a cap (lib/helper/model.ts) or waiting ends it.
+        if (taken.reason === "paused") Sentry.captureMessage("Fermi's helper reached a platform cap and is paused for every shop", "warning");
+        return refuse(taken.reason, taken.reason === "off" ? 403 : 429);
+    }
 
     const caller = helperCaller(request, signedIn);
     // The person closing the panel ends the stream, and with it the model call.
     const stop = new AbortController();
     const signal = AbortSignal.any([request.signal, stop.signal]);
     const encoder = new TextEncoder();
+    // When the person leaves, the response ends before the cost is written: keep the server up until it is.
+    let costWritten: () => void = () => {};
+    const closed = new Promise<void>((done) => (costWritten = done));
+    after(() => closed);
     const stream = new ReadableStream<Uint8Array>({
         async start(controller) {
             const emit = (event: HelperEvent) => {
                 if (!signal.aborted) controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
             };
             const result = await answerQuestion({ apiKey, caller, ask: ask.data, signal, emit });
-            try {
-                await closeQuestion(taken.id, result);
-            } catch (err) {
-                // The answer is already on the screen; only its cost is missing from the log.
-                Sentry.captureException(err);
-            }
-            const counted = result.outcome === "failed" ? taken.used - 1 : taken.used;
-            emit({ type: "done", used: counted, limit: taken.limit });
+            // The answer is already on the screen; until its cost is written it counts as the most a question may cost.
+            await closeQuestion(taken.id, result).catch((err: unknown) => Sentry.captureException(err));
+            costWritten();
+            const givenBack = result.outcome === "failed" && result.costMicroUsd === 0;
+            emit({ type: "done", used: givenBack ? taken.used - 1 : taken.used, limit: taken.limit });
             if (!signal.aborted) controller.close();
         },
         cancel() {

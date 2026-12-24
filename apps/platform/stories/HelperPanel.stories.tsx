@@ -35,6 +35,7 @@ const waiting: HelperCard = {
 const orders: HelperCard = {
     kind: "orders",
     total: 11,
+    atLeast: false,
     rows: [
         { id: "1", number: "4261223018", customer: "زينب كريم", status: "in_transit" },
         { id: "2", number: "4261222007", customer: "حسين علي", status: "delivered" },
@@ -45,18 +46,18 @@ const stock: HelperCard = {
     kind: "stock",
     total: 9,
     rows: [
-        { name: "Envoy 100ml", available: -1, low: true, href: "/products" },
-        { name: "عطر Fusion - حجم 50 مل", available: 3, low: true, href: "/products" },
-        { name: "Perseviron", available: 26, low: false, href: "/products" },
+        { name: "Envoy 100ml", available: -1, soldBy: null, low: true, href: "/products" },
+        { name: "عطر Fusion - حجم 50 مل", available: 3, soldBy: null, low: true, href: "/products" },
+        { name: "Perseviron", available: 26, soldBy: null, low: false, href: "/products" },
     ],
 };
 const priceChange: HelperCard = {
     kind: "change", token: "price", expiresAt: 0,
-    change: { kind: "price", productId: P, variantId: null, name: "Envoy 100ml", from: 34_750, to: 14_750, websitePrice: 29_750, followedProduct: false },
+    change: { kind: "price", productId: P, variantId: null, name: "Envoy 100ml", from: 34_750, to: 14_750, website: { from: 29_750, to: 29_750 }, ownSizes: 0, followedProduct: false },
 };
 const stockChange: HelperCard = {
     kind: "change", token: "stock", expiresAt: 0,
-    change: { kind: "stock", productId: P, variantId: null, name: "عطر Fusion", from: 3, to: 23, reason: "received" },
+    change: { kind: "stock", productId: P, variantId: null, name: "عطر Fusion", from: 3, to: 23, held: 2, reason: "received" },
 };
 const expense: HelperCard = {
     kind: "change", token: "expense", expiresAt: 0,
@@ -64,8 +65,9 @@ const expense: HelperCard = {
 };
 
 function Demo({ lines = [], cardStates = {}, dark = false }: { lines?: HelperLine[]; cardStates?: Record<string, HelperCardState>; dark?: boolean }) {
-    const { tenantId } = useAuth();
-    if (!useHelperStore.getState().isOpen) useHelperStore.setState({ isOpen: true, tenantId, lines, cardStates });
+    const { user, tenantId } = useAuth();
+    const owner = user && tenantId ? `${user.id}:${tenantId}` : null;
+    if (!useHelperStore.getState().isOpen) useHelperStore.setState({ isOpen: true, owner, lines, cardStates });
     return (
         <QueryClientProvider client={new QueryClient()}>
             <LanguageProvider>

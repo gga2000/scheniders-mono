@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { env } from "@/lib/env";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
-import { costMicroUsd, HELPER_MODEL, PLATFORM_DAILY_QUESTIONS, type HelperTokens } from "@/lib/helper/model";
+import { HELPER_CAPS, HELPER_MODEL, type HelperTokens } from "@/lib/helper/model";
 import { helperStatusSchema, type HelperStatus } from "@/lib/helper/protocol";
 
 /**
@@ -26,7 +26,7 @@ export async function readHelperStatus(tenantId: string): Promise<HelperStatus> 
 
 const takenSchema = z.discriminatedUnion("ok", [
     z.object({ ok: z.literal(true), id: z.string(), used: z.number(), limit: z.number() }),
-    z.object({ ok: z.literal(false), reason: z.enum(["off", "limit", "paused"]) }),
+    z.object({ ok: z.literal(false), reason: z.enum(["off", "limit", "day", "paused"]) }),
 ]);
 export type TakenQuestion = z.infer<typeof takenSchema>;
 
@@ -35,16 +35,20 @@ export async function takeQuestion(tenantId: string, userId: string): Promise<Ta
     const { data, error } = await createSupabaseServiceClient().rpc("helper_take_question", {
         p_tenant_id: tenantId,
         p_user_id: userId,
-        p_platform_daily: PLATFORM_DAILY_QUESTIONS,
+        p_shop_daily: HELPER_CAPS.shopDaily,
+        p_platform_daily: HELPER_CAPS.platformDaily,
+        p_day_micro_usd: HELPER_CAPS.platformDayMicroUsd,
+        p_month_micro_usd: HELPER_CAPS.platformMonthMicroUsd,
+        p_open_micro_usd: HELPER_CAPS.openMicroUsd,
     });
     if (error) throw new Error(`Helper question could not be counted: ${error.message}`);
     return takenSchema.parse(data);
 }
 
-/** Writes what the question cost. A failed one stops counting against the shop's month. */
+/** Writes what the question cost. A failed one that cost nothing stops counting against the shop's month (helper_status). */
 export async function closeQuestion(
     id: string,
-    result: { outcome: "answered" | "declined" | "failed"; tokens: HelperTokens; tools: readonly string[] },
+    result: { outcome: "answered" | "declined" | "failed"; tokens: HelperTokens; costMicroUsd: number; tools: readonly string[] },
 ): Promise<void> {
     const { error } = await createSupabaseServiceClient()
         .from("helper_questions")
@@ -56,7 +60,7 @@ export async function closeQuestion(
             output_tokens: result.tokens.output,
             cache_write_tokens: result.tokens.cacheWrite,
             cache_read_tokens: result.tokens.cacheRead,
-            cost_micro_usd: costMicroUsd(result.tokens),
+            cost_micro_usd: result.costMicroUsd,
         })
         .eq("id", id);
     if (error) throw new Error(`Helper question ${id} could not be closed: ${error.message}`);

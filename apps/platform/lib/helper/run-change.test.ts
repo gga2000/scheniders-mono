@@ -32,10 +32,10 @@ const me = (over: Partial<McpCaller> = {}): McpCaller =>
     ({ userId: "u1", email: "a@b.c", displayName: "A", tenantId: SHOP, role: "admin", clientId: "fermi-helper", db: world.db, token: "t", appUrl: "", billingLocked: false, ...over }) as McpCaller;
 
 const price = (over: Partial<Extract<HelperChange, { kind: "price" }>> = {}): HelperChange => ({
-    kind: "price", productId: P1, variantId: null, name: "Envoy", from: 30000, to: 29000, websitePrice: null, followedProduct: false, ...over,
+    kind: "price", productId: P1, variantId: null, name: "Envoy", from: 30000, to: 29000, website: null, ownSizes: 0, followedProduct: false, ...over,
 });
 const stock = (over: Partial<Extract<HelperChange, { kind: "stock" }>> = {}): HelperChange => ({
-    kind: "stock", productId: P1, variantId: null, name: "Envoy", from: 4, to: 14, reason: "received", ...over,
+    kind: "stock", productId: P1, variantId: null, name: "Envoy", from: 4, to: 14, held: 0, reason: "received", ...over,
 });
 const expense: HelperChange = { kind: "expense", date: "2026-12-24", category: "shipping", amount: 25000, description: "توصيل" };
 const tokenFor = (change: HelperChange, owner: { tenantId: string; userId: string } = me()) => issueProposal(owner, change).token;
@@ -111,6 +111,29 @@ describe("a tapped card", () => {
     it("never reaches another shop's product", async () => {
         expect(await runChange(me(), tokenFor(price({ productId: P2 })))).toEqual({ ok: false, error: "stale" });
         expect(world.tables.products[1].price).toBe(30000);
+    });
+
+    it("writes nothing over a price that moved in the same second", async () => {
+        const from = world.db.from.bind(world.db);
+        let reads = 0;
+        world.db.from = ((table: string) => {
+            // The check has read 30,000; another person's 31,000 lands before the write.
+            if (table === "products" && ++reads === 2) world.tables.products[0].price = 31000;
+            return from(table);
+        }) as typeof world.db.from;
+        expect(await runChange(me(), tokenFor(price()))).toEqual({ ok: false, error: "stale" });
+        expect(world.tables.products[0].price).toBe(31000);
+        expect(world.tables.activity_logs).toHaveLength(0);
+    });
+
+    it("offers no way back to a number no card may set", async () => {
+        world.tables.products[0].stock_quantity = -3;
+        expect(await runChange(me(), tokenFor(stock({ from: -3, to: 5, reason: "count" })))).toEqual({ ok: true });
+    });
+
+    it("asks again for a card an older version of the app drew", async () => {
+        const old = { kind: "price", productId: P1, variantId: null, name: "Envoy", from: 30000, to: 29000, websitePrice: null, followedProduct: false };
+        expect(await runChange(me(), tokenFor(old as unknown as HelperChange))).toEqual({ ok: false, error: "expired" });
     });
 
     it("dies after ten minutes", async () => {

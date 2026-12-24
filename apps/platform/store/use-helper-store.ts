@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { HelperCard, HelperError, HelperRunError } from "@/lib/helper/protocol";
 
-/** One line of the conversation. It lives in memory only: closing the app forgets it. */
+/** One line of the conversation. It lives in memory only: closing the app or signing out forgets it. */
 export type HelperLine =
     | { id: string; from: "me"; text: string }
     | { id: string; from: "helper"; text: string; cards: HelperCard[]; error: HelperError | null; writing: boolean };
@@ -16,16 +16,18 @@ export type HelperCardState =
 
 interface HelperUIState {
     isOpen: boolean;
-    /** The shop the conversation is about: another shop starts a new one. */
-    tenantId: string | null;
+    /** The person and shop the conversation belongs to: anyone else, or another shop, starts a new one. */
+    owner: string | null;
     lines: HelperLine[];
     /** By the card's token; a card not here is still waiting. */
     cardStates: Record<string, HelperCardState>;
     setCardState: (token: string, state: HelperCardState) => void;
     open: () => void;
     close: () => void;
-    /** Empties the conversation, now for this shop. */
-    startFor: (tenantId: string | null) => void;
+    /** Empties the conversation, now for this person and shop. */
+    startFor: (owner: string | null) => void;
+    /** Someone signed out or in: their figures leave the screen with them. */
+    forget: () => void;
     add: (line: HelperLine) => void;
     /** Changes the answer being written. */
     patchAnswer: (id: string, patch: (line: Extract<HelperLine, { from: "helper" }>) => Partial<HelperLine>) => void;
@@ -33,13 +35,14 @@ interface HelperUIState {
 
 export const useHelperStore = create<HelperUIState>()((set) => ({
     isOpen: false,
-    tenantId: null,
+    owner: null,
     lines: [],
     cardStates: {},
     setCardState: (token, state) => set((s) => ({ cardStates: { ...s.cardStates, [token]: state } })),
     open: () => set({ isOpen: true }),
     close: () => set({ isOpen: false }),
-    startFor: (tenantId) => set({ tenantId, lines: [], cardStates: {} }),
+    startFor: (owner) => set({ owner, lines: [], cardStates: {} }),
+    forget: () => set({ isOpen: false, owner: null, lines: [], cardStates: {} }),
     add: (line) => set((s) => ({ lines: [...s.lines, line] })),
     patchAnswer: (id, patch) =>
         set((s) => ({

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { amountOf, formatAmount } from "@scheniders/shared";
 import { ArrowUpRight, ChevronRight, ClipboardCheck, PackageSearch, Truck, Undo2, Warehouse, type LucideIcon } from "lucide-react";
 import { HelperChangeCard } from "@/components/helper/helper-change-card";
 import { useLanguage } from "@/components/providers/language-provider";
@@ -75,7 +76,9 @@ function OrdersCard({ card, onOpenPage }: { card: Card<"orders">; onOpenPage: ()
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
                 </Link>
             ))}
-            {card.total > card.rows.length && <Foot>{t("helper.orders.more", { shown: card.rows.length, total: card.total })}</Foot>}
+            {(card.total > card.rows.length || card.atLeast) && (
+                <Foot>{t("helper.orders.more", { shown: card.rows.length, total: `${card.total}${card.atLeast ? "+" : ""}` })}</Foot>
+            )}
         </div>
     );
 }
@@ -108,14 +111,16 @@ function WaitingCard({ card, onOpenPage }: { card: Card<"waiting">; onOpenPage: 
 }
 
 function StockCard({ card, onOpenPage }: { card: Card<"stock">; onOpenPage: () => void }) {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
+    const amount = ({ available, soldBy }: Card<"stock">["rows"][number]) =>
+        soldBy ? formatAmount(amountOf(available, soldBy.step), soldBy.unit, language) : available;
     return (
         <div className={BOX}>
             {card.rows.map((row, i) => (
                 <Link key={i} href={row.href} onClick={onOpenPage} className={ROW}>
                     <span dir="auto" className="min-w-0 flex-1 text-left truncate font-medium">{row.name}</span>
                     <span dir="auto" className={cn("shrink-0 tabular-nums", row.low ? "font-bold text-red-600 dark:text-red-400" : "text-muted")}>
-                        {t("helper.stock.left", { count: row.available })}
+                        {t("helper.stock.left", { count: amount(row) })}
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
                 </Link>

@@ -19,6 +19,7 @@ import { unlinkAppDevice } from "@/lib/android-app-client";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
 import { hydrateBootQueries, takeBoot, type TakenBoot } from "@/lib/boot/take";
 import { getQueryClient } from "@/lib/query-client";
+import { useHelperStore } from "@/store/use-helper-store";
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -38,6 +39,7 @@ function forgetDeviceData(): void {
     // person to sign in in the same tab would see it until each query
     // refetched.
     getQueryClient().clear();
+    useHelperStore.getState().forget();
     clearPersistedBooks().catch((err: unknown) => reportOrderError(err, { operation: "orders-book-clear" }));
     try {
         for (const key of Object.keys(window.localStorage)) {
@@ -288,7 +290,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     // Another account signed in over this one (a QR or passkey
                     // sign-in without signing out first): nothing cached for
                     // the last account may show to this one.
-                    if (!isSameUser && currentUserIdRef.current !== null) getQueryClient().clear();
+                    if (!isSameUser && currentUserIdRef.current !== null) {
+                        getQueryClient().clear();
+                        useHelperStore.getState().forget();
+                    }
 
                     setUser(currentSession.user);
                     setSession(currentSession);

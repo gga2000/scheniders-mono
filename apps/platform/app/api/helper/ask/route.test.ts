@@ -2,7 +2,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+const warned = vi.fn();
+vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn(), captureMessage: (...a: unknown[]) => warned(...a) }));
+const kept: Promise<unknown>[] = [];
+vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: (run: () => Promise<unknown>) => kept.push(run()) }));
 vi.mock("@/lib/job-monitor", () => ({ withFailureReport: (_name: string, handler: unknown) => handler }));
 const signedIn = vi.fn();
 vi.mock("@/lib/auth/require-metered-caller", () => ({ requireMeteredCaller: () => signedIn() }));
@@ -25,7 +28,9 @@ beforeEach(() => {
     signedIn.mockResolvedValue({ ok: true, tenantId: "shop-a", userId: "u1" });
     key.mockReturnValue("k");
     take.mockResolvedValue({ ok: true, id: "q1", used: 5, limit: 30 });
-    answer.mockResolvedValue({ outcome: "answered", tokens, tools: [] });
+    answer.mockResolvedValue({ outcome: "answered", tokens, costMicroUsd: 900, tools: [] });
+    close.mockResolvedValue(undefined);
+    kept.length = 0;
 });
 
 describe("asking the helper", () => {
@@ -37,12 +42,13 @@ describe("asking the helper", () => {
         expect(take).not.toHaveBeenCalled();
     });
 
-    it.each([["off", 403], ["limit", 429], ["paused", 429]])("asks no model when the shop is refused: %s", async (reason, status) => {
+    it.each([["off", 403], ["limit", 429], ["day", 429], ["paused", 429]])("asks no model when the shop is refused: %s", async (reason, status) => {
         take.mockResolvedValue({ ok: false, reason });
         const response = await ask();
         expect(response.status).toBe(status);
         expect(await response.json()).toEqual({ error: reason });
         expect(answer).not.toHaveBeenCalled();
+        expect(warned).toHaveBeenCalledTimes(reason === "paused" ? 1 : 0);
     });
 
     it("counts nothing for a signed-out caller or a bad body", async () => {
@@ -52,12 +58,24 @@ describe("asking the helper", () => {
         expect(take).not.toHaveBeenCalled();
     });
 
-    it("counts the shop from the session, and gives a failed question back", async () => {
+    it("counts the shop from the session, and gives a failed question back only when it cost nothing", async () => {
         const read = async () => (await (await ask()).text()).trim().split("\n").map((line) => JSON.parse(line));
         expect(await read()).toEqual([{ type: "done", used: 5, limit: 30 }]);
         expect(take).toHaveBeenCalledWith("shop-a", "u1");
-        answer.mockResolvedValue({ outcome: "failed", tokens, tools: [] });
+        answer.mockResolvedValue({ outcome: "failed", tokens, costMicroUsd: 0, tools: [] });
         expect(await read()).toEqual([{ type: "done", used: 4, limit: 30 }]);
-        expect(close).toHaveBeenLastCalledWith("q1", { outcome: "failed", tokens, tools: [] });
+        expect(close).toHaveBeenLastCalledWith("q1", { outcome: "failed", tokens, costMicroUsd: 0, tools: [] });
+        answer.mockResolvedValue({ outcome: "failed", tokens, costMicroUsd: 900, tools: [] });
+        expect(await read()).toEqual([{ type: "done", used: 5, limit: 30 }]);
+    });
+
+    it("keeps the server up until the cost is written, even when the person left", async () => {
+        let answered: (result: unknown) => void = () => {};
+        answer.mockReturnValue(new Promise((done) => (answered = done)));
+        const response = await ask();
+        await response.body?.cancel();
+        answered({ outcome: "answered", tokens, costMicroUsd: 900, tools: [] });
+        await Promise.all(kept);
+        expect(close).toHaveBeenCalledTimes(1);
     });
 });

@@ -26,6 +26,14 @@ export function HelperChangeCard({ card }: { card: Extract<HelperCard, { kind: "
     const big =
         change.kind === "price" && change.from !== null && change.from > 0 && (change.to * BIG_MOVE < change.from || change.to > change.from * BIG_MOVE);
 
+    const notes: string[] = [];
+    if (change.kind === "stock" && change.held > 0) notes.push(t("helper.change.held", { held: number(change.held), left: number(change.to - change.held) }));
+    if (change.kind === "price" && change.website) {
+        const { from, to } = change.website;
+        notes.push(from === to ? t("helper.change.website", { price: number(from) }) : t("helper.change.websiteMoves", { from: number(from), to: number(to) }));
+    }
+    if (change.kind === "price" && change.ownSizes > 0) notes.push(t("helper.change.ownSizes", { count: change.ownSizes }));
+
     const tap = (token: string, undoing: boolean) => {
         if (run.isPending) return;
         run.mutate(
@@ -68,9 +76,9 @@ export function HelperChangeCard({ card }: { card: Extract<HelperCard, { kind: "
                     <span dir="auto">{t("helper.change.big")}</span>
                 </p>
             )}
-            {change.kind === "price" && change.websitePrice !== null && (
-                <p dir="auto" className="mt-2 text-left text-xs text-muted">{t("helper.change.website", { price: number(change.websitePrice) })}</p>
-            )}
+            {notes.map((note) => (
+                <p key={note} dir="auto" className="mt-2 text-left text-xs text-muted">{note}</p>
+            ))}
 
             <div className="mt-3 flex min-h-9 items-center gap-2" aria-live="polite">
                 {state.step === "waiting" && (
