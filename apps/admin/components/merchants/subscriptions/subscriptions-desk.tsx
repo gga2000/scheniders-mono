@@ -2,9 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, SearchX, Store } from "lucide-react";
+import { ChevronLeft, ChevronRight, CreditCard, SearchX, Store } from "lucide-react";
 import { BulkActionDialog } from "@/components/merchants/bulk-action-dialog";
 import { MerchantBulkBar } from "@/components/merchants/merchant-bulk-bar";
+import { FilterDropdown, planOptions } from "@/components/merchants/merchant-filter-bar-v2";
+import { MerchantsThinBar } from "@/components/merchants/merchants-thin-bar";
+import { ScrollingToolbar } from "@/components/merchants/scrolling-toolbar";
 import { IconTile } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
@@ -28,6 +31,7 @@ import { TONE } from "./state-pill";
 import { SubscriptionCard } from "./subscription-card";
 import { SubscriptionSheet } from "./subscription-sheet";
 import { SubscriptionCardsSkeleton, SubscriptionSheetSkeleton } from "./subscriptions-skeleton";
+import { SubscriptionsSearch } from "./subscriptions-search";
 import { SubscriptionsToolbar } from "./subscriptions-toolbar";
 
 /** The search box waits this long after the last key before it asks the server. */
@@ -152,6 +156,11 @@ export function SubscriptionsDesk({ langSwitch }: { langSwitch?: ReactNode }) {
     setPage(1);
   }
 
+  function pickPlan(next: string | null) {
+    setPlan(next);
+    setPage(1);
+  }
+
   function handleBulkAction(action: string) {
     if (action === "export") {
       downloadSelectedShops([...selected]).catch(() => toast.error(t("The export failed. Try again.", "ما كدرنا نصدّر. جرّب مرة ثانية.")));
@@ -173,6 +182,36 @@ export function SubscriptionsDesk({ langSwitch }: { langSwitch?: ReactNode }) {
     setShopQueue(queueKey ? queueKey.split(",") : []);
   }, [queueKey, setShopQueue]);
 
+  const stateChips = (
+    <div className="flex flex-wrap items-center gap-2">
+      <StateChip label={t("All", "الكل")} count={data?.all} tone="grey" picked={state === null} onPick={() => pick(null)} />
+      {SUBSCRIPTION_STATES.filter((s) => MAIN_STATES.includes(s) || showMore || state === s)
+        .sort((a, b) => Number(MAIN_STATES.includes(b)) - Number(MAIN_STATES.includes(a)))
+        .map((s) => (
+          <StateChip
+            key={s}
+            label={stateFacts(s, lang).label}
+            hint={stateFacts(s, lang).hint}
+            count={counts ? (counts[s] ?? 0) : undefined}
+            tone={stateFacts(s).tone}
+            picked={state === s}
+            onPick={() => pick(s)}
+          />
+        ))}
+      <button
+        type="button"
+        aria-expanded={showMore}
+        onClick={() => setShowMore((v) => !v)}
+        className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold text-foreground/70 hover:text-foreground border border-[var(--card-border)]"
+      >
+        {showMore ? t("Less", "أقل") : t("More", "المزيد")}
+        {!showMore && moreCount !== undefined && (
+          <span className="rounded-full bg-foreground/5 px-2 text-xs tabular-nums">{formatCount(moreCount)}</span>
+        )}
+      </button>
+    </div>
+  );
+
   return (
     <div className="p-4 md:p-6 space-y-4 merchants-page">
       <div className="flex items-start justify-between gap-3">
@@ -190,49 +229,41 @@ export function SubscriptionsDesk({ langSwitch }: { langSwitch?: ReactNode }) {
 
       <NumbersBar bar={data?.bar} />
 
-      <div className="rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] p-5 space-y-4">
-        <SubscriptionsToolbar
-          typed={typed}
-          onTyped={setTyped}
-          plan={plan}
-          onPlan={(next) => {
-            setPlan(next);
-            setPage(1);
-          }}
-          shownIds={shops.map((shop) => shop.id)}
-          total={data?.total}
-          isFetching={isFetching}
-          onRefresh={() => refetch()}
-        />
-
-        <div className="flex flex-wrap items-center gap-2">
-          <StateChip label={t("All", "الكل")} count={data?.all} tone="grey" picked={state === null} onPick={() => pick(null)} />
-          {SUBSCRIPTION_STATES.filter((s) => MAIN_STATES.includes(s) || showMore || state === s)
-            .sort((a, b) => Number(MAIN_STATES.includes(b)) - Number(MAIN_STATES.includes(a)))
-            .map((s) => (
-              <StateChip
-                key={s}
-                label={stateFacts(s, lang).label}
-                hint={stateFacts(s, lang).hint}
-                count={counts ? (counts[s] ?? 0) : undefined}
-                tone={stateFacts(s).tone}
-                picked={state === s}
-                onPick={() => pick(s)}
-              />
-            ))}
-          <button
-            type="button"
-            aria-expanded={showMore}
-            onClick={() => setShowMore((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold text-foreground/70 hover:text-foreground border border-[var(--card-border)]"
-          >
-            {showMore ? t("Less", "أقل") : t("More", "المزيد")}
-            {!showMore && moreCount !== undefined && (
-              <span className="rounded-full bg-foreground/5 px-2 text-xs tabular-nums">{formatCount(moreCount)}</span>
-            )}
-          </button>
-        </div>
-      </div>
+      <ScrollingToolbar
+        listKey={JSON.stringify([state, plan, search])}
+        full={(onThin) => (
+          <div className={cn("rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] p-5 space-y-4", onThin && "shadow-xl shadow-black/10")}>
+            <SubscriptionsToolbar
+              typed={typed}
+              onTyped={setTyped}
+              plan={plan}
+              onPlan={pickPlan}
+              shownIds={shops.map((shop) => shop.id)}
+              total={data?.total}
+              isFetching={isFetching}
+              onRefresh={() => refetch()}
+              onThin={onThin}
+            />
+            {stateChips}
+          </div>
+        )}
+        thin={(onFull) => (
+          <MerchantsThinBar
+            count={data?.total}
+            search={<SubscriptionsSearch typed={typed} onTyped={setTyped} hint={t("Name, number, phone", "اسم، رقم، موبايل")} />}
+            filters={
+              <div className="space-y-3">
+                {stateChips}
+                <FilterDropdown icon={CreditCard} label={t("Plan", "الباقة")} value={plan} options={planOptions(t)} onChange={pickPlan} />
+              </div>
+            }
+            filtersOn={Number(state !== null) + Number(plan !== null)}
+            selectedCount={selected.size}
+            onClearSelection={clearSelection}
+            onFull={onFull}
+          />
+        )}
+      />
 
       <StaleLine read={read} what={t("the subscriptions", "الاشتراكات")} kept="list" />
 

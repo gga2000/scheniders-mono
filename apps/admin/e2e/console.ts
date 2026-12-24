@@ -98,6 +98,8 @@ export const test = base.extend<{ watch: ConsoleWatch }>({
     await page.exposeBinding("reportScriptPolicyBreach", (_source, breach: string) => {
       watch.problems.push(`script policy: ${breach}`);
     });
+    // The console starts in Arabic; the tests read its English words.
+    await page.addInitScript(() => window.localStorage.setItem("adminMerchantsLang", "en"));
     await page.addInitScript(() => {
       const report = (window as unknown as { reportScriptPolicyBreach: (breach: string) => void }).reportScriptPolicyBreach;
       document.addEventListener("securitypolicyviolation", (event) => {

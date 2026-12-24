@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ConsoleLang } from "@/lib/console-lang";
 
 /**
  * The console's hourly pg_cron jobs, by the name pg_cron runs them under.
@@ -14,6 +15,11 @@ export type HourlyJob = z.infer<typeof hourlyJobSchema>;
 export const HOURLY_JOBS: Record<HourlyJob, string> = {
   "lift-ended-pauses": "The pause lift",
   "refresh-lead-scores": "The lead score refresh",
+};
+
+const HOURLY_JOBS_AR: Record<HourlyJob, string> = {
+  "lift-ended-pauses": "شغلة رفع الإيقاف",
+  "refresh-lead-scores": "شغلة تحديث نقاط العملاء",
 };
 
 /** An hour between runs, and five minutes of slack for the run itself. */
@@ -45,10 +51,12 @@ export function isVercelJob(job: string): boolean {
 }
 
 /** A job's name as staff read it: an hourly job by what it does, any other by its pg_cron name, or its jobid when it has no name. */
-export function jobLabel(job: string): string {
-  if (isVercelJob(job)) return `The scheduled job ${job.slice(VERCEL_JOB_PREFIX.length)}`;
-  if (isHourlyJob(job)) return HOURLY_JOBS[job];
+export function jobLabel(job: string, lang: ConsoleLang = "en"): string {
+  const ar = lang === "ar";
+  if (isVercelJob(job)) return `${ar ? "الشغلة المجدولة" : "The scheduled job"} ${job.slice(VERCEL_JOB_PREFIX.length)}`;
+  if (isHourlyJob(job)) return ar ? HOURLY_JOBS_AR[job] : HOURLY_JOBS[job];
   const unnamed = UNNAMED_JOB.exec(job);
+  if (ar) return unnamed ? `شغلة بقاعدة البيانات بلا اسم (jobid ${unnamed[1]})` : `شغلة قاعدة البيانات ${job}`;
   return unnamed ? `The database job with no name (jobid ${unnamed[1]})` : `The database job ${job}`;
 }
 

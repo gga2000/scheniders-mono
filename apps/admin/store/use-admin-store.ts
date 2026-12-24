@@ -156,18 +156,22 @@ const DEFAULT_COLUMN_ORDER: MerchantColumnId[] = [
 const noTicks = () => ({ selectedMerchants: new Set<string>(), lastSelectedIndex: null });
 
 /**
- * Whether a filter, not the search, narrows the merchant list. An empty list
- * under one says no shop matches, not that no shop has signed up: the date
- * range was left out, so "Today" with no new shop said "No merchants yet".
+ * How many filters narrow the merchant list; the search is not one. An empty
+ * list under any says no shop matches, not that no shop has signed up: the date
+ * range was left out, so "Today" with no new shop said "No merchants yet". Its
+ * two days count as one filter.
  */
-export function merchantFiltersOn(
-  s: Pick<AdminFilterState, "planFilter" | "statusFilter" | "cityFilter" | "balanceFilter" | "healthFilter" | "dateRange" | "callsDueFilter" | "advancedFilters">,
-): boolean {
-  return !!(
-    s.planFilter || s.statusFilter || s.cityFilter || s.balanceFilter || s.healthFilter ||
-    s.dateRange.from || s.dateRange.to || s.callsDueFilter || s.advancedFilters
-  );
+export function merchantFilterCount(s: MerchantFilters): number {
+  return [
+    s.planFilter, s.statusFilter, s.cityFilter, s.balanceFilter, s.healthFilter,
+    s.dateRange.from || s.dateRange.to, s.callsDueFilter, s.advancedFilters,
+  ].filter(Boolean).length;
 }
+
+type MerchantFilters = Pick<
+  AdminFilterState,
+  "planFilter" | "statusFilter" | "cityFilter" | "balanceFilter" | "healthFilter" | "dateRange" | "callsDueFilter" | "advancedFilters"
+>;
 
 export const useAdminStore = create<AdminStore>()(
   persist(

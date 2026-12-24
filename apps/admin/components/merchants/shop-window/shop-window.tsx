@@ -12,6 +12,7 @@ import { hasPermission } from "@/lib/admin-permissions";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
 import { keptRequestIds } from "@/lib/request-ids";
 import { freeDaysKind, isSubscriptionRunning, moreActions, shopActionKey, type MoreAction, type ShopFacts } from "@/lib/shop-actions";
+import { askState } from "@/lib/subscription-desk";
 import { shopStatusLine } from "@/lib/shop-status";
 import { loadFailureKind } from "@/lib/load-failure";
 import type { AdminAction, TenantRestrictions } from "@/types/admin";
@@ -31,7 +32,7 @@ import { cn } from "@/lib/utils";
 import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT } from "@/lib/console-lang";
 import { ShopWindowHeader } from "./shop-window-header";
 import { ShopWindowVerdict } from "./shop-window-verdict";
-import { nextShortCharge, ShopWindowOverview } from "./shop-window-overview";
+import { nextShortCharge, ShopWindowOverview, windowStop } from "./shop-window-overview";
 import { shopInLists, ShopWindowSkeleton } from "./shop-window-skeleton";
 import { OwnerCard, PinnedNoteCard, ShopFactsCard } from "./shop-window-rail";
 import { ShopWindowForm, type RailForm } from "./shop-window-forms";
@@ -258,7 +259,9 @@ function ShopWindowLoaded({
   };
   const daysKind = freeDaysKind(facts, can);
   const more = moreActions(facts, can);
-  const line = shopStatusLine(data, new Date(), lang);
+  // One day the shop stops: the band, the first tile, the money card and the message all say this one.
+  const stop = windowStop(data, desk, now);
+  const line = shopStatusLine(data, new Date(), lang, stop);
   const pager = queuePlace(round?.order ?? queue, shopId);
   const activeTeam = team.filter((member) => member.status === "active").length;
 
@@ -332,7 +335,7 @@ function ShopWindowLoaded({
       />
       <ShopWindowVerdict
         line={line}
-        tone={verdictTone(line, desk?.state ?? null)}
+        tone={verdictTone(line, desk ? askState(desk, now) : null)}
         desk={desk}
         phone={tenant.contact_phone}
         shopName={tenant.business_name}
@@ -350,7 +353,7 @@ function ShopWindowLoaded({
       >
         {/* The four facts, across the window under the band: they stay in view while the tabs scroll. */}
         <section className="col-span-full" aria-label={t("Four facts", "أربع معلومات")}>
-          <ShopWindowFacts read={factsRead} now={now} shortCharge={nextShortCharge(data, now)} />
+          <ShopWindowFacts read={factsRead} now={now} stop={stop} shortCharge={nextShortCharge(data, now)} />
         </section>
 
         {/* Left: the shop's cards, under tabs. */}
@@ -409,7 +412,12 @@ function ShopWindowLoaded({
                   }}
                 />
               )}
-              <ShopWindowOverview data={data} desk={desk} onRenewal={() => openForm("renewal")} waiting={writing} />
+              <ShopWindowOverview
+                data={data}
+                desk={desk}
+                stop={stop}
+                feesOnlyDays={windowFacts?.wallet.days_left ?? null}
+                onRenewal={() => openForm("renewal")} waiting={writing} />
               <RecentOrdersSection merchantId={shopId} limit={3} />
             </>
           )}

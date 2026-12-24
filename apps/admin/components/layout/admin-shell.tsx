@@ -10,9 +10,10 @@ import { useRouter } from "next/navigation";
 import { LazyMotion, MotionConfig } from "framer-motion";
 import { DEFAULT_TRANSITION } from "@scheniders/ui/motion";
 import { AdminSidebar } from "./admin-sidebar";
-import { AdminTopbar } from "./admin-topbar";
+import { AdminTopbar, type PageName } from "./admin-topbar";
 import { AccessCheckNotice } from "./access-check-notice";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
+import { ConsoleLangProvider, keepLangCookie, useMerchantsLang } from "@/lib/console-lang";
 import { mayStopHeldWork } from "@/hooks/use-leave-guard";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { cn } from "@/lib/utils";
@@ -52,8 +53,14 @@ function setSidebarCollapsed(collapsed: boolean) {
   for (const listener of sidebarListeners) listener();
 }
 
-/** `pageName` names the tab where the address names no page (app/not-found.tsx). */
-export function AdminShell({ children, pageName }: { children: React.ReactNode; pageName?: string }) {
+/**
+ * The console's frame: the menu, the top bar with the search and the bell, and
+ * the command list, in the language the person picked. The language stops at
+ * the frame: a page that offers Arabic wraps itself, and a page written in
+ * English only stays all English inside the Arabic frame.
+ * `pageName` names the tab where the address names no page (app/not-found.tsx).
+ */
+export function AdminShell({ children, pageName }: { children: React.ReactNode; pageName?: PageName }) {
   const router = useRouter();
   const { user, profile, role, signOut } = useAdminAuth();
   const commandPalette = useCommandPalette();
@@ -67,6 +74,10 @@ export function AdminShell({ children, pageName }: { children: React.ReactNode; 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isMobile = useIsMobile();
+  const [lang] = useMerchantsLang();
+
+  // A language picked before the server was told of it: the next page comes in it.
+  useEffect(keepLangCookie, []);
 
   const handleSetMobileMenuOpen = useCallback((open: boolean) => {
     setMobileMenuOpen(open);
@@ -111,15 +122,17 @@ export function AdminShell({ children, pageName }: { children: React.ReactNode; 
     <LazyMotion features={loadMotionFeatures}>
       <MotionConfig reducedMotion="user" transition={DEFAULT_TRANSITION}>
         <div className="flex min-h-screen bg-background text-foreground">
-          <AdminSidebar
-            collapsed={isCollapsed}
-            setCollapsed={setSidebarCollapsed}
-            isMobile={isMobile}
-            mobileMenuOpen={mobileMenuOpen}
-            setMobileMenuOpen={handleSetMobileMenuOpen}
-            user={sidebarUser}
-            onSignOut={handleSignOut}
-          />
+          <ConsoleLangProvider lang={lang}>
+            <AdminSidebar
+              collapsed={isCollapsed}
+              setCollapsed={setSidebarCollapsed}
+              isMobile={isMobile}
+              mobileMenuOpen={mobileMenuOpen}
+              setMobileMenuOpen={handleSetMobileMenuOpen}
+              user={sidebarUser}
+              onSignOut={handleSignOut}
+            />
+          </ConsoleLangProvider>
 
           {/*
             The room for the fixed menu is set in CSS, so the server's page
@@ -137,24 +150,27 @@ export function AdminShell({ children, pageName }: { children: React.ReactNode; 
               mounted && "transition-[margin-left] duration-500 ease-in-out",
             )}
           >
-            <AdminTopbar
-              user={topbarUser}
-              onMenuClick={() => handleSetMobileMenuOpen(true)}
-              isMobile={isMobile}
-              onOpenCommandPalette={commandPalette.open}
-              pageName={pageName}
-            />
+            <ConsoleLangProvider lang={lang}>
+              <AdminTopbar
+                user={topbarUser}
+                onMenuClick={() => handleSetMobileMenuOpen(true)}
+                isMobile={isMobile}
+                onOpenCommandPalette={commandPalette.open}
+                pageName={pageName}
+              />
+            </ConsoleLangProvider>
 
             <div className="max-w-[1800px] mx-auto">
-              <AccessCheckNotice />
+              <ConsoleLangProvider lang={lang}>
+                <AccessCheckNotice />
+              </ConsoleLangProvider>
               {children}
             </div>
           </main>
 
-          <CommandPalette
-            isOpen={commandPalette.isOpen}
-            onClose={commandPalette.close}
-          />
+          <ConsoleLangProvider lang={lang}>
+            <CommandPalette isOpen={commandPalette.isOpen} onClose={commandPalette.close} />
+          </ConsoleLangProvider>
           <WatchlistSync />
           <PageOpenCounter />
         </div>
