@@ -26,6 +26,7 @@ describe("buildBrandKitVars — default snapshot", () => {
     expect(vars).toMatchInlineSnapshot(`
       {
         "--bk-accent": "#ffd84a",
+        "--bk-accent-on-ink": "#ffd84a",
         "--bk-border-thickness": "3px",
         "--bk-border-thickness-bold": "4px",
         "--bk-danger": "#ef4444",
@@ -37,6 +38,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-duration-drift": "22000ms",
         "--bk-duration-fast": "150ms",
         "--bk-duration-reveal": "700ms",
+        "--bk-field-border": "var(--bk-border-thickness) solid var(--bk-ink)",
         "--bk-focus-ring": "rgb(255 90 138 / 0.5)",
         "--bk-font-body": "var(--font-dm-sans, 'DM Sans'), var(--font-dm-sans, 'DM Sans'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
         "--bk-font-body-ar": "var(--font-dm-sans, 'DM Sans'), var(--font-dm-sans, 'DM Sans'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
@@ -55,6 +57,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-primary-disabled": "rgb(255 90 138 / 0.4)",
         "--bk-primary-hover": "#e8547f",
         "--bk-primary-soft": "rgb(255 90 138 / 0.12)",
+        "--bk-primary-text": "#1a1a1a",
         "--bk-radius-card": "16px",
         "--bk-radius-input": "12px",
         "--bk-radius-pill": "9999px",

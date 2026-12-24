@@ -18,7 +18,9 @@
 import { useId, useState } from "react";
 import { isValidIraqiMobile, resolveI18n } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon } from "./helpers/primitives";
+import { readingTextClass } from "./helpers/reading";
 import { useStoreBase } from "./helpers/store-context";
+import { FIELD_BORDER, cn } from "./helpers/utils";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./track_order_lookup";
 
@@ -115,7 +117,7 @@ export function TrackOrderLookupRender({
     "w-full px-3 py-3 font-body text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus";
   const inputStyle: React.CSSProperties = {
     backgroundColor: "var(--bk-surface, #ffffff)",
-    border: INK_BORDER,
+    border: FIELD_BORDER,
     borderRadius: "var(--bk-radius-input, 0.75rem)",
     color: "var(--bk-ink, #1a1a1a)",
   };
@@ -125,7 +127,7 @@ export function TrackOrderLookupRender({
   return (
     <section className="px-4 py-bk-section-dense">
       <div
-        className="mx-auto max-w-2xl p-bk-lg sm:p-bk-xl"
+        className={cn("mx-auto max-w-2xl p-bk-lg sm:p-bk-xl", readingTextClass(locale))}
         style={{
           backgroundColor: "var(--bk-surface-alt, #f7f4ee)",
           color: "var(--bk-ink, #1a1a1a)",
@@ -135,7 +137,8 @@ export function TrackOrderLookupRender({
       >
         <CenteredSectionHeader
           as="h2"
-          align="start"
+          align="reading"
+          locale={locale}
           title={heading}
           titleField="heading_i18n"
           subtitle={subheading || undefined}
