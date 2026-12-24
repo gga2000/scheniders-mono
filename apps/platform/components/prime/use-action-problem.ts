@@ -18,6 +18,8 @@ export function useActionProblem() {
                 return t("prime.cash.error.paysCustomer");
             case "not_on_payment":
                 return t("prime.cash.error.notOnPayment");
+            case "future_day":
+                return t("prime.received.futureDay");
             case "unknown_payment":
                 return t("prime.cash.error.unknownPayment");
             case "prime_rejected":
