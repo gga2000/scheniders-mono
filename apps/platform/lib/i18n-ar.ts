@@ -7954,6 +7954,7 @@ export const ar: Record<string, string> = {
 
     // ── Search ──
     "search.placeholder": "ابحث عن طلب أو زبون أو منتج",
+    "search.goTo": "وين تريد تروح؟",
     "search.in": "في",
     "search.noResults": "ماكو نتائج لـ",
     "search.customerOrders": "{count} طلب",
