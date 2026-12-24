@@ -1,7 +1,7 @@
 import { db, rows } from "../src/backend";
-import { expectStatus, haveOrder, orderById, ordersOf, setStatus, stockOf } from "../src/orders";
+import { cardOf, expectStatus, haveOrder, orderById, ordersOf, setStatus, stockOf } from "../src/orders";
 import { addProduct, balanceOf, openPaidShop, openShop, uniquePhone } from "../src/shop";
-import { expect, test, type } from "../src/test";
+import { expect, test, type, type People } from "../src/test";
 
 const FEE = 55;
 
@@ -62,6 +62,47 @@ test("confirm, dispatch, deliver: the stock leaves once and the wallet pays one 
     await expectStatus(order.id, "confirmed");
     await expect.poll(() => balanceOf(shop.id)).toBe(10_000);
     await expect.poll(() => stockOf(product)).toMatchObject({ stock_quantity: 10, reserved_quantity: 2 });
+});
+
+/** Three orders of one shop, all ticked on the orders page, and the row of buttons that opens for them. */
+async function tickThree(people: People, status: string) {
+    const shop = await openPaidShop(10_000);
+    const product = await addProduct(shop, { stock: 10 });
+    const one = await haveOrder(shop, product, { status, customer: "سارة محمود" });
+    const two = await haveOrder(shop, product, { status, customer: "حيدر جواد" });
+    const three = await haveOrder(shop, product, { status, customer: "نور علي" });
+    const page = await people.merchant(shop.owner);
+    await page.goto("/orders");
+    for (const order of [one, two, three]) await expect(cardOf(page, order)).toBeVisible();
+    await page.getByTitle("تحديد الكل").click();
+    const bar = page.getByRole("button", { name: "إرسال رسالة واتساب" }).locator("..");
+    return { shop, product, page, bar, one, two, three };
+}
+
+test("many orders move at once, and the page says so", async ({ people }) => {
+    const { product, page, bar, one, two, three } = await tickThree(people, "new");
+    await bar.getByRole("button", { name: "تأكيد", exact: true }).click();
+    await expect(page.getByText("3 طلبات صارت مؤكد", { exact: true })).toBeVisible();
+    for (const order of [one, two, three]) await expectStatus(order.id, "confirmed");
+    await expect.poll(() => stockOf(product)).toMatchObject({ stock_quantity: 10, reserved_quantity: 3 });
+});
+
+test("many orders move at once, but not one a colleague just changed", async ({ people }) => {
+    const { shop, page, bar, one, two, three } = await tickThree(people, "confirmed");
+    // The colleague's edit lands just before the move does.
+    await page.route("**/rest/v1/orders?*", async (route) => {
+        if (route.request().method() === "PATCH") {
+            const { error } = await shop.owner.api.from("orders").update({ address_details: "المنصور، قرب المتحف" }).eq("id", three.id);
+            expect(error).toBeNull();
+        }
+        await route.continue();
+    });
+    await bar.getByRole("button", { name: "قيد التوصيل", exact: true }).click();
+    await expect(page.getByText("ما تحدّثت 1 من 3", { exact: true })).toBeVisible();
+    await expect(page.getByText(`غيّرها أحد قبلك: 1. حدّث الصفحة وجرّب مرة ثانية. الطلبات: #${three.order_id}`, { exact: true })).toBeVisible();
+    await expectStatus(one.id, "in_transit");
+    await expectStatus(two.id, "in_transit");
+    expect((await orderById(three.id)).status).toBe("confirmed");
 });
 
 test("a delivery during the trial is free", async () => {

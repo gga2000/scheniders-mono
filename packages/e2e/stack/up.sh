@@ -31,7 +31,9 @@ fetch() { # image:tag, registries...
 }
 SUPABASE=(ghcr.io/supabase mirror.gcr.io/supabase public.ecr.aws/supabase)
 fetching=()
-for image in postgres:17.4.1.054 gotrue:v2.186.0 storage-api:v1.25.7 postgrest:v12.2.12; do fetch "$image" "${SUPABASE[@]}" & fetching+=($!); done
+# postgrest is live's own version (PostgrestVersion in packages/supabase/src/database.types.ts):
+# 12.2 to 14.1 answer an update filtered on a column it changes with an empty list.
+for image in postgres:17.4.1.054 gotrue:v2.186.0 storage-api:v1.25.7 postgrest:v14.5; do fetch "$image" "${SUPABASE[@]}" & fetching+=($!); done
 fetch caddy:2 mirror.gcr.io/library public.ecr.aws/docker/library docker.io/library & fetching+=($!)
 for one in "${fetching[@]}"; do wait "$one"; done
 
@@ -103,7 +105,7 @@ SQL
 run rest --network host -e PGRST_DB_URI=postgres://authenticator:postgres@localhost:54322/postgres \
     -e PGRST_DB_SCHEMAS=public,graphql_public -e PGRST_DB_EXTRA_SEARCH_PATH=public,extensions -e PGRST_DB_ANON_ROLE=anon \
     -e PGRST_JWT_SECRET="$JWT_SECRET" -e PGRST_DB_MAX_ROWS=1000 -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=54323 \
-    "fermi-e2e/postgrest:v12.2.12"
+    "fermi-e2e/postgrest:v14.5"
 run gateway --network host -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" fermi-e2e/caddy:2
 answers gateway http://localhost:54321/ready
 echo "backend ready on http://localhost:54321"
