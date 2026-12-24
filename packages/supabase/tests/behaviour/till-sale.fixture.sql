@@ -51,6 +51,9 @@ CREATE TABLE public.orders (
  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz DEFAULT now(), delivered_at timestamptz, completed_at timestamptz, deleted_at timestamptz, is_test boolean DEFAULT false, guide_practice boolean DEFAULT false,
  till_session_id uuid, shop_id uuid, billing_phase text, product_cost numeric, item_unit_costs numeric[]);
 CREATE UNIQUE INDEX ON public.orders (tenant_id, idempotency_key);
+-- Marks a till sale from birth (20261224150346); the newest body goes on top.
+CREATE FUNCTION public.orders_till_server_only() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;
+CREATE TRIGGER trg_orders_till_server_only BEFORE INSERT OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_till_server_only();
 CREATE TABLE public.order_payments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL, order_id uuid NOT NULL REFERENCES public.orders(id), method text NOT NULL, amount bigint NOT NULL CHECK (amount>0), tendered bigint, created_by uuid, created_at timestamptz NOT NULL DEFAULT now());
 CREATE FUNCTION public.is_tenant_admin(t uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT EXISTS (SELECT 1 FROM public.tenant_members WHERE tenant_id=t AND user_id=auth.uid() AND role='admin') $$;
 CREATE FUNCTION public.renew_subscription_core(uuid, timestamptz) RETURNS void LANGUAGE sql AS $$ SELECT $$;

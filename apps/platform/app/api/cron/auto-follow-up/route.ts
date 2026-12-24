@@ -173,6 +173,13 @@ async function runFollowUp(request: Request) {
     if (!result.success) {
         console.error(`[Auto Follow-up] Failed to send ${templateType} for ${order.order_id}:`, result.error);
 
+        // Interakt may already have the message: the claim stays and QStash
+        // gets a 200, or the customer would get the same message again.
+        if (result.maybeSent) {
+            await flagOrderForWhatsAppFailure(orderUuid, result, order.order_id, order.phone);
+            return NextResponse.json({ skipped: true, reason: "send_outcome_unknown" });
+        }
+
         // 3. Rollback the claim on failure
         await supabaseAdmin()
             .from("orders")

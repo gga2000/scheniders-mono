@@ -9,6 +9,7 @@ import { normalizeIraqiMobile } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
+import { markTillScreen } from "@/lib/screen-mark";
 import { toast } from "@/hooks/use-toast";
 import { useShops, useTillMembers, useTillRules, type Shop, type TillMember } from "@/hooks/use-shops";
 import {
@@ -622,7 +623,7 @@ function TillFrame({
     const chip = "inline-flex h-11 items-center gap-2 rounded-full border border-white/15 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10";
     const zoom = TEXT_ZOOM[prefs?.textSize ?? "normal"];
     return (
-        <div className="till-screen flex h-full flex-col bg-background" style={zoom === 1 ? undefined : { zoom }}>
+        <div ref={markTillScreen} className="till-screen flex h-full flex-col bg-background" style={zoom === 1 ? undefined : { zoom }}>
             <header className="relative grid h-[64px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 bg-[#1E1E1E] px-4">
                 <div className="flex min-w-0 items-center gap-2">
                     <Link href="/orders" className={`${chip} px-3`} aria-label={t("till.top.exit")} title={t("till.top.exit")}>

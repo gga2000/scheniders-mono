@@ -7,7 +7,7 @@
 // root `<div>`; downstream components consume the tokens via the
 // `bk-*` Tailwind theme tokens or by reading the vars directly.
 //
-// 37 variables emitted, namespaced `--bk-*`:
+// The variables emitted, namespaced `--bk-*`:
 //   - 22 colors (8 base + 11 derived + 3 fixed candy accents)
 //   -  4 typography
 //   -  7 shape (radius, borders, shadows)
@@ -138,7 +138,7 @@ const SOFT_INK_MIN_CONTRAST = 4.6;
 const FAINT_INK_MIN_CONTRAST = 3;
 /** The edge of a form field against its ground: WCAG 1.4.11's 3:1. */
 const FIELD_EDGE_MIN_CONTRAST = 3;
-/** Text in a brand hue: WCAG AA. */
+/** Text in a brand hue, or on a brand-coloured block: WCAG AA. */
 const BRAND_TEXT_MIN_CONTRAST = 4.5;
 
 /**
@@ -440,6 +440,10 @@ export const BK_VAR_NAMES = [
   "--bk-decor-b",
   "--bk-decor-c",
   "--bk-on-decor",
+  // Colors — text that is safe on a filled swatch (3)
+  "--bk-ink-on-decor",
+  "--bk-ink-on-accent",
+  "--bk-ink-on-primary",
   // Colors — derived (11)
   "--bk-on-primary",
   "--bk-on-secondary",
@@ -549,6 +553,14 @@ export function buildBrandKitVars(
   ) as [string, string, string];
   const onDecor = decorForeground(accent);
 
+  // The kit's own ink on a coloured block while it reads there, else the
+  // block's measured partner. A dark kit's ink is near-white, so ink on its
+  // light tints was 1.1 to 1.9:1; every light kit keeps its ink unchanged.
+  const inkOn = (grounds: readonly string[], partner: string): string =>
+    grounds.every((g) => contrastRatio(ink, safeColor(g, inkHex).rgb) >= BRAND_TEXT_MIN_CONTRAST)
+      ? inkHex
+      : partner;
+
   const primaryHoverHex = toHex(mix(primary, ink, 0.1));
   const primaryActiveHex = toHex(mix(primary, ink, 0.18));
   const primarySoft = rgba(primary, 0.12);
@@ -645,6 +657,10 @@ export function buildBrandKitVars(
     "--bk-decor-b": decorB,
     "--bk-decor-c": decorC,
     "--bk-on-decor": onDecor,
+    // Colors — text on a filled swatch
+    "--bk-ink-on-decor": inkOn([decorA, decorB, decorC], onDecor),
+    "--bk-ink-on-accent": inkOn([accentHex], onColor(accent)),
+    "--bk-ink-on-primary": inkOn([primaryHex], onColor(primary)),
     // Colors — derived
     "--bk-on-primary": onColor(primary),
     "--bk-on-secondary": onColor(secondary),

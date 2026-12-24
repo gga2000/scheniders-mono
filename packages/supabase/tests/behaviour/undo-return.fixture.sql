@@ -33,6 +33,7 @@ CREATE TABLE public.orders (
     tenant_id uuid NOT NULL,
     order_id text NOT NULL,
     status text NOT NULL,
+    items jsonb,
     rejection_reason text,
     last_status_changed_by_name text,
     last_status_changed_by_avatar text,

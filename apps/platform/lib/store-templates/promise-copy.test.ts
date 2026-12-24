@@ -27,7 +27,7 @@ import { isDoorCheckText, SEEDED_DELIVERY_CARD_HOURS } from "@scheniders/shared/
 import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
 import { PAGE_TEMPLATES } from "@/lib/page-templates";
 import { baseAsShown, getManifestEntry } from "@/lib/sections-manifest";
-import { CONTENT_PACKS } from "./content-packs";
+import { applyContentPack, CONTENT_PACKS } from "./content-packs";
 import { planTemplateUpgrade } from "./upgrade";
 import { STORE_TEMPLATES } from "./index";
 
@@ -61,6 +61,24 @@ const STORES = STORE_TEMPLATES.flatMap((t) =>
         cfg: buildStarterStoreConfigV2({ templateId: t.id, packId: p.id, businessName: "متجر" }),
     })),
 );
+/** The sections the general looks opened with before Dec 2026. No template
+ *  seeds them now, but stores still hold them and a merchant can add them,
+ *  so each pack's words are laid over their defaults here. */
+const EARLIER_TYPES = ["hero_split", "hero_image", "hero_video", "marquee_strip", "announcement_bar", "delivery_promise", "brand_story", "about_block", "faq_accordion", "feature_grid"];
+const EARLIER_STORES = CONTENT_PACKS.map((pack) => {
+    const cfg = buildStarterStoreConfigV2({ templateId: "souq", packId: pack.id, businessName: "متجر" });
+    for (const page of cfg.pages) {
+        if (page.page_id !== "home" && page.page_id !== "about") continue;
+        page.sections = EARLIER_TYPES.map((type) => ({
+            id: `earlier-${page.page_id}-${type}`,
+            type,
+            enabled: true,
+            base: structuredClone(getManifestEntry(type)?.defaultProps ?? {}) as Base,
+        }));
+    }
+    applyContentPack(cfg, pack);
+    return { label: `earlier sections × ${pack.id}`, cfg };
+});
 const TEMPLATE_SECTIONS = PAGE_TEMPLATES.flatMap((t) => t.sections as SectionInstance[]);
 const DEFAULT_SECTIONS: SectionInstance[] = TABLES.map((type) => ({
     id: `default-${type}`,
@@ -69,7 +87,7 @@ const DEFAULT_SECTIONS: SectionInstance[] = TABLES.map((type) => ({
     base: structuredClone(getManifestEntry(type)?.defaultProps ?? {}) as Base,
 }));
 const SEEDED: { label: string; section: SectionInstance }[] = [
-    ...STORES.flatMap(({ label, cfg }) => sectionsOf(cfg).map((section) => ({ label, section }))),
+    ...[...STORES, ...EARLIER_STORES].flatMap(({ label, cfg }) => sectionsOf(cfg).map((section) => ({ label, section }))),
     ...TEMPLATE_SECTIONS.map((section) => ({ label: "page template", section })),
     ...DEFAULT_SECTIONS.map((section) => ({ label: "defaults", section })),
 ];

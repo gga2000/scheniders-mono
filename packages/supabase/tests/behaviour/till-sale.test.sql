@@ -16,7 +16,7 @@ DROP FUNCTION pg_temp.patch_fn(text, text[][]);
 \ir ../../migrations/20261108222703_security_r7_till_approval_purpose.sql
 \ir ../../migrations/20261109230228_security_r8_till_approval_purpose_required.sql
 \ir ../../migrations/20261129162226_create_order_keeps_internal_notes.sql
-\ir ../../migrations/20261224152000_till_sale_born_as_a_till_sale.sql
+\ir ../../migrations/20261224152000_till_sale_retry_completion_day_and_header.sql
 
 CREATE TRIGGER orders_stamp_delivered_at BEFORE INSERT OR UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_stamp_delivered_at();
 CREATE TRIGGER orders_snapshot_item_costs BEFORE INSERT OR UPDATE OF status, items, is_return, product_cost, item_unit_costs ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_snapshot_item_costs();
@@ -122,37 +122,13 @@ SELECT pg_temp.check((SELECT trial_ends_at IS NULL FROM public.tenants WHERE id 
 INSERT INTO public.orders (tenant_id, order_id, status, price, items) VALUES ('10000000-0000-4000-8000-00000000000b', 'T3', 'confirmed', 10000, '[]');
 SELECT pg_temp.check((SELECT trial_ends_at IS NOT NULL FROM public.tenants WHERE id = '10000000-0000-4000-8000-00000000000b'), '5 the third online order still ends it');
 
--- ── 6. create_order_atomic takes a till login only when it is really one ─────
-DO $$
-DECLARE
-  v jsonb;
-  base jsonb := '{"customer_name":"x","phone":"","items":[],"price":1000,"is_shop_order":true,"source":"shop","status":"completed","till_session_id":"60000000-0000-4000-8000-000000000001"}';
-BEGIN
-  -- Not a completed shop sale: the login is left out (a split copies a till order's row).
-  v := public.create_order_atomic(base || '{"status":"confirmed"}', '10000000-0000-4000-8000-00000000000a');
-  PERFORM pg_temp.check(v->>'till_session_id' IS NULL AND v->>'shop_id' IS NULL, '6 an open order gets no till login');
-  v := public.create_order_atomic(base || '{"is_return":true}', '10000000-0000-4000-8000-00000000000a');
-  PERFORM pg_temp.check(v->>'till_session_id' IS NULL, '6 a return gets no till login');
-  -- Another shop's login, an ended one, or someone else's device: refused.
-  BEGIN
-    PERFORM public.create_order_atomic(base, '10000000-0000-4000-8000-00000000000b');
-    RAISE EXCEPTION 'FAIL 6 another shop''s login taken';
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-  UPDATE public.till_sessions SET ended_at = now() WHERE id = '60000000-0000-4000-8000-000000000001';
-  BEGIN
-    PERFORM public.create_order_atomic(base, '10000000-0000-4000-8000-00000000000a');
-    RAISE EXCEPTION 'FAIL 6 an ended login taken';
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-END;
-$$;
-
--- ── 7. completed_at on the other doors ───────────────────────────────────────
+-- ── 6. completed_at on the other doors ───────────────────────────────────────
 INSERT INTO public.orders (id, tenant_id, order_id, status, completed_at, items) VALUES
   ('b0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-00000000000a', 'S1', 'completed', '2026-01-05T09:00:00Z', '[]'),
   ('b0000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-00000000000a', 'S2', 'confirmed', '2026-01-05T09:00:00Z', '[]');
-SELECT pg_temp.check((SELECT completed_at = '2026-01-05T09:00:00Z' FROM public.orders WHERE order_id = 'S1'), '7 a given completion day is kept');
-SELECT pg_temp.check((SELECT completed_at IS NULL FROM public.orders WHERE order_id = 'S2'), '7 an open order has none');
+SELECT pg_temp.check((SELECT completed_at = '2026-01-05T09:00:00Z' FROM public.orders WHERE order_id = 'S1'), '6 a given completion day is kept');
+SELECT pg_temp.check((SELECT completed_at IS NULL FROM public.orders WHERE order_id = 'S2'), '6 an open order has none');
 UPDATE public.orders SET price = 5 WHERE order_id = 'S1';
-SELECT pg_temp.check((SELECT completed_at = '2026-01-05T09:00:00Z' FROM public.orders WHERE order_id = 'S1'), '7 an edit does not move it');
+SELECT pg_temp.check((SELECT completed_at = '2026-01-05T09:00:00Z' FROM public.orders WHERE order_id = 'S1'), '6 an edit does not move it');
 
 SELECT 'till-sale: all checks passed' AS result;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState, type ComponentType } from "react";
+import { useEffect, useEffectEvent, useState, type ComponentType, type ReactNode } from "react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { toast } from "@/hooks/use-toast";
 import { reportError } from "@/lib/report-error";
@@ -14,9 +14,12 @@ interface LazyPartProps<P extends object> {
     props: P;
     /**
      * The part could not be downloaded. Put back what asked for it (close the
-     * window), so the next tap tries again.
+     * window), so the next tap tries again. Without this, nobody can tap again:
+     * the part tries by itself when the connection or the tab comes back.
      */
     onFail?: () => void;
+    /** Shown in its place until it arrives. */
+    fallback?: ReactNode;
     /** For parts nobody tapped for: a failed download is reported, not shown. */
     silent?: boolean;
 }
@@ -27,9 +30,10 @@ interface LazyPartProps<P extends object> {
  * dropped connection it would take the whole page down with it (these sit
  * under the root error boundary), and it would stay failed until a reload.
  */
-export function LazyPart<P extends object>({ load, when, props, onFail, silent = false }: LazyPartProps<P>) {
+export function LazyPart<P extends object>({ load, when, props, onFail, fallback = null, silent = false }: LazyPartProps<P>) {
     const { t } = useLanguage();
     const [Part, setPart] = useState<ComponentType<P> | null>(null);
+    const [attempt, setAttempt] = useState(0);
     const failed = useEffectEvent((error: unknown) => {
         reportError(error);
         if (!silent) toast.error(t("common.error"), t("common.loadFailedOfflineHint"));
@@ -39,14 +43,24 @@ export function LazyPart<P extends object>({ load, when, props, onFail, silent =
     useEffect(() => {
         if (!when || Part) return;
         let live = true;
+        const retry = () => setAttempt((n) => n + 1);
         load().then(
             (loaded) => { if (live) setPart(() => loaded); },
-            (error: unknown) => { if (live) failed(error); },
+            (error: unknown) => {
+                if (!live) return;
+                failed(error);
+                window.addEventListener("online", retry);
+                window.addEventListener("focus", retry);
+            },
         );
-        return () => { live = false; };
-    }, [when, Part, load]);
+        return () => {
+            live = false;
+            window.removeEventListener("online", retry);
+            window.removeEventListener("focus", retry);
+        };
+    }, [when, Part, load, attempt]);
 
-    return Part ? <Part {...props} /> : null;
+    return Part ? <Part {...props} /> : when ? fallback : null;
 }
 
 /** Starts a part's download early (pointer over its button). Opening it retries and reports a failure. */

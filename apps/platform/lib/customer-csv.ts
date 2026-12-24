@@ -21,7 +21,8 @@ export function tsvCell(value: string | number | null | undefined): string {
     return noFormula(value).replace(/[\t\r\n]+/g, " ");
 }
 
-function noFormula(value: string | number | null | undefined): string {
+/** The value as text that no spreadsheet runs as a formula. */
+export function noFormula(value: string | number | null | undefined): string {
     const v = String(value ?? "");
     return /^[=+\-@\t\r]/.test(v) && !/^\+\d+$/.test(v) ? `'${v}` : v;
 }

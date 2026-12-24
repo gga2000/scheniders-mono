@@ -9,7 +9,7 @@
 -- No row changes here: the numbers of a person move at their next rebuild
 -- (a new or changed order), and everybody's at the next full rebuild
 -- (admin_all_stores_refresh(true), the nightly job).
--- Rollback: the body from 20261216050200_admin_all_stores_faster_rebuild.sql.
+-- Rollback: the body from 20261224153503_all_stores_writes_only_changes.sql.
 
 CREATE OR REPLACE FUNCTION public.admin_customers_rebuild(_seed text[])
 RETURNS integer
@@ -31,8 +31,10 @@ BEGIN
             order_id uuid PRIMARY KEY, person_key text NOT NULL, tenant_id uuid NOT NULL, created_at timestamptz NOT NULL,
             name text, city text, gov text, price numeric, status text, is_return boolean, spend numeric
         ) ON COMMIT DROP;
+        CREATE TEMP TABLE _acr_shops (LIKE public.admin_customer_person_shops) ON COMMIT DROP;
+        CREATE TEMP TABLE _acr_people (LIKE public.admin_customer_people) ON COMMIT DROP;
     END IF;
-    TRUNCATE _acr_nodes, _acr_edges, _acr_old, _acr_orders;
+    TRUNCATE _acr_nodes, _acr_edges, _acr_old, _acr_orders, _acr_shops, _acr_people;
 
     IF _seed IS NULL THEN
         INSERT INTO _acr_nodes (phone, label)
@@ -97,23 +99,6 @@ BEGIN
         EXIT WHEN _changed = 0;
     END LOOP;
 
-    DELETE FROM public.admin_customer_person_shops s
-     USING _acr_old o WHERE s.person_key = o.person_key;
-    DELETE FROM public.admin_customer_person_shops s
-     USING _acr_nodes n WHERE s.person_key = n.phone;
-    DELETE FROM public.admin_customer_people p
-     USING _acr_old o WHERE p.person_key = o.person_key;
-    DELETE FROM public.admin_customer_people p
-     USING _acr_nodes n WHERE p.person_key = n.phone;
-    IF _seed IS NULL THEN
-        DELETE FROM public.admin_customer_phones;
-    ELSE
-        DELETE FROM public.admin_customer_phones p
-         USING _acr_nodes n WHERE p.phone = n.phone;
-        DELETE FROM public.admin_customer_phones p
-         USING _acr_old o WHERE p.person_key = o.person_key;
-    END IF;
-
     -- A person exists only while one of their phones is the first number of a
     -- counted order (a second number alone makes nobody).
     INSERT INTO _acr_orders
@@ -149,16 +134,7 @@ BEGIN
 
     ANALYZE _acr_orders;
 
-    INSERT INTO public.admin_customer_phones (phone, person_key)
-    SELECT n.phone, n.label
-      FROM _acr_nodes n
-     WHERE n.label IN (SELECT DISTINCT a.person_key FROM _acr_orders a);
-
-    INSERT INTO public.admin_customer_tokens (phone)
-    SELECT n.phone FROM _acr_nodes n
-    ON CONFLICT (phone) DO NOTHING;
-
-    INSERT INTO public.admin_customer_person_shops
+    INSERT INTO _acr_shops
         (person_key, tenant_id, orders, delivered, refused, spent, first_order_at, last_order_at)
     SELECT a.person_key, a.tenant_id,
            count(*) FILTER (WHERE NOT a.is_return),
@@ -171,7 +147,7 @@ BEGIN
 
     -- Most used name, city and governorate: purchases first, then any order,
     -- then the newest. Worked out once per person, not per row.
-    INSERT INTO public.admin_customer_people
+    INSERT INTO _acr_people
         (person_key, phones, name, city, governorate_code, first_order_at, last_order_at,
          orders, delivered, refused, open, spent, shops, tenant_ids, refreshed_at)
     WITH names AS (
@@ -201,8 +177,7 @@ BEGIN
     ),
     shops AS (
         SELECT s.person_key, array_agg(s.tenant_id ORDER BY s.spent DESC, s.orders DESC, s.tenant_id) AS v
-          FROM public.admin_customer_person_shops s
-         WHERE s.person_key IN (SELECT DISTINCT label FROM _acr_nodes)
+          FROM _acr_shops s
          GROUP BY s.person_key
     ),
     totals AS (
@@ -227,6 +202,75 @@ BEGIN
       LEFT JOIN cities ct ON ct.person_key = t.person_key
       LEFT JOIN govs gv ON gv.person_key = t.person_key;
     GET DIAGNOSTICS _people = ROW_COUNT;
+    ANALYZE _acr_shops;
+    ANALYZE _acr_people;
+
+    -- Only the rows that differ are written: on most nights almost nobody
+    -- changed, and every row written touches up to nine indexes. So a person's
+    -- refreshed_at is the last time their numbers moved.
+    IF _seed IS NULL THEN
+        DELETE FROM public.admin_customer_person_shops s
+         WHERE NOT EXISTS (SELECT 1 FROM _acr_shops a WHERE a.person_key = s.person_key AND a.tenant_id = s.tenant_id);
+        DELETE FROM public.admin_customer_people p
+         WHERE NOT EXISTS (SELECT 1 FROM _acr_people a WHERE a.person_key = p.person_key);
+        DELETE FROM public.admin_customer_phones p
+         WHERE NOT EXISTS (SELECT 1 FROM _acr_nodes n JOIN _acr_people a ON a.person_key = n.label
+                            WHERE n.phone = p.phone);
+    ELSE
+        DELETE FROM public.admin_customer_person_shops s
+         USING (SELECT o.person_key FROM _acr_old o UNION SELECT n.phone FROM _acr_nodes n) k
+         WHERE s.person_key = k.person_key
+           AND NOT EXISTS (SELECT 1 FROM _acr_shops a WHERE a.person_key = s.person_key AND a.tenant_id = s.tenant_id);
+        DELETE FROM public.admin_customer_people p
+         USING (SELECT o.person_key FROM _acr_old o UNION SELECT n.phone FROM _acr_nodes n) k
+         WHERE p.person_key = k.person_key
+           AND NOT EXISTS (SELECT 1 FROM _acr_people a WHERE a.person_key = p.person_key);
+        -- An old person's phones are all among the nodes, so the nodes are enough.
+        DELETE FROM public.admin_customer_phones p
+         USING _acr_nodes k
+         WHERE p.phone = k.phone
+           AND NOT EXISTS (SELECT 1 FROM _acr_people a WHERE a.person_key = k.label);
+    END IF;
+
+    INSERT INTO public.admin_customer_person_shops AS s
+    SELECT a.*
+      FROM _acr_shops a
+      LEFT JOIN public.admin_customer_person_shops w ON w.person_key = a.person_key AND w.tenant_id = a.tenant_id
+     WHERE (w.orders, w.delivered, w.refused, w.spent, w.first_order_at, w.last_order_at)
+           IS DISTINCT FROM (a.orders, a.delivered, a.refused, a.spent, a.first_order_at, a.last_order_at)
+    ON CONFLICT (person_key, tenant_id) DO UPDATE
+       SET orders = EXCLUDED.orders, delivered = EXCLUDED.delivered, refused = EXCLUDED.refused,
+           spent = EXCLUDED.spent, first_order_at = EXCLUDED.first_order_at, last_order_at = EXCLUDED.last_order_at;
+
+    INSERT INTO public.admin_customer_people AS p
+    SELECT a.*
+      FROM _acr_people a
+      LEFT JOIN public.admin_customer_people w ON w.person_key = a.person_key
+     WHERE (w.phones, w.name, w.city, w.governorate_code, w.first_order_at, w.last_order_at,
+            w.orders, w.delivered, w.refused, w.open, w.spent, w.shops, w.tenant_ids)
+           IS DISTINCT FROM
+           (a.phones, a.name, a.city, a.governorate_code, a.first_order_at, a.last_order_at,
+            a.orders, a.delivered, a.refused, a.open, a.spent, a.shops, a.tenant_ids)
+    ON CONFLICT (person_key) DO UPDATE
+       SET phones = EXCLUDED.phones, name = EXCLUDED.name, city = EXCLUDED.city,
+           governorate_code = EXCLUDED.governorate_code, first_order_at = EXCLUDED.first_order_at,
+           last_order_at = EXCLUDED.last_order_at, orders = EXCLUDED.orders, delivered = EXCLUDED.delivered,
+           refused = EXCLUDED.refused, open = EXCLUDED.open, spent = EXCLUDED.spent, shops = EXCLUDED.shops,
+           tenant_ids = EXCLUDED.tenant_ids, refreshed_at = EXCLUDED.refreshed_at;
+
+    INSERT INTO public.admin_customer_phones AS p (phone, person_key)
+    SELECT n.phone, n.label
+      FROM _acr_nodes n
+      JOIN _acr_people a ON a.person_key = n.label
+      LEFT JOIN public.admin_customer_phones w ON w.phone = n.phone
+     WHERE w.person_key IS DISTINCT FROM n.label
+    ON CONFLICT (phone) DO UPDATE SET person_key = EXCLUDED.person_key;
+
+    INSERT INTO public.admin_customer_tokens (phone)
+    SELECT n.phone FROM _acr_nodes n
+     WHERE NOT EXISTS (SELECT 1 FROM public.admin_customer_tokens t WHERE t.phone = n.phone)
+    ON CONFLICT (phone) DO NOTHING;
+
     RETURN _people;
 END;
 $function$;

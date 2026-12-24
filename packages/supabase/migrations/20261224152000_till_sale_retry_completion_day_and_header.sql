@@ -1,12 +1,6 @@
--- Money audit round 1, till findings PT-1, PT-3, PT-11 and the till header of PT-18.
+-- Money audit round 1, till findings PT-3, PT-11 and the till header of PT-18.
+-- (PT-1, the fee charged on a till sale, was fixed by 20261224150346.)
 --
--- PT-1  A till sale was saved as an ordinary completed order and got its till
---       login in a second statement. The delivered-order fee and the trial
---       order cap fire on the insert, saw no till login, and charged the shop
---       (55 or 40 IQD a sale) or ended its trial. The order now carries the
---       shop, the till login and the cashier from the insert itself.
---       create_order_atomic takes a till login only when it is live on the
---       caller's own account and shop, and only for a completed shop sale.
 -- PT-3  completed_at was stamped on UPDATE only. A till sale is born
 --       completed, so it had none and counted for nobody's pay.
 -- PT-11 A sale sent again under the same id returned the first sale even when
@@ -34,34 +28,7 @@ BEGIN
 END;
 $patch$;
 
--- ── PT-1: the order is born with its till login ──
-SELECT pg_temp.patch_fn('public.create_order_atomic(jsonb,uuid)', ARRAY[
-  ARRAY[E'_prime_district jsonb;', E'_prime_district jsonb;\n  _till public.till_sessions%ROWTYPE;', '1'],
-  ARRAY[E'  -- F-041: per-tenant',
-$new$  -- A till sale names its till login here, not in a later UPDATE: the fee and
-  -- trial triggers fire on the insert and skip an order that has one. Taken
-  -- only for a completed shop sale (a split or after-sale order built from a
-  -- till order's row is not one), and only when the login is live on the
-  -- caller's own account, in this shop.
-  IF NOT _is_server
-     AND NULLIF(_order_data->>'till_session_id', '') IS NOT NULL
-     AND _order_data->>'status' = 'completed'
-     AND COALESCE((_order_data->>'is_shop_order')::boolean, false)
-     AND NOT COALESCE((_order_data->>'is_return')::boolean, false) THEN
-    _till := public.till_live_session((_order_data->>'till_session_id')::uuid);
-    IF _till.tenant_id IS DISTINCT FROM _tenant_id THEN
-      RAISE EXCEPTION 'till_locked' USING ERRCODE = '42501';
-    END IF;
-    -- The sale is the cashier's, not the device account's.
-    _entered_by := _till.cashier_id;
-  END IF;
-
-  -- F-041: per-tenant$new$, '1'],
-  ARRAY[E'idempotency_key, tenant_id, entered_by,', E'idempotency_key, tenant_id, entered_by, shop_id, till_session_id,', '1'],
-  ARRAY[E'_idem, _tenant_id, _entered_by,', E'_idem, _tenant_id, _entered_by, _till.shop_id, _till.id,', '1']
-]);
-
--- ── PT-1 and PT-11: the till's side ──
+-- ── PT-11: a sale sent again is the same sale, or it is refused ──
 SELECT pg_temp.patch_fn('public.till_create_sale(uuid,jsonb)', ARRAY[
   ARRAY[$old$    IF v_existing IS NOT NULL THEN
 $old$,
@@ -94,28 +61,14 @@ $new$    IF v_existing IS NOT NULL THEN
                       DETAIL = jsonb_build_object('order_id', v_existing->>'order_id', 'total', (v_existing->>'total')::bigint)::text;
         END IF;
 $new$, '1'],
-  ARRAY[$old$        'source', 'shop',
-        'idempotency_key', v_idem
-    ), s.tenant_id);
-    v_order_id := (v_order->>'id')::uuid;
-
-    -- create_order_atomic records the device account; the sale is the cashier's.
-    UPDATE public.orders
-       SET entered_by = s.cashier_id, shop_id = s.shop_id, till_session_id = s.id
-     WHERE id = v_order_id AND tenant_id = s.tenant_id;
+  ARRAY[$old$    PERFORM set_config('app.till_session_id', '', true);
 $old$,
-$new$        'source', 'shop',
-        -- Shop, till login and cashier are on the order from birth (the fee and
-        -- trial triggers read them on the insert).
-        'till_session_id', s.id,
-        'idempotency_key', v_idem
-    ), s.tenant_id);
+$new$    PERFORM set_config('app.till_session_id', '', true);
     -- The same sale sent twice at once: the other call saved it while this one
     -- waited its turn. Answer as any retry, with no second set of payments.
     IF COALESCE((v_order->>'idempotent_replay')::boolean, false) THEN
         RETURN public.till_create_sale(p_session_id, p_sale);
     END IF;
-    v_order_id := (v_order->>'id')::uuid;
 $new$, '1']
 ]);
 

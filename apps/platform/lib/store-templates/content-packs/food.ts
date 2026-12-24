@@ -6,25 +6,25 @@ import type { ContentPack } from "./types";
 export const foodPack: ContentPack = {
     id: "food",
     name_i18n: {
-        ar: "أكل ومؤن",
+        ar: "أكل ومواد غذائية",
         en: "Food and grocery",
     },
     description_i18n: {
-        ar: "طازج وبتاريخ واضح، والدفع عند الاستلام.",
-        en: "Fresh with clear dates, cash on delivery.",
+        ar: "أكل ومواد غذائية للبيت، والدفع عند الاستلام.",
+        en: "Food and groceries for the home, cash on delivery.",
     },
     match: [/food|beverage|grocery|snack|طعام|بقالة|مشروبات|أكل|مؤن/i],
     hero: {
         headline_i18n: {
-            ar: "طازج، وبتاريخ واضح",
-            en: "Fresh, clearly dated",
+            ar: "كل شي لسفرتك",
+            en: "Everything for your table",
         },
         sub_i18n: {
-            ar: "مؤن وأكل مختار، وتاريخ الإنتاج مكتوب على كل شي. توصل لبابك وتدفع لما تستلم.",
-            en: "Chosen food and groceries, with the production date on everything. Delivered to your door, paid on arrival.",
+            ar: "اختار اللي يحتاجه بيتك، يوصل لبابك وتدفع لما تستلم.",
+            en: "Choose what your home needs, delivered to your door and paid on arrival.",
         },
         cta_label_i18n: {
-            ar: "اطلب هسة",
+            ar: "اطلب هسه",
             en: "Order now",
         },
     },
@@ -34,39 +34,29 @@ export const foodPack: ContentPack = {
             en: "Who we are",
         },
         body_i18n: {
-            ar: "متجر أكل ومؤن عراقي. نشتري من موردين معروفين، ونكتب تاريخ الإنتاج والانتهاء على كل منتج.",
-            en: "An Iraqi food and grocery store. We buy from known suppliers and list production and expiry dates on every product.",
+            ar: "متجر أكل ومواد غذائية عراقي. اطلب اللي يحتاجه بيتك، واسألنا عن أي منتج، والدفع عند الاستلام.",
+            en: "An Iraqi food and grocery store. Order what your home needs and ask us about any product. Cash on delivery.",
         },
     },
     about: {
         title_i18n: {
-            ar: "طازج بتاريخ واضح",
-            en: "Fresh with clear dates",
+            ar: "كل شي لسفرتك",
+            en: "Everything for your table",
         },
         body_i18n: {
-            ar: "تاريخ الإنتاج والانتهاء مكتوب على كل منتج قبل ما تطلب.",
-            en: "Production and expiry dates are on every product before you order.",
-        },
-    },
-    founder: {
-        quote_i18n: {
-            ar: "اللي ما نحطّه على سفرتنا ما نبيعه.",
-            en: "What we would not put on our own table, we do not sell.",
-        },
-        role_i18n: {
-            ar: "المؤسِّس",
-            en: "Founder",
+            ar: "اختار اللي يحتاجه بيتك، ونوصله لبابك.",
+            en: "Choose what your home needs, and we bring it to your door.",
         },
     },
     pillars: [
         {
             title_i18n: {
-                ar: "تواريخ واضحة",
-                en: "Clear dates",
+                ar: "اسألنا قبل ما تطلب",
+                en: "Ask us before you order",
             },
             body_i18n: {
-                ar: "تاريخ الإنتاج والانتهاء مكتوب على كل منتج قبل ما تطلب.",
-                en: "Production and expiry dates on every product before you order.",
+                ar: "عن الحجم أو المصدر أو تاريخ الانتهاء، راسلنا.",
+                en: "About the size, the source or the expiry date, message us.",
             },
         },
         {
@@ -96,8 +86,8 @@ export const foodPack: ContentPack = {
             en: "Delivery time",
         },
         {
-            ar: "تواريخ واضحة",
-            en: "Clear dates",
+            ar: "اسألنا قبل ما تطلب",
+            en: "Ask us before you order",
         },
         {
             ar: "الدفع عند الاستلام",
@@ -111,12 +101,12 @@ export const foodPack: ContentPack = {
     faq: [
         {
             q_i18n: {
-                ar: "شلون تحافظون على البرودة؟",
-                en: "How do you keep things cold?",
+                ar: "أكدر أعرف تاريخ الانتهاء؟",
+                en: "Can I know the expiry date?",
             },
             a_i18n: {
-                ar: "المبرّدات توصل بصناديق مبرّدة.",
-                en: "Chilled items travel in cool boxes.",
+                ar: "راسلنا على واتساب باسم المنتج ونكلك تاريخه قبل ما تطلب.",
+                en: "Message us the product's name on WhatsApp and we tell you its date before you order.",
             },
         },
         {
@@ -125,7 +115,7 @@ export const foodPack: ContentPack = {
                 en: "Can I order in bulk?",
             },
             a_i18n: {
-                ar: "نعم — راسلنا على واتساب بالكمية ونعطيك سعر.",
+                ar: "إي، راسلنا على واتساب بالكمية وننطيك سعر.",
                 en: "Yes — message us on WhatsApp with the quantity for a price.",
             },
         },
@@ -135,7 +125,7 @@ export const foodPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                ar: "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
                 en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
@@ -143,7 +133,7 @@ export const foodPack: ContentPack = {
     faq_orders: [
         {
             q_i18n: {
-                ar: "كيف ألغي طلبي؟",
+                ar: "شلون ألغي طلبي؟",
                 en: "How do I cancel an order?",
             },
             a_i18n: {
@@ -165,7 +155,7 @@ export const foodPack: ContentPack = {
                 en: "How do I track my order?",
             },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلنا على واتساب.",
+                ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
                 en: "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
             },
         },
@@ -222,8 +212,8 @@ export const foodPack: ContentPack = {
     ],
     pdp: {
         urgency_i18n: {
-            ar: "دفعة اليوم محدودة — باقي {count}",
-            en: "Today's batch is limited — {count} left",
+            ar: "باقي {count} بس",
+            en: "Only {count} left",
         },
         feature_title_i18n: {
             ar: "شنو بيه؟",
@@ -232,16 +222,16 @@ export const foodPack: ContentPack = {
     },
     bestsellers: {
         eyebrow_i18n: {
-            ar: "الأكثر طلباً",
-            en: "Most ordered",
+            ar: "من متجرنا",
+            en: "From our store",
         },
         heading_i18n: {
-            ar: "أكثر منتجاتنا طلباً",
-            en: "Our most-ordered products",
+            ar: "منتجاتنا",
+            en: "Our products",
         },
         sub_i18n: {
-            ar: "اللي يطلبونه زبائننا كل أسبوع",
-            en: "What our customers order every week",
+            ar: "اختار اللي يحتاجه بيتك",
+            en: "Pick what your home needs",
         },
     },
     spotlights: [
@@ -255,7 +245,7 @@ export const foodPack: ContentPack = {
         {
             slug: "pantry",
             name_i18n: {
-                ar: "مؤن",
+                ar: "مواد غذائية",
                 en: "Pantry",
             },
         },
@@ -308,8 +298,8 @@ export const foodPack: ContentPack = {
         },
     ],
     tagline_i18n: {
-        ar: "طازج بتاريخ واضح، تدفع لما تستلم",
-        en: "Fresh with clear dates, paid on delivery",
+        ar: "كل شي لسفرتك، تدفع لما تستلم",
+        en: "Everything for your table, paid on delivery",
     },
     testimonials: [],
     categories: [
@@ -323,7 +313,7 @@ export const foodPack: ContentPack = {
         {
             slug: "pantry",
             name_i18n: {
-                ar: "مؤن",
+                ar: "مواد غذائية",
                 en: "Pantry",
             },
         },

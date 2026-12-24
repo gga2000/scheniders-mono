@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Download, Printer, Truck } from "lucide-react";
 import { Button, buttonVariants } from "@scheniders/ui/button";
 import { useAuth } from "@/components/auth/auth-provider";
+import { usePermission } from "@/hooks/use-permission";
+import { PERMISSIONS } from "@/lib/permissions";
 import { useLanguage } from "@/hooks/use-language";
 import { supabase } from "@/lib/supabase";
 import type { Order } from "@/lib/supabase";
@@ -29,6 +31,7 @@ export default function ShippingExportPage({ params }: { params: Promise<{ batch
     const { batchId } = use(params);
     const { tenantId } = useAuth();
     const { t, language } = useLanguage();
+    const { can } = usePermission();
     const [downloading, setDownloading] = useState(false);
     const [downloadError, setDownloadError] = useState<string | null>(null);
 
@@ -137,10 +140,10 @@ export default function ShippingExportPage({ params }: { params: Promise<{ batch
             </ol>
 
             <div className="flex flex-wrap gap-3">
-                <Button onClick={download} isLoading={downloading} disabled={data.orders.length === 0}>
+                {can(PERMISSIONS.EXPORT_DATA) && <Button onClick={download} isLoading={downloading} disabled={data.orders.length === 0}>
                     <Download className="h-4 w-4" aria-hidden="true" />
                     {t("shippingExport.download", { company: COURIER_LABELS[company] })}
-                </Button>
+                </Button>}
                 <Link href="/printing" className={buttonVariants({ variant: "outline" })}>
                     <Printer className="h-4 w-4" aria-hidden="true" />
                     {t("shippingExport.print")}

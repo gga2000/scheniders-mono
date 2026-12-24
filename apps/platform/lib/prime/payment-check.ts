@@ -107,6 +107,16 @@ async function checkPayment(db: ServiceDb, client: PrimeClient, tenantId: string
     return statement;
 }
 
+/**
+ * Whether Prime lists this payment among the merchant's own. The payment
+ * number comes from the request, and Prime's parcel read is not known to
+ * check who owns it, so it is never asked about a number that is not theirs.
+ */
+export async function isOwnPrimePayment(client: PrimeClient, connection: PrimeConnection, paymentId: number): Promise<boolean> {
+    const receipts = await client.paymentReceipts(connection.merchantLoginId, 0, PRIME_STATEMENTS_PAGE);
+    return receipts.some((r) => r.id === paymentId);
+}
+
 /** One payment laid against our orders, remembered for the list, with whether it is already closed. */
 export async function loadPrimePayment(db: ServiceDb, client: PrimeClient, tenantId: string, connection: PrimeConnection, paymentId: number) {
     const statement = await checkPayment(db, client, tenantId, connection, paymentId);
@@ -244,6 +254,7 @@ export async function acceptPrimePrice(
     paymentId: number,
     orderId: string,
 ): Promise<PrimeAcceptPriceOutcome> {
+    if (!(await isOwnPrimePayment(client, connection, paymentId))) return { kind: "not_on_payment" };
     const cases = await client.paymentCases(connection.merchantLoginId, paymentId);
     const before = await matchPrimeCases(db, tenantId, cases);
     const row = before.rows.find((r) => r.ours?.orderId === orderId);
