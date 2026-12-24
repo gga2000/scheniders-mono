@@ -27,10 +27,10 @@ import { CustomerListTable } from "@/components/customers/list/customer-list-tab
 import { CustomerRowList } from "@/components/customers/list/customer-row-list";
 import { CustomerBulkBar } from "@/components/customers/list/customer-bulk-bar";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
-import { CustomerDetailDialog } from "@/components/customers/customer-detail-dialog";
-import { BroadcastModal } from "@/components/customers/broadcast-modal";
-import { BulkTagModal } from "@/components/customers/bulk-tag-modal";
 import { CustomerRatingHelp } from "@/components/customers/customer-rating-help";
+import { LazyPart } from "@/components/layout/lazy-part";
+import { WindowLoading } from "@/components/layout/window-loading";
+import { useWarmWhenQuiet } from "@/hooks/use-warm-when-quiet";
 import { useCustomerBulkActions } from "@/hooks/use-bulk-actions";
 import { pct } from "@/lib/customer-format";
 import { displayScore, valueTierKey } from "@/lib/customer-reliability";
@@ -47,6 +47,11 @@ import { ContactSupportButton } from "@/components/support/contact-support-butto
 import { baghdadDayKey } from "@/lib/order-window";
 
 const EXPORT_PAGE = 1000;
+
+// Closed windows stay out of the page's first download.
+const loadCustomerWindow = () => import("@/components/customers/customer-detail-dialog").then((m) => m.CustomerDetailDialog);
+const loadBroadcast = () => import("@/components/customers/broadcast-modal").then((m) => m.BroadcastModal);
+const loadBulkTag = () => import("@/components/customers/bulk-tag-modal").then((m) => m.BulkTagModal);
 
 function CustomersPageContent() {
     const { t, language } = useLanguage();
@@ -78,6 +83,8 @@ function CustomersPageContent() {
     const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
     // The wide cards' «طلب جديد»: opens that customer's drawer with the New order window on top.
     const [newOrderFor, setNewOrderFor] = useState<string | null>(null);
+    const closeCustomer = () => { setSelectedPhone(null); setNewOrderFor(null); };
+    useWarmWhenQuiet(loadCustomerWindow);
 
     // Multi-select for bulk actions (WhatsApp, tag, export). The selected rows are
     // kept themselves, so the count, the campaign, the export and the tagging all
@@ -452,10 +459,16 @@ function CustomersPageContent() {
                 )}
             </div>
 
-            <CustomerDetailDialog
-                customer={selectedCustomer}
-                startWithNewOrder={!!selectedCustomer && newOrderFor === selectedCustomer.phone}
-                onClose={() => { setSelectedPhone(null); setNewOrderFor(null); }}
+            <LazyPart
+                load={loadCustomerWindow}
+                when={!!selectedCustomer}
+                props={{
+                    customer: selectedCustomer,
+                    startWithNewOrder: !!selectedCustomer && newOrderFor === selectedCustomer.phone,
+                    onClose: closeCustomer,
+                }}
+                onFail={closeCustomer}
+                fallback={<WindowLoading />}
             />
 
             {/* Bulk actions */}
@@ -470,18 +483,30 @@ function CustomersPageContent() {
                 onBroadcast={() => setShowBroadcast(true)}
                 onClear={clearSelected}
             />
-            <BroadcastModal
-                isOpen={showBroadcast}
-                onClose={() => setShowBroadcast(false)}
-                recipients={broadcastRecipients}
-                canCopyNumbers={canExport}
+            <LazyPart
+                load={loadBroadcast}
+                when={showBroadcast}
+                props={{
+                    isOpen: showBroadcast,
+                    onClose: () => setShowBroadcast(false),
+                    recipients: broadcastRecipients,
+                    canCopyNumbers: canExport,
+                }}
+                onFail={() => setShowBroadcast(false)}
+                fallback={<WindowLoading />}
             />
-            <BulkTagModal
-                isOpen={showBulkTag}
-                onClose={() => setShowBulkTag(false)}
-                onConfirm={onConfirmTags}
-                isLoading={isTagging}
-                selectedCount={selected.size}
+            <LazyPart
+                load={loadBulkTag}
+                when={showBulkTag}
+                props={{
+                    isOpen: showBulkTag,
+                    onClose: () => setShowBulkTag(false),
+                    onConfirm: onConfirmTags,
+                    isLoading: isTagging,
+                    selectedCount: selected.size,
+                }}
+                onFail={() => setShowBulkTag(false)}
+                fallback={<WindowLoading />}
             />
         </div>
     );
