@@ -66,6 +66,13 @@ describe("an order save on a weak line", () => {
         expect(result).toMatchObject({ status: "fulfilled", value: { phone: "0771", version: 2 } });
     });
 
+    it("knows its own write when the browser itself had resent it", async () => {
+        H.writes = [REFUSED_BY_VERSION];
+        H.read = { data: row({ phone: "0771" }), error: null };
+        const result = await finish(orderRepository.update("o1", { phone: "0771" }, 1));
+        expect(result).toMatchObject({ status: "fulfilled", value: { phone: "0771", version: 2 } });
+    });
+
     it("still reports somebody else's edit", async () => {
         H.writes = [NO_ANSWER, REFUSED_BY_VERSION];
         H.read = { data: row({ phone: "0799" }), error: null };

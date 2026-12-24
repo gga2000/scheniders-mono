@@ -23,7 +23,7 @@ export function logoProblem(file: Pick<File, "type" | "size">): LogoProblem | nu
  */
 export async function uploadTenantAsset(tenantId: string, file: File, name: string): Promise<string> {
     const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-    const path = `${tenantId}/${name}-${Date.now()}.${ext}`;
+    const path = `${tenantId}/${name}-${crypto.randomUUID()}.${ext}`;
     await uploadFile("tenant-assets", path, file);
     return supabase.storage.from("tenant-assets").getPublicUrl(path).data.publicUrl;
 }

@@ -1,4 +1,4 @@
-import { isConnectionFailure, resendUntilAnswered } from "@/lib/connection";
+import { resendUntilAnswered } from "@/lib/connection";
 import { supabase } from "@/lib/supabase";
 
 type UploadOptions = { contentType?: string; cacheControl?: string };
@@ -17,16 +17,14 @@ function isAlreadyStored(error: unknown): boolean {
  * Uploads a file to a path nothing else uses, sending it again while the line
  * gives no answer. Throws the storage error unchanged when it is refused.
  *
- * The path must be new for every file (a random id or the time in it): that is
- * what tells our own first try, which landed while its answer was lost, from
- * somebody else's file.
+ * The path must be new for every file (a random id or the time in it). So a
+ * path that is already taken holds this very file: a try landed while its
+ * answer was lost. That can be the first answer we see, because browsers
+ * resend a request themselves when a kept-open connection was cut.
  */
 export async function uploadFile(bucket: string, path: string, file: File | Blob, options: UploadOptions = {}): Promise<void> {
-    let mayHaveLanded = false;
     await resendUntilAnswered(async () => {
         const { error } = await supabase.storage.from(bucket).upload(path, file, { ...options, upsert: false });
-        if (!error || (mayHaveLanded && isAlreadyStored(error))) return;
-        mayHaveLanded ||= isConnectionFailure(error);
-        throw error;
+        if (error && !isAlreadyStored(error)) throw error;
     }, { giveUpAfterMs: GIVE_UP_AFTER_MS });
 }

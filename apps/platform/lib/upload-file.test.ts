@@ -33,8 +33,14 @@ describe("uploading a file on a weak line", () => {
         expect((await send()).status).toBe("fulfilled");
     });
 
-    it("refuses a path that was taken before the first try", async () => {
+    it("takes it as uploaded too when the browser itself had resent it", async () => {
         H.upload.mockResolvedValue(TAKEN);
+        expect((await send()).status).toBe("fulfilled");
+        expect(H.upload).toHaveBeenCalledTimes(1);
+    });
+
+    it("throws a refusal at once", async () => {
+        H.upload.mockResolvedValue({ error: { message: "The object exceeded the maximum allowed size", statusCode: "413" } });
         expect((await send()).status).toBe("rejected");
         expect(H.upload).toHaveBeenCalledTimes(1);
     });

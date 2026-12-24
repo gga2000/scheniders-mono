@@ -9,7 +9,7 @@ const BUCKET = "product-images";
  */
 export async function uploadProductImage(file: File, productId?: string): Promise<string> {
     const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `products/${productId || "temp"}-${Date.now()}.${fileExt}`;
+    const filePath = `products/${productId || "temp"}-${crypto.randomUUID()}.${fileExt}`;
 
     await uploadFile(BUCKET, filePath, file, { cacheControl: "3600" });
 

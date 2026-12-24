@@ -726,7 +726,7 @@ export function ImageControl(p: ImageControlProps): ReactElement {
                 return;
             }
             const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-            const path = `${p.tenantId}/section-${Date.now()}.${ext}`;
+            const path = `${p.tenantId}/section-${crypto.randomUUID()}.${ext}`;
             setUploading(true);
             try {
                 await uploadFile("tenant-assets", path, file);

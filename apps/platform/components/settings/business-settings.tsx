@@ -198,7 +198,7 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
         }
         setIsUploadingLogo(true);
         const ext = file.name.split(".").pop() || "png";
-        const path = `${tenantId}/logo-${Date.now()}.${ext}`;
+        const path = `${tenantId}/logo-${crypto.randomUUID()}.${ext}`;
         try {
             await uploadFile("tenant-assets", path, file, { cacheControl: "3600" });
         } catch (uploadError) {

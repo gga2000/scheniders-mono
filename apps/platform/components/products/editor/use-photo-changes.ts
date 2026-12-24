@@ -253,7 +253,7 @@ export function usePhotoChanges(productId?: string) {
         for (const [i, a] of added.entries()) {
             const done = await attempt(async () => {
                 const ext = a.file.name.split(".").pop()?.toLowerCase() || "jpg";
-                const path = `gallery/${id}/${Date.now()}-${i}.${ext}`;
+                const path = `gallery/${id}/${crypto.randomUUID()}.${ext}`;
                 await uploadFile("product-images", path, a.file, { cacheControl: "3600" });
                 const { data } = supabase.storage.from("product-images").getPublicUrl(path);
                 await addImage.mutateAsync({ product_id: id, image_url: data.publicUrl, alt_text: "", display_order: base + i });

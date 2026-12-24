@@ -821,16 +821,17 @@ export const orderRepository = {
      * UPDATE, so it always moves. `updated_at` was not maintained on platform
      * writes, which silently disabled this guard entirely (CON-1).
      *
-     * A write that got no answer is sent again. It may have landed all the
-     * same; the resend then conflicts with it, so on a conflict the row is read
+     * A write that got no answer is sent again, by us or by the browser itself
+     * when a kept-open connection was cut. It may have landed all the same; the
+     * resend then conflicts with it, so on a conflict the row is read
      * back, and one that already holds every value we sent is our own write.
      */
     async update(id: string, updates: Partial<Order>, expectedVersion?: number): Promise<Order> {
-        return resendUntilAnswered(async (attempt) => {
+        return resendUntilAnswered(async () => {
             try {
                 return await this.updateOnce(id, updates, expectedVersion);
             } catch (error) {
-                if (attempt === 0 || !(error instanceof Error) || error.message !== "CONFLICT_DETECTED") throw error;
+                if (!(error instanceof Error) || error.message !== "CONFLICT_DETECTED") throw error;
                 const current = await readForWrite(id);
                 if (!current || !holdsValues(current, updates)) throw error;
                 diag.log(`[Diag:Repo] update CONFLICT resolved: our own write had already landed for ${id}`);

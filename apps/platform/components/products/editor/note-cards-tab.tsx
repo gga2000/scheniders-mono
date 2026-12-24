@@ -132,7 +132,7 @@ function NoteCardRow({
         try {
             const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
             // Same bucket + prefixing pattern as the gallery / main image uploads.
-            const filePath = `note-cards/${productId || "temp"}/${Date.now()}.${fileExt}`;
+            const filePath = `note-cards/${productId || "temp"}/${crypto.randomUUID()}.${fileExt}`;
 
             await sendFile("product-images", filePath, file, { cacheControl: "3600" });
 

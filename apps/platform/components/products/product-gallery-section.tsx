@@ -135,7 +135,7 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
         }
         try {
             const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
-            const fileName = `gallery/${productId}/${Date.now()}.${fileExt}`;
+            const fileName = `gallery/${productId}/${crypto.randomUUID()}.${fileExt}`;
 
             await sendFile("product-images", fileName, file, { cacheControl: "3600" });
 
