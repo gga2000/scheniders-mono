@@ -72,7 +72,7 @@ export function TeamStatStrip({ range, totalActions, ordersCreated, statusChange
             {cells.map((c, i) => (
                 <div key={c.key} className="p-4 sm:px-5 min-w-0 bg-white dark:bg-[#1A1A1A]">
                     <p className="text-xs font-medium text-[#6B6B6B] dark:text-gray-400 truncate">{c.label}</p>
-                    <div className="mt-1 flex items-end justify-between gap-2">
+                    <div className="mt-1 flex min-h-8 items-end justify-between gap-2">
                         <p className="text-2xl font-bold tabular-nums text-[#1E1E1E] dark:text-white leading-none">
                             {c.stat.current.toLocaleString("en-US")}
                         </p>

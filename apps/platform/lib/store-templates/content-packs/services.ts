@@ -10,7 +10,7 @@ export const servicesPack: ContentPack = {
         en: "Services",
     },
     description_i18n: {
-        ar: "خدمات تنحجز أونلاين وتندفع عند التنفيذ.",
+        ar: "خدمات تنحجز أونلاين، والدفع بعد التنفيذ.",
         en: "Services booked online and paid on completion.",
     },
     match: [/service|booking|repair|cleaning|خدمات|صيانة|تنظيف/i],
@@ -20,7 +20,7 @@ export const servicesPack: ContentPack = {
             en: "Book, and we come to you",
         },
         sub_i18n: {
-            ar: "خدمات بسعر واضح ووقت محدد. تحجز من الموقع أو واتساب، وتدفع بعد ما تنجز الخدمة.",
+            ar: "خدمات بسعر واضح ووقت محدد. تحجز من الموقع أو واتساب، وتدفع بعد ما تخلص الخدمة.",
             en: "Services with a clear price and a fixed time. Book on the site or WhatsApp, and pay after the job is done.",
         },
         cta_label_i18n: {
@@ -46,16 +46,6 @@ export const servicesPack: ContentPack = {
         body_i18n: {
             ar: "السعر مكتوب قبل ما تحجز، والدفع بعد التنفيذ.",
             en: "The price is written before you book; payment comes after completion.",
-        },
-    },
-    founder: {
-        quote_i18n: {
-            ar: "الشغل اللي ما نرضى عليه بجيتنا ما نسلّمه.",
-            en: "Work we would not accept in our own home, we do not hand over.",
-        },
-        role_i18n: {
-            ar: "المؤسِّس",
-            en: "Founder",
         },
     },
     pillars: [
@@ -115,13 +105,13 @@ export const servicesPack: ContentPack = {
                 en: "How do I book?",
             },
             a_i18n: {
-                ar: "اختر الخدمة واطلبها من الموقع، ونتصل بيك حتى نثبّت الوقت.",
+                ar: "اختار الخدمة واطلبها من الموقع، ونتصل بيك حتى نثبّت الوقت.",
                 en: "Choose the service and order it on the site; we call to fix the time.",
             },
         },
         {
             q_i18n: {
-                ar: "أي مناطق تغطّون؟",
+                ar: "لأي مناطق تجون؟",
                 en: "Which areas do you cover?",
             },
             a_i18n: {
@@ -135,7 +125,7 @@ export const servicesPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                ar: "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
                 en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
@@ -143,7 +133,7 @@ export const servicesPack: ContentPack = {
     faq_orders: [
         {
             q_i18n: {
-                ar: "كيف ألغي طلبي؟",
+                ar: "شلون ألغي طلبي؟",
                 en: "How do I cancel an order?",
             },
             a_i18n: {
@@ -165,7 +155,7 @@ export const servicesPack: ContentPack = {
                 en: "How do I track my order?",
             },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلنا على واتساب.",
+                ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
                 en: "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
             },
         },
@@ -191,7 +181,7 @@ export const servicesPack: ContentPack = {
                 en: "Payment",
             },
             body_i18n: {
-                ar: "بدون مقدّم. تدفع كاش بعد ما تنجز الخدمة.",
+                ar: "بدون مقدّم. تدفع كاش بعد ما تخلص الخدمة.",
                 en: "No deposit. Pay in cash once the service is done.",
             },
         },
@@ -228,8 +218,8 @@ export const servicesPack: ContentPack = {
     ],
     pdp: {
         urgency_i18n: {
-            ar: "المواعيد محدودة — باقي {count} هذا الأسبوع",
-            en: "Limited slots — {count} left this week",
+            ar: "باقي {count} بس",
+            en: "{count} slots left",
         },
         feature_title_i18n: {
             ar: "شنو تشمل الخدمة؟",
@@ -238,16 +228,16 @@ export const servicesPack: ContentPack = {
     },
     bestsellers: {
         eyebrow_i18n: {
-            ar: "الأكثر طلباً",
-            en: "Most booked",
+            ar: "من خدماتنا",
+            en: "What we do",
         },
         heading_i18n: {
-            ar: "أكثر خدماتنا طلباً",
-            en: "Our most-booked services",
+            ar: "خدماتنا",
+            en: "Our services",
         },
         sub_i18n: {
-            ar: "اللي يرجعون له زبائننا",
-            en: "What our customers come back for",
+            ar: "اختار اللي تحتاجه واحجز وقتك",
+            en: "Pick what you need and book your time",
         },
     },
     spotlights: [
@@ -375,7 +365,7 @@ export const servicesPack: ContentPack = {
                 {
                     value: "other",
                     label_i18n: {
-                        ar: "محافظات أخرى",
+                        ar: "باقي المحافظات",
                         en: "Other governorates",
                     },
                 },

@@ -31,7 +31,7 @@ type Props = z.infer<typeof schema>;
 const defaultProps: Props = {
   // Empty on purpose: an invented founder and quote would read as the
   // merchant's own words. No quote -> the section renders nothing.
-  quote_i18n: { en: "", ar: "" },
+  quote_i18n: {},
   founder_name_i18n: { en: "", ar: "" },
   founder_role_i18n: { en: "", ar: "" },
   photo_url: undefined,
