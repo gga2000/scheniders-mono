@@ -19,7 +19,7 @@ export function WinBackResults({ results }: { results: WinBackDay["results"] }) 
                     <p className="mt-1 text-[15px] leading-6">{t("winBack.results.none")}</p>
                 ) : (
                     <>
-                        <p className="text-[15px]">{t("winBack.results.of", { count: formatCount(results.messages) })}</p>
+                        <p className="text-[15px]">{t("winBack.results.of", { count: results.messages })}</p>
                         <p className={cn("mt-3 text-[25px] font-bold leading-tight text-[#ffd29a]", DISPLAY)}><bdi>{formatIQD(results.sales, language)}</bdi></p>
                         <p className="text-sm">{t("winBack.results.sales")}</p>
                     </>

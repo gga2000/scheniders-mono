@@ -16,12 +16,6 @@ export function agoWords(key: "winBack.ago" | "winBack.lastOrder", iso: string, 
     return t(key, { count, time: arabicMonths(count) });
 }
 
-export function ordersWords(count: number, t: Translate): string {
-    if (count === 1) return t("winBack.orders.one");
-    if (count === 2) return t("winBack.orders.two");
-    return t(count <= 10 ? "winBack.orders.few" : "winBack.orders.many", { count });
-}
-
 export function LastProductPicture({ person, size, className }: { person: WinBackPerson; size: number; className: string }) {
     const url = person.product?.image_url;
     return url
@@ -71,7 +65,7 @@ export function WinBackList({ day, current, onPick }: { day: WinBackDay; current
                                 </span>
                                 {person.opened_at
                                     ? <Check className="h-5 w-5 shrink-0" aria-label={t("winBack.opened")} />
-                                    : person.orders > 1 && <span className="shrink-0 rounded-full bg-[#ffd29a] px-2.5 py-0.5 text-xs font-bold text-[#1d1715]">{ordersWords(person.orders, t)}</span>}
+                                    : person.orders > 1 && <span className="shrink-0 rounded-full bg-[#ffd29a] px-2.5 py-0.5 text-xs font-bold text-[#1d1715]">{t("winBack.orders", { count: person.orders })}</span>}
                             </button>
                         </li>
                     );

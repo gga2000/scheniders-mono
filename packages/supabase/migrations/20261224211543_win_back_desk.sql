@@ -38,24 +38,21 @@ ALTER TABLE public.win_back_wording ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.win_back_messages FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.win_back_wording FROM PUBLIC, anon, authenticated;
 
--- The caller's active shop, if they may edit customers and its plan opens the tool.
-CREATE FUNCTION public.win_back_tenant()
- RETURNS uuid
+-- Refuses a caller who may not edit this shop's customers, and a shop whose plan does not open the tool.
+CREATE FUNCTION public.win_back_allowed(p_tenant uuid)
+ RETURNS void
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-DECLARE
-    v_tenant uuid := public.require_current_tenant();
 BEGIN
-    IF NOT public.has_tenant_permission(v_tenant, 'customers.edit') THEN
+    IF NOT public.has_tenant_permission(p_tenant, 'customers.edit') THEN
         RAISE EXCEPTION 'not allowed' USING ERRCODE = '42501';
     END IF;
-    PERFORM public.require_plan_feature(v_tenant, 'whatsapp.broadcast');
-    RETURN v_tenant;
+    PERFORM public.require_plan_feature(p_tenant, 'whatsapp.broadcast');
 END;
 $function$;
-REVOKE ALL ON FUNCTION public.win_back_tenant() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.win_back_allowed(uuid) FROM PUBLIC, anon, authenticated;
 
 CREATE FUNCTION public.win_back_today()
  RETURNS jsonb
@@ -65,13 +62,14 @@ CREATE FUNCTION public.win_back_today()
 AS $function$
 DECLARE
     c_goal constant integer := 20;
-    v_tenant uuid := public.win_back_tenant();
+    v_tenant uuid := public.require_current_tenant();
     v_day timestamptz := date_trunc('day', now() AT TIME ZONE 'Asia/Baghdad') AT TIME ZONE 'Asia/Baghdad';
     v_opened integer;
     v_quiet integer;
     v_people jsonb;
     v_results jsonb;
 BEGIN
+    PERFORM public.win_back_allowed(v_tenant);
     SELECT count(DISTINCT customer_phone) INTO v_opened
       FROM public.win_back_messages
      WHERE tenant_id = v_tenant AND action = 'opened' AND created_at >= v_day;
@@ -221,10 +219,11 @@ CREATE FUNCTION public.win_back_mark(p_phone text, p_action text)
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
-    v_tenant uuid := public.win_back_tenant();
+    v_tenant uuid := public.require_current_tenant();
     v_phone text := public.normalize_phone_for_search(p_phone);
     v_last public.win_back_messages%ROWTYPE;
 BEGIN
+    PERFORM public.win_back_allowed(v_tenant);
     IF p_action IS NULL OR p_action NOT IN ('opened', 'skipped', 'stop') THEN
         RAISE EXCEPTION 'unknown action' USING ERRCODE = '22023';
     END IF;
@@ -264,9 +263,10 @@ CREATE FUNCTION public.win_back_undo(p_phone text)
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
-    v_tenant uuid := public.win_back_tenant();
+    v_tenant uuid := public.require_current_tenant();
     v_phone text := public.normalize_phone_for_search(p_phone);
 BEGIN
+    PERFORM public.win_back_allowed(v_tenant);
     DELETE FROM public.win_back_messages
      WHERE id = (SELECT w.id FROM public.win_back_messages w
                   WHERE w.tenant_id = v_tenant AND w.customer_phone = v_phone
@@ -286,8 +286,9 @@ CREATE FUNCTION public.win_back_save_message(p_message text)
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
-    v_tenant uuid := public.win_back_tenant();
+    v_tenant uuid := public.require_current_tenant();
 BEGIN
+    PERFORM public.win_back_allowed(v_tenant);
     IF nullif(btrim(p_message), '') IS NULL THEN
         DELETE FROM public.win_back_wording WHERE tenant_id = v_tenant;
     ELSE

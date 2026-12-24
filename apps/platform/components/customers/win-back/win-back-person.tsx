@@ -6,7 +6,7 @@ import { useLanguage } from "@/hooks/use-language";
 import type { WinBackPerson } from "@/hooks/use-win-back";
 import { formatPhoneDisplay } from "@/lib/customer-format";
 import { cn } from "@/lib/utils";
-import { LastProductPicture, agoWords, ordersWords } from "./win-back-list";
+import { LastProductPicture, agoWords } from "./win-back-list";
 import { CARD, DISPLAY } from "./win-back-look";
 
 const QUIET_BUTTON = "inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-foreground/80 hover:bg-foreground/[0.07] hover:text-foreground";
@@ -26,7 +26,7 @@ export function WinBackPersonCard({ person, message, hasNext, onSend, onSkip, on
     const { t, language } = useLanguage();
     const facts = [
         person.governorate && governorateLabel(person.governorate, language),
-        ordersWords(person.orders, t),
+        t("winBack.orders", { count: person.orders }),
         agoWords("winBack.lastOrder", person.bought_at, t),
     ].filter(Boolean);
 
