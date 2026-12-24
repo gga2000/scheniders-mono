@@ -64,7 +64,7 @@ const expenseLine = (e: ExpenseRow) =>
 const COST_LABELS: Record<CostLineId, string> = {
     product_cost: "Product cost (frozen at delivery)",
     ads: "Ads (marketing expenses, synced Meta spend included)",
-    delivery: "Delivery (what couriers kept, their fees on returned parcels, and courier bills)",
+    delivery: "Delivery (what couriers kept, and courier bills; Prime's fee on returned parcels is the customer's)",
     refunds: "Refunds",
     other: "Other expenses",
     salaries: "Salaries paid",
@@ -76,7 +76,6 @@ const PART_LABELS: Record<string, string> = {
     prime_fee: "Prime fees",
     customer_fee: "delivery customers paid",
     refund_trip_fee: "courier trips to pay refunds back",
-    prime_returned_fee: "Prime fees on returned parcels",
     courier_bills: "shipping expenses",
 };
 
