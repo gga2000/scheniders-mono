@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
+import { notificationPrefsKey, notificationSettingsKey, readNotificationPrefs, readNotificationSettings } from "@/lib/frame-reads";
 import { diag } from "@/lib/diag";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
@@ -32,11 +33,6 @@ export interface QuietHours {
     end: number;
 }
 
-export const settingsKeys = {
-    prefs: (u?: string, t?: string | null) => ["notification-prefs", u, t] as const,
-    settings: (u?: string, t?: string | null) => ["notification-settings", u, t] as const,
-};
-
 const SWITCH_KEYS: readonly string[] = NOTIFICATION_SWITCHES;
 
 export function useNotificationSettings() {
@@ -46,22 +42,16 @@ export function useNotificationSettings() {
     const held = useSideReadsHeld();
     const enabled = !!user?.id && !!tenantId && !held;
 
-    const prefsKey = settingsKeys.prefs(user?.id, tenantId);
-    const settingsKey = settingsKeys.settings(user?.id, tenantId);
+    const prefsKey = notificationPrefsKey(user?.id, tenantId);
+    const settingsKey = notificationSettingsKey(user?.id, tenantId);
 
     const { data: prefRows = [] } = useQuery({
         queryKey: prefsKey,
         enabled,
         staleTime: 60_000,
-        queryFn: async (): Promise<SwitchRow[]> => {
-            const { data, error } = await supabase
-                .from("notification_prefs")
-                .select("category,push,phone")
-                .eq("user_id", user!.id)
-                .eq("tenant_id", tenantId!)
-                .in("category", [...SWITCH_KEYS]);
-            if (error) throw error;
-            return data ?? [];
+        queryFn: () => {
+            if (!user || !tenantId) throw new Error("Not signed in");
+            return readNotificationPrefs(supabase, user.id, tenantId);
         },
     });
 
@@ -69,15 +59,9 @@ export function useNotificationSettings() {
         queryKey: settingsKey,
         enabled,
         staleTime: 60_000,
-        queryFn: async () => {
-            const { data, error } = await supabase
-                .from("notification_settings")
-                .select("quiet_hours_enabled,quiet_start,quiet_end")
-                .eq("user_id", user!.id)
-                .eq("tenant_id", tenantId!)
-                .maybeSingle();
-            if (error) throw error;
-            return data;
+        queryFn: () => {
+            if (!user || !tenantId) throw new Error("Not signed in");
+            return readNotificationSettings(supabase, user.id, tenantId);
         },
     });
 

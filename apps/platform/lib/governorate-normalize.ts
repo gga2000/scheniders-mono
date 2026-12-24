@@ -1,4 +1,4 @@
-import { IRAQ_GOVERNORATES, type GovernorateCode } from "@scheniders/shared";
+import { IRAQ_GOVERNORATES, resolveGovernorate, type GovernorateCode } from "@scheniders/shared";
 
 const ALIAS_MAP: Record<string, GovernorateCode> = {
     // Canonical codes
@@ -99,6 +99,10 @@ export function normalizeGovernorate(raw: string | null | undefined): string {
     // Latin / code match (case-insensitive)
     const upper = stripped.toUpperCase();
     if (ALIAS_MAP[upper]) return ALIAS_MAP[upper];
+
+    // The codes orders store today (KOT, SAH, DOH…) come from the shared list.
+    const known = resolveGovernorate(stripped);
+    if (known) return known.code;
 
     return upper;
 }

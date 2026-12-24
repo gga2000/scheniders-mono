@@ -60,7 +60,7 @@ export const REVIEW_STRINGS = {
     ar: "ذكروا «{topic}» في {count}",
     ku: "باسی «{topic}» کراوە لە {count}",
   },
-  carouselLabel: { en: "Customer reviews", ar: "تقييمات الزباين", ku: "هەڵسەنگاندنی کڕیاران" },
+  carouselLabel: { en: "Customer reviews", ar: "تقييمات الزبائن", ku: "هەڵسەنگاندنی کڕیاران" },
   reviewDot: { en: "Review {n}", ar: "التقييم {n}", ku: "هەڵسەنگاندنی {n}" },
   prevReview: { en: "Previous review", ar: "التقييم السابق", ku: "هەڵسەنگاندنی پێشوو" },
   nextReview: { en: "Next review", ar: "التقييم التالي", ku: "هەڵسەنگاندنی دواتر" },

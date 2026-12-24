@@ -120,6 +120,7 @@ export async function dispatchWhatsAppEvent({
             interakt_message_id: result.messageId || null,
             payload: {
                 templateType,
+                offer: result.offer,
                 error: result.error,
                 // OBS-3: the provider's response used to arrive here inside
                 // `error` even on success. It has its own field now.
@@ -155,6 +156,7 @@ export async function dispatchWhatsAppEvent({
                 interakt_message_id: secondaryResult.messageId || null,
                 payload: {
                     templateType,
+                    offer: secondaryResult.offer,
                     error: secondaryResult.error,
                     statusCode: secondaryResult.statusCode,
                     source: "dispatch-event-secondary",

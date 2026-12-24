@@ -206,6 +206,12 @@ export function billingLine(row: Pick<TopupQueueRow, "billing" | "balance_iqd">,
   return parts.join(" · ");
 }
 
+/*
+ * Inside an Arabic line "#100185" was drawn "100185#": this unseen
+ * left-to-right mark in front keeps the sign on its number.
+ */
+const KEEP_HASH = "\u200E";
+
 /** Why staff should look twice before approving, in plain words; empty when nothing stands out. */
 export function topupWarnings(
   row: Pick<TopupQueueRow, "same_file" | "same_amount_recent" | "tenant_id">,
@@ -215,7 +221,7 @@ export function topupWarnings(
   if (lang === "ar") {
     const states = { approved: "انقبل", rejected: "انرفض" } as const;
     for (const other of row.same_file) {
-      const shop = other.display_id ? `متجر #${other.display_id}` : (other.business_name ?? "متجر ثاني");
+      const shop = other.display_id ? `متجر ${KEEP_HASH}#${other.display_id}` : (other.business_name ?? "متجر ثاني");
       warnings.push(`نفس ملف الوصل مال طلب من ${shop} (${other.outcome ? states[other.outcome] : "ينتظر"})`);
     }
     if (row.same_amount_recent > 0) {
@@ -318,7 +324,7 @@ export function transferRepeatLines(
     return repeats.map((other) => {
       const intro = other.same_shop ? "نفس الرقم على وصل ثاني: " : "نفس الرقم على وصل من متجر ثاني: ";
       const shop = other.business_name ?? "متجر";
-      const shopNo = other.display_id ? ` #${other.display_id}` : "";
+      const shopNo = other.display_id ? ` ${KEEP_HASH}#${other.display_id}` : "";
       const state = other.outcome ? states[other.outcome] : "ينتظر";
       const after = `، ${formatDay(other.created_at, now, "ar")}، ${state}${other.same_shop ? "" : ". شوفه قبل لا تضيف فلوس."}`;
       return { otherShop: !other.same_shop, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
@@ -418,7 +424,7 @@ export function repeatLines(repeats: readonly RepeatSummary[], lang: ConsoleLang
         other.same_transfer_no && other.same_file ? "نفس رقم التحويل ونفس الملف" : other.same_transfer_no ? "نفس رقم التحويل" : "نفس الملف";
       const intro = `${why} مال وصل انضاف قبل لـ `;
       const shop = other.business_name ?? "متجر";
-      const shopNo = other.display_id ? ` #${other.display_id}` : "";
+      const shopNo = other.display_id ? ` ${KEEP_HASH}#${other.display_id}` : "";
       const after = other.same_shop === true ? " (هذا المتجر)" : "";
       return { id: other.id, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
     });

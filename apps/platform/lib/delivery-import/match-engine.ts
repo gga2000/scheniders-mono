@@ -5,7 +5,9 @@ import type {
     MatchCategory,
     DeliveryImportSummary,
 } from "@/types/delivery-import";
+import { doorCashAmounts } from "@/lib/order-money";
 import { normalizePhoneForSearch } from "@/lib/order-utils";
+import { PRIME_PAY_PLACEHOLDER_IQD } from "@/lib/prime/pay-placeholder";
 
 /**
  * Canonicalize a phone for comparison/matching: converts Arabic digits, strips
@@ -72,6 +74,18 @@ function pickBestPhoneMatch(orders: Order[]): Order | null {
     return sorted[0];
 }
 
+/**
+ * What the statement's amount is over (or under) the cash the courier should
+ * have collected: price plus delivery, 0 when already paid (audit OR-5). Not
+ * known when the row has no amount, or when the driver pays the customer.
+ */
+function amountOff(pdfRow: ParsedPDFRow, order: Order): number | undefined {
+    if (pdfRow.shipmentAmount <= 0) return undefined;
+    const door = doorCashAmounts(order);
+    if (order.is_return || (door.pay > 0 && pdfRow.shipmentAmount === PRIME_PAY_PLACEHOLDER_IQD)) return undefined;
+    return pdfRow.shipmentAmount - door.collect;
+}
+
 /** Classify a matched order+PDF row pair */
 function classifyMatch(
     pdfRow: ParsedPDFRow,
@@ -129,8 +143,8 @@ function classifyMatch(
     }
 
     // Amount mismatch
-    const orderAmount = Math.round(order.price);
-    if (pdfRow.shipmentAmount > 0 && orderAmount > 0 && pdfRow.shipmentAmount !== orderAmount) {
+    if (amountOff(pdfRow, order)) {
+        const orderAmount = doorCashAmounts(order).collect;
         return {
             category: "amount_mismatch",
             details: `Amount mismatch: PDF ${pdfRow.shipmentAmount.toLocaleString("en-US")} vs system ${orderAmount.toLocaleString("en-US")} IQD`,
@@ -323,10 +337,7 @@ export function matchParsedRows(
             category,
             matchDetails: finalDetails,
             matchedBy,
-            amountDifference:
-                pdfRow.shipmentAmount > 0 && order
-                    ? pdfRow.shipmentAmount - Math.round(order.price)
-                    : undefined,
+            amountDifference: amountOff(pdfRow, order),
         });
     }
 

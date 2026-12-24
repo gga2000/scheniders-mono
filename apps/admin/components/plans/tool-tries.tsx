@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { FlaskConical, Loader2, Plus, Search, X } from "lucide-react";
 import { EmptyState, Panel } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { formatUntilDay } from "@/lib/format";
+import { daysAr, formatUntilDay } from "@/lib/format";
 import { TOOL_GROUPS, planWord, toolName, type PlanBoard } from "@/lib/plan-control";
 import { cn } from "@/lib/utils";
-import { InkButton } from "./plan-buttons";
+import { InkButton, QuietButton } from "./plan-buttons";
 
 export interface FoundShop {
   tenant_id: string;
@@ -20,7 +20,8 @@ export interface TryTools {
   searchShops: (q: string) => Promise<FoundShop[]>;
   /** Resolves to null when it started, or the refusal in words. */
   start: (input: { tenant_id: string; key: string; days: number }) => Promise<string | null>;
-  end: (id: string) => void;
+  /** Fails when the database did not answer. */
+  end: (id: string) => Promise<void> | void;
   ending: string | null;
 }
 
@@ -38,6 +39,10 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
   const [key, setKey] = useState(initialKey ?? "price.tests");
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<FoundShop[]>([]);
+  const [searchFailed, setSearchFailed] = useState(false);
+  /** The try whose X was pressed: it asks once before the shop loses the tool. */
+  const [asking, setAsking] = useState<string | null>(null);
+  const [endFailed, setEndFailed] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [shop, setShop] = useState<FoundShop | null>(null);
   const [days, setDays] = useState<number>(14);
@@ -59,8 +64,16 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
       setSearching(true);
       tools
         .searchShops(q)
-        .then((shops) => live && setFound(shops))
-        .catch(() => live && setFound([]))
+        .then((shops) => {
+          if (!live) return;
+          setFound(shops);
+          setSearchFailed(false);
+        })
+        .catch(() => {
+          if (!live) return;
+          setFound([]);
+          setSearchFailed(true);
+        })
         .finally(() => live && setSearching(false));
     }, 250);
     return () => {
@@ -69,17 +82,37 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
     };
   }, [query, shop, tools]);
 
+  const maybeDone = t(
+    "No answer came back, so it may have been done. Reload the page and look before trying again.",
+    "ما رجع جواب، فممكن صارت. حدّث الصفحة وشوف قبل ما تجرّب مرة ثانية.",
+  );
+
   const add = async () => {
     if (!shop) return;
     setBusy(true);
     setRefusal(null);
-    const refused = await tools.start({ tenant_id: shop.tenant_id, key, days });
-    setBusy(false);
-    if (refused) setRefusal(refused);
-    else {
-      setShop(null);
-      setQuery("");
-      setFound([]);
+    try {
+      const refused = await tools.start({ tenant_id: shop.tenant_id, key, days });
+      if (refused) setRefusal(refused);
+      else {
+        setShop(null);
+        setQuery("");
+        setFound([]);
+      }
+    } catch {
+      setRefusal(maybeDone);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const end = async (id: string) => {
+    setEndFailed(null);
+    try {
+      await tools.end(id);
+      setAsking(null);
+    } catch {
+      setEndFailed(id);
     }
   };
 
@@ -88,7 +121,7 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
       title={t("Try a new tool on a few shops first", "جرب أداة على كم متجر أول")}
       aside={<FlaskConical className="h-4 w-4 text-violet-600 dark:text-violet-300" aria-hidden />}
     >
-      <p dir="auto" className="mb-3 text-[13px] text-foreground/70">
+      <p className="name-dir mb-3 text-[13px] text-foreground/70">
         {t("On for that shop only, whatever its plan says, up to 30 days. Then the plan decides again.",
           "تشتغل لهالمتجر بس، شنو ما جانت خطته، لحد 30 يوم. بعدين الخطة ترجع تقرر.")}
       </p>
@@ -98,31 +131,55 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
       ) : (
         <ul className="mb-4 space-y-2">
           {tries.map((row) => (
-            <li key={row.id} className="flex items-center gap-3 rounded-2xl border border-[var(--card-border)] px-3 py-2">
-              <span className="h-8 w-1.5 shrink-0 rounded-full bg-violet-300 dark:bg-violet-400/60" aria-hidden />
-              <div className="min-w-0 flex-1">
-                <p dir="auto" className="truncate text-[14px] font-semibold text-foreground" title={row.business_name ?? ""}>
-                  {row.business_name ?? t("A shop", "متجر")}
-                  {row.display_id !== null && <span className="font-normal text-foreground/50"> #{row.display_id}</span>}
-                </p>
-                <p
-                  dir="auto"
-                  className="truncate text-[13px] text-foreground/65"
-                  title={`${toolName(row.key, t)} · ${planWord(row.plan, lang)} · ${t("ends", "تخلص")} ${formatUntilDay(row.ends_at, new Date(nowMs), lang)}`}
+            <li key={row.id} className="rounded-2xl border border-[var(--card-border)] px-3 py-2">
+              <div className="flex items-center gap-3">
+                <span className="h-8 w-1.5 shrink-0 rounded-full bg-violet-300 dark:bg-violet-400/60" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline gap-1.5 text-[14px]">
+                    <span className="name-dir truncate font-semibold text-foreground" title={row.business_name ?? ""}>
+                      {row.business_name ?? t("A shop", "متجر")}
+                    </span>
+                    {row.display_id !== null && <span className="shrink-0 tabular-nums text-foreground/70">#{row.display_id}</span>}
+                  </div>
+                  <p
+                    className="name-dir truncate text-[13px] text-foreground/70"
+                    title={`${toolName(row.key, t)} · ${planWord(row.plan, lang)} · ${t("ends", "تخلص")} ${formatUntilDay(row.ends_at, new Date(nowMs), lang)}`}
+                  >
+                    {toolName(row.key, t)} · {planWord(row.plan, lang)} · {t("ends", "تخلص")} {formatUntilDay(row.ends_at, new Date(nowMs), lang)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEndFailed(null);
+                    setAsking(row.id);
+                  }}
+                  disabled={tools.ending === row.id}
+                  aria-label={t("End it now", "خلصها هسه")}
+                  title={t("End it now", "خلصها هسه")}
+                  className="rounded-full p-1.5 text-foreground/70 hover:bg-foreground/5 hover:text-foreground disabled:opacity-40"
                 >
-                  {toolName(row.key, t)} · {planWord(row.plan, lang)} · {t("ends", "تخلص")} {formatUntilDay(row.ends_at, new Date(nowMs), lang)}
-                </p>
+                  {tools.ending === row.id ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <X className="h-4 w-4" />}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => tools.end(row.id)}
-                disabled={tools.ending === row.id}
-                aria-label={t("End it now", "خلصها هسه")}
-                title={t("End it now", "خلصها هسه")}
-                className="rounded-full p-1.5 text-foreground/50 hover:bg-foreground/5 hover:text-foreground disabled:opacity-40"
-              >
-                {tools.ending === row.id ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <X className="h-4 w-4" />}
-              </button>
+              {asking === row.id && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[var(--card-border)] pt-2">
+                  <p className="min-w-0 flex-1 text-[13px] font-semibold text-foreground">
+                    {t("End it for this shop?", "نخلصها لهذا المتجر؟")}
+                  </p>
+                  <QuietButton className="px-3 py-1.5" onClick={() => setAsking(null)}>
+                    {t("Back", "رجوع")}
+                  </QuietButton>
+                  <InkButton className="px-3 py-1.5" disabled={tools.ending === row.id} onClick={() => void end(row.id)}>
+                    {t("Yes, end", "إي، خلصها")}
+                  </InkButton>
+                  {endFailed === row.id && (
+                    <p role="alert" className="w-full text-[13px] text-[var(--ink-red)]">
+                      {maybeDone}
+                    </p>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -152,10 +209,11 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
           <span className="text-[13px] font-semibold text-foreground">{t("Also on for", "تشتغل كمان لـ")}</span>
           {shop ? (
             <div className="mt-1 flex items-center gap-2 rounded-xl border border-[var(--card-border)] bg-white px-3 py-2 dark:bg-white/5">
-              <span className="min-w-0 flex-1 truncate text-[14px]" title={shop.name ?? ""}>
-                {shop.name} {shop.display_id !== null && <span className="text-foreground/50">#{shop.display_id}</span>}
+              <span className="name-dir min-w-0 truncate text-[14px]" title={shop.name ?? ""}>
+                {shop.name}
               </span>
-              <button type="button" onClick={() => setShop(null)} aria-label={t("Pick another shop", "اختار متجر ثاني")} className="text-foreground/50 hover:text-foreground">
+              {shop.display_id !== null && <span className="mr-auto shrink-0 text-[13px] tabular-nums text-foreground/70">#{shop.display_id}</span>}
+              <button type="button" onClick={() => setShop(null)} aria-label={t("Pick another shop", "اختار متجر ثاني")} className="text-foreground/70 hover:text-foreground">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -172,16 +230,21 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
                 <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] py-1 shadow-lg">
                   {searching ? (
                     <li className="px-3 py-2 text-[13px] text-foreground/60">{t("Looking…", "ندور…")}</li>
+                  ) : searchFailed ? (
+                    <li className="px-3 py-2 text-[13px] text-[var(--ink-red)]">{t("Could not search. Try again.", "ما كدرنا ندور. جرّب مرة ثانية.")}</li>
                   ) : found.length === 0 ? (
                     <li className="px-3 py-2 text-[13px] text-foreground/60">{t("No open shop by that name.", "ماكو متجر مفتوح بهالاسم.")}</li>
                   ) : (
                     found.map((s) => (
                       <li key={s.tenant_id}>
                         <button type="button" onClick={() => setShop(s)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[14px] hover:bg-foreground/5">
-                          <span className="truncate" title={s.name ?? ""}>
-                            {s.name} {s.display_id !== null && <span className="text-foreground/50">#{s.display_id}</span>}
+                          <span className="flex min-w-0 items-baseline gap-1.5">
+                            <span className="name-dir truncate" title={s.name ?? ""}>
+                              {s.name}
+                            </span>
+                            {s.display_id !== null && <span className="shrink-0 text-[13px] tabular-nums text-foreground/70">#{s.display_id}</span>}
                           </span>
-                          <span className="shrink-0 text-[13px] text-foreground/55">{planWord(s.plan, lang)}</span>
+                          <span className="shrink-0 text-[13px] text-foreground/70">{planWord(s.plan, lang)}</span>
                         </button>
                       </li>
                     ))
@@ -192,7 +255,7 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
           )}
         </div>
 
-        <div role="radiogroup" aria-label={t("For how long", "لمدة شكد")} className="flex items-center gap-1.5">
+        <div role="radiogroup" aria-label={t("For how long", "لمدة شكد")} className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
           {DAYS.map((d) => (
             <button
               key={d}
@@ -201,11 +264,11 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
               aria-checked={days === d}
               onClick={() => setDays(d)}
               className={cn(
-                "whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors",
+                "whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-semibold transition-colors",
                 days === d ? "bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E]" : "bg-white text-foreground/70 hover:bg-foreground/5 dark:bg-white/5",
               )}
             >
-              {t(`${d}d`, `${d} يوم`)}
+              {t(`${d} days`, daysAr(d))}
             </button>
           ))}
           <InkButton className="ml-auto whitespace-nowrap" disabled={!shop || busy} onClick={() => void add()}>
@@ -213,7 +276,7 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
             {t("Turn on", "شغلها")}
           </InkButton>
         </div>
-        {refusal && <p dir="auto" className="text-[13px] text-[var(--ink-red)]">{refusal}</p>}
+        {refusal && <p className="name-dir text-[13px] text-[var(--ink-red)]">{refusal}</p>}
       </div>
     </Panel>
   );

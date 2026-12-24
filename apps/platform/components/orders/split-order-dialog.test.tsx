@@ -31,6 +31,14 @@ function setup(onConfirm: () => Promise<boolean>) {
 }
 
 describe("SplitOrderDialog", () => {
+    it("shares a price the courier lowered without a recorded discount (audit OR-8)", () => {
+        const lowered = { ...order, price: 60000 } as unknown as Order;
+        const { container } = render(<LanguageProvider><SplitOrderDialog order={lowered} open onClose={vi.fn()} onConfirm={vi.fn()} /></LanguageProvider>);
+        fireEvent.click(screen.getByText("Serum"));
+        // 15,000 off, shared by price: Cream keeps 40,000 of its 50,000.
+        expect((container.ownerDocument.body.textContent ?? "")).toContain("40,000");
+    });
+
     it("closes once the split goes through", async () => {
         const { onClose } = setup(async () => true);
         await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
@@ -42,7 +50,7 @@ describe("SplitOrderDialog", () => {
         await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
         expect(onClose).not.toHaveBeenCalled();
         // Serum is still on the returned side (its row offers to move it back).
-        const returned = screen.getAllByTitle(/Back to received|إرجاع للاستلام/);
+        const returned = screen.getAllByTitle(/Back to received|إرجاع للمواد المستلمة/);
         expect(returned.map((r) => r.textContent).join(" ")).toMatch(/Serum/);
     });
 

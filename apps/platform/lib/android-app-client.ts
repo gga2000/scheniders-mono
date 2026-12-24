@@ -14,11 +14,14 @@
 
 import {
     appLaunchFromPlay,
+    appLaunchState,
     hasAppLaunchFragment,
     parseAppLaunchFragment,
     AppDeviceLinkSchema,
+    AppLaunchStateSchema,
     ANDROID_PACKAGE,
     type AppDeviceLink,
+    type AppLaunchState,
 } from "@/lib/android-app";
 import { diag } from "@/lib/diag";
 import { z } from "zod";
@@ -26,6 +29,7 @@ import { z } from "zod";
 const PENDING_KEY = "fermi:appDeviceLink";
 const LINKED_KEY = "fermi:appDeviceId";
 const PLAY_KEY = "fermi:playApp";
+const STATE_KEY = "fermi:appState";
 
 /** The launch's link, and whether the app itself opened the page that carried it. */
 const PendingAppLinkSchema = z.object({ link: AppDeviceLinkSchema, fromApp: z.boolean() });
@@ -54,9 +58,11 @@ export function captureAppLaunchFragment(): void {
     if (typeof window === "undefined" || !hasAppLaunchFragment(window.location.hash)) return;
     const link = parseAppLaunchFragment(window.location.hash);
     const fromPlay = appLaunchFromPlay(window.location.hash);
+    const state = appLaunchState(window.location.hash);
     // Wiped whether or not it parsed: a secret must not stay in the address bar.
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     // Every launch says where the app came from, so a launch without the flag clears it.
+    rememberState(state);
     rememberPlay(fromPlay);
     if (!link) {
         diag.warn("[android-app] launch hash present but not valid");
@@ -66,6 +72,31 @@ export function captureAppLaunchFragment(): void {
         window.sessionStorage.setItem(PENDING_KEY, JSON.stringify({ link, fromApp: openedByTheApp() } satisfies PendingAppLink));
     } catch (err) {
         diag.warn("[android-app] sessionStorage unwritable — this launch can't link the phone", err);
+    }
+}
+
+function rememberState(state: AppLaunchState | null): void {
+    try {
+        if (state) window.sessionStorage.setItem(STATE_KEY, JSON.stringify(state));
+        else window.sessionStorage.removeItem(STATE_KEY);
+    } catch (err) {
+        diag.warn("[android-app] sessionStorage unwritable — no update line this visit", err);
+    }
+}
+
+/** What the app said on this launch; null in a browser. */
+export function readAppLaunchState(): AppLaunchState | null {
+    if (typeof window === "undefined") return null;
+    // Before the launch hash is captured it says so itself, as in inPlayApp.
+    if (hasAppLaunchFragment(window.location.hash)) return appLaunchState(window.location.hash);
+    try {
+        const raw = window.sessionStorage.getItem(STATE_KEY);
+        if (!raw) return null;
+        const parsed = AppLaunchStateSchema.safeParse(JSON.parse(raw));
+        return parsed.success ? parsed.data : null;
+    } catch (err) {
+        diag.warn("[android-app] sessionStorage unreadable", err);
+        return null;
     }
 }
 

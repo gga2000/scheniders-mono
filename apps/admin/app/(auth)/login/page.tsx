@@ -9,7 +9,7 @@ import { GoogleMark } from "@scheniders/ui/google-mark";
 import { GOOGLE_SIGN_IN_FAILED, NO_CONSOLE_ACCESS, SIGN_IN_ENDED, WRONG_PASSWORD_HINT } from "@/lib/staff-sign-in";
 import { NEXT_PAGE, pageAfterSignIn } from "@/lib/page-after-sign-in";
 import { holdsLiveSignIn } from "@/lib/admin-fetch";
-import { FIELD_CLASS, TEXT_BUTTON_CLASS } from "./field-class";
+import { ALERT_CLASS, FIELD_CLASS, TEXT_BUTTON_CLASS } from "./field-class";
 import { PasswordField } from "./password-field";
 import { ForgotPassword } from "./forgot-password";
 
@@ -119,9 +119,7 @@ export default function LoginPage() {
       setError(err instanceof Error ? `Could not sign in: ${err.message}` : "Could not sign in. Try again.");
     } finally {
       setLoading(false);
-      // A token works once. The box may not be on screen to drop it: the
-      // spinner stands in for the card while a sign-in runs, so a new box
-      // comes back and Sign in waits for its token.
+      // A token works once: Sign in waits for the next one.
       setCaptchaToken(null);
       captchaRef.current?.reset();
     }
@@ -149,25 +147,26 @@ export default function LoginPage() {
     setForgot(true);
   };
 
-  if (authLoading) {
+  // While a sign-in runs the card stays: its button has its own spinner.
+  if (authLoading && !loading) {
     return (
       <div className="flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-foreground-muted" />
+        <Loader2 className="w-8 h-8 animate-spin text-foreground/70" />
       </div>
     );
   }
 
   return (
     <div className="w-full max-w-md">
-      <div className="bg-white rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.08)] border border-[var(--card-border)] p-8 space-y-6">
+      <div className="bg-[var(--card-bg)] rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.08)] border border-[var(--card-border)] p-8 space-y-6">
         {/* Logo */}
         <div className="flex flex-col items-center gap-3">
-          <div className="w-14 h-14 rounded-2xl bg-[#1E1E1E] text-white flex items-center justify-center shadow-lg">
+          <div className="w-14 h-14 rounded-2xl bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] flex items-center justify-center shadow-lg">
             <Shield className="w-7 h-7" />
           </div>
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-[#1E1E1E]">Fermi Admin</h1>
-            <p className="text-sm text-[#6B6B6B] mt-1">
+            <h1 className="text-2xl font-bold text-foreground">Fermi Admin</h1>
+            <p className="text-sm text-foreground/70 mt-1">
               Sign in to the staff console
             </p>
           </div>
@@ -188,21 +187,21 @@ export default function LoginPage() {
               type="button"
               onClick={handleGoogle}
               disabled={leavingForGoogle || loading}
-              className="w-full h-11 rounded-xl border border-[#D6D3D1] bg-white text-sm font-semibold text-[#1E1E1E] hover:bg-[#FAFAF9] hover:border-[#A8A29E] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2.5"
+              className="w-full h-11 rounded-xl border border-foreground/20 bg-[var(--card-bg)] text-sm font-semibold text-foreground hover:bg-foreground/[0.03] hover:border-foreground/35 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2.5"
             >
               {leavingForGoogle ? <Loader2 className="w-4 h-4 animate-spin" /> : <GoogleMark className="w-[18px] h-[18px]" />}
               {leavingForGoogle ? "Opening Google..." : "Continue with Google"}
             </button>
 
-            <div className="flex items-center gap-3 text-xs text-[#9A9A9A]">
-              <span className="h-px flex-1 bg-[#ECE8E3]" />
+            <div className="flex items-center gap-3 text-xs text-foreground/70">
+              <span className="h-px flex-1 bg-foreground/10" />
               or with your password
-              <span className="h-px flex-1 bg-[#ECE8E3]" />
+              <span className="h-px flex-1 bg-foreground/10" />
             </div>
 
-            {/* Error. The card stays white in dark mode, so its red is the light one. */}
+            {/* Why the last try, or the console itself, sent them here. */}
             {(error ?? sentHere) && (
-              <div role="alert" className="p-3 rounded-xl bg-red-500/5 border border-red-200 text-sm text-[#991B1B] leading-relaxed">
+              <div role="alert" className={ALERT_CLASS}>
                 {wrongPassword && error ? (
                   <>
                     <span className="font-semibold">{error}</span> {WRONG_PASSWORD_HINT}{" "}
@@ -219,7 +218,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="email" className="text-sm font-medium text-[#1E1E1E]">
+                <label htmlFor="email" className="text-sm font-medium text-foreground">
                   Email
                 </label>
                 <input
@@ -243,10 +242,10 @@ export default function LoginPage() {
                 onToken={onCaptchaToken}
                 onFailure={() => setCaptchaFailed(true)}
                 language="en"
-                frameClassName="rounded-xl border border-[#E7E5E4] bg-white"
+                frameClassName="rounded-xl border border-[var(--card-border)] bg-white"
               />
               {captchaFailed && (
-                <div role="alert" className="flex items-center justify-between gap-3 text-sm text-[#991B1B]">
+                <div role="alert" className="flex items-center justify-between gap-3 text-sm text-red-800 dark:text-red-300">
                   <span>The security check did not finish, so Sign in is off. If it fails again, refresh the page.</span>
                   <button
                     type="button"
@@ -264,7 +263,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading || leavingForGoogle || !captchaReady}
-                className="w-full h-11 rounded-xl bg-[#1E1E1E] text-white font-semibold text-sm hover:bg-[#2D2D2D] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full h-11 rounded-xl bg-[#1E1E1E] text-white font-semibold text-sm hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E] dark:hover:bg-white/90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? "Signing in..." : "Sign in"}

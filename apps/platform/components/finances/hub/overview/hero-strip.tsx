@@ -162,7 +162,7 @@ export function HeroStrip({ data, onTheRoad, onTileClick, activeTile }: HeroStri
                         <div className="text-[11px] font-semibold text-muted uppercase tracking-wider">
                             {tile.label}
                         </div>
-                        <div className="mt-1 flex items-baseline gap-1">
+                        <div className={cn("mt-1 flex items-baseline", tile.suffix === "%" ? "gap-0.5" : "gap-1")}>
                             {tile.value === null ? (
                                 <span className="text-[22px] leading-none text-muted">—</span>
                             ) : (

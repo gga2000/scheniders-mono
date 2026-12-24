@@ -199,7 +199,7 @@ export function useFinanceOverview(
 
             const gross_profit = delivered_revenue - product_cost;
             // Courier bills are entered as `shipping` expenses, and a delivery fee is the courier's, so
-            // neither is subtracted here; refunds are, as in Claude's profit_report (lib/finance/profit.ts).
+            // neither is subtracted here; refunds are. The Finances statement (lib/finance/summary.ts) is the full sum.
             const net_profit = gross_profit - refund_value - expense_total;
             const margin_pct = delivered_revenue > 0 ? (net_profit / delivered_revenue) * 100 : 0;
             const orders_count = non_rejected.length;

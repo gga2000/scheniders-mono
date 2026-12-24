@@ -176,7 +176,7 @@ const defaultProps: Props = {
   query: { sort: "newest", limit: 8 },
   manual_product_ids: [],
   pinned_product_ids: [],
-  heading_i18n: { en: "Just dropped", ar: "وصل حديثاً" },
+  heading_i18n: { en: "Just dropped", ar: "وصل جديد" },
   enable_filters: false,
   scribble_color: "butter",
   card_style: "standard",
@@ -306,9 +306,9 @@ function sameCategoryPool(ctx: SectionRenderContext, query: Props["query"]): Pro
 function productCountLabel(count: number, locale: LocaleCode): string {
   return formatCount(count, locale, {
     one: locale === "en" ? "1 product" : "منتج واحد",
-    two: "منتجان",
+    two: "منتجين",
     few: "{count} منتجات",
-    many: "{count} منتجاً",
+    many: "{count} منتج",
     other: locale === "en" ? "{count} products" : "{count} منتج",
   });
 }
@@ -711,7 +711,7 @@ function ProductGridRender({
           <div data-layer="cards" data-layer-label="Product cards">
             <RevealMore
               initial={pageSize}
-              label={t ? "عرض المزيد" : "Show more"}
+              label={t ? "شوف أكثر" : "Show more"}
               className={gridCls}
             >
               {cards}
@@ -803,7 +803,7 @@ function ProductGridRender({
               className="p-bk-lg sm:p-bk-xl"
             >
               <Sticker bg="pink" rotate={-4} size="xs" className="mb-bk-sm">
-                {t ? "اكتشف المجموعة" : "Step into color"}
+                {t ? "شوف المجموعة" : "Step into color"}
               </Sticker>
               <h1 className="font-display font-black text-bk-h1 bk-caps text-balance">
                 {category.name}

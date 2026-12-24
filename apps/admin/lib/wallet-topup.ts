@@ -12,14 +12,17 @@ export const topupAmountSchema = z
 const rpcResultSchema = z.discriminatedUnion("success", [
   z.object({
     success: z.literal(true),
+    /** The credit's own ledger balance: a credit can pay a waiting month at once, which takes money again. */
     new_balance: z.coerce.number(),
+    /** What the wallet holds after that; absent until 20261224162018 is live. */
+    wallet_now: z.coerce.number().optional(),
     duplicate: z.boolean().optional(),
   }),
   z.object({ success: z.literal(false), error: z.string() }),
 ]);
 
 export type TopupResult =
-  | { ok: true; newBalance: number; duplicate: boolean }
+  | { ok: true; newBalance: number; walletNow: number; duplicate: boolean }
   /** `error` is for staff to read; the database's own words stay in the server log. */
   | { ok: false; noWallet: boolean; error: string };
 
@@ -77,6 +80,7 @@ export async function topUpWallet(params: {
   return {
     ok: true,
     newBalance: parsed.data.new_balance,
+    walletNow: parsed.data.wallet_now ?? parsed.data.new_balance,
     duplicate: parsed.data.duplicate === true,
   };
 }

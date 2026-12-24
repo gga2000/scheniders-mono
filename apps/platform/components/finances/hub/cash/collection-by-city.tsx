@@ -6,7 +6,7 @@ import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
-import { governorateLabel } from "@/lib/governorate-normalize";
+import { governorateLabel } from "@scheniders/shared";
 import type { GovernorateCollection } from "@/hooks/use-cash-position";
 
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
 }
 
 export function CollectionByCity({ rows }: Props) {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     // Starts with an amount like 81K, so the direction cannot be read off the first letter.
     const textDir = useTextDir();
     const top = rows.slice(0, 10);
@@ -43,7 +43,7 @@ export function CollectionByCity({ rows }: Props) {
             accent="violet"
         >
             <div className="space-y-2">
-                {top.map((r, i) => {
+                {top.map((r) => {
                     const rateTone =
                         r.rate >= 85 ? "text-emerald-600 dark:text-emerald-400" :
                             r.rate >= 70 ? "text-amber-600 dark:text-amber-400" :
@@ -57,12 +57,11 @@ export function CollectionByCity({ rows }: Props) {
                             key={r.code}
                             initial={{ opacity: 0, x: -4 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.03 }}
                             className="group"
                         >
                             <div className="flex items-center justify-between gap-3 mb-1">
                                 <span className="text-[13px] font-medium text-foreground truncate" title={r.code}>
-                                    {governorateLabel(r.code)}
+                                    {governorateLabel(r.code, language)}
                                 </span>
                                 <div className="flex items-center gap-3 shrink-0 tabular-nums">
                                     <span className={cn("text-[12px] font-semibold", rateTone)}>
@@ -80,7 +79,7 @@ export function CollectionByCity({ rows }: Props) {
                                 <motion.div
                                     initial={{ width: 0 }}
                                     animate={{ width: `${Math.min(100, r.rate)}%` }}
-                                    transition={{ duration: 0.5, delay: i * 0.03 + 0.1, ease: "easeOut" }}
+                                    transition={{ duration: 0.5, ease: "easeOut" }}
                                     className={cn("absolute inset-y-0 left-0 rounded-full", barTone)}
                                 />
                             </div>

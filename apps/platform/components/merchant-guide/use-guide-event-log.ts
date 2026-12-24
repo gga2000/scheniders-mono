@@ -2,33 +2,17 @@
 
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { reportError } from "@/lib/report-error";
+import { guideEventsKey, readGuideEvents } from "@/lib/frame-reads";
 import type { GuideEventRow } from "@/lib/merchant-guide/daily";
 import { missingGuideEvents, type GuideEvent } from "@/lib/merchant-guide/events";
-
-const recordedSchema = z.array(z.object({ event: z.string(), created_at: z.string() }));
-
-export function guideEventsKey(tenantId: string, userId: string) {
-    return ["merchant-guide-events", tenantId, userId] as const;
-}
-
-async function fetchRecorded(tenantId: string, userId: string): Promise<GuideEventRow[]> {
-    const { data, error } = await supabase
-        .from("merchant_guide_events")
-        .select("event, created_at")
-        .eq("tenant_id", tenantId)
-        .eq("user_id", userId);
-    if (error) throw error;
-    return recordedSchema.parse(data);
-}
 
 /** This person's record: each step with the time it was first reached. */
 export function useGuideEvents(tenantId: string | null, userId: string | null, enabled: boolean) {
     return useQuery({
         queryKey: guideEventsKey(tenantId ?? "", userId ?? ""),
-        queryFn: () => fetchRecorded(tenantId ?? "", userId ?? ""),
+        queryFn: () => readGuideEvents(supabase, tenantId ?? "", userId ?? ""),
         enabled: enabled && !!tenantId && !!userId,
         staleTime: Infinity,
     });

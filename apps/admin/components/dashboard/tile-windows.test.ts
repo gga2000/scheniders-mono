@@ -15,12 +15,12 @@ const heading = <P extends object>(tile: FunctionComponent<P>, props: P) =>
 
 describe("Home tiles name their window", () => {
   it.each([
-    ["Top Merchants, last 90 days", heading(TopMerchants, { merchants: undefined })],
-    ["Fulfillment Funnel, last 90 days", heading(FulfillmentFunnel, { funnel: undefined })],
-    ["Peak Hours, last 90 days", heading(PeakHours, { cells: undefined })],
-    ["Top-Up Patterns, last 90 days", heading(TopUpPatterns, { patterns: undefined })],
-    ["Platform Activity, last 12 months", heading(ActivityHeatmap, { days: undefined })],
-    ["Time to First Order, every shop", heading(TimeToFirstOrder, { buckets: undefined })],
+    ["Top merchants, last 90 days", heading(TopMerchants, { merchants: undefined })],
+    ["Fulfillment funnel, last 90 days", heading(FulfillmentFunnel, { funnel: undefined })],
+    ["Peak hours, last 90 days", heading(PeakHours, { cells: undefined })],
+    ["Top-up patterns, last 90 days", heading(TopUpPatterns, { patterns: undefined })],
+    ["Platform activity, last 12 months", heading(ActivityHeatmap, { days: undefined })],
+    ["Time to first order, every shop", heading(TimeToFirstOrder, { buckets: undefined })],
   ])("%s", (want, got) => {
     expect(got).toBe(want);
   });

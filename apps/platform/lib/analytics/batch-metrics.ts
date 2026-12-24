@@ -1,7 +1,13 @@
-import { baghdadDayKey } from "@/lib/order-window";
 import type { PrintBatch } from "@/lib/supabase";
 
 /** Pure batch maths for the Reports page; the hook only fetches. */
+
+/** An order named in a batch, as it stands now. */
+export interface BatchOrder {
+    status: string;
+    price: number | null;
+    city: string | null;
+}
 
 export interface BatchMetrics {
     id: string;
@@ -21,30 +27,32 @@ export interface BatchMetrics {
 
 export interface BatchAnalyticsSummary {
     totalBatches: number;
+    /** Orders printed in the period: one printed again in a later batch counts once. */
     totalOrders: number;
+    /** What those orders are worth at their prices now. */
     totalValue: number;
+    /** What one batch held when it was printed, on average; a reprint is part of its batch. */
     avgOrdersPerBatch: number;
     avgBatchValue: number;
     /** Pooled over every outcome in the period, so a 2-order batch does not weigh like a 200-order one. */
     avgDeliveryRate: number;
     topCities: { city: string; count: number }[];
-    batchesByDay: { date: string; count: number; value: number }[];
 }
 
 /**
- * `statuses` holds only live orders (deleted ones and abandoned carts are not fetched), so an id
+ * `orders` holds only live orders (deleted ones and abandoned carts are not fetched), so an id
  * missing from it is left out of the batch's counts instead of reading as an unfinished order.
  */
 export function calculateBatchMetrics(
     batches: PrintBatch[],
-    statuses: ReadonlyMap<string, string>
+    orders: ReadonlyMap<string, BatchOrder>
 ): BatchMetrics[] {
     return batches.map(batch => {
-        const liveIds = (batch.order_ids || []).filter(id => statuses.has(id));
+        const liveIds = (batch.order_ids || []).filter(id => orders.has(id));
         let delivered = 0;
         let rejected = 0;
         for (const id of liveIds) {
-            const status = statuses.get(id);
+            const status = orders.get(id)?.status;
             if (status === "delivered" || status === "completed") delivered++;
             if (status === "rejected") rejected++;
         }
@@ -73,43 +81,36 @@ export function calculateBatchMetrics(
     });
 }
 
-export function summarizeBatches(batches: BatchMetrics[]): BatchAnalyticsSummary {
-    const totalBatches = batches.length;
-    const totalOrders = batches.reduce((sum, b) => sum + b.orderCount, 0);
-    const totalValue = batches.reduce((sum, b) => sum + b.totalValue, 0);
-    const delivered = batches.reduce((sum, b) => sum + b.delivered, 0);
-    const rejected = batches.reduce((sum, b) => sum + b.rejected, 0);
-
-    const cityCount: Record<string, number> = {};
-    batches.forEach(b => {
-        b.cities.forEach(city => {
-            cityCount[city] = (cityCount[city] || 0) + b.orderCount / b.cities.length;
-        });
-    });
-    const topCities = Object.entries(cityCount)
-        .map(([city, count]) => ({ city, count: Math.round(count) }))
+/**
+ * The period's totals. `orders` is every live order the batches name, each
+ * once: a batch keeps the count and value it was printed with, so adding the
+ * batches up counted an order again each time its label was printed again.
+ */
+export function summarizeBatches(batches: BatchMetrics[], orders: ReadonlyMap<string, BatchOrder>): BatchAnalyticsSummary {
+    let totalValue = 0;
+    let delivered = 0;
+    let rejected = 0;
+    const cityCount = new Map<string, number>();
+    for (const order of orders.values()) {
+        totalValue += order.price ?? 0;
+        if (order.status === "delivered" || order.status === "completed") delivered++;
+        if (order.status === "rejected") rejected++;
+        if (order.city) cityCount.set(order.city, (cityCount.get(order.city) ?? 0) + 1);
+    }
+    const topCities = [...cityCount.entries()]
+        .map(([city, count]) => ({ city, count }))
         .sort((a, b) => b.count - a.count)
         .slice(0, 5);
 
-    const byDay: Record<string, { count: number; value: number }> = {};
-    batches.forEach(b => {
-        const day = baghdadDayKey(b.createdAt);
-        if (!byDay[day]) byDay[day] = { count: 0, value: 0 };
-        byDay[day].count++;
-        byDay[day].value += b.totalValue;
-    });
-    const batchesByDay = Object.entries(byDay)
-        .map(([date, data]) => ({ date, ...data }))
-        .sort((a, b) => a.date.localeCompare(b.date));
-
+    const totalBatches = batches.length;
+    const average = (sum: number) => (totalBatches > 0 ? sum / totalBatches : 0);
     return {
         totalBatches,
-        totalOrders,
+        totalOrders: orders.size,
         totalValue,
-        avgOrdersPerBatch: totalBatches > 0 ? totalOrders / totalBatches : 0,
-        avgBatchValue: totalBatches > 0 ? totalValue / totalBatches : 0,
+        avgOrdersPerBatch: average(batches.reduce((sum, b) => sum + b.orderCount, 0)),
+        avgBatchValue: average(batches.reduce((sum, b) => sum + b.totalValue, 0)),
         avgDeliveryRate: delivered + rejected > 0 ? (delivered / (delivered + rejected)) * 100 : 0,
         topCities,
-        batchesByDay,
     };
 }

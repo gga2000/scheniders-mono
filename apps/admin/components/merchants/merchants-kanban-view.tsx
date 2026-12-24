@@ -14,6 +14,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { toast } from "sonner";
+import { getMerchantCode } from "@scheniders/shared";
 import { cn } from "@/lib/utils";
 import type { AdminTenant, TenantStatus } from "@/types/admin";
 import { formatCount, formatIQD } from "@/lib/format";
@@ -22,7 +23,7 @@ import { useCan } from "@/hooks/use-admin-auth";
 import { stageMoveNote, statusRefusalText, statusLandedText, statusPickRefusal, statusPickSaves } from "@/lib/shop-status-choice";
 import { sendStep } from "@/lib/send-json";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { planText, shopsAr } from "./virtualized-merchant-table";
+import { planPill, planText, shopsAr, shortPlan } from "./virtualized-merchant-table";
 
 type StageKey = TenantStatus;
 
@@ -117,9 +118,6 @@ const STAGES = Object.values(STAGE_BY_STATUS);
  * in or out.
  */
 const isPaused = (status: StageKey) => status === "limited";
-
-/** Our own shops in slate; every plan a shop pays for (Start, Team, Business, Custom) in sky, its letter telling which. */
-const planGradient = (plan: string) => (plan === "internal" ? "from-slate-400 to-slate-500" : "from-sky-400 to-cyan-500");
 
 interface MerchantsKanbanViewProps {
   merchants: AdminTenant[];
@@ -226,7 +224,7 @@ export function MerchantsKanbanView({
       setHoverCol(null);
       setDraggingId(null);
     },
-    [merchants]
+    [merchants, lang]
   );
 
   return (
@@ -351,7 +349,7 @@ export function MerchantsKanbanView({
               className="bg-[var(--card-bg)] rounded-3xl shadow-2xl border border-[var(--card-border)] p-5 max-w-sm w-full mx-4"
             >
               <p className="text-xs font-black text-foreground/70 mb-2">
-                {t("Confirm Stage Change", "أكّد تغيير المرحلة")}
+                {t("Confirm stage change", "أكّد تغيير المرحلة")}
               </p>
               <p className={cn("text-sm font-black text-foreground tracking-tight mb-4 leading-snug", lang === "ar" && "tracking-normal")}>
                 {lang === "ar" ? (
@@ -462,8 +460,6 @@ function KanbanCard({
   const logoBg = merchant.branding?.primary_color || "#1E1E1E";
   const balance = merchant.wallet?.balance_iqd ?? 0;
 
-  const plan = planText(merchant.plan, lang);
-
   return (
     <div
       draggable={canDrag}
@@ -487,30 +483,25 @@ function KanbanCard({
           <p className="text-xs font-black text-foreground truncate name-dir leading-tight" title={merchant.business_name}>
             {merchant.business_name}
           </p>
-          <p className="text-xs text-foreground/70 truncate font-medium" title={merchant.slug}>
-            {merchant.slug}
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-foreground/70 font-medium tabular-nums">
+            <span title={merchant.slug}>#{getMerchantCode(merchant)}</span>
+            <span className={cn("rounded-full px-1.5 text-xs font-bold", planPill(merchant.plan))} title={planText(merchant.plan, lang)}>
+              {shortPlan(merchant.plan)}
+            </span>
           </p>
         </div>
-        <span
-          className={cn(
-            "px-1.5 py-0.5 rounded-full text-xs font-black text-white ring-1 ring-white/20 shadow-sm bg-gradient-to-br shrink-0",
-            planGradient(merchant.plan)
-          )}
-          title={plan}
-        >
-          {plan.charAt(0).toUpperCase()}
-        </span>
       </div>
-      <div className="flex items-center gap-2 text-xs text-foreground/70 font-medium tabular-nums">
-        <span className="flex items-center gap-1">
-          <Wallet className="w-2.5 h-2.5 text-foreground/35" />
-          {formatIQD(balance)}
-        </span>
-        <span className="w-0.5 h-0.5 rounded-full bg-foreground/20" />
-        <span className="flex items-center gap-1" title={t("Our fees, last 30 days", "رسومنا، آخر 30 يوم")}>
-          <TrendingUp className="w-2.5 h-2.5 text-foreground/35" />
-          {lang === "ar" ? `رسوم ${formatIQD(merchant.fees_30d)}` : `${formatIQD(merchant.fees_30d)} fees`}
-        </span>
+      <div className="space-y-0.5 text-xs text-foreground/70 font-medium tabular-nums">
+        <p className="flex items-center gap-1 whitespace-nowrap" title={t("Wallet", "المحفظة")}>
+          <Wallet className="w-2.5 h-2.5 shrink-0 text-foreground/35" />
+          <span>{formatIQD(balance)}</span>
+        </p>
+        <p className="flex items-center gap-1 whitespace-nowrap" title={t("Our fees, last 30 days", "رسومنا، آخر 30 يوم")}>
+          <TrendingUp className="w-2.5 h-2.5 shrink-0 text-foreground/35" />
+          {lang === "ar" && <span>رسوم</span>}
+          <span>{formatIQD(merchant.fees_30d)}</span>
+          {lang === "en" && <span>fees</span>}
+        </p>
       </div>
     </div>
   );

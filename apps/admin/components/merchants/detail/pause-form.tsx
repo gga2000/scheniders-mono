@@ -7,7 +7,7 @@ import { useConsoleLang, useT } from "@/lib/console-lang";
 import { endAfterDays, shopActionKey } from "@/lib/shop-actions";
 import { isStaffReason } from "@/lib/billing-lock-tools";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
-import { Choice, ConfirmButton, ErrorLine, PanelFields, PanelTitle, useWriteFailed, WillHappen } from "./action-ui";
+import { Choice, ConfirmButton, ErrorLine, PanelFields, PanelTitle, ReasonFirst, useWriteFailed, WillHappen } from "./action-ui";
 import { postJson } from "@/lib/send-json";
 
 const DAYS = [1, 3, 7, 30];
@@ -90,6 +90,7 @@ export function PauseForm({ shopId, shopName, onDone }: { shopId: string; shopNa
         </WillHappen>
       )}
       <ErrorLine error={pause.error} />
+      {stopped.length > 0 && <ReasonFirst reason={why} />}
       <ConfirmButton tone="stop" disabled={!ready || pause.isPending} onClick={() => pause.mutate()}>
         {pause.isPending
           ? t("Pausing...", "دا نوقّف…")

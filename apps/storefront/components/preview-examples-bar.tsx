@@ -6,7 +6,7 @@ import { PackageOpen } from "lucide-react";
 import type { LocaleCode } from "@scheniders/shared";
 
 const COPY: Record<"ar" | "en", string> = {
-  ar: "منتجات المثال تملي متجرك لحد ما يصير عندك ٤ منتجات. الزبون يشوفها مكتوب عليها «مثال» وما يكدر يطلبها.",
+  ar: "منتجات المثال تملي متجرك لحد ما يصير عندك 4 منتجات. الزبون يشوفها مكتوب عليها «مثال» وما يكدر يطلبها.",
   en: "Example products fill your store until you have 4 of your own. Shoppers see them marked as examples and cannot order them.",
 };
 

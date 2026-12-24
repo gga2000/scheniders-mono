@@ -2,7 +2,8 @@
 
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { z } from "zod";
-import { Loader2, Lock, Store } from "lucide-react";
+import { Lock, Store } from "lucide-react";
+import { EmptyState, PageHead, SkeletonRows, TABLE_HEAD, ToneChip } from "@/components/shared/kit";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
 import { LoadError } from "@/components/shared/load-error";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
@@ -13,6 +14,7 @@ import { dayOf } from "@/lib/baghdad-day";
 import { formatCount, formatDateKey, formatIQD, formatMonth } from "@/lib/format";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import { useCan } from "@/hooks/use-admin-auth";
+import { cn } from "@/lib/utils";
 import { planLabel } from "@/types/admin";
 import {
   BONUS_BASE_IQD,
@@ -56,7 +58,7 @@ function MonthBars({ bars }: { bars: MonthBar[] }) {
             <div className="flex h-28 w-full items-end justify-center border-b border-[var(--card-border)]">
               {b.payers > 0 && (
                 <div
-                  className="w-1/2 max-w-10 rounded-t bg-[var(--ink-blue)]"
+                  className="w-1/2 max-w-10 rounded-t bg-foreground/80"
                   style={{ height: `${(100 * b.payers) / top}%` }}
                 />
               )}
@@ -101,7 +103,7 @@ function StaffPay({ read }: { read: StaffPayRead }) {
       {isError && !data ? (
         <LoadFailedLine what="the staff pay" onRetry={() => refetch()} retrying={isFetching} error={error} />
       ) : !data ? (
-        <Loader2 className="h-5 w-5 animate-spin text-foreground/70" />
+        <SkeletonRows count={3} row="h-9" />
       ) : (
         <>
           <StaleLine read={read} what="the staff pay" />
@@ -122,7 +124,7 @@ function StaffPay({ read }: { read: StaffPayRead }) {
               <thead>
                 <tr className="border-b border-[var(--card-border)]">
                   {["Month", "Paying at month end", "Each person", "Whole team"].map((h, i) => (
-                    <th key={h} className={`py-2 pr-3 text-xs font-semibold text-foreground/70 ${i === 0 ? "text-left" : "text-right"}`}>
+                    <th key={h} className={cn(TABLE_HEAD, "pl-0 pr-3", i > 0 && "text-right")}>
                       {h}
                     </th>
                   ))}
@@ -149,6 +151,19 @@ function StaffPay({ read }: { read: StaffPayRead }) {
         </>
       )}
     </section>
+  );
+}
+
+const INTRO = "Shops whose paid month covers today, not the free trial.";
+
+/** The page's shape while its first read runs: the numbers, the chart and the first rows. */
+function PayingSkeleton() {
+  return (
+    <div className="space-y-5" aria-label="Loading the paying shops">
+      <SkeletonRows count={1} row="h-[108px]" />
+      <SkeletonRows count={1} row="h-[214px]" />
+      <SkeletonRows count={8} row="h-[46px]" />
+    </div>
   );
 }
 
@@ -183,64 +198,67 @@ export default function PayingShopsPage() {
   const { data, error, isLoading, isError, isFetching, refetch } = pageRead;
 
   if (isError && !data) {
-    return <LoadError what="the paying shops" onRetry={() => refetch()} retrying={isFetching} error={error} />;
+    return (
+      <div className="p-4 md:p-6 space-y-5">
+        <PageHead title="Paying shops" note={INTRO} />
+        <LoadError what="the paying shops" onRetry={() => refetch()} retrying={isFetching} error={error} />
+      </div>
+    );
   }
+
+  const bars = data ? monthBars(data) : [];
 
   return (
     <div className="p-4 md:p-6 space-y-5">
-      <div>
-        <h1 className="text-[22px] font-semibold text-foreground">Paying shops</h1>
-        <p className="text-[13px] text-foreground/70 max-w-2xl">
-          A shop is paying when a paid plan month, not the free trial, covers today. A month that has ended still counts for
-          one more day while its renewal runs. The demo store, shops we built for a lead and our own store never count; a
-          shop moved to Internal keeps the months it paid. Months end at midnight, Baghdad time.
-        </p>
-        <StaleLine read={pageRead} what="the paying shops" className="mt-2" />
-      </div>
+      <PageHead title="Paying shops" note={INTRO} />
+      <StaleLine read={pageRead} what="the paying shops" />
 
       {isLoading || !data ? (
-        <div className="flex items-center justify-center py-32">
-          <Loader2 className="w-8 h-8 animate-spin text-foreground/70" />
-        </div>
+        <PayingSkeleton />
       ) : (
         <>
           <NumberStrip columns={3} label="Paying numbers">
             <NumberCell label="Paying, now" value={formatCount(data.count)} />
-            {goalStandings(data).map((g) => (
+            {goalStandings(data).map((g) => {
+              const reached = g.payers !== null && g.payers >= g.goal;
+              return (
               <NumberCell
                 key={g.month}
                 label={`Goal for the end of ${formatMonth(g.month)}`}
                 value={g.payers === null ? `? of ${formatCount(g.goal)}` : `${formatCount(g.payers)} of ${formatCount(g.goal)}`}
-                note={g.final ? (g.payers !== null && g.payers >= g.goal ? "Reached" : "Missed") : "So far"}
+                note={g.final ? (reached ? "Reached" : "Missed") : "So far"}
               >
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
                   <div
-                    className="h-full rounded-full bg-[var(--ink-blue)]"
+                    className={cn("h-full rounded-full", reached ? "bg-emerald-500" : "bg-foreground/80")}
                     style={{ width: `${Math.min(100, (100 * (g.payers ?? 0)) / g.goal)}%` }}
                   />
                 </div>
               </NumberCell>
-            ))}
+              );
+            })}
           </NumberStrip>
 
-          <section aria-label="Paying at each month's end" className="pastel-card p-5">
-            <h2 className="text-[15px] font-semibold text-foreground">Paying at each month&apos;s end</h2>
-            <MonthBars bars={monthBars(data)} />
-          </section>
+          {/* One month at 0 is not a chart yet. */}
+          {(bars.length > 1 || bars.some((bar) => bar.payers > 0)) && (
+            <section aria-label="Paying at each month's end" className="pastel-card p-5">
+              <h2 className="text-[15px] font-semibold text-foreground">Paying at each month&apos;s end</h2>
+              <MonthBars bars={bars} />
+            </section>
+          )}
 
           <div className="pastel-card p-0 overflow-hidden">
             {data.shops.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-foreground/70">
-                <Store className="w-10 h-10 mb-2" aria-hidden />
-                <p className="text-sm">No shop is paying yet. A shop shows here the moment its first plan month is charged.</p>
-              </div>
+              <EmptyState icon={Store} title="No shop is paying yet">
+                A shop shows here the moment its first plan month is charged.
+              </EmptyState>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm" data-testid="paying-shops">
                   <thead>
                     <tr className="border-b border-[var(--card-border)]">
                       {["Shop", "Plan", "Paid until", "Paying since", "Came from"].map((h) => (
-                        <th key={h} className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                        <th key={h} className={TABLE_HEAD}>
                           {h}
                         </th>
                       ))}
@@ -249,20 +267,22 @@ export default function PayingShopsPage() {
                   <tbody>
                     {data.shops.map((s) => (
                       <tr key={s.tenant_id} className="border-b border-[var(--card-border)] last:border-0 hover:bg-foreground/[0.02]">
-                        <td className="p-3">
+                        <td className="px-4 py-3">
                           <ShopNameLink id={s.tenant_id} name={s.name} displayId={s.display_id} />
                         </td>
-                        <td className="p-3 font-semibold">{planLabel(s.plan)}</td>
-                        <td className="p-3 tabular-nums">
+                        <td className="px-4 py-3 font-semibold">{planLabel(s.plan)}</td>
+                        <td className="px-4 py-3 tabular-nums">
                           {/* The month's own end. paid_until can be a day later while
                               the month waits for its renewal run (round 20). */}
                           {formatDateKey(dayOf(s.month_end))}
                           {Date.parse(s.month_end) <= Date.parse(data.at) && (
-                            <span className="text-foreground/70">, renewal due</span>
+                            <ToneChip tone="amber" className="ml-2">
+                              Renewal due
+                            </ToneChip>
                           )}
                         </td>
-                        <td className="p-3 tabular-nums">{formatDateKey(dayOf(s.first_paid_at))}</td>
-                        <td className="p-3">{s.source === "outreach" ? "Our outreach" : "Signed up itself"}</td>
+                        <td className="px-4 py-3 tabular-nums">{formatDateKey(dayOf(s.first_paid_at))}</td>
+                        <td className="px-4 py-3">{s.source === "outreach" ? "Our outreach" : "Signed up itself"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -270,6 +290,12 @@ export default function PayingShopsPage() {
               </div>
             )}
           </div>
+
+          <p className="text-[13px] text-foreground/70 max-w-3xl">
+            A month that has ended still counts for one more day while its renewal runs. The demo store, shops we built for a
+            lead and our own store never count; a shop moved to Internal keeps the months it paid. Months end at midnight,
+            Baghdad time.
+          </p>
 
           {seesStaffPay && <StaffPay read={staffPay} />}
         </>

@@ -14,6 +14,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import type { Product } from "@/lib/supabase";
+import { stockValue } from "@/lib/products/stock-value";
 import {
   calculateProductScore,
   computeDailySalesRate,
@@ -43,8 +44,7 @@ export function ForecastingCards({ products, onDrillDown }: ForecastingCardsProp
 
   // ---- Derived stats (single pass where possible) ----
   const stats = useMemo(() => {
-    let inventoryValueCost = 0;
-    let inventoryValueRetail = 0;
+    const value = stockValue(products);
     let totalRevenue = 0;
     let totalSold = 0;
     let turnoverSum = 0;
@@ -64,13 +64,8 @@ export function ForecastingCards({ products, onDrillDown }: ForecastingCardsProp
       // delivered sales, so the card label and the rates are true.
       const timesSold = p.times_sold_30d ?? 0;
       const revenue = p.revenue_30d ?? 0;
-      const cost = p.cost ?? 0;
       const stock = p.stock_quantity ?? 0;
       const threshold = p.low_stock_threshold ?? 0;
-
-      // Inventory value
-      inventoryValueCost += stock * cost;
-      inventoryValueRetail += stock * p.price;
 
       // Revenue
       totalRevenue += revenue;
@@ -109,8 +104,8 @@ export function ForecastingCards({ products, onDrillDown }: ForecastingCardsProp
       turnoverCount > 0 ? Math.round(turnoverSum / turnoverCount) : 0;
 
     return {
-      inventoryValueCost,
-      inventoryValueRetail,
+      inventoryValueCost: value.cost,
+      inventoryValueRetail: value.retail,
       totalRevenue,
       totalSold,
       avgTurnover,

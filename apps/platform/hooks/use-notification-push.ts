@@ -19,10 +19,8 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
 import { useWebPush } from "@/hooks/chat/use-web-push";
+import { ALL_CATEGORIES, pushPrefKey, pushSignUpsKey, readPushPref, readPushSignUps } from "@/lib/frame-reads";
 import { diag } from "@/lib/diag";
-
-/** Applies to every category; per-category overrides live alongside it. */
-const ALL_CATEGORIES = "*";
 
 export type PushAvailability =
     /** Ready to be switched on (or already on). */
@@ -58,7 +56,7 @@ export function useNotificationPush(): NotificationPushState {
     const qc = useQueryClient();
     const push = useWebPush();
 
-    const key = ["notification-push-pref", user?.id, tenantId] as const;
+    const key = pushPrefKey(user?.id, tenantId);
     const identified = !!user?.id && !!tenantId;
     const held = useSideReadsHeld();
 
@@ -68,32 +66,18 @@ export function useNotificationPush(): NotificationPushState {
         staleTime: 60_000,
         queryFn: async (): Promise<boolean> => {
             if (!user?.id || !tenantId) return true;
-            const { data, error } = await supabase
-                .from("notification_prefs")
-                .select("push")
-                .eq("user_id", user.id)
-                .eq("tenant_id", tenantId)
-                .eq("category", ALL_CATEGORIES)
-                .maybeSingle();
-            if (error) throw error;
-            // No row means nothing has been muted yet.
-            return data ? data.push : true;
+            return readPushPref(supabase, user.id, tenantId);
         },
     });
 
     // Sign-ups this person has anywhere, by the address each was made on.
     const { data: signUps } = useQuery({
-        queryKey: ["push-subscription-origins", user?.id] as const,
+        queryKey: pushSignUpsKey(user?.id),
         enabled: identified && !held,
         staleTime: 60_000,
         queryFn: async (): Promise<{ origin: string | null; endpoint: string }[]> => {
             if (!user?.id) return [];
-            const { data, error } = await supabase
-                .from("chat_push_subscriptions")
-                .select("origin, endpoint")
-                .eq("user_id", user.id);
-            if (error) throw error;
-            return data ?? [];
+            return readPushSignUps(supabase, user.id);
         },
     });
 

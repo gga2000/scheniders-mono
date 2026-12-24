@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState } from "react";
 import { Bookmark, Package } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
@@ -71,7 +72,7 @@ export function TillHoldsDialog({
                                 <li key={h.id} className="flex items-center gap-3 py-3">
                                     <span className="block h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[var(--card-border)]/25">
                                         {h.image_url ? (
-                                            <img src={h.image_url} alt="" className="h-full w-full object-cover" />
+                                            <ThumbImg size={56} src={h.image_url} alt="" className="h-full w-full object-cover" />
                                         ) : (
                                             <span className="flex h-full items-center justify-center text-muted">
                                                 <Package className="h-5 w-5" aria-hidden="true" />

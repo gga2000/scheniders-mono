@@ -8,13 +8,18 @@ import {
     ToastAction,
     ToastViewport,
 } from "@/components/ui/toast";
-import { useToast, dismissToast, updateToast } from "@/hooks/use-toast";
+import { useToast, dismissToast, updateToast, type ToastVariant } from "@/hooks/use-toast";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
 import { AnimatePresence } from "framer-motion";
 
 export function Toaster() {
     const { toasts } = useToast();
     const { t } = useLanguage();
+    const errorText = useErrorText();
+    // Callers hand over whatever the server said; a failure is read here in the app's language.
+    const shown = (variant: ToastVariant | undefined, text: string) =>
+        variant === "error" || variant === "warning" ? errorText(text) : text;
     // dir="auto" per line: an Arabic toast keeps its full stop and numbers in
     // order, an English one stays LTR; text-left keeps the app's alignment.
 
@@ -40,7 +45,7 @@ export function Toaster() {
                     >
                         <div className="flex-1 w-full">
                             <ToastTitle className="flex items-center gap-2">
-                                <span dir="auto" className="text-left">{t.title}</span>
+                                <span dir="auto" className="text-left">{shown(t.variant, t.title)}</span>
                                 {t.count && t.count > 1 && (
                                     <span className="flex items-center justify-center rounded-full bg-zinc-200/80 dark:bg-zinc-800/80 px-1.5 py-0.5 text-[10px] font-bold text-zinc-600 dark:text-zinc-300">
                                         {t.count}
@@ -48,7 +53,7 @@ export function Toaster() {
                                 )}
                             </ToastTitle>
                             {t.description && (
-                                <ToastDescription dir="auto" className="text-left">{t.description}</ToastDescription>
+                                <ToastDescription dir="auto" className="text-left">{shown(t.variant, t.description)}</ToastDescription>
                             )}
                             {t.action && (
                                 <ToastAction

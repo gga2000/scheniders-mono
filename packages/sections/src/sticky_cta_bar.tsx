@@ -91,7 +91,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Sticky CTA bar", ar: "شريط زر سفلي" },
   description: {
     en: "Sticky bottom-of-screen mobile CTA with optional WhatsApp/call.",
-    ar: "شريط زر سفلي ثابت للجوال مع واتساب أو اتصال اختياري.",
+    ar: "شريط زر سفلي ثابت للموبايل مع واتساب أو اتصال اختياري.",
   },
   thumbnail: "/sections/sticky_cta_bar.svg",
   valid_on: ["product", "cart", "checkout"],

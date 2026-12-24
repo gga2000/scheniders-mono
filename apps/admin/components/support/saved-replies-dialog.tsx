@@ -144,13 +144,8 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                     className="flex items-start gap-3 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3.5 py-3"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-foreground">
-                        {reply.title}
-                        <span className="ml-2 text-xs font-medium text-foreground/70">
-                          {t("order", "الترتيب")} {reply.position}
-                        </span>
-                      </p>
-                      <p dir="auto" className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground/70">
+                      <p className="name-dir text-sm font-semibold text-foreground">{reply.title}</p>
+                      <p className="name-dir mt-1 whitespace-pre-wrap break-words text-sm text-foreground/70">
                         {reply.body}
                       </p>
                     </div>
@@ -218,14 +213,13 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                   />
                 </div>
                 <textarea
-                  dir="auto"
                   value={draft.body}
                   onChange={(event) => setDraft({ ...draft, body: event.target.value })}
                   rows={3}
                   maxLength={2000}
                   placeholder={t("The text the merchant gets, in Arabic", "النص اللي يوصل للتاجر، بالعربي")}
                   aria-label={t("Reply text", "نص الرد")}
-                  className={`${input} resize-none`}
+                  className={`${input} name-dir resize-none`}
                 />
                 <div className="flex items-center justify-end gap-2">
                   <button

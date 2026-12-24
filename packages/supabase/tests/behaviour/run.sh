@@ -30,6 +30,7 @@ DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supabase_auth_admin') THEN CREATE ROLE supabase_auth_admin NOLOGIN; END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
         CREATE ROLE service_role NOLOGIN BYPASSRLS;
     ELSE
@@ -38,21 +39,27 @@ BEGIN
 END $$;
 SQL
 
-status=0
-for test in *.test.sql; do
-    suite="${test%.test.sql}"
-    db="behaviour_${suite//-/_}"
-    dropdb --if-exists "$db" >/dev/null
-    createdb "$db"
-    if psql -q -X -v ON_ERROR_STOP=1 -d "$db" -f "$suite.fixture.sql" \
-        && apply_migrations "$suite" "$db" \
-        && node latest-functions.mjs $(cat "$suite.functions") | psql -q -X -v ON_ERROR_STOP=1 -d "$db" \
-        && psql -q -X -v ON_ERROR_STOP=1 -d "$db" -f "$test" >/dev/null; then
+# Each suite has a database of its own, so they run side by side.
+run_suite() {
+    local suite="${1%.test.sql}" log
+    local db="behaviour_${suite//-/_}"
+    if log=$( {
+        dropdb --if-exists "$db" >/dev/null \
+            && createdb "$db" \
+            && psql -q -X -v ON_ERROR_STOP=1 -d "$db" -f "$suite.fixture.sql" \
+            && apply_migrations "$suite" "$db" \
+            && node latest-functions.mjs $(cat "$suite.functions") | psql -q -X -v ON_ERROR_STOP=1 -d "$db" \
+            && psql -q -X -v ON_ERROR_STOP=1 -d "$db" -f "$1" >/dev/null
+    } 2>&1 ); then
         echo "PASS $suite"
     else
-        echo "FAIL $suite"
-        status=1
+        printf 'FAIL %s\n%s\n' "$suite" "$log"
+        dropdb --if-exists "$db" >/dev/null
+        return 1
     fi
     dropdb --if-exists "$db" >/dev/null
-done
-exit $status
+}
+export -f run_suite apply_migrations
+export SHELLOPTS
+
+printf '%s\0' *.test.sql | xargs -0 -P "${JOBS:-$(nproc)}" -I{} bash -c 'run_suite "$1"' _ {}

@@ -1,31 +1,31 @@
 "use client";
 
-import Link from "next/link";
+import { QuietLink } from "@/components/layout/quiet-link";
 import { Hourglass } from "lucide-react";
 import { useTenant } from "@/hooks/use-tenant";
 import { useLanguage } from "@/hooks/use-language";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { isBillingExempt } from "@/lib/billing-exempt";
 import { BILLING_PAY_PATH, BILLING_SETTINGS_PATH } from "@/lib/billing/lock-routes";
-import { daysUntil } from "@/components/settings/billing/billing-format";
+import { hasPassed, trialCalendarDaysLeft } from "@/components/settings/billing/billing-format";
 
 /**
  * The trial countdown in the top bar (handoff A1): always in view while the
  * free trial runs, so its end is never a surprise. Opens the billing page
  * with the top-up form open (Fermi B3 pay screen); in Google Play's copy of the
  * app, the plan as it stands (hooks/use-play-app.ts).
- * Once the trial has ended the lock line takes over.
  */
 export function TrialChip() {
     const { t } = useLanguage();
     const { data: tenant } = useTenant();
     const playApp = usePlayApp();
     if (!tenant || tenant.status !== "trial" || isBillingExempt(tenant.plan) || !tenant.trial_ends_at) return null;
-    const daysLeft = trialDaysLeft(tenant.trial_ends_at);
+    // Once the trial has ended the lock line takes over.
+    const daysLeft = hasPassed(tenant.trial_ends_at) ? null : trialCalendarDaysLeft(tenant.trial_ends_at);
     if (daysLeft === null) return null;
     const label = t("billing.trialChip", { left: t("billing.trial.daysLeft", { count: daysLeft }) });
     return (
-        <Link
+        <QuietLink
             href={playApp ? BILLING_SETTINGS_PATH : BILLING_PAY_PATH}
             data-testid="trial-chip"
             title={label}
@@ -36,11 +36,6 @@ export function TrialChip() {
             {/* A phone's bar also holds the menu button, so there the chip shows the days left alone. */}
             <span className="tabular-nums md:hidden">{daysLeft}</span>
             <span className="hidden md:inline">{label}</span>
-        </Link>
+        </QuietLink>
     );
-}
-
-/** Whole days left in a running trial (today counts as one), or null once it has ended. */
-function trialDaysLeft(trialEndsAt: string): number | null {
-    return Date.parse(trialEndsAt) > Date.now() ? daysUntil(trialEndsAt) : null;
 }

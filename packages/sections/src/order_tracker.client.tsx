@@ -109,7 +109,7 @@ const STRINGS = {
   },
   errNotFound: {
     en: "No order matches those details.",
-    ar: "ماكو طلب بهذي المعلومات.",
+    ar: "ماكو طلب بهاي المعلومات.",
     ku: "هیچ داواکارییەک بەم زانیارییانە نەدۆزرایەوە.",
   },
   errRate: {

@@ -316,7 +316,7 @@ export function GoogleInvitesCard({
                 <button
                     type="submit"
                     disabled={busy || !contact || full}
-                    className="h-10 px-5 rounded-xl text-sm font-semibold text-white bg-[var(--button-success)] hover:bg-[var(--button-success-hover)] shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                    className="h-10 px-5 rounded-xl text-sm font-semibold text-white bg-[var(--button-success)] hover:bg-[var(--button-success-hover)] shadow-sm disabled:bg-stone-200 disabled:text-stone-500 disabled:shadow-none dark:disabled:bg-white/10 dark:disabled:text-stone-400 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
                 >
                     <bdi>{busy
                         ? t("team.invite.sending")

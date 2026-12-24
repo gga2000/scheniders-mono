@@ -5,7 +5,7 @@ import { planName } from "@scheniders/shared/plans";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { PlanLimitsData, SubscriptionData } from "@/hooks/use-billing";
-import { daysUntil, formatBillingDate, hasPassed } from "./billing-format";
+import { formatBillingDate, hasPassed, trialCalendarDaysLeft } from "./billing-format";
 
 const STATUS_STYLE: Record<string, string> = {
     trial: "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
@@ -23,6 +23,7 @@ export function PlanCard({
     trialOrders,
     nextPrice,
     paidMonth,
+    renewalOff,
     playApp = false,
 }: {
     plan: PlanLimitsData | null;
@@ -34,6 +35,8 @@ export function PlanCard({
     nextPrice: number | null;
     /** In a paid month a waiting plan starts at the renewal; otherwise it is what the payment buys. */
     paidMonth: boolean;
+    /** Renewal is switched off (billing_lock_status.renewal_off): the month ends and nothing is charged. */
+    renewalOff: boolean;
     /** Google Play's copy of the app: say the payment failed, not how to pay (hooks/use-play-app.ts). */
     playApp?: boolean;
 }) {
@@ -50,7 +53,9 @@ export function PlanCard({
     // 0 = no order cap: the trial ends on its date only (handoff A1).
     const trialCap = plan?.trial_order_cap ?? 0;
 
-    const daysLeft = trialEndsAt ? daysUntil(trialEndsAt) : null;
+    const daysLeft = trialCalendarDaysLeft(trialEndsAt);
+    // With renewal off the month ends unpaid; once it has, there is no date left to name.
+    const ends = renewalOff && subscription ? !hasPassed(subscription.current_period_end) : null;
 
     return (
         <div className="pastel-card p-6" data-testid="billing-plan-card">
@@ -103,13 +108,13 @@ export function PlanCard({
                                 : t("billing.trial.noteNoCap", { days: trialDays, amount: formatIQD(next) })}</bdi>
                         </p>
                     </div>
-                ) : subscription ? (
+                ) : subscription && ends !== false ? (
                     <div className="flex items-center gap-3 rounded-xl border border-(--card-border) bg-muted/20 p-4">
                         <CalendarClock className="w-4 h-4 text-muted-foreground shrink-0" />
                         <div>
-                            <p className="text-xs text-muted-foreground">{t("billing.period.next")}</p>
+                            <p className="text-xs text-muted-foreground">{t(ends ? "billing.period.ends" : "billing.period.next")}</p>
                             <p className="text-sm font-medium text-foreground">
-                                <bdi>{t("billing.period.nextNote", {
+                                <bdi>{t(ends ? "billing.period.endsNote" : "billing.period.nextNote", {
                                     amount: formatIQD(next),
                                     date: formatBillingDate(subscription.current_period_end, language),
                                 })}</bdi>

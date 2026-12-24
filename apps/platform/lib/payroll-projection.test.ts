@@ -12,6 +12,10 @@ describe("projectInTransit", () => {
         expect(projectInTransit(calc, 0, 1000).projectedNet).toBe(762000);
     });
 
+    it("pays a partly refunded order for the share that was kept", () => {
+        expect(projectInTransit(calc, 2, 1000, 1.5)).toEqual({ orders: 2, extraOrderBonus: 1500, projectedNet: 763500 });
+    });
+
     it("never goes below zero when deductions are larger than pay", () => {
         expect(projectInTransit({ ...calc, advancesTotal: 2000000 }, 5, 1000).projectedNet).toBe(0);
     });

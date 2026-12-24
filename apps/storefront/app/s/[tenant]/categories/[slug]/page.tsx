@@ -106,7 +106,7 @@ export default async function CategoryPage({ params }: Props) {
           {category.description && <p className="text-zinc-600 mt-2">{category.description}</p>}
         </div>
         {products.length === 0 ? (
-          <div className="text-center py-16 text-zinc-500">لا توجد منتجات في هذا القسم حالياً</div>
+          <div className="text-center py-16 text-zinc-500">ماكو منتجات بهذا القسم هسه</div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {products.map((p) => (

@@ -17,7 +17,8 @@ import * as React from "react";
 import { resolveI18n, computeBundleDiscounts, pixelContentsFromItems } from "@scheniders/shared";
 import type { Bundle } from "@scheniders/shared";
 import { trackPixel } from "./helpers/pixels";
-import { Section, SectionHeader, ChunkyButton, MaterialIcon } from "./helpers/primitives";
+import { AddToCartButton } from "./helpers/add-to-cart-button";
+import { Section, SectionHeader, MaterialIcon } from "./helpers/primitives";
 import { formatPrice } from "./helpers/format";
 import { isBoxProduct } from "./helpers/box";
 import { useCart } from "./helpers/cart-store";
@@ -132,10 +133,10 @@ function BundleCard({
             </>
           )}
         </div>
-        <ChunkyButton type="button" bg="mint" size="md" onClick={addAll}>
+        <AddToCartButton bg="mint" size="md" onAdd={addAll}>
           <MaterialIcon name="add_shopping_cart" />
           {t ? "أضف الكل" : "Add all"}
-        </ChunkyButton>
+        </AddToCartButton>
       </div>
     </div>
   );

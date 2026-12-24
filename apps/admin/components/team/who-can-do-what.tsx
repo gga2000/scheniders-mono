@@ -11,7 +11,7 @@ import { isAdminRole, roleLabel } from "@/lib/admin-access";
 import { ACTION_WORDS, actionRows } from "@/lib/who-can-do-what";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
-import { EmptyState, ToneChip } from "@/components/shared/kit";
+import { EmptyState, SkeletonRows, ToneChip } from "@/components/shared/kit";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,8 +28,8 @@ export function WhoCanDoWhat() {
 
   if (read.isLoading) {
     return (
-      <div className="flex items-center justify-center py-20" aria-label="Loading who can do what">
-        <Loader2 className="h-6 w-6 animate-spin text-foreground/70" />
+      <div aria-label="Loading who can do what">
+        <SkeletonRows count={8} />
       </div>
     );
   }
@@ -75,16 +75,16 @@ export function WhoCanDoWhatTable({
       </p>
       {children}
 
-      <div className="pastel-card overflow-x-auto p-0">
+      <div className="pastel-card p-0 max-lg:overflow-x-auto">
         <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[13px]">
           <caption className="sr-only">Who can do what: actions down the side, people across</caption>
-          <thead>
+          <thead className="sticky top-0 z-20">
             <tr>
-              <th scope="col" className="sticky left-0 z-10 w-[280px] bg-[var(--card-bg,white)] px-5 pb-3 pt-5 text-left align-bottom text-xs font-semibold uppercase tracking-wide text-foreground/60">
+              <th scope="col" className="sticky left-0 z-10 w-[280px] rounded-tl-3xl border-b border-[var(--card-border)] bg-[var(--card-bg)] px-5 pb-3 pt-5 text-left align-bottom text-[13px] font-semibold text-foreground/70">
                 Action
               </th>
               {active.map((person) => (
-                <th key={person.id} scope="col" className="min-w-[132px] px-3 pb-3 pt-5 text-center align-bottom font-normal">
+                <th key={person.id} scope="col" className="min-w-[132px] border-b border-[var(--card-border)] bg-[var(--card-bg)] px-3 pb-3 pt-5 text-center align-bottom font-normal last:rounded-tr-3xl">
                   <PersonHead person={person} you={person.id === meId} />
                 </th>
               ))}
@@ -98,13 +98,13 @@ export function WhoCanDoWhatTable({
           {canRemove && (
             <tfoot>
               <tr>
-                <td className="sticky left-0 z-10 bg-[var(--card-bg,white)] px-5 py-4 text-xs text-foreground/60">
+                <td className="sticky left-0 z-10 bg-[var(--card-bg)] px-5 py-4 text-xs text-foreground/70">
                   Switches the login off. Their history stays.
                 </td>
                 {active.map((person) => (
                   <td key={person.id} className="px-3 py-4 text-center">
                     {person.id === meId ? (
-                      <span className="text-xs text-foreground/60">You</span>
+                      <span className="text-xs text-foreground/70">You</span>
                     ) : (
                       <RemoveAccess person={person} />
                     )}
@@ -154,16 +154,16 @@ function PersonHead({ person, you }: { person: AdminUser; you: boolean }) {
         aria-hidden="true"
         className={cn(
           "flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold",
-          superAdmin ? "bg-[#1E1E1E] text-white" : "bg-foreground/10 text-foreground",
+          superAdmin ? "bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E]" : "bg-foreground/10 text-foreground",
         )}
       >
         {initial}
       </span>
-      <span className="max-w-[120px] truncate text-[13px] font-semibold text-foreground" title={person.display_name}>
+      <span className="max-w-[170px] name-dir truncate text-[13px] font-semibold text-foreground" title={person.display_name}>
         {person.display_name}
-        {you && <span className="font-normal text-foreground/60"> (you)</span>}
+        {you && <span className="font-normal text-foreground/70"> (you)</span>}
       </span>
-      <span className="text-xs text-foreground/60">{roleLabel(person.role)}</span>
+      <span className="text-xs text-foreground/70">{roleLabel(person.role)}</span>
     </div>
   );
 }
@@ -175,7 +175,7 @@ function GroupRows({ group, actions, people }: { group: string; actions: ReturnT
         <th
           scope="colgroup"
           colSpan={people.length + 1}
-          className="border-t border-[var(--card-border)] bg-foreground/[0.03] px-5 py-2 text-left text-xs font-semibold uppercase tracking-wide text-foreground/60"
+          className="bg-foreground/[0.03] px-5 py-2 text-left text-[13px] font-semibold text-foreground/80"
         >
           {group}
         </th>
@@ -184,7 +184,7 @@ function GroupRows({ group, actions, people }: { group: string; actions: ReturnT
         <tr key={action} className="group">
           <th
             scope="row"
-            className="sticky left-0 z-10 border-t border-[var(--card-border)] bg-[var(--card-bg,white)] px-5 py-2.5 text-left font-medium text-foreground group-hover:bg-foreground/[0.03]"
+            className="sticky left-0 z-10 border-t border-[var(--card-border)] bg-[var(--card-bg)] px-5 py-2.5 text-left font-medium text-foreground group-hover:bg-[color-mix(in_srgb,var(--foreground)_3%,var(--card-bg))]"
           >
             {ACTION_WORDS[action].label}
           </th>
@@ -197,7 +197,7 @@ function GroupRows({ group, actions, people }: { group: string; actions: ReturnT
                     <Check className="h-3.5 w-3.5" strokeWidth={3} aria-label={`${person.display_name} can`} />
                   </span>
                 ) : (
-                  <Minus className="mx-auto h-4 w-4 text-foreground/25" aria-label={`${person.display_name} cannot`} />
+                  <Minus className="mx-auto h-4 w-4 text-foreground/40" aria-label={`${person.display_name} cannot`} />
                 )}
               </td>
             );
@@ -243,7 +243,7 @@ function RemoveAccess({ person }: { person: AdminUser }) {
           type="button"
           onClick={confirm}
           disabled={remove.isPending}
-          className="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-700 disabled:bg-red-600/60"
         >
           {remove.isPending && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
           Yes, remove

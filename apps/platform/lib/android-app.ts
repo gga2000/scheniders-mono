@@ -14,6 +14,17 @@ export const ANDROID_PACKAGE = "com.usefermi.app";
 /** Served by this app from public/, so the download stays on our own address. */
 export const ANDROID_APK_PATH = "/downloads/fermi.apk";
 
+/**
+ * versionCode of the newest app each kind of phone can install: the APK at
+ * ANDROID_APK_PATH, and Google Play's copy. An older app shows a line to update
+ * (components/android/app-phone-line.tsx). Raise each one only when that copy is
+ * really out, or phones are asked for an update they can't get.
+ */
+export const ANDROID_LATEST_VERSION = { site: 8, play: 7 } as const;
+
+/** The app's page on Google Play, for phones that installed it there. */
+export const ANDROID_PLAY_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
+
 /** The public install page the Settings QR points at. */
 export const ANDROID_INSTALL_PATH = "/android";
 
@@ -81,6 +92,24 @@ export function appLaunchFromPlay(hash: string): boolean {
     if (!hasAppLaunchFragment(hash)) return false;
     const raw = hash.startsWith("#") ? hash.slice(1) : hash;
     return new URLSearchParams(raw).get("store") === "play";
+}
+
+/** What the app says about itself on launch: its versionCode, and whether Android lets it notify. */
+export const AppLaunchStateSchema = z.object({
+    version: z.number().int().min(1).max(1_000_000),
+    /** The app says `&notify=off` when its notifications are blocked (1.8 and newer). */
+    notificationsOff: z.boolean(),
+});
+export type AppLaunchState = z.infer<typeof AppLaunchStateSchema>;
+
+export function appLaunchState(hash: string): AppLaunchState | null {
+    if (!hasAppLaunchFragment(hash)) return null;
+    const params = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
+    const parsed = AppLaunchStateSchema.safeParse({
+        version: Number(params.get("v")),
+        notificationsOff: params.get("notify") === "off",
+    });
+    return parsed.success ? parsed.data : null;
 }
 
 /** Body of POST /api/app/devices/token: the phone refreshing its push token on its own. */

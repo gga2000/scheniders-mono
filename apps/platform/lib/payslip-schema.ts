@@ -3,6 +3,8 @@ import type { PayslipData } from "@/lib/payslip-html";
 
 const money = z.number().finite();
 const count = z.number().finite().min(0);
+/** A saved record carries null for what it has none of. */
+const optionalText = z.string().nullish().transform((v) => v ?? undefined);
 
 const orderBreakdownSchema = z.object({
     completedTotal: count,
@@ -42,11 +44,11 @@ const recordSchema = z.object({
     net_salary: money,
     amount_paid: money.nullable().optional(),
     status: z.enum(["pending", "paid", "voided"]),
-    paid_at: z.string().optional(),
-    paid_by: z.string().optional(),
-    notes: z.string().max(2000).optional(),
-    pdf_url: z.string().optional(),
-    payment_method: z.enum(["cash", "zain_cash", "qi_card"]).optional(),
+    paid_at: optionalText,
+    paid_by: optionalText,
+    notes: z.string().max(2000).nullish().transform((v) => v ?? undefined),
+    pdf_url: optionalText,
+    payment_method: z.enum(["cash", "zain_cash", "qi_card"]).nullish().transform((v) => v ?? undefined),
     created_at: z.string(),
 });
 
@@ -58,7 +60,6 @@ export const payslipRequestSchema = z.object({
     employeeRole: z.string().max(50),
     employeeAvatarUrl: z.string().nullable().optional(),
     perOrderBonus: money,
-    companyName: z.string().max(200).optional(),
     orderBreakdown: orderBreakdownSchema.optional(),
     orderStatusBreakdown: orderStatusBreakdownSchema.optional(),
 }) satisfies z.ZodType<PayslipData>;

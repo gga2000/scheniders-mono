@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { MessageSquareText } from "lucide-react";
 import { useCan } from "@/hooks/use-admin-auth";
 import { adminFetch } from "@/lib/admin-fetch";
 import { CUSTOM_WA_QUEUE_KEY, customWaQueueSchema } from "@/lib/custom-whatsapp-queue";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
+import { EmptyState, SkeletonRows } from "@/components/shared/kit";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 import { StaleLine } from "@/components/shared/stale-line";
 import { CustomMessageCard } from "./custom-message-card";
@@ -61,9 +63,11 @@ export function CustomMessagesQueue() {
       {read.isError && !read.data ? (
         <LoadFailedLine what="the custom messages" error={read.error} onRetry={() => void read.refetch()} retrying={read.isFetching} />
       ) : read.isPending ? (
-        <p className="text-xs text-foreground/70">Loading…</p>
+        <SkeletonRows count={1} row="h-40" />
       ) : open.length === 0 ? (
-        <p className="text-xs text-foreground/70">Nothing waiting.</p>
+        <EmptyState icon={MessageSquareText} title="Nothing waiting">
+          A shop that pays for its own wording shows here until Meta answers.
+        </EmptyState>
       ) : null}
 
       {open.map((item) => (
@@ -77,7 +81,7 @@ export function CustomMessagesQueue() {
       ))}
       {showEnded &&
         ended.map((item) => (
-          <CustomMessageCard key={item.id} item={item} headerImageUrl={null} canReview={false} canRefundTakeDown={false} />
+          <CustomMessageCard key={item.id} item={item} headerImageUrl={null} canReview={canReview} canRefundTakeDown={canRefundTakeDown} />
         ))}
     </section>
   );

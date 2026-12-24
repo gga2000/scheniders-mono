@@ -55,7 +55,7 @@ export function returnWindowLabel(settings: PromiseSettings, locale: LocaleCode)
         one: "إرجاع خلال يوم واحد",
         two: "إرجاع خلال يومين",
         few: "إرجاع خلال {count} أيام",
-        many: "إرجاع خلال {count} يوماً",
+        many: "إرجاع خلال {count} يوم",
         other: "إرجاع خلال {count} يوم",
       });
 }
