@@ -29,7 +29,7 @@ function getHealthBreakdown(merchant: Pick<AdminTenant, "staff_health_parts">, t
   return [
     { label: t("Status", "الحالة"), value: status, color: tone(status), maxBar: 20 },
     { label: t("Wallet", "المحفظة"), value: wallet, color: tone(wallet), maxBar: 15 },
-    { label: t("Orders", "الطلبات"), value: orders, color: orders > 0 ? "bg-blue-500" : "bg-gray-300", maxBar: 15 },
+    { label: t("Orders", "الطلبات"), value: orders, color: tone(orders), maxBar: 15 },
   ];
 }
 
@@ -95,7 +95,7 @@ export function HealthScoreTooltip({ merchant, score, isChurnRisk }: HealthScore
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-foreground/70">
-              {t("Health Breakdown", "تفاصيل الصحة")}
+              {t("Health", "الصحة")}
             </span>
             <span className={cn(
               "px-2 py-0.5 rounded-full text-xs font-bold",

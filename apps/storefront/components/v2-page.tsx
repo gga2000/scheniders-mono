@@ -12,6 +12,8 @@ import { StorefrontGlobals } from "./storefront-globals";
 import { ExperimentBeacon } from "./experiment-beacon";
 import { CartSignal } from "./cart-signal";
 import { FunnelBeacon } from "./funnel-beacon";
+import { SpeedBeacon } from "./speed-beacon";
+import { speedPageOf } from "@/lib/store-speed";
 import { SectionReveal } from "./section-reveal";
 import { PoweredByFermi } from "./powered-by-fermi";
 import { isDraftViewRequest, isQuietViewRequest } from "@/lib/draft-view";
@@ -168,11 +170,14 @@ export async function V2Page({
       {/* Draft view is the merchant, not a shopper: its page views stay out
           of the funnel exactly as its purchases do (checkout route). */}
       {!draftView && (
-        <FunnelBeacon
-          tenantId={renderCtx.tenant.id}
-          pageId={String(runtime.page_id)}
-          productId={runtime.product_id}
-        />
+        <>
+          <FunnelBeacon
+            tenantId={renderCtx.tenant.id}
+            pageId={String(runtime.page_id)}
+            productId={runtime.product_id}
+          />
+          <SpeedBeacon page={speedPageOf(String(runtime.page_id))} />
+        </>
       )}
       <SectionReveal />
       {Object.keys(abArms).length > 0 && !draftView && (

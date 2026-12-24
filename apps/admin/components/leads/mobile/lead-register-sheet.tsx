@@ -78,7 +78,7 @@ const PLATFORM_ICONS: Record<LeadSourcePlatform, LucideIcon> = {
 
 // Touch-first: h-11 instead of h-10
 const FIELD =
-  "w-full h-11 px-3.5 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]/40 transition-shadow";
+  "w-full h-11 px-3.5 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-foreground/20 focus:border-foreground/40 transition-shadow";
 const LABEL = "block text-xs font-medium text-[var(--muted)] mb-1.5";
 
 export function LeadRegisterSheet({
@@ -172,7 +172,7 @@ export function LeadRegisterSheet({
         ) : (
           <UserPlus className="w-4 h-4" />
         )}
-        {submitting ? "Saving…" : isEdit ? "Save Changes" : "Add Lead"}
+        {submitting ? "Saving…" : isEdit ? "Save changes" : "Add lead"}
       </button>
     </div>
   );
@@ -183,7 +183,7 @@ export function LeadRegisterSheet({
       open={open}
       onOpenChange={handleSheetClose}
       fullHeight
-      title={isEdit ? "Edit Lead" : "Add Lead"}
+      title={isEdit ? "Edit lead" : "Add lead"}
       footer={footer}
     >
       <div className="space-y-4 pt-1">
@@ -192,7 +192,7 @@ export function LeadRegisterSheet({
           <div className="rounded-xl border border-dashed border-[#A78BFA]/40 bg-[#A78BFA]/[0.05] p-3 space-y-2.5">
             <div className="flex items-center gap-2">
               <Sparkles className="w-3.5 h-3.5 text-[#A78BFA]" />
-              <span className="text-xs font-bold text-[#A78BFA] uppercase tracking-wider">
+              <span className="text-xs font-bold text-[#A78BFA]">
                 Auto-fill from {PLATFORM_CONFIG[form.platform].label}
               </span>
             </div>
@@ -240,7 +240,7 @@ export function LeadRegisterSheet({
             )}
             {analyzeSuccess && (
               <p className="text-xs text-[var(--ink-green)] font-medium flex items-center gap-1">
-                <Check className="w-3 h-3" /> Profile loaded — fields below were auto-filled.
+                <Check className="w-3 h-3" /> Profile loaded: fields below were auto-filled.
               </p>
             )}
           </div>
@@ -249,7 +249,7 @@ export function LeadRegisterSheet({
         {/* 2. Merchant name */}
         <div>
           <label htmlFor="register-name" className={LABEL}>
-            Merchant Name <span className="text-[var(--ink-red)]">*</span>
+            Merchant name <span className="text-[var(--ink-red)]">*</span>
           </label>
           <input
             id="register-name"
@@ -423,7 +423,7 @@ export function LeadRegisterSheet({
                       value={form.industry_detail}
                       onChange={(e) => update("industry_detail", e.target.value)}
                       className={cn(FIELD, "pl-9")}
-                      placeholder="Specify the niche — e.g. herbs"
+                      placeholder="Specify the niche, e.g. herbs"
                     />
                   </div>
                 ) : (
@@ -467,7 +467,7 @@ export function LeadRegisterSheet({
 
               {/* Management name */}
               <div>
-                <label htmlFor="register-management-name" className={LABEL}>Management Name</label>
+                <label htmlFor="register-management-name" className={LABEL}>Management name</label>
                 <input
                   id="register-management-name"
                   type="text"
@@ -482,7 +482,7 @@ export function LeadRegisterSheet({
               {!form.contact_via_dm && (
                 <div role="group" aria-labelledby="register-numbers">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span id="register-numbers" className={cn(LABEL, "mb-0")}>Additional Numbers</span>
+                    <span id="register-numbers" className={cn(LABEL, "mb-0")}>More numbers</span>
                     {form.phone_numbers.length < 3 && (
                       <button
                         type="button"
@@ -545,14 +545,14 @@ export function LeadRegisterSheet({
 
               {/* Audience metrics 2-col */}
               <div role="group" aria-labelledby="register-audience">
-                <span id="register-audience" className={LABEL}>Audience Metrics</span>
+                <span id="register-audience" className={LABEL}>Audience numbers</span>
                 <div className="grid grid-cols-2 gap-3">
                   {(
                     [
-                      ["avg_view_count", "Avg Views"],
-                      ["avg_like_count", "Avg Likes"],
-                      ["avg_comments_count", "Avg Comments"],
-                      ["avg_order_count", "Avg Orders / Day"],
+                      ["avg_view_count", "Avg views"],
+                      ["avg_like_count", "Avg likes"],
+                      ["avg_comments_count", "Avg comments"],
+                      ["avg_order_count", "Avg orders / Day"],
                     ] as const
                   ).map(([key, label]) => (
                     <div key={key}>
@@ -585,8 +585,8 @@ export function LeadRegisterSheet({
                 <div className="rounded-xl bg-emerald-500/5 border border-emerald-200 dark:border-emerald-500/20 p-3.5">
                   <div className="flex items-center gap-2 mb-2.5">
                     <TrendingUp className="w-3.5 h-3.5 text-[var(--ink-green)]" />
-                    <span className="text-xs font-bold text-[var(--ink-green)] uppercase tracking-wider">
-                      Order Prediction
+                    <span className="text-xs font-bold text-[var(--ink-green)]">
+                      Order prediction
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-3">
@@ -706,7 +706,7 @@ export function LeadRegisterSheet({
                             <option value="">Select</option>
                             {IRAQ_GOVERNORATES.map((g) => (
                               <option key={g.code} value={g.code}>
-                                {g.name} — {g.name_en}
+                                {g.name} · {g.name_en}
                               </option>
                             ))}
                           </select>
@@ -754,8 +754,8 @@ export function LeadRegisterSheet({
                       </div>
 
                       {form.branches.length === 0 ? (
-                        <p className="text-xs text-[var(--muted)] italic">
-                          Single location — the fields above are the main branch. Add more for
+                        <p className="text-xs text-[var(--muted)]">
+                          Single location: the fields above are the main branch. Add more for
                           multi-branch stores.
                         </p>
                       ) : (

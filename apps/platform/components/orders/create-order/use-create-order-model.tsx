@@ -220,6 +220,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     // the order it already made instead of a second one. A new form gets a
     // new key.
     const idempotencyKeyRef = useRef(crypto.randomUUID());
+    // An earlier press of Create saved this form before it was changed: that order.
+    const [savedEarlier, setSavedEarlier] = useState<{ id: string; number: string } | null>(null);
 
     // The order being typed is kept twice. On this device as the merchant
     // types (lib/orders/create-order-draft.ts), for a page that reloads or a
@@ -310,6 +312,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     };
     const applyDraft = (draft: CreateOrderDraft) => {
         idempotencyKeyRef.current = draft.idempotencyKey;
+        setSavedEarlier(null);
         if (draft.draftId) draftIdRef.current = draft.draftId;
         setFormDraftId(draftIdRef.current);
         draftMayBeSaved.current = true;
@@ -453,6 +456,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
 
     const resetForm = () => {
         idempotencyKeyRef.current = crypto.randomUUID();
+        setSavedEarlier(null);
         draftIdRef.current = crypto.randomUUID();
         setFormDraftId(draftIdRef.current);
         draftMayBeSaved.current = false;
@@ -1005,6 +1009,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         }
 
         setIsCreating(true);
+        setSavedEarlier(null);
         try {
 
             // Calculate total price from items
@@ -1054,6 +1059,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                     } else {
                         closeDialog();
                     }
+                } else if (takeResult.savedEarlier) {
+                    setSavedEarlier({ id: takeResult.savedEarlier.id, number: takeResult.savedEarlier.order_id });
                 } else {
                     setErrors({ items: takeResult.error || t("orders.create.errGeneric") });
                 }
@@ -1082,7 +1089,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             if (result.success) {
                 const orderId = result.data?.order_id || '';
                 const createdOrderId = result.data?.id;
-                toast.success(orderId ? t("orders.create.createdNumbered", { id: orderId }) : t("orders.create.created"), {
+                const saidAs = result.alreadySaved ? "orders.create.alreadySaved" : "orders.create.createdNumbered";
+                toast.success(orderId ? t(saidAs, { id: orderId }) : t("orders.create.created"), {
                     action: createdOrderId ? {
                         label: t("orders.create.viewOrder"),
                         onClick: () => { router.push(`/orders?order=${createdOrderId}`); }
@@ -1096,6 +1104,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 } else {
                     closeDialog();
                 }
+            } else if (result.savedEarlier) {
+                setSavedEarlier({ id: result.savedEarlier.id, number: result.savedEarlier.order_id });
             } else {
                 setErrors({ items: result.error || t("orders.create.errGeneric") });
             }
@@ -1105,6 +1115,20 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             setIsCreating(false);
             setCreateAndNew(false);
         }
+    };
+
+    /** The order the earlier press saved. What is typed here goes to the drafts, as on any close. */
+    const openSavedEarlier = () => {
+        if (!savedEarlier) return;
+        const { id } = savedEarlier;
+        handleClose();
+        router.push(`/orders?order=${id}`);
+    };
+
+    /** The form as it is now becomes an order of its own, next to the one already saved. */
+    const saveAsNewOrder = () => {
+        idempotencyKeyRef.current = crypto.randomUUID();
+        return handleCreate();
     };
 
     // Keep ref in sync for keyboard shortcut
@@ -1160,6 +1184,9 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setIsCreating,
         products,
         stockWarning,
+        savedEarlier,
+        openSavedEarlier,
+        saveAsNewOrder,
         setStockWarning,
         showProductPicker,
         setShowProductPicker,

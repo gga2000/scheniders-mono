@@ -42,14 +42,15 @@ export function useFinanceOrders({ start, end, compareStart }: FinanceOrdersRang
         queryKey: ["finance-orders", tenantId, fromDay, toDay],
         queryFn: async (): Promise<Order[]> => {
             if (!tenantId) throw new Error("No active tenant");
-            const [placed, refundsPaid] = await Promise.all([
+            const [placed, refundsPaid, returnsOpen] = await Promise.all([
                 orderRepository.findWindow(tenantId, windowFromDateFilter(fromDay, toDay), { withRisk: false }),
                 orderRepository.findRefundsPaidBetween(tenantId, fromDay, toDay),
+                orderRepository.findOpenReturns(tenantId),
             ]);
             // A refund paid in the range but created before it is filed on its
             // payment day, so it has to be read even though the window misses it.
-            const seen = new Set(placed.map((o) => o.id));
-            return [...placed, ...refundsPaid.filter((o) => !seen.has(o.id))];
+            // An open return is owed now, whatever day it was made.
+            return [...new Map([...placed, ...refundsPaid, ...returnsOpen].map((o) => [o.id, o])).values()];
         },
         enabled: !!tenantId,
         // A new period keeps the old rows on screen instead of blanking the page.

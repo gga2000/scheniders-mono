@@ -43,7 +43,7 @@ export default function TrashPage() {
             toast.success(t("orders.trash.restored"));
             setOrders(prev => prev.filter(o => o.id !== orderId));
         } else {
-            toast.error(t("orders.trash.restoreFailed"), result.error);
+            toast.error(t("orders.trash.restoreFailed"), result.takenBack ? t("orders.status.secondRefund") : result.error);
         }
         setRestoringId(null);
     };

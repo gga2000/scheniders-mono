@@ -1,6 +1,7 @@
 // Right-side slide-in panel for quickly assigning multiple products to a category.
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useModalFocus } from "@scheniders/ui/focus-return";
 import { motion, AnimatePresence } from "framer-motion";
@@ -172,8 +173,7 @@ export function CategoryQuickAssignPanel({
                 </span>
                 <div className="w-12 h-12 rounded-lg bg-[var(--background)] border border-[var(--card-border)] overflow-hidden shrink-0 flex items-center justify-center">
                     {p.image_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- image URL may be on any host a merchant pasted; next/image only serves allowlisted hosts
-                        <img src={p.image_url} alt="" className="w-full h-full object-cover" />
+                        <ThumbImg size={48} src={p.image_url} alt="" className="w-full h-full object-cover" />
                     ) : (
                         <Package className="w-5 h-5 text-muted" />
                     )}

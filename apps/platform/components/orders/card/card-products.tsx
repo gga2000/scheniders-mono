@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLineAmount } from "@/hooks/use-line-amount";
 import { CodRiskChip } from "@/components/orders/cod-risk-chip";
 import { Fragment, type CSSProperties } from "react";
@@ -7,6 +8,7 @@ import { GeminiBadge } from "@/components/orders/gemini-badge";
 import { cn } from "@/lib/utils";
 import { Package, AlertTriangle, Boxes, Gift, Sparkles, StickyNote } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
+import { CustomerReplyFlag } from "./customer-reply-flag";
 import { WhatsAppUnsentFlag } from "./whatsapp-unsent-flag";
 import { boxSummary } from "@scheniders/shared";
 import { foldOrderLines, foldedSizesText, totalPieces } from "@/lib/orders/fold-lines";
@@ -14,7 +16,6 @@ import { BIG_ORDER_PIECES } from "@/lib/orders/big-order";
 import { CardProductsPeek } from "./card-products-peek";
 import { useShortLines } from "@/hooks/use-short-lines";
 import { stockLineKey } from "@/lib/orders/short-lines";
-import { OFFER_CHECK } from "@/lib/orders/offer-check";
 
 /**
  * The products line of the full card: photo (or the fanned stack of a
@@ -79,7 +80,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                     style={{ left: idx * 6, top: behind === 0 ? 0 : 5, zIndex: idx + 1, transform: behind === 0 ? undefined : `rotate(${-8 * behind}deg)` }}
                                 >
                                     {url ? (
-                                        <img src={url} alt={item.name} onError={() => markImageFailed(url)} className="h-full w-full object-cover" />
+                                        <ThumbImg size={44} src={url} alt={item.name} onError={() => markImageFailed(url)} className="h-full w-full object-cover" />
                                     ) : (
                                         <div className="flex h-full w-full items-center justify-center"><Package className="h-4 w-4 text-muted dark:text-white/40" /></div>
                                     )}
@@ -92,7 +93,8 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                 {compact === 0 && items.length <= 1 && (
                     <div className="relative flex-shrink-0">
                     {thumbnailUrl ? (
-                    <img
+                    <ThumbImg
+                        size={48}
                         src={thumbnailUrl}
                         alt={items[0].name}
                         onError={() => markImageFailed(thumbnailUrl)}
@@ -278,14 +280,8 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                                             attention.includes('delivery_partial_delivery') ? t("orders.card.attn.delivery_partial_delivery") :
                                                                 attention.includes('delivery_courier_cancelled') ? t("orders.card.attn.delivery_courier_cancelled") :
                                                                     attention.includes('delivery_returning') ? t("orders.card.attn.delivery_returning") :
+                                                                        attention.includes('delivery_attempt_failed') ? t("orders.card.attn.delivery_attempt_failed") :
                                                                         t("orders.card.attn.deliveryReview")}
-                                </span>
-                            )}
-                            {/* The customer took a WhatsApp offer the bot could not apply by itself (lib/whatsapp-offer) */}
-                            {attention.includes(OFFER_CHECK) && (
-                                <span title={t("orders.card.attn.offerPriceTip")} className={flag("bg-amber-100 text-amber-700 animate-pulse border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20")}>
-                                    <AlertTriangle className={oneLine ? "w-3 h-3" : "w-3.5 h-3.5"} />
-                                    {t("orders.card.attn.offerPrice")}
                                 </span>
                             )}
                             {/* COD risk signals stamped by the storefront at checkout (cod_risk_signals) */}
@@ -296,6 +292,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                 attentionReasons={order.attention_reasons}
                             />
                             {/* The automatic WhatsApp did not go out: why, and confirm by hand */}
+                            {showUnsent && <CustomerReplyFlag order={order} t={t} />}
                             {showUnsent && <WhatsAppUnsentFlag order={order} t={t} onConfirmByHand={confirmByHand} />}
                         </div>
                     ) : (

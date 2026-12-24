@@ -199,7 +199,8 @@ function PanelBody({
                 if (result.success) {
                     successCount++;
                     onContactSent?.(target.id, (target.contact_count || 0) + 1);
-                    onStatusUpdate?.(target.id, "contacted");
+                    // The server decides: a message on a shipped or closed order leaves its status alone.
+                    if (result.movedToContacted) onStatusUpdate?.(target.id, "contacted");
                 } else {
                     lastError = result.error || t("orders.tpl.sendFailed");
                 }

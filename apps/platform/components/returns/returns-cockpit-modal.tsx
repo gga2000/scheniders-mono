@@ -12,12 +12,13 @@ import { primeOnFirstGesture } from "@/lib/returns/sounds";
 import { useProcessReturn, useUndoReturn } from "@/hooks/use-process-return";
 import { ReturnDetailPanel } from "./return-detail-panel";
 import { AfterSaleIntakePanel } from "./after-sale-intake-panel";
+import { AfterSaleScanPanel } from "./after-sale-scan-panel";
 import { useAfterSaleIntake } from "@/hooks/use-after-sale-intake";
 import { isOverdue } from "@/lib/after-sale/intake";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
-import type { ReturnItemDestination } from "@/lib/returns/process-return";
+import { isAfterSaleRefusal, type ReturnItemDestination } from "@/lib/returns/process-return";
 import { courierReturnReason } from "@/lib/returns/courier-reason";
 import { useBulkTakeIn, type TakeInResult, type TakeInTarget } from "@/hooks/use-bulk-take-in";
 import { primeTrack } from "@/lib/prime/track";
@@ -39,7 +40,11 @@ const DOT: Record<string, string> = {
     anomaly: "#b5394a",
     not_found: "#b5394a",
     never_shipped: "#e8870c",
+    after_sale: "#7c5cd6",
 };
+
+/** What the desk moves on to after one parcel is done. */
+const STILL_OPEN: ReadonlySet<string> = new Set(["needs_action", "never_shipped", "after_sale"]);
 
 export function ReturnsCockpitModal({
     open, onClose, onOpenOrder,
@@ -64,7 +69,7 @@ export function ReturnsCockpitModal({
     const [manualId, setManualId] = useState("");
     const [defaultReason, setDefaultReason] = useState("");
     const [summary, setSummary] = useState({ restock: 0, open_box: 0, write_off: 0 });
-    const [lastConfirm, setLastConfirm] = useState<{ orderId: string; deltas: { restock: number; open_box: number; write_off: number } } | null>(null);
+    const [lastConfirm, setLastConfirm] = useState<{ orderRowId: string; scannedRef: string; deltas: { restock: number; open_box: number; write_off: number } } | null>(null);
     const [handledOpen, setHandledOpen] = useState(false);
     const [tab, setTab] = useState<"parcels" | "prime_back" | "after_sale">("parcels");
     const prime = usePrimeQueues();
@@ -189,11 +194,15 @@ export function ReturnsCockpitModal({
                     void session.refreshItem(current.key);
                     const d = tally(destinations);
                     setSummary((s) => ({ restock: s.restock + d.restock, open_box: s.open_box + d.open_box, write_off: s.write_off + d.write_off }));
-                    setLastConfirm({ orderId: current.orderId, deltas: d });
-                    const next = session.items.find((i) => (i.result === "needs_action" || i.result === "never_shipped") && i.key !== current.key);
+                    setLastConfirm({ orderRowId: current.order!.id, scannedRef: current.orderId, deltas: d });
+                    const next = session.items.find((i) => STILL_OPEN.has(i.result) && i.key !== current.key);
                     session.setSelectedKey(next?.key ?? null);
                 },
-                onError: () => toast.error(t("intake.toast.processFailed")),
+                onError: (error) => {
+                    if (!isAfterSaleRefusal(error)) { toast.error(t("intake.toast.processFailed")); return; }
+                    toast.error(t("intake.toast.afterSaleSkipped", { numbers: `#${current.order!.order_id}` }));
+                    void session.refreshItem(current.key);
+                },
             }
         );
     };
@@ -201,13 +210,13 @@ export function ReturnsCockpitModal({
     const handleUndo = () => {
         if (!lastConfirm) return;
         const lc = lastConfirm;
-        undoReturn.mutate(lc.orderId, {
+        undoReturn.mutate(lc.orderRowId, {
             onSuccess: () => {
                 toast.success(t("intake.toast.undone"));
-                session.markUnprocessed(lc.orderId);
+                session.markUnprocessed(lc.scannedRef);
                 setSummary((s) => ({ restock: s.restock - lc.deltas.restock, open_box: s.open_box - lc.deltas.open_box, write_off: s.write_off - lc.deltas.write_off }));
                 setLastConfirm(null);
-                const it = session.items.find((i) => i.orderId === lc.orderId);
+                const it = session.items.find((i) => i.orderId === lc.scannedRef);
                 if (it) session.setSelectedKey(it.key);
             },
             onError: () => toast.error(t("intake.toast.undoFailed")),
@@ -226,6 +235,7 @@ export function ReturnsCockpitModal({
         const numbers = (orders: readonly Order[]) => orders.map((o) => `#${o.order_id}`).join("، ");
         if (result.failed.length > 0) toast.error(t("intake.toast.bulkFailed", { numbers: numbers(result.failed) }));
         if (skipped.length > 0) toast.error(t("intake.toast.bulkNoReason", { numbers: numbers(skipped) }));
+        if (result.afterSale.length > 0) toast.warning(t("intake.toast.afterSaleSkipped", { numbers: numbers(result.afterSale) }));
     };
 
     /** Each target with the reason to file: the courier's, else the desk's default; none of either is skipped. */
@@ -256,7 +266,8 @@ export function ReturnsCockpitModal({
             void session.refreshItem(item.key); // keep the status badge in sync after bulk restock
         }
         setLastConfirm(null);
-        reportBulk(result, skipped);
+        const scannedAfterSale = session.items.flatMap((i) => (i.result === "after_sale" && i.order ? [i.order] : []));
+        reportBulk({ ...result, afterSale: [...result.afterSale, ...scannedAfterSale] }, skipped);
     };
 
     /** «رجّعهن كلهن للرف» on the Prime tab: parcels already collected in Prime's app. */
@@ -270,7 +281,7 @@ export function ReturnsCockpitModal({
             return;
         }
         const { targets, skipped } = withReasons(orders);
-        const result = targets.length > 0 ? await bulk.run(targets, { name: changedByName, avatar: changedByAvatar }) : { done: [], failed: [] };
+        const result = targets.length > 0 ? await bulk.run(targets, { name: changedByName, avatar: changedByAvatar }) : { done: [], failed: [], afterSale: [] };
         setLastConfirm(null);
         reportBulk(result, skipped);
     };
@@ -447,7 +458,18 @@ export function ReturnsCockpitModal({
                             )}
                         </div>
                         <div className="flex-1 min-w-0">
-                            {selected?.order ? (
+                            {selected?.order && selected.result === "after_sale" ? (
+                                <AfterSaleScanPanel
+                                    key={selected.key}
+                                    order={selected.order}
+                                    onAllReceived={() => {
+                                        session.markProcessed(selected.orderId);
+                                        session.setSelectedKey(session.items.find((i) => STILL_OPEN.has(i.result) && i.key !== selected.key)?.key ?? null);
+                                    }}
+                                    onOpenOrder={onOpenOrder}
+                                    onSkip={() => { session.removeItem(selected.key); session.setSelectedKey(null); }}
+                                />
+                            ) : selected?.order ? (
                                 <ReturnDetailPanel
                                     key={selected.order.id}
                                     order={selected.order}

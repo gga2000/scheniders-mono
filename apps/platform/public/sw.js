@@ -10,9 +10,10 @@
 // Bumping the cache name makes the activate handler purge the old caches on the
 // next deploy, giving every client a clean slate once. v3: the app icons
 // (favicon + /icons/icon-*.png) changed; those PNGs are served Cache-First, so
-// the bump is required to evict the stale v2-cached copies.
-const CACHE_NAME = 'schenider-v3';
-const DYNAMIC_CACHE = 'schenider-dynamic-v3';
+// the bump is required to evict the stale v2-cached copies. v4: pages are kept
+// under their path alone (pageKey), so copies kept under a full URL go.
+const CACHE_NAME = 'schenider-v4';
+const DYNAMIC_CACHE = 'schenider-dynamic-v4';
 // Signing out deletes every cache starting 'schenider-dynamic-' (components/auth/auth-provider.tsx):
 // keep that prefix when bumping the version.
 
@@ -48,7 +49,7 @@ self.addEventListener('activate', (event) => {
                     return undefined;
                 })
             )
-        ).then(() => self.clients.claim())
+        ).then(() => self.clients.claim()).then(keepOpenPages)
     );
 });
 
@@ -142,7 +143,7 @@ self.addEventListener('fetch', (event) => {
                 return fetch(event.request).then((response) => {
                     if (!response || response.status !== 200 || response.type !== 'basic') return response;
                     const responseClone = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+                    event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone)));
                     return response;
                 });
             })
@@ -151,20 +152,120 @@ self.addEventListener('fetch', (event) => {
     }
 
     // HTML / page navigations -> Network First (always get the latest shell with
-    // current chunk hashes), falling back to the last good page, then /offline.
+    // current chunk hashes), falling back to the last good copy, then /offline.
     if (event.request.mode === 'navigate') {
-        event.respondWith(
-            fetch(event.request)
-                .then((response) => {
-                    return caches.open(DYNAMIC_CACHE).then((cache) => {
-                        cache.put(event.request, response.clone());
-                        return response;
-                    });
-                })
-                .catch(() =>
-                    caches.match(event.request).then((cached) => cached || caches.match('/offline'))
-                )
-        );
+        if (!mayKeep(event.request.url)) {
+            event.respondWith(fetch(event.request).catch(async () => (await caches.match('/offline')) || Response.error()));
+            return;
+        }
+        event.respondWith(openPage(event));
         return;
     }
+
+    // An in-app click asks for the page's data, not its HTML, so a page reached
+    // that way was never kept and could not open offline. Fetch its HTML once,
+    // after the click itself is answered.
+    if (event.request.headers.get('RSC') === '1' && !event.request.headers.has('Next-Router-Prefetch')) {
+        event.waitUntil(keepPage(event.request.url));
+    }
 });
+
+// How long a page may take before the kept copy opens instead. A weak line
+// can hold a request for a minute; the copy opens at once and its own reads
+// bring it up to date.
+const PAGE_WAIT_MS = 4000;
+// How long a page's own loading goes before its copy is completed.
+const PAGE_FILES_WAIT_MS = 4000;
+// A kept copy younger than this is not fetched again in the background.
+const PAGE_FRESH_MS = 12 * 60 * 60 * 1000;
+// Old builds' files stay in the shell cache until it is this large.
+const MAX_SHELL_ENTRIES = 900;
+
+// Pages whose HTML the server fills in for this person and this moment: a
+// request to approve, the store as last saved, what a new owner typed. A kept
+// copy would show an old one as if it were now, so these always come from the
+// server. lib/service-worker.test.ts fails when such a page is missing here.
+const SERVER_FILLED_PAGES = new Set(['/oauth/consent', '/signup', '/store/edit', '/store/onboarding']);
+// Pages whose HTML depends on the query: one copy per full address.
+const QUERY_PAGES = new Set(['/returns']);
+
+function mayKeep(url) {
+    return !SERVER_FILLED_PAGES.has(new URL(url).pathname);
+}
+
+// One copy per page: elsewhere the query only picks what the page shows, not its HTML.
+function pageKey(url) {
+    const page = new URL(url);
+    if (!QUERY_PAGES.has(page.pathname)) return page.origin + page.pathname;
+    page.searchParams.delete('_rsc'); // the router's own marker on an in-app click
+    return page.origin + page.pathname + page.search;
+}
+
+function isKeepable(response) {
+    return response.ok && !response.redirected && (response.headers.get('content-type') || '').includes('text/html');
+}
+
+// Keep a page together with every script and style it names: a copy whose files
+// are missing would open blank without internet, so then the older copy stays.
+async function savePage(url, response) {
+    if (!isKeepable(response)) return;
+    const html = await response.clone().text();
+    const files = [...new Set(html.match(/\/_next\/static\/[^"'\\\s<>)]+/g) || [])];
+    // The page is loading these same files right now; let it have the line first.
+    await new Promise((resolve) => setTimeout(resolve, PAGE_FILES_WAIT_MS));
+    const shell = await caches.open(CACHE_NAME);
+    for (const file of files) {
+        if (!(await shell.match(file))) await shell.add(file);
+    }
+    const pages = await caches.open(DYNAMIC_CACHE);
+    await pages.put(pageKey(url), response);
+    await trimShell(shell);
+}
+
+async function openPage(event) {
+    const url = event.request.url;
+    const fromNetwork = fetch(event.request).then((response) => {
+        // A file that did not arrive leaves the older copy in place.
+        event.waitUntil(savePage(url, response.clone()).catch(() => undefined));
+        return response;
+    });
+    // Keep the worker alive for a slow answer: it still refreshes the copy.
+    event.waitUntil(fromNetwork.catch(() => undefined));
+
+    const kept = await caches.match(pageKey(url), { cacheName: DYNAMIC_CACHE });
+    try {
+        if (!kept) return await fromNetwork;
+        const slow = new Promise((resolve) => setTimeout(() => resolve(kept), PAGE_WAIT_MS));
+        return await Promise.race([fromNetwork, slow]);
+    } catch {
+        // No connection: the kept page, or the page that says so.
+        return kept || (await caches.match('/offline')) || Response.error();
+    }
+}
+
+async function keepPage(url) {
+    if (!mayKeep(url)) return;
+    const key = pageKey(url);
+    const kept = await caches.match(key, { cacheName: DYNAMIC_CACHE });
+    const keptAt = kept ? Date.parse(kept.headers.get('date') || '') : NaN;
+    if (Date.now() - keptAt < PAGE_FRESH_MS) return;
+    try {
+        await savePage(key, await fetch(key, { credentials: 'same-origin', headers: { Accept: 'text/html' } }));
+    } catch {
+        // The line dropped: the next click tries again.
+    }
+}
+
+// The pages already open when this worker starts were loaded without it, so
+// nothing has kept them yet: the first visit, and every visit during an update.
+async function keepOpenPages() {
+    const open = await self.clients.matchAll({ type: 'window' });
+    await Promise.all(open.map((client) => keepPage(client.url)));
+}
+
+async function trimShell(cache) {
+    // Insertion order: the oldest build's files come first. The precached
+    // files (the offline page, the icons) are not build files and stay.
+    const keys = (await cache.keys()).filter((request) => request.url.includes('/_next/static/'));
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_SHELL_ENTRIES)).map((request) => cache.delete(request)));
+}

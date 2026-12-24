@@ -25,9 +25,17 @@ beforeEach(() => {
     H.tenantId = "tenant-1";
 });
 
+/** The RPC's answer, read a page at a time. */
+const answers = (result: { data: Record<string, unknown>[] | null; error: { message: string } | null }) =>
+    H.rpc.mockImplementation(() => ({
+        order: () => ({
+            range: async (from: number, to: number) => ({ ...result, data: result.data?.slice(from, to + 1) ?? null }),
+        }),
+    }));
+
 describe("useProductSalesQuery", () => {
     it("maps get_product_sales rows by product id for the active tenant, revenue per order in whole IQD", async () => {
-        H.rpc.mockResolvedValue({
+        answers({
             data: [
                 { product_id: "p1", units_sold: 16, revenue: 740500, order_count: 3, units_sold_30d: 4, revenue_30d: 185000 },
                 { product_id: "p2", units_sold: 0, revenue: 0, order_count: 0, units_sold_30d: 0, revenue_30d: 0 },
@@ -45,6 +53,13 @@ describe("useProductSalesQuery", () => {
         expect(result.current.sales.get("p2")).toEqual({
             timesSold: 0, totalRevenue: 0, averageOrderValue: 0, timesSold30d: 0, revenue30d: 0,
         });
+    });
+
+    it("reads past the API's 1,000 rows", async () => {
+        const data = Array.from({ length: 1001 }, (_, i) => ({ product_id: `p${i}`, units_sold: 1, revenue: 1000, order_count: 1 }));
+        answers({ data, error: null });
+        const { result } = renderHook(() => useProductSalesQuery(), { wrapper: wrapper() });
+        await waitFor(() => expect(result.current.sales.size).toBe(1001));
     });
 
     it("does not call the RPC when the screen doesn't show sales", async () => {
@@ -65,7 +80,7 @@ describe("useProductSalesQuery", () => {
     });
 
     it("reports sales as unavailable when the RPC fails, so callers show a dash and not zeros", async () => {
-        H.rpc.mockResolvedValue({ data: null, error: { message: "statement timeout" } });
+        answers({ data: null, error: { message: "statement timeout" } });
         const { result } = renderHook(() => useProductSalesQuery(), { wrapper: wrapper() });
 
         await waitFor(() => expect(result.current.unavailable).toBe(true));

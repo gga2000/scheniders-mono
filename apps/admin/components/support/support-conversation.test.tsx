@@ -12,7 +12,7 @@ vi.mock("@/hooks/use-support-cases", () => ({
   useSupportTeam: () => ({ data: [] }),
 }));
 vi.mock("@/hooks/use-saved-replies", () => ({
-  useSavedReplies: () => ({ data: [], isLoading: false, isError: false }),
+  useSavedReplies: () => ({ data: [{ id: "r1", title: "Welcome", body: "هلا {name}", position: 10, updated_at: "2026-11-18T00:00:00Z" }], isLoading: false, isError: false }),
   useAddSavedReply: idle,
   useChangeSavedReply: idle,
   useRemoveSavedReply: idle,
@@ -66,6 +66,18 @@ describe("SupportConversation: an unsent reply or note", () => {
 
     fireEvent.change(reply, { target: { value: "" } });
     expect(leaving()).toBe(false);
+  });
+
+  it("fills an empty box with a saved reply, and adds it on a new line under what was typed", () => {
+    Element.prototype.scrollIntoView = () => {};
+    render(createElement(SupportConversation, { supportCase, messages: [], notes: [] }));
+    const box = screen.getByLabelText("Reply to the merchant") as HTMLTextAreaElement;
+    fireEvent.click(screen.getByText("Welcome"));
+    expect(box.value).toBe("هلا Ali");
+
+    fireEvent.change(box, { target: { value: "Checked it. " } });
+    fireEvent.click(screen.getByText("Welcome"));
+    expect(box.value).toBe("Checked it.\nهلا Ali");
   });
 
   it("asks while a staff note is typed", () => {

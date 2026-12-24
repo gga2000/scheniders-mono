@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useMemo, useState } from "react";
 import { useModalFocus } from "@scheniders/ui/focus-return";
 import { AnimatePresence, motion } from "framer-motion";
@@ -318,7 +319,8 @@ function SuppliesTab({
                         <div className="flex items-start gap-3">
                             <div className="w-10 h-10 rounded-lg overflow-hidden bg-[var(--background)] flex items-center justify-center ring-1 ring-[var(--card-border)] shrink-0">
                                 {product.image_url ? (
-                                    <img
+                                    <ThumbImg
+                                        size={40}
                                         src={product.image_url}
                                         alt={product.name}
                                         loading="lazy"

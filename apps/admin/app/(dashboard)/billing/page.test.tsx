@@ -50,9 +50,9 @@ function serve(topUp: () => Promise<Response>) {
 async function fill(shop: string, amount: string) {
   render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(BillingPage)));
   await screen.findByRole("option", { name: /Kut Perfumes/ });
-  const select = screen.getByDisplayValue("Select merchant...") as HTMLSelectElement;
+  const select = screen.getByDisplayValue("Pick a shop") as HTMLSelectElement;
   fireEvent.change(select, { target: { value: shop } });
-  fireEvent.change(screen.getByPlaceholderText("Custom amount"), { target: { value: amount } });
+  fireEvent.change(screen.getByPlaceholderText("Another amount"), { target: { value: amount } });
   fireEvent.change(screen.getByPlaceholderText("e.g. Qi transfer, receipt 12"), { target: { value: "Qi transfer, receipt 12" } });
   return select;
 }
@@ -79,7 +79,7 @@ describe("Quick Top-Up after a press", () => {
     await fill(KUT, "50000");
     fireEvent.click(screen.getByRole("button", { name: "Add 50,000 IQD" }));
     expect(await screen.findByText(/Added 50,000 IQD to Kut Perfumes\. Wallet now 93,800 IQD\./)).toBeTruthy();
-    fireEvent.change(screen.getByDisplayValue("Select merchant..."), { target: { value: DEMO } });
+    fireEvent.change(screen.getByDisplayValue("Pick a shop"), { target: { value: DEMO } });
     expect(screen.queryByText(/Added 50,000 IQD/)).toBeNull();
   });
 
@@ -96,7 +96,7 @@ describe("Quick Top-Up after a press", () => {
     const select = await fill(KUT, "50000");
     fireEvent.click(screen.getByRole("button", { name: "Add 50,000 IQD" }));
     await waitFor(() => expect(select.disabled).toBe(true));
-    expect((screen.getByPlaceholderText("Custom amount") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByPlaceholderText("Another amount") as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByPlaceholderText("e.g. Qi transfer, receipt 12") as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "250,000" }) as HTMLButtonElement).disabled).toBe(true);
     answer(json({ newBalance: 93800 }));

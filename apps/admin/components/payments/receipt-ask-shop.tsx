@@ -51,7 +51,7 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
 
   return (
     <section className="space-y-2" aria-label={t("Ask the shop", "اسأل المتجر")} data-testid="receipt-ask-shop">
-      <h3 className={cn("flex items-center gap-1 text-xs font-semibold text-foreground/70", ar ? "tracking-normal" : "uppercase tracking-wide")}>
+      <h3 className={cn("flex items-center gap-1 text-xs font-semibold text-foreground/70", ar ? "tracking-normal" : "")}>
         <MessageCircle className="h-3 w-3" />
         {t("Ask the shop", "اسأل المتجر")}
       </h3>
@@ -94,7 +94,7 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => noted.mutate(topic)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
                 >
                   <MessageCircle className="h-3 w-3" />
                   {t("Open WhatsApp", "افتح واتساب")}

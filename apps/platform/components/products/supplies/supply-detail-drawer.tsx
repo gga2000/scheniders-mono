@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect, useMemo, useState } from "react";
 import { useModalFocus } from "@scheniders/ui/focus-return";
 import { AnimatePresence, motion } from "framer-motion";
@@ -181,7 +182,8 @@ function Header({
             <div className="flex items-start gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-xl overflow-hidden bg-[var(--background)] flex items-center justify-center shrink-0 ring-1 ring-[var(--card-border)]">
                     {supply.image_url ? (
-                        <img
+                        <ThumbImg
+                            size={48}
                             src={supply.image_url}
                             alt={supply.name}
                             className="w-full h-full object-cover"
@@ -773,7 +775,7 @@ function RecipeRow({
         >
             <div className="w-10 h-10 rounded-lg overflow-hidden bg-[var(--background)] flex items-center justify-center ring-1 ring-[var(--card-border)] shrink-0">
                 {row.imageUrl ? (
-                    <img src={row.imageUrl} alt={row.productName} className="w-full h-full object-cover" />
+                    <ThumbImg size={40} src={row.imageUrl} alt={row.productName} className="w-full h-full object-cover" />
                 ) : (
                     <Truck className="w-4 h-4 text-teal-600 dark:text-teal-300" />
                 )}

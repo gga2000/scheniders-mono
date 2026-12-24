@@ -65,6 +65,17 @@ describe("useRefundAnalytics", () => {
         expect(r).toMatchObject({ pendingReturns: 1, pendingReturnsValue: 7000, totalCount: 0 });
     });
 
+    it("keeps an open return in sight whatever month it began in", () => {
+        const r = run([refund({ id: "old-road", status: "in_transit", price: -30000, updated_at: "2026-09-28T10:00:00.000Z" })]);
+        expect(r).toMatchObject({ pendingReturns: 1, pendingReturnsValue: 30000, totalCount: 0 });
+        expect(r.orders).toHaveLength(1);
+    });
+
+    it("counts no test return and no sale that carries a refund status", () => {
+        const r = run([refund({ id: "test", is_test: true }), refund({ id: "sale", is_return: false })]);
+        expect(r).toMatchObject({ totalValue: 0, totalCount: 0, orders: [] });
+    });
+
     it("ignores refunds paid outside the period", () => {
         const r = run([refund({ id: "old", updated_at: "2026-09-20T10:00:00.000Z" })]);
         expect(r.totalCount).toBe(0);

@@ -147,18 +147,16 @@ export function ProductImportFlow({ shopId, shopName }: { shopId: string; shopNa
         />
       )}
       {step === 3 && plan && (
-        <>
-          <ImportCheckStep
-            shopName={shopName}
-            lines={lines}
-            withChoices={plan.products.filter((product) => product.variants.length > 0).length}
-            photosFor={plan.photosOnly.length}
-            importing={running}
-            done={locked}
-            onImport={() => void startImport()}
-          />
-          {progress && <ImportRunPanel progress={progress} />}
-        </>
+        <ImportCheckStep
+          shopName={shopName}
+          lines={lines}
+          withChoices={plan.products.filter((product) => product.variants.length > 0).length}
+          photosFor={plan.photosOnly.length}
+          importing={running}
+          done={locked}
+          onImport={() => void startImport()}
+          result={progress && <ImportRunPanel progress={progress} />}
+        />
       )}
     </div>
   );

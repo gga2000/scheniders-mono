@@ -120,6 +120,7 @@ describe("checkout_form loyalty", () => {
     });
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "استعمل الكل" }));
+    fireEvent.change(document.querySelector('input[name="name"]') as HTMLInputElement, { target: { value: "زبون" } });
     await act(async () => {
       fireEvent.submit(document.querySelector("form") as HTMLFormElement);
       await Promise.resolve();
@@ -148,6 +149,7 @@ describe("checkout_form loyalty", () => {
     );
     render(element());
     const set = (name: string, value: string) => fireEvent.change(document.querySelector(`input[name="${name}"]`) as HTMLInputElement, { target: { value } });
+    set("name", "علي");
     set("phone", "07701234567");
     set("loyalty_order_number", "4260910007");
     await settle();

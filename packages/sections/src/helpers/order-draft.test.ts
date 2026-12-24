@@ -36,27 +36,26 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("order draft", () => {
   it("round-trips the form and the in-flight keys", () => {
-    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, idempotencyKey: "key-0001", purchaseEventId: "evt-0001" });
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: { key: "key-0001", eventId: "evt-0001", content: "{}" } });
     expect(readOrderDraft(TENANT, PRODUCT)).toEqual({
       form: FILLED,
-      idempotencyKey: "key-0001",
-      purchaseEventId: "evt-0001",
+      orderKey: { key: "key-0001", eventId: "evt-0001", content: "{}" },
     });
   });
 
   it("keeps one draft per product", () => {
-    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, idempotencyKey: null, purchaseEventId: null });
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null });
     expect(readOrderDraft(TENANT, OTHER_PRODUCT)).toBeNull();
   });
 
   it("lives in this tab's sessionStorage, never localStorage", () => {
-    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, idempotencyKey: null, purchaseEventId: null });
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null });
     expect(window.sessionStorage.getItem(orderDraftKey(TENANT, PRODUCT))).not.toBeNull();
     expect(window.localStorage.length).toBe(0);
   });
 
   it("is gone once cleared", () => {
-    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, idempotencyKey: "key-0001", purchaseEventId: null });
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: { key: "key-0001", eventId: "evt-0001", content: "{}" } });
     clearOrderDraft(TENANT, PRODUCT);
     expect(readOrderDraft(TENANT, PRODUCT)).toBeNull();
   });
@@ -66,14 +65,14 @@ describe("order draft", () => {
       orderDraftKey(TENANT, PRODUCT),
       JSON.stringify({
         form: { customer_name: 5, phone: "0780", governorate_code: "XX" },
-        idempotencyKey: 7,
-        purchaseEventId: "",
+        // An older page's draft: a key without the order it was minted for.
+        idempotencyKey: "key-0001",
+        purchaseEventId: "evt-0001",
       }),
     );
     expect(readOrderDraft(TENANT, PRODUCT)).toEqual({
       form: { ...EMPTY, phone: "0780" },
-      idempotencyKey: null,
-      purchaseEventId: null,
+      orderKey: null,
     });
   });
 
@@ -93,7 +92,7 @@ describe("order draft", () => {
       throw new Error("denied");
     });
     expect(() =>
-      writeOrderDraft(TENANT, PRODUCT, { form: FILLED, idempotencyKey: null, purchaseEventId: null }),
+      writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null }),
     ).not.toThrow();
     expect(readOrderDraft(TENANT, PRODUCT)).toBeNull();
     expect(() => clearOrderDraft(TENANT, PRODUCT)).not.toThrow();

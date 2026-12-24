@@ -6,6 +6,7 @@
 // Prime said), then what is in it. The list (notification-feed-list.tsx) owns
 // the row, the actions and the meta line; this owns the words about the order.
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { ArrowRight, Gift, Pencil, Plus, RefreshCw, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { FeedNotification, FeedOrder } from "@/hooks/use-notification-feed";
@@ -63,7 +64,8 @@ export function OrderPhoto({ n, image, size = "md" }: { n: FeedNotification; ima
     const badge = badgeFor(n);
     return (
         <span className={cn("relative shrink-0", size === "md" ? "mt-0.5 h-10 w-10" : "h-7 w-7")}>
-            <img
+            <ThumbImg
+                size={40}
                 src={image}
                 alt=""
                 className={cn(
@@ -243,7 +245,9 @@ function PrimeSummary({ n, order }: { n: FeedNotification & { type: PrimeLineTyp
     const line = PRIME_LINES[n.type];
     // «انتقل لـ«تم التوصيل»» only when the order did move; otherwise just what Prime said.
     const moved = order.status === "delivered" || order.status === "completed";
-    const key = n.type === "prime.delivered" && !moved ? "notifications.primeLine.deliveredOnly" : line.key;
+    const key = n.type === "prime.delivered" && !moved ? "notifications.primeLine.deliveredOnly"
+        : n.type === "prime.returning" && n.payload?.attempt_failed === true ? "notifications.primeLine.attemptFailed"
+        : line.key;
     return <p className={cn("text-xs font-semibold", line.tone)}>{t(key)}</p>;
 }
 

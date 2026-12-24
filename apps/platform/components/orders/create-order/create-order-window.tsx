@@ -16,6 +16,7 @@ import { CreateOrderWindowSource } from "./create-order-window-source";
 import { CreateOrderTakeSection } from "./create-order-take-section";
 import { CreateOrderDraftNotes } from "./create-order-draft-notes";
 import { FillMark } from "./fill-effect";
+import { CreateOrderSavedEarlier } from "./create-order-saved-earlier";
 
 /** From 1140px wide the two columns scroll on their own; below it, the body scrolls as one column. */
 const COLUMN = "flex min-w-0 flex-col gap-3 min-[1140px]:min-h-0 min-[1140px]:overflow-y-auto";
@@ -106,6 +107,7 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
                 </div>
             </div>
 
+            <CreateOrderSavedEarlier m={m} />
             {stockWarning && (
                 <div role="alert" className="mx-6 mb-2 mt-1 shrink-0 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                     <p className="font-bold">{t("orders.create.lowStock")}</p>

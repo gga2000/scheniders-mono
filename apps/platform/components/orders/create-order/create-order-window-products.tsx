@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLineAmount } from "@/hooks/use-line-amount";
 import { useState } from "react";
 import { Minus, Mic, Package, Plus, Trash2, Truck } from "lucide-react";
@@ -123,7 +124,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                         {items.map((item, index) => (
                             <div key={index} className={cn("flex items-center px-[18px]", dense ? "gap-3 py-1.5" : "gap-3.5 py-2.5")} data-order-line="">
                                 {item.image_url ? (
-                                    <img loading="lazy" decoding="async" src={item.image_url} alt="" className={cn(dense ? PHOTO_DENSE : PHOTO, "object-cover")} />
+                                    <ThumbImg size={48} loading="lazy" decoding="async" src={item.image_url} alt="" className={cn(dense ? PHOTO_DENSE : PHOTO, "object-cover")} />
                                 ) : (
                                     <div className={cn(dense ? PHOTO_DENSE : PHOTO, "flex items-center justify-center bg-[var(--background)]")}>
                                         <Package className={dense ? "h-4 w-4 text-muted" : "h-5 w-5 text-muted"} />

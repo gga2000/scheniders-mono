@@ -422,6 +422,18 @@ describe("PATCH /api/merchants/[id]", () => {
     );
   });
 
+  it.each(["starter", "growth", "professional", "internal"])("moves a shop to %s", async (plan) => {
+    rpc.mockResolvedValue(changed({ plan, changed: ["plan_change"] }));
+
+    expect((await patch({ plan, reason: "Owner asked for it" })).status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("admin_update_shop", expect.objectContaining({ _plan: plan }));
+  });
+
+  it("refuses Custom, which is set by agreement, before the database", async () => {
+    expect((await patch({ plan: "enterprise", reason: "Owner asked for it" })).status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it.each(["no", "...", "1 2 3"])("refuses a reason too short to say anything, before the database (%s)", async (reason) => {
     const res = await patch({ status: "suspended", reason });
 

@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { GrowView, type GrowActions } from "@/components/grow/grow-view";
+import { GrowSkeleton } from "@/components/grow/grow-skeleton";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
-import { PlansSkeleton } from "@/components/plans/plans-skeleton";
+import { PageHead } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -62,10 +63,20 @@ export default function GrowPage() {
   return (
     <ConsoleLangProvider lang={lang}>
       <div className="p-4 md:p-6" lang={lang}>
-        {read.isError && !read.data ? (
-          <LoadError what={t("the Grow page", "صفحة النمو")} onRetry={() => void read.refetch()} retrying={read.isFetching} error={read.error} />
-        ) : !read.data ? (
-          <PlansSkeleton />
+        {!read.data ? (
+          <div className="space-y-5">
+            <PageHead
+              title={t("Grow", "النمو")}
+              note={t("The goal, a word to the shops, and where they come from.", "الهدف، كلمة للمتاجر، ومنين يجون.")}
+            >
+              <MerchantsLangSwitch lang={lang} onChange={setLang} />
+            </PageHead>
+            {read.isError && !read.data ? (
+              <LoadError what={t("the Grow page", "صفحة النمو")} onRetry={() => void read.refetch()} retrying={read.isFetching} error={read.error} />
+            ) : (
+              <GrowSkeleton />
+            )}
+          </div>
         ) : (
           <>
             <StaleLine read={read} what={t("the Grow page", "صفحة النمو")} className="mb-4" />

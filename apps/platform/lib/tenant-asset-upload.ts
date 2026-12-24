@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { uploadFile } from "@/lib/upload-file";
 
 /** Pictures a shop's logo can be: what the storefront and the label printer both show. */
 export const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
@@ -22,8 +23,7 @@ export function logoProblem(file: Pick<File, "type" | "size">): LogoProblem | nu
  */
 export async function uploadTenantAsset(tenantId: string, file: File, name: string): Promise<string> {
     const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-    const path = `${tenantId}/${name}-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from("tenant-assets").upload(path, file, { upsert: true });
-    if (error) throw error;
+    const path = `${tenantId}/${name}-${crypto.randomUUID()}.${ext}`;
+    await uploadFile("tenant-assets", path, file);
     return supabase.storage.from("tenant-assets").getPublicUrl(path).data.publicUrl;
 }

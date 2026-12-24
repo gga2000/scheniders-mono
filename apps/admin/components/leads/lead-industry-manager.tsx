@@ -243,7 +243,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
             <div className="flex items-center gap-2">
               <Settings className="w-4 h-4 text-[var(--muted)]" />
               <Dialog.Title className="text-sm font-semibold text-[var(--foreground)]">
-                Manage Industries
+                Manage industries
               </Dialog.Title>
             </div>
             <Dialog.Close aria-label="Close" className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-border)] transition-colors">
@@ -260,12 +260,12 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                   className={cn(
                     "w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all",
                     showAddForm
-                      ? "bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20"
-                      : "border-2 border-dashed border-[var(--card-border)] text-[var(--muted)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+                      ? "bg-foreground/10 text-foreground border border-foreground/20"
+                      : "border-2 border-dashed border-[var(--card-border)] text-[var(--muted)] hover:border-foreground hover:text-foreground"
                   )}
                 >
                   <Plus className="w-4 h-4" />
-                  {showAddForm ? "Hide Form" : "Add Industry"}
+                  {showAddForm ? "Hide form" : "Add industry"}
                 </button>
               </div>
 
@@ -283,7 +283,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                       {/* Name inputs */}
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label htmlFor="industry-name" className="block text-xs uppercase tracking-wider font-medium text-[var(--muted)] mb-1">
+                          <label htmlFor="industry-name" className="block text-xs font-medium text-[var(--muted)] mb-1">
                             Name (English)
                           </label>
                           <input
@@ -294,11 +294,11 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                               setFormData((p) => ({ ...p, name: e.target.value }))
                             }
                             placeholder="e.g. Fashion"
-                            className="w-full px-3 py-2 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:border-[var(--primary)] transition-all"
+                            className="w-full px-3 py-2 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-foreground/30 focus:border-foreground transition-all"
                           />
                         </div>
                         <div>
-                          <label htmlFor="industry-name-ar" className="block text-xs uppercase tracking-wider font-medium text-[var(--muted)] mb-1">
+                          <label htmlFor="industry-name-ar" className="block text-xs font-medium text-[var(--muted)] mb-1">
                             Name (Arabic)
                           </label>
                           <input
@@ -310,14 +310,14 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                               setFormData((p) => ({ ...p, name_ar: e.target.value }))
                             }
                             placeholder="مثال: أزياء"
-                            className="w-full px-3 py-2 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:border-[var(--primary)] transition-all"
+                            className="w-full px-3 py-2 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-foreground/30 focus:border-foreground transition-all"
                           />
                         </div>
                       </div>
 
                       {/* Icon selector */}
                       <div role="group" aria-labelledby="industry-icon">
-                        <span id="industry-icon" className="block text-xs uppercase tracking-wider font-medium text-[var(--muted)] mb-1.5">
+                        <span id="industry-icon" className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                           Icon
                         </span>
                         <div className="grid grid-cols-8 gap-1.5">
@@ -332,7 +332,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                                 className={cn(
                                   "w-9 h-9 rounded-lg flex items-center justify-center transition-all",
                                   formData.icon === opt.name
-                                    ? "bg-[var(--primary)] text-[var(--primary-fg)] shadow-sm"
+                                    ? "bg-foreground text-background shadow-sm"
                                     : "bg-black/[0.03] dark:bg-white/[0.03] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-black/[0.06] dark:hover:bg-white/[0.06]"
                                 )}
                                 title={opt.name}
@@ -348,7 +348,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
 
                       {/* Color picker */}
                       <div role="group" aria-labelledby="industry-color">
-                        <span id="industry-color" className="block text-xs uppercase tracking-wider font-medium text-[var(--muted)] mb-1.5">
+                        <span id="industry-color" className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                           Color
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -375,8 +375,8 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
 
                       {/* Average Order Value */}
                       <div>
-                        <label htmlFor="industry-average-order" className="block text-xs uppercase tracking-wider font-medium text-[var(--muted)] mb-1">
-                          Average Order Value (IQD)
+                        <label htmlFor="industry-average-order" className="block text-xs font-medium text-[var(--muted)] mb-1">
+                          Average order value (IQD)
                         </label>
                         <input
                           id="industry-average-order"
@@ -388,7 +388,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                               avg_order_value_iqd: Number(e.target.value) || 0,
                             }))
                           }
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:border-[var(--primary)] transition-all"
+                          className="w-full px-3 py-2 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-foreground/30 focus:border-foreground transition-all"
                         />
                       </div>
 
@@ -399,11 +399,11 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                         className={cn(
                           "w-full py-2.5 rounded-xl text-sm font-semibold transition-all",
                           formData.name.trim()
-                            ? "bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90"
+                            ? "bg-foreground text-background hover:opacity-90"
                             : "bg-black/[0.05] dark:bg-white/[0.05] text-[var(--muted)] cursor-not-allowed"
                         )}
                       >
-                        {createIndustry.isPending ? "Adding..." : "Add Industry"}
+                        {createIndustry.isPending ? "Adding..." : "Add industry"}
                       </button>
                     </div>
                   </m.div>
@@ -437,7 +437,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                           className={cn(
                             "rounded-xl border transition-all",
                             isEditing
-                              ? "border-[var(--primary)]/30 bg-[var(--primary)]/[0.02]"
+                              ? "border-foreground/30 bg-foreground/[0.02]"
                               : "border-transparent hover:bg-black/[0.02] dark:hover:bg-white/[0.02]",
                             !industry.is_active && "opacity-50"
                           )}
@@ -459,7 +459,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                               {/* Name */}
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-sm font-semibold text-[var(--foreground)] truncate" title={industry.name}>
+                                  <span className="text-sm font-semibold text-[var(--foreground)] name-dir truncate" title={industry.name}>
                                     {industry.name}
                                   </span>
                                   {industry.name_ar && (
@@ -553,7 +553,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                                     setEditData((p) => ({ ...p, name: e.target.value }))
                                   }
                                   placeholder="Name (English)"
-                                  className="px-3 py-1.5 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-all"
+                                  className="px-3 py-1.5 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-all"
                                 />
                                 <input
                                   type="text"
@@ -563,7 +563,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                                     setEditData((p) => ({ ...p, name_ar: e.target.value }))
                                   }
                                   placeholder="Name (Arabic)"
-                                  className="px-3 py-1.5 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-all"
+                                  className="px-3 py-1.5 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-all"
                                 />
                               </div>
 
@@ -582,7 +582,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                                       className={cn(
                                         "w-7 h-7 rounded-md flex items-center justify-center transition-all",
                                         editData.icon === opt.name
-                                          ? "bg-[var(--primary)] text-[var(--primary-fg)]"
+                                          ? "bg-foreground text-background"
                                           : "bg-black/[0.03] dark:bg-white/[0.03] text-[var(--muted)] hover:text-[var(--foreground)]"
                                       )}
                                     >
@@ -614,8 +614,8 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
 
                               {/* Avg order value */}
                               <div className="flex items-center gap-2">
-                                <label htmlFor="industry-edit-average-order" className="text-xs uppercase tracking-wider font-medium text-[var(--muted)] shrink-0">
-                                  Avg Order (IQD)
+                                <label htmlFor="industry-edit-average-order" className="text-xs font-medium text-[var(--muted)] shrink-0">
+                                  Avg order (IQD)
                                 </label>
                                 <input
                                   id="industry-edit-average-order"
@@ -627,7 +627,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                                       avg_order_value_iqd: Number(e.target.value) || 0,
                                     }))
                                   }
-                                  className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-all"
+                                  className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--card-border)] bg-transparent text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-all"
                                 />
                               </div>
 
@@ -636,7 +636,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                                 <button
                                   onClick={handleSaveEdit}
                                   disabled={updateIndustry.isPending}
-                                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] text-xs font-semibold hover:opacity-90 transition-all"
+                                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-foreground text-background text-xs font-semibold hover:opacity-90 transition-all"
                                 >
                                   <Check className="w-3.5 h-3.5" />
                                   {updateIndustry.isPending ? "Saving..." : "Save"}

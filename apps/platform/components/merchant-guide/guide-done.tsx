@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, type CSSProperties } from "react";
 import { useModalFocus } from "@scheniders/ui/focus-return";
 import { Check, Copy, ExternalLink, ImageIcon, Store } from "lucide-react";
@@ -115,9 +116,7 @@ export function GuideDone({
                     <p dir={dir} className="text-xs text-muted-foreground">{t("guide.done.preview")}</p>
                     <div className="flex items-center gap-2">
                         {logoUrl ? (
-                            // Merchant logos live on any host; next/image would need each one allow-listed.
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-full border border-[var(--card-border)] bg-white object-contain" />
+                            <ThumbImg size={36} src={logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-full border border-[var(--card-border)] bg-white object-contain" />
                         ) : (
                             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neutral-900 text-white">
                                 <Store className="h-4 w-4" aria-hidden="true" />

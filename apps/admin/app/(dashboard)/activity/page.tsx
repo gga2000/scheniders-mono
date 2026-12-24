@@ -1,22 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import {
-  FileText,
-  Filter,
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
-  Loader2,
-} from "lucide-react";
+import { ChevronDown, FileText } from "lucide-react";
 import { LoadError } from "@/components/shared/load-error";
+import { EmptyState, PageHead, SkeletonRows, TABLE_HEAD, TONE } from "@/components/shared/kit";
 import { StaleLine } from "@/components/shared/stale-line";
 import { okOrLoadFailure } from "@/lib/load-failure";
-import { formatDayTime, formatWhen } from "@/lib/format";
+import { formatCount, formatDayTime, formatWhen } from "@/lib/format";
 import { staffActionText, staffLogSummary } from "@/lib/staff-actions";
-import { ACTIVITY_KINDS, isActivityKind, type ActivityKind } from "@/lib/activity-kinds";
+import { ACTIVITY_KINDS, isActivityKind, stepTone, type ActivityKind } from "@/lib/activity-kinds";
 import { adminFetch } from "@/lib/admin-fetch";
+import { cn } from "@/lib/utils";
+import { Pager } from "@/components/team/pager";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -44,34 +41,6 @@ interface ActivityResponse {
 }
 
 /* ------------------------------------------------------------------ */
-/* Helpers                                                             */
-/* ------------------------------------------------------------------ */
-
-/** The step in plain words (the Team page's words), tinted by its kind. */
-function getActionBadge(action: string, details: Record<string, unknown> | null): { bg: string; text: string } {
-  const text = staffActionText(action, details);
-  const lower = action.toLowerCase();
-  if (lower.includes("login") || lower.includes("auth") || lower.includes("sign") || lower.includes("impersonate")) {
-    return { bg: "bg-blue-500/15 text-[var(--ink-blue)]", text };
-  }
-  if (lower.includes("create") || lower.includes("add") || lower.includes("new") || lower.includes("top_up")) {
-    return { bg: "bg-green-500/15 text-[var(--ink-green)]", text };
-  }
-  if (lower.includes("update") || lower.includes("edit") || lower.includes("change") || lower.includes("extend")) {
-    return { bg: "bg-amber-500/15 text-[var(--ink-amber)]", text };
-  }
-  if (lower.includes("delete") || lower.includes("remove") || lower.includes("suspend") || lower.includes("cancel")) {
-    return { bg: "bg-rose-500/15 text-[var(--ink-red)]", text };
-  }
-  return { bg: "bg-gray-500/15 text-[var(--muted)]", text };
-}
-
-function shortenId(id: string): string {
-  if (!id) return "\u2014";
-  return id.length > 8 ? `${id.slice(0, 8)}...` : id;
-}
-
-/* ------------------------------------------------------------------ */
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -93,178 +62,121 @@ export default function ActivityLogPage() {
     },
     staleTime: 30_000,
   });
-  const { data, isLoading, isError, error, refetch, isFetching } = pageRead;
-
-  if (isError && !data) {
-    return <LoadError what="the activity log" shows="list" error={error} onRetry={() => refetch()} retrying={isFetching} />;
-  }
+  const { data, isLoading, error, refetch, isFetching } = pageRead;
 
   const logs = data?.logs ?? [];
   const total = data?.total ?? 0;
   const totalPages = Math.ceil(total / limit);
 
+  const topRef = useRef<HTMLDivElement>(null);
+  const turnPage = (next: number) => {
+    setPage(next);
+    topRef.current?.scrollIntoView({ block: "start" });
+  };
+
   return (
-    <div className="p-4 md:p-6 space-y-4">
-      {/* Header */}
-      <div>
-        <h1 className="text-[22px] font-semibold text-foreground">Activity log</h1>
-        <p className="text-[13px] text-foreground/70">
-          {isLoading ? "Loading..." : `${total} log entr${total !== 1 ? "ies" : "y"}`}
-        </p>
-        <StaleLine read={pageRead} what="the activity log" kept="list" className="mt-2" />
-      </div>
-
-      {/* Filter Bar */}
-      <div className="sticky top-0 z-10 bg-[var(--background)]/80 backdrop-blur-sm py-3 -mx-1 px-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <Filter className="h-4 w-4 text-foreground/70 shrink-0" />
-
-          {/* Action Filter Pill */}
-          <div className="relative inline-flex items-center">
-            <select
-              aria-label="Kind of step"
-              value={kindFilter ?? ""}
-              onChange={(e) => {
-                setKindFilter(isActivityKind(e.target.value) ? e.target.value : null);
-                setPage(1);
-              }}
-              className={`
-                appearance-none pr-7 pl-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer
-                ${
-                  kindFilter
-                    ? "border-[#1E1E1E] text-[#1E1E1E] bg-[var(--card-bg)] shadow-sm"
-                    : "border-[var(--card-border)] text-foreground/70 hover:border-foreground/30 bg-[var(--card-bg)]"
-                }
-              `}
-            >
-              <option value="">All steps</option>
-              {ACTIVITY_KINDS.map((kind) => (
-                <option key={kind.value} value={kind.value}>
-                  {kind.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 h-3 w-3 text-foreground/70" />
-          </div>
-
-          {kindFilter && (
-            <button
-              onClick={() => {
-                setKindFilter(null);
-                setPage(1);
-              }}
-              className="text-xs text-foreground/70 hover:text-foreground underline transition-colors"
-            >
-              Clear
-            </button>
-          )}
+    <div ref={topRef} className="p-4 md:p-6 space-y-4">
+      <PageHead title="Activity log" note={data ? `${formatCount(total)} step${total === 1 ? "" : "s"}, newest first` : "What staff did in the console"}>
+        <div className="relative inline-flex items-center">
+          <select
+            aria-label="Kind of step"
+            value={kindFilter ?? ""}
+            onChange={(e) => {
+              setKindFilter(isActivityKind(e.target.value) ? e.target.value : null);
+              setPage(1);
+            }}
+            className={cn(
+              "cursor-pointer appearance-none rounded-xl border bg-[var(--card-bg)] py-2 pl-3 pr-9 text-sm font-semibold text-foreground transition-colors",
+              kindFilter ? "border-foreground" : "border-[var(--card-border)] hover:border-foreground/30",
+            )}
+          >
+            <option value="">All steps</option>
+            {ACTIVITY_KINDS.map((kind) => (
+              <option key={kind.value} value={kind.value}>
+                {kind.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-foreground/70" aria-hidden="true" />
         </div>
-      </div>
+      </PageHead>
+      <StaleLine read={pageRead} what="the activity log" kept="list" />
 
-      {/* Content */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-foreground/70" />
-        </div>
+        <SkeletonRows count={10} row="h-11" />
+      ) : !data ? (
+        <LoadError what="the activity log" shows="list" error={error} onRetry={() => refetch()} retrying={isFetching} />
       ) : logs.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-foreground/70">
-          <FileText className="w-12 h-12 mb-3" />
+        <section className="pastel-card">
           {kindFilter ? (
-            <>
-              <p className="text-lg font-semibold">No steps of this kind</p>
-              <p className="text-sm mt-1">Clear the filter to see every step.</p>
-            </>
+            <EmptyState icon={FileText} title="No steps of this kind">
+              Choose All steps to see everything.
+            </EmptyState>
           ) : (
-            <>
-              <p className="text-lg font-semibold">No activity logged yet</p>
-              <p className="text-sm mt-1">Actions performed in the admin panel will appear here.</p>
-            </>
+            <EmptyState icon={FileText} title="No steps yet">
+              What staff do in the console shows here.
+            </EmptyState>
           )}
-        </div>
+        </section>
       ) : (
-        <div className="pastel-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[var(--card-border)]">
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-                    Time
-                  </th>
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-                    Action
-                  </th>
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-                    Details
-                  </th>
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-                    Shop
-                  </th>
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-                    Admin
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((log) => {
-                  const badge = getActionBadge(log.action, log.details);
-                  return (
-                    <tr
-                      key={log.id}
-                      className="border-b border-[var(--card-border)] last:border-0 hover:bg-foreground/[0.02] transition-colors"
-                    >
-                      <td className="p-3 whitespace-nowrap">
-                        <span title={formatDayTime(log.created_at)} className="cursor-default">
-                          {formatWhen(log.created_at)}
+        <div className="pastel-card overflow-x-auto">
+          <table className="w-full table-fixed text-sm max-lg:min-w-[900px]">
+            <thead>
+              <tr className="border-b border-[var(--card-border)]">
+                <th className={cn(TABLE_HEAD, "w-[130px] pl-5")}>Time</th>
+                <th className={cn(TABLE_HEAD, "w-[27%]")}>Step</th>
+                <th className={TABLE_HEAD}>Details</th>
+                <th className={cn(TABLE_HEAD, "w-[18%]")}>Shop</th>
+                <th className={cn(TABLE_HEAD, "w-[11%] pr-5")}>Who</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.map((log) => {
+                const summary = staffLogSummary(log.action, log.details);
+                return (
+                  <tr key={log.id} className="border-b border-[var(--card-border)] align-baseline last:border-0 hover:bg-foreground/[0.02] transition-colors">
+                    <td className="whitespace-nowrap py-3 pl-5 pr-4 text-foreground/70" title={formatDayTime(log.created_at)}>
+                      {formatWhen(log.created_at)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className={cn("h-2 w-2 shrink-0 -translate-y-px rounded-full", TONE[stepTone(log.action, log.details)].solid)} aria-hidden="true" />
+                        <span className="name-dir min-w-0 font-semibold text-foreground">{staffActionText(log.action, log.details)}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-foreground/80">
+                      {summary && (
+                        <span className="name-dir line-clamp-2" title={summary}>
+                          {summary}
                         </span>
-                      </td>
-                      <td className="p-3">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-semibold ${badge.bg}`}
-                        >
-                          {badge.text}
-                        </span>
-                      </td>
-                      <td className="p-3 text-foreground/70 max-w-xs truncate" title={staffLogSummary(log.action, log.details) ?? "\u2014"}>
-                        {staffLogSummary(log.action, log.details) ?? "\u2014"}
-                      </td>
-                      <td className="p-3 text-foreground/70">
-                        {log.business_name || (log.tenant_id ? shortenId(log.tenant_id) : "\u2014")}
-                      </td>
-                      <td className="p-3 text-foreground/70 font-mono text-xs">
-                        {log.actor}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <LogShop log={log} />
+                    </td>
+                    <td className="name-dir truncate py-3 pl-4 pr-5 text-foreground/80" title={log.actor}>
+                      {log.actor}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-4">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-            className="p-2 rounded-xl border border-[var(--card-border)] text-foreground/70 hover:text-foreground hover:border-foreground/30 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <span className="text-sm text-foreground/70">
-            Page <span className="font-semibold text-foreground">{page}</span> of{" "}
-            <span className="font-semibold text-foreground">{totalPages}</span>
-          </span>
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-            className="p-2 rounded-xl border border-[var(--card-border)] text-foreground/70 hover:text-foreground hover:border-foreground/30 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+      <Pager page={page} pages={totalPages} onPage={turnPage} />
     </div>
+  );
+}
+
+/** The shop a step was about, as a link to its page. A deleted shop has none. */
+function LogShop({ log }: { log: ActivityLog }) {
+  if (!log.tenant_id) return null;
+  if (!log.business_name) return <span className="text-foreground/70">Deleted shop</span>;
+  return (
+    <Link href={`/merchants/${log.tenant_id}`} title={log.business_name} className="name-dir block truncate text-foreground underline-offset-2 hover:underline">
+      {log.business_name}
+    </Link>
   );
 }

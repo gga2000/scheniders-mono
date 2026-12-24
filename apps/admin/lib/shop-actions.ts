@@ -16,6 +16,8 @@ export interface ShopFacts {
   status: string;
   /** The billing lock holds the shop (its status still reads trial or active). */
   locked: boolean;
+  /** Locked for an unpaid month, and this login is not a super admin's: the lock card would refuse more orders. */
+  ordersNeedAdmin?: boolean;
   /** The subscription is trialing, active or past due, so it has a month to extend. */
   subscriptionRunning: boolean;
   /**
@@ -105,8 +107,8 @@ export function moreActions(shop: ShopFacts, can: Can): MoreAction[] {
   // The demo store's status never changes, so pause and hold could only be refused.
   const canStop = can("suspend_tenant") && !shop.demo && !stopped;
   const items: Array<[MoreAction, boolean]> = [
-    // The lock card says who may give more orders for which lock.
-    ["orders", shop.locked],
+    // Only where the lock card has the tool for this login.
+    ["orders", shop.locked && !shop.ordersNeedAdmin],
     ["plan", can("change_plan")],
     // A paused shop keeps its status until the pause is lifted: the database
     // refuses a second pause and a hold over it (paused).

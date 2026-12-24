@@ -11,6 +11,7 @@ import {
   SEGMENT_WORDS,
   deliveredShare,
   governorateName,
+  shortWhen,
   type CustomerRow,
   type CustomerSort,
   type CustomersPage,
@@ -18,9 +19,9 @@ import {
   type StoreShopOption,
 } from "@/lib/all-stores";
 import type { CustomerFilters } from "@/hooks/use-all-stores";
-import { formatCount, formatIQD, formatWhen } from "@/lib/format";
+import { countAr, formatCount, formatDay, formatIQD, type ArabicCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { FilterChip, FilterSelect, PersonTile, SearchBox, ShopBadge, governorateOptions, shopTone } from "./parts";
+import { FilterChip, FilterSelect, PersonTile, SearchBox, ShopBadge, governorateOptions, shareShade } from "./parts";
 
 export interface AllCustomersViewProps {
   filters: CustomerFilters;
@@ -40,6 +41,8 @@ export interface AllCustomersViewProps {
   now: Date;
   langSwitch?: ReactNode;
 }
+
+const NUMBERS_AR: ArabicCount = { one: "رقم", two: "رقمين", few: "أرقام" };
 
 /** The list's columns: one grid for the head and every row, so they line up. */
 const COLUMNS = "grid grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_64px_120px_120px_120px] items-center gap-4";
@@ -106,7 +109,7 @@ export function AllCustomersView(props: AllCustomersViewProps) {
         </FilterSelect>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label={t("Who", "منو")}>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Who", "منو")}>
         <FilterChip label={t("Everyone", "الكل")} count={summary ? summary.people : null} tone="grey" picked={filters.segment === null} onClick={() => set({ segment: null })} />
         {SEGMENTS.map((segment) => (
           <FilterChip
@@ -131,7 +134,7 @@ function PeopleBand({ summary, error, onRetry }: { summary: CustomersSummary | u
   const lang = useConsoleLang();
   if (!summary) {
     if (error) return <LoadError what={t("the numbers", "الأرقام")} error={error} onRetry={onRetry} compact />;
-    return <div className="h-[132px] animate-pulse rounded-[28px] bg-[#1E1E1E]/90" aria-busy="true" />;
+    return <div className="h-[137px] animate-pulse rounded-[28px] bg-[#1E1E1E]/90" aria-busy="true" />;
   }
   const repeatShare = summary.buyers > 0 ? summary.repeat / summary.buyers : null;
   const topGov = summary.governorates.slice(0, 3);
@@ -140,7 +143,7 @@ function PeopleBand({ summary, error, onRetry }: { summary: CustomersSummary | u
   return (
     <HeroStrip label={t("Customers across every shop", "الزبائن بكل المتاجر")}>
       <HeroCell
-        label={t("People who ordered, every shop", "ناس طلبوا، كل المتاجر")}
+        label={t("People, every shop", "ناس طلبوا، كل المتاجر")}
         wide
         note={t(
           `${formatCount(summary.buyers)} got at least one parcel · ${formatCount(summary.new_week)} new this week`,
@@ -152,7 +155,7 @@ function PeopleBand({ summary, error, onRetry }: { summary: CustomersSummary | u
         </p>
       </HeroCell>
       <HeroCell
-        label={t("Bought from 2+ shops", "اشتروا من أكثر من متجر")}
+        label={t("In 2+ shops", "بأكثر من متجر")}
         value={<CountUp value={summary.many_shops} format={formatCount} />}
         note={t("the same person in two shops", "نفس الشخص بمتجرين")}
       />
@@ -170,12 +173,12 @@ function PeopleBand({ summary, error, onRetry }: { summary: CustomersSummary | u
       <HeroCell label={t("Where they live", "وين ساكنين")}>
         <div className="mt-2 space-y-1.5">
           {topGov.map((g) => (
-            <div key={g.code} className="grid grid-cols-[72px_1fr_auto] items-center gap-2 text-xs">
+            <div key={g.code} className="grid grid-cols-[72px_1fr] items-center gap-2 text-xs min-[1360px]:grid-cols-[72px_1fr_auto]">
               <span className="truncate text-white/80" title={governorateName(g.code, lang)}>{governorateName(g.code, lang)}</span>
-              <span className="h-1.5 rounded-full bg-white/10">
+              <span className="hidden h-1.5 rounded-full bg-white/10 min-[1360px]:block">
                 <span className="block h-1.5 rounded-full bg-white/70" style={{ width: `${govTotal > 0 ? Math.max(4, (g.people / (topGov[0]?.people ?? 1)) * 100) : 0}%` }} />
               </span>
-              <span className="tabular-nums text-white/70">{formatCount(g.people)}</span>
+              <span className="text-right tabular-nums text-white/70">{formatCount(g.people)}</span>
             </div>
           ))}
         </div>
@@ -197,6 +200,7 @@ function SortHead({
   set: (patch: Partial<CustomerFilters>) => void;
   align?: "left" | "right";
 }) {
+  const t = useT();
   if (!sort) return <span className={cn(align === "right" && "text-right")}>{label}</span>;
   const active = filters.sort === sort;
   const Arrow = filters.dir === "desc" ? ArrowDown : ArrowUp;
@@ -205,7 +209,7 @@ function SortHead({
       type="button"
       onClick={() => set({ sort, dir: active && filters.dir === "desc" ? "asc" : "desc" })}
       aria-pressed={active}
-      title={active ? (filters.dir === "desc" ? `${label}: high to low` : `${label}: low to high`) : label}
+      title={active ? (filters.dir === "desc" ? t(`${label}: high to low`, `${label}: من الأكثر للأقل`) : t(`${label}: low to high`, `${label}: من الأقل للأكثر`)) : label}
       className={cn("inline-flex items-center gap-1 hover:text-foreground", align === "right" && "justify-self-end", active && "text-foreground")}
     >
       {label}
@@ -231,11 +235,12 @@ function People(props: AllCustomersViewProps & { set: (patch: Partial<CustomerFi
     );
   }
 
+  const filtered = Boolean(filters.q || filters.shop || filters.gov || filters.segment);
   const from = page.total === 0 ? 0 : props.offset + 1;
   const to = Math.min(props.offset + CUSTOMERS_PAGE, page.total);
 
   return (
-    <section aria-label={t("Customers", "الزبائن")} className={cn("space-y-2 transition-opacity", props.pageLoading && "opacity-60")}>
+    <section aria-label={t("Customers", "الزبائن")} className={cn("@container space-y-2 transition-opacity", props.pageLoading && "opacity-60")}>
       <div className={cn(COLUMNS, "px-5 text-xs font-semibold text-foreground/60")}>
         <SortHead label={t("Person", "الشخص")} sort={null} filters={filters} set={set} />
         <SortHead label={t("Shops they buy from", "يشترون من")} sort="shops" filters={filters} set={set} />
@@ -247,8 +252,10 @@ function People(props: AllCustomersViewProps & { set: (patch: Partial<CustomerFi
 
       {page.rows.length === 0 ? (
         <div className="rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)]">
-          <EmptyState icon={Users} title={t("Nobody fits these filters", "ماكو أحد يطابق هالفلاتر")}>
-            {t("Clear a filter or the search to see more people.", "شيل فلتر أو البحث حتى تشوف ناس أكثر.")}
+          <EmptyState icon={Users} title={filtered ? t("Nobody fits these filters", "ماكو أحد يطابق هالفلاتر") : t("No customers yet", "بعد ماكو زبائن")}>
+            {filtered
+              ? t("Clear a filter or the search to see more people.", "شيل فلتر أو البحث حتى تشوف ناس أكثر.")
+              : t("A person shows here with their first order at any shop.", "أي شخص يطلع هنا من أول طلب إله بأي متجر.")}
           </EmptyState>
         </div>
       ) : (
@@ -334,7 +341,7 @@ function PersonRow({ row, now, onOpen }: { row: CustomerRow; now: Date; onOpen: 
           <PersonTile name={row.name} tone={row.top ? "green" : "grey"} />
           <span className="min-w-0">
             <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-[15px] font-semibold text-foreground" title={row.name ?? undefined}>{row.name ?? t("No name", "بدون اسم")}</span>
+              <span className="name-dir truncate text-[15px] font-semibold text-foreground" title={row.name ?? undefined}>{row.name ?? t("No name", "بدون اسم")}</span>
               {row.top && <ToneChip tone="green">{t("Top spender", "من الأكثر صرف")}</ToneChip>}
             </span>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground/70">
@@ -342,26 +349,36 @@ function PersonRow({ row, now, onOpen }: { row: CustomerRow; now: Date; onOpen: 
               <span className="shrink-0 whitespace-nowrap tabular-nums" lang="en">
                 {row.phone ?? "—"}
               </span>
-              {row.phones > 1 && <span className="shrink-0 text-xs text-foreground/60">{t(`+${row.phones - 1} more`, `+${row.phones - 1} رقم`)}</span>}
-              {placeLine && <span className="truncate text-foreground/60" title={placeLine}>· {placeLine}</span>}
+              {row.phones > 1 && <span className="name-dir shrink-0 whitespace-nowrap text-xs text-foreground/60">{t(`+${row.phones - 1} number${row.phones === 2 ? "" : "s"}`, `و${countAr(row.phones - 1, NUMBERS_AR)} غيره`)}</span>}
+              {placeLine && <span className="name-dir truncate text-foreground/60" title={placeLine}>{placeLine}</span>}
             </span>
           </span>
         </span>
 
         <span className="min-w-0">
-          {/* What they spent at each shop, as one bar in the shops' colours. */}
-          {row.spent > 0 && (
+          {/* What they spent at each shop, as one bar, the biggest shop darkest. One shop needs no bar. */}
+          {row.spent > 0 && row.shop_list.length > 1 && (
             <span className="mb-1.5 flex h-1.5 overflow-hidden rounded-full bg-foreground/[0.06]" aria-hidden="true">
-              {row.shop_list.map((s) => (
-                <span key={s.id} className={TONE[shopTone(s.id)].solid} style={{ width: `${(s.spent / row.spent) * 100}%` }} />
+              {row.shop_list.map((s, i) => (
+                <span key={s.id} className={shareShade(i)} style={{ width: `${(s.spent / row.spent) * 100}%` }} />
               ))}
             </span>
           )}
           <span className="flex min-w-0 items-center gap-2">
-            {shown.map((s) => (
-              <ShopBadge key={s.id} shop={s} size="xs" showCode={false} className="min-w-0 max-w-[50%]" />
+            {/* Two shops where there is room for their names, one on a narrow screen. */}
+            {shown.map((s, i) => (
+              <ShopBadge
+                key={s.id}
+                shop={s}
+                size="xs"
+                showCode={false}
+                className={cn("min-w-0", i > 0 && "hidden @min-[1100px]:inline-flex", shown.length > 1 && "@min-[1100px]:max-w-[50%]")}
+              />
             ))}
-            {row.shops > shown.length && <span className="shrink-0 text-xs text-foreground/60">+{row.shops - shown.length}</span>}
+            {row.shops > 1 && <span className="shrink-0 text-xs text-foreground/60 @min-[1100px]:hidden">+{row.shops - 1}</span>}
+            {row.shops > shown.length && (
+              <span className="hidden shrink-0 text-xs text-foreground/60 @min-[1100px]:inline">+{row.shops - shown.length}</span>
+            )}
           </span>
         </span>
 
@@ -374,19 +391,26 @@ function PersonRow({ row, now, onOpen }: { row: CustomerRow; now: Date; onOpen: 
                 <span className={TONE.green.solid} style={{ width: `${share * 100}%` }} />
                 <span className={TONE.red.solid} style={{ width: `${(1 - share) * 100}%` }} />
               </span>
-              <span className="mt-1 block whitespace-nowrap text-xs tabular-nums text-foreground/70">
+              <span className="name-dir mt-1 block whitespace-nowrap text-xs tabular-nums text-foreground/70">
                 {t(`${row.delivered} of ${ended}`, `${row.delivered} من ${ended}`)}
-                {row.refused > 0 && <span className="text-[var(--ink-red)]"> · {t(`${row.refused} refused`, `${row.refused} رفض`)}</span>}
+                {row.refused > 0 && (
+                  <>
+                    {" · "}
+                    <bdi className="text-[var(--ink-red)]">{t(`${row.refused} refused`, `${row.refused} رفض`)}</bdi>
+                  </>
+                )}
               </span>
             </>
           ) : (
-            <span className="text-xs text-foreground/60">{row.open > 0 ? t(`${row.open} on the way`, `${row.open} بالطريق`) : "—"}</span>
+            <span className="name-dir block text-xs text-foreground/60">{row.open > 0 ? t(`${row.open} on the way`, `${row.open} بالطريق`) : "—"}</span>
           )}
         </span>
 
         <span className="text-right text-[15px] font-semibold tabular-nums text-foreground">{formatIQD(row.spent)}</span>
 
-        <span className="text-right text-xs leading-snug text-foreground/60">{row.last_at ? formatWhen(row.last_at, now, lang) : "—"}</span>
+        <span className="whitespace-nowrap text-right text-xs text-foreground/60" title={row.last_at ? formatDay(row.last_at, now, lang) : undefined}>
+          {row.last_at ? shortWhen(row.last_at, now, lang) : "—"}
+        </span>
       </button>
     </li>
   );

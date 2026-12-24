@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect } from "react";
 import { useModalFocus } from "@scheniders/ui/focus-return";
 import { motion } from "framer-motion";
@@ -134,8 +135,7 @@ export function EmployeeDrawerPanel({
                     <div className="flex items-center gap-4 mt-3">
                         <span className="relative shrink-0 w-14 h-14 rounded-2xl overflow-hidden bg-white dark:bg-white/10 border border-[#E8E4DC] dark:border-white/10 flex items-center justify-center text-xl font-bold text-[#1E1E1E] dark:text-white">
                             {employee.avatarUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element -- avatar URLs come from arbitrary storage hosts not configured for next/image
-                                <img src={employee.avatarUrl} alt="" className="w-full h-full object-cover" />
+                                <ThumbImg size={56} src={employee.avatarUrl} alt="" className="w-full h-full object-cover" />
                             ) : (
                                 name[0]?.toUpperCase()
                             )}

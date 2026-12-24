@@ -15,10 +15,13 @@ export const SW_ICON_BTN =
 export const SW_PRIMARY =
   "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60";
 
+/** Why the pager is grey while a form is open or a write runs. */
+export const CLOSE_FORM_FIRST = { en: "Close the form first", ar: "سدّ الاستمارة أول" } as const;
+
 /** A label on the left, its value on the right. */
 export const SW_ROW = "flex min-h-8 items-center justify-between gap-3";
-export const SW_LABEL = "text-[13px] text-foreground/70";
-export const SW_VALUE = "text-[13px] font-semibold tabular-nums text-foreground";
+export const SW_LABEL = "shrink-0 whitespace-nowrap text-[13px] text-foreground/70";
+export const SW_VALUE = "text-right text-[13px] font-semibold tabular-nums text-foreground";
 
 export type SectionTint = "money" | "subscription" | "orders" | "health" | "owner" | "form" | "details" | "timeline";
 

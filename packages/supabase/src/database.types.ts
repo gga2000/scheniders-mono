@@ -22,6 +22,7 @@ export type Database = {
           consent_text_version: string | null
           created_at: string
           customer_name: string | null
+          delivery_fee_iqd: number | null
           governorate: string | null
           id: string
           items: Json
@@ -42,6 +43,7 @@ export type Database = {
           consent_text_version?: string | null
           created_at?: string
           customer_name?: string | null
+          delivery_fee_iqd?: number | null
           governorate?: string | null
           id?: string
           items?: Json
@@ -62,6 +64,7 @@ export type Database = {
           consent_text_version?: string | null
           created_at?: string
           customer_name?: string | null
+          delivery_fee_iqd?: number | null
           governorate?: string | null
           id?: string
           items?: Json
@@ -8526,6 +8529,33 @@ export type Database = {
           },
         ]
       }
+      store_speed_daily: {
+        Row: {
+          day: string
+          loads: number
+          measure: string
+          page: string
+          phone: string
+          step: number
+        }
+        Insert: {
+          day: string
+          loads?: number
+          measure: string
+          page: string
+          phone: string
+          step: number
+        }
+        Update: {
+          day?: string
+          loads?: number
+          measure?: string
+          page?: string
+          phone?: string
+          step?: number
+        }
+        Relationships: []
+      }
       store_visual_baselines: {
         Row: {
           breakpoint: string
@@ -10527,6 +10557,7 @@ export type Database = {
           _city?: string
           _consent_text_version?: string
           _customer_name?: string
+          _delivery_fee_iqd?: number
           _governorate?: string
           _items: Json
           _locale?: string
@@ -11493,6 +11524,15 @@ export type Database = {
           _until: string
         }
         Returns: number
+      }
+      record_store_speed: {
+        Args: {
+          _ip_key?: string
+          _page: string
+          _phone: string
+          _steps: Json
+        }
+        Returns: string
       }
       record_storefront_beacon: {
         Args: {

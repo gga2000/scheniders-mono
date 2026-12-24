@@ -65,7 +65,7 @@ export function TrialTrackLine({ track, now }: { track: TrialTrack; now: Date })
               {more.length > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[var(--card-bg)] bg-emerald-600 px-1 text-[13px] font-bold leading-none text-white"
+                  className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[var(--card-bg)] bg-emerald-700 px-1 text-[13px] font-bold leading-none text-white"
                 >
                   +{more.length}
                 </span>

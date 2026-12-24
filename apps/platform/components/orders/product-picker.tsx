@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLineAmount } from "@/hooks/use-line-amount";
 import { productSoldBy } from "@scheniders/shared";
 import { useState, useMemo, type ReactNode } from "react";
@@ -536,7 +537,8 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
 
 function ProductThumb({ product }: { product: Product }) {
     return product.image_url ? (
-        <img
+        <ThumbImg
+            size={44}
             src={product.image_url}
             alt=""
             loading="lazy"

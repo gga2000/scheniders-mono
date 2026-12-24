@@ -7,15 +7,17 @@ export interface OrderRow {
     id: string;
     order_id: string;
     status: string;
+    /** The goods, after every discount. */
     price: number;
     delivery_fee: number;
+    discount_amount: number | null;
     customer_name: string;
     phone: string;
     billing_phase: string | null;
     print_count: number | null;
     printed_at: string | null;
 }
-const COLUMNS = "id, order_id, status, price, delivery_fee, customer_name, phone, billing_phase, print_count, printed_at";
+const COLUMNS = "id, order_id, status, price, delivery_fee, discount_amount, customer_name, phone, billing_phase, print_count, printed_at";
 
 export const ordersOf = (shop: Shop): Promise<OrderRow[]> =>
     rows(db.from("orders").select(COLUMNS).eq("tenant_id", shop.id).order("created_at").returns<OrderRow[]>());

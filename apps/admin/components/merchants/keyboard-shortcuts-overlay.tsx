@@ -54,11 +54,6 @@ const SHORTCUT_CATEGORIES: ShortcutCategory[] = [
       { keys: ["?"], description: "Show shortcuts", descriptionAr: "اعرض الاختصارات" },
     ],
   },
-  {
-    title: "Views",
-    titleAr: "العروض",
-    shortcuts: [],
-  },
 ];
 
 // ── Key Badge Component ───────────────────────────────────────────────
@@ -104,7 +99,7 @@ export function KeyboardShortcutsOverlay({
         <>
           {/* Backdrop */}
           <motion.div
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 !m-0 z-50 bg-black/50 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -114,7 +109,7 @@ export function KeyboardShortcutsOverlay({
 
           {/* Dialog */}
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -134,7 +129,7 @@ export function KeyboardShortcutsOverlay({
               {/* Header */}
               <div className="mb-6 flex items-center justify-between">
                 <h2 id="shortcuts-dialog-title" className="text-lg font-semibold text-foreground">
-                  {t("Keyboard Shortcuts", "اختصارات الكيبورد")}
+                  {t("Keyboard shortcuts", "اختصارات الكيبورد")}
                 </h2>
                 <button
                   onClick={onClose}
@@ -164,36 +159,30 @@ export function KeyboardShortcutsOverlay({
                       {t(category.title, category.titleAr)}
                     </h3>
 
-                    {category.shortcuts.length === 0 ? (
-                      <p className="text-sm text-foreground/70 italic">
-                        {t("No shortcuts yet", "ماكو اختصارات بعد")}
-                      </p>
-                    ) : (
-                      <ul className="space-y-2">
-                        {category.shortcuts.map((shortcut) => (
-                          <li
-                            key={shortcut.description}
-                            className="flex items-center gap-2"
-                          >
-                            <span className="flex shrink-0 items-center gap-1">
-                              {shortcut.keys.map((key, i) => (
-                                <span key={key} className="flex items-center gap-1">
-                                  {i > 0 && (
-                                    <span className="text-xs text-foreground/70">
-                                      /
-                                    </span>
-                                  )}
-                                  <KeyBadge>{key === "Click" ? t("Click", "كليك") : key}</KeyBadge>
-                                </span>
-                              ))}
-                            </span>
-                            <span className="text-sm text-foreground/70">
-                              {t(shortcut.description, shortcut.descriptionAr)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    <ul className="space-y-2">
+                      {category.shortcuts.map((shortcut) => (
+                        <li
+                          key={shortcut.description}
+                          className="flex items-center gap-2"
+                        >
+                          <span className="flex shrink-0 items-center gap-1">
+                            {shortcut.keys.map((key, i) => (
+                              <span key={key} className="flex items-center gap-1">
+                                {i > 0 && (
+                                  <span className="text-xs text-foreground/70">
+                                    /
+                                  </span>
+                                )}
+                                <KeyBadge>{key === "Click" ? t("Click", "كليك") : key}</KeyBadge>
+                              </span>
+                            ))}
+                          </span>
+                          <span className="text-sm text-foreground/70">
+                            {t(shortcut.description, shortcut.descriptionAr)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 ))}
               </div>
