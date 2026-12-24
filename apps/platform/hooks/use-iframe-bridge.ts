@@ -22,6 +22,7 @@ import type { RefObject } from "react";
 import type {
     BrandKit,
     GlobalSections,
+    LocaleCode,
     PageConfig,
     PageId,
     PageMeta,
@@ -68,11 +69,25 @@ export interface BridgeClickEvent {
     rect: PreviewRect;
 }
 
-/** A committed inline text edit coming from the iframe contenteditable. */
-export interface BridgeInlineEditEvent {
+/** A line of text the merchant tapped in the preview, to type on it there. */
+export interface BridgeTextTapEvent {
     section_id: string;
     field_path: string;
+}
+
+/** Words typed on the page itself, in one language. */
+export interface BridgeInlineEditEvent extends BridgeTextTapEvent {
+    locale: LocaleCode;
     value: string;
+}
+
+/** The answer to a tapped line: its texts, for the preview to open it. Pairs
+ *  with `InlineEditOpen` in apps/storefront/lib/inline-text-edit.ts. */
+export interface InlineEditOpen extends BridgeTextTapEvent {
+    locale: LocaleCode;
+    locales: LocaleCode[];
+    values: Partial<Record<LocaleCode, string>>;
+    labels: { done: string; undo: string };
 }
 
 /** A right-click on a section, in iframe-local viewport coords. */
@@ -131,6 +146,7 @@ export type EditorOutboundMessage =
           type: "set_selected_section";
           section_id: string | null;
       }
+    | ({ source: "schn-editor"; type: "inline_edit_open" } & InlineEditOpen)
     | { source: "schn-editor"; type: "request_all_rects" };
 
 export interface UseIframeBridgeReturn {
@@ -145,6 +161,10 @@ export interface UseIframeBridgeReturn {
     onSectionClicked: (cb: (e: BridgeClickEvent) => void) => () => void;
     /** Tell the preview which section is selected (drives inline-edit). */
     setSelectedSection: (section_id: string | null) => void;
+    /** Subscribe to taps on a line of text. Returns an unsubscribe fn. */
+    onTextTapped: (cb: (e: BridgeTextTapEvent) => void) => () => void;
+    /** Let the merchant type on the line they tapped. */
+    openInlineEdit: (line: InlineEditOpen) => void;
     /** Subscribe to committed inline text edits. Returns an unsubscribe fn. */
     onInlineEditCommit: (
         cb: (e: BridgeInlineEditEvent) => void,
@@ -245,6 +265,8 @@ export function useIframeBridge(
     const inline_edit_subs_ref = useRef<
         Set<(e: BridgeInlineEditEvent) => void>
     >(new Set());
+    // Tapped lines of text.
+    const text_tap_subs_ref = useRef<Set<(e: BridgeTextTapEvent) => void>>(new Set());
     // Pending ping resolvers — resolved on the next `pong` from the iframe.
     const pong_subs_ref = useRef<Set<() => void>>(new Set());
 
@@ -340,6 +362,23 @@ export function useIframeBridge(
             };
         },
         [],
+    );
+
+    const onTextTapped = useCallback(
+        (cb: (e: BridgeTextTapEvent) => void): (() => void) => {
+            text_tap_subs_ref.current.add(cb);
+            return () => {
+                text_tap_subs_ref.current.delete(cb);
+            };
+        },
+        [],
+    );
+
+    const openInlineEdit = useCallback(
+        (line: InlineEditOpen): void => {
+            post({ source: "schn-editor", type: "inline_edit_open", ...line });
+        },
+        [post],
     );
 
     const onInlineEditCommit = useCallback(
@@ -494,15 +533,19 @@ export function useIframeBridge(
                     setState((s) => ({ ...s, inline_editing: true }));
                     break;
                 }
+                case "text_tapped": {
+                    const d = data as unknown as BridgeTextTapEvent;
+                    for (const cb of text_tap_subs_ref.current) {
+                        cb({ section_id: d.section_id, field_path: d.field_path });
+                    }
+                    break;
+                }
                 case "inline_edit_commit": {
-                    const d = data as {
-                        section_id: string;
-                        field_path: string;
-                        value: string;
-                    };
+                    const d = data as unknown as BridgeInlineEditEvent;
                     const evt: BridgeInlineEditEvent = {
                         section_id: d.section_id,
                         field_path: d.field_path,
+                        locale: d.locale,
                         value: d.value,
                     };
                     for (const cb of inline_edit_subs_ref.current) cb(evt);
@@ -564,6 +607,8 @@ export function useIframeBridge(
         ping,
         onSectionClicked,
         setSelectedSection,
+        onTextTapped,
+        openInlineEdit,
         onInlineEditCommit,
         requestAllRects,
         onContextMenu,

@@ -72,12 +72,14 @@ interface MockBridgeSpies {
     onSectionClicked: ReturnType<typeof vi.fn>;
     setSelectedSection: ReturnType<typeof vi.fn>;
     onInlineEditCommit: ReturnType<typeof vi.fn>;
+    onTextTapped: ReturnType<typeof vi.fn>;
+    openInlineEdit: ReturnType<typeof vi.fn>;
     requestAllRects: ReturnType<typeof vi.fn>;
     onContextMenu: ReturnType<typeof vi.fn>;
 }
 
 declare global {
-    // eslint-disable-next-line no-var
+     
     var __editorShellBridge: MockBridgeSpies | undefined;
 }
 
@@ -98,6 +100,8 @@ vi.mock("@/hooks/use-iframe-bridge", () => ({
                 onSectionClicked: vi.fn(() => () => {}),
                 setSelectedSection: vi.fn(),
                 onInlineEditCommit: vi.fn(() => () => {}),
+                onTextTapped: vi.fn(() => () => {}),
+                openInlineEdit: vi.fn(),
                 requestAllRects: vi.fn(),
                 onContextMenu: vi.fn(() => () => {}),
             };
@@ -119,12 +123,14 @@ vi.mock("@/hooks/use-iframe-bridge", () => ({
             onSectionClicked: g.__editorShellBridge.onSectionClicked,
             setSelectedSection: g.__editorShellBridge.setSelectedSection,
             onInlineEditCommit: g.__editorShellBridge.onInlineEditCommit,
+            onTextTapped: g.__editorShellBridge.onTextTapped,
+            openInlineEdit: g.__editorShellBridge.openInlineEdit,
             requestAllRects: g.__editorShellBridge.requestAllRects,
             onContextMenu: g.__editorShellBridge.onContextMenu,
             postPageConfigUpdate: g.__editorShellBridge.postPageConfigUpdate,
             postRuntimeUpdate: g.__editorShellBridge.postRuntimeUpdate,
-            postBrandKitUpdate: vi.fn(),
-            postGlobalsUpdate: vi.fn(),
+            postBrandKitUpdate: g.__editorShellBridge.postBrandKitUpdate,
+            postGlobalsUpdate: g.__editorShellBridge.postGlobalsUpdate,
             postPageIdChange: g.__editorShellBridge.postPageIdChange,
         };
     },
@@ -461,6 +467,8 @@ describe("EditorShell", () => {
             onSectionClicked: vi.fn(() => () => {}),
             setSelectedSection: vi.fn(),
             onInlineEditCommit: vi.fn(() => () => {}),
+            onTextTapped: vi.fn(() => () => {}),
+            openInlineEdit: vi.fn(),
             requestAllRects: vi.fn(),
             onContextMenu: vi.fn(() => () => {}),
         };
@@ -489,6 +497,28 @@ describe("EditorShell", () => {
         expect(runtime.page_id).toBe("home");
         expect(runtime.breakpoint).toBe("desktop");
         expect(runtime.locale).toBe("en");
+    });
+
+    it("sends the page nothing to redraw while a line is typed on it, header and footer included", async () => {
+        const shell = (): React.ReactElement => (
+            <EditorShell
+                tenant={TENANT}
+                initialConfig={emptyStoreConfigV2()}
+                hasPublished
+                builderOverride={makeBuilder()}
+                storefrontUrlOverride="http://localhost:3001/s/test-store"
+            />
+        );
+        const { rerender } = render(shell());
+        const spies = getBridgeSpies();
+        spies.state = { ready: true, inline_editing: true };
+        rerender(shell());
+        await act(async () => {
+            await new Promise((r) => setTimeout(r, 200));
+        });
+        expect(spies.postBrandKitUpdate).toHaveBeenCalled();
+        expect(spies.postPageConfigUpdate).not.toHaveBeenCalled();
+        expect(spies.postGlobalsUpdate).not.toHaveBeenCalled();
     });
 
     it("does not post live-render updates when the bridge is not ready", async () => {
@@ -527,6 +557,8 @@ describe("EditorShell", () => {
             onSectionClicked: vi.fn(() => () => {}),
             setSelectedSection: vi.fn(),
             onInlineEditCommit: vi.fn(() => () => {}),
+            onTextTapped: vi.fn(() => () => {}),
+            openInlineEdit: vi.fn(),
             requestAllRects: vi.fn(),
             onContextMenu: vi.fn(() => () => {}),
         };
@@ -673,6 +705,8 @@ describe("EditorShell", () => {
             onSectionClicked: vi.fn(() => () => {}),
             setSelectedSection: vi.fn(),
             onInlineEditCommit: vi.fn(() => () => {}),
+            onTextTapped: vi.fn(() => () => {}),
+            openInlineEdit: vi.fn(),
             requestAllRects: vi.fn(),
             onContextMenu: vi.fn(() => () => {}),
         };
@@ -736,6 +770,8 @@ describe("EditorShell", () => {
             onSectionClicked: vi.fn(() => () => {}),
             setSelectedSection: vi.fn(),
             onInlineEditCommit: vi.fn(() => () => {}),
+            onTextTapped: vi.fn(() => () => {}),
+            openInlineEdit: vi.fn(),
             requestAllRects: vi.fn(),
             onContextMenu: vi.fn(() => () => {}),
         };

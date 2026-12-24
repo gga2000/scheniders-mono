@@ -37,6 +37,7 @@ import { CustomPagesScreen } from "./custom-pages-screen";
 import { NavBuilderScreen } from "./nav-builder-screen";
 import { I18nScreen } from "./i18n-screen";
 import { SettingPlanGate } from "./setting-plan-gate";
+import { CUSTOMER_VIEW_PART, SettingCustomerView, type StorePreviewSource } from "./setting-customer-view";
 
 export interface SystemScreenRouterProps {
     screen: SettingsSectionId;
@@ -51,6 +52,8 @@ export interface SystemScreenRouterProps {
     onI18nSelectSection: (page: PageId, sectionId: string) => void;
     /** The numbers the storefront's order tracker reaches the store on. */
     trackingChannels: Pick<TrackerChannels, "call" | "whatsapp">;
+    /** The shop's preview, for "what the customer sees" beside a screen. */
+    preview?: StorePreviewSource;
 }
 
 export function SystemScreenRouter({
@@ -63,6 +66,7 @@ export function SystemScreenRouter({
     onI18nSelectPage,
     onI18nSelectSection,
     trackingChannels,
+    preview,
 }: SystemScreenRouterProps): React.ReactElement {
     const saveState = {
         failed: builder.save_state === "error",
@@ -70,9 +74,12 @@ export function SystemScreenRouter({
             void builder.save_draft();
         },
     };
+    const customerPart = CUSTOMER_VIEW_PART[screen];
     return (
         <ScreenSaveStateProvider value={saveState}>
             <SettingPlanGate setting={screen} config={builder.config} onClose={onClose}>
+            <div className="flex min-h-0 w-full flex-1">
+            <div className="min-h-0 min-w-0 flex-1">
             {screen === "brand_kit" ? (
                 <BrandKitEditor
                     value={builder.config.brand_kit}
@@ -135,6 +142,11 @@ export function SystemScreenRouter({
                 // inspector tab and the ?screen= whitelist excludes it.
                 <RedirectsScreen builder={builder} onClose={onClose} />
             )}
+            </div>
+            {customerPart && preview ? (
+                <SettingCustomerView key={customerPart} part={customerPart} builder={builder} source={preview} />
+            ) : null}
+            </div>
             </SettingPlanGate>
         </ScreenSaveStateProvider>
     );

@@ -22,6 +22,9 @@ async function typeCode(page: Page, code: string, answer = "انطبق الكو�
     await expect(page.getByText(answer)).toBeVisible();
 }
 
+/** The form's own order button. The bar at the bottom of a phone has one too. */
+const orderButton = (page: Page) => page.locator("form").getByRole("button", { name: /ثبّت طلبي/ });
+
 /** Fills the checkout form; `total` is what its button must say the shopper pays, delivery included. */
 async function checkOut(page: Page, shop: Shop, phone: string, total: string): Promise<void> {
     await page.goto(storeUrl(shop.slug, "/checkout"));
@@ -30,8 +33,10 @@ async function checkOut(page: Page, shop: Shop, phone: string, total: string): P
     await page.getByLabel("المحافظة").selectOption("بغداد");
     await type(page.getByLabel("المنطقة"), "المنصور");
     await type(page.getByLabel("العنوان بالتفصيل"), "شارع 14 رمضان");
-    const order = page.getByRole("button", { name: /ثبّت طلبي/ });
+    const order = orderButton(page);
     await expect(order).toContainText(total);
+    // The bar that follows the shopper says the same sum.
+    await expect(page.locator("[data-order-bar]")).toContainText(total);
     await order.click();
 }
 
@@ -163,7 +168,7 @@ test("a discount code takes its amount off, once per phone", async ({ people }) 
     await expect(again.getByText(/هذا الكود انستعمل قبل بهذا الرقم/)).toBeVisible();
     expect(await ordersOf(shop)).toHaveLength(1);
     // Without the code the same shopper can still order, at the full price.
-    await expect(again.getByRole("button", { name: /ثبّت طلبي/ })).toContainText("45,000");
+    await expect(orderButton(again)).toContainText("45,000");
 });
 
 test("a code with one use left goes to one shopper", async ({ people }) => {

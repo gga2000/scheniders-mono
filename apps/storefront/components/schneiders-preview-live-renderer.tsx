@@ -9,6 +9,7 @@
 // Message contract (inbound from `schn-editor`):
 //   { source: "schn-editor", type: "page_config_update", payload: PageConfig }
 //   { source: "schn-editor", type: "runtime_update",     payload: RuntimeContext }
+//   { source: "schn-editor", type: "commerce_update",    payload: commerce settings }
 //   { source: "schn-editor", type: "page_id_change",     next_url: string }
 //
 // The bridge (`schneiders-preview-bridge.tsx`) also installs a `message`
@@ -22,13 +23,14 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { isSectionEnabled } from "@scheniders/shared";
 import type {
   GlobalSections,
   PageConfig,
   RuntimeContext,
   SectionInstance,
+  StoreConfigV2,
 } from "@scheniders/shared";
 import { RenderSection, pageRuntime, withDefaultSections } from "@scheniders/sections";
 import type { SectionRenderContext } from "@scheniders/sections";
@@ -53,6 +55,12 @@ const BOTTOM_SLOTS: GlobalSlot[] = ["footer"];
 function coerceGlobals(input: unknown): GlobalSections | null {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   return input as GlobalSections;
+}
+
+/** The shop's fees, points and codes as the editor holds them, not saved yet. */
+function coerceCommerce(input: unknown): NonNullable<StoreConfigV2["commerce"]> | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  return input;
 }
 
 /**
@@ -92,12 +100,18 @@ function coercePageConfig(input: unknown): PageConfig | null {
 export function SchneidersPreviewLiveRenderer({
   initialPageConfig,
   initialRuntime,
-  renderCtx,
+  renderCtx: initialRenderCtx,
   initialGlobals,
 }: SchneidersPreviewLiveRendererProps): React.ReactElement {
   const [pageConfig, setPageConfig] = useState<PageConfig>(initialPageConfig);
   const [runtime, setRuntime] = useState<RuntimeContext>(initialRuntime);
   const [globals, setGlobals] = useState<GlobalSections | null>(initialGlobals ?? null);
+  const [commerce, setCommerce] = useState<StoreConfigV2["commerce"] | null>(null);
+  const renderCtx = useMemo(() => {
+    const v2 = initialRenderCtx.tenant.store_config_v2;
+    if (!commerce || !v2) return initialRenderCtx;
+    return { ...initialRenderCtx, tenant: { ...initialRenderCtx.tenant, store_config_v2: { ...v2, commerce } } };
+  }, [initialRenderCtx, commerce]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -124,6 +138,11 @@ export function SchneidersPreviewLiveRenderer({
         case "globals_update": {
           const next = coerceGlobals(data.payload);
           if (next) setGlobals(next);
+          break;
+        }
+        case "commerce_update": {
+          const next = coerceCommerce(data.payload);
+          if (next) setCommerce(next);
           break;
         }
         case "runtime_update": {

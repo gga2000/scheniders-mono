@@ -207,7 +207,7 @@ export function CheckoutOrderSummaryRender({
                 <bdi>{formatPrice(subtotal, locale)}</bdi>
               </dd>
             </div>
-            <div className={line}>
+            <div className={line} data-receipt-line="delivery">
               <dt className="text-bk-ink-soft">{t ? "التوصيل" : "Delivery"}</dt>
               <dd className="font-display font-black text-bk-ink">
                 {!delivery.known ? (
@@ -237,7 +237,7 @@ export function CheckoutOrderSummaryRender({
               </div>
             )}
             {discountAmount > 0 && (
-              <div className={line}>
+              <div className={line} data-receipt-line="discount">
                 <dt className="text-bk-ink-soft">
                   {t ? "الخصم" : "Discount"}
                   {discount ? ` (${discount.code})` : ""}
@@ -356,6 +356,7 @@ function SoftOrderSummary({
             <ReceiptRow rtl={rtl} label={cs("subtotal", locale)} value={<bdi>{formatPrice(subtotal, locale)}</bdi>} />
             <ReceiptRow
               rtl={rtl}
+              line="delivery"
               label={cs("delivery", locale)}
               value={
                 !delivery.known ? (
@@ -385,6 +386,7 @@ function SoftOrderSummary({
             {discountAmount > 0 && (
               <ReceiptRow
                 rtl={rtl}
+                line="discount"
                 label={cs("discount", locale)}
                 note={discountCode ?? undefined}
                 value={<bdi>−{formatPrice(discountAmount, locale)}</bdi>}

@@ -32,6 +32,8 @@ function makeBridge(state: Partial<BridgeState> = {}): UseIframeBridgeReturn {
         ping: vi.fn().mockResolvedValue(undefined),
         onSectionClicked: vi.fn().mockReturnValue(() => {}),
         setSelectedSection: vi.fn(),
+        onTextTapped: vi.fn(() => () => {}),
+        openInlineEdit: vi.fn(),
         onInlineEditCommit: vi.fn().mockReturnValue(() => {}),
         requestAllRects: vi.fn(),
         onContextMenu: vi.fn().mockReturnValue(() => {}),

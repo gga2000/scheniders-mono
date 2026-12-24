@@ -110,6 +110,7 @@ export function ReceiptRow({
   tag,
   value,
   strong = false,
+  line,
 }: {
   rtl: boolean;
   label: string;
@@ -119,9 +120,12 @@ export function ReceiptRow({
   tag?: string;
   value: ReactNode;
   strong?: boolean;
+  /** Names the line for the editor, which points at it (preview-setting-spot). */
+  line?: "delivery" | "discount";
 }) {
   return (
     <div
+      data-receipt-line={line}
       className={cn(
         "flex items-center justify-between gap-3",
         strong ? "py-3" : "py-2",

@@ -119,7 +119,14 @@ export const STRINGS = {
     page_tree: {
         aria_label: { en: "Page tree", ar: "شجرة الصفحات", ku: "دارچەی پەڕەکان" },
         settings_heading: { en: "Settings", ar: "الإعدادات", ku: "ڕێکخستنەکان" },
-        advanced_heading: { en: "Advanced", ar: "متقدم", ku: "پێشکەوتوو" },
+        // Settings in four groups, one shown at a time
+        settings_group_look: { en: "Look", ar: "الشكل", ku: "ڕووخسار" },
+        settings_group_sell: { en: "Selling", ar: "البيع", ku: "فرۆشتن" },
+        settings_group_deliver: { en: "Delivery", ar: "التوصيل", ku: "گەیاندن" },
+        settings_group_tools: { en: "Tools", ar: "الأدوات", ku: "ئامرازەکان" },
+        settings_search: { en: "Find a setting, e.g. discount", ar: "دوّر على إعداد، مثل: خصم", ku: "بگەڕێ بۆ ڕێکخستن، وەک: داشکاندن" },
+        settings_search_clear: { en: "Clear search", ar: "امسح البحث", ku: "گەڕان بسڕەوە" },
+        settings_search_empty: { en: "No setting with this name", ar: "ماكو إعداد بهذا الاسم", ku: "هیچ ڕێکخستنێک بەم ناوە نییە" },
         advanced_live_chip: { en: "Active advanced settings — view", ar: "إعدادات متقدمة شغّالة — شوفها", ku: "ڕێکخستنە پێشکەوتووە چالاکەکان — بیانبینە" },
         coming_soon: { en: "soon", ar: "قريباً", ku: "بەم زووانە" },
         // Page groups
@@ -183,6 +190,28 @@ export const STRINGS = {
         group_custom_pages: { en: "Custom pages", ar: "صفحات مخصّصة", ku: "پەڕە تایبەتەکان" },
         manage_custom_pages: { en: "Manage custom pages", ar: "إدارة الصفحات المخصّصة", ku: "بەڕێوەبردنی پەڕە تایبەتەکان" },
         add_custom_page: { en: "Add custom page", ar: "إضافة صفحة مخصّصة", ku: "زیادکردنی پەڕەی تایبەت" },
+    },
+
+    /* ── Writing on the page itself (canvas) ───────────────────── */
+    canvas_text: {
+        hint: { en: "Tap any text and type", ar: "اضغط على الكلام واكتب", ku: "دەست لە دەقەکە بدە و بنووسە" },
+        done: { en: "Done", ar: "خلص", ku: "تەواو" },
+        put_back: { en: "Put the old text back", ar: "رجّع الكلام القديم", ku: "دەقە کۆنەکە بگەڕێنەوە" },
+    },
+
+    /* ── What the customer sees, beside a settings screen ──────── */
+    customer_view: {
+        heading: { en: "What the customer sees", ar: "شنو يشوف الزبون", ku: "کڕیار چی دەبینێت" },
+        live: { en: "Changes as you type", ar: "تتغير وياك وانت تكتب", ku: "لەگەڵ نووسینت دەگۆڕێت" },
+        loading: { en: "Opening your store…", ar: "دنفتح متجرك…", ku: "فرۆشگاکەت دەکرێتەوە…" },
+        failed: { en: "We couldn't open the store here", ar: "ما كدرنا نفتح المتجر هنا", ku: "نەمانتوانی فرۆشگاکە لێرە بکەینەوە" },
+        retry: { en: "Try again", ar: "جرّب مرة ثانية", ku: "دووبارە هەوڵبدەرەوە" },
+        points_off: { en: "Points are off, so the customer sees no points line", ar: "النقاط مطفية، فالزبون ما يشوف سطر النقاط", ku: "خاڵەکان کوژاونەتەوە، بۆیە کڕیار هێڵی خاڵ نابینێت" },
+        points_none: { en: "This order earns no points yet. Set how many points a dinar gives.", ar: "هذا الطلب بعده ما ينطي نقاط. حدد شكد ينطي الدينار.", ku: "ئەم داواکارییە هێشتا خاڵ نادات. دیاری بکە دینارێک چەند خاڵ دەدات." },
+        codes_none: { en: "Add a code to see it at checkout", ar: "ضيف كود حتى تشوفه بصفحة الطلب", ku: "کۆدێک زیاد بکە بۆ بینینی لە پەڕەی داواکاری" },
+        code_low: { en: "This basket is under the code's minimum, so nothing comes off", ar: "هاي السلة أقل من حد الكود، فما ينخصم شي", ku: "ئەم سەبەتەیە لە کەمترینی کۆدەکە کەمترە، بۆیە هیچ داناشکێت" },
+        pick_code: { en: "Code to try", ar: "الكود اللي تجربه", ku: "ئەو کۆدەی تاقی دەکەیتەوە" },
+        pick_place: { en: "Customer lives in", ar: "الزبون ساكن بـ", ku: "کڕیار دەژی لە" },
     },
 
     /* ── Section list panel (Inspector "Blocks" tab) ───────────── */

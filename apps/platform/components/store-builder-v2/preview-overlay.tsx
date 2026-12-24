@@ -320,17 +320,20 @@ export function PreviewOverlay(props: PreviewOverlayProps): ReactElement | null 
                         kind="selected"
                         testId="preview-overlay-selected-ring"
                     />
-                    <Toolbar
-                        rect={selected_rect}
-                        iframe_height={iframeBounds.height}
-                        section_label={selected_section_label ?? t(STRINGS.i18n_screen.section_fallback, locale)}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        onDuplicate={() => handleAction("duplicate")}
-                        onUp={() => handleAction("up")}
-                        onDown={() => handleAction("down")}
-                        editOnly={selected_is_sitewide}
-                    />
+                    {/* While a line is being typed its own bar sits there. */}
+                    {state.inline_editing ? null : (
+                        <Toolbar
+                            rect={selected_rect}
+                            iframe_height={iframeBounds.height}
+                            section_label={selected_section_label ?? t(STRINGS.i18n_screen.section_fallback, locale)}
+                            onEdit={handleEdit}
+                            onDelete={handleDelete}
+                            onDuplicate={() => handleAction("duplicate")}
+                            onUp={() => handleAction("up")}
+                            onDown={() => handleAction("down")}
+                            editOnly={selected_is_sitewide}
+                        />
+                    )}
                     {onSpacingChange && onSpacingPreview && !state.inline_editing && !selected_is_sitewide ? (
                         <SpacingHandle
                             rect={selected_rect}

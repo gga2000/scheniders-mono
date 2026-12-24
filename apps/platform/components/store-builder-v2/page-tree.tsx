@@ -53,6 +53,7 @@ import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { useEditorMode } from "@/lib/editor-mode-context";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { SETTING_PLAN_FEATURE } from "./setting-plan";
+import { SettingsRail } from "./settings-rail";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Tree definition                                                      */
@@ -144,9 +145,7 @@ export function getSettingLabel(
     id: SettingsSectionId,
     locale: LocaleCode,
 ): string {
-    const node = [...PRIMARY_SETTINGS, ...ADVANCED_SETTINGS].find(
-        (s) => s.id === id,
-    );
+    const node = settingNode(id);
     if (!node) return id;
     return t(STRINGS.page_tree[node.labelKey], locale);
 }
@@ -184,14 +183,14 @@ interface SettingsNode {
     label: string;
 }
 
-// Primary settings — always visible at the top of the Settings group.
+// The settings Simple mode shows (without the languages screen).
 const PRIMARY_SETTINGS: SettingsNode[] = [
     { id: "brand_kit", icon: Palette, labelKey: "setting_brand_kit", label: "Style & branding" },
     { id: "health", icon: Heart, labelKey: "setting_health", label: "Store health" },
     { id: "i18n", icon: Languages, labelKey: "setting_i18n", label: "Languages" },
 ];
 
-// Advanced settings — collapsed by default, persisted in localStorage.
+// The rest — in Advanced mode, arranged in four groups (settings-rail.tsx).
 const ADVANCED_SETTINGS: SettingsNode[] = [
     { id: "segments", icon: Users, labelKey: "setting_segments", label: "Audiences" },
     { id: "experiments", icon: FlaskConical, labelKey: "setting_experiments", label: "A/B tests" },
@@ -217,11 +216,17 @@ const ADVANCED_SETTINGS: SettingsNode[] = [
 
 /** The rail icon for a settings screen, so each screen's header shows the same mark. */
 export function settingIcon(id: SettingsSectionId): LucideIcon {
-    const node = [...PRIMARY_SETTINGS, ...ADVANCED_SETTINGS].find((n) => n.id === id);
-    return node ? node.icon : FileText;
+    return settingNode(id)?.icon ?? FileText;
 }
 
-const ADVANCED_OPEN_KEY = "schneiders.builder.advanced.open";
+const settingNode = (id: SettingsSectionId): SettingsNode | undefined =>
+    [...PRIMARY_SETTINGS, ...ADVANCED_SETTINGS].find((n) => n.id === id);
+
+/** A settings screen's name in every language, for the rail's search. */
+const settingNames = (id: SettingsSectionId) => {
+    const node = settingNode(id);
+    return node ? STRINGS.page_tree[node.labelKey] : { en: id, ar: id, ku: id };
+};
 
 /* Group + setting → tinted icon-tile class (see `.sb-tile--*` in globals.css).
  * Coloring nav icons by store-area makes the rail scannable and mirrors the
@@ -328,14 +333,10 @@ export function PageTree({
     const locale = useResolvedEditorLocale(activeLocale);
     const { mode, setMode } = useEditorMode();
     const [comingSoon, setComingSoon] = useState<SettingsSectionId | null>(null);
-    const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
 
-    // Simple mode: settings shrink to Brand Kit + Health; the Languages
-    // screen, custom pages and the whole Advanced accordion are deferred.
-    const primarySettings =
-        mode === "simple"
-            ? PRIMARY_SETTINGS.filter((s) => s.id !== "i18n")
-            : PRIMARY_SETTINGS;
+    // Simple mode: settings shrink to Brand Kit + Health; every other
+    // screen and the custom pages are deferred to Advanced.
+    const simpleSettings = PRIMARY_SETTINGS.filter((s) => s.id !== "i18n");
     const showCustomPages = mode === "advanced" && !!onSelectCustomPage;
 
     // S3-03: Simple shows Home + the content Pages; the commerce/system
@@ -363,34 +364,6 @@ export function PageTree({
         0,
     );
 
-    // Hydrate Advanced open state from localStorage.
-    useEffect(() => {
-        if (typeof window === "undefined") return;
-        try {
-            const stored = window.localStorage.getItem(ADVANCED_OPEN_KEY);
-            if (stored === "true") setAdvancedOpen(true);
-        } catch {
-            /* ignore */
-        }
-    }, []);
-
-    const toggleAdvanced = (): void => {
-        setAdvancedOpen((curr) => {
-            const next = !curr;
-            try {
-                if (typeof window !== "undefined") {
-                    window.localStorage.setItem(
-                        ADVANCED_OPEN_KEY,
-                        next ? "true" : "false",
-                    );
-                }
-            } catch {
-                /* ignore */
-            }
-            return next;
-        });
-    };
-
     const handleSetting = (id: SettingsSectionId) => {
         if (onSelectSetting) {
             onSelectSetting(id);
@@ -400,7 +373,7 @@ export function PageTree({
         setTimeout(() => setComingSoon((curr) => (curr === id ? null : curr)), 2000);
     };
 
-    const renderSettingButton = (item: SettingsNode): React.ReactElement => {
+    const renderSettingButton = (item: SettingsNode, compact = false): React.ReactElement => {
         const Icon = item.icon;
         const isActive = item.id === activeSettingId;
         const badge = settingBadges?.[item.id];
@@ -413,7 +386,8 @@ export function PageTree({
                     onClick={() => handleSetting(item.id)}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                        "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-all duration-150",
+                        "group flex w-full items-center gap-2.5 rounded-lg px-2.5 text-left transition-all duration-150",
+                        compact ? "py-1" : "py-2",
                         isActive
                             ? "sb-active-bar bg-background font-semibold text-foreground shadow-(--card-shadow)"
                             : "text-foreground/75 hover:bg-black/3 hover:text-foreground",
@@ -456,7 +430,7 @@ export function PageTree({
                 <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                     {t(STRINGS.page_tree.setup_heading, locale)}
                 </div>
-                <ul className="space-y-0.5">{SETUP_SETTINGS.map(renderSettingButton)}</ul>
+                <ul className="space-y-0.5">{SETUP_SETTINGS.map((s) => renderSettingButton(s))}</ul>
                 <div data-testid="page-tree-setup-locked" className="mt-5 border-t border-(--card-border) px-2 pt-4 text-muted-foreground">
                     <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold">
                         <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -476,9 +450,10 @@ export function PageTree({
         <nav
             aria-label={t(STRINGS.page_tree.aria_label, locale)}
             data-testid="page-tree"
-            className="sb-glass flex w-[264px] shrink-0 flex-col overflow-y-auto border-r border-(--card-border) text-sm"
+            className="sb-glass flex w-[264px] shrink-0 flex-col overflow-hidden border-r border-(--card-border) text-sm"
         >
-            <div className="p-3">
+            {/* Pages scroll; the settings below them are always in sight. */}
+            <div className="min-h-32 flex-1 overflow-y-auto p-3">
                 {(() => {
                     const renderPageGroup = (group: (typeof TREE)[number]) => (
                         <div key={group.group} className="mb-4">
@@ -661,63 +636,38 @@ export function PageTree({
                 )}
             </div>
 
-            <div className="mt-auto border-t border-(--card-border) p-3">
-                <div className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-foreground/80">
+            <div className="min-h-0 overflow-y-auto border-t border-(--card-border) p-3">
+                <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-foreground/80">
                     {t(STRINGS.page_tree.settings_heading, locale)}
                 </div>
+                {mode === "advanced" ? (
+                    <SettingsRail
+                        locale={locale}
+                        activeSettingId={activeSettingId}
+                        badges={settingBadges}
+                        labelOf={settingNames}
+                        renderSetting={(id) => {
+                            const node = settingNode(id);
+                            return node ? renderSettingButton(node, true) : <li key={id} />;
+                        }}
+                    />
+                ) : (
                 <ul className="space-y-0.5">
-                    {primarySettings.map(renderSettingButton)}
-
-                    {/* Advanced (collapsed accordion) — Advanced mode only */}
-                    {mode === "advanced" && (
-                    <li>
-                        <button
-                            type="button"
-                            data-testid="page-tree-advanced-toggle"
-                            aria-expanded={advancedOpen}
-                            onClick={toggleAdvanced}
-                            className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-foreground/70 transition-all duration-150 hover:bg-black/3 hover:text-foreground"
-                        >
-                            {advancedOpen ? (
-                                <ChevronDown
-                                    className="h-3.5 w-3.5 text-current"
-                                    aria-hidden="true"
-                                />
-                            ) : (
-                                <ChevronRight
-                                    className="h-3.5 w-3.5 text-current"
-                                    aria-hidden="true"
-                                />
-                            )}
-                            <span className="truncate text-[11px] font-semibold uppercase tracking-wide">
-                                {t(STRINGS.page_tree.advanced_heading, locale)}
-                            </span>
-                        </button>
-                        {advancedOpen && (
-                            <ul
-                                data-testid="page-tree-advanced-list"
-                                className="mt-0.5 space-y-0.5 pl-3"
-                            >
-                                {ADVANCED_SETTINGS.map(renderSettingButton)}
-                            </ul>
-                        )}
-                    </li>
-                    )}
+                    {simpleSettings.map((s) => renderSettingButton(s))}
 
                     {/* UX2-10: hidden ≠ silent — when Simple hides the
                         Advanced group but live data exists behind it
                         (running experiments, segments, schedules), show a
                         count chip that elevates to Advanced on tap. */}
-                    {mode === "simple" && liveAdvancedCount > 0 && (
+                    {liveAdvancedCount > 0 && (
                         <li>
                             <button
                                 type="button"
                                 data-testid="page-tree-advanced-live-chip"
                                 onClick={() => {
-                                    // The chip promises to show the live items,
-                                    // so open the group that lists them too.
+                                    // Advanced lists the live items, counted
+                                    // on their groups' tiles.
                                     setMode("advanced");
-                                    setAdvancedOpen(true);
                                 }}
                                 className="mt-1 inline-flex w-full items-center gap-2 rounded-lg border border-amber-300/60 bg-amber-50 px-2.5 py-2 text-left text-[11px] font-semibold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200 dark:hover:bg-amber-400/20"
                             >
@@ -732,6 +682,7 @@ export function PageTree({
                         </li>
                     )}
                 </ul>
+                )}
             </div>
         </nav>
     );

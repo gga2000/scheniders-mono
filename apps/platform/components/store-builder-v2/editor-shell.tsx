@@ -72,11 +72,12 @@ import { useUserPreferences, PREFERENCE_KEYS } from "@/hooks/use-user-preference
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { PublishConfirmSheet } from "./publish-confirm-sheet";
 import { runHealthChecks, blockingChecks } from "@scheniders/shared/health-rules";
+import { inlineEditTarget } from "@/lib/inline-edit-target";
 import {
+    SUPPORTED_LOCALES,
     activePageSections,
     withActivePageSections,
     withActivePageMeta,
-    customPageIndexById,
     starterPhotosToSwap,
     type EditTarget,
     type StarterPhotoSpot,
@@ -87,6 +88,7 @@ import {
     MobileDesktopOnlyStub,
 } from "./mobile-editor-shell";
 import { SectionEditPanel } from "./section-edit-panel";
+import { CanvasTextHint } from "./canvas-text-hint";
 import {
     sitewideInstance,
     sitewideLabel,
@@ -110,7 +112,6 @@ import {
     deepCloneJson,
     generateSectionId,
     originOf,
-    parsePathSegments,
 } from "@/lib/editor-shell-utils";
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -396,7 +397,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // a breakpoint the toolbar can no longer represent.
     useEffect(() => {
         if (effective_mode === "simple" && builder.active_breakpoint === "tablet") {
-            builder.set_active_breakpoint("desktop");
+            builder.set_active_breakpoint("mobile");
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- react to mode flips only
     }, [effective_mode]);
@@ -751,11 +752,14 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     const postGlobalsUpdate = bridge.postGlobalsUpdate;
     useEffect(() => {
         if (!bridge_ready) return;
+        // A header or footer line being typed on the page is the page's until
+        // it is done: sending it back would write over the other language.
+        if (bridge_inline_editing) return;
         const handle = setTimeout(() => {
             postGlobalsUpdate(builder.config.globals);
         }, 100);
         return () => clearTimeout(handle);
-    }, [builder.config.globals, bridge_ready, postGlobalsUpdate]);
+    }, [builder.config.globals, bridge_ready, bridge_inline_editing, postGlobalsUpdate]);
 
     /* ── Page navigation: full reload of the iframe ───────────────── */
     //
@@ -1209,52 +1213,44 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             locale: LocaleCode,
             next_value: string,
         ): void => {
-            // Resolve the page's location in the config so we can build a
-            // path-based patch. Custom pages live under `custom_pages[]`
-            // (keyed by id), system pages under `pages[]` (keyed by page_id).
-            const rootKey =
-                editTarget.kind === "custom" ? "custom_pages" : "pages";
-            const page_idx =
-                editTarget.kind === "custom"
-                    ? customPageIndexById(
-                          builder.config.custom_pages,
-                          editTarget.id,
-                      )
-                    : builder.config.pages.findIndex(
-                          (p) => p.page_id === editTarget.page_id,
-                      );
-            if (page_idx < 0) return;
-            const sections = activePageSections(builder.config, editTarget);
-            const sec_idx = sections.findIndex((s) => s.id === section_id);
-            if (sec_idx < 0) return;
-            const baseSegs = parsePathSegments(field_path);
-            const absolutePath: (string | number)[] = [
-                rootKey,
-                page_idx,
-                "sections",
-                sec_idx,
-                "base",
-                ...baseSegs,
-                locale,
-            ];
-            builder.patchField(absolutePath, next_value);
+            const line = inlineEditTarget(builder.config, editTarget, section_id, field_path);
+            if (line) builder.patchField([...line.path, locale], next_value);
         },
         [builder, editTarget, builder.config],
     );
 
-    // Inline edits happen inside the iframe (contenteditable); the bridge
-    // streams committed values out. The editor supplies the active locale and
-    // routes them through the same patch path the legacy DOM preview used.
+    // Writing on the page itself: a line tapped in the preview opens there
+    // with its texts, and what is typed comes back with its language.
+    const { onTextTapped, openInlineEdit, onInlineEditCommit } = bridge;
     useEffect(() => {
-        return bridge.onInlineEditCommit((e) => {
-            handleInlineEdit(
-                e.section_id,
-                e.field_path,
-                builder.active_locale,
-                e.value,
+        return onTextTapped(({ section_id, field_path }) => {
+            const line = inlineEditTarget(builder.config, editTarget, section_id, field_path);
+            if (!line) return;
+            const locale = builder.active_locale;
+            const others = SUPPORTED_LOCALES.filter(
+                (l) =>
+                    l !== locale &&
+                    (l === builder.config.default_locale || (builder.config.enabled_locales ?? []).includes(l)),
             );
+            openInlineEdit({
+                section_id,
+                field_path,
+                locale,
+                locales: [locale, ...others],
+                values: line.values,
+                labels: {
+                    done: t(STRINGS.canvas_text.done, locale),
+                    undo: t(STRINGS.canvas_text.put_back, locale),
+                },
+            });
         });
-    }, [bridge, handleInlineEdit, builder.active_locale]);
+    }, [onTextTapped, openInlineEdit, builder.config, builder.active_locale, editTarget]);
+
+    useEffect(() => {
+        return onInlineEditCommit((e) => {
+            handleInlineEdit(e.section_id, e.field_path, e.locale, e.value);
+        });
+    }, [onInlineEditCommit, handleInlineEdit]);
 
     const handleAddVariant = useCallback(
         (section_id: string): void => {
@@ -1712,6 +1708,14 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     }, []);
 
     // The open settings screen, shared by the desktop canvas and the phone view.
+    const store_preview = useMemo(
+        () =>
+            client_mounted && storefrontResolved
+                ? { storefrontUrl, slug: tenant.slug, token: activePreviewToken }
+                : undefined,
+        [client_mounted, storefrontResolved, storefrontUrl, tenant.slug, activePreviewToken],
+    );
+
     const systemScreenView =
         system_screen === null ? null : (
             <LazyPart
@@ -1722,6 +1726,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     builder,
                     tenantId: tenant.id,
                     trackingChannels: tenant.tracking_channels ?? NO_TRACKING_CHANNELS,
+                    preview: store_preview,
                     onClose: handleCloseSystemScreen,
                     onBrandKitChange: handleBrandKitChange,
                     onSelectCustomPage: handleSelectCustomPage,
@@ -1901,6 +1906,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     pageId={builder.active_page}
                     pageLabel={getPageLabel(builder.active_page, builder.active_locale)}
                     storefrontUrl={storefrontUrl}
+                    preview={store_preview}
                     onAdd={(instance) => {
                         handleAddSection(instance, picker_insert_at ?? undefined);
                         set_picker_insert_at(null);
@@ -2162,6 +2168,9 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                         </button>
                                     ))}
                                 </div>
+                                {bridge_ready && activeSections.length > 0 && !setupMode ? (
+                                    <CanvasTextHint locale={builder.active_locale} typing={bridge_inline_editing} />
+                                ) : null}
                                 {/* Click-to-edit overlay — positioned over the
                                     iframe via bounds relative to the canvas
                                     (preview_container_ref). Rings + section
@@ -2387,6 +2396,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 pageId={builder.active_page}
                 pageLabel={getPageLabel(builder.active_page, builder.active_locale)}
                 storefrontUrl={storefrontUrl}
+                preview={store_preview}
                 onAdd={(instance) => {
                     handleAddSection(
                         instance,

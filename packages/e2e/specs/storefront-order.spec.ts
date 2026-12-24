@@ -20,7 +20,7 @@ test("a shopper orders cash on delivery and the shop gets the order", async ({ p
     await page.goto(storeUrl(shop.slug, `/products/${product.id}`));
     await fillOrder(page, phone);
     // Double press, as shoppers on a slow line do: still one order.
-    await page.getByRole("button", { name: "ثبّت طلبي" }).dblclick();
+    await page.locator("form").getByRole("button", { name: "ثبّت طلبي" }).dblclick();
     await expect(page).toHaveURL(/\/checkout\/success/);
 
     const orders = await ordersOf(shop);
@@ -66,9 +66,9 @@ test("the price the shop set is charged, whatever the browser sends", async ({ p
     });
     await page.goto(storeUrl(shop.slug, `/products/${product.id}`));
     await fillOrder(page, uniquePhone());
-    await page.getByRole("button", { name: "ثبّت طلبي" }).click();
+    await page.locator("form").getByRole("button", { name: "ثبّت طلبي" }).click();
     // Refused, or taken at the shop's price. Never at the browser's.
     await expect.poll(() => changed).toBeGreaterThan(0);
-    await expect(page.getByRole("button", { name: "ثبّت طلبي" }).or(page.locator("[data-checkout-success]")).first()).toBeVisible();
+    await expect(page.locator("form").getByRole("button", { name: "ثبّت طلبي" }).or(page.locator("[data-checkout-success]")).first()).toBeVisible();
     expect((await ordersOf(shop)).filter((order) => order.price !== 25_000)).toHaveLength(0);
 });

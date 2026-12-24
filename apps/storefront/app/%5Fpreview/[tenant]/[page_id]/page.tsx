@@ -14,6 +14,7 @@
 //     &product_slug=...          (when page_id=product)
 //     &category_slug=...         (when page_id=category)
 //     &order=...                 (when page_id=checkout_success)
+//     &view=pictures             (home only: the editor's section pictures)
 //
 // Behavior:
 //   1. Validates the preview token (hardcoded `dev-preview-token` for
@@ -78,6 +79,8 @@ import { SchneidersPreviewLiveRenderer } from "@/components/schneiders-preview-l
 import { PreviewSampleCart } from "@/components/preview-sample-cart";
 import { sampleCartLines } from "@/lib/preview-sample-cart-lines";
 import { PreviewBrandSurface } from "@/components/preview-brand-surface";
+import { PreviewSettingSpot } from "@/components/preview-setting-spot";
+import { PreviewSectionPictures } from "@/components/preview-section-pictures";
 import { PreviewExamplesBar } from "@/components/preview-examples-bar";
 import { exampleMaxDiscount, examplesToShow } from "@/lib/example-products";
 import { getTemplate } from "@/templates/registry";
@@ -86,6 +89,12 @@ import type { Tenant, Product, Category } from "@/lib/types";
 /* ─────────────────────────────────────────────────────────────────── */
 /* Constants                                                            */
 /* ─────────────────────────────────────────────────────────────────── */
+
+/** The pictures' page is as tall as all the cards together, so a section that
+ *  fills the screen is held to a phone's height here. */
+const PICTURES_CSS = `html,body{background:transparent!important;overflow:hidden}
+[data-section-picture] [class*="min-h-"][class*="svh"]{min-height:640px!important}
+[data-section-picture] [class*="h-[78svh]"]{height:640px!important}`;
 
 const VALID_PAGE_IDS = new Set<PageId>([
   "home",
@@ -295,6 +304,7 @@ interface PreviewSearchParams {
   product_slug?: string | string[];
   category_slug?: string | string[];
   order?: string | string[];
+  view?: string | string[];
 }
 
 export default async function PreviewPage({
@@ -537,6 +547,39 @@ export default async function PreviewPage({
     );
   }
 
+  const renderCtx = {
+    // Pruned: the live renderer is a client component, so this
+    // whole object is serialised into the page. Sections read only
+    // the fields `toSectionTenant` keeps. Built from the config
+    // being previewed (the draft when there is one): the editor
+    // saves delivery fees, returns, contact and languages there, and
+    // publishing makes them live, so the fees, policies and contact
+    // lines shown here are the ones the merchant is about to publish.
+    tenant: toSectionTenant({ ...tenant, store_config_v2: v2 }, v2.brand_kit?.identity),
+    products,
+    categories,
+    product,
+    category,
+    category_product_ids: categoryProductIds,
+    max_discount_percent: (ownCount === 0 && examples.length > 0 ? exampleMaxDiscount(examples) : maxDiscountPct) ?? undefined,
+    public_stats: publicStats ?? undefined,
+  };
+
+  // The editor's "add section" window: every section drawn as this shop
+  // would show it, on a see-through page laid over the window's cards.
+  if (firstParam(sp.view) === "pictures") {
+    return (
+      <StoreBaseProvider base={`/_preview/${tenantParam}`}>
+        <style>{PICTURES_CSS}</style>
+        {bkFontsUrl && <link rel="stylesheet" href={bkFontsUrl} />}
+        <div data-preview="true" data-bk-motion="reduce" data-locale={locale} style={{ ...bkSurface, backgroundColor: "transparent" }}>
+          <PreviewSectionPictures runtime={runtime} renderCtx={{ ...renderCtx, product: product ?? products[0] }} />
+        </div>
+        <PreviewSampleCart sample={sampleCartLines(products.slice(0, 2))} />
+      </StoreBaseProvider>
+    );
+  }
+
   return (
     <StoreBaseProvider base={`/_preview/${tenantParam}`}>
       {examples.length > 0 && <PreviewExamplesBar locale={locale} />}
@@ -554,26 +597,11 @@ export default async function PreviewPage({
           initialPageConfig={pageConfig}
           initialGlobals={v2.globals}
           initialRuntime={runtime}
-          renderCtx={{
-            // Pruned: the live renderer is a client component, so this
-            // whole object is serialised into the page. Sections read only
-            // the fields `toSectionTenant` keeps. Built from the config
-            // being previewed (the draft when there is one): the editor
-            // saves delivery fees, returns, contact and languages there, and
-            // publishing makes them live, so the fees, policies and contact
-            // lines shown here are the ones the merchant is about to publish.
-            tenant: toSectionTenant({ ...tenant, store_config_v2: v2 }, v2.brand_kit?.identity),
-            products,
-            categories,
-            product,
-            category,
-            category_product_ids: categoryProductIds,
-            max_discount_percent: (ownCount === 0 && examples.length > 0 ? exampleMaxDiscount(examples) : maxDiscountPct) ?? undefined,
-            public_stats: publicStats ?? undefined,
-          }}
+          renderCtx={renderCtx}
         />
       </PreviewBrandSurface>
       <PreviewSampleCart sample={sampleCart} />
+      <PreviewSettingSpot />
       <SchneidersPreviewBridge />
     </StoreBaseProvider>
   );

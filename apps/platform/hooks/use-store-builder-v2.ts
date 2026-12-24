@@ -349,7 +349,8 @@ export function useStoreBuilderV2(
                 : null,
         [config.custom_pages, active_custom_page_id],
     );
-    const [active_breakpoint, set_active_breakpoint] = useState<Breakpoint>("desktop");
+    // Shoppers in Iraq buy on phones, so the editor opens on the phone view.
+    const [active_breakpoint, set_active_breakpoint] = useState<Breakpoint>("mobile");
     const [active_locale, set_active_locale] = useState<LocaleCode>(
         initialConfig.default_locale ?? "en",
     );
