@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { AnimatePresence, motion } from "framer-motion";
 import {
     Box,
@@ -44,6 +45,7 @@ export function SupplierDetailDrawer({
     onClose,
     onSelectSupply,
 }: SupplierDetailDrawerProps) {
+    const modalRef = useModalFocus<HTMLElement>(open && Boolean(supplier), onClose);
     const { t } = useLanguage();
     const [tab, setTab] = useState<TabKey>("overview");
 
@@ -61,6 +63,7 @@ export function SupplierDetailDrawer({
                     />
                     <motion.div
                         key="panel"
+                        ref={modalRef}
                         role="dialog"
                         aria-modal="true"
                         aria-label={t("supplies.sd.detail", { name: supplier.name })}

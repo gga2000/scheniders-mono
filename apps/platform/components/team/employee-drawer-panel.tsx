@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { motion } from "framer-motion";
 import { formatDistanceToNow } from "date-fns";
 import { arIQ } from "@/lib/date-fns-iraqi";
@@ -62,6 +63,7 @@ interface EmployeeDrawerPanelProps {
 export function EmployeeDrawerPanel({
     employee, range, tab, onTabChange, feed, sessions, charts, salary, telegram, onClose, onNavigate, hasPrev = false, hasNext = false,
 }: EmployeeDrawerPanelProps) {
+    const modalRef = useModalFocus<HTMLElement>(true);
     const { t, language } = useLanguage();
     const name = employee.displayName || employee.email.split("@")[0];
     const roleKey = ROLE_KEYS[employee.role.toLowerCase()];
@@ -100,6 +102,7 @@ export function EmployeeDrawerPanel({
                 aria-hidden="true"
             />
             <motion.aside
+                ref={modalRef}
                 role="dialog"
                 aria-modal="true"
                 aria-label={name}

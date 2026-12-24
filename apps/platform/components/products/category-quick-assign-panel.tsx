@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { motion, AnimatePresence } from "framer-motion";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { X, Search, Package } from "lucide-react";
@@ -39,6 +40,7 @@ export function CategoryQuickAssignPanel({
     targetCategoryName,
     products,
 }: CategoryQuickAssignPanelProps) {
+    const modalRef = useModalFocus<HTMLElement>(open);
     const { t, language } = useLanguage();
     const isRtl = language === "ar";
 
@@ -227,8 +229,10 @@ export function CategoryQuickAssignPanel({
                         />
 
                         <motion.aside
+                            ref={modalRef}
                             role="dialog"
                             aria-modal="true"
+                            aria-labelledby="category-quick-assign-title"
                             className={cn(
                                 "absolute top-0 bottom-0 h-full w-full sm:w-[420px]",
                                 "bg-[var(--card-bg)] border border-[var(--card-border)] shadow-2xl",
@@ -244,7 +248,7 @@ export function CategoryQuickAssignPanel({
                         >
                             <div className="flex items-start gap-3 px-5 py-4 border-b border-[var(--card-border)]">
                                 <div className="flex-1 min-w-0">
-                                    <h2 className="text-base font-semibold text-foreground truncate">
+                                    <h2 id="category-quick-assign-title" className="text-base font-semibold text-foreground truncate">
                                         {t("products.quickAssign.title", {
                                             targetName: targetCategoryName,
                                         })}

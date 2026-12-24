@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { FocusReturnContent } from "@scheniders/ui/focus-return";
 import { Lock, X } from "lucide-react";
 import { PLAN_ALLOWANCES, type FeaturePlan, type PlanAllowanceKind, type PlanFeature } from "@scheniders/shared/plan-features";
 import { planName } from "@scheniders/shared/plans";
@@ -105,7 +106,7 @@ export function UpgradePanelHost() {
                     className="fixed inset-0 bg-black/30 data-[state=open]:animate-fade-in"
                     style={{ zIndex: "var(--z-header-overlay)" }}
                 />
-                <DialogPrimitive.Content
+                <FocusReturnContent
                     aria-describedby={undefined}
                     data-testid="upgrade-panel"
                     className={cn(
@@ -115,7 +116,7 @@ export function UpgradePanelHost() {
                     style={{ zIndex: "var(--z-header-overlay)" }}
                 >
                     {feature && <UpgradePanelBody feature={feature} shield={shield} onClose={hide} />}
-                </DialogPrimitive.Content>
+                </FocusReturnContent>
             </DialogPrimitive.Portal>
         </DialogPrimitive.Root>
     );
