@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-07-02. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Store Builder Editor — World-Class UX Audit (2026-07-02)
 
 **Focus:** first-run approachability, progressive disclosure, and readiness for a Simple ⇄ Advanced mode system.

@@ -26,7 +26,7 @@ vi.mock("next/headers", () => ({
     get: (name: string) => (name === "sb_ad" && adCookie.value ? { value: adCookie.value } : undefined),
   }),
 }));
-vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null }));
+vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null, countPlacedOrder: async () => undefined }));
 
 import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";

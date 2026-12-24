@@ -4,13 +4,16 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight } from "lucide-react";
 import type { Order } from "@/types/order";
-import { createAfterSaleOrderAction } from "@/app/actions/after-sale";
+import { createAfterSaleOrderAction, type AfterSaleInput, type AfterSaleResult } from "@/app/actions/after-sale";
+import { orderWriteErrorMessage } from "@/lib/order-status-guard";
+import { saveOnce } from "@/lib/save-once";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { orderKeys } from "@/hooks/use-orders-query";
 import { refundSheetKeys, useRefundSheetData } from "@/hooks/use-refund-sheet-data";
 import { toast } from "@/hooks/use-toast";
 import { getBaseOrderId } from "@/lib/utils";
+import { AFTER_SALE_BLOCK_TEXT } from "./swap-money";
 import { ReplaceSheet, type ReplacementRequest } from "./replace-sheet";
 import { freshAccessToken } from "@/lib/authed-fetch";
 
@@ -29,18 +32,23 @@ export function ReplaceEntry({ order }: { order: Order }) {
     const nothingLeft = !!data && data.lines.every((l) => l.remainingQuantity === 0);
 
     const submit = async (request: ReplacementRequest) => {
-        const result = await createAfterSaleOrderAction(
-            {
-                kind: "replacement",
-                originalOrderId: order.id,
-                lines: request.lines.map((l) => ({ originalLine: l.index, qty: l.quantity })),
-                outLines: request.outItems.map((i) => ({ productId: i.productId, variantId: i.variantId, qty: i.quantity })),
-                chargeFee: request.chargeFee,
-                notes: request.note || null,
-                amount: request.amount,
-            },
-            await freshAccessToken(),
-        );
+        const input: AfterSaleInput = {
+            kind: "replacement",
+            originalOrderId: order.id,
+            lines: request.lines.map((l) => ({ originalLine: l.index, qty: l.quantity })),
+            outLines: request.outItems.map((i) => ({ productId: i.productId, variantId: i.variantId, qty: i.quantity })),
+            chargeFee: request.chargeFee,
+            notes: request.note || null,
+            amount: request.amount,
+        };
+        // On a lost answer the same refund or replacement is asked for again,
+        // and the server returns the one it already made.
+        const result = await saveOnce(
+            "after-sale",
+            input,
+            async (requestId) => createAfterSaleOrderAction({ ...input, requestId }, await freshAccessToken()),
+            (saved) => saved.success,
+        ).catch((err: unknown): AfterSaleResult => ({ success: false, error: orderWriteErrorMessage(err, t) }));
         if (!result.success) return { success: false, error: result.error };
 
         await Promise.all([
@@ -58,8 +66,8 @@ export function ReplaceEntry({ order }: { order: Order }) {
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                disabled={!data || nothingLeft}
-                title={error ? t("replace.error") : undefined}
+                disabled={!data || nothingLeft || !!data.blocked}
+                title={error ? t("replace.error") : data?.blocked ? t(AFTER_SALE_BLOCK_TEXT[data.blocked]) : undefined}
                 className="flex h-8 items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-medium text-violet-700 transition-all hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300"
             >
                 <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -71,6 +79,7 @@ export function ReplaceEntry({ order }: { order: Order }) {
                     onClose={() => setOpen(false)}
                     orderNumber={getBaseOrderId(order.order_id)}
                     lines={data.lines}
+                    swap={data.swap}
                     defaultFee={data.defaultPickupFee}
                     onSubmit={submit}
                 />

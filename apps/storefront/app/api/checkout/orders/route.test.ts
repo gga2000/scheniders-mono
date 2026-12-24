@@ -291,6 +291,23 @@ describe("POST /api/checkout/orders", () => {
     );
   });
 
+  it("forwards the total the button showed, and nothing for an older page", async () => {
+    await POST(makeRequest({ ...validBody, shown_total: 40000 }));
+    expect(vi.mocked(submitCheckout).mock.calls[0][0]).toMatchObject({ shownTotal: 40000 });
+    await POST(makeRequest(validBody));
+    expect(vi.mocked(submitCheckout).mock.calls[1][0]).not.toHaveProperty("shownTotal");
+  });
+
+  it.each([
+    ["notes", { notes: "ا".repeat(501) }, "الملاحظات طويلة"],
+    ["customer_name", { customer_name: "   " }, "اسمك"],
+  ])("names %s when that is what is wrong", async (field, patch, words) => {
+    const res = await POST(makeRequest({ ...validBody, ...patch }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ success: false, field, error: expect.stringContaining(words) });
+    expect(submitCheckout).not.toHaveBeenCalled();
+  });
+
   it("(k3) rejects a too-short idempotency_key (400)", async () => {
     const res = await POST(makeRequest({ ...validBody, idempotency_key: "short" }));
     await runAfter();

@@ -165,7 +165,8 @@ CREATE TABLE public.prime_connections (
 
 CREATE TABLE public.prime_shipments (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    order_id uuid
+    order_id uuid,
+    shipment_status text
 );
 
 CREATE TABLE public.storefront_events (

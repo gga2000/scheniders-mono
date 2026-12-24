@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ORDER_STATUSES, ORDER_STATUS_WORDS } from "@scheniders/shared/order-status-words";
 import { changeWords, deliveredShare, governorateName, statusWords } from "./all-stores";
 import { parseCustomersQuery, parseOrdersQuery, revealBody, samePersonBody } from "./all-stores-server";
 
@@ -12,9 +13,25 @@ describe("All stores words", () => {
     expect(governorateName(null, "en")).toBe("No governorate");
   });
 
-  it("writes a status as the shop's Orders page does", () => {
-    expect(statusWords("rejected", "en")).toBe("Refused");
-    expect(statusWords("in_transit", "ar")).toBe("قيد التوصيل");
+  it("writes every status in words, the Arabic ones as the shop's Orders page does", () => {
+    expect(Object.fromEntries(ORDER_STATUSES.map((status) => [status, statusWords(status, "en")]))).toEqual({
+      new: "New",
+      contacted: "Contacted",
+      confirmed: "Confirmed",
+      cancelled: "Cancelled",
+      in_transit: "With courier",
+      rejected: "Refused",
+      delivered: "Delivered",
+      completed: "Completed",
+      no_response: "No answer",
+      return_pending: "Coming back",
+      suspended: "On hold",
+      pending_checkout: "Abandoned",
+      refund_delivered: "Refunded",
+      refund_failed: "Refund failed",
+    });
+    for (const status of ORDER_STATUSES) expect(statusWords(status, "ar")).toBe(ORDER_STATUS_WORDS.ar[status]);
+    expect(statusWords("not_a_status", "ar")).toBe("not_a_status");
   });
 
   it("compares today with the same time last week", () => {

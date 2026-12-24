@@ -12,6 +12,7 @@
 // =====================================================================
 
 import { useEffect, useMemo, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import {
     AlertTriangle,
     ChevronDown,
@@ -110,6 +111,7 @@ export function PublishConfirmSheet({
     config,
     publishedConfig,
 }: PublishConfirmSheetProps): React.ReactElement | null {
+    const modalRef = useModalFocus<HTMLElement>(open);
     const locale = useEditorLocale();
     const { mode } = useEditorMode();
     // S3-05 (Simple): advisory recommendations sit behind a quiet toggle so
@@ -139,6 +141,7 @@ export function PublishConfirmSheet({
     return (
         <div
             data-testid="publish-confirm-sheet"
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-label={t(STRINGS.publish.confirm_title, locale)}

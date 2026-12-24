@@ -15,12 +15,12 @@ import {
   storeGaps,
   stuckStep,
   trackState,
-  trialDay,
   trialMessage,
   undatedSteps,
   type TrackState,
   type TrialTrack,
 } from "@/lib/trial-tracks";
+import { trialDay } from "@/lib/trial-day";
 import { cn } from "@/lib/utils";
 import { TrialTrackLine } from "./trial-track";
 import { ExitReasonPicker } from "./exit-reason-picker";
@@ -81,8 +81,8 @@ export function TrialTrackRow({
   const lang = useConsoleLang();
   const state = trackState(track, now);
   const tone = STATE_TONE[state];
-  const day = Math.min(trialDay(track.created_at, now), TRACK_DAYS);
-  const pastTrack = trialDay(track.created_at, now) > TRACK_DAYS;
+  const day = trialDay(track.created_at, now);
+  const pastTrack = day > TRACK_DAYS;
   const gaps = storeGaps(track.check);
   const undated = undatedSteps(track);
   const number = ownerWhatsAppNumber(track.owner_phone);
@@ -119,7 +119,10 @@ export function TrialTrackRow({
       {/* Day */}
       <div className="w-[56px] shrink-0">
         <p className="text-[13px] text-foreground/60">{t("Day", "اليوم")}</p>
-        <p className="name-dir text-left text-[15px] font-bold tabular-nums text-foreground">
+        <p
+          className="name-dir text-left text-[15px] font-bold tabular-nums text-foreground"
+          title={pastTrack ? t(`Day ${day}`, `اليوم ${day}`) : undefined}
+        >
           {pastTrack ? t(`${TRACK_DAYS}+`, `${TRACK_DAYS}+`) : t(`${day} of ${TRACK_DAYS}`, `${day} من ${TRACK_DAYS}`)}
         </p>
       </div>

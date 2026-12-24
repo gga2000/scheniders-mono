@@ -6,6 +6,7 @@ import { useTextDir } from "@/hooks/use-language";
 import { canMoveToTrash } from "@/lib/order-trash";
 import { RefundEntry } from "../refund-entry";
 import { ReplaceEntry } from "../replace-entry";
+import { SplitUndoEntry } from "../order-details/split-undo-entry";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OW_BTN } from "./ui";
 
@@ -72,7 +73,7 @@ export function OrderWindowFooter({ m }: { m: OrderDetailsView }) {
         );
     }
 
-    const canRefundOrReplace = (order.status === "delivered" || order.status === "completed") && !order.is_return && !order.is_replacement;
+    const canRefundOrReplace = (order.status === "delivered" || order.status === "completed") && !order.is_return;
     const canSplit = (order.status === "confirmed" || order.status === "in_transit" || order.status === "delivered") && !order.is_return && (order.items?.length ?? 0) > 1;
     const canDelete = Boolean(onDelete) && canMoveToTrash(order);
 
@@ -90,6 +91,7 @@ export function OrderWindowFooter({ m }: { m: OrderDetailsView }) {
                     {t("orderWindow.split")}
                 </button>
             )}
+            {!order.is_return && <SplitUndoEntry m={m} className={OW_BTN} />}
             {canDelete && (
                 <>
                     <span aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-[var(--card-border)]" />

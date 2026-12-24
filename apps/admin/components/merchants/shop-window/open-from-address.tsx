@@ -24,7 +24,7 @@ export function OpenShopFromAddress() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const open = useShopWindow((s) => s.open);
+  const open = useShopWindow((s) => s.openAlone);
   const t = useT();
   const code = shopCodeFrom(params.get(SHOP_PARAM));
   const done = useRef<string | null>(null);

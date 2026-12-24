@@ -6,11 +6,9 @@ import {
     useDeleteTagMutation,
     useCustomerAssignmentsQuery,
     useAssignTagMutation,
-    useRemoveTagMutation,
-    useCustomerMetadataQuery,
-    useUpdateMetadataMutation
+    useRemoveTagMutation
 } from "@/hooks/use-customers-query";
-import { CustomerTag, CustomerStatus, TagColor } from "@/types/customer";
+import { CustomerTag, TagColor } from "@/types/customer";
 
 // =============================================
 // CUSTOMER TAGS HOOK
@@ -74,25 +72,4 @@ export function useCustomerTagAssignments(customerPhone: string) {
     };
 
     return { assignments: assignments || [], loading, assignTag, removeTag, refetch };
-}
-
-// =============================================
-// CUSTOMER METADATA HOOK
-// =============================================
-export function useCustomerMetadata(customerPhone: string) {
-    const { data: metadata, isLoading: loading, refetch } = useCustomerMetadataQuery(customerPhone);
-
-    const updateMetadataMutation = useUpdateMetadataMutation();
-
-    const updateMetadata = async (updates: { birthday?: string; manual_status?: CustomerStatus }): Promise<boolean> => {
-        try {
-            await updateMetadataMutation.mutateAsync({ phone: customerPhone, updates });
-            return true;
-        } catch (err) {
-            console.error("Error updating metadata:", err);
-            return false;
-        }
-    };
-
-    return { metadata, loading, updateMetadata, refetch };
 }

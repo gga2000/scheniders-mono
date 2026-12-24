@@ -26,7 +26,7 @@ import {
     type StoreConfigV2,
 } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
-import { listProductSitemapEntries, listCategories } from "@/lib/queries";
+import { listProductSitemapEntries, readCategories } from "@/lib/queries";
 import { getStorefrontBase } from "@/lib/seo";
 import { pickV2Page } from "@/lib/storefront-runtime";
 
@@ -109,7 +109,7 @@ export async function GET(
 
     const [products, categories] = await Promise.all([
         listProductSitemapEntries(tenant.id),
-        listCategories(tenant.id),
+        readCategories(tenant.id),
     ]);
 
     for (const c of categories) {

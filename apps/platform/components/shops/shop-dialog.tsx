@@ -9,6 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import { isBranchLimitError, useBranchLimitToast, useSaveShop, type Shop, type TillMember } from "@/hooks/use-shops";
 import { shopFormSchema, type ShopFormInput } from "@/lib/till/shop-forms";
 import { supabase } from "@/lib/supabase";
+import { uploadFile } from "@/lib/upload-file";
 import { formatIqdNumber } from "@scheniders/shared";
 import { cn } from "@/lib/utils";
 
@@ -54,11 +55,14 @@ export function ShopDialog({ shop, members, onClose }: Props) {
         setUploading(name);
         const ext = (file.name.split(".").pop() ?? "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
         const path = `${tenantId}/shops/${name === "fib_qr_url" ? "fib" : "zaincash"}-${crypto.randomUUID()}.${ext}`;
-        const { error } = await supabase.storage.from("tenant-assets").upload(path, file, { cacheControl: "3600", upsert: false });
-        setUploading(null);
-        if (error) {
+        try {
+            await uploadFile("tenant-assets", path, file, { cacheControl: "3600" });
+        } catch (error) {
+            console.error("[shops] QR not uploaded", error);
             toast({ title: t("till.shops.qrFailed"), variant: "error" });
             return;
+        } finally {
+            setUploading(null);
         }
         const { data } = supabase.storage.from("tenant-assets").getPublicUrl(path);
         setForm((f) => ({ ...f, [name]: data.publicUrl }));

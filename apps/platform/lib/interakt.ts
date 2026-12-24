@@ -14,15 +14,16 @@ import { env, providerBaseUrls } from "./env";
 import type { Order } from "@/types/order";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
+import { computeCodAmount, isPrepaid } from "@/lib/order-money";
 import { discountedPriceText, offeredPrice, offerTotal } from "@/lib/whatsapp-message-text";
 import type { WhatsAppOfferQuote } from "@/lib/whatsapp-offer";
 import { SHOP_DAILY_CAP_REACHED, SHOP_DEMO_NOT_SENT, takeDailySendSlot, whatsappSendRefusal } from "@/lib/whatsapp-wallet";
-import { lineQuantityText, maskIraqiMobile, normalizeIraqiMobile, resolveShopIdentity, soldBy } from "@scheniders/shared";
+import { giftPaidBySender, lineQuantityText, maskIraqiMobile, normalizeIraqiMobile, resolveShopIdentity, soldBy } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { ORDER_TEMPLATES, WHATSAPP_TEMPLATES, type PlatformWhatsAppTemplate, type WhatsAppCategory, type WhatsAppTemplate } from "@scheniders/shared/whatsapp-templates";
 import { CUSTOM_TEMPLATE_LANGUAGE, customTemplateVariables, type CustomTemplateField } from "@scheniders/shared/whatsapp-custom-templates";
 import { z } from "zod";
-import { PROVIDER_TIMEOUT_MS, requestNeverSent } from "@/lib/request-never-sent";
+import { PROVIDER_TIMEOUT_MS, failedAnswerMaybeSent, requestNeverSent } from "@/lib/request-never-sent";
 
 // =============================================
 // TYPES
@@ -258,13 +259,24 @@ export function formatPhoneForInterakt(phone: string): {
 // SHARED HELPERS
 // =============================================
 
+/** Nothing changes hands at the door: the order is paid, or a gift its sender pays for. */
+export function nothingToCollect(order: Pick<Order, "payment_status" | "is_gift" | "payer">): boolean {
+    return isPrepaid(order.payment_status) || giftPaidBySender(order);
+}
+
+/** In the amount's place on an order with nothing to collect ("you pay nothing on delivery"). */
+const NOTHING_AT_THE_DOOR = "ما تدفع شي عند الاستلام";
+
+/** The amount every order message quotes: what the courier collects (lib/order-money), delivery included. */
+function doorAmountText(order: Order): string {
+    return nothingToCollect(order) ? NOTHING_AT_THE_DOOR : `${computeCodAmount(order).toLocaleString("en-US")} د.ع`;
+}
+
 /**
- * The total every order message quotes: the items after the discount plus the
- * delivery, the order's own total. All messages and every source say the same
- * number, so a customer is never told one amount and asked for another at the
- * door (audit OR-3).
+ * The total the staff alert quotes: the items after the discount plus the
+ * delivery, the number the customer was told (audit OR-3), paid already or not.
  */
-function templateTotal(order: Order): number {
+function staffAlertTotal(order: Order): number {
     return offerTotal(Number(order.price) || 0, order.delivery_fee);
 }
 
@@ -286,7 +298,7 @@ function getOrderHelpers(order: Order, overridePhone?: string) {
     const itemsList = itemsText(order);
 
     // The v3 templates are Arabic, so amounts read the Arabic way: "25,000 د.ع".
-    const total = `${templateTotal(order).toLocaleString("en-US")} د.ع`;
+    const doorTotal = doorAmountText(order);
 
     const addressParts = [
         order.city || order.governorate_code,
@@ -299,7 +311,7 @@ function getOrderHelpers(order: Order, overridePhone?: string) {
 
     const displayPhone = formatPhoneForDisplay(targetPhone);
 
-    return { countryCode, phoneNumber, itemsList, total, address, customerName, displayPhone };
+    return { countryCode, phoneNumber, itemsList, doorTotal, address, customerName, displayPhone };
 }
 
 const NAME_MAX = 60;
@@ -408,7 +420,7 @@ function buildConfirmationBody(order: Order, store: StoreContact, overridePhone?
                 h.itemsList,                  // {{4}} — Products
                 h.address,                    // {{5}} — Address
                 h.displayPhone,               // {{6}} — Phone
-                h.total,                      // {{7}} — Order total with delivery
+                h.doorTotal,                  // {{7}} — What the courier collects
                 store.name,                   // {{8}} — Store name (contact line)
                 store.whatsapp,               // {{9}} — Store WhatsApp
             ],
@@ -449,7 +461,7 @@ function buildReminderBody(order: Order, store: StoreContact, overridePhone?: st
                 store.name,                   // {{2}} — Store name
                 h.itemsList,                  // {{3}} — Products
                 h.address,                    // {{4}} — Address
-                h.total,                      // {{5}} — Order total with delivery
+                h.doorTotal,                  // {{5}} — What the courier collects
                 store.name,                   // {{6}} — Store name (contact line)
                 store.whatsapp,               // {{7}} — Store WhatsApp
             ],
@@ -493,8 +505,8 @@ function buildDiscountBody(order: Order, store: StoreContact, discountPercent: n
                 store.name,                   // {{2}} — Store name
                 `${discountPercent}%`,         // {{3}} — Discount (e.g. "10%")
                 h.itemsList,                  // {{4}} — Products
-                h.total,                      // {{5}} — Order total before the offer
-                discountedPrice,              // {{6}} — Order total after the offer
+                h.doorTotal,                  // {{5}} — What the courier would collect without the offer
+                discountedPrice,              // {{6}} — What the courier collects with it
                 store.name,                   // {{7}} — Store name (contact line)
                 store.whatsapp,               // {{8}} — Store WhatsApp
             ],
@@ -542,13 +554,12 @@ export async function loadCustomTemplate(tenantId: string, templateType: Templat
 
 /**
  * Every field a custom message may use, filled for this order with the same
- * values Fermi's own message of this kind sends ("total" and
- * "discounted_price" both include the delivery).
+ * values Fermi's own message of this kind sends ("total" is what the courier
+ * collects).
  */
 export function orderTemplateValues(
     order: Order,
     store: StoreContact,
-    templateType: TemplateType,
     overridePhone?: string,
     discountPercent: number = DEFAULT_DISCOUNT_PERCENT,
     customPrice?: number,
@@ -561,7 +572,7 @@ export function orderTemplateValues(
         products: h.itemsList,
         address: h.address,
         phone: h.displayPhone,
-        total: h.total,
+        total: h.doorTotal,
         store_whatsapp: store.whatsapp,
         discount: `${discountPercent}%`,
         discounted_price: discountedPriceText({ price: order.price, deliveryFee: order.delivery_fee, percent: discountPercent, customPrice }),
@@ -572,13 +583,12 @@ export function orderTemplateValues(
 export function buildCustomTemplateBody(
     order: Order,
     store: StoreContact,
-    templateType: TemplateType,
     custom: CustomOrderTemplate,
     overridePhone?: string,
     discountPercent?: number,
     customPrice?: number,
 ): InteraktTemplateBody {
-    const values = orderTemplateValues(order, store, templateType, overridePhone, discountPercent || DEFAULT_DISCOUNT_PERCENT, customPrice);
+    const values = orderTemplateValues(order, store, overridePhone, discountPercent || DEFAULT_DISCOUNT_PERCENT, customPrice);
     const { countryCode, phoneNumber } = formatPhoneForInterakt(overridePhone || order.phone);
     return {
         countryCode,
@@ -686,7 +696,7 @@ export async function sendTemplateMessage(
     }
 
     const body = custom
-        ? buildCustomTemplateBody(order, store, templateType, custom, overridePhone, discountPercent, customPrice)
+        ? buildCustomTemplateBody(order, store, custom, overridePhone, discountPercent, customPrice)
         : buildTemplateBody(order, store, templateType, overridePhone, discountPercent, customPrice);
     body.template.bodyValues = body.template.bodyValues.map(sanitizeTemplateVar);
     body.template.headerValues = [headerImage];
@@ -749,6 +759,7 @@ async function postTemplate(apiKey: string, body: InteraktTemplateBody, label: s
                     success: false,
                     error: `Interakt API returned invalid response (HTTP ${response.status})`,
                     statusCode: response.status,
+                    maybeSent: failedAnswerMaybeSent(response.status, false),
                 };
             }
 
@@ -761,6 +772,7 @@ async function postTemplate(apiKey: string, body: InteraktTemplateBody, label: s
                     success: false,
                     error: interaktErrorMessage(data) || `HTTP ${response.status}`,
                     statusCode: response.status,
+                    maybeSent: failedAnswerMaybeSent(response.status, true),
                 };
             }
 
@@ -895,7 +907,7 @@ function buildStaffAlertBody(order: Order, staffPhone: string): InteraktTemplate
 
     const itemsList = itemsText(order);
 
-    const totalPrice = `IQD ${templateTotal(order).toLocaleString("en-US")}`;
+    const totalPrice = `IQD ${staffAlertTotal(order).toLocaleString("en-US")}`;
     const addressParts = [order.city || order.governorate_code, order.address_details].filter(Boolean);
     const address = shopperText(addressParts.join(" - "), ADDRESS_MAX) || "غير محدد";
     const customerName = shopperName(order.customer_name ?? "");

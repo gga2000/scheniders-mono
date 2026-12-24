@@ -106,7 +106,13 @@ CREATE TABLE public.abandoned_carts (
     customer_name text,
     city text,
     address text,
-    order_id uuid
+    order_id uuid,
+    locale text,
+    reminded_at timestamptz,
+    consent_at timestamptz,
+    consent_text_version text,
+    delivery_fee_iqd integer,
+    UNIQUE (tenant_id, phone)
 );
 
 CREATE TABLE public.products (
@@ -177,7 +183,36 @@ CREATE TABLE public.orders (
     prime_district jsonb,
     take_kind text,
     taken_by text,
+    is_archived boolean DEFAULT false,
+    contact_count integer DEFAULT 0,
+    last_contacted_at timestamptz,
+    abandoned_cart_at timestamptz,
+    abandoned_cart_outcome text,
+    abandoned_cart_resolved_at timestamptz,
+    abandoned_cart_resolved_by_name text,
+    abandoned_cart_order_id uuid,
     -- Margin columns mask_order_margin hides from a non-admin member.
     product_cost numeric,
     net_profit numeric
 );
+
+CREATE TABLE public.tenants (
+    id uuid PRIMARY KEY,
+    plan text NOT NULL DEFAULT 'start',
+    status text NOT NULL DEFAULT 'active'
+);
+-- Store B's new_orders block, off unless a check turns it on.
+CREATE FUNCTION public.tenant_block_active(p_tenant_id uuid, p_block text) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT p_block = 'new_orders' AND p_tenant_id::text = coalesce(current_setting('test.blocked', true), '')
+$$;
+INSERT INTO public.tenants (id) VALUES
+    ('10000000-0000-4000-8000-00000000000a'), ('10000000-0000-4000-8000-00000000000b');
+CREATE TABLE public.order_events (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    order_id uuid,
+    kind text,
+    actor_id uuid
+);
+-- As live (set_orders_updated_at).
+CREATE FUNCTION public.touch_order() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at := now(); RETURN NEW; END $$;
+CREATE TRIGGER trg_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.touch_order();

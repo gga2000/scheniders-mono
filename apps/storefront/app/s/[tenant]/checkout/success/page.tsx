@@ -4,6 +4,7 @@ import { RenderPage, toSectionTenant, withDefaultSections, withOfferSection } fr
 import { isBuilderConfig } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listProducts, listCategories } from "@/lib/queries";
+import { optionalPart } from "@/lib/catalog-lookup";
 import {
   buildRuntimeContext,
   pickV2Page,
@@ -70,7 +71,7 @@ export default async function CheckoutSuccessPage({
     pickV2Page(v2, "checkout_success") ??
     withDefaultSections({ page_id: "checkout_success", sections: [] });
   const [products, categories, offersOn] = await Promise.all([
-    listProducts(tenant.id, { limit: RELATED_POOL }),
+    optionalPart(listProducts(tenant.id, { limit: RELATED_POOL }), []),
     listCategories(tenant.id),
     storeOffersOn(tenant.id),
   ]);

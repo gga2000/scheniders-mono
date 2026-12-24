@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-06-22. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # Team Chat — Phase 5: Order Superpowers — Design
 
 **Date:** 2026-06-22

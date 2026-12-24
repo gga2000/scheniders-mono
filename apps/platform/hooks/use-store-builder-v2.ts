@@ -1196,7 +1196,7 @@ export function useStoreBuilderV2(
                             lastPersistedSerializedRef.current = "";
                         }
                     } else {
-                        // eslint-disable-next-line no-console -- the full save reconciles; this says why it had to
+                         
                         console.warn(
                             "[patchField] PATCH failed, full-save will reconcile",
                             r.status,
@@ -1204,7 +1204,7 @@ export function useStoreBuilderV2(
                         scheduleReconcileSave();
                     }
                 }).catch((err) => {
-                    // eslint-disable-next-line no-console -- the full save reconciles; this says why it had to
+                     
                     console.warn("[patchField] PATCH error", err);
                     scheduleReconcileSave();
                 });
@@ -1217,7 +1217,7 @@ export function useStoreBuilderV2(
                     }
                 });
             } catch (err) {
-                // eslint-disable-next-line no-console -- the full save reconciles; this says why it had to
+                 
                 console.warn("[patchField] PATCH threw", err);
                 scheduleReconcileSave();
             }

@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { ExternalLink, Loader2, PackageCheck, PackageOpen, RotateCcw, Smartphone, Truck, Undo2, X, Zap } from "lucide-react";
+import { ArrowLeftRight, ExternalLink, Loader2, PackageCheck, PackageOpen, RotateCcw, Smartphone, Truck, Undo2, X, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { Switch } from "@scheniders/ui/switch";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
-import { useReturnsSession } from "@/hooks/use-returns-session";
+import { useReturnsSession, type ScannedReturn } from "@/hooks/use-returns-session";
 import { useProcessReturn, useUndoReturn } from "@/hooks/use-process-return";
 import { useBulkTakeIn, type TakeInResult, type TakeInTarget } from "@/hooks/use-bulk-take-in";
 import { usePrimeQueues } from "@/hooks/use-prime-queues";
@@ -22,12 +22,15 @@ import { primeOnFirstGesture } from "@/lib/returns/sounds";
 import { courierReturnReason } from "@/lib/returns/courier-reason";
 import { returnLanes, ageTone } from "@/lib/returns/lanes";
 import type { TodayReturn } from "@/lib/returns/today";
-import type { ReturnDestination, ReturnItemDestination } from "@/lib/returns/process-return";
+import { isAfterSaleRefusal, type ReturnDestination, type ReturnItemDestination } from "@/lib/returns/process-return";
 import { primeTrack } from "@/lib/prime/track";
 import { extractScannedOrderId } from "@/lib/scan-utils";
 import { formatIQD, cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
 import { ReturnDetailPanel } from "@/components/returns/return-detail-panel";
+import { AfterSaleIntakePanel } from "@/components/returns/after-sale-intake-panel";
+import { AfterSaleScanPanel } from "@/components/returns/after-sale-scan-panel";
+import { useAfterSaleIntake } from "@/hooks/use-after-sale-intake";
 import { ReturnReasonPicker } from "@/components/returns/return-reason-picker";
 import { ReturnsLane } from "./returns-lane";
 import { ReturnsTodayLane } from "./returns-today-lane";
@@ -76,6 +79,8 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     const [lookKey, setLookKey] = useState<string | null>(null);
     const [ticked, setTicked] = useState<Set<string>>(() => new Set());
     const [showPair, setShowPair] = useState(false);
+    const [showAfterSale, setShowAfterSale] = useState(false);
+    const afterSaleWaiting = useAfterSaleIntake(true).data?.items.length ?? 0;
     const [qr, setQr] = useState("");
     const [undoingId, setUndoingId] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -137,7 +142,8 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     markProcessed(item.orderId);
                     setFastDone({ orderId: order.id, orderNumber: order.order_id });
                 } else {
-                    toast.error(t("returnsPage.fastFailed", { order: order.order_id }));
+                    if (result.afterSale.length > 0) toast.warning(t("intake.toast.afterSaleSkipped", { numbers: `#${order.order_id}` }));
+                    else toast.error(t("returnsPage.fastFailed", { order: order.order_id }));
                     setLookKey(item.key);
                 }
             });
@@ -152,6 +158,14 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
 
     const look = session.items.find((i) => i.key === lookKey && i.result !== "done") ?? null;
 
+    /** One parcel is done: on to the next that needs a look, or back to the scan box. */
+    const finishLook = (current: ScannedReturn) => {
+        session.markProcessed(current.orderId);
+        const next = session.items.find((i) => i.key !== current.key && (i.result === "needs_action" || i.result === "never_shipped" || i.result === "after_sale"));
+        setLookKey(next?.key ?? null);
+        inputRef.current?.focus();
+    };
+
     const confirmLook = (reasonLabel: string, destinations: ReturnItemDestination[]) => {
         if (!look?.order) return;
         const current = look;
@@ -160,12 +174,13 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             {
                 onSuccess: () => {
                     toast.success(t("intake.toast.processed", { order: current.order!.order_id }));
-                    session.markProcessed(current.orderId);
-                    const next = session.items.find((i) => i.key !== current.key && (i.result === "needs_action" || i.result === "never_shipped"));
-                    setLookKey(next?.key ?? null);
-                    inputRef.current?.focus();
+                    finishLook(current);
                 },
-                onError: () => toast.error(t("intake.toast.processFailed")),
+                onError: (error) => {
+                    if (!isAfterSaleRefusal(error)) { toast.error(t("intake.toast.processFailed")); return; }
+                    toast.error(t("intake.toast.afterSaleSkipped", { numbers: `#${current.order!.order_id}` }));
+                    void session.refreshItem(current.key);
+                },
             },
         );
     };
@@ -196,6 +211,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
         const numbers = (orders: readonly Order[]) => orders.map((o) => `#${o.order_id}`).join("، ");
         if (result.failed.length > 0) toast.error(t("intake.toast.bulkFailed", { numbers: numbers(result.failed) }));
         if (skipped.length > 0) toast.error(t("intake.toast.bulkNoReason", { numbers: numbers(skipped) }));
+        if (result.afterSale.length > 0) toast.warning(t("intake.toast.afterSaleSkipped", { numbers: numbers(result.afterSale) }));
     };
 
     const takeIn = async (orderIds: readonly string[], dest: ReturnDestination) => {
@@ -214,7 +230,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             if (reasonLabel) targets.push({ order, reasonLabel, dest });
             else skipped.push(order);
         }
-        const result = targets.length > 0 ? await bulk.run(targets, changedBy) : { done: [], failed: [] };
+        const result = targets.length > 0 ? await bulk.run(targets, changedBy) : { done: [], failed: [], afterSale: [] };
         setTicked((prev) => {
             const next = new Set(prev);
             for (const { order } of result.done) next.delete(order.id);
@@ -242,6 +258,19 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     <span className="whitespace-nowrap text-xs text-muted">{t("returnsPage.fallbackReason")}</span>
                     <ReturnReasonPicker value={fallbackReason} onChange={setFallbackReason} options={reasonOptions} />
                 </div>
+                {afterSaleWaiting > 0 && (
+                    <button
+                        type="button"
+                        data-after-sale-waiting
+                        onClick={() => setShowAfterSale(true)}
+                        title={t("intake.emptyHint")}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-(--card-border) px-3 text-xs font-semibold text-foreground hover:bg-black/5"
+                    >
+                        <ArrowLeftRight className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+                        {t("intake.tab.afterSale")}
+                        <span className="rounded-full bg-foreground/10 px-1.5 text-[11px] font-semibold tabular-nums">{afterSaleWaiting}</span>
+                    </button>
+                )}
                 <button
                     type="button"
                     onClick={() => setShowPair((s) => !s)}
@@ -425,6 +454,15 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                 </div>
             )}
 
+            <Dialog open={showAfterSale} onOpenChange={setShowAfterSale}>
+                <DialogContent className="md:max-w-4xl">
+                    <DialogHeader>
+                        <DialogTitle>{t("intake.tab.afterSale")}</DialogTitle>
+                    </DialogHeader>
+                    <AfterSaleIntakePanel onOpenOrder={(id) => window.open(`/orders?order=${id}`, "_blank", "noreferrer")} />
+                </DialogContent>
+            </Dialog>
+
             <Dialog open={look !== null} onOpenChange={(o) => { if (!o) { setLookKey(null); inputRef.current?.focus(); } }}>
                 <DialogContent className="md:max-w-4xl">
                     <DialogHeader>
@@ -443,7 +481,14 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                             )}
                         </DialogTitle>
                     </DialogHeader>
-                    {look?.order ? (
+                    {look?.order && look.result === "after_sale" ? (
+                        <AfterSaleScanPanel
+                            key={look.key}
+                            order={look.order}
+                            onAllReceived={() => finishLook(look)}
+                            onSkip={() => { session.removeItem(look.key); setLookKey(null); }}
+                        />
+                    ) : look?.order ? (
                         <ReturnDetailPanel
                             key={look.order.id}
                             order={look.order}

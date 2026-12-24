@@ -10,8 +10,9 @@ const SIGNED_OUT_PAGES = /^\/(login|forgot-password|reset-password|signup|join\/
 /**
  * The head script that starts the first-load read (lib/boot/schema.ts) as soon
  * as the page's HTML is parsed, while its code is still downloading. It sends
- * the page and the choices the page will open on: /dashboard's `?range=` and
- * /finances' period kept in this browser. The answer waits on
+ * the page and the choices the page will open on: /dashboard's `?range=`,
+ * /finances' period kept in this browser, and whether /customers was opened
+ * by a link with filters. The answer waits on
  * `window.__fermiBoot` for the auth provider to take (lib/boot/take.ts).
  *
  * On /orders it also asks for the list itself (lib/boot/orders.ts), with the
@@ -34,6 +35,7 @@ export const BOOT_SCRIPT = `(function () {
     try { period = localStorage.getItem(${JSON.stringify(FINANCE_PERIOD_STORAGE_KEY)}); } catch (e) { /* storage blocked: the page opens on its default too */ }
     if (period) q.set("financePeriod", period);
   }
+  if (path === "/customers" && location.search) q.set("linked", "1");
   var signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined;
   function ask(url) {
     return fetch(url, { credentials: "same-origin", signal: signal })

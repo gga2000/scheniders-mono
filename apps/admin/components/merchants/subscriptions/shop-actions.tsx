@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight, MessageCircle, Phone, PhoneCall, TriangleAlert } from "lucide-react";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
-import { reminderLink, type DeskShop } from "@/lib/subscription-desk";
+import { askState, reminderLink, type DeskShop } from "@/lib/subscription-desk";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, type ConsoleLang } from "@/lib/console-lang";
 import { useStaffTexts } from "@/hooks/use-staff-texts";
@@ -33,7 +33,7 @@ export const ASK_AR: Partial<Record<DeskShop["state"], string>> = {
  * instead of a dead link.
  */
 function ownerLinks(shop: DeskShop, lang: ConsoleLang, overrides: StaffTextOverrides) {
-  return { whatsapp: reminderLink(shop, overrides), number: ownerWhatsAppNumber(shop.phone), ask: (lang === "ar" ? ASK_AR : ASK)[shop.state] };
+  return { whatsapp: reminderLink(shop, overrides), number: ownerWhatsAppNumber(shop.phone), ask: (lang === "ar" ? ASK_AR : ASK)[askState(shop)] };
 }
 
 /** The sheet row's one button: the state's WhatsApp message. */

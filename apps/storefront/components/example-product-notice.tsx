@@ -33,7 +33,7 @@ export function ExampleProductNotice({
 }) {
   const t = (s: I18nString) => resolveI18n(s, locale);
   return (
-    <main className="px-4 py-bk-section" data-example-product>
+    <div className="px-4 py-bk-section" data-example-product>
       <div className="mx-auto max-w-md">
         {product.image_url && (
           // eslint-disable-next-line @next/next/no-img-element -- a fixed local example photo, already sized (800 px webp)
@@ -89,6 +89,6 @@ export function ExampleProductNotice({
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

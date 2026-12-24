@@ -15,9 +15,17 @@ import { CROSS_SITE_WRITE, isOwnPageWrite } from "@/lib/same-origin";
 import { AUTH_CALLBACK_PATH, NEXT_PAGE, pageAfterSignIn } from "@/lib/page-after-sign-in";
 import { plainPath } from "@/lib/plain-path";
 import { sentryEnvironment } from "@scheniders/shared/sentry-scrub";
+import { createDeadline, supabaseServerFetch } from "@scheniders/shared/supabase-fetch";
 import { CSP_HEADER, REPORT_GROUP, breachReportUrl, newNonce, scriptPolicy } from "@/lib/csp";
 
 const ALLOWED_ROLES = new Set(["super_admin", "support_staff"]);
+
+/**
+ * How long the whole access check may take. auth-js re-sends a failed session
+ * refresh for 30 seconds on its own, past the 25 seconds a middleware has to
+ * answer, so staff would get Vercel's error page instead of "Try again".
+ */
+const ACCESS_CHECK_LIMIT_MS = 12_000;
 
 /** Staff whose access could not be checked: the database or auth server did not answer. */
 const CHECK_FAILED = "Could not check your access. Try again in a moment.";
@@ -90,6 +98,7 @@ async function checkAccess(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: supabaseServerFetch() },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -170,15 +179,22 @@ async function checkAccess(request: NextRequest) {
   // API request. Reading the token first refreshes an expired session, as the
   // auth server's check did before. The row is read under the session's own
   // token and counts only once the auth server has answered for that same user.
-  const tokenCheck = await startStaffCheck(supabase.auth).then(
+  const inTime = createDeadline(ACCESS_CHECK_LIMIT_MS);
+  const tokenCheck = await inTime(startStaffCheck(supabase.auth)).then(
     (checked) => ({ failed: false as const, checked }),
     (error: unknown) => ({ failed: true as const, error }),
   );
 
+  let authAnswer: Awaited<ReturnType<typeof supabase.auth.getUser>>;
+  try {
+    authAnswer = await inTime(supabase.auth.getUser());
+  } catch (error) {
+    return checkFailed("sign-in", error);
+  }
   const {
     data: { user },
     error: userError,
-  } = await supabase.auth.getUser();
+  } = authAnswer;
 
   // Unauthenticated:
   //  - APIs → 401 JSON (so fetch/XHR sees the error, not an HTML redirect).
@@ -236,7 +252,13 @@ async function checkAccess(request: NextRequest) {
   // `admin_users_read_own` RLS policy lets the user read their own row via the
   // anon-authed client. No row is "no access"; a failed read is not. A row of
   // anyone but the user the auth server named is no access.
-  const { data: adminRow, error: adminError, status: adminStatus } = await checked.staffRow;
+  let staffAnswer: Awaited<typeof checked.staffRow>;
+  try {
+    staffAnswer = await inTime(checked.staffRow);
+  } catch (error) {
+    return checkFailed("staff row", error);
+  }
+  const { data: adminRow, error: adminError, status: adminStatus } = staffAnswer;
 
   if (adminError) return checkFailed("staff row", adminError, adminStatus);
 
@@ -285,6 +307,7 @@ async function startStaffCheck(auth: Pick<SupabaseClient["auth"], "getClaims" | 
   if (!accessToken) return null;
   const staffClient = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     accessToken: async () => accessToken,
+    global: { fetch: supabaseServerFetch() },
   });
   return {
     session,

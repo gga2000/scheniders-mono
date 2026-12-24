@@ -197,6 +197,8 @@ describe("a shop whose governorates pay differently, before one is picked", () =
         expect(order, String(style)).not.toContain("بدون التوصيل");
       }
       cleanup();
+      // The next style is another shopper: this one's tab keeps what they picked.
+      window.sessionStorage.clear();
       act(() => useCart.setState({ governorate: null }));
     }
   });

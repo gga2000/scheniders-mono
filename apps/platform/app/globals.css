@@ -649,7 +649,8 @@ body {
    ============================================ */
 
 /* Page background: subtle cyan grid pattern applied globally to main to put grid at the top */
-.dark main {
+.dark main,
+.dark .page-grid {
   background-image:
     linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
@@ -704,143 +705,6 @@ body {
   border: 1px solid #3F3F3F;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
 }
-
-/* Analytics cards — uniform charcoal glass */
-.dark .orders-page .orders-analytics-card {
-  background: #1E1E1E !important;
-  border: 1px solid #333333 !important;
-  box-shadow: none !important;
-  transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
-}
-
-.dark .orders-page .orders-analytics-card:hover {
-  transform: translateY(-2px);
-  border-color: #555555 !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
-}
-
-/* Hide the large decorative background icons */
-.dark .orders-page .orders-analytics-card>div[class*="absolute"][class*="opacity-"] {
-  display: none !important;
-}
-
-/* All card values → white */
-.dark .orders-page .orders-analytics-card h3 {
-  color: #FFFFFF !important;
-}
-
-/* All card subtitles → muted */
-.dark .orders-page .orders-analytics-card span[class*="/80"],
-.dark .orders-page .orders-analytics-card span[class*="font-medium"]:not([class*="uppercase"]) {
-  color: #6B6B6B !important;
-}
-
-/* ---- Per-card neon accent (label + icon badge only) ---- */
-
-/* Card 1: NEW → neon pink */
-.dark .orders-page .orders-analytics-card:nth-child(1) span[class*="uppercase"] {
-  color: #FF6B8A !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(1) div[class*="rounded-lg"][class*="bg-"] {
-  background: rgba(255, 107, 138, 0.12) !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(1) div[class*="rounded-lg"][class*="bg-"] svg {
-  color: #FF6B8A !important;
-}
-
-/* Card 2: CONTACTED → neon amber */
-.dark .orders-page .orders-analytics-card:nth-child(2) span[class*="uppercase"] {
-  color: #FFB347 !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(2) div[class*="rounded-lg"][class*="bg-"] {
-  background: rgba(255, 179, 71, 0.12) !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(2) div[class*="rounded-lg"][class*="bg-"] svg {
-  color: #FFB347 !important;
-}
-
-/* Card 3: CONFIRMED → neon yellow (hero card with subtle glow) */
-.dark .orders-page .orders-analytics-card:nth-child(3) {
-  border-color: rgba(239, 255, 0, 0.2) !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(3):hover {
-  box-shadow: 0 0 20px rgba(239, 255, 0, 0.08) !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(3) span[class*="uppercase"] {
-  color: #EFFF00 !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(3) div[class*="rounded-lg"][class*="bg-"] {
-  background: rgba(239, 255, 0, 0.12) !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(3) div[class*="rounded-lg"][class*="bg-"] svg {
-  color: #EFFF00 !important;
-}
-
-/* Card 4: TRANSIT → neon orange */
-.dark .orders-page .orders-analytics-card:nth-child(4) span[class*="uppercase"] {
-  color: #FF8C42 !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(4) div[class*="rounded-lg"][class*="bg-"] {
-  background: rgba(255, 140, 66, 0.12) !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(4) div[class*="rounded-lg"][class*="bg-"] svg {
-  color: #FF8C42 !important;
-}
-
-/* Card 5: CONVERSION → neon yellow with glow */
-.dark .orders-page .orders-analytics-card:nth-child(5) {
-  border-color: rgba(239, 255, 0, 0.2) !important;
-  box-shadow: 0 0 20px rgba(239, 255, 0, 0.06) !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(5):hover {
-  border-color: rgba(239, 255, 0, 0.35) !important;
-  box-shadow: 0 0 30px rgba(239, 255, 0, 0.12) !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(5) span[class*="uppercase"] {
-  color: #EFFF00 !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(5) div[class*="rounded-lg"][class*="bg-"] {
-  background: rgba(239, 255, 0, 0.12) !important;
-}
-
-.dark .orders-page .orders-analytics-card:nth-child(5) div[class*="rounded-lg"][class*="bg-"] svg {
-  color: #EFFF00 !important;
-}
-
-/* Progress bar track */
-.dark .orders-page .orders-analytics-card:nth-child(5) div[class*="bg-gray-100"] {
-  background: #333333 !important;
-}
-
-/* Progress bar fill → neon yellow gradient with glow */
-.dark .orders-page .orders-analytics-card:nth-child(5) div[class*="bg-gradient-to-r"][class*="from-emerald"] {
-  background: linear-gradient(90deg, #E5243B, #C81E33) !important;
-  box-shadow: 0 0 12px rgba(229, 36, 59, 0.5) !important;
-}
-
-/* Shimmer animation → neon tinted */
-.dark .orders-page .orders-analytics-card:nth-child(5) div[class*="animate-"] {
-  background: linear-gradient(90deg, transparent, rgba(229, 36, 59, 0.2), transparent) !important;
-}
-
-/* Kill the ring-1 from conversion card */
-.dark .orders-page .orders-analytics-card:nth-child(5)[class*="ring-1"] {
-  --tw-ring-shadow: 0 0 transparent !important;
-}
-
 
 /* ---- Level 2 expanded panels (Velocity, Attention, Business) ---- */
 .dark .orders-page .pastel-card {
@@ -1991,58 +1855,58 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 /* --- Notes Cards --- */
 
 /* Order notes (amber theme) → warm neon */
-.dark .order-detail-notes>div:first-child {
+.dark .order-detail-notes>div[data-note="invoice"] {
   background: #2A2A2A !important;
   border-color: rgba(229, 36, 59, 0.2) !important;
 }
 
-.dark .order-detail-notes>div:first-child>div:first-child {
+.dark .order-detail-notes>div[data-note="invoice"]>div:first-child {
   background: rgba(229, 36, 59, 0.06) !important;
   border-color: rgba(229, 36, 59, 0.15) !important;
 }
 
-.dark .order-detail-notes>div:first-child span[class*="text-amber-900"] {
+.dark .order-detail-notes>div[data-note="invoice"] span[class*="text-amber-900"] {
   color: #E5243B !important;
 }
 
-.dark .order-detail-notes>div:first-child span[class*="text-amber-600"] {
+.dark .order-detail-notes>div[data-note="invoice"] span[class*="text-amber-600"] {
   color: rgba(229, 36, 59, 0.5) !important;
 }
 
-.dark .order-detail-notes>div:first-child p[class*="text-amber-800"] {
+.dark .order-detail-notes>div[data-note="invoice"] p[class*="text-amber-800"] {
   color: #D4D4D4 !important;
 }
 
-.dark .order-detail-notes>div:first-child textarea {
+.dark .order-detail-notes>div[data-note="invoice"] textarea {
   background: #1E1E1E !important;
   border-color: rgba(229, 36, 59, 0.2) !important;
   color: white !important;
 }
 
 /* Internal notes (blue theme) → cyan neon */
-.dark .order-detail-notes>div:last-child {
+.dark .order-detail-notes>div[data-note="internal"] {
   background: #2A2A2A !important;
   border-color: rgba(0, 255, 255, 0.2) !important;
 }
 
-.dark .order-detail-notes>div:last-child>div:first-child {
+.dark .order-detail-notes>div[data-note="internal"]>div:first-child {
   background: rgba(0, 255, 255, 0.06) !important;
   border-color: rgba(0, 255, 255, 0.15) !important;
 }
 
-.dark .order-detail-notes>div:last-child span[class*="text-blue-900"] {
+.dark .order-detail-notes>div[data-note="internal"] span[class*="text-blue-900"] {
   color: #00FFFF !important;
 }
 
-.dark .order-detail-notes>div:last-child span[class*="text-blue-600"] {
+.dark .order-detail-notes>div[data-note="internal"] span[class*="text-blue-600"] {
   color: rgba(0, 255, 255, 0.5) !important;
 }
 
-.dark .order-detail-notes>div:last-child p[class*="text-blue-800"] {
+.dark .order-detail-notes>div[data-note="internal"] p[class*="text-blue-800"] {
   color: #D4D4D4 !important;
 }
 
-.dark .order-detail-notes>div:last-child textarea {
+.dark .order-detail-notes>div[data-note="internal"] textarea {
   background: #1E1E1E !important;
   border-color: rgba(0, 255, 255, 0.2) !important;
   color: white !important;
@@ -2522,7 +2386,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
    Focus States
    ============================================ */
 
-*:focus-visible {
+/* A window that holds the focus itself (shared/focus-trap.ts) keeps its own look. */
+:where(:not([data-modal-focus])):focus-visible {
   outline: 2px solid var(--pastel-yellow);
   outline-offset: 2px;
   border-radius: 0.375rem;

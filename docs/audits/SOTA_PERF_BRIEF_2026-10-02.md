@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-02. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Performance & craft audit — what to actually do
 
 **Two-page brief.** The full ledger is `SOTA_PERF_CRAFT_LEDGER_2026-09-17.md` (3,215 lines, 54

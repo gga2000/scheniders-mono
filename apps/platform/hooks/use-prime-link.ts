@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { authedFetch } from "@/lib/authed-fetch";
+import { primeMustNotShip } from "@/lib/prime/desk-state";
 import { primeSyncLateMinutes } from "@/lib/prime/sync-health";
 
 const connectionSchema = z.object({ success: z.literal(true), connected: z.boolean(), branchName: z.string().nullish(), syncedAt: z.string().nullish() });
@@ -84,7 +85,7 @@ export interface PrimeSendProgress {
     total: number;
     /** Order id → Prime's case. */
     sent: ReadonlyMap<string, number>;
-    /** Orders the API did not take (they go in the Excel file). */
+    /** Orders the API did not take that go in the Excel file (not the ones that must not ship at all). */
     failed: ReadonlySet<string>;
     /** The orders of the request in flight. */
     sending: ReadonlySet<string>;
@@ -148,7 +149,7 @@ export function usePrimeLink() {
                     done: result.sent.length + result.skipped.length + result.failed.length,
                     total: orderIds.length,
                     sent: new Map(result.sent.map((s) => [s.orderId, s.caseId])),
-                    failed: new Set([...result.skipped, ...result.failed].map((f) => f.orderId)),
+                    failed: new Set([...result.skipped, ...result.failed.filter((f) => !primeMustNotShip(f.reason))].map((f) => f.orderId)),
                     sending: new Set(sending),
                     retry,
                 });
