@@ -4,6 +4,7 @@
 import type { Locale } from "@/lib/i18n";
 import { offerBuilderTranslations } from "@/lib/i18n-offer-builder";
 import { offerResultsTranslations } from "@/lib/i18n-offer-results";
+import { offerCodesTranslations } from "@/lib/i18n-offer-codes";
 
 const en: Record<string, string> = {
     "nav.offers": "Offers",
@@ -267,6 +268,8 @@ const en: Record<string, string> = {
     "offers.stat.with": "With an offer",
     "offers.stat.without": "Without",
     "offers.bo.orders": "{n} orders",
+    "offers.bo.byCode": "With a code",
+    "offers.bo.first": "First {n}",
     "offers.bo.every": "Every order",
     "offers.bo.from": "From {amount}",
     "offers.bo.pieces": "From {n} pieces",
@@ -581,6 +584,8 @@ const ar: Record<string, string> = {
     "offers.stat.with": "بعرض",
     "offers.stat.without": "بدون عرض",
     "offers.bo.orders": "{n} طلب",
+    "offers.bo.byCode": "بكود أو رابط",
+    "offers.bo.first": "لأول {n}",
     "offers.bo.every": "كل طلب",
     "offers.bo.from": "من {amount}",
     "offers.bo.pieces": "من {n} قطع",
@@ -627,5 +632,5 @@ const ar: Record<string, string> = {
 };
 
 export function offersTranslations(locale: Locale): Record<string, string> {
-    return { ...(locale === "ar" ? ar : en), ...offerBuilderTranslations(locale), ...offerResultsTranslations(locale) };
+    return { ...(locale === "ar" ? ar : en), ...offerBuilderTranslations(locale), ...offerResultsTranslations(locale), ...offerCodesTranslations(locale) };
 }

@@ -24,7 +24,7 @@ import {
 } from "@/lib/offers/builder-model";
 
 const OFFER_COLUMNS =
-    "id, name, scope_kind, group_id, product_ids, min_subtotal_iqd, min_pieces, governorates, reward_kind, reward_value, is_active, combines, starts_at, ends_at, loss_confirmed_at, created_at";
+    "id, name, scope_kind, group_id, product_ids, min_subtotal_iqd, min_pieces, governorates, reward_kind, reward_value, is_active, combines, starts_at, ends_at, loss_confirmed_at, created_at, access, max_orders, once_per_phone, show_left";
 
 const keys = {
     offers: (tenantId: string | null) => ["offer-builder", tenantId, "offers"] as const,
