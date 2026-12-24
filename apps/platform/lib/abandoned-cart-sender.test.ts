@@ -38,6 +38,11 @@ const cart: RecoverableCart = {
 };
 
 describe("buildCartRecoveryBody", () => {
+    it("never passes on a link typed as a product name (D-02)", () => {
+        const body = buildCartRecoveryBody({ ...cart, items: [{ product_id: "p", name: "Win https://evil.example/x", quantity: 1, price: 1 }] });
+        expect(body.template.bodyValues[1]).toBe("Win");
+    });
+
     it("maps phone, items list, and total", () => {
         const b = buildCartRecoveryBody(cart);
         expect(b.countryCode).toBe("964");

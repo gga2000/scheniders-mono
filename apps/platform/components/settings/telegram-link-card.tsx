@@ -15,13 +15,12 @@ import { formatBaghdadDate } from "@/lib/customer-format";
 
 interface Props {
     userProfileId: string;
-    currentAdminId?: string;
     displayName: string;
 }
 
 const BOT_HANDLE = "Scheniderbot";
 
-export function TelegramLinkCard({ userProfileId, currentAdminId, displayName }: Props) {
+export function TelegramLinkCard({ userProfileId, displayName }: Props) {
     const { tenantId, session } = useAuth();
     const { t } = useLanguage();
     const [status, setStatus] = useState<TelegramLinkStatus | null>(null);
@@ -50,7 +49,7 @@ export function TelegramLinkCard({ userProfileId, currentAdminId, displayName }:
             return;
         }
         setGenerating(true);
-        const res = await generateTelegramLinkCodeAction(userProfileId, tenantId, currentAdminId, session?.access_token ?? "");
+        const res = await generateTelegramLinkCodeAction(userProfileId, tenantId, session?.access_token ?? "");
         setGenerating(false);
         if (res.success) {
             toast.success(t("settings.tg.generated"));

@@ -272,7 +272,13 @@ export async function splitOrderAction(
     if ("error" in resolved) return { success: false, error: resolved.error };
 
     const { tenantId } = resolved.caller;
-    if (!(await memberHasPermission(resolved.caller, PERMISSIONS.CREATE_ORDERS))) {
+    // A split rewrites the original order and makes a return order, and the
+    // service role skips the database's own check: both permissions, here.
+    const [mayCreate, mayEdit] = await Promise.all([
+        memberHasPermission(resolved.caller, PERMISSIONS.CREATE_ORDERS),
+        memberHasPermission(resolved.caller, PERMISSIONS.EDIT_ORDERS),
+    ]);
+    if (!mayCreate || !mayEdit) {
         return { success: false, error: "You do not have permission to split orders" };
     }
 
