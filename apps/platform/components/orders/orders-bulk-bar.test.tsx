@@ -10,10 +10,21 @@ import { OrdersBulkBar, type OrdersBulkActions } from "./orders-bulk-bar";
 
 afterEach(cleanup);
 
-const NAMES = ["confirm", "contacted", "deliver", "reject", "completed", "inTransit", "noResponse", "setNew", "archive", "remove", "suspend", "reschedule"] as const;
-
 function renderBar(props: Partial<Parameters<typeof OrdersBulkBar>[0]> = {}) {
-    const actions = Object.fromEntries(NAMES.map((name) => [name, vi.fn()])) as Record<(typeof NAMES)[number], ReturnType<typeof vi.fn>> & OrdersBulkActions;
+    const actions = {
+        confirm: vi.fn(),
+        contacted: vi.fn(),
+        deliver: vi.fn(),
+        reject: vi.fn(),
+        completed: vi.fn(),
+        inTransit: vi.fn(),
+        noResponse: vi.fn(),
+        setNew: vi.fn(),
+        archive: vi.fn(),
+        remove: vi.fn(),
+        suspend: vi.fn(),
+        reschedule: vi.fn(),
+    } satisfies OrdersBulkActions;
     const onSendTemplate = vi.fn();
     const onClear = vi.fn();
     render(
@@ -41,7 +52,7 @@ describe("OrdersBulkBar", () => {
             if (i > 0) openMenu();
             fireEvent.click(screen.getAllByRole("menuitem")[i]);
         }
-        for (const name of NAMES) expect(actions[name], name).toHaveBeenCalledTimes(1);
+        for (const [name, action] of Object.entries(actions)) expect(action, name).toHaveBeenCalledTimes(1);
         expect(onSendTemplate).toHaveBeenCalledTimes(1);
         expect(onClear).toHaveBeenCalledTimes(1);
     });
