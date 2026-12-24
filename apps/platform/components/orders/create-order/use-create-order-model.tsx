@@ -58,6 +58,8 @@ export interface CreateOrderModalProps {
     checkOrderIdExists?: (orderId: string) => Promise<boolean>;
     initialData?: CreateOrderModalInitialData;
     getBlacklistEntry?: (phone: string) => BlacklistEntry | null;
+    /** Given only while the blocked list could not be read: the window says so and offers this. */
+    onRetryBlacklist?: () => void;
 }
 export const ORDER_SOURCES = [
     { id: "whatsapp", labelKey: "orders.create.srcWhatsapp", icon: MessageCircle, color: "text-green-600" },
@@ -142,6 +144,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     checkOrderIdExists,
     initialData,
     getBlacklistEntry,
+    onRetryBlacklist,
 } = props;
     const { t, language } = useLanguage();
     const router = useRouter();
@@ -1132,6 +1135,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         checkOrderIdExists,
         initialData,
         getBlacklistEntry,
+        onRetryBlacklist,
         t,
         language,
         router,

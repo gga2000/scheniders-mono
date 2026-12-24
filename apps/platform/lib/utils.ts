@@ -1,5 +1,5 @@
 // Re-export shared utilities
-import { formatIQD as formatIQDFor } from "@scheniders/shared";
+import { formatIQD as formatIQDFor, internationalPhoneDigits, normalizeIraqiMobile } from "@scheniders/shared";
 import type { Locale } from "@/lib/i18n";
 import { getOrderStatusLabel } from "@/lib/order-status-labels";
 import { mergeOrderItems } from "@/lib/merge-order-items";
@@ -116,20 +116,8 @@ export function parseWholeNumber(raw: string, { allowNegative = false }: { allow
  * Format phone number for WhatsApp link
  */
 function formatPhoneForWhatsApp(phone: string): string {
-    // Remove all non-numeric characters
-    const cleaned = phone.replace(/\D/g, '');
-
-    // Ensure it starts with country code (964 for Iraq)
-    if (!cleaned.startsWith('964')) {
-        // If starts with 0, replace with 964
-        if (cleaned.startsWith('0')) {
-            return '964' + cleaned.substring(1);
-        }
-        // Otherwise prepend 964
-        return '964' + cleaned;
-    }
-
-    return cleaned;
+    const mobile = normalizeIraqiMobile(phone);
+    return mobile ? `964${mobile.slice(1)}` : internationalPhoneDigits(phone);
 }
 
 /**

@@ -18,6 +18,7 @@ import {
 import { StoreLink } from "./helpers/store-context";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { i18nStringOptional, i18nStringSchema } from "./_schema";
+import { liveCategoryHref } from "./helpers/category-href";
 import { isOptimizableImageHost } from "./helpers/image";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -158,7 +159,7 @@ function CategorySpotlightPair({
       : props.items.map((item, i) => ({
           key: String(i),
           label: resolveI18n(item.label_i18n, locale),
-          href: item.href,
+          href: liveCategoryHref(item.href, ctx.categories),
           image_url: item.image_url,
           count: 0,
         }));

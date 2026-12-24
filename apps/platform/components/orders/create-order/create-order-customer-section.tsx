@@ -8,6 +8,7 @@ import { Label } from "@scheniders/ui/label";
 import { cn } from "@/lib/utils";
 import { normalizeIraqiPhone } from "@/lib/order-utils";
 import { User, Phone, MapPin, Banknote, CreditCard, Clock, Ban, Mic, AlertTriangle } from "lucide-react";
+import { BlacklistFailedNote } from "../blacklist-failed-note";
 import { OrderCustomerRiskPanel } from "../order-customer-risk-panel";
 import { GovernorateOptions } from "../governorate-options";
 import type { CreateOrderModel } from "./use-create-order-model";
@@ -20,7 +21,7 @@ import { useTextDir } from "@/hooks/use-language";
 
 /** One section of CreateOrderModal. */
 export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
-    const { getBlacklistEntry, t, orderType, formData, errors, updateField, setPrimeDistrict, phoneInput, secondaryPhoneInput, prepaidHeard, confirmPrepaidHeard } = m;
+    const { getBlacklistEntry, onRetryBlacklist, t, orderType, formData, errors, updateField, setPrimeDistrict, phoneInput, secondaryPhoneInput, prepaidHeard, confirmPrepaidHeard } = m;
     const textDir = useTextDir();
     return (
         <>
@@ -109,6 +110,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                             })()}
                         </div>
 
+                            {onRetryBlacklist && <BlacklistFailedNote onRetry={onRetryBlacklist} />}
                             {/* Pre-flight COD-risk panel (two-axis VALUE + RISK) */}
                             <OrderCustomerRiskPanel phone={formData.phone} />
 
@@ -181,7 +183,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                         <div className="space-y-1">
                             <Label htmlFor="create-order-address" className="text-[11px] text-muted flex items-center gap-1">
                                 <MapPin className="h-3 w-3" />
-                                {t("orders.create.fullAddress")}
+                                {t("orders.create.fullAddress")} <span className="text-red-500">*</span>
                             </Label>
                             <div className="relative isolate">
                                 <Textarea

@@ -15,6 +15,7 @@ import { useSidebar } from "@/components/layout/dashboard-layout";
 import { MobileOrdersList } from "./MobileOrdersList";
 import { MobileSearchModal } from "./MobileSearchModal";
 import { OrderSearchBanner } from "@/components/orders/order-search-banner";
+import { OrdersBlacklistNote } from "@/components/orders/orders-blacklist-note";
 import { MobileFilterModal } from "./MobileFilterModal";
 import { OrderDetailsModal } from "@/components/orders/order-details-modal";
 import { Order } from "@/lib/supabase";
@@ -359,6 +360,7 @@ export function MobileOrdersPage() {
             <div className="flex-1 mt-3">
                 <div className="px-3">
                     <OrderSearchBanner count={filteredOrders.length} />
+                    <OrdersBlacklistNote />
                 </div>
                 {previewing && <OrderListPreviewStrip aboveMobileNav />}
                 {listLoading ? (
