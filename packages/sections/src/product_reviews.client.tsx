@@ -511,7 +511,8 @@ export function ProductReviewsRender({
     ) : (
       <CenteredSectionHeader
         title={heading}
-        align="start"
+        align="reading"
+        locale={locale}
         titleField="heading_i18n"
       />
     );

@@ -62,7 +62,7 @@ export function PlanPicker({
                 <div>
                     <h3 className="text-base font-semibold text-foreground">{t("plans.title")}</h3>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        <bdi>{t(mode === "paid" ? "plans.subtitle" : "plans.subtitleTrial")}</bdi>
+                        <bdi>{t(mode === "paid" ? "plans.subtitle" : mode === "locked" ? "plans.subtitleLocked" : "plans.subtitleTrial")}</bdi>
                     </p>
                 </div>
                 <label className="flex items-center gap-3 rounded-xl border border-(--card-border) bg-muted/20 px-3 py-2">

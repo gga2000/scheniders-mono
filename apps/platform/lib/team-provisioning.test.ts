@@ -7,6 +7,8 @@ const OTHER = "22222222-2222-4222-8222-222222222222";
 let profile: { id: string } | null = null;
 let invites: { id: string; tenant_id: string; display_name: string | null }[] = [];
 let accept: (args: { _invite_id: string }) => FakeResult = () => ({ data: { success: true } });
+/** Whether nobody but the mailbox's owner can know the password. */
+let ownersPassword = true;
 let fake = fakeServiceClient((call) => respond(call));
 
 function respond(call: FakeCall): FakeResult {
@@ -17,7 +19,10 @@ function respond(call: FakeCall): FakeResult {
 
 function freshFake() {
     fake = fakeServiceClient((call) => respond(call), {
-        rpc: (name, args) => (name === "accept_team_invite" ? accept(args as { _invite_id: string }) : {}),
+        rpc: (name, args) => {
+            if (name === "accept_team_invite") return accept(args as { _invite_id: string });
+            return name === "auth_mailbox_proven" ? { data: ownersPassword } : {};
+        },
     });
 }
 
@@ -29,6 +34,7 @@ import { provisionInvitedUserIfNeeded } from "./team-provisioning";
 
 beforeEach(() => {
     profile = null;
+    ownersPassword = true;
     invites = [{ id: "invite-1", tenant_id: TENANT, display_name: "New Hire" }];
     accept = () => ({ data: { success: true, tenant_id: TENANT } });
     freshFake();
@@ -40,7 +46,7 @@ describe("provisionInvitedUserIfNeeded — a new person", () => {
             id: "user-1",
             email: "Hire@Example.com",
             name: "Google Name",
-            emailConfirmed: true,
+            emailConfirmed: true, byInvite: true, mailbox: "new_password",
         });
         expect(result).toEqual({ provisioned: true, reason: "ok" });
         expect(fake.rpcCalls).toEqual([
@@ -55,12 +61,12 @@ describe("provisionInvitedUserIfNeeded — a new person", () => {
 
     it("uses their account name when the owner typed none", async () => {
         invites = [{ id: "invite-1", tenant_id: TENANT, display_name: null }];
-        await provisionInvitedUserIfNeeded({ id: "user-1", email: "hire@example.com", name: "Google Name", emailConfirmed: true });
+        await provisionInvitedUserIfNeeded({ id: "user-1", email: "hire@example.com", name: "Google Name", emailConfirmed: true, byInvite: true, mailbox: "new_password" });
         expect(fake.rpcCalls[0]?.args).toMatchObject({ _display_name: "Google Name" });
     });
 
     it("reads only pending invites that have not expired, oldest first", async () => {
-        await provisionInvitedUserIfNeeded({ id: "user-1", email: "hire@example.com", emailConfirmed: true });
+        await provisionInvitedUserIfNeeded({ id: "user-1", email: "hire@example.com", emailConfirmed: true, byInvite: true, mailbox: "new_password" });
         const read = fake.calls.find((c) => c.table === "team_invites");
         expect(read?.filters).toEqual(
             expect.arrayContaining([
@@ -74,7 +80,7 @@ describe("provisionInvitedUserIfNeeded — a new person", () => {
 
     it("queues someone with no invite for staff review", async () => {
         invites = [];
-        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "stranger@example.com", emailConfirmed: true });
+        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "stranger@example.com", emailConfirmed: true, byInvite: true, mailbox: "new_password" });
         expect(result).toEqual({ provisioned: false, reason: "no-invite-logged" });
         expect(fake.calls.find((c) => c.table === "access_requests")?.op).toBe("upsert");
         expect(fake.rpcCalls).toHaveLength(0);
@@ -83,7 +89,7 @@ describe("provisionInvitedUserIfNeeded — a new person", () => {
     it("reports a refused invite (store full) as not provisioned", async () => {
         accept = () => ({ error: { message: "team is full", code: "PT402", hint: "TEAM_LIMIT" } });
         freshFake();
-        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "hire@example.com", emailConfirmed: true });
+        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "hire@example.com", emailConfirmed: true, byInvite: true, mailbox: "new_password" });
         expect(result).toEqual({ provisioned: false, reason: "accept-failed" });
     });
 });
@@ -98,7 +104,7 @@ describe("provisionInvitedUserIfNeeded — someone who already has an account", 
     });
 
     it("takes every invite, so both stores join their store switcher", async () => {
-        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "owner@example.com", emailConfirmed: true });
+        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "owner@example.com", emailConfirmed: true, byInvite: true, mailbox: "new_password" });
         expect(result).toEqual({ provisioned: true, reason: "accepted-existing" });
         expect(fake.rpcCalls.map((c) => (c.args as { _invite_id: string })._invite_id)).toEqual(["invite-6", "invite-7"]);
     });
@@ -109,14 +115,14 @@ describe("provisionInvitedUserIfNeeded — someone who already has an account", 
                 ? { data: { success: false, error: "revoked" } }
                 : { data: { success: true, tenant_id: OTHER } };
         freshFake();
-        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "owner@example.com", emailConfirmed: true });
+        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "owner@example.com", emailConfirmed: true, byInvite: true, mailbox: "new_password" });
         expect(result).toEqual({ provisioned: true, reason: "accepted-existing" });
         expect(fake.rpcCalls).toHaveLength(2);
     });
 
     it("with no invite, changes nothing and queues nothing", async () => {
         invites = [];
-        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "owner@example.com", emailConfirmed: true });
+        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "owner@example.com", emailConfirmed: true, byInvite: true, mailbox: "new_password" });
         expect(result).toEqual({ provisioned: false, reason: "already-provisioned" });
         expect(fake.calls.some((c) => c.table === "access_requests")).toBe(false);
     });
@@ -124,9 +130,46 @@ describe("provisionInvitedUserIfNeeded — someone who already has an account", 
 
 describe("provisionInvitedUserIfNeeded — unproven email", () => {
     it("never accepts an invite for an address the user has not confirmed", async () => {
-        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "hire@example.com", emailConfirmed: false });
+        const result = await provisionInvitedUserIfNeeded({ id: "user-1", email: "hire@example.com", emailConfirmed: false, byInvite: true, mailbox: "opened" });
         expect(result.provisioned).toBe(false);
         expect(fake.rpcCalls).toHaveLength(0);
         expect(fake.calls.some((c) => c.table === "team_invites")).toBe(false);
+    });
+});
+
+describe("provisionInvitedUserIfNeeded — a login another shop made (audit S-1)", () => {
+    const signIn = (mailbox: "new_password" | "opened" | "none") =>
+        provisionInvitedUserIfNeeded({ id: "user-1", email: "hire@example.com", emailConfirmed: true, byInvite: true, mailbox });
+    const accepted = () => fake.rpcCalls.filter((c) => c.name === "accept_team_invite").length;
+
+    it("takes nothing while someone else may know the password, and says a new one is needed", async () => {
+        ownersPassword = false;
+        expect(await signIn("opened")).toEqual({ provisioned: false, reason: "needs-password" });
+        expect(accepted()).toBe(0);
+        expect((await signIn("new_password")).provisioned).toBe(true);
+    });
+
+    it("takes the invite from a link when the password is the owner's own", async () => {
+        expect((await signIn("opened")).provisioned).toBe(true);
+    });
+
+    it("takes nothing when the sign-in says nothing about the mailbox, confirmed or not", async () => {
+        expect(await signIn("none")).toEqual({ provisioned: false, reason: "mailbox-unproven" });
+        expect(accepted()).toBe(0);
+    });
+});
+
+describe("provisionInvitedUserIfNeeded — signing in without the invite's link", () => {
+    const signIn = () =>
+        provisionInvitedUserIfNeeded({ id: "user-1", email: "hire@example.com", emailConfirmed: true, byInvite: false, mailbox: "new_password" });
+
+    it("joins a new person to the shop that invited them", async () => {
+        expect((await signIn()).provisioned).toBe(true);
+    });
+
+    it("leaves someone who already has a shop where they are", async () => {
+        profile = { id: "user-1" };
+        expect(await signIn()).toEqual({ provisioned: false, reason: "already-provisioned" });
+        expect(fake.rpcCalls).toEqual([]);
     });
 });

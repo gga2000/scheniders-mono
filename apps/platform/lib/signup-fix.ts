@@ -80,9 +80,12 @@ export async function emailInUse(db: ServiceClient, email: string, userId: strin
  * first; an allowance the change did not spend is taken back.
  */
 async function setAccountEmail(db: ServiceClient, userId: string, email: string): Promise<void> {
+    // The link mailed to the old address confirms the account until the new
+    // one replaces it, so from here on "confirmed" alone no longer proves who
+    // owns the address (auth_mailbox_proven reads this mark).
     const { error: allowError } = await db.from("auth_contact_writes").insert({ user_id: userId, kind: "email" });
     if (allowError) throw new Error(`Email change not allowed: ${allowError.message}`);
-    const { error: authError } = await db.auth.admin.updateUserById(userId, { email });
+    const { error: authError } = await db.auth.admin.updateUserById(userId, { email, app_metadata: { signup_email_moved: true } });
     if (!authError) return;
     const { error: unspentError } = await db.from("auth_contact_writes").delete().eq("user_id", userId).eq("kind", "email");
     const unspent = unspentError ? ` (allowance not taken back: ${unspentError.message})` : "";
@@ -97,11 +100,13 @@ async function setCopiesOfEmail(db: ServiceClient, userId: string, tenantId: str
     if (storeError) throw new Error(`Store email not changed: ${storeError.message}`);
 }
 
-export type EmailChange = { ok: true } | { ok: false; waitSeconds: number } | { ok: false; error: Error };
+export type EmailChange = { ok: true } | { ok: false; confirmed: true } | { ok: false; waitSeconds: number } | { ok: false; error: Error };
 
 /**
  * Moves an unconfirmed account from `from` to `to` and mails `to` a new
- * confirm link, which also retires the one mailed to `from`. When the mail
+ * confirm link, which also retires the one mailed to `from`. When that old
+ * link was opened in the moment between (the account would then be confirmed
+ * for an address nobody proved), or the mail
  * cannot go out (the auth server's pause between two mails, or a failure),
  * everything goes back to `from`. A failure to go back is thrown: the
  * account is then half moved, and that is never kept quiet.
@@ -137,7 +142,13 @@ export async function changeSignupEmail(
 
     // The auth server finds the account by the address, now `to`, and gives it a new token.
     const { error: sendError } = await db.auth.resend({ type: "signup", email: to, options: { emailRedirectTo: redirectTo } });
-    if (!sendError) return { ok: true };
+    if (!sendError) {
+        const { data, error: readError } = await db.auth.admin.getUserById(userId);
+        if (!readError && !data.user.email_confirmed_at) return { ok: true };
+        // Nothing was mailed to a confirmed account; unknown counts as confirmed.
+        await back(readError ? new Error(`Account not read again: ${readError.message}`) : new Error("The old link confirmed the account"));
+        return readError ? { ok: false, error: new Error(`Account not read again: ${readError.message}`) } : { ok: false, confirmed: true };
+    }
 
     const cause = new Error(`Confirm mail not sent: ${sendError.message}`);
     await back(cause);

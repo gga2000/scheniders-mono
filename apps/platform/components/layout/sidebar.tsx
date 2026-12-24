@@ -193,6 +193,7 @@ export function Sidebar({
                         open={stackOpen}
                         onToggle={() => stacks.toggle(item.href, stackOpen)}
                         label={t(item.key)}
+                        actionLabel={t(stackOpen ? "nav.hidePages" : "nav.showPages", { place: t(item.key) })}
                         accent="var(--nav-accent)"
                         className="bottom-0.5 right-1"
                     />

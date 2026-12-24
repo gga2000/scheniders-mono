@@ -58,7 +58,7 @@ import type { StoreConfigV2, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
-import { readsRtl } from "./helpers/reading";
+import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import {
   SOFT_CARD,
   SOFT_FIELD,
@@ -67,7 +67,7 @@ import {
   SoftPrimaryBody,
   SoftWhatsappLink,
 } from "./helpers/soft-commerce";
-import { cn } from "./helpers/utils";
+import { FIELD_BORDER, cn } from "./helpers/utils";
 import { cs } from "./cart_checkout.strings";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { EmptyCartState } from "./helpers/empty-cart";
@@ -88,6 +88,7 @@ const STRINGS = {
   deliveryDetails: { en: "Delivery details", ar: "تفاصيل التوصيل", ku: "زانیاری گەیاندن" },
   fullName: { en: "Full name", ar: "الاسم الكامل", ku: "ناوی تەواو" },
   phone: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی مۆبایل" },
+  required: { en: "This field is required.", ar: "لازم تعبّي هذا الحقل.", ku: "ئەم خانەیە پێویستە." },
   phoneInvalid: {
     en: "Enter a valid Iraqi mobile number, e.g. 0770 123 4567.",
     // The example number sits in an LTR isolate, or the Arabic line shows it as «4567 123 0770».
@@ -289,6 +290,8 @@ export function CheckoutFormRender({
   // Phone is validated on blur (not with an HTML `pattern`) so the shopper
   // gets a readable, localised message instead of the browser's tooltip.
   const [phoneError, setPhoneError] = useState(false);
+  /** Required fields the shopper tried to send empty (by field name). */
+  const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
   // EC17: one stable idempotency key per cart submission — reused across retries
   // (flaky-3G re-tap where the first response was lost) so the server dedupes,
   // then cleared on success so the next order gets a fresh key.
@@ -786,21 +789,54 @@ export function CheckoutFormRender({
     }`;
   }
 
-  // Soft fields read from the reading edge, as the express form's do.
+  // Fields read from the reading edge, as the express form's do.
   const inputCls = soft
     ? cn(SOFT_FIELD, rtl ? "text-right" : "text-left")
-    : "w-full px-3 py-3 font-body text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus";
+    : cn(
+        "w-full px-3 py-3 font-body text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus",
+        readingTextClass(locale),
+      );
   const inputStyle: React.CSSProperties | undefined = soft
     ? undefined
     : {
         backgroundColor: "var(--bk-surface, #ffffff)",
-        border: INK_BORDER,
+        border: FIELD_BORDER,
         borderRadius: "var(--bk-radius-input, 0.75rem)",
         color: "var(--bk-ink, #1a1a1a)",
       };
   const labelCls = soft
     ? cn(SOFT_LABEL, rtl ? "text-right" : "text-left")
-    : "block font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft mb-bk-2xs";
+    : cn("block font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft mb-bk-2xs", readingTextClass(locale));
+  // A missed field says so under itself, in the store's words. The browser's
+  // own bubble names one field at a time and speaks the phone's language,
+  // which on many Iraqi phones is English.
+  const isMissing = (name: string, value: string) => missing.has(name) && value.trim() === "";
+  const requiredField = (name: string, value: string) => ({
+    required: true,
+    "aria-invalid": isMissing(name, value) || undefined,
+    onInvalid: (e: React.InvalidEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+      const field = e.currentTarget;
+      if (!field.validity.valueMissing) return;
+      e.preventDefault();
+      setMissing((seen) => new Set(seen).add(name));
+      if (field.form?.querySelector("[name]:invalid") === field) field.focus();
+    },
+  });
+  const fieldStyle = (name: string, value: string): React.CSSProperties | undefined =>
+    inputStyle && isMissing(name, value) ? { ...inputStyle, borderColor: "var(--bk-danger, #dc2626)" } : inputStyle;
+  const missingLine = (name: string, value: string) =>
+    isMissing(name, value) ? (
+      <span
+        role="alert"
+        data-missing-field={name}
+        className={cn("mt-bk-2xs block font-label font-bold text-xs text-bk-danger", readingTextClass(locale))}
+      >
+        <bdi>{s("required")}</bdi>
+      </span>
+    ) : null;
+
+  // The soft layout keeps the row order its stores already run with.
+  const rowCls = soft ? "" : readingRowClass(locale);
 
   const steps = [s("stepCart"), s("stepDetails"), s("stepConfirm")];
   const submitting = status === "submitting";
@@ -831,11 +867,11 @@ export function CheckoutFormRender({
         {/* Step indicator — not in soft: the express path has no steps,
             and «التأكيد» would be a third name for the order action. */}
         {!soft && (
-        <ol className="flex items-center justify-center gap-bk-xs font-label font-bold text-[11px] bk-caps tracking-[0.15em]">
+        <ol className={cn("flex items-center justify-center gap-bk-xs font-label font-bold text-xs bk-caps tracking-[0.15em]", readingRowClass(locale))}>
           {steps.map((label, i) => {
             const active = i === 1; // "Details" is the current step
             return (
-              <li key={label} className="flex items-center gap-bk-xs">
+              <li key={label} className={cn("flex items-center gap-bk-xs", readingRowClass(locale))}>
                 <span
                   className="px-2.5 py-1"
                   aria-current={active ? "step" : undefined}
@@ -854,7 +890,7 @@ export function CheckoutFormRender({
                 </span>
                 {i < steps.length - 1 && (
                   <span aria-hidden="true" className="text-bk-ink-faint">
-                    ›
+                    {rtl ? "‹" : "›"}
                   </span>
                 )}
               </li>
@@ -866,7 +902,7 @@ export function CheckoutFormRender({
         {/* "We'll contact you to confirm" reassurance callout */}
         {callPromise && (
           <div
-            className={soft ? cn(SOFT_CARD, "flex items-start gap-3 p-bk-md", rtl && "flex-row-reverse text-right") : "flex items-start gap-3 p-bk-md"}
+            className={cn(soft && SOFT_CARD, "flex items-start gap-3 p-bk-md", rtl && "flex-row-reverse text-right")}
             style={
               soft
                 ? undefined
@@ -918,7 +954,8 @@ export function CheckoutFormRender({
           ) : (
           <CenteredSectionHeader
             as="h1"
-            align="start"
+            align="reading"
+            locale={locale}
             title={s("deliveryDetails")}
             className="mb-bk-md"
           />
@@ -930,8 +967,11 @@ export function CheckoutFormRender({
             className="space-y-bk-sm"
           >
             {recognised && (
-              <p data-testid="welcome-back" className="flex items-center justify-between gap-bk-xs rounded-bk-input bg-bk-decor-a/40 px-3 py-2 text-xs sm:text-sm text-bk-ink">
-                <span className="inline-flex items-center gap-1.5">
+              <p
+                data-testid="welcome-back"
+                className={cn("flex items-center justify-between gap-bk-xs rounded-bk-input bg-bk-decor-a/40 px-3 py-2 text-xs sm:text-sm text-bk-ink", rowCls)}
+              >
+                <span className={cn("inline-flex items-center gap-1.5", rowCls)}>
                   <MaterialIcon name="waving_hand" className="text-sm" />
                   {s("welcomeBack")}
                 </span>
@@ -950,12 +990,13 @@ export function CheckoutFormRender({
                 type="text"
                 name="name"
                 autoComplete="name"
-                required
+                {...requiredField("name", form.customer_name)}
                 value={form.customer_name}
                 onChange={(e) => set("customer_name", e.target.value)}
                 className={inputCls}
-                style={inputStyle}
+                style={fieldStyle("name", form.customer_name)}
               />
+              {missingLine("name", form.customer_name)}
             </label>
 
             {/* Phone with +964 prefix */}
@@ -968,7 +1009,7 @@ export function CheckoutFormRender({
                   <div
                     className={cn(
                       "flex overflow-hidden rounded-bk-input border-bk bg-bk-surface focus-within:ring-2 focus-within:ring-bk-focus",
-                      phoneError ? "border-bk-danger" : "border-bk-divider",
+                      phoneError || isMissing("phone", form.phone) ? "border-bk-danger" : "border-bk-divider",
                     )}
                   >
                     <span className="flex shrink-0 items-center bg-bk-surface-alt px-3 font-bk-display text-base font-black text-bk-ink">
@@ -977,7 +1018,7 @@ export function CheckoutFormRender({
                     <input
                       type="tel"
                       name="phone"
-                      required
+                      {...requiredField("phone", form.phone)}
                       inputMode="tel"
                       autoComplete="tel-national"
                       placeholder="770 000 0000"
@@ -989,7 +1030,7 @@ export function CheckoutFormRender({
                       onBlur={() => {
                         if (form.phone.trim() !== "") validatePhone();
                       }}
-                      aria-invalid={phoneError || undefined}
+                      aria-invalid={phoneError || isMissing("phone", form.phone) || undefined}
                       aria-describedby={phoneError ? phoneErrorId : undefined}
                       className="min-h-[52px] w-full min-w-0 bg-transparent px-4 font-bk-body text-base text-bk-ink placeholder:text-bk-ink-faint focus-visible:outline-none"
                     />
@@ -1001,7 +1042,7 @@ export function CheckoutFormRender({
                     style={{
                       backgroundColor: ACCENT_TINT,
                       color: "var(--bk-ink, #1a1a1a)",
-                      border: INK_BORDER,
+                      border: FIELD_BORDER,
                       borderRight: "none",
                       borderRadius:
                         "var(--bk-radius-input, 0.75rem) 0 0 var(--bk-radius-input, 0.75rem)",
@@ -1012,7 +1053,7 @@ export function CheckoutFormRender({
                   <input
                     type="tel"
                     name="phone"
-                    required
+                    {...requiredField("phone", form.phone)}
                     inputMode="tel"
                     autoComplete="tel-national"
                     placeholder="770 000 0000"
@@ -1024,14 +1065,14 @@ export function CheckoutFormRender({
                     onBlur={() => {
                       if (form.phone.trim() !== "") validatePhone();
                     }}
-                    aria-invalid={phoneError || undefined}
+                    aria-invalid={phoneError || isMissing("phone", form.phone) || undefined}
                     aria-describedby={phoneError ? phoneErrorId : undefined}
-                    className={inputCls}
+                    className={cn(inputCls, "text-left")}
                     style={{
                       ...inputStyle,
                       borderRadius:
                         "0 var(--bk-radius-input, 0.75rem) var(--bk-radius-input, 0.75rem) 0",
-                      ...(phoneError
+                      ...(phoneError || isMissing("phone", form.phone)
                         ? { borderColor: "var(--bk-danger, #dc2626)" }
                         : {}),
                     }}
@@ -1039,6 +1080,7 @@ export function CheckoutFormRender({
                 </div>
                 )}
               </label>
+              {!phoneError && missingLine("phone", form.phone)}
               {phoneError && (
                 <p
                   id={phoneErrorId}
@@ -1058,12 +1100,13 @@ export function CheckoutFormRender({
                   name="email"
                   inputMode="email"
                   autoComplete="email"
-                  required={props.require_email}
+                  {...requiredField("email", form.email)}
                   value={form.email}
                   onChange={(e) => set("email", e.target.value)}
                   className={inputCls}
-                  style={inputStyle}
+                  style={fieldStyle("email", form.email)}
                 />
+                {missingLine("email", form.email)}
               </label>
             )}
 
@@ -1073,11 +1116,11 @@ export function CheckoutFormRender({
                 <select
                   name="governorate"
                   autoComplete="address-level1"
-                  required
+                  {...requiredField("governorate", form.governorate_code)}
                   value={form.governorate_code}
                   onChange={(e) => set("governorate_code", e.target.value)}
                   className={inputCls}
-                  style={inputStyle}
+                  style={fieldStyle("governorate", form.governorate_code)}
                 >
                   <option value="" disabled>
                     {s("governoratePlaceholder")}
@@ -1088,6 +1131,7 @@ export function CheckoutFormRender({
                     </option>
                   ))}
                 </select>
+                {missingLine("governorate", form.governorate_code)}
               </label>
               <label className="block">
                 <span className={labelCls}>{s("area")}</span>
@@ -1095,12 +1139,13 @@ export function CheckoutFormRender({
                   type="text"
                   name="city"
                   autoComplete="address-level2"
-                  required
+                  {...requiredField("city", form.city)}
                   value={form.city}
                   onChange={(e) => set("city", e.target.value)}
                   className={inputCls}
-                  style={inputStyle}
+                  style={fieldStyle("city", form.city)}
                 />
+                {missingLine("city", form.city)}
               </label>
             </div>
 
@@ -1109,14 +1154,15 @@ export function CheckoutFormRender({
               <textarea
                 name="address"
                 autoComplete="street-address"
-                required
+                {...requiredField("address", form.address_details)}
                 rows={3}
                 placeholder={s("addressPlaceholder")}
                 value={form.address_details}
                 onChange={(e) => set("address_details", e.target.value)}
-                className={inputCls + " resize-y"}
-                style={inputStyle}
+                className={cn(inputCls, "resize-y")}
+                style={fieldStyle("address", form.address_details)}
               />
+              {missingLine("address", form.address_details)}
             </label>
 
             {(props.require_notes || form.notes) && (
@@ -1132,12 +1178,13 @@ export function CheckoutFormRender({
                 <textarea
                   name="notes"
                   rows={2}
-                  required={props.require_notes}
+                  {...(props.require_notes ? requiredField("notes", form.notes) : {})}
                   value={form.notes}
                   onChange={(e) => set("notes", e.target.value)}
-                  className={inputCls + " resize-y"}
-                  style={inputStyle}
+                  className={cn(inputCls, "resize-y")}
+                  style={fieldStyle("notes", form.notes)}
                 />
+                {missingLine("notes", form.notes)}
               </label>
             )}
 
@@ -1164,7 +1211,7 @@ export function CheckoutFormRender({
                 className={
                   soft
                     ? cn("mb-1 w-full font-bk-body text-[13px] font-bold text-bk-ink-soft", rtl ? "text-right" : "text-left")
-                    : "font-display font-black text-base bk-caps mb-bk-xs"
+                    : cn("mb-bk-xs w-full font-display font-black text-base bk-caps", readingTextClass(locale))
                 }
               >
                 {s("paymentMethod")}
@@ -1186,7 +1233,7 @@ export function CheckoutFormRender({
                 </div>
               ) : (
               <div
-                className="flex items-center gap-3 px-4 py-3"
+                className={cn("flex items-center gap-3 px-4 py-3", readingRowClass(locale))}
                 style={{
                   backgroundColor:
                     "color-mix(in srgb, var(--bk-success, #7cf0bd) 18%, transparent)",
@@ -1197,7 +1244,7 @@ export function CheckoutFormRender({
                 }}
               >
                 <MaterialIcon name="payments" className="text-2xl" />
-                <span className="font-display font-black text-base bk-caps flex-1">
+                <span className={cn("flex-1 font-display font-black text-base bk-caps", readingTextClass(locale))}>
                   {s("cod")}
                 </span>
                 <MaterialIcon
@@ -1210,15 +1257,15 @@ export function CheckoutFormRender({
 
             {/* Trust pills */}
             {pills.length > 0 && (
-              <ul className="-mx-1 flex flex-wrap gap-bk-xs pt-bk-2xs">
+              <ul className={cn("-mx-1 flex flex-wrap gap-bk-xs pt-bk-2xs", rowCls)}>
                 {pills.map((pill) => (
                   <li
                     key={pill.label}
-                    className={
-                      soft
-                        ? "inline-flex items-center gap-2 rounded-bk-pill bg-bk-surface-alt px-3 py-1.5 font-bk-body text-xs font-bold text-bk-ink"
-                        : "inline-flex items-center gap-2 px-3 py-1.5 font-label font-bold text-xs bk-caps"
-                    }
+                    className={cn(
+                      "inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold",
+                      rowCls,
+                      soft ? "rounded-bk-pill bg-bk-surface-alt font-bk-body text-bk-ink" : "font-label bk-caps",
+                    )}
                     style={
                       soft
                         ? undefined
@@ -1249,15 +1296,11 @@ export function CheckoutFormRender({
                   </span>
                 </p>
               ) : (
-              <p
-                className="font-body text-sm text-bk-ink-soft inline-flex items-center gap-2"
-                data-i18n-field={reassuranceLine.own ? "reassurance_text_i18n" : undefined}
-              >
-                <MaterialIcon
-                  name="visibility"
-                  className="text-xl text-bk-primary"
-                />
-                {reassuranceLine.text}
+              <p className={cn("flex items-center gap-2 font-body text-sm text-bk-ink-soft", readingRowClass(locale))}>
+                <MaterialIcon name="visibility" className="shrink-0 text-xl text-bk-primary-text" />
+                <span data-i18n-field={reassuranceLine.own ? "reassurance_text_i18n" : undefined} className={readingTextClass(locale)}>
+                  {reassuranceLine.text}
+                </span>
               </p>
               )
             )}
@@ -1306,19 +1349,17 @@ export function CheckoutFormRender({
             {pointsToEarn > 0 && (
               <p
                 data-points-to-earn={pointsToEarn}
-                className="inline-flex items-center gap-1.5 font-body text-sm text-bk-ink-soft"
+                className={cn("items-center gap-1.5 font-body text-sm text-bk-ink-soft", soft ? "inline-flex" : "flex", rowCls)}
               >
-                <MaterialIcon name="loyalty" className="text-base" />
+                <MaterialIcon name="loyalty" className="shrink-0 text-base" />
                 {s("earnOnDelivery").replace("{points}", formatPoints(pointsToEarn, locale))}
               </p>
             )}
 
             {/* Loyalty: a previous order number proves the phone is theirs */}
             {loyaltyCfg?.enabled && normalizeIraqiMobile(form.phone) && (
-              <label className="block space-y-bk-xs" data-testid="checkout-points-order">
-                <span className="font-label font-bold text-xs text-bk-ink-soft">
-                  {s("pointsOrderLabel")}
-                </span>
+              <label className="block" data-testid="checkout-points-order">
+                <span className={labelCls}>{s("pointsOrderLabel")}</span>
                 <input
                   name="loyalty_order_number"
                   type="text"
@@ -1328,7 +1369,7 @@ export function CheckoutFormRender({
                   value={pointsOrderNumber}
                   onChange={(e) => setPointsOrderNumber(e.target.value)}
                   placeholder={s("pointsOrderPlaceholder")}
-                  className="w-full px-3 py-2 font-body text-base tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
+                  className={cn(inputCls, "tabular-nums")}
                   style={inputStyle}
                 />
               </label>
@@ -1348,8 +1389,8 @@ export function CheckoutFormRender({
                       }
                 }
               >
-                <div className="flex items-center justify-between gap-bk-sm">
-                  <span className="font-display font-black text-sm bk-caps inline-flex items-center gap-2 tabular-nums">
+                <div className={cn("flex items-center justify-between gap-bk-sm", rowCls)}>
+                  <span className={cn("inline-flex items-center gap-2 font-display font-black text-sm bk-caps tabular-nums", rowCls)}>
                     <MaterialIcon name="loyalty" className="text-xl" />
                     {s("youHavePoints").replace("{points}", formatPoints(pointsBalance ?? 0, locale))}
                   </span>
@@ -1361,7 +1402,7 @@ export function CheckoutFormRender({
                     {s("useAll")}
                   </button>
                 </div>
-                <div className="flex items-center gap-bk-sm" dir="ltr">
+                <div className={cn("flex items-center gap-bk-sm", rowCls)}>
                   <input
                     type="number"
                     min={0}
@@ -1376,7 +1417,7 @@ export function CheckoutFormRender({
                       );
                       setRedeemPoints(Math.min(n, pointsBalance ?? 0));
                     }}
-                    className="w-24 px-3 py-2 font-body text-base tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
+                    className={cn(inputCls, "w-24 tabular-nums")}
                     style={inputStyle}
                   />
                   <span className="font-label font-bold text-sm tabular-nums">
@@ -1441,18 +1482,20 @@ export function CheckoutFormRender({
                   {s("placingOrder")}
                 </>
               ) : (
-                <>
-                  {submitLabel}
-                  {items.length > 0 && delivery.known && (
-                    <>
-                      {" — "}
-                      <bdi className="tabular-nums">
-                        {formatPrice(total, locale)}
-                      </bdi>
-                    </>
-                  )}
-                  <MaterialIcon name="arrow_forward" />
-                </>
+                <span className={cn("inline-flex items-center gap-2", readingRowClass(locale))}>
+                  <bdi>
+                    {submitLabel}
+                    {items.length > 0 && delivery.known && (
+                      <>
+                        {" — "}
+                        <bdi className="tabular-nums">
+                          {formatPrice(total, locale)}
+                        </bdi>
+                      </>
+                    )}
+                  </bdi>
+                  <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} />
+                </span>
               )}
             </ChunkyButton>
             )}

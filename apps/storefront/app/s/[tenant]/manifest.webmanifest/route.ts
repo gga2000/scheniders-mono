@@ -88,7 +88,10 @@ export async function GET(
             "Content-Type": "application/manifest+json; charset=utf-8",
             // Published config changes rarely; a short shared cache keeps the
             // manifest cheap without stranding a merchant on old branding.
-            "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+            // The merchant's draft view is theirs alone and never shared.
+            "Cache-Control": tenant.is_draft_view
+                ? "private, no-store"
+                : "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
         },
     });
 }

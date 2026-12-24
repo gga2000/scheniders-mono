@@ -221,7 +221,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen p-6 md:p-8 bg-[var(--background)]">
+    <div className="bidi-text min-h-screen p-6 md:p-8 bg-[var(--background)]">
       <div className="max-w-[1920px] mx-auto space-y-6">
 
         {/* Header */}
