@@ -6,14 +6,14 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
-import { CardBuy, cardLine, LookPrice, LowStock, ProductPhoto, productHref } from "../shared";
+import { CardBuy, cardLine, LookPrice, LowStock, PHOTO_EDGE, ProductPhoto, productHref } from "../shared";
 
 function DawnCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const line = cardLine(product);
   return (
     <article className={cn("flex flex-col", readsRtl(locale) ? "text-right [direction:rtl]" : "text-left")}>
       <div className="relative">
-        <StoreLink href={productHref(product)} aria-label={product.name} className="group relative block aspect-[5/6] overflow-hidden rounded-2xl bg-bk-surface-alt">
+        <StoreLink href={productHref(product)} aria-label={product.name} className={cn("group relative block aspect-[5/6] overflow-hidden rounded-2xl bg-bk-surface-alt", PHOTO_EDGE)}>
           <ProductPhoto
             product={product}
             priority={priority}
@@ -21,8 +21,8 @@ function DawnCard({ product, locale, priority, lowStockThreshold }: LookCardProp
             className="transition-transform duration-700 group-hover:scale-[1.03] motion-reduce:transition-none"
           />
         </StoreLink>
-        <div className="absolute bottom-2.5 end-2.5 text-[#2b1a14] [--bk-on-primary:#2b1a14] [--bk-primary:#fffaf6]">
-          <CardBuy product={product} locale={locale} />
+        <div className="absolute bottom-2.5 end-2.5 z-[1] rounded-full text-[#2b1a14] shadow-[0_1px_8px_rgb(43_26_20/.16)] [--bk-on-primary:#2b1a14] [--bk-primary:#fffaf6]">
+          <CardBuy product={product} locale={locale} onPhoto />
         </div>
       </div>
       <StoreLink href={productHref(product)} className="mt-3 flex flex-1 flex-col">
