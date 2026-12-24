@@ -79,6 +79,8 @@ async function readSupportView(
  *
  * A support look-only sign-in has no membership: it reads as a viewer while
  * its 30-minute session on this shop is live.
+ *
+ * Throws when any of the reads fails: who the user is then stays unknown.
  */
 export async function readTenantAccess(
     client: SupabaseClient,
@@ -99,14 +101,19 @@ export async function readTenantAccess(
                 .eq("user_id", userId)
                 .eq("status", "active")
                 .maybeSingle()
-            : Promise.resolve({ data: null }),
+            : Promise.resolve({ data: null, error: null }),
         client.from("role_permissions").select("role, permission"),
         tenantId
             ? client.from("user_permissions").select("permission, is_granted")
                 .eq("tenant_id", tenantId)
                 .eq("user_id", userId)
-            : Promise.resolve({ data: null }),
+            : Promise.resolve({ data: null, error: null }),
     ]);
+    // An unanswered read is not "no role": taken as one, a dropped line showed
+    // a shop's own admin the "no permission" page.
+    const failed = membershipResult.error ?? rolePermsResult.error ?? userOverridesResult.error;
+    if (failed) throw new Error(`Access read failed: ${failed.message}`);
+
     const memberRole = resolveEffectiveRole(
         args.platformRole,
         (membershipResult.data as { role: string } | null)?.role,

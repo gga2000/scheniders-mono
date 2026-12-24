@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { Download, Key, FileText, Upload, Loader2, ExternalLink } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { uploadFile } from "@/lib/upload-file";
 import { publicEnv as env } from "@/lib/env-public";
 import {
     DIGITAL_FILES_BUCKET,
@@ -55,11 +56,7 @@ export function DigitalFieldsSection({ formData, updateField }: DigitalFieldsSec
             // The shop's own folder in the private bucket, stored under the
             // type its extension names (the bucket refuses any other type).
             const path = digitalFilePath(tenantId, kind.ext);
-            const { error: uploadError } = await supabase.storage
-                .from(DIGITAL_FILES_BUCKET)
-                .upload(path, file, { contentType: kind.contentType, upsert: false });
-
-            if (uploadError) throw uploadError;
+            await uploadFile(DIGITAL_FILES_BUCKET, path, file, { contentType: kind.contentType });
 
             updateField("download_url", digitalFileRef(env.NEXT_PUBLIC_SUPABASE_URL, path));
             updateField("file_size", formatFileSize(file.size));
