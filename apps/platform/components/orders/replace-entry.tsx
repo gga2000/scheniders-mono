@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight } from "lucide-react";
 import type { Order } from "@/types/order";
-import { createAfterSaleOrderAction } from "@/app/actions/after-sale";
+import { createAfterSaleOrderAction, type AfterSaleInput, type AfterSaleResult } from "@/app/actions/after-sale";
+import { orderWriteErrorMessage } from "@/lib/order-status-guard";
+import { saveOnce } from "@/lib/save-once";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { orderKeys } from "@/hooks/use-orders-query";
@@ -53,18 +55,23 @@ export function ReplaceEntry({
     }, [order.items, wanted]);
 
     const submit = async (request: ReplacementRequest) => {
-        const result = await createAfterSaleOrderAction(
-            {
-                kind: "replacement",
-                originalOrderId: order.id,
-                lines: request.lines.map((l) => ({ originalLine: l.index, qty: l.quantity })),
-                outLines: request.outItems.map((i) => ({ productId: i.productId, variantId: i.variantId, qty: i.quantity })),
-                chargeFee: request.chargeFee,
-                notes: request.note || null,
-                amount: request.amount,
-            },
-            await freshAccessToken(),
-        );
+        const input: AfterSaleInput = {
+            kind: "replacement",
+            originalOrderId: order.id,
+            lines: request.lines.map((l) => ({ originalLine: l.index, qty: l.quantity })),
+            outLines: request.outItems.map((i) => ({ productId: i.productId, variantId: i.variantId, qty: i.quantity })),
+            chargeFee: request.chargeFee,
+            notes: request.note || null,
+            amount: request.amount,
+        };
+        // On a lost answer the same refund or replacement is asked for again,
+        // and the server returns the one it already made.
+        const result = await saveOnce(
+            "after-sale",
+            input,
+            async (requestId) => createAfterSaleOrderAction({ ...input, requestId }, await freshAccessToken()),
+            (saved) => saved.success,
+        ).catch((err: unknown): AfterSaleResult => ({ success: false, error: orderWriteErrorMessage(err, t) }));
         if (!result.success) return { success: false, error: result.error };
 
         await Promise.all([

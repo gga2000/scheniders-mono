@@ -1,4 +1,9 @@
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { togetherFetch } from "@/lib/together";
+
+/** Our own small status reads travel with the page's other reads. */
+const sendTogether = togetherFetch("");
 
 /** Thrown when there is no signed-in session to call our API with. */
 export class SignedOutError extends Error {
@@ -8,11 +13,21 @@ export class SignedOutError extends Error {
     }
 }
 
+/**
+ * The access token, or undefined when signed out. An expired token that could
+ * not be renewed because the server did not answer is neither: that throws the
+ * connection error, so nobody is told "signed out" for a dropped line.
+ */
+async function sessionToken(): Promise<string | undefined> {
+    const { data, error } = await supabase.auth.getSession();
+    if (error && isAuthRetryableFetchError(error)) throw error;
+    return data.session?.access_token;
+}
+
 async function currentToken(): Promise<string> {
     // getSession refreshes a session whose access token has expired, so this
     // is a usable token even right after the laptop wakes from sleep.
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
+    const token = await sessionToken();
     if (!token) throw new SignedOutError();
     return token;
 }
@@ -24,8 +39,7 @@ async function currentToken(): Promise<string> {
  * (audit R2 N4). Empty when signed out, which the action refuses as before.
  */
 export async function freshAccessToken(): Promise<string> {
-    const { data } = await supabase.auth.getSession();
-    return data.session?.access_token ?? "";
+    return (await sessionToken()) ?? "";
 }
 
 /**
@@ -43,7 +57,7 @@ export async function authedFetch(input: string, init: RequestInit = {}): Promis
     const send = (token: string) => {
         const headers = new Headers(init.headers);
         headers.set("Authorization", `Bearer ${token}`);
-        return fetch(input, { ...init, headers });
+        return sendTogether(input, { ...init, headers });
     };
     const response = await send(await currentToken());
     if (response.status !== 401) return response;

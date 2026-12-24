@@ -25,6 +25,7 @@ import {
     type FollowUpWindow,
 } from "@/lib/follow-up-window";
 import { BOT_AVATAR } from "@/lib/follow-up-state";
+import { contradictingReply } from "@/lib/orders/customer-reply-flags";
 import { isSystemActor } from "@/lib/order-format-utils";
 import type { Order } from "@/types/order";
 
@@ -384,7 +385,7 @@ export function buildWaView(input: {
     if (RUNNING.has(order.status)) {
         return { strip: runningStrip(order, messages, replies, auto, now), messages, replies, discountPercent };
     }
-    return { strip: { mode: "done", line: doneLine(messages, replies, changes) }, messages, replies, discountPercent };
+    return { strip: { mode: "done", line: doneLine(order.status, messages, replies, changes) }, messages, replies, discountPercent };
 }
 
 function runningStrip(order: WaOrder, messages: WaMessage[], replies: WaReply[], auto: WaAutoSend | null, now: Date): WaStrip {
@@ -494,7 +495,7 @@ function runningCaption(
     return { kind: "arrived", step: last.purpose, next };
 }
 
-function doneLine(messages: WaMessage[], replies: WaReply[], changes: StatusChangeRow[]): WaLine | null {
+function doneLine(status: Order["status"], messages: WaMessage[], replies: WaReply[], changes: StatusChangeRow[]): WaLine | null {
     const tap = [...replies].reverse().find((r) => r.action !== null) ?? null;
     // The last confirm or cancel, from any status: staff cancelling an order the
     // customer had confirmed is the decision that stands.
@@ -502,6 +503,13 @@ function doneLine(messages: WaMessage[], replies: WaReply[], changes: StatusChan
         .filter((c) => c.from_status !== null && (c.to_status === "confirmed" || c.to_status === "cancelled"))
         .sort((a, b) => ms(a.changed_at) - ms(b.changed_at))
         .pop() ?? null;
+
+    // Pressed after the order had moved on, and the opposite of where it stands:
+    // the order did not follow it, so it is what the customer pressed, not the answer.
+    const movedOrder = !!tap && !!change && change.to_status === tap.action && Math.abs(ms(change.changed_at) - ms(tap.at)) <= STAMP_MATCH_MS;
+    if (tap?.action && contradictingReply(tap.action, status) && !movedOrder && (!change || ms(change.changed_at) < ms(tap.at))) {
+        return { kind: "reply", reply: tap };
+    }
 
     let answer: WaLine | null = null;
     const afterStep = (at: string): "reminder" | "discount" | null => {

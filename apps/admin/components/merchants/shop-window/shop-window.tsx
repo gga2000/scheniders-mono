@@ -72,7 +72,7 @@ function useRoomForColumn(): boolean {
 const FRAME =
   "outline-none inset-x-0 top-[clamp(12px,4.4dvh,40px)] mx-auto h-[min(880px,calc(100dvh-clamp(12px,4.4dvh,40px)-16px))] w-[min(1180px,calc(100vw-32px))] rounded-[24px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)]";
 const FRAME_FULL = "outline-none inset-3 rounded-[20px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)]";
-const OVERLAY = "bg-[rgba(24,22,18,0.46)] backdrop-blur-none";
+const OVERLAY = "bg-[rgba(24,22,18,0.46)] backdrop-blur-none md:backdrop-blur-none";
 
 /**
  * The shop window: one shop over the Merchants list, built for going through

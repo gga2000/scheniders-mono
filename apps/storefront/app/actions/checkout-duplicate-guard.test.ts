@@ -30,7 +30,7 @@ vi.mock("next/headers", () => ({
 // Piece 1's instant WhatsApp confirmation: queued for a new order only.
 vi.mock("@/lib/order-confirmation-queue", () => ({ queueOrderConfirmation: vi.fn() }));
 // The checkout rate limit has its own suite (checkout-rate-limit.test.ts).
-vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null }));
+vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null, countPlacedOrder: async () => undefined }));
 
 import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
@@ -111,11 +111,6 @@ function line(productId: string, price: number, quantity: number) {
   return { product_id: productId, variant_id: null, name: "client name", variant_name: null, price, quantity };
 }
 
-const pointsDeltas = (fake: ReturnType<typeof install>) =>
-  fake.rpcCalls
-    .filter((c) => c.fn === "adjust_customer_points")
-    .map((c) => [c.args._reason, c.args._delta]);
-
 beforeEach(() => vi.clearAllMocks());
 
 describe("submitCheckout → create_storefront_order", () => {
@@ -166,11 +161,9 @@ describe("submitCheckout → create_storefront_order", () => {
       loyaltyOrderNumber: "4260910007",
     });
     expect(res).toEqual({ success: true, replayed: true, duplicate: true });
-    // The redemption this call made is given back: no order used it.
-    expect(pointsDeltas(fake)).toEqual([
-      ["redeem", -2000],
-      ["redeem_refund", 2000],
-    ]);
+    // The points travel with the order, so the database takes none here.
+    expect(fake.rpcCalls.find((c) => c.fn === "create_storefront_order")?.args._order_data).toMatchObject({ redeem_points: 2000 });
+    expect(fake.rpcCalls.some((c) => c.fn === "adjust_customer_points")).toBe(false);
     expect(fake.writes.some((w) => w.table === "abandoned_carts")).toBe(false);
     expect(fake.writes.some((w) => w.table === "referrals")).toBe(false);
     // The existing order had its WhatsApp confirmation when it was placed.

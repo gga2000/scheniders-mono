@@ -4,6 +4,7 @@ import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useRef, useState } from "react";
 import { StickyNote, Plus, Trash2, ArrowUp, ArrowDown, Upload, X, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { uploadFile as sendFile } from "@/lib/upload-file";
 import type { NoteCardFormData } from "@/hooks/use-product-editor";
 import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
@@ -131,12 +132,9 @@ function NoteCardRow({
         try {
             const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
             // Same bucket + prefixing pattern as the gallery / main image uploads.
-            const filePath = `note-cards/${productId || "temp"}/${Date.now()}.${fileExt}`;
+            const filePath = `note-cards/${productId || "temp"}/${crypto.randomUUID()}.${fileExt}`;
 
-            const { error } = await supabase.storage
-                .from("product-images")
-                .upload(filePath, file, { cacheControl: "3600", upsert: true });
-            if (error) throw error;
+            await sendFile("product-images", filePath, file, { cacheControl: "3600" });
 
             const { data: urlData } = supabase.storage
                 .from("product-images")

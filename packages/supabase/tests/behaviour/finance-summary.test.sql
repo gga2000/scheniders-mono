@@ -43,6 +43,8 @@ INSERT INTO public.prime_shipments (order_id, tenant_id, shipment_status, shipme
   ('e0000000-0000-4000-8000-000000000001', :S, 'DELIVERED', 5000, 1, '2026-12-05 12:00+03'),
   ('e0000000-0000-4000-8000-000000000002', :S, 'DELIVERED', 5000, null, '2026-12-05 12:00+03'),
   ('e0000000-0000-4000-8000-000000000006', :S, 'PART_DELIVERED', 6000, null, '2026-12-08 12:00+03'),
+  -- Came back: the customer pays this fee, not the shop.
+  ('e0000000-0000-4000-8000-000000000009', :S, 'FAILED_DELIVER_RETURNED_TO_SENDER', 5000, null, '2026-12-07 12:00+03'),
   ('f0000000-0000-4000-8000-000000000001', :T, 'DELIVERED', 7000, null, '2026-12-05 12:00+03');
 
 INSERT INTO public.delivery_imports (id, tenant_id, status, actual_amount_received, payment_date) VALUES
@@ -80,5 +82,6 @@ SELECT pg_temp.eq((s->'cash'->'statement'->>'price_gap')::numeric, 0::numeric, '
 
 -- The days add up to the period.
 SELECT pg_temp.eq((SELECT sum((d->>'courier')::numeric + (d->>'courier_file')::numeric) FROM jsonb_array_elements(s->'daily') d), 7000::numeric,
-                  'daily delivery = 10,000 + 4,000 - 8,000 + 1,000') FROM f;
+                  'daily delivery = 10,000 + 4,000 - 8,000 + 1,000, without the returned parcel''s fee') FROM f;
+SELECT pg_temp.eq((s->'failed'->>'prime_returned_fee')::numeric, 5000::numeric, 'the returned parcel''s fee is still reported') FROM f;
 SELECT pg_temp.eq(has_function_privilege('authenticated', 'public.finance_summary_core(uuid,date,date)', 'EXECUTE'), false, 'closed to members');

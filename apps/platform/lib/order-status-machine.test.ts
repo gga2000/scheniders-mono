@@ -98,6 +98,11 @@ describe("classifyTransition", () => {
 });
 
 describe("resolveStatusForOrder", () => {
+    it("turns completed into refund_delivered too: a refund has no completed state", () => {
+        expect(resolveStatusForOrder({ is_return: true }, "completed")).toBe("refund_delivered");
+        expect(resolveStatusForOrder({ is_return: false }, "completed")).toBe("completed");
+    });
+
     it("turns delivered into refund_delivered for a return order only", () => {
         expect(resolveStatusForOrder({ is_return: true }, "delivered")).toBe("refund_delivered");
         expect(resolveStatusForOrder({ is_return: false }, "delivered")).toBe("delivered");

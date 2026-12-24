@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { hasFeature, type PlanFeature } from "@scheniders/shared/plan-features";
-import type { Order } from "@/types/order";
 
 /*
  * Regression test for the "NEW app isn't sending" bug.
@@ -15,38 +14,26 @@ import type { Order } from "@/types/order";
 
 const H = vi.hoisted(() => ({
     send: vi.fn(),
-    state: { order: null as Order | null, autoSend: true, confirmation: true, plan: "growth" },
-    updates: [] as Array<{ table: string; values: Record<string, unknown> }>,
+    flag: vi.fn(async () => {}),
+    plan: "growth",
+    db: null as import("@/lib/__fixtures__/memory-supabase").MemorySupabase | null,
 }));
 
-vi.mock("@/lib/supabase-server", () => ({
-    createSupabaseServiceClient: () => ({
-        // The database's answer (tenant_has_feature) for the plans as shipped: automatic WhatsApp is a Team tool.
-        rpc: async (fn: string, args: { p_key: string }) =>
-            fn === "tenant_has_feature"
-                ? { data: hasFeature({ plan: H.state.plan, status: "active" }, args.p_key as PlanFeature), error: null }
-                : { data: null, error: null },
-        from: (table: string) => ({
-            select: () => ({
-                eq: () => {
-                    const result = async () =>
-                        table === "orders"
-                            ? { data: H.state.order, error: null }
-                            : table === "app_settings"
-                                ? { data: { value: { enabled: H.state.autoSend, confirmation_enabled: H.state.confirmation } }, error: null }
-                                : { data: null, error: null };
-                    const chain = { single: result, maybeSingle: result, eq: () => chain };
-                    return chain;
-                },
+vi.mock("@/lib/supabase-server", async () => {
+    const { MemorySupabase } = await import("@/lib/__fixtures__/memory-supabase");
+    const db = new MemorySupabase();
+    H.db = db;
+    return {
+        createSupabaseServiceClient: () => ({
+            ...db.client(),
+            // The database's answer (tenant_has_feature) for the plans as shipped: automatic WhatsApp is a Team tool.
+            rpc: async (fn: string, args: { p_key: string }) => ({
+                data: fn === "tenant_has_feature" ? hasFeature({ plan: H.plan, status: "active" }, args.p_key as PlanFeature) : null,
+                error: null,
             }),
-            insert: async () => ({ error: null }),
-            update: (values: Record<string, unknown>) => {
-                H.updates.push({ table, values });
-                return { eq: async () => ({ error: null }) };
-            },
         }),
-    }),
-}));
+    };
+});
 
 vi.mock("@/lib/interakt", () => ({
     sendTemplateMessage: H.send,
@@ -54,36 +41,50 @@ vi.mock("@/lib/interakt", () => ({
 }));
 
 vi.mock("@/lib/whatsapp-error-handler", () => ({
-    flagOrderForWhatsAppFailure: vi.fn(async () => {}),
+    flagOrderForWhatsAppFailure: H.flag,
     clearWhatsAppFailureFlags: vi.fn(async () => {}),
 }));
 
+import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { triggerImmediateConfirmation, dispatchWhatsAppEvent } from "./whatsapp-dispatcher";
 
 const fetchSpy = vi.fn();
+createSupabaseServiceClient();
+const db = H.db!;
+let setting: Record<string, unknown>;
+const order = () => db.rows("orders")[0];
 
 beforeEach(() => {
     H.send.mockReset();
     H.send.mockResolvedValue({ success: true, messageId: "m1" });
-    H.state.autoSend = true;
-    H.state.confirmation = true;
-    H.state.plan = "growth";
-    H.updates.length = 0;
-    H.state.order = {
-        id: "uuid-1",
-        tenant_id: "t1",
-        order_id: "7209",
-        customer_name: "محمد حسن",
-        phone: "07728790786",
-        items: [{ name: "انفوي", quantity: 1, price: 34750 }],
-        price: 34750,
-        status: "new",
-    } as unknown as Order;
+    H.flag.mockClear();
+    H.plan = "growth";
+    setting = { enabled: true, confirmation_enabled: true };
+    db.errors = {};
+    db.beforeUpdate = {};
+    db.tables = {
+        app_settings: [{ tenant_id: "t1", key: "whatsapp_auto_send", value: setting }],
+        orders: [{
+            id: "uuid-1",
+            tenant_id: "t1",
+            order_id: "7209",
+            customer_name: "محمد حسن",
+            phone: "07728790786",
+            items: [{ name: "انفوي", quantity: 1, price: 34750 }],
+            price: 34750,
+            status: "new",
+        }],
+    };
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
     fetchSpy.mockReset();
     vi.stubGlobal("fetch", fetchSpy);
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
 
 describe("whatsapp-dispatcher in-process dispatch", () => {
     it("triggerImmediateConfirmation sends WITHOUT any HTTP self-call", async () => {
@@ -93,28 +94,28 @@ describe("whatsapp-dispatcher in-process dispatch", () => {
     });
 
     it("reports notFound for a missing order and does not send", async () => {
-        H.state.order = null;
+        db.tables.orders = [];
         const r = await dispatchWhatsAppEvent({ orderId: "missing" });
         expect(r.notFound).toBe(true);
         expect(H.send).not.toHaveBeenCalled();
     });
 
     it("skips (no send) when auto-send is disabled", async () => {
-        H.state.autoSend = false;
+        setting.enabled = false;
         const r = await dispatchWhatsAppEvent({ orderId: "uuid-1" });
         expect(r.skipped).toBe(true);
         expect(H.send).not.toHaveBeenCalled();
     });
 
     it("sends nothing for a shop on Start: automatic WhatsApp is a Team tool, whatever its switch says", async () => {
-        H.state.plan = "starter";
+        H.plan = "starter";
         const r = await dispatchWhatsAppEvent({ orderId: "uuid-1" });
         expect(r.skipped).toBe(true);
         expect(H.send).not.toHaveBeenCalled();
     });
 
     it("skips the confirmation when the shop switched it off, with the main switch on", async () => {
-        H.state.confirmation = false;
+        setting.confirmation_enabled = false;
         const r = await dispatchWhatsAppEvent({ orderId: "uuid-1", templateType: "confirmation" });
         expect(r.skipped).toBe(true);
         expect(H.send).not.toHaveBeenCalled();
@@ -122,12 +123,42 @@ describe("whatsapp-dispatcher in-process dispatch", () => {
 
     it("attributes the automatic send to the bot, so the card does not show a contacted order with nobody behind it", async () => {
         await dispatchWhatsAppEvent({ orderId: "uuid-1" });
-        const orderWrite = H.updates.find((u) => u.table === "orders" && "contact_count" in u.values);
-        expect(orderWrite?.values).toMatchObject({
+        expect(order()).toMatchObject({
+            status: "contacted",
+            contact_count: 1,
             last_followup_by_name: "الإرسال التلقائي",
             last_followup_by_avatar: "bot",
             last_followup_type: "confirmation",
         });
-        expect(typeof orderWrite?.values.last_followup_at).toBe("string");
+        expect(typeof order().last_followup_at).toBe("string");
+    });
+
+    it.each([["trashed", { deleted_at: "2026-12-06T14:13:00Z" }], ["archived", { is_archived: true }]])("sends nothing for a %s order", async (_name, values) => {
+        Object.assign(order(), values);
+        expect(await dispatchWhatsAppEvent({ orderId: "uuid-1" })).toEqual({ success: true, skipped: true });
+        expect(H.send).not.toHaveBeenCalled();
+    });
+
+    it("counts the message without taking the order back when it moved on while it was sent", async () => {
+        db.beforeUpdate.orders = () => { order().status = "in_transit"; };
+        await dispatchWhatsAppEvent({ orderId: "uuid-1" });
+        expect(order()).toMatchObject({ status: "in_transit", contact_count: 1 });
+        expect(order().last_contacted_at).toBeTruthy();
+        expect(db.rows("order_status_history")).toHaveLength(0);
+    });
+
+    it.each(["orders", "app_settings"])("flags the order when reading %s fails, since its one confirmation is already claimed", async (table) => {
+        db.errors[table] = { message: "timeout" };
+        expect((await dispatchWhatsAppEvent({ orderId: "uuid-1" })).success).toBe(false);
+        expect(H.send).not.toHaveBeenCalled();
+        expect(H.flag).toHaveBeenCalledWith("uuid-1", expect.objectContaining({ success: false }), expect.anything(), expect.anything());
+    });
+
+    it("flags and logs the order when the send throws before anything goes out", async () => {
+        H.send.mockRejectedValue(new Error("wallet read failed"));
+        expect(await dispatchWhatsAppEvent({ orderId: "uuid-1" })).toEqual({ success: false, error: "wallet read failed" });
+        expect(H.flag).toHaveBeenCalledTimes(1);
+        expect(db.rows("whatsapp_logs")).toMatchObject([{ status: "failed", order_uuid: "uuid-1" }]);
+        expect(order().status).toBe("new");
     });
 });

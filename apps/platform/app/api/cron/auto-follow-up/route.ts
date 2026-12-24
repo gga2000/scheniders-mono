@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyQstashCallback } from "@/lib/qstash-verify";
-import { sendTemplateMessage, TEMPLATE_NAMES, type TemplateType } from "@/lib/interakt";
+import { nothingToCollect, sendTemplateMessage, TEMPLATE_NAMES, type SendTemplateResult, type TemplateType } from "@/lib/interakt";
 import { env } from "@/lib/env";
 import { scheduleFollowUpInWindow } from "@/lib/follow-up-schedule";
 import { isInsideWindow } from "@/lib/follow-up-window";
@@ -76,6 +76,11 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ skipped: true, reason: "test_order" });
     }
 
+    // Nobody waits for an answer on an order in the trash or the archive.
+    if (order.deleted_at || order.is_archived) {
+        return NextResponse.json({ skipped: true, reason: "trashed_or_archived" });
+    }
+
     // Automatic follow-ups are a Team tool; a shop that moved to Start stops here.
     const plan = await shopHasFeature(supabaseAdmin(), order.tenant_id, "whatsapp.auto");
     if (!plan.ok) return NextResponse.json({ success: false, error: plan.error }, { status: 500 });
@@ -136,6 +141,11 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ skipped: true, reason: "discounts_disabled" });
     }
 
+    // A paid order has no price left to take a discount off.
+    if (templateType === "discount" && nothingToCollect(order)) {
+        return NextResponse.json({ skipped: true, reason: "nothing_to_collect" });
+    }
+
     // Never message a customer outside the store's daytime window. QStash can
     // fire late or retry, so the window is re-checked here and the send is
     // re-queued for the next opening instead of going out at night.
@@ -156,6 +166,10 @@ async function runFollowUp(request: Request) {
         .eq("id", orderUuid)
         // Ensure another invocation hasn't already done this
         .eq("contact_count", contactCount)
+        // Still waiting and live: staff may have moved, trashed or archived it since the read
+        .eq("status", "contacted")
+        .is("deleted_at", null)
+        .not("is_archived", "is", true)
         .select("id");
 
     if (updateErr) {
@@ -164,20 +178,45 @@ async function runFollowUp(request: Request) {
     }
 
     if (!updatedOrds || updatedOrds.length === 0) {
-        console.log(`[Auto Follow-up] Order ${order.order_id} contact_count changed. Another process may have already sent the follow-up.`);
+        console.log(`[Auto Follow-up] Order ${order.order_id} changed since it was read (sent elsewhere, moved on or trashed).`);
         return NextResponse.json({ skipped: true, reason: "already_claimed" });
     }
 
+    // Refused sends are logged too: the sender-health watch reads this table.
+    const logSend = async (status: "sent" | "failed", sent: SendTemplateResult) => {
+        const { error } = await supabaseAdmin().from("whatsapp_logs").insert({
+            order_id: order.order_id,
+            order_uuid: order.id,
+            phone: order.phone,
+            template_name: sent.templateName ?? TEMPLATE_NAMES[templateType],
+            direction: "outbound",
+            status,
+            interakt_message_id: sent.messageId || null,
+            // `offer`: what the customer was promised; a tap applies exactly this.
+            payload: { source: "auto_follow_up", templateType, offer: sent.offer, error: sent.error, statusCode: sent.statusCode },
+            tenant_id: order.tenant_id,
+        });
+        if (error) console.error(`[Auto Follow-up] ${status} ${templateType} of ${order.order_id} not logged:`, error);
+    };
+
     // 2. Send the template
-    const result = await sendTemplateMessage(
-        order,
-        templateType,
-        undefined,
-        templateType === "discount" ? settings.default_discount_percent : undefined,
-    );
+    let result: SendTemplateResult;
+    try {
+        result = await sendTemplateMessage(
+            order,
+            templateType,
+            undefined,
+            templateType === "discount" ? settings.default_discount_percent : undefined,
+        );
+    } catch (sendErr) {
+        // It throws only on a read before the send (wording, store contact,
+        // wallet), so nothing went out: undo the claim and flag, as for a refusal.
+        result = { success: false, error: sendErr instanceof Error ? sendErr.message : "WhatsApp send failed" };
+    }
 
     if (!result.success) {
         console.error(`[Auto Follow-up] Failed to send ${templateType} for ${order.order_id}:`, result.error);
+        await logSend("failed", result);
 
         // Interakt may already have the message: the claim stays and QStash
         // gets a 200, or the customer would get the same message again.
@@ -186,11 +225,13 @@ async function runFollowUp(request: Request) {
             return NextResponse.json({ skipped: true, reason: "send_outcome_unknown" });
         }
 
-        // 3. Rollback the claim on failure
-        await supabaseAdmin()
+        // 3. Rollback the claim on failure, unless staff contacted the customer meanwhile
+        const { error: rollbackErr } = await supabaseAdmin()
             .from("orders")
             .update({ contact_count: contactCount })
-            .eq("id", orderUuid);
+            .eq("id", orderUuid)
+            .eq("contact_count", newContactCount);
+        if (rollbackErr) console.error(`[Auto Follow-up] Claim not undone for ${order.order_id}:`, rollbackErr);
 
         // 4. Flag order for manual review
         await flagOrderForWhatsAppFailure(orderUuid, result, order.order_id, order.phone);
@@ -198,19 +239,7 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ success: false, error: result.error }, { status: 500 });
     }
 
-    // Log to whatsapp_logs
-    await supabaseAdmin().from("whatsapp_logs").insert({
-        order_id: order.order_id,
-        order_uuid: order.id,
-        phone: order.phone,
-        template_name: result.templateName ?? TEMPLATE_NAMES[templateType],
-        direction: "outbound",
-        status: "sent",
-        interakt_message_id: result.messageId || null,
-        // `offer`: what the customer was promised; a tap applies exactly this.
-        payload: { source: "auto_follow_up", templateType, offer: result.offer },
-        tenant_id: order.tenant_id,
-    });
+    await logSend("sent", result);
 
     // Attribute the send so the card's follow-up cue shows the bot rather than
     // nagging for a message that already went out. Written only after a

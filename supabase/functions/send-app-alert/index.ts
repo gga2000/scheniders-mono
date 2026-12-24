@@ -561,6 +561,35 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const now = new Date();
     const today = baghdadDay(now);
 
+    /**
+     * What the courier has and did today. The bar and the 23:00 summary both
+     * read it here, so they can never say two different numbers.
+     */
+    const courierDay = async () => {
+        const start = today.start.toISOString();
+        const [withCourier, delivered, back] = await Promise.all([
+            sb.from("orders").select("id", { count: "exact", head: true })
+                .eq("tenant_id", n.tenant_id).is("deleted_at", null).eq("status", "in_transit").not("is_test", "is", true),
+            // Sales only: a refund that closed today, or a sale since sent back, is not a delivery.
+            sb.from("orders").select("price")
+                .eq("tenant_id", n.tenant_id).is("deleted_at", null).gte("delivered_at", start)
+                .in("status", ["delivered", "completed"]).not("is_return", "is", true)
+                .not("is_test", "is", true).is("take_kind", null),
+            sb.from("order_status_history").select("order_id")
+                .eq("tenant_id", n.tenant_id).in("to_status", ["rejected", "return_pending"]).gte("changed_at", start),
+        ]);
+        const deliveredRows = delivered.data ?? [];
+        return {
+            error: withCourier.error ?? delivered.error ?? back.error,
+            counts: {
+                withCourier: withCourier.count ?? 0,
+                delivered: deliveredRows.length,
+                back: new Set((back.data ?? []).map((r) => r.order_id)).size,
+            } satisfies Counts,
+            deliveredValue: deliveredRows.reduce((sum, r) => sum + (Number(r.price) || 0), 0),
+        };
+    };
+
     const { data: deviceRows, error: devError } = await sb
         .from("app_devices")
         .select("id, user_id, fcm_token, app_version")
@@ -642,35 +671,26 @@ Deno.serve(async (req: Request): Promise<Response> => {
         };
     } else if (n.kind === "day_summary") {
         const start = today.start.toISOString();
-        const [created, deliveredRows, withCourier, backRows, cancelledRows] = await Promise.all([
+        const [created, courier, cancelledRows] = await Promise.all([
             sb.from("orders").select("id", { count: "exact", head: true })
                 .eq("tenant_id", n.tenant_id).is("deleted_at", null).neq("status", "pending_checkout").gte("created_at", start)
                 // Orders from customers: no test order, no stock taken by hand, no refund.
                 .not("is_test", "is", true).is("take_kind", null).not("is_return", "is", true),
-            // Sales only: a refund that closed today, or a sale since sent back, is not a delivery.
-            sb.from("orders").select("price")
-                .eq("tenant_id", n.tenant_id).is("deleted_at", null).gte("delivered_at", start)
-                .in("status", ["delivered", "completed"]).not("is_return", "is", true)
-                .not("is_test", "is", true).is("take_kind", null),
-            sb.from("orders").select("id", { count: "exact", head: true })
-                .eq("tenant_id", n.tenant_id).is("deleted_at", null).eq("status", "in_transit").not("is_test", "is", true),
-            sb.from("order_status_history").select("order_id")
-                .eq("tenant_id", n.tenant_id).in("to_status", ["rejected", "return_pending"]).gte("changed_at", start),
+            courierDay(),
             sb.from("order_status_history").select("order_id")
                 .eq("tenant_id", n.tenant_id).eq("to_status", "cancelled").gte("changed_at", start),
         ]);
-        const failed = [created, deliveredRows, withCourier, backRows, cancelledRows].find((r) => r.error);
-        if (failed?.error) return json({ error: `summary: ${failed.error.message}` }, 500);
-        const delivered = deliveredRows.data ?? [];
-        const value = delivered.reduce((sum, r) => sum + (Number(r.price) || 0), 0);
-        const back = new Set((backRows.data ?? []).map((r) => r.order_id)).size;
+        const failed = created.error ?? courier.error ?? cancelledRows.error;
+        if (failed) return json({ error: `summary: ${failed.message}` }, 500);
+        const { withCourier, delivered, back } = courier.counts;
+        const value = courier.deliveredValue;
         const cancelled = new Set((cancelledRows.data ?? []).map((r) => r.order_id)).size;
         ttl = "3600s";
         messageFor = (userId) => {
             const locale = localeOf.get(userId) ?? "ar";
             const t = COPY[locale];
-            const title = t.summaryTitle(created.count ?? 0, delivered.length);
-            const lines = [t.summaryCounts(withCourier.count ?? 0, back, cancelled)];
+            const title = t.summaryTitle(created.count ?? 0, delivered);
+            const lines = [t.summaryCounts(withCourier, back, cancelled)];
             // Money is for the shop's admins; employees see counts.
             if (adminIds.has(userId) && value > 0) lines.push(t.summaryValue(iqd(value, locale)));
             return { ...blankMessage(title, lines.join("\n"), title, "/orders") };
@@ -708,22 +728,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
         // The bar runs from 06:00 to 23:00 Baghdad, when parcels move.
         let counts: Counts | null = null;
         if (rule.bar && today.hour >= 6 && today.hour < 23) {
-            const start = today.start.toISOString();
-            const [withCourier, delivered, backRows] = await Promise.all([
-                sb.from("orders").select("id", { count: "exact", head: true })
-                    .eq("tenant_id", n.tenant_id).is("deleted_at", null).eq("status", "in_transit"),
-                sb.from("orders").select("id", { count: "exact", head: true })
-                    .eq("tenant_id", n.tenant_id).is("deleted_at", null).gte("delivered_at", start),
-                sb.from("order_status_history").select("order_id")
-                    .eq("tenant_id", n.tenant_id).in("to_status", ["rejected", "return_pending"]).gte("changed_at", start),
-            ]);
-            if (!withCourier.error && !delivered.error && !backRows.error) {
-                counts = {
-                    withCourier: withCourier.count ?? 0,
-                    delivered: delivered.count ?? 0,
-                    back: new Set((backRows.data ?? []).map((r) => r.order_id)).size,
-                };
-            }
+            const courier = await courierDay();
+            if (!courier.error) counts = courier.counts;
         }
         const until = today.start.getTime() + 23 * 3600 * 1000;
         const kind = n.kind;

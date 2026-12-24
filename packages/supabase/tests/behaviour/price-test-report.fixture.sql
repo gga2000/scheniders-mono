@@ -21,7 +21,7 @@ CREATE TABLE public.orders (
     deleted_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE TABLE public.prime_shipments (order_id uuid, shipment_charge integer);
+CREATE TABLE public.prime_shipments (order_id uuid, tenant_id uuid, shipment_charge integer);
 CREATE TABLE public.plan_limits (plan public.plan_tier PRIMARY KEY, order_price_iqd numeric);
 CREATE TABLE public.plan_price_history (id bigserial PRIMARY KEY, plan public.plan_tier, order_price_iqd integer, valid_from timestamptz);
 CREATE TABLE public.subscriptions (

@@ -15,6 +15,7 @@ import type { ReturnDestination, ReturnItemDestination } from "@/lib/returns/pro
 export interface CountableLine extends UnitLine {
     product_id?: string;
     variant_id?: string;
+    is_open_box?: boolean;
     quantity: number;
 }
 
@@ -41,7 +42,11 @@ export function returnDestinations(
     const out: ReturnItemDestination[] = [];
     lines.forEach((line, idx) => {
         if (!line.product_id) return;
-        const ids = { product_id: line.product_id, ...(line.variant_id ? { variant_id: line.variant_id } : {}) };
+        const ids = {
+            product_id: line.product_id,
+            ...(line.variant_id ? { variant_id: line.variant_id } : {}),
+            ...(line.is_open_box ? { is_open_box: true } : {}),
+        };
         const back = backCount(line, counts[idx]);
         const missing = Math.max(0, Math.round(line.quantity)) - back;
         if (back > 0) out.push({ ...ids, quantity: back, dest: destFor(idx) });

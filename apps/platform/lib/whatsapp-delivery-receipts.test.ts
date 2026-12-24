@@ -8,33 +8,20 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * again.
  */
 
-const inserted: Record<string, unknown>[] = [];
-const originRow = {
-    value: null as Record<string, unknown> | null,
-};
-
-vi.mock("@/lib/supabase-server", () => ({
-    createSupabaseServiceClient: () => ({
-        from: () => ({
-            select: () => ({
-                eq: () => ({
-                    eq: () => ({
-                        order: () => ({
-                            limit: () => ({
-                                maybeSingle: async () => ({ data: originRow.value, error: null }),
-                            }),
-                        }),
-                    }),
-                }),
-            }),
-            insert: async (row: Record<string, unknown>) => {
-                inserted.push(row);
-                return { error: null };
-            },
-        }),
-    }),
+const H = vi.hoisted(() => ({
+    allowed: [] as string[],
+    db: null as import("@/lib/__fixtures__/memory-supabase").MemorySupabase | null,
 }));
 
+vi.mock("@/lib/interakt", () => ({ sharedSenderAllows: (id: string | null) => !!id && H.allowed.includes(id) }));
+vi.mock("@/lib/supabase-server", async () => {
+    const { MemorySupabase } = await import("@/lib/__fixtures__/memory-supabase");
+    const db = new MemorySupabase();
+    H.db = db;
+    return { createSupabaseServiceClient: () => db.client() };
+});
+
+import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import {
     extractReceiptMessageId,
     recordWhatsAppDeliveryReceipt,
@@ -55,9 +42,23 @@ const DELIVERED_RECEIPT = {
     },
 };
 
+const MESSAGE = "f2b5042e-14a9-463c-b0e1-c63f2d1b3e4d";
+const ORDER = "ecf63b78-c155-4aa3-89d2-70f01087607e";
+const SHARED = { kind: "shared", homeTenantId: "tenant-from-url" } as const;
+
+createSupabaseServiceClient();
+const db = H.db!;
+const receipts = () => db.rows("whatsapp_logs").filter((r) => r.direction === "status_update");
+const sent = (tenantId: string) =>
+    db.rows("whatsapp_logs").push({
+        tenant_id: tenantId, order_id: "7209", order_uuid: "uuid-1", template_name: "new_order_alert_staff",
+        direction: "outbound", interakt_message_id: MESSAGE, created_at: "2026-12-01T10:00:00Z",
+    });
+
 beforeEach(() => {
-    inserted.length = 0;
-    originRow.value = null;
+    db.tables = {};
+    db.errors = {};
+    H.allowed = ["tenant-from-url", "tenant-1"];
 });
 
 describe("interakt delivery receipts", () => {
@@ -81,17 +82,12 @@ describe("interakt delivery receipts", () => {
     });
 
     it("takes the tenant, order and template from the send it belongs to", async () => {
-        originRow.value = {
-            tenant_id: "tenant-1",
-            order_id: "7209",
-            order_uuid: "uuid-1",
-            template_name: "new_order_alert_staff",
-        };
+        sent("tenant-1");
 
-        await recordWhatsAppDeliveryReceipt(DELIVERED_RECEIPT, "delivered", "tenant-from-url");
+        await recordWhatsAppDeliveryReceipt(DELIVERED_RECEIPT, "delivered", SHARED);
 
-        expect(inserted).toHaveLength(1);
-        expect(inserted[0]).toMatchObject({
+        expect(receipts()).toHaveLength(1);
+        expect(receipts()[0]).toMatchObject({
             tenant_id: "tenant-1",
             order_id: "7209",
             order_uuid: "uuid-1",
@@ -105,9 +101,9 @@ describe("interakt delivery receipts", () => {
     });
 
     it("falls back to the endpoint's tenant and the callback when the send is not found", async () => {
-        await recordWhatsAppDeliveryReceipt(DELIVERED_RECEIPT, "read", "tenant-from-url");
+        await recordWhatsAppDeliveryReceipt(DELIVERED_RECEIPT, "read", SHARED);
 
-        expect(inserted[0]).toMatchObject({
+        expect(receipts()[0]).toMatchObject({
             tenant_id: "tenant-from-url",
             order_id: "staff_alert:ecf63b78-c155-4aa3-89d2-70f01087607e",
             template_name: null,
@@ -115,9 +111,23 @@ describe("interakt delivery receipts", () => {
         });
     });
 
+    it("a receipt that beats the send's own row still lands on the order's shop", async () => {
+        db.rows("orders").push({ id: ORDER, order_id: "7209", tenant_id: "tenant-1" });
+        await recordWhatsAppDeliveryReceipt(DELIVERED_RECEIPT, "delivered", SHARED);
+        expect(receipts()[0]).toMatchObject({ tenant_id: "tenant-1", order_id: "7209", order_uuid: ORDER });
+    });
+
+    it("a shop's own address never writes a receipt on another shop", async () => {
+        sent("tenant-1");
+        db.rows("orders").push({ id: ORDER, order_id: "7209", tenant_id: "tenant-1" });
+        await recordWhatsAppDeliveryReceipt(DELIVERED_RECEIPT, "delivered", { kind: "shop", tenantId: "tenant-2" });
+        expect(receipts()).toMatchObject([{ tenant_id: "tenant-2", order_uuid: null, template_name: null }]);
+    });
+
     it("never throws, so a webhook is not retried over a logging failure", async () => {
-        await expect(
-            recordWhatsAppDeliveryReceipt(null as unknown as Record<string, never>, "delivered"),
-        ).resolves.toBeUndefined();
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        db.client = () => { throw new Error("db down"); };
+        await expect(recordWhatsAppDeliveryReceipt(DELIVERED_RECEIPT, "delivered", SHARED)).resolves.toBeUndefined();
+        vi.restoreAllMocks();
     });
 });

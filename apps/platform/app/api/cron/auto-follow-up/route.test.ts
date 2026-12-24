@@ -1,0 +1,144 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MemoryRow } from "@/lib/__fixtures__/memory-supabase";
+
+const ORDER = "aaaaaaaa-0000-4000-8000-000000000001";
+const SHOP = "22222222-2222-4222-8222-222222222222";
+
+const H = vi.hoisted(() => ({
+    db: null as import("@/lib/__fixtures__/memory-supabase").MemorySupabase | null,
+    send: vi.fn(),
+    schedule: vi.fn(async () => {}),
+    flag: vi.fn(async () => {}),
+    inside: true,
+    signed: true,
+}));
+
+vi.mock("@/lib/supabase-server", async () => {
+    const { MemorySupabase } = await import("@/lib/__fixtures__/memory-supabase");
+    const db = new MemorySupabase();
+    H.db = db;
+    return { createSupabaseServiceClient: () => db.client() };
+});
+vi.mock("@/lib/env", () => ({ env: { QSTASH_CURRENT_SIGNING_KEY: "a", QSTASH_NEXT_SIGNING_KEY: "b" } }));
+vi.mock("@/lib/qstash-verify", () => ({ verifyQstashCallback: async () => { if (!H.signed) throw new Error("bad signature"); } }));
+vi.mock("@/lib/interakt", () => ({
+    sendTemplateMessage: H.send,
+    nothingToCollect: (o: { payment_status?: string }) => o.payment_status === "paid",
+    TEMPLATE_NAMES: { confirmation: "c", reminder: "r", discount: "d" },
+}));
+vi.mock("@/lib/follow-up-schedule", () => ({ scheduleFollowUpInWindow: H.schedule }));
+vi.mock("@/lib/follow-up-window", async (original) => ({ ...(await original<typeof import("@/lib/follow-up-window")>()), isInsideWindow: () => H.inside }));
+vi.mock("@/lib/whatsapp-error-handler", () => ({ flagOrderForWhatsAppFailure: H.flag }));
+
+import { createSupabaseServiceClient } from "@/lib/supabase-server";
+import { POST } from "./route";
+
+createSupabaseServiceClient();
+const db = H.db!;
+
+function order(values: MemoryRow = {}) {
+    db.rows("orders").push({
+        id: ORDER, order_id: "1001", tenant_id: SHOP, status: "contacted", contact_count: 1, phone: "07700000000",
+        price: 29750, payment_status: "cod", is_test: false, deleted_at: null, is_archived: false, version: 1,
+        created_at: "2026-12-06T10:00:00Z", ...values,
+    });
+}
+const find = () => db.rows("orders")[0];
+const run = async (templateType: string) => {
+    const res = await POST(new Request("https://app.example.com/api/cron/auto-follow-up", { method: "POST", headers: { "upstash-signature": "s" }, body: JSON.stringify({ orderUuid: ORDER, templateType }) }));
+    return { status: res.status, body: await res.json() };
+};
+
+beforeEach(() => {
+    db.tables = { app_settings: [{ tenant_id: SHOP, key: "whatsapp_auto_send", value: { enabled: true, default_discount_percent: 10 } }] };
+    db.beforeUpdate = {};
+    db.rpcs = { tenant_has_feature: true };
+    H.inside = true;
+    H.signed = true;
+    H.send.mockReset().mockResolvedValue({ success: true, messageId: "m1", templateName: "order_reminder_v3" });
+    H.schedule.mockClear();
+    H.flag.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("auto follow-up", () => {
+    it("refuses a call QStash did not sign", async () => {
+        H.signed = false;
+        order();
+        expect((await run("reminder")).status).toBe(401);
+        expect(H.send).not.toHaveBeenCalled();
+    });
+
+    it("sends the reminder once, counts it and queues the discount", async () => {
+        order();
+        expect((await run("reminder")).body).toMatchObject({ success: true, newContactCount: 2 });
+        expect(find()).toMatchObject({ contact_count: 2, last_followup_type: "reminder" });
+        expect(H.schedule).toHaveBeenCalledWith(expect.objectContaining({ templateType: "discount" }));
+        expect((await run("reminder")).body).toMatchObject({ reason: "already_sent" });
+        expect(H.send).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the discount's promise with the message", async () => {
+        const offer = { order_price: 29750, order_discount: 0, delivery_fee: 0, offered_price: 26775 };
+        H.send.mockResolvedValue({ success: true, offer });
+        order({ contact_count: 2 });
+        await run("discount");
+        expect(db.rows("whatsapp_logs")).toMatchObject([{ status: "sent", payload: { source: "auto_follow_up", templateType: "discount", offer } }]);
+    });
+
+    it.each([
+        ["trashed", { deleted_at: "2026-12-06T14:13:00Z" }, "trashed_or_archived"],
+        ["archived", { is_archived: true }, "trashed_or_archived"],
+        ["test", { is_test: true }, "test_order"],
+        ["confirmed", { status: "confirmed" }, "status_is_confirmed"],
+    ])("sends nothing for a %s order", async (_name, values, reason) => {
+        order({ ...values, contact_count: 2 });
+        for (const step of ["reminder", "discount"]) expect((await run(step)).body).toMatchObject({ skipped: true, reason });
+        expect(H.send).not.toHaveBeenCalled();
+        expect(H.schedule).not.toHaveBeenCalled();
+        expect(find().contact_count).toBe(2);
+    });
+
+    it.each([["trashed", { deleted_at: "2026-12-06T14:13:00Z" }], ["archived", { is_archived: true }], ["confirmed", { status: "confirmed" }]])(
+        "sends nothing when the order is %s between the read and the claim", async (_name, change) => {
+            order();
+            db.beforeUpdate.orders = () => Object.assign(find(), change);
+            expect((await run("reminder")).body).toMatchObject({ skipped: true, reason: "already_claimed" });
+            expect(H.send).not.toHaveBeenCalled();
+        });
+
+    it("offers no discount on a paid order", async () => {
+        order({ contact_count: 2, payment_status: "paid" });
+        expect((await run("discount")).body).toMatchObject({ reason: "nothing_to_collect" });
+        expect(H.send).not.toHaveBeenCalled();
+    });
+
+    it("waits for the store's hours", async () => {
+        H.inside = false;
+        order();
+        expect((await run("reminder")).body).toMatchObject({ reason: "outside_window" });
+        expect(H.send).not.toHaveBeenCalled();
+        expect(H.schedule).toHaveBeenCalledTimes(1);
+    });
+
+    it("a read that fails after the claim gives the claim back, flags the order and asks QStash to try again", async () => {
+        H.send.mockRejectedValue(new Error("db down"));
+        order();
+        expect((await run("reminder")).status).toBe(500);
+        expect(find().contact_count).toBe(1);
+        expect(H.flag).toHaveBeenCalledWith(ORDER, expect.objectContaining({ success: false, error: "db down" }), "1001", "07700000000");
+    });
+
+    it("logs a refused send, and keeps the count staff raised meanwhile", async () => {
+        order();
+        H.send.mockImplementation(async () => {
+            find().contact_count = 3;
+            return { success: false, error: "no balance", statusCode: 402 };
+        });
+        expect((await run("reminder")).status).toBe(500);
+        expect(find().contact_count).toBe(3);
+        expect(db.rows("whatsapp_logs")).toMatchObject([{ status: "failed", tenant_id: SHOP, payload: { error: "no balance", statusCode: 402 } }]);
+    });
+});

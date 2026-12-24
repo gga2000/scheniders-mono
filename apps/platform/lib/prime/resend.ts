@@ -106,11 +106,11 @@ async function loadOrder(db: ServiceDb, tenantId: string, orderId: string): Prom
     return data as unknown as ResendOrder | null;
 }
 
-/** Drop "coming back" and "edit refused", version-guarded, re-reading the order if a person changed it meanwhile. */
+/** Drop "coming back", "attempt failed" and "edit refused", version-guarded, re-reading the order if a person changed it meanwhile. */
 async function dropReturningFlags(db: ServiceDb, tenantId: string, first: ResendOrder): Promise<void> {
     let order: ResendOrder | null = first;
     for (let attempt = 0; attempt < FLAG_ATTEMPTS && order; attempt += 1) {
-        const patch = withoutAttention(order.attention_reasons, ["delivery_returning", PRIME_EDIT_REFUSED]);
+        const patch = withoutAttention(order.attention_reasons, ["delivery_returning", "delivery_attempt_failed", PRIME_EDIT_REFUSED]);
         if (!patch) return;
         const { data, error } = await db
             .from("orders")
