@@ -119,7 +119,7 @@ export default function UsagePage() {
 
       {/* Heatmap */}
       <div className="pastel-card p-5 overflow-x-auto">
-        <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-4 flex items-center gap-2">
+        <h2 className="text-sm font-semibold text-foreground/70 mb-4 flex items-center gap-2">
           <Calendar className="w-4 h-4" />
           Activity Heatmap
         </h2>
@@ -203,7 +203,7 @@ export default function UsagePage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Hourly Distribution */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-4 flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-foreground/70 mb-4 flex items-center gap-2">
             <Clock className="w-4 h-4" />
             Orders by Hour of Day
           </h2>
@@ -222,7 +222,7 @@ export default function UsagePage() {
 
         {/* Weekly Trend */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-4 flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-foreground/70 mb-4 flex items-center gap-2">
             <TrendingUp className="w-4 h-4" />
             Weekly Trend
           </h2>
@@ -251,7 +251,7 @@ export default function UsagePage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Busiest Days */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-3">
+          <h2 className="text-sm font-semibold text-foreground/70 mb-3">
             Top 10 Busiest Days
           </h2>
           <div className="space-y-2">
@@ -272,7 +272,7 @@ export default function UsagePage() {
 
         {/* Quietest Days */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-3">
+          <h2 className="text-sm font-semibold text-foreground/70 mb-3">
             Top 10 Quietest Days
           </h2>
           <div className="space-y-2">

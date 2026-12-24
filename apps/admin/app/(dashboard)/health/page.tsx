@@ -300,19 +300,19 @@ export default function HealthPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--card-border)]">
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className="p-3 text-left text-xs font-semibold text-foreground/70">
                     Business Name
                   </th>
-                  <th className="p-3 text-right text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className="p-3 text-right text-xs font-semibold text-foreground/70">
                     Balance
                   </th>
-                  <th className="p-3 text-right text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className="p-3 text-right text-xs font-semibold text-foreground/70">
                     Alert amount
                   </th>
-                  <th className="p-3 text-right text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className="p-3 text-right text-xs font-semibold text-foreground/70">
                     Short by
                   </th>
-                  <th className="p-3 text-center text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className="p-3 text-center text-xs font-semibold text-foreground/70">
                     Action
                   </th>
                 </tr>

@@ -139,7 +139,7 @@ export function WalletHealth({ health }: WalletHealthProps) {
           {/* Stats row */}
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] p-3">
-              <p className="text-xs text-foreground/70 uppercase tracking-wider mb-0.5">
+              <p className="text-xs text-foreground/70 mb-0.5">
                 Avg Balance
               </p>
               <p className="text-sm font-bold text-foreground">
@@ -147,7 +147,7 @@ export function WalletHealth({ health }: WalletHealthProps) {
               </p>
             </div>
             <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] p-3">
-              <p className="text-xs text-foreground/70 uppercase tracking-wider mb-0.5">
+              <p className="text-xs text-foreground/70 mb-0.5">
                 Median Balance
               </p>
               <p className="text-sm font-bold text-foreground">
@@ -158,7 +158,7 @@ export function WalletHealth({ health }: WalletHealthProps) {
 
           {/* Top-up rate sparkline */}
           <div>
-            <p className="text-xs text-foreground/70 uppercase tracking-wider mb-1">
+            <p className="text-xs text-foreground/70 mb-1">
               Daily Top-up Rate (7d)
             </p>
             <Sparkline

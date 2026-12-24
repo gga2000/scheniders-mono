@@ -114,7 +114,7 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
               {/* Body */}
               <div className="px-6 py-5 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                     Email
                   </label>
                   <input
@@ -128,7 +128,7 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                     Display name (optional)
                   </label>
                   <input
@@ -141,7 +141,7 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                     Access level
                   </label>
                   <div className="grid grid-cols-1 gap-2">
@@ -181,7 +181,7 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                     Password
                   </label>
                   <input
@@ -215,7 +215,7 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                   disabled={!canSubmit}
                   className={cn(
                     "flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all",
-                    "bg-[#1E1E1E] text-white hover:bg-[#2D2D2D]",
+                    "bg-[#1E1E1E] text-white hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E] dark:hover:bg-white/90",
                     "disabled:opacity-40 disabled:cursor-not-allowed",
                   )}
                 >

@@ -88,7 +88,7 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
         <>
           {/* Table header */}
           <div className="hidden sm:grid grid-cols-[1fr_auto_100px_50px] gap-2 px-3 mb-2">
-            <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-foreground/70">
               Business
             </span>
             <div className="flex gap-3">
@@ -102,10 +102,10 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
                 </span>
               ))}
             </div>
-            <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider text-right">
+            <span className="text-xs font-semibold text-foreground/70 text-right">
               Progress
             </span>
-            <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider text-right">
+            <span className="text-xs font-semibold text-foreground/70 text-right">
               %
             </span>
           </div>
@@ -124,7 +124,7 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
                     className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                     style={{ backgroundColor: tenant.primaryColor || "#9CA3AF" }}
                   />
-                  <span className="text-sm font-medium text-foreground truncate" title={tenant.businessName}>
+                  <span className="text-sm font-medium text-foreground name-dir truncate" title={tenant.businessName}>
                     {tenant.businessName}
                   </span>
                 </div>

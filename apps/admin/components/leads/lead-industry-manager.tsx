@@ -282,7 +282,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                       {/* Name inputs */}
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs uppercase tracking-wider font-medium text-[var(--muted)] mb-1">
+                          <label className="block text-xs font-medium text-[var(--muted)] mb-1">
                             Name (English)
                           </label>
                           <input
@@ -296,7 +296,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                           />
                         </div>
                         <div>
-                          <label className="block text-xs uppercase tracking-wider font-medium text-[var(--muted)] mb-1">
+                          <label className="block text-xs font-medium text-[var(--muted)] mb-1">
                             Name (Arabic)
                           </label>
                           <input
@@ -314,7 +314,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
 
                       {/* Icon selector */}
                       <div>
-                        <label className="block text-xs uppercase tracking-wider font-medium text-[var(--muted)] mb-1.5">
+                        <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                           Icon
                         </label>
                         <div className="grid grid-cols-8 gap-1.5">
@@ -343,7 +343,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
 
                       {/* Color picker */}
                       <div>
-                        <label className="block text-xs uppercase tracking-wider font-medium text-[var(--muted)] mb-1.5">
+                        <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                           Color
                         </label>
                         <div className="flex flex-wrap gap-1.5">
@@ -368,7 +368,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
 
                       {/* Average Order Value */}
                       <div>
-                        <label className="block text-xs uppercase tracking-wider font-medium text-[var(--muted)] mb-1">
+                        <label className="block text-xs font-medium text-[var(--muted)] mb-1">
                           Average Order Value (IQD)
                         </label>
                         <input
@@ -451,7 +451,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                               {/* Name */}
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-sm font-semibold text-[var(--foreground)] truncate" title={industry.name}>
+                                  <span className="text-sm font-semibold text-[var(--foreground)] name-dir truncate" title={industry.name}>
                                     {industry.name}
                                   </span>
                                   {industry.name_ar && (
@@ -599,7 +599,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
 
                               {/* Avg order value */}
                               <div className="flex items-center gap-2">
-                                <label className="text-xs uppercase tracking-wider font-medium text-[var(--muted)] shrink-0">
+                                <label className="text-xs font-medium text-[var(--muted)] shrink-0">
                                   Avg Order (IQD)
                                 </label>
                                 <input

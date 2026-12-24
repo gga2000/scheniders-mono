@@ -88,17 +88,17 @@ export function PlansMatrix({
       {/* Plan heads */}
       <div className={cn(GRID, "border-b border-[var(--card-border)]")}>
         <div className="px-5 py-4">
-          <p dir="auto" className="text-[13px] text-foreground/60">{t("Click a cell to change it", "دوس على أي خانة حتى تغيرها")}</p>
+          <p className="name-dir text-[13px] text-foreground/60">{t("Click a cell to change it", "دوس على أي خانة حتى تغيرها")}</p>
         </div>
         {plans.map((plan) => (
           <div key={plan.plan} className={cn("border-l border-[var(--card-border)] px-4 py-4", plan.plan === "growth" && "bg-[#EFFF00]/25")}>
             <div className="flex items-center gap-2">
-              <p dir="auto" className="text-[15px] font-semibold text-foreground">{planWord(plan.plan, lang)}</p>
+              <p className="name-dir text-[15px] font-semibold text-foreground">{planWord(plan.plan, lang)}</p>
               {plan.plan === "growth" && (
                 <span className="rounded-full bg-[#1E1E1E] px-2 py-0.5 text-[13px] font-semibold text-[#EFFF00]">{t("We push", "ننصح بيها")}</span>
               )}
             </div>
-            <p dir="auto" className="mt-1 text-[13px] text-foreground/70">
+            <p className="name-dir mt-1 text-[13px] text-foreground/70">
               {t(
                 `${formatCount(plan.shops)} shops · ${formatCount(plan.paying)} pay · ${formatCount(plan.trial)} on trial`,
                 `${formatCount(plan.shops)} متجر · ${formatCount(plan.paying)} يدفعون · ${formatCount(plan.trial)} تجربة`,
@@ -299,7 +299,7 @@ function LimitRow({
 function SectionHead({ title, aside }: { title: string; aside?: ReactNode }) {
   return (
     <div className="flex items-center justify-between border-t border-[var(--card-border)] bg-foreground/[0.03] px-5 py-2">
-      <h3 className="text-[13px] font-semibold uppercase tracking-wide text-foreground/60">{title}</h3>
+      <h3 className="text-[13px] font-semibold text-foreground/60">{title}</h3>
       {aside}
     </div>
   );
@@ -308,8 +308,8 @@ function SectionHead({ title, aside }: { title: string; aside?: ReactNode }) {
 function RowLabel({ title, note }: { title: string; note?: string }) {
   return (
     <div className="px-5 py-3">
-      <p dir="auto" className="text-[14px] text-foreground">{title}</p>
-      {note && <p dir="auto" className="text-[13px] text-foreground/55">{note}</p>}
+      <p className="name-dir text-[14px] text-foreground">{title}</p>
+      {note && <p className="name-dir text-[13px] text-foreground/55">{note}</p>}
     </div>
   );
 }

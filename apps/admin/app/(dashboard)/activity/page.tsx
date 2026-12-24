@@ -187,19 +187,19 @@ export default function ActivityLogPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--card-border)]">
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className="p-3 text-left text-xs font-semibold text-foreground/70">
                     Time
                   </th>
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className="p-3 text-left text-xs font-semibold text-foreground/70">
                     Action
                   </th>
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className="p-3 text-left text-xs font-semibold text-foreground/70">
                     Details
                   </th>
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className="p-3 text-left text-xs font-semibold text-foreground/70">
                     Shop
                   </th>
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className="p-3 text-left text-xs font-semibold text-foreground/70">
                     Admin
                   </th>
                 </tr>

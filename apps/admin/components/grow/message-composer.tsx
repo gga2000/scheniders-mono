@@ -156,7 +156,7 @@ export function MessageComposer({
                         : "border-[var(--card-border)] bg-white text-foreground/75 hover:bg-foreground/5 dark:bg-white/5",
                     )}
                   >
-                    <span dir="auto">{groupName(key, t)}</span>
+                    <span className="name-dir">{groupName(key, t)}</span>
                     <span className={cn("tabular-nums", on ? "text-white/60 dark:text-[#1E1E1E]/60" : "text-foreground/45")}>{formatCount(n)}</span>
                   </button>
                 );
@@ -171,7 +171,7 @@ export function MessageComposer({
                       .filter((s) => picked.has(s.tenant_id))
                       .map((s) => (
                         <li key={s.tenant_id} className="inline-flex items-center gap-1 rounded-full bg-white py-1 pl-3 pr-1 text-[13px] font-medium shadow-sm dark:bg-white/10">
-                          <span dir="auto">{s.name ?? `#${s.display_id}`}</span>
+                          <span className="name-dir">{s.name ?? `#${s.display_id}`}</span>
                           <button
                             type="button"
                             aria-label={t(`Remove ${s.name ?? s.display_id}`, `شيل ${s.name ?? s.display_id}`)}
@@ -217,7 +217,7 @@ export function MessageComposer({
                           }
                           className="flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] hover:bg-foreground/5"
                         >
-                          <span dir="auto" className="font-medium">{s.name ?? t("No name", "بدون اسم")}</span>
+                          <span className="name-dir font-medium">{s.name ?? t("No name", "بدون اسم")}</span>
                           <span className="text-foreground/50">#{s.display_id}</span>
                         </button>
                       </li>
@@ -227,7 +227,7 @@ export function MessageComposer({
               </div>
             )}
             {chosen.length > reachable && (
-              <p className="mt-2 text-[13px] text-foreground/60" dir="auto">
+              <p className="name-dir mt-2 text-[13px] text-foreground/60">
                 {t(
                   `${chosen.length - reachable} of these have no owner login, so they are skipped.`,
                   `${chosen.length - reachable} من هذني ما عدهم حساب صاحب، فيتعداهم.`,
@@ -265,20 +265,20 @@ export function MessageComposer({
               <Smartphone className="h-3.5 w-3.5" aria-hidden />
               {t("phone alert", "تنبيه بالتلفون")}
             </span>
-            <span dir="auto">{t("· never WhatsApp", "· مو واتساب")}</span>
+            <span className="name-dir">{t("· never WhatsApp", "· مو واتساب")}</span>
           </p>
 
           <ol className="space-y-3">
             <li className={cn("flex flex-wrap items-center gap-3 rounded-2xl border p-3", testFits ? "border-emerald-200 bg-emerald-50/60 dark:border-emerald-400/20 dark:bg-emerald-400/5" : "border-[var(--card-border)]")}>
               <StepDot n={1} done={testFits} />
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-semibold" dir="auto">
+                <p className="name-dir text-[14px] font-semibold">
                   {testFits
                     ? t(`On your phone now (${tested.test_shop.name ?? "your shop"}). Check it.`, `وصلت لتلفونك هسه (${tested.test_shop.name ?? "متجرك"}). شوفها.`)
                     : t("Send it to your own phone first", "دزها لتلفونك أول")}
                 </p>
                 {!testFits && tested && (
-                  <p className="text-[13px] text-foreground/60" dir="auto">
+                  <p className="name-dir text-[13px] text-foreground/60">
                     {t("You changed it after the test, so test again.", "غيرت بعد التجربة، جربها مرة ثانية.")}
                   </p>
                 )}
@@ -290,7 +290,7 @@ export function MessageComposer({
             </li>
             <li className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--card-border)] p-3">
               <StepDot n={2} done={sent !== null} />
-              <p className="min-w-0 flex-1 text-[14px] font-semibold" dir="auto">
+              <p className="name-dir min-w-0 flex-1 text-[14px] font-semibold">
                 {t(`Send to ${formatCount(reachable)} shops`, `دز لـ ${formatCount(reachable)} متجر`)}
               </p>
               <InkButton disabled={!testFits || busy !== null || waiting || reachable === 0} onClick={() => void runSend()}>
@@ -301,7 +301,7 @@ export function MessageComposer({
           </ol>
 
           {waiting && !sent && (
-            <p className="text-[13px] text-foreground/65" dir="auto">
+            <p className="name-dir text-[13px] text-foreground/65">
               {t(
                 `Today's message already went out. The next can go ${formatUntil(nextSendAt, new Date(nowMs), lang)}.`,
                 `رسالة اليوم طلعت. الجاية تكدر تطلع ${formatUntil(nextSendAt, new Date(nowMs), lang)}.`,
@@ -309,7 +309,7 @@ export function MessageComposer({
             </p>
           )}
           {sent && (
-            <p role="status" className="flex items-center gap-2 text-[14px] font-semibold text-[var(--ink-green)]" dir="auto">
+            <p role="status" className="name-dir flex items-center gap-2 text-[14px] font-semibold text-[var(--ink-green)]">
               <Check className="h-4 w-4" aria-hidden />
               {t(
                 `Sent to ${formatCount(sent.reached)} shops${sent.skipped ? `, ${sent.skipped} skipped` : ""}.`,
@@ -318,7 +318,7 @@ export function MessageComposer({
             </p>
           )}
           {refusal && (
-            <p role="alert" className="text-[13px] text-[var(--ink-red)]" dir="auto">
+            <p role="alert" className="name-dir text-[13px] text-[var(--ink-red)]">
               {refusal}
             </p>
           )}
@@ -335,7 +335,7 @@ function StepDot({ n, done }: { n: number; done: boolean }) {
     <span
       className={cn(
         "grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold",
-        done ? "bg-emerald-500 text-white" : "bg-foreground/8 text-foreground/70",
+        done ? "bg-emerald-700 text-white" : "bg-foreground/8 text-foreground/70",
       )}
       aria-hidden
     >

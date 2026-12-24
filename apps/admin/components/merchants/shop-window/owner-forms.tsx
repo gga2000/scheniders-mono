@@ -188,7 +188,7 @@ export function OwnerContactForm({
                   className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[13px] text-foreground hover:bg-amber-100/70 dark:hover:bg-amber-400/15"
                 >
                   <Store className="h-3.5 w-3.5 shrink-0 text-foreground/60" aria-hidden />
-                  <bdi className="min-w-0 flex-1 truncate" title={shop.name}>
+                  <bdi className="min-w-0 flex-1 name-dir truncate" title={shop.name}>
                     {shop.name}
                   </bdi>
                   <span className="shrink-0 tabular-nums text-foreground/70">#{shop.code}</span>

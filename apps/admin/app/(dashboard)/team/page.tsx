@@ -52,7 +52,7 @@ export default function TeamPage() {
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-[#1E1E1E] text-white hover:bg-[#2D2D2D] transition-colors shrink-0"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-[#1E1E1E] text-white hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E] dark:hover:bg-white/90 transition-colors shrink-0"
           >
             <UserPlus className="w-4 h-4" />
             Add employee

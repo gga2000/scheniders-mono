@@ -12,7 +12,7 @@ import { dayOf } from "@/lib/baghdad-day";
 import { giftTitle, type GiftKind } from "@/lib/gift-words";
 import { NEEDS_MONEY_REASONS, REMINDER_REASON_WORDS } from "@/lib/needs-money";
 import { planLabel } from "@/types/admin";
-import { CALL_OUTCOMES, CALL_OUTCOME_LABELS, type CallOutcome } from "@/lib/support";
+import { CALL_OUTCOMES, CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, type CallOutcome } from "@/lib/support";
 import { RECEIPT_QUESTION_LABELS, RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-questions";
 
 const callOutcomeOf = (value: unknown): CallOutcome | null => CALL_OUTCOMES.find((o) => o === value) ?? null;
@@ -159,11 +159,6 @@ const RECEIPT_TOPIC_AR: Record<string, string> = {
   wrong_amount: "المبلغ غلط",
   unclear_photo: "الصورة مو واضحة",
   not_found: "الحوالة ما موجودة",
-};
-const CALL_OUTCOME_AR: Record<CallOutcome, string> = {
-  done: "خلص",
-  no_answer: "ما رد",
-  later: "بعدين",
 };
 const CUSTOM_PURPOSE_AR: Record<string, string> = {
   confirmation: "التأكيد",
@@ -446,11 +441,11 @@ function changeTitleAr(action: string, details: Record<string, unknown> | null):
     case "support_task_logged": {
       const outcome = callOutcomeOf(d.outcome);
       if (!outcome) return "انسجلت مهمة دعم";
-      return `${d.task_id ? "اتصل بالمتجر لمهمة دعم" : "اتصل بالمتجر"}: ${CALL_OUTCOME_AR[outcome]}`;
+      return `${d.task_id ? "اتصل بالمتجر لمهمة دعم" : "اتصل بالمتجر"}: ${CALL_OUTCOME_LABELS_AR[outcome]}`;
     }
     case "support_call_edited": {
       const outcome = callOutcomeOf(d.outcome);
-      return outcome ? `تعدّل اتصال: ${CALL_OUTCOME_AR[outcome]}` : "تعدّل اتصال";
+      return outcome ? `تعدّل اتصال: ${CALL_OUTCOME_LABELS_AR[outcome]}` : "تعدّل اتصال";
     }
     case "take_back_topup": {
       const amount = num(d.amount_iqd);

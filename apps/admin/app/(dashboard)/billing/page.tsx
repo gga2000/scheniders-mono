@@ -342,16 +342,16 @@ export default function BillingPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[var(--card-border)]">
-                    <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                    <th className="p-3 text-left text-xs font-semibold text-foreground/70">
                       Business
                     </th>
-                    <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                    <th className="p-3 text-left text-xs font-semibold text-foreground/70">
                       Plan
                     </th>
-                    <th className="p-3 text-right text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                    <th className="p-3 text-right text-xs font-semibold text-foreground/70">
                       Balance
                     </th>
-                    <th className="p-3 text-center text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                    <th className="p-3 text-center text-xs font-semibold text-foreground/70">
                       Status
                     </th>
                   </tr>

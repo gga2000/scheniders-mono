@@ -88,15 +88,15 @@ function LastMessages({ messages, nowMs }: { messages: readonly SentMessage[]; n
             const share = reached ? m.opened / reached : 0;
             return (
               <li key={m.id} className="py-3 first:pt-0 last:pb-0">
-                <p dir="auto" className="line-clamp-2 text-[14px] text-foreground">
+                <p className="name-dir line-clamp-2 text-[14px] text-foreground">
                   {m.body}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-foreground/60">
-                  <span dir="auto">{m.group_label}</span>
+                  <span className="name-dir">{m.group_label}</span>
                   <span>{m.sent_at && formatWhen(m.sent_at, new Date(nowMs), lang)}</span>
                   <span className="ml-auto inline-flex items-center gap-1.5 font-semibold text-foreground/80">
                     <MailOpen className="h-3.5 w-3.5" aria-hidden />
-                    <span dir="auto">
+                    <span className="name-dir">
                       {t(`${formatCount(m.opened)} of ${formatCount(reached)} opened`, `${formatCount(m.opened)} من ${formatCount(reached)} فتحوها`)}
                     </span>
                   </span>

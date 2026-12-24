@@ -240,7 +240,7 @@ export default function PayingShopsPage() {
                   <thead>
                     <tr className="border-b border-[var(--card-border)]">
                       {["Shop", "Plan", "Paid until", "Paying since", "Came from"].map((h) => (
-                        <th key={h} className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                        <th key={h} className="p-3 text-left text-xs font-semibold text-foreground/70">
                           {h}
                         </th>
                       ))}

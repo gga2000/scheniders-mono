@@ -93,7 +93,7 @@ function KanbanCard({
       {/* Score bar (thin) */}
       <div className="mb-1.5">
         <div className="flex items-center justify-between mb-0.5">
-          <span className="text-xs text-[var(--muted)] uppercase tracking-wider">
+          <span className="text-xs text-[var(--muted)]">
             Score
           </span>
           {/* The number in text colour: tier colours on white read at 1.2 to 1.8:1. The bar keeps the tier. */}

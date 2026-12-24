@@ -72,7 +72,7 @@ export function TopMerchants({ merchants }: TopMerchantsProps) {
 
                 {/* Name + orders */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate" title={merchant.businessName}>
+                  <p className="text-sm font-semibold text-foreground name-dir truncate" title={merchant.businessName}>
                     {merchant.businessName}
                   </p>
                   <p className="text-xs text-foreground/70">

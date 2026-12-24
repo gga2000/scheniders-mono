@@ -253,7 +253,7 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
       {upcoming.length > 0 && (
         <div>
           <h4
-            className="text-xs font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5"
+            className="text-xs font-semibold mb-2 flex items-center gap-1.5"
             style={{ color: "var(--muted)" }}
           >
             <Clock className="w-3.5 h-3.5" />
@@ -291,7 +291,7 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
         <div>
           <button
             onClick={() => setShowCompleted(!showCompleted)}
-            className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider mb-2 transition-colors hover:opacity-80"
+            className="flex items-center gap-1.5 text-xs font-semibold mb-2 transition-colors hover:opacity-80"
             style={{ color: "var(--muted)" }}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />

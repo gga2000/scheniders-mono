@@ -11,6 +11,8 @@ interface StaffReasonInputProps {
   /** What the reason is for, shown as the placeholder. */
   placeholder?: string;
   className?: string;
+  /** More than one line, for a reason the shop itself will read. */
+  rows?: number;
 }
 
 /**
@@ -26,23 +28,28 @@ export function StaffReasonInput({
   onChange,
   placeholder,
   className,
+  rows = 1,
 }: StaffReasonInputProps) {
   const t = useT();
   const ruleId = useId();
   const short = value.trim() !== "" && !isStaffReason(value);
+  const field = {
+    "aria-label": t("Reason", "السبب"),
+    "aria-invalid": short || undefined,
+    "aria-describedby": short ? ruleId : undefined,
+    maxLength: STAFF_REASON_MAX,
+    value,
+    placeholder: placeholder ?? t("Reason (saved in the log)", "السبب (ينحفظ بالسجل)"),
+    className:
+      "w-full resize-none rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40 disabled:cursor-wait disabled:opacity-60",
+  };
   return (
     <span className={cn("block", className)}>
-      <input
-        type="text"
-        aria-label={t("Reason", "السبب")}
-        aria-invalid={short || undefined}
-        aria-describedby={short ? ruleId : undefined}
-        maxLength={STAFF_REASON_MAX}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder ?? t("Reason (saved in the log)", "السبب (ينحفظ بالسجل)")}
-        className="w-full px-3 py-1.5 rounded-xl bg-white/80 dark:bg-white/10 ring-1 ring-foreground/10 focus:ring-foreground/30 outline-none text-xs font-medium text-foreground placeholder:text-foreground/40 disabled:cursor-wait disabled:opacity-60"
-      />
+      {rows > 1 ? (
+        <textarea {...field} rows={rows} onChange={(e) => onChange(e.target.value)} />
+      ) : (
+        <input type="text" {...field} onChange={(e) => onChange(e.target.value)} />
+      )}
       {short && (
         <span id={ruleId} className="mt-1 block text-[13px] leading-snug text-foreground/70">
           {t(STAFF_REASON_TOO_SHORT, STAFF_REASON_TOO_SHORT_AR)}

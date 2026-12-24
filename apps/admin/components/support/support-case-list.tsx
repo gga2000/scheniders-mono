@@ -88,7 +88,7 @@ export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyL
             )}
           >
             <div data-row="name" className="flex items-center justify-between gap-2">
-              <span dir="auto" className="min-w-0 truncate text-sm font-semibold text-foreground">
+              <span className="name-dir min-w-0 truncate text-sm font-semibold text-foreground">
                 {c.tenants?.business_name ?? t("Unknown shop", "متجر مو معروف")}
               </span>
               {c.status === "waiting_us" && c.waiting_since ? (
@@ -116,13 +116,13 @@ export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyL
               {c.change_requested_at && (
                 <ChangeRequestTag requestedAt={c.change_requested_at} solved={c.status === "solved"} now={now} />
               )}
-              <p dir="auto" className="min-w-0 truncate text-[13px] text-foreground-muted">
+              <p className="name-dir min-w-0 truncate text-[13px] text-foreground-muted">
                 {c.last_sender_kind === "staff" ? t("Team: ", "الفريق: ") : ""}
                 {c.last_message_preview}
               </p>
             </div>
             <div className="flex items-center justify-between gap-2 text-xs text-foreground/70">
-              <span dir="auto" className="min-w-0 truncate">
+              <span className="name-dir min-w-0 truncate">
                 {c.opened_by_name}
                 {c.tenants?.display_id ? ` · #${c.tenants.display_id}` : ""}
               </span>

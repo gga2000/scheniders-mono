@@ -39,7 +39,7 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now }: ReceiptRow
         <ReceiptFile row={row} />
         <div className="min-w-[16rem] flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/merchants/${row.tenant_id}`} dir="auto" className="text-sm font-semibold text-foreground hover:underline">
+            <Link href={`/merchants/${row.tenant_id}`} className="name-dir text-sm font-semibold text-foreground hover:underline">
               {row.business_name ?? t("Shop", "متجر")}
             </Link>
             {row.display_id && <span className="text-xs text-foreground/70 tabular-nums">#{row.display_id}</span>}

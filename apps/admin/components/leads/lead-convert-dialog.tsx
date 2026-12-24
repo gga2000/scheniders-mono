@@ -229,7 +229,7 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
                             <div className="text-2xl font-bold text-[var(--foreground)]">
                               {lead.lead_score}
                             </div>
-                            <div className="text-xs text-[var(--muted)] uppercase tracking-wider">
+                            <div className="text-xs text-[var(--muted)]">
                               Score
                             </div>
                           </div>
@@ -296,7 +296,7 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
 
                       {/* Notes */}
                       <div>
-                        <label className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                           Notes (optional)
                         </label>
                         <textarea
@@ -331,7 +331,7 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
                         disabled={convertLead.isPending}
                         className={cn(
                           "flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all",
-                          "bg-emerald-600 text-white hover:bg-emerald-700",
+                          "bg-emerald-700 text-white hover:bg-emerald-800",
                           "disabled:opacity-40 disabled:cursor-not-allowed"
                         )}
                       >

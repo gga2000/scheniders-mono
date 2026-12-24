@@ -236,7 +236,7 @@ export function LeadDetailDesktop() {
               {showConvert && (
                 <button
                   onClick={() => setConvertOpen(true)}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white hover:brightness-110 transition-all shadow-sm"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition-all shadow-sm"
                 >
                   <TrendingUp className="w-3.5 h-3.5" />
                   Convert
@@ -318,7 +318,7 @@ export function LeadDetailDesktop() {
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5 md:p-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-2">
+            <p className="text-xs font-bold text-[var(--muted)] mb-2">
               Their sales, estimated
             </p>
             <p className="text-3xl font-black text-[var(--foreground)]">

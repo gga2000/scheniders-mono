@@ -174,7 +174,7 @@ function Quiet({ icon: Icon, children }: { icon: typeof Search; children: ReactN
 function Group({ title, count, more, children }: { title: string; count: number; more?: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="py-1">
-      <h3 className="flex items-center gap-2 px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-foreground/50">
+      <h3 className="flex items-center gap-2 px-4 pb-1 pt-2 text-xs font-semibold text-foreground/50">
         {title}
         <span className="tabular-nums">{count}</span>
         {more && <span className="ml-auto normal-case tracking-normal">{more}</span>}

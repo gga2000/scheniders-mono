@@ -598,7 +598,7 @@ export function BulkActionDialog({
             <button
               onClick={handleConfirm}
               disabled={mutation.isPending || waitsForReason || waitsForAmount || noShops}
-              className="px-4 py-2 rounded-xl text-sm font-semibold bg-[#1E1E1E] text-white hover:bg-[#2D2D2D] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-4 py-2 rounded-xl text-sm font-semibold bg-[#1E1E1E] text-white hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E] dark:hover:bg-white/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {mutation.isPending && (
                 <Loader2 className="w-4 h-4 animate-spin" />

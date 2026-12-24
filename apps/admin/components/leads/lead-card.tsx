@@ -141,7 +141,7 @@ export function LeadCard({
 
             {/* Draft badge — takes precedence visually over tier */}
             {lead.is_draft && (
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/15 text-[var(--ink-amber)]">
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-[var(--ink-amber)]">
                 <Pencil className="w-3 h-3" />
                 Draft
               </span>
@@ -211,7 +211,7 @@ export function LeadCard({
         {/* Key Metrics Row */}
         <div className="grid grid-cols-2 gap-2 mb-3">
           <div className="bg-black/[0.03] dark:bg-white/[0.03] rounded-lg px-2.5 py-1.5">
-            <div className="text-xs text-[var(--muted)] uppercase tracking-wider">Followers</div>
+            <div className="text-xs text-[var(--muted)]">Followers</div>
             <div className="text-sm font-bold text-[var(--foreground)]">
               {lead.follower_count >= 1000
                 ? `${(lead.follower_count / 1000).toFixed(lead.follower_count >= 10000 ? 0 : 1)}K`
@@ -219,7 +219,7 @@ export function LeadCard({
             </div>
           </div>
           <div className="bg-black/[0.03] dark:bg-white/[0.03] rounded-lg px-2.5 py-1.5">
-            <div className="text-xs text-[var(--muted)] uppercase tracking-wider">Engagement</div>
+            <div className="text-xs text-[var(--muted)]">Engagement</div>
             <div className="text-sm font-bold text-[var(--foreground)]">{engagementRate}%</div>
           </div>
         </div>
@@ -237,7 +237,7 @@ export function LeadCard({
         {/* Score bar */}
         <div className="mb-3">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-xs text-[var(--muted)] uppercase tracking-wider">Score</span>
+            <span className="text-xs text-[var(--muted)]">Score</span>
             <span className="text-xs font-bold text-[var(--foreground)]">{lead.lead_score}</span>
           </div>
           <div className="h-1.5 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">

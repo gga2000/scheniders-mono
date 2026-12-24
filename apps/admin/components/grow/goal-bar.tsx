@@ -69,13 +69,13 @@ export function GoalBar({
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <span className="flex items-center gap-2 text-[13px] font-semibold text-white/70">
           <Flag className="h-4 w-4 text-[#EFFF00]" aria-hidden />
-          <span dir="auto">{t(`Goal: ${formatCount(goal.target)} paying shops by ${day}`, `الهدف: ${formatCount(goal.target)} متجر يدفع لحد ${day}`)}</span>
+          <span className="name-dir">{t(`Goal: ${formatCount(goal.target)} paying shops by ${day}`, `الهدف: ${formatCount(goal.target)} متجر يدفع لحد ${day}`)}</span>
         </span>
-        <span className={cn("font-bold tabular-nums", thin ? "text-[18px]" : "text-[26px]")} dir="auto">
+        <span className={cn("name-dir", "font-bold tabular-nums", thin ? "text-[18px]" : "text-[26px]")}>
           <CountUp value={math.now} format={formatCount} />
           <span className="text-white/50">{t(` of ${formatCount(goal.target)}`, ` من ${formatCount(goal.target)}`)}</span>
         </span>
-        <span className="text-[13px] text-white/70" dir="auto">
+        <span className="name-dir text-[13px] text-white/70">
           {math.daysLeft >= 0
             ? t(`${math.daysLeft} days left`, `باقي ${math.daysLeft} يوم`)
             : t(`${-math.daysLeft} days past`, `فات ${-math.daysLeft} يوم`)}
@@ -109,7 +109,7 @@ export function GoalBar({
         <div className="h-full rounded-full bg-[#EFFF00] transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `${Math.max(math.share * 100, math.now > 0 ? 2 : 0)}%` }} />
       </div>
       {!thin && (
-        <p className="mt-3 text-[13px] text-white/60" dir="auto">
+        <p className="name-dir mt-3 text-[13px] text-white/60">
           {t(
             `Last 4 weeks: ${math.pacePerWeek >= 0 ? "+" : ""}${math.pacePerWeek.toFixed(1)} paying shops a week.`,
             `آخر 4 أسابيع: ${math.pacePerWeek >= 0 ? "+" : ""}${math.pacePerWeek.toFixed(1)} متجر دافع بالأسبوع.`,
@@ -191,7 +191,7 @@ function GoalEditor({
         </div>
       </div>
       {refusal && (
-        <p className="mt-3 text-[13px] text-rose-300" dir="auto">
+        <p className="name-dir mt-3 text-[13px] text-rose-300">
           {refusal}
         </p>
       )}
@@ -205,7 +205,7 @@ export function NoGoal({ onSet }: { onSet: () => void }) {
   return (
     <section className="flex flex-wrap items-center gap-4 rounded-[22px] bg-[#1E1E1E] px-6 py-5 text-white">
       <Flag className="h-5 w-5 text-[#EFFF00]" aria-hidden />
-      <p className="text-[15px] font-semibold" dir="auto">
+      <p className="name-dir text-[15px] font-semibold">
         {t("No goal yet. Pick how many paying shops, and by when.", "ماكو هدف بعد. اختار كم متجر يدفع، ولحد يمته.")}
       </p>
       <InkButton onClick={onSet} className="ml-auto bg-[#EFFF00] text-[#1E1E1E] hover:bg-[#f4ff4d] dark:bg-[#EFFF00] dark:text-[#1E1E1E]">

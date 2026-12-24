@@ -108,8 +108,7 @@ export function TrialTrackRow({
         <div className="min-w-0">
           <Link
             href={`/merchants/${track.tenant_id}`}
-            dir="auto"
-            className="block truncate text-left text-[15px] font-bold leading-tight text-foreground hover:underline"
+            className="name-dir block truncate text-left text-[15px] font-bold leading-tight text-foreground hover:underline"
             title={name}
           >
             {name}
@@ -121,7 +120,7 @@ export function TrialTrackRow({
       {/* Day */}
       <div className="w-[64px] shrink-0">
         <p className="text-[13px] text-foreground/60">{t("Day", "اليوم")}</p>
-        <p dir="auto" className="text-left text-[15px] font-bold tabular-nums text-foreground">
+        <p className="name-dir text-left text-[15px] font-bold tabular-nums text-foreground">
           {pastTrack ? t(`${TRACK_DAYS}+`, `${TRACK_DAYS}+`) : t(`${day} of ${TRACK_DAYS}`, `${day} من ${TRACK_DAYS}`)}
         </p>
       </div>
@@ -185,7 +184,7 @@ export function TrialTrackRow({
               "inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors",
               ended
                 ? "bg-[#1E1E1E] text-white hover:bg-black dark:bg-white dark:text-[#1E1E1E]"
-                : "bg-emerald-600 text-white hover:bg-emerald-700",
+                : "bg-emerald-700 text-white hover:bg-emerald-800",
             )}
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />

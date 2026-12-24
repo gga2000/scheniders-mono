@@ -23,7 +23,7 @@ export function ToolbarGroup({
       role="group"
       aria-label={label}
       className={cn(
-        "flex flex-col gap-2 p-2 rounded-2xl bg-white/60 backdrop-blur-md border border-[var(--card-border)] shadow-sm merchants-toolbar-group shrink-0",
+        "flex flex-col gap-2 p-2 rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-sm merchants-toolbar-group shrink-0",
         className,
       )}
     >

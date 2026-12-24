@@ -35,7 +35,7 @@ export function LeadColumnsPanel({
           align="end"
           className="z-50 w-72 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-2 shadow-xl"
         >
-          <div className="px-2 pt-1 pb-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+          <div className="px-2 pt-1 pb-2 text-xs font-bold text-[var(--muted)]">
             Columns · {visibleCount} shown
           </div>
           <ul className="space-y-0.5 max-h-[60vh] overflow-y-auto">

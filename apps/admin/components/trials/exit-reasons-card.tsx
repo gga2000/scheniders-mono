@@ -63,7 +63,7 @@ export function ExitReasonsCard({ numbers, canMarkLeft, now }: { numbers: TrialN
               return (
                 <li key={shop.tenant_id} className="flex items-center gap-3">
                   <span className="min-w-0 flex-1">
-                    <span dir="auto" className="block truncate text-[13px] font-semibold text-foreground" title={name}>
+                    <span className="name-dir block truncate text-[13px] font-semibold text-foreground" title={name}>
                       {name}
                     </span>
                     <span className="text-[13px] text-foreground/60">

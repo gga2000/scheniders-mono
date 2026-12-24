@@ -809,7 +809,7 @@ function TeamToday({
                 {(Array.from(m.name.trim())[0] ?? "?").toUpperCase()}
               </span>
               <span className="min-w-0 flex-1 text-start">
-                <span className="block truncate text-[13px] font-semibold text-foreground" title={m.name}>{m.name}</span>
+                <span className="block name-dir truncate text-[13px] font-semibold text-foreground" title={m.name}>{m.name}</span>
                 <span className="block truncate text-[13px] text-foreground/60" title={teamLine(m, taskCounts[m.id] ?? 0, lang)}>{teamLine(m, taskCounts[m.id] ?? 0, lang)}</span>
               </span>
               <span className="shrink-0 text-[13px] tabular-nums text-foreground/60" title={t("Done today", "خلصت اليوم")}>

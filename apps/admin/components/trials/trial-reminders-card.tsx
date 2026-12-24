@@ -87,7 +87,7 @@ export function TrialRemindersCard({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-semibold text-foreground">{info.title[lang]}</span>
-                <span className="block truncate text-[13px] text-foreground/60" dir="auto" title={info.says}>
+                <span className="name-dir block truncate text-[13px] text-foreground/60" title={info.says}>
                   {info.when[lang]}
                 </span>
               </span>

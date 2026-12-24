@@ -88,7 +88,7 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
       title={t("Try a new tool on a few shops first", "جرب أداة على كم متجر أول")}
       aside={<FlaskConical className="h-4 w-4 text-violet-600 dark:text-violet-300" aria-hidden />}
     >
-      <p dir="auto" className="mb-3 text-[13px] text-foreground/70">
+      <p className="name-dir mb-3 text-[13px] text-foreground/70">
         {t("On for that shop only, whatever its plan says, up to 30 days. Then the plan decides again.",
           "تشتغل لهالمتجر بس، شنو ما جانت خطته، لحد 30 يوم. بعدين الخطة ترجع تقرر.")}
       </p>
@@ -101,13 +101,12 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
             <li key={row.id} className="flex items-center gap-3 rounded-2xl border border-[var(--card-border)] px-3 py-2">
               <span className="h-8 w-1.5 shrink-0 rounded-full bg-violet-300 dark:bg-violet-400/60" aria-hidden />
               <div className="min-w-0 flex-1">
-                <p dir="auto" className="truncate text-[14px] font-semibold text-foreground" title={row.business_name ?? ""}>
+                <p className="name-dir truncate text-[14px] font-semibold text-foreground" title={row.business_name ?? ""}>
                   {row.business_name ?? t("A shop", "متجر")}
                   {row.display_id !== null && <span className="font-normal text-foreground/50"> #{row.display_id}</span>}
                 </p>
                 <p
-                  dir="auto"
-                  className="truncate text-[13px] text-foreground/65"
+                  className="name-dir truncate text-[13px] text-foreground/65"
                   title={`${toolName(row.key, t)} · ${planWord(row.plan, lang)} · ${t("ends", "تخلص")} ${formatUntilDay(row.ends_at, new Date(nowMs), lang)}`}
                 >
                   {toolName(row.key, t)} · {planWord(row.plan, lang)} · {t("ends", "تخلص")} {formatUntilDay(row.ends_at, new Date(nowMs), lang)}
@@ -152,7 +151,7 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
           <span className="text-[13px] font-semibold text-foreground">{t("Also on for", "تشتغل كمان لـ")}</span>
           {shop ? (
             <div className="mt-1 flex items-center gap-2 rounded-xl border border-[var(--card-border)] bg-white px-3 py-2 dark:bg-white/5">
-              <span className="min-w-0 flex-1 truncate text-[14px]" title={shop.name ?? ""}>
+              <span className="min-w-0 flex-1 name-dir truncate text-[14px]" title={shop.name ?? ""}>
                 {shop.name} {shop.display_id !== null && <span className="text-foreground/50">#{shop.display_id}</span>}
               </span>
               <button type="button" onClick={() => setShop(null)} aria-label={t("Pick another shop", "اختار متجر ثاني")} className="text-foreground/50 hover:text-foreground">
@@ -178,7 +177,7 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
                     found.map((s) => (
                       <li key={s.tenant_id}>
                         <button type="button" onClick={() => setShop(s)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[14px] hover:bg-foreground/5">
-                          <span className="truncate" title={s.name ?? ""}>
+                          <span className="name-dir truncate" title={s.name ?? ""}>
                             {s.name} {s.display_id !== null && <span className="text-foreground/50">#{s.display_id}</span>}
                           </span>
                           <span className="shrink-0 text-[13px] text-foreground/55">{planWord(s.plan, lang)}</span>
@@ -213,7 +212,7 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
             {t("Turn on", "شغلها")}
           </InkButton>
         </div>
-        {refusal && <p dir="auto" className="text-[13px] text-[var(--ink-red)]">{refusal}</p>}
+        {refusal && <p className="name-dir text-[13px] text-[var(--ink-red)]">{refusal}</p>}
       </div>
     </Panel>
   );

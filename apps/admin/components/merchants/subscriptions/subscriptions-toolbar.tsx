@@ -104,7 +104,7 @@ export function SubscriptionsToolbar({
 
   if (collapsed) {
     return (
-      <div className="flex items-center gap-4 rounded-2xl bg-white/60 backdrop-blur-md border border-[var(--card-border)] shadow-sm px-4 py-2.5">
+      <div className="flex items-center gap-4 rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-sm px-4 py-2.5">
         <p className="flex items-baseline gap-1.5 shrink-0">
           <span className="text-xl font-bold tabular-nums text-foreground">{total === undefined ? "—" : formatCount(total)}</span>
           <span className="text-sm text-foreground/60">{t("shops", "متجر")}</span>

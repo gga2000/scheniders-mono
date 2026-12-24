@@ -89,7 +89,7 @@ export function LastActorBadge({ actor, size = "xs", showLabel = false }: LastAc
         </div>
       )}
       {showLabel && (
-        <span className="text-xs font-semibold text-foreground/70 truncate max-w-[80px]" title={actor.display_name}>
+        <span className="text-xs font-semibold text-foreground/70 name-dir truncate max-w-[80px]" title={actor.display_name}>
           {actor.display_name}
         </span>
       )}
@@ -109,7 +109,7 @@ export function LastActorBadge({ actor, size = "xs", showLabel = false }: LastAc
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-xs font-bold text-foreground truncate leading-tight" title={actor.display_name}>
+              <p className="text-xs font-bold text-foreground name-dir truncate leading-tight" title={actor.display_name}>
                 {actor.display_name}
               </p>
               {/* A staff row with no name is named by its email (round 24 UX new 4): say it once. */}

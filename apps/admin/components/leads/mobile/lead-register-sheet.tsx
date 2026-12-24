@@ -192,7 +192,7 @@ export function LeadRegisterSheet({
           <div className="rounded-xl border border-dashed border-[#A78BFA]/40 bg-[#A78BFA]/[0.05] p-3 space-y-2.5">
             <div className="flex items-center gap-2">
               <Sparkles className="w-3.5 h-3.5 text-[#A78BFA]" />
-              <span className="text-xs font-bold text-[#A78BFA] uppercase tracking-wider">
+              <span className="text-xs font-bold text-[#A78BFA]">
                 Auto-fill from {PLATFORM_CONFIG[form.platform].label}
               </span>
             </div>
@@ -575,7 +575,7 @@ export function LeadRegisterSheet({
                 <div className="rounded-xl bg-emerald-500/5 border border-emerald-200 dark:border-emerald-500/20 p-3.5">
                   <div className="flex items-center gap-2 mb-2.5">
                     <TrendingUp className="w-3.5 h-3.5 text-[var(--ink-green)]" />
-                    <span className="text-xs font-bold text-[var(--ink-green)] uppercase tracking-wider">
+                    <span className="text-xs font-bold text-[var(--ink-green)]">
                       Order Prediction
                     </span>
                   </div>

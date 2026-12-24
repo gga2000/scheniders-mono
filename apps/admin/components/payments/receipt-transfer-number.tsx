@@ -17,7 +17,7 @@ import { useTopupRowPatch } from "@/hooks/use-topup-row-patch";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 
 const HEADING = "block text-xs font-semibold text-foreground/70";
-const HEADING_EN = "uppercase tracking-wide";
+const HEADING_EN = "";
 
 const savedSchema = z.object({ transfer_no: z.string().nullable(), repeats: z.array(transferRepeatSchema) });
 

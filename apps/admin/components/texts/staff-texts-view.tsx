@@ -30,7 +30,7 @@ const SAMPLES: Record<string, string> = Object.fromEntries(
 function Bubble({ body }: { body: string }) {
   return (
     <div className="rounded-2xl bg-[#E7F6E3] px-4 py-3 dark:bg-emerald-400/10">
-      <p dir="auto" className="whitespace-pre-wrap text-[14px] leading-6 text-[#1E1E1E] dark:text-emerald-50">
+      <p className="name-dir whitespace-pre-wrap text-[14px] leading-6 text-[#1E1E1E] dark:text-emerald-50">
         {fillStaffText(body, SAMPLES) || "…"}
       </p>
     </div>

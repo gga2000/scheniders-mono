@@ -110,7 +110,7 @@ export default function TeamMemberDetailPage() {
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-bold text-foreground truncate" title={employee.display_name ?? "Unnamed"}>
+            <h1 className="text-xl font-bold text-foreground name-dir truncate" title={employee.display_name ?? "Unnamed"}>
               {employee.display_name ?? "Unnamed"}
             </h1>
             <p className="text-sm text-foreground/70 truncate" title={employee.email}>{employee.email}</p>

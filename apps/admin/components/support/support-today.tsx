@@ -147,14 +147,14 @@ function TaskRow({ task, isMine, now }: { task: SupportTask; isMine: boolean; no
             <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm">
               <a
                 href={callBackNumber(task.phone).href}
-                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-sm font-semibold tabular-nums text-white transition-opacity hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1 text-sm font-semibold tabular-nums text-white transition-opacity hover:opacity-90"
               >
                 <PhoneCall className="h-3.5 w-3.5" />
                 <span dir="ltr">{callBackNumber(task.phone).label}</span>
               </a>
               {task.requested_by && (
                 <span className="text-xs text-foreground-muted">
-                  {t("asked by", "طلبه")} <span dir="auto">{task.requested_by}</span>
+                  {t("asked by", "طلبه")} <span className="name-dir">{task.requested_by}</span>
                 </span>
               )}
             </p>
@@ -165,7 +165,7 @@ function TaskRow({ task, isMine, now }: { task: SupportTask; isMine: boolean; no
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/5"
         >
           <ExternalLink className="h-3.5 w-3.5" />
-          <span dir="auto">{task.business_name}</span>
+          <span className="name-dir">{task.business_name}</span>
           {task.display_id !== null && <span className="text-foreground/70">#{task.display_id}</span>}
         </Link>
       </div>
@@ -173,7 +173,7 @@ function TaskRow({ task, isMine, now }: { task: SupportTask; isMine: boolean; no
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-muted">
         <span className="inline-flex items-center gap-1">
           <UserRound className="h-3 w-3" />
-          {isMine ? t("Yours", "إلك") : task.owner_name ? <span dir="auto">{task.owner_name}</span> : t("Nobody yet", "محد بعد")}
+          {isMine ? t("Yours", "إلك") : task.owner_name ? <span className="name-dir">{task.owner_name}</span> : t("Nobody yet", "محد بعد")}
           {!isMine && (
             <button
               type="button"

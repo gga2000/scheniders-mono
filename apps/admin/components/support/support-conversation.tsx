@@ -74,7 +74,7 @@ function ContextChips({ message }: { message: SupportMessageRow }) {
           title={sentryEventId ? `Sentry event ${sentryEventId}` : t("Error they saw", "الخطأ اللي شافه")}
         >
           <AlertTriangle className="h-3 w-3 shrink-0" />
-          <span dir="auto" className="truncate">
+          <span className="name-dir truncate">
             {errorMessage ?? errorCode}
           </span>
         </span>
@@ -162,7 +162,7 @@ function MessageLine({ message }: { message: SupportMessageRow }) {
         {message.context.voice && !message.voice_url && (
           <p className="mb-1 text-xs text-foreground/70">{t("The voice note is no longer stored.", "الفويس ما بقى محفوظ.")}</p>
         )}
-        <p dir="auto" className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+        <p className="name-dir whitespace-pre-wrap break-words text-sm leading-relaxed">
           {message.body}
         </p>
       </div>
@@ -190,8 +190,7 @@ function NoteLine({ note }: { note: SupportCaseNote }) {
         </div>
         {note.body && (
           <p
-            dir="auto"
-            className="max-w-[78%] whitespace-pre-wrap break-words rounded-xl border border-dashed border-amber-400/70 bg-amber-500/5 px-3 py-2 text-sm text-foreground dark:border-amber-500/40 dark:bg-amber-500/10"
+            className="name-dir max-w-[78%] whitespace-pre-wrap break-words rounded-xl border border-dashed border-amber-400/70 bg-amber-500/5 px-3 py-2 text-sm text-foreground dark:border-amber-500/40 dark:bg-amber-500/10"
           >
             {note.body}
           </p>
@@ -206,7 +205,7 @@ function NoteLine({ note }: { note: SupportCaseNote }) {
         <StickyNote className="h-3.5 w-3.5" />
         {t("Staff note · the merchant does not see this", "ملاحظة موظفين · التاجر ما يشوفها")}
       </p>
-      <p dir="auto" className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+      <p className="name-dir whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
         {note.body}
       </p>
       <p className="mt-1 text-xs text-foreground/70">
@@ -398,7 +397,7 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--card-border)] px-4 py-3">
         <div className="min-w-0">
-          <p dir="auto" className="truncate text-sm font-bold text-foreground">
+          <p className="name-dir truncate text-sm font-bold text-foreground">
             {supportCase.opened_by_name}
             <span className="font-normal text-foreground-muted">
               {supportCase.tenants ? ` · ${supportCase.tenants.business_name}` : ""}

@@ -221,7 +221,7 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
 
   return (
     <div className="border-b border-[var(--card-border)]" data-testid="prime-link-requests">
-      <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-foreground/70">Prime link requests</p>
+      <p className="px-4 pt-3 text-xs font-semibold text-foreground/70">Prime link requests</p>
       {requests.map((req) => {
         const shops = req.prime_shops ?? [];
         const shopId = req.prime_shop_id ?? picked[req.id] ?? null;

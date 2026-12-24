@@ -98,7 +98,7 @@ export function SupportShopCheck({ caseId }: { caseId: string }) {
               <Icon className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", className)} aria-label={label} />
               <span className="min-w-0">
                 <span className="font-semibold text-foreground">{line.label}</span>{" "}
-                <span dir="auto" className="break-words text-foreground/70">
+                <span className="name-dir break-words text-foreground/70">
                   {line.text}
                 </span>
               </span>

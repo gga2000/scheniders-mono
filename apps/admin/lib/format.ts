@@ -14,14 +14,26 @@ import type { ConsoleLang } from "./console-lang";
 
 const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
+/*
+ * A minus sign has no direction of its own, so inside an Arabic line it jumped
+ * to the far end of its number ("1,500-"). This unseen left-to-right mark in
+ * front keeps it where it belongs. A number at or above zero has none.
+ */
+const KEEP_MINUS = "\u200E";
+
+function whole(n: number): string {
+  const rounded = Math.round(n) || 0;
+  return rounded < 0 ? `${KEEP_MINUS}${WHOLE.format(rounded)}` : WHOLE.format(rounded);
+}
+
 /** 43800 -> "43,800 IQD". IQD has no smaller unit, so a fraction is rounded away. */
 export function formatIQD(amount: number): string {
-  return `${WHOLE.format(Math.round(amount))} IQD`;
+  return `${whole(amount)} IQD`;
 }
 
 /** 5445 -> "5,445". */
 export function formatCount(n: number): string {
-  return WHOLE.format(Math.round(n));
+  return whole(n);
 }
 
 const BAGHDAD = "Asia/Baghdad";
@@ -164,17 +176,24 @@ export function daysAr(days: number): string {
   return countAr(days, DAYS_AR);
 }
 
-type ArabicCount = { one: string; two: string; few: string };
+export type ArabicCount = { one: string; two: string; few: string };
 const DAYS_AR: ArabicCount = { one: "يوم", two: "يومين", few: "أيام" };
 const HOURS_AR: ArabicCount = { one: "ساعة", two: "ساعتين", few: "ساعات" };
 const MINUTES_AR: ArabicCount = { one: "دقيقة", two: "دقيقتين", few: "دقايق" };
 
-/** One "ساعة", two "ساعتين", 3-10 "5 ساعات", 11 and up "12 ساعة" (no tanween). */
-function countAr(n: number, word: ArabicCount): string {
+export const SHOPS_AR: ArabicCount = { one: "متجر", two: "متجرين", few: "متاجر" };
+export const ORDERS_AR: ArabicCount = { one: "طلب", two: "طلبين", few: "طلبات" };
+export const CALLS_AR: ArabicCount = { one: "اتصال", two: "اتصالين", few: "اتصالات" };
+
+/**
+ * One "ساعة", two "ساعتين", 3-10 "5 ساعات", 11 and up "12 ساعة" (no tanween),
+ * none "0 ساعة". The noun carries one and two by itself, as Iraqis say it.
+ */
+export function countAr(n: number, word: ArabicCount): string {
   if (n === 1) return word.one;
   if (n === 2) return word.two;
   if (n >= 3 && n <= 10) return `${n} ${word.few}`;
-  return `${n} ${word.one}`;
+  return `${formatCount(n)} ${word.one}`;
 }
 
 /** "دقيقة"، "دقيقتين"، "5 دقايق"، "26 دقيقة": a count of minutes in Iraqi Arabic. */

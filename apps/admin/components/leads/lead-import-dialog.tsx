@@ -584,7 +584,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                     >
                       {/* Preview Table */}
                       <div>
-                        <h3 className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-2">
+                        <h3 className="text-xs font-semibold text-[var(--muted)] mb-2">
                           Data Preview (first 3 rows)
                         </h3>
                         <div className="overflow-x-auto rounded-xl border border-[var(--card-border)]">
@@ -621,7 +621,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
 
                       {/* Column Mapping */}
                       <div>
-                        <h3 className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-2">
+                        <h3 className="text-xs font-semibold text-[var(--muted)] mb-2">
                           Column Mapping
                         </h3>
                         <div className="space-y-2">
@@ -678,14 +678,14 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                           <div className="text-2xl font-bold text-[var(--foreground)]">
                             {validationResults.length}
                           </div>
-                          <div className="text-xs text-[var(--muted)] uppercase tracking-wider">
+                          <div className="text-xs text-[var(--muted)]">
                             Total
                           </div>
                         </div>
                         <div className="w-px h-8 bg-[var(--card-border)]" />
                         <div className="text-center">
                           <div className="text-2xl font-bold text-[var(--ink-green)]">{validCount}</div>
-                          <div className="text-xs text-[var(--muted)] uppercase tracking-wider">
+                          <div className="text-xs text-[var(--muted)]">
                             Valid
                           </div>
                         </div>
@@ -694,7 +694,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                             <div className="w-px h-8 bg-[var(--card-border)]" />
                             <div className="text-center">
                               <div className="text-2xl font-bold text-[var(--ink-amber)]">{warningCount}</div>
-                              <div className="text-xs text-[var(--muted)] uppercase tracking-wider">
+                              <div className="text-xs text-[var(--muted)]">
                                 Warnings
                               </div>
                             </div>

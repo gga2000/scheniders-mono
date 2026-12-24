@@ -55,13 +55,13 @@ export function OrderStreamCard({
             <button
               type="button"
               onClick={() => order.person && onOpenPerson(order.person)}
-              className="block max-w-full truncate text-left text-[15px] font-semibold text-foreground hover:underline"
+              className="block max-w-full name-dir truncate text-left text-[15px] font-semibold text-foreground hover:underline"
               title={t("Open this customer across every shop", "افتح هذا الزبون بكل المتاجر")}
             >
               {order.name ?? t("No name", "بدون اسم")}
             </button>
           ) : (
-            <p className="truncate text-[15px] font-semibold text-foreground" title={order.name ?? undefined}>{order.name ?? t("No name", "بدون اسم")}</p>
+            <p className="name-dir truncate text-[15px] font-semibold text-foreground" title={order.name ?? undefined}>{order.name ?? t("No name", "بدون اسم")}</p>
           )}
           <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-foreground/70">
             <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

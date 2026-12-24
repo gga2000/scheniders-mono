@@ -181,7 +181,7 @@ function AnalyticsDashboard({
 
       {/* ── Pipeline Funnel ──────────────────────────────────────── */}
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6">
-        <h2 className="text-sm font-bold text-[var(--foreground)] uppercase tracking-wider mb-5">
+        <h2 className="text-sm font-bold text-[var(--foreground)] mb-5">
           Pipeline Funnel
         </h2>
         <div className="flex items-end gap-3">
@@ -214,7 +214,7 @@ function AnalyticsDashboard({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* By Platform */}
         <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6">
-          <h2 className="text-sm font-bold text-[var(--foreground)] uppercase tracking-wider mb-5">
+          <h2 className="text-sm font-bold text-[var(--foreground)] mb-5">
             By Platform
           </h2>
           <div className="space-y-3">
@@ -255,7 +255,7 @@ function AnalyticsDashboard({
 
         {/* By Tier */}
         <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6">
-          <h2 className="text-sm font-bold text-[var(--foreground)] uppercase tracking-wider mb-5">
+          <h2 className="text-sm font-bold text-[var(--foreground)] mb-5">
             By Tier
           </h2>
           {/* Stacked horizontal bar */}
@@ -327,7 +327,7 @@ function AnalyticsDashboard({
 
       {/* ── Industry Breakdown ───────────────────────────────────── */}
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6">
-        <h2 className="text-sm font-bold text-[var(--foreground)] uppercase tracking-wider mb-5">
+        <h2 className="text-sm font-bold text-[var(--foreground)] mb-5">
           Industry Breakdown
         </h2>
         {industryEntries.length > 0 ? (
@@ -371,7 +371,7 @@ function AnalyticsDashboard({
 
       {/* ── Monthly Trends ───────────────────────────────────────── */}
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-6">
-        <h2 className="text-sm font-bold text-[var(--foreground)] uppercase tracking-wider mb-2">
+        <h2 className="text-sm font-bold text-[var(--foreground)] mb-2">
           Monthly Trends
         </h2>
         <div className="flex items-center gap-5 mb-5">
@@ -428,7 +428,7 @@ function AnalyticsDashboard({
       {/* ── Top Employees Table ───────────────────────────────────── */}
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl overflow-hidden">
         <div className="px-6 py-4 border-b border-[var(--card-border)]">
-          <h2 className="text-sm font-bold text-[var(--foreground)] uppercase tracking-wider">
+          <h2 className="text-sm font-bold text-[var(--foreground)]">
             Top Employees
           </h2>
         </div>
@@ -437,19 +437,19 @@ function AnalyticsDashboard({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-[var(--card-border)]">
-                <th className="py-3 px-6 text-left text-xs font-bold text-[var(--muted)] uppercase tracking-wider w-12">
+                <th className="py-3 px-6 text-left text-xs font-bold text-[var(--muted)] w-12">
                   #
                 </th>
-                <th className="py-3 px-4 text-left text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
+                <th className="py-3 px-4 text-left text-xs font-bold text-[var(--muted)]">
                   Name
                 </th>
-                <th className="py-3 px-4 text-right text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
+                <th className="py-3 px-4 text-right text-xs font-bold text-[var(--muted)]">
                   Leads Added
                 </th>
-                <th className="py-3 px-4 text-right text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
+                <th className="py-3 px-4 text-right text-xs font-bold text-[var(--muted)]">
                   Converted
                 </th>
-                <th className="py-3 px-4 text-right text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
+                <th className="py-3 px-4 text-right text-xs font-bold text-[var(--muted)]">
                   Commission
                 </th>
               </tr>

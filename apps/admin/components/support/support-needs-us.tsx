@@ -121,12 +121,12 @@ function ShopRow({ shop, now, onOpenCase }: { shop: NeedsUsShop; now: number; on
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-foreground">
-            <span dir="auto">{shop.business_name}</span>
+            <span className="name-dir">{shop.business_name}</span>
             {shop.display_id !== null && <span className="text-xs font-medium text-foreground/70">#{shop.display_id}</span>}
           </p>
           <p className="mt-0.5 flex items-center gap-1 text-xs text-foreground-muted">
             <UserRound className="h-3 w-3" />
-            {shop.owner_name ? <span dir="auto">{shop.owner_name}</span> : t("No active member", "ماكو عضو فعّال")}
+            {shop.owner_name ? <span className="name-dir">{shop.owner_name}</span> : t("No active member", "ماكو عضو فعّال")}
             <span className="text-foreground/70">·</span>
             {shop.last_contact_at
               ? t(`We last wrote ${formatAgo(shop.last_contact_at, now)}`, `آخر مرة كتبنا ${formatAgo(shop.last_contact_at, now, "ar")}`)
@@ -168,7 +168,7 @@ function ShopRow({ shop, now, onOpenCase }: { shop: NeedsUsShop; now: number; on
               <AlertTriangle className="h-3 w-3" />
               {(lang === "ar" ? SHOP_PROBLEM_LABELS_AR : SHOP_PROBLEM_LABELS)[p.code]}
               {detail && (
-                <span dir="auto" className="max-w-[260px] truncate font-medium text-[var(--ink-amber)]">
+                <span className="name-dir max-w-[260px] truncate font-medium text-[var(--ink-amber)]">
                   · {detail}
                 </span>
               )}

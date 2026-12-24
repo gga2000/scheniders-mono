@@ -334,7 +334,7 @@ function PersonRow({ row, now, onOpen }: { row: CustomerRow; now: Date; onOpen: 
           <PersonTile name={row.name} tone={row.top ? "green" : "grey"} />
           <span className="min-w-0">
             <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-[15px] font-semibold text-foreground" title={row.name ?? undefined}>{row.name ?? t("No name", "بدون اسم")}</span>
+              <span className="name-dir truncate text-[15px] font-semibold text-foreground" title={row.name ?? undefined}>{row.name ?? t("No name", "بدون اسم")}</span>
               {row.top && <ToneChip tone="green">{t("Top spender", "من الأكثر صرف")}</ToneChip>}
             </span>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground/70">

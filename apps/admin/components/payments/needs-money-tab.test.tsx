@@ -99,7 +99,7 @@ describe("the shops that need money", () => {
     const kut = await rowOf("Kut Perfumes");
     expect(within(kut).getByText("Kut Perfumes").getAttribute("href")).toBe(`/merchants/${KUT}`);
     expect(within(kut).getByText("#100095")).toBeTruthy();
-    const wallet = within(kut).getByText("-3,450 IQD");
+    const wallet = within(kut).getByText("\u200E-3,450 IQD");
     expect(wallet.className).toContain("ink-red");
     expect(within(kut).getByText("Locked since 27 Nov (month unpaid)")).toBeTruthy();
     expect(within(kut).getByText("Owes 3,450 since 26 Nov")).toBeTruthy();
@@ -233,14 +233,14 @@ describe("Add money by hand", () => {
     expect(screen.queryByRole("button", { name: /^Add [\d,]+ IQD$/ })).toBeNull();
     fireEvent.click(within(warning).getByRole("button", { name: "Add other money" }));
     expect(screen.getByTestId("needs-money-receipt-still-waiting").textContent).toContain("9,000 IQD");
-    expect(screen.getByText("Wallet now -3,450 IQD")).toBeTruthy();
+    expect(screen.getByText("Wallet now \u200E-3,450 IQD")).toBeTruthy();
     cleanup();
     // A shop with nothing waiting opens the form at once.
     shops = [{ ...SHOP, pending_receipt_iqd: null }];
     drawTab();
     fireEvent.click(within(await rowOf("Kut Perfumes")).getByRole("button", { name: "Add money" }));
     expect(screen.queryByTestId("needs-money-receipt-waiting")).toBeNull();
-    expect(screen.getByText("Wallet now -3,450 IQD")).toBeTruthy();
+    expect(screen.getByText("Wallet now \u200E-3,450 IQD")).toBeTruthy();
   });
 
   it("is for super admins only", async () => {
@@ -260,14 +260,14 @@ describe("Add money by hand", () => {
     fireEvent.click(within(await rowOf("Kut Perfumes")).getByRole("button", { name: "Add money" }));
     // Kut has 9,000 waiting on Receipts: staff are sent there first, and open the form on purpose.
     fireEvent.click(screen.getByRole("button", { name: "Add other money" }));
-    expect(screen.getByText("Wallet now -3,450 IQD")).toBeTruthy();
+    expect(screen.getByText("Wallet now \u200E-3,450 IQD")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "10,000" }));
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Cash at the office" } });
     const before = reads();
     fireEvent.click(screen.getByRole("button", { name: "Add 10,000 IQD" }));
     await waitFor(() => expect(posts("/api/billing/topup")).toHaveLength(1));
     expect(posts("/api/billing/topup")[0]).toMatchObject({ tenant_id: KUT, amount: 10000, description: "Cash at the office" });
-    await waitFor(() => expect(screen.queryByText("Wallet now -3,450 IQD")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Wallet now \u200E-3,450 IQD")).toBeNull());
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 });

@@ -227,7 +227,7 @@ export function TeamCommissionDashboard({
                               {initial}
                             </div>
                           )}
-                          <span className="text-sm font-semibold text-foreground truncate" title={emp.display_name ?? emp.email.split("@")[0]}>
+                          <span className="text-sm font-semibold text-foreground name-dir truncate" title={emp.display_name ?? emp.email.split("@")[0]}>
                             {emp.display_name ?? emp.email.split("@")[0]}
                           </span>
                         </Link>

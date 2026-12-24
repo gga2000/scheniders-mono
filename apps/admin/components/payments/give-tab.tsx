@@ -140,7 +140,7 @@ function ShopGive({ shop, can, reread }: { shop: GiftShop; can: (action: AdminAc
     <div className="space-y-3" data-testid="give-shop">
       <div className="pastel-card p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={`/merchants/${shop.tenant_id}`} dir="auto" className="text-[15px] font-semibold text-foreground hover:underline">
+          <Link href={`/merchants/${shop.tenant_id}`} className="name-dir text-[15px] font-semibold text-foreground hover:underline">
             {shop.business_name ?? t("Shop", "متجر")}
           </Link>
           {shop.display_id !== null && <span className="text-xs text-foreground/70 tabular-nums">#{shop.display_id}</span>}
@@ -221,7 +221,7 @@ function GiftTable({ gifts, withShop = false }: { gifts: ReadonlyArray<Gift | Re
             <tr key={gift.id} className="border-t border-[var(--card-border)] align-top" data-testid="gift-row">
               {withShop && "tenant_id" in gift && (
                 <td className="px-4 py-2.5">
-                  <Link href={`/merchants/${gift.tenant_id}`} dir="auto" className="font-medium text-foreground hover:underline">
+                  <Link href={`/merchants/${gift.tenant_id}`} className="name-dir font-medium text-foreground hover:underline">
                     {gift.business_name ?? t("Shop", "متجر")}
                   </Link>
                   {gift.display_id !== null && <span className="ml-1.5 text-xs text-foreground/70 tabular-nums">#{gift.display_id}</span>}

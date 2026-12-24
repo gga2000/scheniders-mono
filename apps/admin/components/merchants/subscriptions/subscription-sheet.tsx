@@ -58,7 +58,7 @@ export function SubscriptionSheet({ shops, selected, onToggle }: Props) {
                   />
                 </td>
                 <td className={cn(TD, "max-w-[220px]")}>
-                  <Link href={`/merchants/${shop.id}`} onClick={shopLink(shop.id)} dir="auto" className="block font-semibold text-foreground truncate text-left hover:underline" title={shop.name ?? undefined}>
+                  <Link href={`/merchants/${shop.id}`} onClick={shopLink(shop.id)} className="name-dir block font-semibold text-foreground truncate text-left hover:underline" title={shop.name ?? undefined}>
                     {shop.name ?? t("Unnamed shop", "متجر بلا اسم")}
                   </Link>
                   <p className="text-xs text-foreground/60">#{shop.code} · {planLabel(shop.plan)}</p>

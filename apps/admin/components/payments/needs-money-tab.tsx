@@ -159,7 +159,7 @@ function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowP
   return (
     <tr className="border-t border-[var(--card-border)] align-top" data-testid="needs-money-row">
       <td className="px-4 py-3">
-        <Link href={`/merchants/${row.tenant_id}`} dir="auto" className="font-semibold text-foreground hover:underline">
+        <Link href={`/merchants/${row.tenant_id}`} className="name-dir font-semibold text-foreground hover:underline">
           {row.business_name ?? t("Shop", "متجر")}
         </Link>
         {row.display_id !== null && <span className="ml-1.5 text-xs text-foreground/70 tabular-nums">#{row.display_id}</span>}

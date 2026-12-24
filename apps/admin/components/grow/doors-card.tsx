@@ -36,7 +36,7 @@ export function DoorsCard({ doors }: { doors: readonly DoorRow[] }) {
                 <li key={d.door} className="grid grid-cols-[minmax(0,1fr)_64px_64px_64px] items-center gap-3 px-1">
                   <div className="min-w-0">
                     <p className="mb-1.5 flex flex-wrap items-baseline gap-x-2">
-                      <span className={cn("text-[14px] font-semibold", unknown && "text-foreground/55")} dir="auto">
+                      <span className={cn("name-dir", "text-[14px] font-semibold", unknown && "text-foreground/55")}>
                         {doorName(d.door, t)}
                       </span>
                       {d.details.map((x) => (
@@ -79,7 +79,7 @@ export function DoorsCard({ doors }: { doors: readonly DoorRow[] }) {
             <span>{t("Orders = average per shop", "الطلبات = المعدل لكل متجر")}</span>
           </p>
           {insight && (
-            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-[#EFFF00]/35 px-4 py-3 text-[14px] font-medium text-[#1E1E1E] dark:bg-[#EFFF00]/10 dark:text-[#EFFF00]" dir="auto">
+            <p className="name-dir mt-4 flex items-start gap-2 rounded-2xl bg-[#EFFF00]/35 px-4 py-3 text-[14px] font-medium text-[#1E1E1E] dark:bg-[#EFFF00]/10 dark:text-[#EFFF00]">
               <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               {insight}
             </p>

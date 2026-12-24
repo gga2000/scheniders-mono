@@ -137,7 +137,7 @@ export function CustomMessageCard({
       )}
 
       {!open && (
-        <p dir="auto" className="whitespace-pre-wrap break-words text-xs text-foreground/80 line-clamp-3">
+        <p className="name-dir whitespace-pre-wrap break-words text-xs text-foreground/80 line-clamp-3">
           {item.body}
         </p>
       )}

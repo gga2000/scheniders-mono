@@ -758,16 +758,16 @@ export const CALL_OUTCOMES = ["done", "no_answer", "later"] as const;
 export type CallOutcome = (typeof CALL_OUTCOMES)[number];
 
 export const CALL_OUTCOME_LABELS: Record<CallOutcome, string> = {
-  done: "Done",
+  done: "Answered",
   no_answer: "No answer",
-  later: "Later",
+  later: "Call later",
 };
 
 /** The same outcomes in Arabic, for the pages that offer it. */
 export const CALL_OUTCOME_LABELS_AR: Record<CallOutcome, string> = {
-  done: "تم",
+  done: "رد",
   no_answer: "ما رد",
-  later: "بعدين",
+  later: "نتصل بعدين",
 };
 
 export interface SupportCall {

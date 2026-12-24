@@ -67,7 +67,7 @@ export function CustomerWindowView(props: CustomerWindowViewProps) {
       <header className="flex items-start gap-4 border-b border-[var(--card-border)] px-6 py-5">
         <PersonTile name={person.name} tone={person.spent > 0 ? "green" : "grey"} size="lg" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-2xl font-bold tracking-tight text-foreground" title={person.name ?? undefined}>{person.name ?? t("No name", "بدون اسم")}</h2>
+          <h2 className="name-dir truncate text-2xl font-bold tracking-tight text-foreground" title={person.name ?? undefined}>{person.name ?? t("No name", "بدون اسم")}</h2>
           <p className="mt-1 text-[13px] text-foreground/70">
             {[
               placeLine,
@@ -357,7 +357,7 @@ function SamePerson({ picker }: { picker: SamePersonPicker }) {
                 )}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold text-foreground" title={r.name ?? undefined}>{r.name ?? t("No name", "بدون اسم")}</span>
+                  <span className="block name-dir truncate text-[13px] font-semibold text-foreground" title={r.name ?? undefined}>{r.name ?? t("No name", "بدون اسم")}</span>
                   <span className="block truncate text-xs tabular-nums text-foreground/60" lang="en" title={`${r.phone ?? ""} · ${r.orders}`}>
                     {r.phone} · {r.orders} {t("orders", "طلب")}
                   </span>

@@ -142,7 +142,7 @@ export function SavedViewsMenu() {
             on ? "bg-amber-100 text-amber-800 font-semibold dark:bg-amber-500/20 dark:text-amber-200" : "text-foreground/80 hover:bg-foreground/[0.04]",
           )}
         >
-          <span className="flex-1 truncate" title={view.name}>{view.name}</span>
+          <span className="flex-1 name-dir truncate" title={view.name}>{view.name}</span>
           {view.shared && (
             <span className="max-w-[40%] shrink-0 truncate text-xs font-medium text-foreground/70" title={t(`by ${by}`, `سوّاه ${by}`)}>
               {t(`by ${by}`, `سوّاه ${by}`)}

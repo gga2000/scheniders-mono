@@ -21,3 +21,7 @@ export { MeterRow } from "./meter-row";
 export { SlotStrip, type Slot, type SlotState } from "./slot-strip";
 export { HourBars } from "./hour-bars";
 export { PageHead } from "./page-head";
+export { Segmented } from "./segmented";
+export { SkeletonRows } from "./skeleton-rows";
+export { ChartTooltip } from "./chart-tooltip";
+export { TABLE_HEAD } from "./table-head";

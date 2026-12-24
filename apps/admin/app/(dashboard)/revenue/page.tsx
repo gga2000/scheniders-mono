@@ -134,7 +134,7 @@ export default function RevenuePage() {
 
       {/* Fees by month */}
       <div className="pastel-card p-5">
-        <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-4">
+        <h2 className="text-sm font-semibold text-foreground/70 mb-4">
           Fees by month
         </h2>
         {totalRevenue === 0 ? (
@@ -156,7 +156,7 @@ export default function RevenuePage() {
 
       {/* Given away by month (r2): beside the fees, never added into them */}
       <div className="pastel-card p-5" data-testid="revenue-given-away">
-        <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-1">
+        <h2 className="text-sm font-semibold text-foreground/70 mb-1">
           Given away by month
         </h2>
         <p className="text-[13px] text-foreground/70 mb-3">
@@ -206,7 +206,7 @@ export default function RevenuePage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Cohort Analysis */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-4">
+          <h2 className="text-sm font-semibold text-foreground/70 mb-4">
             Fees by signup month
           </h2>
           <div className="overflow-x-auto">
@@ -254,7 +254,7 @@ export default function RevenuePage() {
 
         {/* LTV Distribution */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-4">
+          <h2 className="text-sm font-semibold text-foreground/70 mb-4">
             Shops by fees paid, all time
           </h2>
           <div className="h-[200px]">
@@ -277,7 +277,7 @@ export default function RevenuePage() {
               {data.topLTV.slice(0, 5).map((m, i) => (
                 <div key={m.id} className="flex items-center gap-2 text-xs">
                   <span className="w-4 text-foreground/70 font-bold">{i + 1}</span>
-                  <span className="flex-1 text-foreground font-medium truncate" title={m.name}>{m.name}</span>
+                  <span className="flex-1 text-foreground font-medium name-dir truncate" title={m.name}>{m.name}</span>
                   <span className="text-foreground/70 font-mono">{new Intl.NumberFormat("en-IQ").format(m.revenue)} IQD</span>
                 </div>
               ))}
@@ -291,7 +291,7 @@ export default function RevenuePage() {
 
       {/* Fees by plan */}
       <div className="pastel-card p-5">
-        <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-4">
+        <h2 className="text-sm font-semibold text-foreground/70 mb-4">
           Fees by plan (the plan each shop is on today)
         </h2>
         {data.revenueByPlan.length === 0 ? (

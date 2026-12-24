@@ -376,7 +376,7 @@ function Section({
           <Icon className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className={cn("text-xs font-bold uppercase tracking-wider", a.title)}>
+          <div className={cn("text-xs font-bold ", a.title)}>
             {title}
           </div>
           {subtitle && (
@@ -699,7 +699,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                 (showAutofill ? (
                   <div className="space-y-2.5 rounded-xl border border-dashed border-[#A78BFA]/40 bg-[#A78BFA]/[0.05] p-3">
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#A78BFA]">
+                      <span className="flex items-center gap-2 text-xs font-bold text-[#A78BFA]">
                         <Sparkles className="h-3.5 w-3.5" />
                         Auto-fill from {PLATFORM_CONFIG[form.platform].label}
                       </span>
@@ -1021,7 +1021,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                 <div className="rounded-xl border border-emerald-200 bg-emerald-500/5 p-3.5 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                   <div className="mb-2.5 flex items-center gap-2">
                     <TrendingUp className="h-3.5 w-3.5 text-[var(--ink-green)]" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-green)]">
+                    <span className="text-xs font-bold text-[var(--ink-green)]">
                       Order Prediction
                     </span>
                   </div>

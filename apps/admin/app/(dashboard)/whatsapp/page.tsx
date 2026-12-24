@@ -228,7 +228,7 @@ export default function WhatsAppPage() {
                       {["Shop", "Plan", "Messages", "Shop paid", "Trial, on us", "Last 24 hours", "WhatsApp"].map((h, i) => (
                         <th
                           key={h}
-                          className={`p-3 text-xs font-semibold text-foreground/70 uppercase tracking-wider ${i < 2 ? "text-left" : "text-right"}`}
+                          className={`p-3 text-xs font-semibold text-foreground/70 ${i < 2 ? "text-left" : "text-right"}`}
                         >
                           {h}
                         </th>

@@ -153,7 +153,7 @@ const CHECK_WORDS_AR: Record<NonNullable<TrialFollowUp["trial_check_decision"]>,
 const OUTCOME_WORDS_AR: Record<NonNullable<TrialFollowUp["last_call"]>["outcome"], string> = {
   done: "",
   no_answer: "، ما رد",
-  later: "، اتصل بعدين",
+  later: "، نتصل بعدين",
 };
 
 /** The follow-up line in Arabic: the same facts, in the same order. */

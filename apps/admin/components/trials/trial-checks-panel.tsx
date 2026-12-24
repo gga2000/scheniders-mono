@@ -143,7 +143,7 @@ function CheckRow({ check }: { check: TrialCheck }) {
   const t = useT();
   const lang = useConsoleLang();
   const ar = lang === "ar";
-  const chip = ar ? "tracking-normal" : "uppercase tracking-wider";
+  const chip = ar ? "tracking-normal" : "";
   const phone = check.store?.contact_phone ? toIntlIraqi(check.store.contact_phone) : null;
 
   return (
@@ -163,7 +163,7 @@ function CheckRow({ check }: { check: TrialCheck }) {
             </span>
           )}
         </div>
-        <p dir="auto" className="font-semibold text-foreground truncate" title={storeName(check.store, lang)}>
+        <p className="name-dir font-semibold text-foreground truncate" title={storeName(check.store, lang)}>
           {storeName(check.store, lang)}
         </p>
         <p className="text-xs text-foreground/70">{trialState(check, lang)}</p>
@@ -195,8 +195,7 @@ function CheckRow({ check }: { check: TrialCheck }) {
         {check.matches.map((match) => (
           <p
             key={`${match.source}:${match.tenant_id}`}
-            dir="auto"
-            className="text-xs text-foreground/80"
+            className="name-dir text-xs text-foreground/80"
           >
             {match.store ? (
               <Link href={`/merchants/${match.store.id}`} className="hover:underline">

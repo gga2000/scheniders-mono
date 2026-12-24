@@ -361,7 +361,7 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
                         >
                           <AlertTriangle className="w-3 h-3 text-red-500 shrink-0 mt-0.5" />
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-foreground truncate" title={alert.merchantName}>
+                            <p className="text-xs font-medium text-foreground name-dir truncate" title={alert.merchantName}>
                               {alert.merchantName}
                             </p>
                             <p className="text-xs text-foreground/70 truncate" title={alert.message}>

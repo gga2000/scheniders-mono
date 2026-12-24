@@ -163,7 +163,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
     <div className="flex w-64 flex-col gap-2">
       {repeated && <ReceiptRepeatPanel repeats={repeats} canOverride={canAddMore} />}
       <label
-        className={`text-xs font-semibold text-foreground/70 ${lang === "ar" ? "tracking-normal" : "uppercase tracking-wide"}`}
+        className={`text-xs font-semibold text-foreground/70 ${lang === "ar" ? "tracking-normal" : ""}`}
         htmlFor={`amount-${row.id}`}
       >
         {t("Amount that arrived", "المبلغ اللي وصل")}

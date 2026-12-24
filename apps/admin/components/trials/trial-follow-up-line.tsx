@@ -34,7 +34,7 @@ export function TrialFollowUpLine({ row, shopName, canLogCall, now }: TrialFollo
         {facts.map((fact) => (
           <span key={fact.label}>
             {fact.label}{" "}
-            <span dir="auto" className="font-semibold text-foreground">
+            <span className="name-dir font-semibold text-foreground">
               {fact.value}
             </span>
           </span>

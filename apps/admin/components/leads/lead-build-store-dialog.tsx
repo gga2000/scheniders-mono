@@ -259,7 +259,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
 
                 {/* Business Name */}
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                     Business Name
                   </label>
                   <input
@@ -274,7 +274,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
 
                 {/* Industry Selector */}
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                     Industry
                   </label>
                   <select
@@ -293,7 +293,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
 
                 {/* Template Picker */}
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-2">
+                  <label className="block text-xs font-semibold text-[var(--muted)] mb-2">
                     Template
                   </label>
                   <div className="grid grid-cols-5 gap-2">
@@ -344,7 +344,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                     >
                       {/* Custom Slug */}
                       <div>
-                        <label className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                           Web Address
                         </label>
                         <input
@@ -359,7 +359,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
 
                       {/* Description */}
                       <div>
-                        <label className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+                        <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                           Description
                         </label>
                         <textarea
@@ -374,7 +374,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
 
                       {/* Primary Color */}
                       <div>
-                        <label className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-2">
+                        <label className="block text-xs font-semibold text-[var(--muted)] mb-2">
                           Primary Color
                         </label>
                         <div className="flex flex-wrap gap-2">
@@ -399,7 +399,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                       {/* Products */}
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <label className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider">
+                          <label className="text-xs font-semibold text-[var(--muted)]">
                             Initial Products
                           </label>
                           <span className="text-xs text-[var(--muted)]">

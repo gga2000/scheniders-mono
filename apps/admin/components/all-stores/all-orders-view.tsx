@@ -12,6 +12,7 @@ import {
   MeterRow,
   PageHead,
   Panel,
+  Segmented,
 } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { useConsoleLang, useT } from "@/lib/console-lang";
@@ -32,7 +33,7 @@ import { formatCount, formatIQD } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { IraqOrdersMap } from "./iraq-orders-map";
 import { OrderStreamCard } from "./order-stream-card";
-import { FilterChip, FilterSelect, SearchBox, Segmented, ShopBadge, governorateOptions } from "./parts";
+import { FilterChip, FilterSelect, SearchBox, ShopBadge, governorateOptions } from "./parts";
 
 export interface AllOrdersViewProps {
   filters: OrderFilters;

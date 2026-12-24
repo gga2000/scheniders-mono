@@ -60,7 +60,7 @@ function render(refreshFailed = false): string {
 describe("WhatsApp shops", () => {
   it("keeps an Arabic shop name apart from its number", () => {
     expect(render()).toContain(
-      `<a dir="auto" class="font-medium text-foreground hover:underline" href="/merchants/${SHOP.tenant_id}">${SHOP.name}</a><span class="text-xs text-foreground/70 tabular-nums">#100095</span>`,
+      `<a title="متجر تجريبي Claude للأزياء" class="name-dir max-w-full truncate font-medium text-foreground hover:underline" href="/merchants/${SHOP.tenant_id}">${SHOP.name}</a><span class="text-xs text-foreground/70 tabular-nums">#100095</span>`,
     );
   });
 

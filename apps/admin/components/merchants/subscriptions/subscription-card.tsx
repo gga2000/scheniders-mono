@@ -12,7 +12,7 @@ import { ShopTray } from "./shop-actions";
 import { lastSeen, orderLines, ownerLine, setupLine, shopFacts, storeLine, TEXT_TONE } from "./shop-facts";
 import { StatePill, TONE } from "./state-pill";
 
-const LABEL = "text-xs uppercase tracking-wider text-foreground/60";
+const LABEL = "text-xs text-foreground/60";
 const QUIET = "text-xs text-foreground/70";
 /** The one quiet tag on the card: shop number, plan, staff member. */
 const TAG = "rounded-md border border-transparent bg-foreground/[0.06] px-1.5 py-0.5 text-xs font-semibold text-foreground/80";
@@ -110,7 +110,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
           <div className="flex items-center gap-2.5">
             <ShopMark shop={shop} />
             <div className="min-w-0">
-              <h3 dir="auto" className="truncate text-left text-[17px] font-bold leading-tight text-foreground" title={shop.name ?? undefined}>
+              <h3 className="name-dir truncate text-left text-[17px] font-bold leading-tight text-foreground" title={shop.name ?? undefined}>
                 {shop.name ?? t("Unnamed shop", "متجر بلا اسم")}
               </h3>
               <div className="mt-1 flex items-center gap-1.5">
@@ -143,7 +143,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
               )}
               {shop.city && (
                 <Fact icon={MapPin}>
-                  <span dir="auto" className="truncate" title={shop.city}>{shop.city}</span>
+                  <span className="name-dir truncate" title={shop.city}>{shop.city}</span>
                 </Fact>
               )}
             </p>

@@ -21,13 +21,13 @@ export function SupportCallList({ calls, now }: { calls: SupportCall[]; now: num
             <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", OUTCOME_TONE[call.outcome])}>
               {(lang === "ar" ? CALL_OUTCOME_LABELS_AR : CALL_OUTCOME_LABELS)[call.outcome]}
             </span>
-            <span dir="auto" className="font-medium text-foreground">
+            <span className="name-dir font-medium text-foreground">
               {call.admin_name}
             </span>
             <span className="text-xs text-foreground-muted">{formatAgo(call.created_at, now, lang)}</span>
           </p>
           {call.note && (
-            <p dir="auto" className="mt-0.5 text-foreground/80">
+            <p className="name-dir mt-0.5 text-foreground/80">
               {call.note}
             </p>
           )}

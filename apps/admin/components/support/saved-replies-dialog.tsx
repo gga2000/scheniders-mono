@@ -150,7 +150,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                           {t("order", "الترتيب")} {reply.position}
                         </span>
                       </p>
-                      <p dir="auto" className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground/70">
+                      <p className="name-dir mt-1 whitespace-pre-wrap break-words text-sm text-foreground/70">
                         {reply.body}
                       </p>
                     </div>

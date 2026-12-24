@@ -145,7 +145,7 @@ describe("Paying shops", () => {
   it("keeps an Arabic shop name apart from its number and names the plan", () => {
     const arabic = { ...PAYING.shops[0], display_id: 100_095, name: "متجر تجريبي Claude للأزياء" };
     const html = render("support_staff", { ...PAYING, shops: [arabic, PAYING.shops[1]] });
-    expect(html).toContain(`dir="auto" class="font-medium text-foreground hover:underline" href="/merchants/${arabic.tenant_id}">متجر تجريبي Claude للأزياء</a><span class="text-xs text-foreground/70 tabular-nums">#100095</span>`);
+    expect(html).toContain(`class="name-dir max-w-full truncate font-medium text-foreground hover:underline" href="/merchants/${arabic.tenant_id}">متجر تجريبي Claude للأزياء</a><span class="text-xs text-foreground/70 tabular-nums">#100095</span>`);
     expect(html).toContain(">Team<");
     expect(html).toContain(">Start<");
     expect(html).not.toMatch(/>(growth|starter)</);

@@ -40,7 +40,7 @@ export function TopupRequestsSection({ requests }: { requests: TopupQueueItem[] 
   return (
     <div className="border-b border-[var(--card-border)]" data-testid="wallet-topup-requests">
       <div className="flex items-center justify-between px-4 pt-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-foreground/70">Payments to check</p>
+        <p className="text-xs font-semibold text-foreground/70">Payments to check</p>
         <Link href="/payments" className="text-xs font-semibold text-[var(--ink-blue)] hover:underline">
           Open all
         </Link>

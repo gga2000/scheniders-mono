@@ -133,7 +133,7 @@ export function SupportNoticeBar() {
       <div className="flex items-start gap-3 rounded-2xl border border-amber-300/60 bg-amber-500/5 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
         <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-amber)]" />
         <div className="min-w-0 flex-1">
-          <p dir="auto" className="text-sm font-medium text-foreground">
+          <p className="name-dir text-sm font-medium text-foreground">
             {live.body}
           </p>
           <p className="mt-0.5 text-xs text-foreground-muted">
@@ -181,7 +181,7 @@ export function SupportNoticeBar() {
               "تبلغ كل التجار مرة وحدة؟ اكو إعلان مكتوب جوه؛ تكدر تغيّره قبل لا تنشره.",
             )}
           </p>
-          <p dir="auto" className="mt-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground">
+          <p className="name-dir mt-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground">
             {suggestion.notice}
           </p>
         </div>

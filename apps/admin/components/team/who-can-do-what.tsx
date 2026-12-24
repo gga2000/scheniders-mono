@@ -80,7 +80,7 @@ export function WhoCanDoWhatTable({
           <caption className="sr-only">Who can do what: actions down the side, people across</caption>
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 z-10 w-[280px] bg-[var(--card-bg,white)] px-5 pb-3 pt-5 text-left align-bottom text-xs font-semibold uppercase tracking-wide text-foreground/60">
+              <th scope="col" className="sticky left-0 z-10 w-[280px] bg-[var(--card-bg,white)] px-5 pb-3 pt-5 text-left align-bottom text-xs font-semibold text-foreground/60">
                 Action
               </th>
               {active.map((person) => (
@@ -154,12 +154,12 @@ function PersonHead({ person, you }: { person: AdminUser; you: boolean }) {
         aria-hidden="true"
         className={cn(
           "flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold",
-          superAdmin ? "bg-[#1E1E1E] text-white" : "bg-foreground/10 text-foreground",
+          superAdmin ? "bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E]" : "bg-foreground/10 text-foreground",
         )}
       >
         {initial}
       </span>
-      <span className="max-w-[120px] truncate text-[13px] font-semibold text-foreground" title={person.display_name}>
+      <span className="max-w-[120px] name-dir truncate text-[13px] font-semibold text-foreground" title={person.display_name}>
         {person.display_name}
         {you && <span className="font-normal text-foreground/60"> (you)</span>}
       </span>
@@ -175,7 +175,7 @@ function GroupRows({ group, actions, people }: { group: string; actions: ReturnT
         <th
           scope="colgroup"
           colSpan={people.length + 1}
-          className="border-t border-[var(--card-border)] bg-foreground/[0.03] px-5 py-2 text-left text-xs font-semibold uppercase tracking-wide text-foreground/60"
+          className="border-t border-[var(--card-border)] bg-foreground/[0.03] px-5 py-2 text-left text-xs font-semibold text-foreground/60"
         >
           {group}
         </th>

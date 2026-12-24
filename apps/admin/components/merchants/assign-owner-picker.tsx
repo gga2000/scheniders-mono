@@ -129,7 +129,7 @@ export function AssignOwnerPicker({ selectedIds, onClose, onSuccess }: AssignOwn
                   disabled={blocked}
                   className="w-full flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-left text-sm text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span className="truncate" title={person.name}>
+                  <span className="name-dir truncate" title={person.name}>
                     {person.name}
                   </span>
                   <span className="shrink-0 text-xs font-semibold text-foreground/70">

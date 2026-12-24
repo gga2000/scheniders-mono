@@ -60,7 +60,7 @@ export function GrowthMetrics({ growth }: GrowthMetricsProps) {
                 key={metric.label}
                 className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4"
               >
-                <p className="text-xs font-semibold text-foreground/70 uppercase tracking-wider mb-2">
+                <p className="text-xs font-semibold text-foreground/70 mb-2">
                   {metric.label}
                 </p>
                 <p className="text-xl font-bold text-foreground tracking-tight">

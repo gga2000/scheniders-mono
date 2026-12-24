@@ -1,6 +1,6 @@
 import { daysAr, formatCount, formatDay, formatUntilDay, formatWhen } from "@/lib/format";
 import { coversNextCharge, type DeskShop } from "@/lib/subscription-desk";
-import { CALL_OUTCOME_LABELS } from "@/lib/support";
+import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR } from "@/lib/support";
 import type { ConsoleLang } from "@/lib/console-lang";
 
 type Tone = "red" | "amber" | "green" | "plain";
@@ -167,11 +167,8 @@ export const TEXT_TONE: Readonly<Record<Tone, string>> = {
 };
 
 /** How a call ended, in the support desk's own words. An outcome it does not know is said as stored. */
-const CALL_OUTCOME_AR: Readonly<Record<string, string | undefined>> = { done: "خلص", no_answer: "ما رد", later: "بعدين" };
-
 function outcomeWords(outcome: string, lang: ConsoleLang): string {
-  if (lang === "ar") return CALL_OUTCOME_AR[outcome] ?? outcome.replaceAll("_", " ");
-  const known = (CALL_OUTCOME_LABELS as Readonly<Record<string, string | undefined>>)[outcome];
+  const known = ((lang === "ar" ? CALL_OUTCOME_LABELS_AR : CALL_OUTCOME_LABELS) as Readonly<Record<string, string | undefined>>)[outcome];
   return (known ?? outcome.replaceAll("_", " ")).toLowerCase();
 }
 

@@ -138,7 +138,7 @@ export function PlansView({
               : t(`${formatCount(shopsOnPlans)} shops on 3 plans`, `${formatCount(shopsOnPlans)} متجر على 3 خطط`)
           }
           note={
-            <span dir="auto">{savedNote ??
+            <span className="name-dir">{savedNote ??
             (feeWaiting > 0
               ? t(`${formatCount(feeWaiting)} shops still pay an older fee until their renewal.`, `${formatCount(feeWaiting)} متجر بعدهم يدفعون الرسم القديم لحد تجديدهم.`)
               : t("Every shop pays today's prices.", "كل المتاجر تدفع أسعار اليوم."))}</span>
@@ -151,13 +151,13 @@ export function PlansView({
             label={planWord(plan.plan, lang)}
             value={formatCount(plan.base_price_iqd)}
             valueTitle={formatIQD(plan.base_price_iqd)}
-            note={<span dir="auto">{t(`IQD a month · ${formatCount(plan.shops)} shops`, `دينار بالشهر · ${formatCount(plan.shops)} متجر`)}</span>}
+            note={<span className="name-dir">{t(`IQD a month · ${formatCount(plan.shops)} shops`, `دينار بالشهر · ${formatCount(plan.shops)} متجر`)}</span>}
           />
         ))}
         <HeroCell
           label={t("Trying a tool", "دتجرب أداة")}
           value={formatCount(trying)}
-          note={<span dir="auto">{trying > 0 ? t("shops, each until its end date", "متجر، كل واحد لحد تاريخه") : t("No shop now", "ولا متجر هسه")}</span>}
+          note={<span className="name-dir">{trying > 0 ? t("shops, each until its end date", "متجر، كل واحد لحد تاريخه") : t("No shop now", "ولا متجر هسه")}</span>}
         />
       </HeroStrip>
 
@@ -215,10 +215,10 @@ export function PlansView({
           ) : (
             <Panel title={t("How a change goes out", "شلون يطلع التغيير")} aside={<SlidersHorizontal className="h-4 w-4 text-foreground/50" aria-hidden />}>
               <ol className="space-y-2 text-[13px] text-foreground/75">
-                <li dir="auto">{t("1. Click any cell: price, fee, limit or tool.", "1. دوس على أي خانة: سعر، رسم، حد أو أداة.")}</li>
-                <li dir="auto">{t("2. The card says how many shops it touches.", "2. الكارت يكلك شكد متجر يلمس.")}</li>
-                <li dir="auto">{t("3. Changes wait at the bottom; save them together with a reason.", "3. التغييرات تنتظر جوه؛ احفظها سوا ويا السبب.")}</li>
-                <li dir="auto">{t("4. Prices reach each shop at its next renewal. Tools and limits change now.", "4. الأسعار توصل كل متجر بتجديده الجاي. الأدوات والحدود تتغير هسه.")}</li>
+                <li className="name-dir">{t("1. Click any cell: price, fee, limit or tool.", "1. دوس على أي خانة: سعر، رسم، حد أو أداة.")}</li>
+                <li className="name-dir">{t("2. The card says how many shops it touches.", "2. الكارت يكلك شكد متجر يلمس.")}</li>
+                <li className="name-dir">{t("3. Changes wait at the bottom; save them together with a reason.", "3. التغييرات تنتظر جوه؛ احفظها سوا ويا السبب.")}</li>
+                <li className="name-dir">{t("4. Prices reach each shop at its next renewal. Tools and limits change now.", "4. الأسعار توصل كل متجر بتجديده الجاي. الأدوات والحدود تتغير هسه.")}</li>
               </ol>
             </Panel>
           )}
@@ -231,8 +231,7 @@ export function PlansView({
           <div className="flex w-full max-w-[720px] items-center gap-3 rounded-full bg-[#1E1E1E] py-2 pl-5 pr-2 text-white shadow-2xl shadow-black/30">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#EFFF00]" aria-hidden />
             <p
-              dir="auto"
-              className="min-w-0 flex-1 truncate text-[14px]"
+              className="name-dir min-w-0 flex-1 truncate text-[14px]"
               title={t("Nothing changes until you save", "ما يتغير شي لحد ما تحفظ")}
             >
               {t(changes.length === 1 ? "1 change waiting" : `${changes.length} changes waiting`, `${changes.length} تغيير ينتظر`)}
