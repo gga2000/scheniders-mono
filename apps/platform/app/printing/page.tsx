@@ -38,6 +38,7 @@ import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 import { useOrderPacks } from "@/hooks/use-order-packs";
 import type { OrderPack } from "@/lib/packing/order-packs";
 import { PullListDialog } from "@/components/printing/packing/pull-list-dialog";
+import { SendOff } from "@/components/printing/send-off/send-off";
 import { PackingStation } from "@/components/printing/packing/packing-station";
 
 type View = "today" | "history";
@@ -188,8 +189,11 @@ export default function PrintingPage() {
         else void printLabels(selected);
     };
 
+    // Orders that left the desk during this visit. When a run empties it, the desk shows them leaving.
+    const [sentOut, setSentOut] = useState<ReadonlySet<string>>(new Set());
     const shipRun = async (list: Order[], options: { moveToTransit: boolean }) => {
         if (!(await run.ship(list, options))) return;
+        if (options.moveToTransit) setSentOut((sent) => new Set([...sent, ...list.filter((o) => !o.is_test).map((o) => o.id)]));
         setShipOpen(false);
         setTicks(new Map());
         await refreshQueue();
@@ -295,7 +299,9 @@ export default function PrintingPage() {
                                     allSelected={allSelected}
                                     onSelectAll={() => setTick(selectable.map((o) => o.id), !allSelected)}
                                 />
-                                {visible.length === 0 ? (
+                                {orders.length === 0 && sentOut.size > 0 ? (
+                                    <SendOff count={sentOut.size} />
+                                ) : visible.length === 0 ? (
                                     <div className="p-12 text-center">
                                         <p className="font-medium text-foreground">
                                             {t(orders.length === 0 ? "printing.noOrders" : "printing.noMatches")}
