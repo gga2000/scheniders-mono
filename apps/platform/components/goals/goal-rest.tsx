@@ -1,6 +1,6 @@
 "use client";
 
-import { Moon } from "lucide-react";
+import { Moon, Trophy } from "lucide-react";
 import { HILL_TONES } from "@scheniders/ui/hill-chart";
 import { balooArabic, balooDigits } from "@/app/fonts/baloo";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -9,9 +9,11 @@ import { cn } from "@/lib/utils";
 import { NUMBER_FACE } from "./number-face";
 
 const { sky, mark } = HILL_TONES.night;
+const REST_BUTTON =
+    "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-4 text-[14px] font-semibold hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 /** The goal of a shop that is quiet, often on purpose: no red, no missed days. */
-export function GoalRest({ day, onChange }: { day: ShopDay; onChange?: () => void }) {
+export function GoalRest({ day, onChange, onRecords }: { day: ShopDay; onChange?: () => void; onRecords?: () => void }) {
     const { t } = useLanguage();
     const dir = useTextDir();
     return (
@@ -29,15 +31,13 @@ export function GoalRest({ day, onChange }: { day: ShopDay; onChange?: () => voi
                     {t("goals.rest.body")} {t("goals.rest.last", { count: daysSince(day) })}
                 </p>
             </div>
-            {onChange && (
-                <button
-                    type="button"
-                    onClick={onChange}
-                    className="h-10 shrink-0 rounded-full bg-white/10 px-4 text-[14px] font-semibold hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                    {t("goals.change")}
+            {onRecords && (
+                <button type="button" onClick={onRecords} data-testid="records-open" className={REST_BUTTON}>
+                    <Trophy className="size-4" aria-hidden="true" />
+                    <span dir={dir}>{t("records.title")}</span>
                 </button>
             )}
+            {onChange && <button type="button" onClick={onChange} className={REST_BUTTON}>{t("goals.change")}</button>}
         </section>
     );
 }

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { GoalHeaderButton } from "@/components/goals/goal-header-button";
 import { GoalSlot } from "@/components/goals/goal-slot";
+import { RecordsHeaderButton } from "@/components/goals/records-header-button";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { LazyPart } from "@/components/layout/lazy-part";
 import { WindowLoading } from "@/components/layout/window-loading";
@@ -269,6 +270,7 @@ export default function Home() {
                 search and one bell in the product, not two. */}
 
             <GoalHeaderButton />
+            <RecordsHeaderButton />
 
             <button
               onClick={handleExport}

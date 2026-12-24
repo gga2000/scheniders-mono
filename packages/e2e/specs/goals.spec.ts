@@ -9,6 +9,8 @@ const goalOf = async (shop: Shop): Promise<number | null> => {
     return found[0]?.daily_orders ?? null;
 };
 const setGoal = (shop: Shop, daily_orders: number) => rows(shop.owner.api.from("store_goals").upsert({ tenant_id: shop.id, daily_orders }).select("tenant_id"));
+const DAY_MS = 86_400_000;
+const baghdadDay = (at: number) => new Date(at + 3 * 3_600_000).toISOString().slice(0, 10);
 /** There is no live connection on the throwaway backend: a new order is seen on the next visit. */
 const home = async (page: Page) => {
     await page.goto("/dashboard");
@@ -113,4 +115,56 @@ test("a quiet shop's goal rests until an order comes in", async ({ people }) => 
     await haveOrder(shop, perfume);
     await home(page);
     await expect(page.getByTestId("goal-band")).toContainText("باقيلك 4 طلبات");
+});
+
+test("a shop beats its records: a card for each, a shelf that keeps them, and its goal on every page", async ({ people }) => {
+    test.setTimeout(90_000);
+    const shop = await openPaidShop();
+    const perfume = await addProduct(shop);
+    // Three weeks ago a day of two orders, an hour apart; today a day of four within the hour.
+    const daysAgo = (days: number, hour: number) => new Date(Date.parse(`${baghdadDay(Date.now() - days * DAY_MS)}T00:00:00+03:00`) + hour * 3_600_000).toISOString();
+    for (const at of [daysAgo(21, 11), daysAgo(21, 12)]) {
+        const old = await haveOrder(shop, perfume);
+        await rows(db.from("orders").update({ created_at: at }).eq("id", old.id).select("id"));
+    }
+    const page = await people.merchant(shop.owner);
+    await home(page);
+    await expect(page.getByTestId("goal-ask")).toBeVisible();
+    await noWin(page);
+
+    const today = baghdadDay(Date.now());
+    for (let minute = 1; minute <= 4; minute++) {
+        const order = await haveOrder(shop, perfume);
+        await rows(db.from("orders").update({ created_at: `${today}T00:0${minute}:00+03:00` }).eq("id", order.id).select("id"));
+    }
+    await setGoal(shop, 10);
+    await page.goto("/orders");
+    await expect(page.getByTestId("win-day")).toContainText("أحسن يوم من بديت");
+    await expect(page.getByTestId("win-day")).toContainText("قبله كان الرقم 2");
+    await expect(page.getByTestId("goal-mini")).toHaveAttribute("title", "هدف اليوم: 4 من 10");
+    // The hour waits its turn, and each is told once.
+    await page.goto("/orders");
+    await expect(page.getByTestId("win-hour")).toContainText("4 طلبات الساعة 12 بالليل");
+    await page.goto("/orders");
+    await noWin(page);
+
+    await page.getByTestId("goal-mini").click();
+    await expect(page.getByTestId("goal-band")).toBeVisible();
+    await expect(page.getByTestId("goal-mini")).toHaveCount(0);
+    await page.getByTestId("records-open").click();
+    const shelf = page.getByTestId("records-dialog");
+    await expect(shelf.getByTestId("record-hour")).toContainText("4");
+    await expect(shelf.getByTestId("record-day")).toHaveAttribute("href", `/orders?from=${today}&to=${today}`);
+    await shelf.getByTestId("record-day").click();
+    await expect(page).toHaveURL(/\/orders/);
+    await expect(shelf).toHaveCount(0);
+});
+
+test("no other shop reads a shop's records", async () => {
+    const [mine, theirs] = await Promise.all([openShop("متجري"), openShop("متجرهم")]);
+    const employee = await hire(theirs, "employee");
+    expect(await rows(employee.api.rpc("get_shop_records", { p_tenant_id: theirs.id }))).toMatchObject({ since: null, day: null });
+    for (const api of [mine.owner.api, anonymous()]) {
+        expect((await api.rpc("get_shop_records", { p_tenant_id: theirs.id })).error).not.toBeNull();
+    }
 });

@@ -7,13 +7,24 @@ import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { PaperStrips } from "./paper-strips";
 
+interface WinCardProps {
+    colour: string;
+    /** The hill it ends in: the card's own bottom edge, so no line of sky shows under the hill. */
+    ground?: string;
+    onClose: () => void;
+    className?: string;
+    /** No paper strips: good to know, but nothing was beaten. */
+    calm?: boolean;
+    children: ReactNode;
+}
+
 /** What every win stands on: one flat colour, its paper strips, and a way to close it. */
-export function WinCard({ colour, onClose, className, children }: { colour: string; onClose: () => void; className?: string; children: ReactNode }) {
+export function WinCard({ colour, ground = colour, onClose, className, calm = false, children }: WinCardProps) {
     const { t } = useLanguage();
     return (
         <div className={cn("relative text-white", balooArabic.variable, balooDigits.variable)}>
-            <PaperStrips />
-            <div className={cn("relative overflow-hidden rounded-[28px] shadow-[0_24px_60px_-20px_rgba(29,23,21,0.55)]", className)} style={{ background: colour }}>
+            {!calm && <PaperStrips />}
+            <div className={cn("relative overflow-hidden rounded-[28px] shadow-[0_24px_60px_-20px_rgba(29,23,21,0.55)]", className)} style={{ background: `linear-gradient(to top, ${ground} 12px, ${colour} 12px)` }}>
                 {children}
                 <button
                     type="button"
