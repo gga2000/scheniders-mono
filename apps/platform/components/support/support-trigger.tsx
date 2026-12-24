@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 import { hasNewNotice, useSupportNoticeSeen, useSupportStore } from "@/store/use-support-store";
 import { useSupportThread } from "@/hooks/use-support";
 import { useLanguage } from "@/components/providers/language-provider";
+import { warmPart } from "@/components/layout/lazy-part";
+import { loadSupportSheet } from "@/components/support/support-host";
 
 /** The Help button in the header: opens the chat with the support team. */
 export function SupportTrigger() {
@@ -25,6 +27,7 @@ export function SupportTrigger() {
     return (
         <button
             type="button"
+            onPointerEnter={() => warmPart(loadSupportSheet)}
             onClick={() => open()}
             className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-muted transition-all hover:border-[var(--foreground-muted)] hover:text-foreground active:scale-95"
             title={t("support.trigger.title")}

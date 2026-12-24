@@ -43,7 +43,7 @@ vi.mock("@/hooks/use-plan-gate-numbers", () => ({ usePlanGateNumber: () => state
 vi.mock("@/hooks/use-product-cap", () => ({ useProductCap: () => ({ used: 45, limit: 50 }) }));
 vi.mock("@/hooks/use-plan-allowance", () => ({ usePlanAllowance: () => state.month }));
 
-const { UpgradePanelHost } = await import("./upgrade-panel");
+const { UpgradePanel } = await import("./upgrade-panel");
 const { useUpgradeStore } = await import("@/store/use-upgrade-store");
 
 beforeEach(() => {
@@ -57,7 +57,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const open = (...args: Parameters<ReturnType<typeof useUpgradeStore.getState>["show"]>) => {
-    render(<UpgradePanelHost />);
+    render(<UpgradePanel />);
     act(() => useUpgradeStore.getState().show(...args));
     return screen.getByTestId("upgrade-panel");
 };

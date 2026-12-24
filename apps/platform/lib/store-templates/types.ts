@@ -25,7 +25,7 @@ import type { ContentPack } from "./content-packs/types";
 export type BrandKitPreset = Omit<BrandKit, "identity">;
 
 export interface StoreTemplate {
-    /** Stable id (e.g. "kinetic_ink"). Persisted on the industries table. */
+    /** Stable id (e.g. "souq"). Persisted on the industries table. */
     id: string;
     /**
      * Bumped whenever the direction's section stacks change shape — a section

@@ -14,21 +14,21 @@ export const beautyPack: ContentPack = {
         en: "Beauty",
     },
     description_i18n: {
-        ar: "عناية ومكياج أصلي من موزّعين معتمدين.",
-        en: "Original skincare and makeup from authorised distributors.",
+        ar: "عناية ومكياج لكل نوع بشرة.",
+        en: "Skincare and makeup for every skin type.",
     },
     match: [/beauty|cosmetic|skincare|makeup|جمال|تجميل|عناية/i],
     hero: {
         headline_i18n: {
-            ar: "منتجات أصلية لبشرتك",
-            en: "Original products for your skin",
+            ar: "عناية تناسب بشرتج",
+            en: "Care that suits your skin",
         },
         sub_i18n: {
-            ar: "عناية ومكياج من موزّعين معتمدين، مختومة ومفحوصة الدفعة، توصل لبابك.",
-            en: "Skincare and makeup from authorised distributors, sealed and batch-checked, delivered to your door.",
+            ar: "عناية ومكياج تختاريها على راحتج، توصل لبابج وتدفعين لما تستلمين.",
+            en: "Skincare and makeup you choose at your own pace, delivered to your door and paid on arrival.",
         },
         cta_label_i18n: {
-            ar: "تسوّقي هسة",
+            ar: "تسوّقي هسه",
             en: "Shop now",
         },
     },
@@ -38,39 +38,29 @@ export const beautyPack: ContentPack = {
             en: "Who we are",
         },
         body_i18n: {
-            ar: "تعبنا من التخمين أي منتج أصلي، فسوّينا متجراً كل منتج فيه من موزّع معتمد، مفحوص الدفعة ومخزّن صح. لا تقليد ولا منتجات قريبة الانتهاء.",
-            en: "We got tired of guessing which products are original, so we built a store where every item comes from an authorised distributor, batch-checked and stored properly. No fakes, no near-expiry stock.",
+            ar: "متجر عناية ومكياج عراقي. اسألينا عن أي منتج قبل ما تطلبين، والدفع عند الاستلام، والتوصيل لكل المحافظات.",
+            en: "An Iraqi skincare and makeup store. Ask us about any product before you order. Cash on delivery, to every governorate.",
         },
     },
     about: {
         title_i18n: {
-            ar: "أصلي حصراً",
-            en: "Original only",
+            ar: "حسب نوع بشرتج",
+            en: "By your skin type",
         },
         body_i18n: {
-            ar: "كل منتج مختوم ومن موزّع معتمد.",
-            en: "Every product is sealed and from an authorised distributor.",
-        },
-    },
-    founder: {
-        quote_i18n: {
-            ar: "إذا ما أحطّه على بشرتي، ما يدخل المتجر.",
-            en: "If I would not put it on my own skin, it does not go in the store.",
-        },
-        role_i18n: {
-            ar: "المؤسِّسة",
-            en: "Founder",
+            ar: "راسلينا بنوع بشرتج ونرشّحلج المنتج المناسب.",
+            en: "Message us your skin type and we suggest the right product.",
         },
     },
     pillars: [
         {
             title_i18n: {
-                ar: "أصلي ومختوم",
-                en: "Original and sealed",
+                ar: "اسألينا قبل ما تطلبين",
+                en: "Ask us before you order",
             },
             body_i18n: {
-                ar: "من موزّعين معتمدين، والدفعة مفحوصة وتاريخ الانتهاء بعيد.",
-                en: "From authorised distributors, batch-checked, far from expiry.",
+                ar: "عن المكوّنات أو اللون أو طريقة الاستعمال، راسلينا.",
+                en: "About the ingredients, the shade or how to use it, message us.",
             },
         },
         {
@@ -96,8 +86,8 @@ export const beautyPack: ContentPack = {
     ],
     trust: [
         {
-            ar: "أصلي ومختوم",
-            en: "Original and sealed",
+            ar: "اسألنا قبل ما تطلب",
+            en: "Ask us before you order",
         },
         {
             ar: "الدفع عند الاستلام",
@@ -115,12 +105,12 @@ export const beautyPack: ContentPack = {
     faq: [
         {
             q_i18n: {
-                ar: "شلون أتأكد إنه أصلي؟",
-                en: "How do I know it is original?",
+                ar: "أكدر أسأل عن المكوّنات؟",
+                en: "Can I ask about the ingredients?",
             },
             a_i18n: {
-                ar: "كل منتج مختوم ومن موزّع معتمد، وتكدرين تتأكدين من الباركود والختم.",
-                en: "Every product is sealed and from an authorised distributor; you can check its barcode and seal.",
+                ar: "أكيد، راسلينا على واتساب باسم المنتج ونبعثلج صورة العلبة.",
+                en: "Of course. Message us the product's name on WhatsApp and we send you a photo of the box.",
             },
         },
         {
@@ -129,7 +119,7 @@ export const beautyPack: ContentPack = {
                 en: "Which product suits my skin?",
             },
             a_i18n: {
-                ar: "راسلينا على واتساب بنوع بشرتك ونرشّحلج.",
+                ar: "راسلينا على واتساب بنوع بشرتج ونرشّحلج.",
                 en: "Message us on WhatsApp with your skin type and we will recommend.",
             },
         },
@@ -139,7 +129,7 @@ export const beautyPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — الدفع كاش عند الاستلام، وما تدفعين شي مقدماً.",
+                ar: "إي، الدفع كاش عند الاستلام، وما تدفعين شي مقدماً.",
                 en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
@@ -151,7 +141,7 @@ export const beautyPack: ContentPack = {
                 en: "How do I cancel an order?",
             },
             a_i18n: {
-                ar: "تريدين تلغين طلبك؟ راسلينا على واتساب بأسرع وقت.",
+                ar: "تريدين تلغين طلبج؟ راسلينا على واتساب بأسرع وقت.",
                 en: "Want to cancel your order? Message us on WhatsApp as soon as you can.",
             },
         },
@@ -169,7 +159,7 @@ export const beautyPack: ContentPack = {
                 en: "How do I track my order?",
             },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلينا على واتساب.",
+                ar: "من صفحة تتبع الطلب برقم موبايلج ورقم الطلب، أو راسلينا على واتساب.",
                 en: "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
             },
         },
@@ -191,7 +181,7 @@ export const beautyPack: ContentPack = {
                 en: "Cash on delivery",
             },
             body_i18n: {
-                ar: "تدفعين كاش للمندوب لما يوصلك الطلب. ما تدفعين ولا دينار مقدماً.",
+                ar: "تدفعين كاش للمندوب لما يوصلج الطلب. ما تدفعين ولا دينار مقدماً.",
                 en: "Pay the courier in cash when your order arrives. Nothing is paid up front.",
             },
         },
@@ -219,15 +209,15 @@ export const beautyPack: ContentPack = {
                 en: "Customer care",
             },
             body_i18n: {
-                ar: "راسلينا على واتساب ونتابع طلبك لحد ما يوصل.",
+                ar: "راسلينا على واتساب ونتابع طلبج لحد ما يوصل.",
                 en: "Message us on WhatsApp and we follow your order with you until it arrives.",
             },
         },
     ],
     pdp: {
         urgency_i18n: {
-            ar: "عليه طلب كبير — باقي {count} فقط",
-            en: "In high demand — only {count} left",
+            ar: "باقي {count} بس",
+            en: "Only {count} left",
         },
         feature_title_i18n: {
             ar: "ليش هذا المنتج؟",
@@ -236,16 +226,16 @@ export const beautyPack: ContentPack = {
     },
     bestsellers: {
         eyebrow_i18n: {
-            ar: "الأكثر مبيعاً",
-            en: "Best sellers",
+            ar: "من متجرنا",
+            en: "From our store",
         },
         heading_i18n: {
-            ar: "أكثر منتجاتنا مبيعاً",
-            en: "Our best sellers",
+            ar: "منتجاتنا",
+            en: "Our products",
         },
         sub_i18n: {
-            ar: "اللي رجعت له زبوناتنا",
-            en: "What our customers came back for",
+            ar: "اختاري اللي يناسبج",
+            en: "Pick what suits you",
         },
     },
     spotlights: [
@@ -353,8 +343,8 @@ export const beautyPack: ContentPack = {
         },
     },
     tagline_i18n: {
-        ar: "عناية ومكياج أصلي، توصل لبابك",
-        en: "Original skincare and makeup, delivered to your door",
+        ar: "عناية ومكياج، توصل لبابج",
+        en: "Skincare and makeup, delivered to your door",
     },
     testimonials: [],
     categories: [
@@ -506,7 +496,7 @@ export const beautyPack: ContentPack = {
                 {
                     value: "other",
                     label_i18n: {
-                        ar: "أخرى",
+                        ar: "غيرها",
                         en: "Other",
                     },
                 },

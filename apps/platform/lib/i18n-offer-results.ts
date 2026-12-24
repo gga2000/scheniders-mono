@@ -1,9 +1,8 @@
 // Offer results strings (/offers/results): what each offer and code brought.
 // Merged into the offers strings. Arabic is Iraqi dialect. What the shop
 // keeps never names the per-order fee.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "offers.res.link": "Results",
     "offers.res.title": "Offer results",
     "offers.res.subtitle": "What each offer brought, counted after delivery.",
@@ -78,7 +77,7 @@ const en: Record<string, string> = {
     "offers.res.d.saved": "Discount given",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "offers.res.link": "النتائج",
     "offers.res.title": "نتائج العروض",
     "offers.res.subtitle": "كل عرض شجاب لك، محسوب بعد التوصيل.",
@@ -152,7 +151,3 @@ const ar: Record<string, string> = {
     "offers.res.d.noName": "بلا اسم",
     "offers.res.d.saved": "الخصم اللي انطيته",
 };
-
-export function offerResultsTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

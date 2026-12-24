@@ -28,7 +28,7 @@ export async function downloadLabelPdf(
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.details || `PDF generation failed: ${response.statusText}`);
+    throw new Error(errorData?.error || `PDF generation failed: ${response.statusText}`);
   }
 
   const blob = await response.blob();

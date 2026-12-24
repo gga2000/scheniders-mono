@@ -4,7 +4,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { isPrimeUnreachable, PrimeApiError } from "@/lib/prime/client";
 import { loadPrimeLink } from "@/lib/prime/connection";
-import { acceptPrimePrice, approvePrimePayment, loadPrimeApprovals, loadPrimePayment, loadPrimePaymentChecks } from "@/lib/prime/payment-check";
+import { acceptPrimePrice, approvePrimePayment, isOwnPrimePayment, loadPrimeApprovals, loadPrimePayment, loadPrimePaymentChecks } from "@/lib/prime/payment-check";
 import { PRIME_RECEIVED_METHODS } from "@/lib/prime/money-state";
 import { loadPrimeReceived, markPrimeReceived, unmarkPrimeReceived } from "@/lib/prime/payment-received";
 import { PRIME_STATEMENTS_PAGE } from "@/lib/prime/statement";
@@ -56,6 +56,9 @@ async function handleGET(request: NextRequest) {
 
     try {
         if (parsed.data.id !== undefined) {
+            if (!(await isOwnPrimePayment(client, connection, parsed.data.id))) {
+                return NextResponse.json({ success: false, reason: "unknown_payment" }, { status: 404 });
+            }
             const { statement, approval } = await loadPrimePayment(db, client, caller.tenantId, connection, parsed.data.id);
             return NextResponse.json({ success: true, connected: true, statement, approval });
         }

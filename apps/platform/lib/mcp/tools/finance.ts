@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import type { McpCaller } from "@/lib/mcp/caller";
 import { McpToolError, actorName, canSeeMoney, registerTool, requireWriter } from "@/lib/mcp/tool";
 import { PERMISSIONS } from "@/lib/permissions";
-import { baghdadDayEnd, baghdadDayStart, baghdadToday, iqd } from "@/lib/mcp/format";
+import { baghdadDayEnd, baghdadDayStart, baghdadToday, iqd, shopperText } from "@/lib/mcp/format";
 import { summarizeProfit, type CostedProduct, type CostedVariant, type ProfitOrder } from "@/lib/finance/profit";
 import { EXPENSE_CATEGORIES } from "@/types/expense";
 import type { Order } from "@/types/order";
@@ -246,7 +246,7 @@ export function registerFinanceTools(server: McpServer): void {
             const top = [...cities.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, TOP_CITIES);
             if (top.length > 0) {
                 lines.push("", `Biggest cities:`);
-                for (const [city, b] of top) lines.push(`  ${city}: ${b.total} orders, delivered ${b.delivered}, rejected ${b.rejected}, open ${b.open}, rate ${rate(b)}`);
+                for (const [city, b] of top) lines.push(`  ${shopperText(city, 60)}: ${b.total} orders, delivered ${b.delivered}, rejected ${b.rejected}, open ${b.open}, rate ${rate(b)}`);
             }
             return lines.join("\n");
         },
