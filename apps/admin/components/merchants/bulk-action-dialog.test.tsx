@@ -91,6 +91,15 @@ describe("bulk Change Plan", () => {
     expect(screen.getByText(/1 shop moves to Start now\./)).toBeTruthy();
   });
 
+  it.each(["Start", "Team", "Business"])("offers %s, and says when its price starts", (name) => {
+    dialog();
+    fireEvent.click(screen.getByRole("button", { name }));
+
+    expect(
+      screen.getByText(new RegExp(`2 shops move to ${name} now\\. Nothing is charged and nothing is refunded\\. The new plan's price starts with the next charge\\.`)),
+    ).toBeTruthy();
+  });
+
   it("asks why before it sends anything", () => {
     dialog();
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "ok" } });
@@ -312,7 +321,7 @@ describe("bulk reasons and outcomes", () => {
   it("say which picked shops are on the plan already", () => {
     dialog(IDS, "change-plan", new Map([[IDS[0], "starter"], [IDS[1], "growth"]]));
 
-    expect(screen.getByText("1 shop moves to Start now. 1 is on Start already and stays as it is. Nothing is charged and nothing is refunded.")).toBeTruthy();
+    expect(screen.getByText("1 shop moves to Start now. 1 is on Start already and stays as it is. Nothing is charged and nothing is refunded. The new plan's price starts with the next charge.")).toBeTruthy();
   });
 
   it("word every outcome", () => {

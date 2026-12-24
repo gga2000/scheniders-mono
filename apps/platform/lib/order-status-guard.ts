@@ -1,3 +1,5 @@
+import { isConnectionFailure } from "@/lib/connection";
+
 /**
  * A delivered order that has an exchange or return cannot be moved to
  * rejected, cancelled or no answer: `orders_guard_exchanged_original_status`
@@ -5,6 +7,9 @@
  * belongs on the exchange or return order. These helpers recognise that
  * refusal so it is shown as a plain answer instead of a retried failure.
  */
+
+/** The write was refused because the row is at a newer version than the caller read. */
+export const ORDER_CONFLICT_CODE = "ORDER_CONFLICT";
 
 /** Matches the trigger's own message, so an unrelated check violation is not mistaken for it. */
 const EXCHANGED_ORIGINAL_MESSAGE = "has an exchange or return";
@@ -41,6 +46,8 @@ export function orderWriteErrorMessage(error: unknown, t: (key: string) => strin
     }
     if (isSecondRefundViolation(error)) return t("orders.status.secondRefund");
     if (error instanceof Error && error.message === "CONFLICT_DETECTED") return t("orders.error.conflict");
+    // No answer: the browser's own words for it are English and say nothing useful.
+    if (isConnectionFailure(error)) return t("connection.noAnswer");
     if (error instanceof Error && error.message) return error.message;
     return t("orders.error.updateFailed");
 }

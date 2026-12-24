@@ -1,3 +1,5 @@
+import { hashKey } from "@tanstack/react-query";
+import { RESEND_WAITS_MS, WAIT_FOR_LINE_MS, isConnectionFailure, resendUntilAnswered, waitForConnection } from "@/lib/connection";
 import { supabase } from "@/lib/supabase";
 import type { Order } from "@/types/order";
 import { normalizeOrder } from "@/lib/order-normalize-utils";
@@ -297,6 +299,19 @@ function searchFailure(error: { message: string }, status: number): LoadFailure 
 
 /** The largest value the orders.sequence_number column (integer) can hold. */
 const MAX_SEQUENCE_NUMBER = 2_147_483_647;
+
+/** The order as it is now, to tell our own landed write from someone else's. Throws when it cannot be read. */
+async function readForWrite(id: string): Promise<Order | null> {
+    const { data, error } = await supabase.from("orders").select(ORDER_READ_COLUMNS).eq("id", id).maybeSingle();
+    if (error) throw error;
+    return data ? normalizeOrder(data) : null;
+}
+
+/** Whether `order` already holds every value in `updates` (objects compared by content, whatever their key order). */
+function holdsValues(order: Order, updates: Partial<Order>): boolean {
+    const held = new Map<string, unknown>(Object.entries(order));
+    return Object.entries(updates).every(([key, value]) => hashKey([held.get(key) ?? null]) === hashKey([value ?? null]));
+}
 
 export const orderRepository = {
     /**
@@ -805,8 +820,28 @@ export const orderRepository = {
      * incremented server-side by the `increment_orders_version` trigger on every
      * UPDATE, so it always moves. `updated_at` was not maintained on platform
      * writes, which silently disabled this guard entirely (CON-1).
+     *
+     * A write that got no answer is sent again, by us or by the browser itself
+     * when a kept-open connection was cut. It may have landed all the same; the
+     * resend then conflicts with it, so on a conflict the row is read
+     * back, and one that already holds every value we sent is our own write.
      */
     async update(id: string, updates: Partial<Order>, expectedVersion?: number): Promise<Order> {
+        return resendUntilAnswered(async () => {
+            try {
+                return await this.updateOnce(id, updates, expectedVersion);
+            } catch (error) {
+                if (!(error instanceof Error) || error.message !== "CONFLICT_DETECTED") throw error;
+                const current = await readForWrite(id);
+                if (!current || !holdsValues(current, updates)) throw error;
+                diag.log(`[Diag:Repo] update CONFLICT resolved: our own write had already landed for ${id}`);
+                return current;
+            }
+        });
+    },
+
+    /** One try of `update`. */
+    async updateOnce(id: string, updates: Partial<Order>, expectedVersion?: number): Promise<Order> {
         const _t = performance.now();
         diag.log(`[Diag:Repo] update START orderId=${id} fields=${Object.keys(updates).join(',')} expectedVersion=${expectedVersion}`);
 
@@ -850,7 +885,9 @@ export const orderRepository = {
 
     /**
      * Update order status with automatic timestamp fields. Verifies write.
-     * Includes retry (2 attempts) and a 10s timeout per attempt.
+     * A failed write is tried once more; one that got no answer is sent again
+     * for about 20 s, and waits for the line while it is down. The version
+     * guard makes every resend safe.
      */
     async updateStatus(
         id: string,
@@ -859,21 +896,19 @@ export const orderRepository = {
         last_status_changed_by_name?: string,
         last_status_changed_by_avatar?: string,
         expectedVersion?: number,
-        rejectionReasonId?: string
+        rejectionReasonId?: string,
+        keepReason?: boolean
     ): Promise<Order> {
         const updateData = buildStatusUpdate(status, {
             rejectionReason,
             rejectionReasonId,
             changedByName: last_status_changed_by_name,
             changedByAvatar: last_status_changed_by_avatar,
+            keepReason,
         });
 
-        // Retry with backoff: 2 attempts, 1s delay between
-        const MAX_RETRIES = 2;
-        let lastError: unknown;
-
         diag.log(`[Diag:Repo] updateStatus START orderId=${id} status=${status} expectedVersion=${expectedVersion}`);
-        for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+        for (let attempt = 0; ; attempt++) {
             try {
                 const t0 = performance.now();
                 // Wrap the Supabase call with a timeout to prevent infinite hangs
@@ -917,24 +952,28 @@ export const orderRepository = {
                 }
                 diag.log(`[updateStatus] attempt ${attempt + 1} SUCCESS for ${id} in ${elapsed}ms, status=${data.status}`);
                 return normalizeOrder(data);
-            } catch (err) {
-                lastError = err;
+            } catch (caught) {
+                let err: unknown = caught;
                 diag.warn(`[updateStatus] attempt ${attempt + 1} error for ${id}:`, err instanceof Error ? err.message : err);
 
                 // A CONFLICT after a retry is usually OUR OWN earlier attempt that
                 // committed before its response arrived (network timeout). Re-read
                 // the row: if it already carries the status we were setting, the
                 // write landed and this is a false conflict. Anything else is a
-                // genuine concurrent edit and must still surface.
-                if (err instanceof Error && err.message === "CONFLICT_DETECTED" && attempt > 0) {
-                    const { data: current } = await supabase
-                        .from("orders")
-                        .select(ORDER_READ_COLUMNS)
-                        .eq("id", id)
-                        .maybeSingle();
-                    if (current && current.status === status) {
-                        diag.log(`[updateStatus] CONFLICT resolved: our own write had already landed for ${id}`);
-                        return normalizeOrder(current);
+                // genuine concurrent edit and must still surface. On our first
+                // try the earlier one was sent by the browser itself or by a page
+                // since closed (lib/outbox), so the row must name us as well.
+                if (err instanceof Error && err.message === "CONFLICT_DETECTED") {
+                    try {
+                        const current = await readForWrite(id);
+                        const ours = attempt > 0 || (!!last_status_changed_by_name && current?.last_status_changed_by_name === last_status_changed_by_name);
+                        if (current?.status === status && ours) {
+                            diag.log(`[updateStatus] CONFLICT resolved: our own write had already landed for ${id}`);
+                            return current;
+                        }
+                    } catch (readError) {
+                        // No answer to the check either: still unknown, so try again below.
+                        err = readError;
                     }
                 }
 
@@ -943,15 +982,14 @@ export const orderRepository = {
                 if (err instanceof Error && (err.message === "CONFLICT_DETECTED" || err.message.includes("row not found"))) {
                     throw err;
                 }
-                
-                // Don't retry on the last attempt
-                if (attempt < MAX_RETRIES - 1) {
-                    await new Promise(r => setTimeout(r, 1000));
-                }
+
+                const noAnswer = isConnectionFailure(err);
+                const wait = noAnswer ? RESEND_WAITS_MS[attempt] : attempt === 0 ? 1_000 : undefined;
+                if (wait === undefined) throw err;
+                await new Promise(r => setTimeout(r, wait));
+                if (noAnswer) await waitForConnection(WAIT_FOR_LINE_MS);
             }
         }
-
-        throw lastError;
     },
 
     /**
@@ -1033,7 +1071,8 @@ export const orderRepository = {
                     ctx.changedByName,
                     ctx.changedByAvatar,
                     expectedVersions?.[id],
-                    ctx.rejectionReasonId
+                    ctx.rejectionReasonId,
+                    ctx.keepReason
                 );
                 successfulOperations.push({ id, order });
             } catch (error) {
@@ -1070,6 +1109,8 @@ export const orderRepository = {
         hooks?: {
             onBatchSettled?: (outcome: BatchOutcome<{ id: string, order: Order }>) => Promise<void> | void;
             onProgress?: (progress: BulkProgress) => void;
+            /** These are refund or replacement orders: their reason stays (StatusUpdateContext). */
+            keepReason?: boolean;
         }
     ): Promise<{
         successfulOperations: { id: string, order: Order }[],
@@ -1080,6 +1121,7 @@ export const orderRepository = {
             rejectionReason,
             changedByName: last_status_changed_by_name,
             changedByAvatar: last_status_changed_by_avatar,
+            keepReason: hooks?.keepReason,
         };
 
         const { succeeded, failed } = await runInSequentialBatches<{ id: string, order: Order }>({

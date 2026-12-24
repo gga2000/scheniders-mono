@@ -11,7 +11,6 @@
 // when the merchant has the data.
 // =====================================================================
 
-import Image from "next/image";
 import {
   cn,
   formatIraqiPhoneDisplay,
@@ -20,7 +19,7 @@ import {
 import type { LocaleCode } from "@scheniders/shared";
 import { MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
-import { isOptimizableImageHost } from "./helpers/image";
+import { LogoImg } from "./helpers/logo-img";
 import {
   resolveTenantPhone,
   resolveTenantWhatsapp,
@@ -113,15 +112,7 @@ export function BoutiqueFooter({
         <div className={cn("flex flex-col gap-3", rtl ? "items-end" : "items-start", text)}>
           <div className={cn("flex items-center gap-3", row)}>
             {logo && (
-              <Image
-                src={logo}
-                alt=""
-                width={44}
-                height={44}
-                sizes="44px"
-                unoptimized={!isOptimizableImageHost(logo)}
-                className="h-11 w-11 rounded-bk-pill bg-bk-surface object-cover"
-              />
+              <LogoImg src={logo} className="h-11 w-11 rounded-bk-pill bg-bk-surface object-cover" />
             )}
             <p translate="no" className="font-bk-display text-[34px] font-black leading-none">
               {wordmark}
@@ -297,37 +288,37 @@ export function BoutiqueFooter({
             it. Only the facts the merchant entered are drawn. */}
         <div className={cn("mt-10 space-y-4 lg:row-start-1 lg:mt-0", !newsletter?.enabled ? "lg:col-span-2" : rtl ? "lg:col-start-1" : "lg:col-start-2")}>
           {(props.legal?.company_name || props.legal?.business_license) && (
-            <dl
+            <div
               data-footer-legal=""
               className="divide-y divide-bk-on-secondary/10 rounded-bk-card border-bk border-bk-on-secondary/15 bg-bk-on-secondary/5"
             >
               {props.legal?.company_name && (
                 <div className={cn("flex items-center gap-3 px-4 py-3.5", row)}>
                   <MaterialIcon name="apartment" className="shrink-0 text-xl text-bk-primary" />
-                  <div className={cn("min-w-0 flex-1", text)}>
+                  <dl className={cn("min-w-0 flex-1", text)}>
                     <dt className="font-bk-body text-xs font-bold text-bk-on-secondary/75">
                       {t("legalName", locale)}
                     </dt>
                     <dd className="mt-0.5 font-bk-display text-base font-black leading-snug">
                       <bdi>{props.legal.company_name}</bdi>
                     </dd>
-                  </div>
+                  </dl>
                 </div>
               )}
               {props.legal?.business_license && (
                 <div className={cn("flex items-center gap-3 px-4 py-3.5", row)}>
                   <MaterialIcon name="verified" className="shrink-0 text-xl text-bk-primary" />
-                  <div className={cn("min-w-0 flex-1", text)}>
+                  <dl className={cn("min-w-0 flex-1", text)}>
                     <dt className="font-bk-body text-xs font-bold text-bk-on-secondary/75">
                       {t("license", locale)}
                     </dt>
                     <dd className="mt-0.5 font-bk-body text-base font-bold tabular-nums tracking-wide">
                       <bdi>{props.legal.business_license}</bdi>
                     </dd>
-                  </div>
+                  </dl>
                 </div>
               )}
-            </dl>
+            </div>
           )}
         </div>
         </div>

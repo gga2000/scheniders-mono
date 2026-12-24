@@ -31,12 +31,6 @@ export function daysUntilStockout(availableStock: number, dailyRate: number): nu
     return Math.floor(availableStock / dailyRate);
 }
 
-export function projectedStock(stock: number, dailyRate: number, days: number): number {
-    const rate = Math.max(0, dailyRate);
-    const next = stock - rate * Math.max(0, days);
-    return Math.max(0, next);
-}
-
 export function detectConsumptionAnomaly({
     last7dOut,
     prior23dOut,

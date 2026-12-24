@@ -19,7 +19,7 @@ const RETURNING_ORDERS_HREF = "/orders?queue=back";
 
 interface MoneyRouteProps {
     summary: FinanceSummary;
-    /** The statement's Delivery line: it also counts what this card leaves out (returned parcels, courier bills). */
+    /** The statement's Delivery line: it also counts what this card leaves out (refund trips, courier bills). */
     delivery: CostLine;
 }
 
@@ -125,19 +125,13 @@ export function MoneyRoute({ summary, delivery }: MoneyRouteProps) {
               : owedPrime > 0
                 ? t("fin.money.unpaid.prime", { n: formatWhole(owedPrime), count: owedPrime })
                 : t("fin.money.unpaid.courier", { n: formatWhole(courierOnly), count: courierOnly });
-    // The statement's Delivery line adds the fee on parcels that came back and the courier bills:
+    // The statement's Delivery line adds the refund trips and the courier bills:
     // say so here, so the two delivery figures on the page never look like they disagree.
     const part = (key: string) => delivery.parts.find((p) => p.key === key)?.amount ?? 0;
-    const returnedFee = part("prime_returned_fee");
     // What the courier charged to take refunds back is a courier charge too.
     const bills = part("courier_bills") + part("refund_trip_fee");
     const deliveryNote =
-        returnedFee === 0 && bills === 0
-            ? null
-            : t(returnedFee !== 0 && bills !== 0 ? "fin.money.fee.both" : returnedFee !== 0 ? "fin.money.fee.returned" : "fin.money.fee.bills", {
-                  total: money(delivery.amount),
-                  extra: money(returnedFee + bills),
-              });
+        bills === 0 ? null : t("fin.money.fee.bills", { total: money(delivery.amount), extra: money(bills) });
     // The statements also paid for orders not marked delivered (outside this card): when that is all
     // that is left, name it, so the cash here and the payments card's total visibly agree.
     const prepaidFees = payments.payments > 0 ? statement.prepaid_gap : 0;
@@ -258,8 +252,7 @@ export function MoneyRoute({ summary, delivery }: MoneyRouteProps) {
                                 <div className="mt-2 border-s-2 border-[var(--card-border)] ps-3" data-testid="money-reached-parts">
                                 <dl className="space-y-1">
                                     {sources.map((source) => (
-                                        <div key={source.key}>
-                                        <div className="flex items-baseline justify-between gap-4 text-[13px]">
+                                        <div key={source.key} className="flex items-baseline justify-between gap-4 text-[13px]">
                                             <dt className="min-w-0 text-left text-muted" dir={dir}>
                                                 {source.label}
                                                 {source.note && <InfoTip text={source.note} textDir={dir} className="ms-1" testId={`money-from-${source.key}-info`} />}
@@ -272,7 +265,6 @@ export function MoneyRoute({ summary, delivery }: MoneyRouteProps) {
                                             <dd className="shrink-0">
                                                 <Money value={source.amount} className="font-semibold text-foreground" />
                                             </dd>
-                                        </div>
                                         </div>
                                     ))}
                                 </dl>

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { cartKeyFor, useCart } from "./cart-store";
+import { MAX_LINE_QUANTITY, cartKeyFor, useCart } from "./cart-store";
 
 const BASE = "scheniders-cart";
 
@@ -124,4 +124,32 @@ describe("cart repricing against the quantity ladder", () => {
         useCart.getState().updateQuantity("p1", null, 5);
         expect(useCart.getState().getTotal()).toBe(40000);
     });
+});
+
+// Order path audit A9 and A12.
+describe("a cart line the server corrects or caps", () => {
+  beforeEach(() => useCart.setState({ items: [] }));
+
+  it("keeps the server's price through the next quantity change instead of the stale break", () => {
+    useCart.getState().addItem(line({ base_price: 10000, price: 10000, price_tiers: TIERS }) as never);
+    useCart.getState().updateQuantity("p1", null, 3);
+    expect(useCart.getState().items[0].price).toBe(9000);
+    useCart.getState().updatePrice("p1", null, 9500);
+    useCart.getState().updateQuantity("p1", null, 4);
+    expect(useCart.getState().items[0].price).toBe(9500);
+    useCart.getState().updateQuantity("p1", null, 1);
+    expect(useCart.getState().items[0].price).toBe(10000);
+    useCart.getState().updatePrice("p1", null, 11000);
+    useCart.getState().updateQuantity("p1", null, 2);
+    expect(useCart.getState().items[0].price).toBe(11000);
+  });
+
+  it("stops a line at what the checkout accepts", () => {
+    useCart.getState().addItem(line({ quantity: 250 }) as never);
+    expect(useCart.getState().items[0].quantity).toBe(MAX_LINE_QUANTITY);
+    useCart.getState().updateQuantity("p1", null, MAX_LINE_QUANTITY + 1);
+    expect(useCart.getState().items[0].quantity).toBe(MAX_LINE_QUANTITY);
+    useCart.getState().addItem(line({ quantity: 5 }) as never);
+    expect(useCart.getState().items[0].quantity).toBe(MAX_LINE_QUANTITY);
+  });
 });

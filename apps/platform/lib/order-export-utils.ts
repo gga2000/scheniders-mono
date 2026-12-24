@@ -161,16 +161,6 @@ export function exportOrdersToCSV(orders: Order[], language: ReportLanguage): {
 // DELIVERY EXPORT FORMAT
 // =============================================
 
-export const DELIVERY_EXPORT_HEADERS = [
-    "الرقم",
-    "اسم العميل",
-    "رقم الهاتف",
-    "المحافظة",
-    "العنوان",
-    "المنتجات",
-    "المبلغ",
-];
-
 /**
  * Format order for delivery company export
  */
@@ -187,29 +177,4 @@ export function formatDeliveryRow(
         mergeOrderItems(order.items).map((i) => i.name).join("، ") || "",
         order.price,
     ];
-}
-
-/**
- * Export orders for delivery company (Arabic format)
- */
-export function exportForDelivery(orders: Order[]): {
-    success: boolean;
-    count: number;
-} {
-    const rows = orders.map((order, i) => formatDeliveryRow(order, i));
-
-    const csvContent = [
-        DELIVERY_EXPORT_HEADERS.join(","),
-        ...rows.map((row) => row.map(csvCell).join(",")),
-    ].join("\n");
-
-    // Add UTF-8 BOM for Arabic support
-    const BOM = "\uFEFF";
-    downloadFile(
-        BOM + csvContent,
-        generateExportFilename("delivery_orders", "csv"),
-        "text/csv"
-    );
-
-    return { success: true, count: orders.length };
 }

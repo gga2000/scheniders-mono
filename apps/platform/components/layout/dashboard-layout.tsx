@@ -18,6 +18,7 @@ import { ComputerSetupGate } from "@/components/computer-setup/computer-setup-ga
 import { AmbientBackdrop } from "./ambient-backdrop";
 import { usePageTabTitle } from "@/hooks/use-page-tab-title";
 import { useJustChanged } from "@/hooks/use-just-changed";
+import { noteOpened } from "@/lib/usual-pages";
 import { PhonePageGate } from "@/components/mobile/shell/phone-page-gate";
 import { hidesPhoneTabBar } from "@/lib/phone-app";
 
@@ -32,6 +33,8 @@ export function useSidebar() { return useContext(SidebarContext); }
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     usePageTabTitle();
+    // The menu keeps the pages this device opens ready ahead of a click.
+    useEffect(() => { if (pathname) noteOpened(pathname); }, [pathname]);
     // The first page shows at once; pages opened from it fade in.
     const moved = useJustChanged(pathname);
     // The saved preference, server-safe (hooks/use-sidebar-collapsed.ts). The

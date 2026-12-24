@@ -259,10 +259,11 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
 
                 {/* Business Name */}
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
+                  <label htmlFor="build-store-name" className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                     Business name
                   </label>
                   <input
+                    id="build-store-name"
                     type="text"
                     value={businessName}
                     maxLength={200}
@@ -274,10 +275,11 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
 
                 {/* Industry Selector */}
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
+                  <label htmlFor="build-store-industry" className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                     Industry
                   </label>
                   <select
+                    id="build-store-industry"
                     value={industryId}
                     onChange={(e) => setIndustryId(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] text-sm focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-shadow"
@@ -292,10 +294,10 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                 </div>
 
                 {/* Template Picker */}
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] mb-2">
+                <div role="group" aria-labelledby="build-store-template">
+                  <span id="build-store-template" className="block text-xs font-semibold text-[var(--muted)] mb-2">
                     Template
-                  </label>
+                  </span>
                   <div className="grid grid-cols-5 gap-2">
                     {TEMPLATES.map((t) => {
                       const Icon = t.icon;
@@ -344,10 +346,11 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                     >
                       {/* Custom Slug */}
                       <div>
-                        <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
+                        <label htmlFor="build-store-address" className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                           Web address
                         </label>
                         <input
+                          id="build-store-address"
                           type="text"
                           value={customSlug}
                           maxLength={60}
@@ -359,10 +362,11 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
 
                       {/* Description */}
                       <div>
-                        <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
+                        <label htmlFor="build-store-description" className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                           Description
                         </label>
                         <textarea
+                          id="build-store-description"
                           value={description}
                           maxLength={2000}
                           onChange={(e) => setDescription(e.target.value)}
@@ -373,10 +377,10 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                       </div>
 
                       {/* Primary Color */}
-                      <div>
-                        <label className="block text-xs font-semibold text-[var(--muted)] mb-2">
+                      <div role="group" aria-labelledby="build-store-color">
+                        <span id="build-store-color" className="block text-xs font-semibold text-[var(--muted)] mb-2">
                           Primary color
-                        </label>
+                        </span>
                         <div className="flex flex-wrap gap-2">
                           {PRESET_COLORS.map((color) => (
                             <button
@@ -391,17 +395,19 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                               )}
                               style={{ backgroundColor: color }}
                               title={color}
+                              aria-label={`Color ${color}`}
+                              aria-pressed={primaryColor === color}
                             />
                           ))}
                         </div>
                       </div>
 
                       {/* Products */}
-                      <div>
+                      <div role="group" aria-labelledby="build-store-products">
                         <div className="flex items-center justify-between mb-2">
-                          <label className="text-xs font-semibold text-[var(--muted)]">
+                          <span id="build-store-products" className="text-xs font-semibold text-[var(--muted)]">
                             Initial products
-                          </label>
+                          </span>
                           <span className="text-xs text-[var(--muted)]">
                             {products.length}/10
                           </span>
@@ -444,6 +450,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                               <button
                                 type="button"
                                 onClick={() => removeProduct(index)}
+                                aria-label={`Remove product ${index + 1}`}
                                 disabled={products.length <= 1}
                                 className="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center text-[var(--muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                               >

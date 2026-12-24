@@ -298,6 +298,13 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
         if (hasRows) perfTrace.markPainted("orders:list-painted", "orders", { empty: false });
     }, [hasRows]);
 
+    /** The sort of one column, as its header speaks it. */
+    const ariaSort = (key: string): "ascending" | "descending" | "none" => {
+        const sort = sortConfigs?.find((s) => s.key === key) ?? (sortConfig?.key === key ? sortConfig : null);
+        if (!sort) return "none";
+        return sort.direction === "asc" ? "ascending" : "descending";
+    };
+
     // Empty state
     if (displayedOrders.length === 0) {
         return (
@@ -318,12 +325,13 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                 className="flex-1 overflow-x-auto overflow-y-visible"
             >
                 <div data-orders-table className="w-max relative flex flex-col min-w-[max(100%,1200px)] rounded-xl border border-gray-200/80 shadow-sm bg-white overflow-hidden" role="table">
-                    <div className="bg-gray-50/80 border-b-2 border-gray-200 sticky top-0 z-30 grid" style={{ gridTemplateColumns: gridTemplate }} role="row">
-                            <div role="columnheader" className="px-3 py-3 text-center text-xs font-semibold text-muted cursor-pointer hover:bg-gray-50"
+                    <div data-table-head className="bg-gray-50/80 border-b-2 border-gray-200 sticky top-0 z-30 grid" style={{ gridTemplateColumns: gridTemplate }} role="row">
+                            <div role="columnheader" aria-sort={ariaSort('order_id')} className="px-3 py-3 text-center text-xs font-semibold text-muted cursor-pointer hover:bg-gray-50"
                                 onClick={(e) => toggleSort('order_id', e.shiftKey)}
                             >
                                 <div className="flex flex-col items-center gap-1">
-                                    #
+                                    {/* The click bubbles to the header cell, which sorts. */}
+                                    <button type="button" aria-label={t("orders.header.order")} className="cursor-pointer">#</button>
                                     {(() => {
                                         const idx = (sortConfigs || []).findIndex(s => s.key === 'order_id');
                                         if (idx >= 0) {
@@ -339,6 +347,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                 <div className="flex flex-col items-center gap-1">
                                     <input
                                         type="checkbox"
+                                        aria-label={t("orders.tip.selectAll")}
                                         checked={selectedOrders.size === displayedOrders.length && displayedOrders.length > 0}
                                         onChange={selectAll}
                                         className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 transition-all cursor-pointer"
@@ -357,6 +366,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                     ].map((col: { key: string; label: string; resizeKey: string; noSort?: boolean; filterType?: string; options?: string[]; noFilter?: boolean }) => (
                                     <div role="columnheader"
                                         key={col.key}
+                                        aria-sort={col.noSort ? undefined : ariaSort(col.key)}
                                         className={cn(
                                             "px-3 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wider relative group",
                                             !col.noSort && "cursor-pointer hover:bg-gray-50"
@@ -364,7 +374,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                         onClick={(e) => !col.noSort && toggleSort(col.key, e.shiftKey)}
                                     >
                                         <div className="flex items-center gap-1">
-                                            {col.label}
+                                            {col.noSort ? col.label : <button type="button" className="cursor-pointer text-left uppercase">{col.label}</button>}
                                             {(() => {
                                                 const idx = (sortConfigs || []).findIndex(s => s.key === col.key);
                                                 if (idx >= 0) {
@@ -376,11 +386,13 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                             })()}
                                             {!col.noFilter && (
                                                 <button
+                                                    aria-label={`${t("orders.filter.filterBy")} ${col.label}`}
+                                                    aria-expanded={openFilterColumn === col.key}
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         setOpenFilterColumn(openFilterColumn === col.key ? null : col.key);
                                                     }}
-                                                    className={cn("p-1 rounded opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity hover:bg-gray-200", columnFilters[col.key] && "opacity-100 text-blue-600")}
+                                                    className={cn("p-1 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity hover:bg-gray-200", columnFilters[col.key] && "opacity-100 text-blue-600")}
                                                 >
                                                     <FilterIcon className="w-3 h-3" />
                                                 </button>
@@ -417,6 +429,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                                     <input
                                                         autoFocus
                                                         type="text"
+                                                        aria-label={`${t("orders.filter.filterBy")} ${col.label}`}
                                                         placeholder={`${t("orders.filter.filterBy")} ${col.label}...`}
                                                         className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all bg-gray-50 focus:bg-white"
                                                         value={columnFilters[col.key] || ''}
@@ -445,11 +458,13 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                 <div className="flex items-center gap-1 group relative">
                                     {t("orders.header.products")}
                                     <button
+                                        aria-label={`${t("orders.filter.filterBy")} ${t("orders.header.products")}`}
+                                        aria-expanded={openFilterColumn === 'product'}
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setOpenFilterColumn(openFilterColumn === 'product' ? null : 'product');
                                         }}
-                                        className={cn("p-1 rounded opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity hover:bg-gray-200", filters.product && "opacity-100 text-blue-600")}
+                                        className={cn("p-1 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity hover:bg-gray-200", filters.product && "opacity-100 text-blue-600")}
                                     >
                                         <FilterIcon className="w-3 h-3" />
                                     </button>
@@ -485,11 +500,12 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
 
                             {/* Amount Header */}
                             <div role="columnheader"
+                                aria-sort={ariaSort('amount')}
                                 className="px-3 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wider cursor-pointer hover:bg-gray-50 group relative"
                                 onClick={(e) => toggleSort('amount', e.shiftKey)}
                             >
                                 <div className="flex items-center gap-1">
-                                    {t("orders.header.amount")}
+                                    <button type="button" className="cursor-pointer text-left uppercase">{t("orders.header.amount")}</button>
                                     {(() => {
                                         const idx = (sortConfigs || []).findIndex(s => s.key === 'amount');
                                         if (idx >= 0) {

@@ -11,8 +11,10 @@ import { ar } from "@/lib/i18n-ar";
  *   any more), plural forms aside: Arabic falls back to its own base key.
  * - Nothing but tests and lib/i18n.ts may import `translations`, which holds
  *   both dictionaries and would put English back in every page.
- * - Each language takes only its own half of a split file (`ar` or `en`), so the
- *   other half is dropped from the bundle.
+ * - A split file holds one language: Arabic in `i18n-x.ts`, English in
+ *   `i18n-x.en.ts`. One file with both does not work: the English dictionary
+ *   uses its half, so the bundler keeps it for every page (it did: 3,800
+ *   English texts, 56 KB zipped, went to every Arabic user).
  */
 const PLURAL = /\.(zero|one|two|few|many)$/;
 
@@ -22,11 +24,16 @@ describe("dictionary split", () => {
         expect(missing).toEqual([]);
     });
 
-    it.each(["ar", "en"])("i18n-%s.ts takes only its own language from the split files", (locale) => {
+    it.each(["ar", "en"] as const)("i18n-%s.ts takes its texts only from files of its own language", (locale) => {
         const src = readFileSync(path.join(__dirname, `i18n-${locale}.ts`), "utf8");
-        const imports = src.split("\n").filter((line) => /from "@\/lib\/i18n-/.test(line));
-        expect(imports.length).toBeGreaterThan(20);
-        expect(imports.filter((line) => !line.startsWith(`import { ${locale} as `))).toEqual([]);
+        const files = [...src.matchAll(/from "@\/lib\/(i18n-[^"]+)"/g)].map((m) => m[1]);
+        expect(files.length).toBeGreaterThan(20);
+        const wrong = files.filter((file) => {
+            const text = readFileSync(path.join(__dirname, `${file}.ts`), "utf8");
+            const both = /export const en\b/.test(text) && /export const ar\b/.test(text);
+            return both || file.endsWith(".en") !== (locale === "en");
+        });
+        expect(wrong).toEqual([]);
     });
 
     it("no app module imports both dictionaries", () => {
@@ -39,10 +46,10 @@ describe("dictionary split", () => {
                 if (statSync(full).isDirectory()) { walk(full); continue; }
                 if (!/\.(ts|tsx)$/.test(name) || /\.test\.(ts|tsx)$/.test(name)) continue;
                 const rel = path.relative(root, full);
-                if (rel === path.join("lib", "i18n.ts")) continue;
+                if (rel === path.join("lib", "i18n.ts") || rel === path.join("lib", "i18n-en.ts")) continue;
                 const src = readFileSync(full, "utf8");
                 if (/import\s*\{[^}]*\btranslations\b[^}]*\}\s*from\s*["']@\/lib\/i18n["']/.test(src)) offenders.push(rel);
-                if (/from\s*["']@\/lib\/i18n-en["']/.test(src)) offenders.push(rel);
+                if (/from\s*["']@\/lib\/i18n-(?:en|[a-z-]+\.en)["']/.test(src)) offenders.push(rel);
             }
         };
         for (const dir of ["app", "components", "hooks", "lib"]) walk(path.join(root, dir));

@@ -45,7 +45,3 @@ export function channelIcon(key: string | null | undefined): LucideIcon {
     if (key && key in CHANNEL_ICONS) return CHANNEL_ICONS[key as ChannelIconKey].icon;
     return Hash;
 }
-
-export function isChannelIconKey(key: string | null | undefined): key is ChannelIconKey {
-    return !!key && key in CHANNEL_ICONS;
-}

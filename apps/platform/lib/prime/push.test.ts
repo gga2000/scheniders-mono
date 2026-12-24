@@ -1,18 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 import { pushPrimeChanges } from "./push";
 import { PrimeApiError, type PrimeClient } from "./client";
-import { buildPrimeShipment, primeShipmentHash, primeUpdateFields } from "./shipment-payload";
+import { buildPrimeShipment, primeUpdateFields } from "./shipment-payload";
+import { primeShipmentHash } from "./shipment-hash";
 import type { CourierSheetOrder } from "@/lib/shipping/courier-sheets";
 
 type Row = Record<string, unknown>;
-type Call = { table: string; op: "select" | "update"; payload?: Row; filters: [string, string, unknown][] };
+type Call = { table: string; op: "select" | "update" | "delete"; payload?: Row; filters: [string, string, unknown][] };
 
 /**
  * A stand-in for the service client: the queue select answers `queue`,
  * order updates answer `orderUpdateRows` rows (0 = a person changed the
- * order meanwhile), and every query is recorded.
+ * order meanwhile), and every query is recorded. A cancellation reads its
+ * order again; `now` is that order, when it changed since the queue was read.
  */
-function fakeDb(queue: Row[], orderUpdateRows = 1) {
+function fakeDb(queue: Row[], orderUpdateRows = 1, now?: Row) {
     const calls: Call[] = [];
     const from = (table: string) => {
         const call: Call = { table, op: "select", filters: [] };
@@ -27,6 +29,11 @@ function fakeDb(queue: Row[], orderUpdateRows = 1) {
             eq: (col: string, v: unknown) => (call.filters.push(["eq", col, v]), builder),
             or: (v: string) => (call.filters.push(["or", "", v]), builder),
             limit: () => builder,
+            delete: () => {
+                call.op = "delete";
+                return builder;
+            },
+            single: () => Promise.resolve({ data: now ?? queue.map((q) => q.orders as Row).find((o) => call.filters.some(([, col, v]) => col === "id" && v === o.id)), error: null }),
             then: (resolve: (r: { data: unknown; error: null }) => void) => {
                 if (call.op === "select") return resolve({ data: queue, error: null });
                 if (table === "orders") return resolve({ data: Array.from({ length: orderUpdateRows }, () => ({ id: "o" })), error: null });
@@ -78,6 +85,7 @@ const queued = (o: Row, extra: Row = {}): Row => ({
     id: "ps1",
     case_id: 52176693,
     shipment_status: "ONWAY",
+    step_code: "ONWAY",
     pushed_hash: hashOf(order()),
     push_needed_at: QUEUED_AT,
     cancel_needed_at: null,
@@ -229,6 +237,51 @@ describe("pushPrimeChanges", () => {
             cancel_refused_at: expect.any(String),
             push_error: "لا يمكن حذف الشحنة لأن الشركة استلمتها",
         });
+    });
+
+    it.each(["new", "contacted", "no_response", "suspended"])("an order moved back to %s has its shipment deleted and forgotten, so it can ship afresh", async (status) => {
+        const { db, calls } = fakeDb([queued(order({ status }), { push_needed_at: null, cancel_needed_at: QUEUED_AT })]);
+        const p = prime();
+        expect((await pushPrimeChanges(db, p.client, "t1", merchant)).cancelled).toBe(1);
+        expect(p.deleteShipment).toHaveBeenCalledWith(52176693);
+        const [deleted] = calls.filter((c) => c.op === "delete");
+        expect(deleted.table).toBe("prime_shipments");
+        expect(deleted.filters).toEqual([["eq", "tenant_id", "t1"], ["eq", "id", "ps1"]]);
+    });
+
+    it("Prime refusing to drop a moved-back order's parcel flags the order", async () => {
+        const { db, calls } = fakeDb([queued(order({ status: "new" }), { cancel_needed_at: QUEUED_AT })]);
+        const p = prime({ deleteShipment: vi.fn(async () => { throw new PrimeApiError("الشركة استلمتها", 422, 12); }) });
+        expect((await pushPrimeChanges(db, p.client, "t1", merchant)).refused).toBe(1);
+        expect(updatesOf(calls, "orders")[0].payload).toEqual({ needs_attention: true, attention_reasons: ["delivery_prime_cancel_by_hand"] });
+        expect(calls.filter((c) => c.op === "delete")).toEqual([]);
+    });
+
+    it("a moved-back order whose parcel Prime already finished asks Prime nothing", async () => {
+        const { db, calls } = fakeDb([queued(order({ status: "new" }), { cancel_needed_at: QUEUED_AT, shipment_status: "FAILED_DELIVER_RETURNED_TO_SENDER" })]);
+        const p = prime();
+        expect((await pushPrimeChanges(db, p.client, "t1", merchant)).unchanged).toBe(1);
+        expect(p.deleteShipment).not.toHaveBeenCalled();
+        expect(updatesOf(calls, "prime_shipments")[0].payload).toEqual({ cancel_needed_at: null, push_needed_at: null });
+    });
+
+    it("an order that came back after the queue was read keeps its parcel, and its new details are sent", async () => {
+        const back = order({ status: "confirmed", phone: "07809998888", version: 9 });
+        const { db } = fakeDb([queued(order({ status: "new" }), { cancel_needed_at: QUEUED_AT })], 1, back);
+        const p = prime();
+        expect((await pushPrimeChanges(db, p.client, "t1", merchant)).updated).toBe(1);
+        expect(p.deleteShipment).not.toHaveBeenCalled();
+        expect(p.updateShipment).toHaveBeenCalledWith(52176693, expect.objectContaining({ receiverHp1: "07809998888" }));
+    });
+
+    it("an edit after a failed attempt says a resend is needed instead of vanishing", async () => {
+        const failed = { shipment_status: "CNCL", step_code: "RTN_WITHAGENT" };
+        const { db, calls } = fakeDb([queued(order({ phone: "07809998888" }), failed), queued(order({ id: "order-2" }), { ...failed, id: "ps2" })]);
+        const p = prime();
+        expect(await pushPrimeChanges(db, p.client, "t1", merchant)).toMatchObject({ refused: 1, unchanged: 1 });
+        expect(p.updateShipment).not.toHaveBeenCalled();
+        expect(updatesOf(calls, "orders")).toHaveLength(1);
+        expect(updatesOf(calls, "prime_shipments")[0].payload).toEqual({ push_needed_at: null, push_error: "skip:needs_resend" });
     });
 
     it("an order reopened before the cancellation went out deletes nothing", async () => {

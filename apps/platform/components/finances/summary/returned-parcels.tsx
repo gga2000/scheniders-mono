@@ -24,7 +24,7 @@ function returnedSquares(count: number): Set<number> {
 /**
  * Parcels refused at the door: how many of every hundred came back, what that
  * was worth, then the hundred parcels drawn with the returned ones in rose,
- * and the courier's fee on the way back when there is one.
+ * and Prime's fee on the way back when there is one, which the customer pays.
  */
 export function ReturnedParcels({ summary }: ReturnedParcelsProps) {
     const { t } = useLanguage();

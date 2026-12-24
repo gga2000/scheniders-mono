@@ -123,72 +123,6 @@ export function CustomerCardSkeleton({ count = 3 }: { count?: number }) {
     );
 }
 
-// Modal skeleton
-export function ModalSkeleton() {
-    return (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
-            <div className="bg-[var(--card-bg)] rounded-2xl border border-[var(--card-border)] w-full max-w-lg mx-4 p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                    <Skeleton className="h-6 w-40" />
-                    <Skeleton className="h-8 w-8 rounded-lg" />
-                </div>
-                <div className="space-y-3">
-                    <Skeleton className="h-10 w-full rounded-xl" />
-                    <Skeleton className="h-10 w-full rounded-xl" />
-                    <Skeleton className="h-24 w-full rounded-xl" />
-                </div>
-                <div className="flex justify-end gap-3 pt-4">
-                    <Skeleton className="h-10 w-24 rounded-xl" />
-                    <Skeleton className="h-10 w-24 rounded-xl" />
-                </div>
-            </div>
-        </div>
-    );
-}
-
-// Customers Page Split-Pane Skeleton
-export function CustomerSplitPaneSkeleton() {
-    return (
-        <div className="min-h-screen p-6 md:p-8 flex flex-col h-[calc(100vh-4rem)]">
-            {/* Header Area */}
-            <div className="flex items-center justify-between mb-6 flex-shrink-0">
-                <div className="space-y-2">
-                    <Skeleton className="h-8 w-48" />
-                    <Skeleton className="h-4 w-32" />
-                </div>
-                <div className="flex gap-3">
-                    <Skeleton className="h-12 w-32 rounded-2xl" />
-                </div>
-            </div>
-
-            {/* Split Pane Area */}
-            <div className="flex flex-1 gap-6 overflow-hidden">
-                {/* Left Pane (Master) */}
-                <div className="w-full lg:w-[450px] flex-shrink-0 flex flex-col border border-[var(--card-border)] rounded-3xl bg-[var(--card-bg)] overflow-hidden shadow-sm">
-                    {/* Search Bar Skeleton */}
-                    <div className="p-4 border-b border-[var(--card-border)]">
-                        <Skeleton className="h-12 w-full rounded-2xl" />
-                        <div className="flex gap-2 mt-4">
-                            <Skeleton className="h-8 w-16 rounded-full" />
-                            <Skeleton className="h-8 w-16 rounded-full" />
-                            <Skeleton className="h-8 w-16 rounded-full" />
-                        </div>
-                    </div>
-                    {/* List Skeleton */}
-                    <div className="flex-1 p-4 space-y-3">
-                        <CustomerCardSkeleton count={5} />
-                    </div>
-                </div>
-
-                {/* Right Pane (Detail) */}
-                <div className="hidden lg:flex flex-1 border border-[var(--card-border)] rounded-3xl bg-[var(--card-bg)] overflow-hidden shadow-sm p-8">
-                    <CustomerProfileSkeleton />
-                </div>
-            </div>
-        </div>
-    );
-}
-
 // Customer Deep Profile Skeleton (for right pane or detailed view)
 export function CustomerProfileSkeleton() {
     return (
@@ -244,20 +178,6 @@ export function CustomerProfileSkeleton() {
     );
 }
 
-// Navigation skeleton (sidebar items)
-export function NavSkeleton({ count = 6 }: { count?: number }) {
-    return (
-        <div className="space-y-2 p-4">
-            {Array.from({ length: count }).map((_, i) => (
-                <div key={i} className="flex items-center gap-3 p-3 rounded-xl">
-                    <Skeleton className="w-5 h-5 rounded" />
-                    <Skeleton className="h-4 flex-1" />
-                </div>
-            ))}
-        </div>
-    );
-}
-
 // Page loading skeleton
 export function PageSkeleton() {
     return (
@@ -283,16 +203,5 @@ export function PageSkeleton() {
                 <ChartSkeleton />
             </div>
         </div>
-    );
-}
-
-// Inline loading dots
-export function LoadingDots() {
-    return (
-        <span className="inline-flex gap-1">
-            <span className="w-1.5 h-1.5 bg-current rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-            <span className="w-1.5 h-1.5 bg-current rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-            <span className="w-1.5 h-1.5 bg-current rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
-        </span>
     );
 }

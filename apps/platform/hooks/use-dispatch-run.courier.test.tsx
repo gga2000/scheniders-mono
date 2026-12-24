@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import type { Order } from "@/lib/supabase";
+import { respond } from "@/lib/__fixtures__/recording-supabase";
 
 // New-merchant test, 29 Nov: a shop that picked another delivery company on
 // the guide's courier stop still got «PDF + ملف برايم» and a Prime Excel file.
@@ -58,7 +59,11 @@ function setup(withPrime: boolean) {
     return { result, printing, prime, bulkUpdateStatus };
 }
 
-beforeEach(() => toastSuccess.mockClear());
+beforeEach(() => {
+    toastSuccess.mockClear();
+    // The desk looks at the orders' statuses again before it ships.
+    respond((query) => ({ data: query.target === "orders" ? ["1", "2"].map((id) => ({ id, status: "confirmed" })) : [], error: null }));
+});
 
 describe("useDispatchRun for a shop on another delivery company", () => {
     it("ships the labels PDF alone: no Prime file, saved as a label run", async () => {

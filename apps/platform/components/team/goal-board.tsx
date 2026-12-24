@@ -114,12 +114,13 @@ function GoalForm({ employees, onAdd, onCancel }: {
     );
 }
 
-function ProgressBar({ value, target }: { value: number | null; target: number }) {
+function ProgressBar({ value, target, label }: { value: number | null; target: number; label: string }) {
     const pct = value === null ? 0 : Math.min(100, Math.round((value / target) * 100));
     const met = value !== null && value >= target;
     return (
         <div
             role="progressbar"
+            aria-label={label}
             aria-valuemin={0}
             aria-valuemax={target}
             aria-valuenow={value ?? undefined}
@@ -144,7 +145,7 @@ function GoalLine({ row, onDelete }: { row: GoalRow; onDelete: () => void }) {
         <li className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,2fr)_120px_88px_auto] items-center gap-4 py-3">
             <bdi className="truncate text-left text-sm font-semibold text-[#1E1E1E] dark:text-white">{row.name}</bdi>
             <span className="truncate text-sm text-[#6B6B6B] dark:text-gray-400">{t(METRIC_KEYS[goal.metric])}</span>
-            <ProgressBar value={current} target={goal.target} />
+            <ProgressBar value={current} target={goal.target} label={`${row.name}: ${t(METRIC_KEYS[goal.metric])}`} />
             <span className="text-sm tabular-nums text-[#6B6B6B] dark:text-gray-400" dir="ltr">
                 <span className="font-semibold text-[#1E1E1E] dark:text-white">{current === null ? "–" : current.toLocaleString("en-US")}</span>
                 {" / "}

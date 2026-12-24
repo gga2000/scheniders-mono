@@ -27,7 +27,7 @@ const CreateOrderModal = withOrderModalBoundary(
  * dialog it opens.
  */
 export function OrdersCreateDialog() {
-    const { createOrder, checkOrderIdExists, getBlacklistEntry } = useOrdersContext();
+    const { createOrder, checkOrderIdExists, getBlacklistEntry, blacklistFailed, retryBlacklist } = useOrdersContext();
     const { isCreateModalOpen, setIsCreateModalOpen } = useOrderStore(
         useShallow((s) => ({ isCreateModalOpen: s.isCreateModalOpen, setIsCreateModalOpen: s.setIsCreateModalOpen })),
     );
@@ -43,6 +43,7 @@ export function OrdersCreateDialog() {
             onCreate={createOrder}
             checkOrderIdExists={checkOrderIdExists}
             getBlacklistEntry={getBlacklistEntry}
+            onRetryBlacklist={blacklistFailed ? retryBlacklist : undefined}
         />
     );
 }

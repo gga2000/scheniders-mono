@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
+import { isAlreadySaved, saveOnce } from "@/lib/save-once";
 import { readExpenses, type ExpenseFilters } from "@/lib/finance/read-expenses";
 import { Expense, ExpenseCategory } from "@/types/expense";
 
@@ -55,14 +56,16 @@ export function useExpenses(filters?: ExpenseFilters) {
     // Add expense
     const addExpense = async (data: ExpenseFormData): Promise<Expense | null> => {
         try {
-            const { data: newExpense, error: insertError } = await supabase
-                .from("expenses")
-                // RLS only accepts a row stamped with one of the member's stores.
-                .insert([{ ...data, tenant_id: tenantId }])
-                .select()
-                .single();
-
-            if (insertError) throw insertError;
+            // RLS only accepts a row stamped with one of the member's stores.
+            const row = { ...data, tenant_id: tenantId };
+            const newExpense = await saveOnce("expense", row, async (id): Promise<Expense> => {
+                const inserted = await supabase.from("expenses").insert([{ ...row, id }]).select().single();
+                const { data: expense, error: insertError } = isAlreadySaved(inserted.error)
+                    ? await supabase.from("expenses").select("*").eq("id", id).eq("tenant_id", tenantId).single()
+                    : inserted;
+                if (insertError) throw insertError;
+                return expense;
+            });
 
             await fetchExpenses();
             return newExpense;

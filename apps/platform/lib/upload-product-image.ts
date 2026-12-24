@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { uploadFile } from "@/lib/upload-file";
 
 const BUCKET = "product-images";
 
@@ -8,12 +9,9 @@ const BUCKET = "product-images";
  */
 export async function uploadProductImage(file: File, productId?: string): Promise<string> {
     const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `products/${productId || "temp"}-${Date.now()}.${fileExt}`;
+    const filePath = `products/${productId || "temp"}-${crypto.randomUUID()}.${fileExt}`;
 
-    const { error } = await supabase.storage
-        .from(BUCKET)
-        .upload(filePath, file, { cacheControl: "3600", upsert: true });
-    if (error) throw error;
+    await uploadFile(BUCKET, filePath, file, { cacheControl: "3600" });
 
     return supabase.storage.from(BUCKET).getPublicUrl(filePath).data.publicUrl;
 }
