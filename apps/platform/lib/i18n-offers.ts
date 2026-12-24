@@ -23,7 +23,6 @@ export const ar: Record<string, string> = {
     "offers.stat.profitHidden": "يطلع لما تكون كلفة كل قطعة وصلت مسجّلة",
     "offers.stat.orders": "طلبات بيها عرض",
     "offers.stat.take": "قبلوا، من كل 100 شافوا العرض",
-    "offers.stat.returns": "رجعت (بعرض / بدون عرض)",
 
     "offers.lane.form": "فورم الطلب",
     "offers.lane.formHint": "مربع صح بفورم الطلب. ما نعلّم عليه بدل الزبون أبداً.",
@@ -238,7 +237,6 @@ export const ar: Record<string, string> = {
     "offers.qty.perPiece": "{price} للقطعة",
     "offers.qty.took": "أخذوا 2 أو أكثر: {multi} من {orders} طلب",
     "offers.qty.tookNone": "ماكو طلبات بآخر 30 يوم",
-    "offers.qty.add": "ضيف عرض كمية",
     "offers.qty.ed.title": "عرض الكمية",
     "offers.qty.ed.subtitle": "اكتب شكد يدفع الزبون على كل القطع. صفحة المنتج تعرض كل خطوة بكارت عرض.",
     "offers.qty.ed.product": "المنتج",

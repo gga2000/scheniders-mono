@@ -5,7 +5,7 @@ import { CustomerReplyFlag } from "@/components/orders/card/customer-reply-flag"
 import { CodRiskChip } from "@/components/orders/cod-risk-chip";
 import { type VirtualItem } from '@tanstack/react-virtual';
 import { useRef, memo, type CSSProperties } from 'react';
-import { cn, formatIQD } from '@/lib/utils';
+import { cn, formatIQD, generateWhatsAppLink, getBaseOrderId } from '@/lib/utils';
 import { formatPhoneGrouped, validatePhoneDetailed } from '@/lib/order-utils';
 import { isWhatsAppSlot } from '@/lib/whatsapp-contact';
 import type { Order, OrderStatus } from '@/lib/supabase';
@@ -151,6 +151,8 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                     )}
                     <span className={cn(onRowDrop && "group-hover/num:hidden")}>{order.sequence_number || displayIndex || virtualRow.index + 1}</span>
                     <button
+                        aria-label={t("orders.select.pin", { order: getBaseOrderId(order.order_id) })}
+                        aria-pressed={!!order.is_pinned}
                         onClick={(e) => {
                             e.stopPropagation();
                             // Pinning is Team's (orders.pro); unpinning stays open.
@@ -166,7 +168,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
 
             {/* Checkbox */}
             <div role="cell" className={cn(`px-3 ${cellPy} h-full flex items-center justify-center border-r border-gray-100/60`, isCancelled && "bg-gray-50")}>
-                <input type="checkbox" checked={isSelected} onChange={() => toggleOrderSelection(order.id)} onClick={(e) => e.stopPropagation()} className="w-4 h-4 rounded border-gray-300" />
+                <input type="checkbox" aria-label={t("orders.select.order", { order: getBaseOrderId(order.order_id) })} checked={isSelected} onChange={() => toggleOrderSelection(order.id)} onClick={(e) => e.stopPropagation()} className="w-4 h-4 rounded border-gray-300" />
             </div>
 
             {/* Order ID */}
@@ -253,7 +255,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                 <div className="relative inline-flex items-center gap-1 group/phone">
                     <span
                         className={cn("whitespace-nowrap font-mono text-xs hover:text-green-600 transition-colors cursor-pointer", !validatePhoneDetailed(order.phone).isValid ? "text-red-600 font-bold" : "text-foreground", isDuplicate && (duplicateSeverity === "critical" ? "text-rose-600 font-bold" : "text-amber-600 font-bold"), isWhatsAppSlot(order, "primary") && validatePhoneDetailed(order.phone).isValid && !isDuplicate && "text-emerald-600 font-bold")}
-                        onClick={(e) => { e.stopPropagation(); window.open(`https://wa.me/964${order.phone.replace(/^0/, "")}?text=${encodeURIComponent(`مرحباً ${order.customer_name}`)}`, "_blank"); onContactRecorded?.(order.id); }}
+                        onClick={(e) => { e.stopPropagation(); window.open(generateWhatsAppLink(order.phone, `مرحباً ${order.customer_name}`), "_blank"); onContactRecorded?.(order.id); }}
                     >
                         {formatPhoneGrouped(order.phone)}
                     </span>
@@ -276,7 +278,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                     <div className="relative inline-flex items-center gap-1 cursor-pointer group/phone2">
                         <span
                             className={cn("whitespace-nowrap font-mono text-xs hover:text-green-600 transition-colors", !validatePhoneDetailed(order.secondary_phone).isValid ? "text-red-600 font-bold" : "text-muted", isWhatsAppSlot(order, "secondary") && validatePhoneDetailed(order.secondary_phone).isValid && "text-emerald-600 font-bold")}
-                            onClick={(e) => { e.stopPropagation(); window.open(`https://wa.me/964${(order.secondary_phone ?? "").replace(/^0/, "")}?text=${encodeURIComponent(`مرحباً ${order.customer_name}`)}`, "_blank"); onContactRecorded?.(order.id); }}
+                            onClick={(e) => { e.stopPropagation(); window.open(generateWhatsAppLink(order.secondary_phone ?? "", `مرحباً ${order.customer_name}`), "_blank"); onContactRecorded?.(order.id); }}
                         >
                             {formatPhoneGrouped(order.secondary_phone)}
                         </span>

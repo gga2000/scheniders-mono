@@ -103,3 +103,35 @@ describe("in Arabic (Merchants page in Arabic)", () => {
     expect(ownerLine(shop({ owner_name: null, last_call: null }), NOW, "ar")).toEqual({ owner: "ماكو مسؤول بعد", call: "محد اتصل بعد" });
   });
 });
+
+describe("the day a shop stops, on its card and row", () => {
+  const facts = {
+    tenant_id: "t1", status: "active", paused: false, paused_until: null, billed: true, locked: false, trial_ends_at: null, subscription_status: "active",
+    period_end: "2026-12-17T09:00:00Z", auto_renew: true, wallet_iqd: 21_000, charge_iqd: 30_000, daily_fees_iqd: 400,
+  };
+  const paying = (over: Partial<DeskShop> = {}) => shop({ state: "paying", renews_at: facts.period_end, wallet_iqd: 21_000, short_iqd: 0, stop_facts: facts, ...over });
+
+  it("says the day and what is short, fees until then counted", () => {
+    expect(shopFacts(paying(), NOW).cover).toEqual({ text: "Stops Thu 17 Dec", under: "Short 10,200", tone: "red" });
+    expect(shopFacts(paying(), NOW, "ar").cover).toMatchObject({ text: "يوكف 17 كانون الأول", under: "ناقص 10,200" });
+  });
+
+  it("shows the charge of that day, the one the sum is made of", () => {
+    expect(shopFacts(paying(), NOW).charge.value).toBe("30,000 IQD");
+  });
+
+  it("says a covered charge without a day, and a trial far from its end without alarm", () => {
+    expect(shopFacts(paying({ stop_facts: { ...facts, wallet_iqd: 90_000 } }), NOW).cover).toEqual({ text: "Covers next charge", tone: "green" });
+    const trial = paying({ state: "trial", stop_facts: { ...facts, status: "trial", trial_ends_at: "2026-12-26T09:00:00Z" } });
+    expect(shopFacts(trial, NOW).cover).toEqual({ text: "Stops Sat 26 Dec", under: "Short 9,000", tone: "plain" });
+  });
+
+  it("promises nothing past today when the facts could not be read", () => {
+    expect(shopFacts(paying({ stop_facts: null }), NOW).cover).toEqual({ text: "Wallet has it today", tone: "plain" });
+    expect(shopFacts(paying({ stop_facts: null, state: "renew_short", short_iqd: 4_000 }), NOW).cover).toEqual({ text: "Short 4,000", tone: "red" });
+  });
+
+  it("keeps a locked shop's own words", () => {
+    expect(shopFacts(shop({ state: "unpaid_locked", stop_facts: { ...facts, locked: true } }), NOW).cover).toEqual({ text: "Short 25,000", tone: "red" });
+  });
+});

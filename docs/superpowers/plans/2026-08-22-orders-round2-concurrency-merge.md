@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-08-22. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../../README.md).
+
 # Orders Round 2 — CON-1/CON-2 (lost writes + dead realtime) and COR-1 (merge) — Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.

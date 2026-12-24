@@ -16,6 +16,7 @@
 // =====================================================================
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import type { ReactElement } from "react";
 import { Check, Layout, LayoutTemplate, X } from "lucide-react";
 import type { LocaleCode, PageId, SectionInstance } from "@scheniders/shared";
@@ -78,6 +79,7 @@ export function PageTemplatePicker(
         activePageId,
         templatesOverride,
     } = props;
+    const modalRef = useModalFocus<HTMLElement>(open);
 
     const locale = useEditorLocale();
     const templates =
@@ -121,6 +123,7 @@ export function PageTemplatePicker(
     return (
         <div
             data-testid="page-template-picker"
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-label={tx(STRINGS.page_template.title, locale)}

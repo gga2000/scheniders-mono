@@ -18,7 +18,7 @@
 
 import type { TrustTier } from '@/types/customer';
 import type { Locale } from '@/lib/i18n';
-import { ar } from '@/lib/i18n-ar';
+import { pageTexts } from '@/lib/page-texts';
 import { baghdadMonthKey, formatBaghdadShortDate } from '@/lib/customer-format';
 import {
     ORDER_STATUS_TONE, REFUND_ORDER_STATUS_LABELS, getOrderStatusLabel, orderStatusTone, type OrderStatusKey,
@@ -526,12 +526,6 @@ export const RATING_LABELS_EN: Record<(typeof RATING_LABEL_KEYS)[number], string
     'customers.risk.high': 'High risk', 'customers.risk.blocked': 'Blocked',
 };
 
-const RATING_LABELS = new Set(
-    RATING_LABEL_KEYS.flatMap((key) => [RATING_LABELS_EN[key], ar[key] ?? ''])
-        .map((label) => label.trim().toLowerCase())
-        .filter(Boolean),
-);
-
 /**
  * Whether a tag name copies a computed rating ("VIP", "Blocked", "جيد") in any
  * language the app speaks, compared without case or surrounding spaces, so
@@ -539,5 +533,7 @@ const RATING_LABELS = new Set(
  */
 export function tagNameMatchesRating(name: string): boolean {
     const wanted = name.trim().toLowerCase();
-    return wanted !== '' && RATING_LABELS.has(wanted);
+    if (wanted === '') return false;
+    return RATING_LABEL_KEYS.some((key) => [RATING_LABELS_EN[key], pageTexts[key]]
+        .some((label) => label?.trim().toLowerCase() === wanted));
 }

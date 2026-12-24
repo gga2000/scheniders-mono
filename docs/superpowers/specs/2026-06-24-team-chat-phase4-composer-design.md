@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-06-24. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # Team Chat — Phase 4: Composer & Rich Content — Design
 
 **Date:** 2026-06-24

@@ -19,7 +19,7 @@
 //     (`schema`, the real Zod schema from the def — zero drift)
 // =====================================================================
 
-import type { LocaleCode, PageId } from "@scheniders/shared";
+import type { LocaleCode } from "@scheniders/shared";
 import { BUILTIN_SECTIONS, type AnySectionDefinition } from "@scheniders/sections";
 import { STRINGS, t } from "@/lib/editor-i18n";
 
@@ -66,10 +66,6 @@ export function getManifestEntry(type: string): SectionManifestEntry | undefined
     return SECTIONS_MANIFEST.find((s) => s.type === type);
 }
 
-export function listManifestForPage(page: PageId): SectionManifestEntry[] {
-    return SECTIONS_MANIFEST.filter((s) => s.valid_on.includes(page));
-}
-
 /**
  * A stored base as the section shows it to shoppers: a field still holding
  * copy the platform once shipped reads as today's words, the merchant's
@@ -97,17 +93,6 @@ export const SECTION_CATEGORIES: SectionCategory[] = [
     "conversion",
     "page",
 ];
-
-/** Friendly EN label per category — used as filter chip text. */
-export const SECTION_CATEGORY_LABELS: Record<SectionCategory, string> = {
-    hero: "Hero",
-    trust: "Trust",
-    products: "Products",
-    story: "Story",
-    content: "Content",
-    conversion: "Conversion",
-    page: "Page",
-};
 
 // ─── Locale-aware display helpers ─────────────────────────────────────
 // Section defs carry `{ en, ar? }` names/descriptions; the editor chrome

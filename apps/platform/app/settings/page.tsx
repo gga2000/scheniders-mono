@@ -153,7 +153,7 @@ function SettingsPageContent() {
     const router = useRouter();
     const { t } = useLanguage();
     const attention = useSettingsAttention();
-    const main = useRef<HTMLElement>(null);
+    const main = useRef<HTMLDivElement>(null);
 
     const resolved = resolveSettingsSection(params.get("section"));
     const section = resolved.section;
@@ -181,11 +181,11 @@ function SettingsPageContent() {
                 <div className="w-64 shrink-0 overflow-y-auto pb-2 max-xl:w-full max-xl:overflow-visible max-xl:pb-0">
                     <SettingsNav active={section} attention={attention} onOpen={open} />
                 </div>
-                <main ref={main} className="min-w-0 flex-1 overflow-y-auto max-xl:flex-none max-xl:overflow-visible">
+                <div ref={main} className="page-grid min-w-0 flex-1 overflow-y-auto max-xl:flex-none max-xl:overflow-visible">
                     <div key={section} className="mx-auto w-full max-w-5xl animate-in fade-in duration-200">
                         <Screen />
                     </div>
-                </main>
+                </div>
             </div>
         </div>
     );

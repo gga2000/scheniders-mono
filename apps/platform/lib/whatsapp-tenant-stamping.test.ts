@@ -28,7 +28,7 @@ vi.mock("@/lib/interakt", () => ({
 }));
 
 import { dispatchWhatsAppEvent } from "./whatsapp-dispatcher";
-import { flagOrderForWhatsAppFailure } from "./whatsapp-error-handler";
+import { clearWhatsAppFailureFlags, flagOrderForWhatsAppFailure } from "./whatsapp-error-handler";
 
 const TENANT = "55555555-5555-4555-8555-555555555555";
 const ORDER = {
@@ -87,5 +87,15 @@ describe("WhatsApp bot writes carry the order's tenant", () => {
         const history = insertedRows("order_status_history");
         expect(history).toHaveLength(1);
         expect(history[0]).toMatchObject({ order_id: ORDER.id, tenant_id: TENANT });
+    });
+});
+
+describe("an order whose other reasons could not be read", () => {
+    it("is neither flagged nor cleared: writing would wipe the other reasons", async () => {
+        respond(() => ({ data: null, error: { message: "timeout" } }));
+        await flagOrderForWhatsAppFailure(ORDER.id, { success: false, error: "x" }, ORDER.order_id, ORDER.phone);
+        await clearWhatsAppFailureFlags(ORDER.id);
+        expect(queriesOn("orders").some((q) => q.ops.some((o) => o.op === "update"))).toBe(false);
+        expect(console.error).toHaveBeenCalledTimes(2);
     });
 });

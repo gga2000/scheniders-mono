@@ -8,7 +8,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 let read: Record<string, unknown>;
+vi.mock("@/hooks/use-admin-auth", () => ({ useCan: () => () => true }));
 vi.mock("@/hooks/use-admin-commissions", () => ({ useCommissionConfigs: () => read }));
+// The month on top has its own read and its own tests (staff-pay-panel.test.tsx).
+vi.mock("./staff-pay-panel", () => ({ StaffPayPanel: () => null }));
 
 const { TeamCommissionDashboard } = await import("./team-commission-dashboard");
 const render = () => renderToStaticMarkup(createElement(TeamCommissionDashboard, { employees: [] }));

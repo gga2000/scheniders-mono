@@ -11,7 +11,9 @@ review from @gga2000.
 2. Keep the change small and about one thing. Large features go in as a series
    of PRs, each one safe to ship on its own.
 3. Push the branch and open a pull request into `main`. Fill in the template.
-4. CI runs lint, type-check, tests and build. Vercel builds a preview of the PR.
+4. CI runs lint and type-check, the tests of what changed, every guard test and
+   the database tests. The full suite and the builds run after the merge. There
+   are no Vercel previews.
 5. @gga2000 reviews. Address comments with new commits on the same branch;
    a new push resets the approval, so the final version is always the one reviewed.
 6. Only @gga2000 merges. Merging to `main` deploys to production.
@@ -21,9 +23,9 @@ branch rules on `main` block these anyway.
 
 ## Setup
 
-- Node 20 (Node 24 breaks `pnpm install`). Run `corepack enable` once.
+- Node 24, the version production runs (`.nvmrc`). Run `corepack enable` once.
 - pnpm only, never npm or yarn: `pnpm install`.
-- Copy `apps/<app>/.env.example` to `apps/<app>/.env.local` and point it at
+- Copy `apps/<app>/.env.example` (merchant app: `env.example`) to `apps/<app>/.env.local` and point it at
   **your own development Supabase project** (see below), never production.
 - `pnpm dev:platform` starts the merchant app on :3000.
 
@@ -57,7 +59,6 @@ get a sanitized example.
 
 - `pnpm type-check` and `pnpm lint` pass. These are the CI gate.
 - Run the tests for what you touched: `pnpm exec vitest run <path>`.
-- Check the change on the Vercel preview link (or locally) on a phone-sized
-  screen, in Arabic, and include screenshots for UI changes.
+- Check the change locally, in Arabic (the store on a phone-sized screen), and include screenshots for UI changes.
 - No secrets in code, commits or PR text. `NEXT_PUBLIC_*` variables ship to
   the browser, so they can never hold a secret.

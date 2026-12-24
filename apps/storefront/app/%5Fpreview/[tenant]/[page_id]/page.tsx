@@ -64,6 +64,7 @@ import {
   getMaxDiscountPercent,
   storeProductCount,
 } from "@/lib/queries";
+import { optionalPart } from "@/lib/catalog-lookup";
 import { StoreBaseProvider } from "@/lib/store-context";
 import { pickV2Page } from "@/lib/storefront-runtime";
 // Import from the barrel (not RenderSection directly) so the section
@@ -434,7 +435,7 @@ export default async function PreviewPage({
   // start an empty preview cart with two real products, so the canvas shows
   // them the same way every time.
   const sampleCart = SAMPLE_CART_PAGES.has(pageId)
-    ? sampleCartLines(ownCount === 0 && examples.length > 0 ? examples.slice(0, 2) : await listProducts(tenant.id, { limit: 2 }))
+    ? sampleCartLines(ownCount === 0 && examples.length > 0 ? examples.slice(0, 2) : await optionalPart(listProducts(tenant.id, { limit: 2 }), []))
     : [];
 
   /* ───── Runtime context ───── */

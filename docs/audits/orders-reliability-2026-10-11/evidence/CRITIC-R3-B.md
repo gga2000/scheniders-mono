@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # Critic R3-B (completeness/ranking/measurability/method) — AUDIT 7.5/10, APP 2/10
 R3 closed G1/G2/G3 credibly; ledger, C5 enumeration, attribution strong. Not 8 because:
 1 ORD-10 (render), ORD-8 (chips), ORD-9 (+2s full refetch) in NO Stage 0/1 item → after Stage 0/1, chip-click INP Linux p75 stays ≈432ms; chips still land after cards.

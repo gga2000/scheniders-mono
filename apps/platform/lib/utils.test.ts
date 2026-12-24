@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { copyOrderToClipboard, formatCount, formatIQD, formatIQDChange, formatIQDText, formatShare, formatSigned, parseWholeNumber, setMoneyLanguage } from "./utils";
+import { copyOrderToClipboard, formatCount, formatIQD, formatIQDChange, formatIQDText, formatShare, formatSigned, generateWhatsAppLink, parseWholeNumber, setMoneyLanguage } from "./utils";
 
 describe("parseWholeNumber", () => {
     it("reads Latin, Arabic-Indic and Persian digits", () => {
@@ -90,4 +90,11 @@ describe("copyOrderToClipboard", () => {
         expect(text).toContain("المجموع: 35,000 د.ع\n");
         expect(text).not.toContain("التوصيل");
     });
+});
+
+describe("generateWhatsAppLink", () => {
+    it.each(["+9647701234567", "9647701234567", "009647701234567", "07701234567", "7701234567", "0770 123 4567", "٠٧٧٠١٢٣٤٥٦٧"])(
+        "opens the same chat for %s",
+        (stored) => expect(generateWhatsAppLink(stored)).toBe("https://wa.me/9647701234567"),
+    );
 });

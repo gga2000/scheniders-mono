@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback, type ReactNode } from "react"
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { useInfiniteMerchants } from "@/hooks/use-infinite-merchants";
-import { merchantFiltersOn, useAdminStore } from "@/store/use-admin-store";
+import { merchantFilterCount, useAdminStore } from "@/store/use-admin-store";
 import { useMerchantKeyboardNav } from "@/hooks/use-merchant-keyboard-nav";
 import { useLastActors } from "@/hooks/use-last-actors";
 import { MerchantCard } from "@/components/merchants/merchant-card";
@@ -25,6 +25,8 @@ import { MerchantsCompareDialog } from "@/components/merchants/merchants-compare
 import { MerchantsKanbanView } from "@/components/merchants/merchants-kanban-view";
 import { MerchantsViewSwitch } from "@/components/merchants/merchants-view-switch";
 import { MerchantsCollapsedBar } from "@/components/merchants/merchants-collapsed-bar";
+import { MerchantsThinBar } from "@/components/merchants/merchants-thin-bar";
+import { ScrollingToolbar } from "@/components/merchants/scrolling-toolbar";
 import { MerchantSearchField } from "@/components/merchants/merchant-search-field";
 import { MerchantSortMenu } from "@/components/merchants/merchant-sort-menu";
 import { MyCallsDueButton } from "@/components/merchants/my-calls-due-button";
@@ -125,7 +127,15 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
   } = useAdminStore();
 
 
-  const hasActiveFilters = useAdminStore(merchantFiltersOn);
+  const filtersOn = useAdminStore(merchantFilterCount);
+  const hasActiveFilters = filtersOn > 0;
+  // What the list is asked for: a change of it is a new list.
+  const listKey = useAdminStore((s) =>
+    JSON.stringify([
+      s.searchQuery, s.planFilter, s.statusFilter, s.cityFilter, s.balanceFilter,
+      s.healthFilter, s.dateRange, s.callsDueFilter, s.advancedFilters,
+    ]),
+  );
   const hasActiveSearch = !!searchQuery.trim();
 
   // ── Infinite scroll sentinel ─────────────────────────────────────────
@@ -220,10 +230,19 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
   // The Subscriptions view is a page of its own: its numbers, chips, list and bulk bar.
   if (viewMode === "subscriptions") return <SubscriptionsDesk langSwitch={langSwitch} />;
 
+  const advancedButton = (
+    <ToolbarIconButton
+      icon={SlidersHorizontal}
+      label={t("Advanced filters", "فلاتر متقدمة")}
+      tone={showAdvancedFilters || advancedFilters ? "on" : "plain"}
+      onClick={() => setShowAdvancedFilters(true)}
+    />
+  );
+
   return (
     <div className="p-4 md:p-6 space-y-4 merchants-page">
       {/* The page's name for screen readers; the count pill below says it on screen. */}
-      <h1 className="sr-only">{t("Merchants", "التجار")}</h1>
+      <h1 className="sr-only">{t("Merchants", "المتاجر")}</h1>
       {/* ── Title Row — minimal: count + view modes ───────────────────── */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
@@ -294,7 +313,7 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
       <MerchantsRollupStrip />
 
       {/* ── White Filter Card (orders-style): toolbar groups over the status pills,
-             or the slim bar alone while the toolbar is collapsed ──────────── */}
+             or the slim bar alone while the toolbar is collapsed by hand ──────────── */}
       {toolbarCollapsed ? (
         <MerchantsCollapsedBar
           count={data ? total : null}
@@ -303,85 +322,105 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
           onSelectAll={handleSelectAll}
         />
       ) : (
-      <div className="sticky top-2 z-20 rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-[0_8px_32px_-12px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_-12px_rgba(0,0,0,0.4)] p-4 merchants-toolbar-group">
-        <MerchantFilterBarV2
-          toolbar={
-            <div className="flex items-stretch gap-2 flex-wrap" data-merchants-toolbar>
-              <ToolbarGroup label={t("View", "العرض")}>
-                <SavedViewsMenu />
-                <ToolbarDivider />
-                <MerchantsViewSwitch bare />
-                {viewMode === "table" && (
-                  <>
+      <ScrollingToolbar
+        listKey={listKey}
+        full={(onThin) => (
+          <div className="rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-[0_8px_32px_-12px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_-12px_rgba(0,0,0,0.4)] p-4 merchants-toolbar-group">
+            <MerchantFilterBarV2
+              toolbar={
+                <div className="flex items-stretch gap-2 flex-wrap" data-merchants-toolbar>
+                  <ToolbarGroup label={t("View", "العرض")}>
+                    <SavedViewsMenu />
                     <ToolbarDivider />
-                    <MerchantDensityToggle density={density} onChange={setDensity} bare />
-                  </>
-                )}
-                {viewMode === "table" && (
-                  <MerchantColumnVisibility
-                    hiddenColumns={hiddenColumns}
-                    onToggle={toggleColumn}
-                    onReset={resetColumns}
-                  />
-                )}
-              </ToolbarGroup>
+                    <MerchantsViewSwitch bare />
+                    {viewMode === "table" && (
+                      <>
+                        <ToolbarDivider />
+                        <MerchantDensityToggle density={density} onChange={setDensity} bare />
+                      </>
+                    )}
+                    {viewMode === "table" && (
+                      <MerchantColumnVisibility
+                        hiddenColumns={hiddenColumns}
+                        onToggle={toggleColumn}
+                        onReset={resetColumns}
+                      />
+                    )}
+                  </ToolbarGroup>
 
-              <ToolbarGroup label={t("Filter", "الفلتر")} className="flex-1 min-w-[16.5rem]">
-                <MerchantSearchField size="compact" placeholder={t("Search", "الاسم أو الرقم")} className="flex-1 min-w-0" />
-                <ToolbarIconButton
-                  icon={SlidersHorizontal}
-                  label={t("Advanced filters", "فلاتر متقدمة")}
-                  tone={showAdvancedFilters || advancedFilters ? "on" : "plain"}
-                  onClick={() => setShowAdvancedFilters(true)}
-                />
-                <MerchantSortMenu />
-                <MyCallsDueButton />
-              </ToolbarGroup>
+                  <ToolbarGroup label={t("Filter", "الفلتر")} className="flex-1 min-w-[16.5rem]">
+                    <MerchantSearchField size="compact" placeholder={t("Search", "الاسم أو الرقم")} className="flex-1 min-w-0" />
+                    {advancedButton}
+                    <MerchantSortMenu />
+                    <MyCallsDueButton />
+                  </ToolbarGroup>
 
-              <ToolbarGroup label={t("Tools", "أدوات")}>
-                <MerchantsDigestToggle />
-                <SmartAlertRules merchants={merchants} total={total} bare />
-                {canCompare && (
-                  <ToolbarIconButton
-                    icon={Columns3}
-                    label={t(`Compare ${selectedMerchants.size} shops`, `قارن ${selectedMerchants.size} متاجر`)}
-                    onClick={() => setCompareOpen(true)}
-                  />
-                )}
-                <ToolbarIconButton
-                  icon={RefreshCw}
-                  label={isFetching ? t("Refreshing", "دا نحدّث") : t("Refresh", "حدّث")}
-                  onClick={() => refetch()}
-                  aria-busy={isFetching}
-                  className={cn(isFetching && "[&>svg]:animate-spin")}
-                />
-                <ToolbarIconButton
-                  icon={Minimize2}
-                  label={t("Collapse toolbar", "صغّر الشريط")}
-                  onClick={() => setToolbarCollapsed(true)}
-                />
-              </ToolbarGroup>
+                  <ToolbarGroup label={t("Tools", "أدوات")}>
+                    <MerchantsDigestToggle />
+                    <SmartAlertRules merchants={merchants} total={total} bare />
+                    {canCompare && (
+                      <ToolbarIconButton
+                        icon={Columns3}
+                        label={t(`Compare ${selectedMerchants.size} shops`, `قارن ${selectedMerchants.size} متاجر`)}
+                        onClick={() => setCompareOpen(true)}
+                      />
+                    )}
+                    <ToolbarIconButton
+                      icon={RefreshCw}
+                      label={isFetching ? t("Refreshing", "دا نحدّث") : t("Refresh", "حدّث")}
+                      onClick={() => refetch()}
+                      aria-busy={isFetching}
+                      className={cn(isFetching && "[&>svg]:animate-spin")}
+                    />
+                    <ToolbarIconButton
+                      icon={Minimize2}
+                      label={onThin ? t("Back to the thin bar", "رجّع الشريط الخفيف") : t("Collapse toolbar", "صغّر الشريط")}
+                      onClick={onThin ?? (() => setToolbarCollapsed(true))}
+                    />
+                  </ToolbarGroup>
 
-              <ToolbarGroup label={t("Export", "تصدير")}>
-                <ExportButton type="merchants" iconOnly />
-              </ToolbarGroup>
+                  <ToolbarGroup label={t("Export", "تصدير")}>
+                    <ExportButton type="merchants" iconOnly />
+                  </ToolbarGroup>
 
-              <ToolbarGroup label={t("Select", "تحديد")}>
-                <button
-                  type="button"
-                  onClick={handleSelectAll}
-                  disabled={merchants.length === 0}
-                  aria-pressed={allSelected}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity disabled:opacity-40"
-                >
-                  {allSelected ? <X className="w-4 h-4" aria-hidden /> : <CheckSquare className="w-4 h-4" aria-hidden />}
-                  {allSelected ? t("Clear", "شيل التحديد") : t("Select page", "حدّد الصفحة")}
-                </button>
-              </ToolbarGroup>
-            </div>
-          }
-        />
-      </div>
+                  <ToolbarGroup label={t("Select", "تحديد")}>
+                    <button
+                      type="button"
+                      onClick={handleSelectAll}
+                      disabled={merchants.length === 0}
+                      aria-pressed={allSelected}
+                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity disabled:opacity-40"
+                    >
+                      {allSelected ? <X className="w-4 h-4" aria-hidden /> : <CheckSquare className="w-4 h-4" aria-hidden />}
+                      {allSelected ? t("Clear", "شيل التحديد") : t("Select page", "حدّد الصفحة")}
+                    </button>
+                  </ToolbarGroup>
+                </div>
+              }
+            />
+          </div>
+        )}
+        thin={(onFull) => (
+          <MerchantsThinBar
+            count={data ? total : undefined}
+            search={<MerchantSearchField size="compact" placeholder={t("Search", "الاسم أو الرقم")} />}
+            filters={
+              <MerchantFilterBarV2
+                toolbar={
+                  <div className="flex items-center gap-1">
+                    {advancedButton}
+                    <MyCallsDueButton />
+                  </div>
+                }
+              />
+            }
+            filtersOn={filtersOn}
+            selectedCount={selectedMerchants.size}
+            onClearSelection={clearSelection}
+            onFull={onFull}
+          />
+        )}
+      />
       )}
 
       <StaleLine read={pageRead} what={t("the merchants", "التجار")} kept="list" />

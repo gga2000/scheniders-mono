@@ -8,7 +8,7 @@ import { balooArabic } from "@/app/fonts/baloo";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { DISPLAY, KineticTitle } from "@/components/merchant-guide/intro/intro-parts";
-import { FilmClip, FilmFinish } from "./film";
+import { FilmFinish, PageFilm } from "./film";
 
 /**
  * A page with nothing on it yet (Ali, 16 Dec: show, don't tell; make it
@@ -56,7 +56,7 @@ export function LiveExample({
         <div className={cn(balooArabic.variable, "grid gap-6 px-2 pb-10 pt-4")} data-testid={testId}>
             <section className="relative isolate h-[300px] overflow-hidden rounded-[32px] bg-[#0b0907] text-[#F4EFE9] shadow-[0_40px_80px_-40px_rgba(0,0,0,0.65)]">
                 <div className="absolute inset-0 scale-[1.04]">
-                    <FilmClip name={`page-${film}`} active />
+                    <PageFilm name={`page-${film}`} />
                 </div>
                 <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,9,7,0.88)_0%,rgba(11,9,7,0.6)_38%,rgba(11,9,7,0.1)_75%)]" />
                 <FilmFinish />

@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useT } from "@/lib/console-lang";
-import { MONEY_PROBLEM_WORDS, MONEY_PROBLEM_WORDS_AR, moneyFaults, moneyFaultsByKind, moneyIssueSchema } from "@/lib/money-check";
+import { MONEY_PROBLEM_WORDS, MONEY_PROBLEM_WORDS_AR, moneyFaultsByKind, moneyIssueSchema } from "@/lib/money-check";
 import { SHELL_READ, useAfterPageReads } from "@/hooks/use-after-page-reads";
 
 const missedSchema = z.object({ tenant_id: z.string(), business_name: z.string().nullable(), due: z.string() });
@@ -30,10 +30,6 @@ export function useBillingCheck() {
     },
     refetchInterval: 10 * 60_000,
   });
-}
-
-export function billingCheckCount(check: BillingCheck | undefined): number {
-  return check ? check.trialsNotBilled.length + check.renewalsMissed.length + moneyFaults(check.moneyIssues).length : 0;
 }
 
 const SHOWN = 3;

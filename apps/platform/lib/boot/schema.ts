@@ -18,6 +18,8 @@ export const BootRequestSchema = z.object({
     range: z.string().max(10).optional(),
     /** /finances' stored period (this browser's localStorage), raw. */
     financePeriod: z.string().max(200).optional(),
+    /** "1" when the link carries a query: a list page then opens on a list only the page can work out. */
+    linked: z.literal("1").optional(),
 });
 export type BootRequest = z.infer<typeof BootRequestSchema>;
 

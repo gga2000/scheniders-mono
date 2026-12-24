@@ -74,6 +74,15 @@ function mount(
 }
 
 describe("DealOverlay", () => {
+  it("takes the focus from the page behind it, and Escape is the no thanks", () => {
+    const onDecline = vi.fn();
+    mount("main", { onDecline });
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: "Escape" });
+    expect(onDecline).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the headline, the price, the ladder, the new total and a button that names the price", () => {
     mount("main");
     expect(screen.getByRole("dialog")).toBeTruthy();

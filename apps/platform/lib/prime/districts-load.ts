@@ -8,7 +8,7 @@ export interface PrimeDistrictOption {
 /** Prime's district list changes rarely; one read per state serves the day's new orders. */
 const TTL_MS = 12 * 3_600_000;
 /** Per client, so the demo store's empty lists never stand in for Prime's real ones. */
-let cache = new WeakMap<PrimeClient, Map<string, { districts: PrimeDistrictOption[]; at: number }>>();
+const cache = new WeakMap<PrimeClient, Map<string, { districts: PrimeDistrictOption[]; at: number }>>();
 
 const byName = new Intl.Collator("ar");
 
@@ -33,9 +33,4 @@ export async function primeDistrictsOf(client: PrimeClient, state: string): Prom
     districts.sort((a, b) => byName.compare(a.name, b.name));
     lists.set(state, { districts, at: Date.now() });
     return districts;
-}
-
-/** Test hook: forget the cached lists. */
-export function clearPrimeDistrictsCache(): void {
-    cache = new WeakMap();
 }
