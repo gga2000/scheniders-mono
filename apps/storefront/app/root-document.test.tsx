@@ -78,7 +78,7 @@ describe("storefront root document", () => {
     expect(markup).toContain(`"--font-dm-sans":"dm-sans/latin, dm-sans/latin-ext, dm-sans/latin Fallback"`);
     expect(markup).toContain(`"--font-cairo":"cairo/latin, cairo/latin-ext, cairo/arabic, cairo/latin Fallback"`);
     expect(markup).toContain(
-      `"--font-noto-arabic":"noto-sans-arabic/latin, noto-sans-arabic/latin-ext, noto-sans-arabic/symbols, noto-sans-arabic/math, noto-sans-arabic/arabic, noto-sans-arabic/latin Fallback"`,
+      `"--font-noto-arabic":"noto-sans-arabic/latin, noto-sans-arabic/latin-ext, noto-sans-arabic/symbols, noto-sans-arabic/math, noto-sans-arabic/arabic-core, noto-sans-arabic/arabic, noto-sans-arabic/latin Fallback"`,
     );
     expect(markup).toContain(
       `"--font-plex-arabic":"ibm-plex-sans-arabic/latin-400, ibm-plex-sans-arabic/latin-ext-400, ibm-plex-sans-arabic/cyrillic-ext-400, ibm-plex-sans-arabic/arabic-400, ibm-plex-sans-arabic/latin-400 Fallback"`,
