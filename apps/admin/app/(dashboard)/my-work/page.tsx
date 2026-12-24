@@ -1,23 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
-import { PageHead } from "@/components/shared/kit";
+import { z } from "zod";
+import { PageHead, SkeletonRows } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 import { ShopWindowHost } from "@/components/merchants/shop-window/shop-window";
 import { MyWorkView } from "@/components/my-work/my-work-view";
+import { AlertsReminder } from "@/components/my-work/alerts-reminder";
+import { RepeatsPanel } from "@/components/my-work/repeats-panel";
 import { GiveTaskDialog } from "@/components/my-work/give-task-dialog";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { MY_WORK_KEY, useMyWork } from "@/hooks/use-my-work";
 import { usePayingGoal } from "@/hooks/use-paying-goal";
+import { adminFetch } from "@/lib/admin-fetch";
 import { hasPermission } from "@/lib/admin-permissions";
 import { ConsoleLangProvider, useMerchantsLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { formatDay } from "@/lib/format";
+import { okOrLoadFailure } from "@/lib/load-failure";
 import { sendStep } from "@/lib/send-json";
+import { staffRepeatsSchema } from "@/lib/staff-repeats";
 import { useShopWindow } from "@/store/use-shop-window";
 
 /**
@@ -57,6 +62,24 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
     onError: (error) => toast.error(error.message),
   });
 
+  // Under MY_WORK_KEY, so giving or stopping a task reads it again.
+  const repeats = useQuery({
+    queryKey: [...MY_WORK_KEY, "repeats"],
+    queryFn: async () => {
+      const res = okOrLoadFailure(await adminFetch("/api/staff-repeats"), "the tasks that repeat");
+      return z.object({ repeats: staffRepeatsSchema }).parse(await res.json()).repeats;
+    },
+    enabled: canGiveTasks,
+  });
+  const stop = useMutation({
+    mutationFn: (id: string) => sendStep(`/api/staff-repeats/${id}`, undefined, "DELETE", undefined, t("The task was not stopped.", "الشغلة ما وكفت.")),
+    onSuccess: () => {
+      toast.success(t("Stopped. It lands no more.", "وكفت، بعد ما تنزل."));
+      return queryClient.invalidateQueries({ queryKey: MY_WORK_KEY });
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
   const work = read.data;
   // Also while someone else's page is loading or failed to load, so the way back never disappears.
   const lookingAtOther = person !== null || Boolean(work?.person && user?.id && work.person.id !== user.id);
@@ -90,11 +113,17 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
         </p>
       )}
 
+      {!lookingAtOther && work?.person && !work.alerts_on.includes(work.person.id) && <AlertsReminder />}
+
       <StaleLine read={read} what={t("the work list", "قائمة الشغل")} kept="list" />
 
       {read.isLoading ? (
-        <div className="flex justify-center py-32">
-          <Loader2 className="h-8 w-8 animate-spin text-foreground/70" aria-label={t("Loading", "دا نحمّل")} />
+        <div className="grid gap-4" aria-label={t("Loading", "دا نحمّل")}>
+          <SkeletonRows count={1} row="h-[92px]" />
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <SkeletonRows count={7} row="h-[62px]" />
+            <SkeletonRows count={2} row="h-[230px]" />
+          </div>
         </div>
       ) : !work ? (
         <LoadError what={t("your work list", "قائمة شغلك")} shows="list" error={read.error} onRetry={() => read.refetch()} retrying={read.isFetching} />
@@ -109,6 +138,16 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
           onGiveTask={canGiveTasks ? setGiveTo : undefined}
           onTickTask={(id, done) => tick.mutate({ id, done })}
           tickingTaskId={tick.isPending ? (tick.variables?.id ?? null) : null}
+          repeats={
+            !canGiveTasks || lookingAtOther ? null : repeats.isError && !repeats.data ? (
+              <LoadError what={t("the tasks that repeat", "الشغلات اللي تتكرر")} shows="list" error={repeats.error} onRetry={() => repeats.refetch()} retrying={repeats.isFetching} />
+            ) : repeats.data ? (
+              <div className="grid grid-cols-1 gap-2">
+                <StaleLine read={repeats} what={t("the tasks that repeat", "الشغلات اللي تتكرر")} kept="list" />
+                <RepeatsPanel repeats={repeats.data} now={now} onStop={(id) => stop.mutate(id)} stoppingId={stop.isPending ? (stop.variables ?? null) : null} />
+              </div>
+            ) : null
+          }
         />
       )}
       {canGiveTasks && work && (

@@ -139,7 +139,7 @@ $$;
 SELECT pg_temp.eq(jsonb_array_length((:'r')::jsonb->'sources'), 4, 'four sources');
 SELECT pg_temp.eq(pg_temp.src(:'r', 'offer', :'O1'),
   jsonb_build_object('kind', 'offer', 'id', :'O1', 'name', 'Free delivery', 'orders', 5, 'delivered', 2, 'returned', 1, 'cancelled', 1, 'open', 1,
-                     'sales', 80000, 'saved', 10000, 'kept', 14945 + 33000 - 5000, 'cost_missing', 0), 'free delivery offer');
+                     'sales', 80000, 'saved', 10000, 'kept', 14945 + 33000, 'cost_missing', 0), 'free delivery offer');
 SELECT pg_temp.eq(pg_temp.src(:'r', 'offer', :'O2'),
   jsonb_build_object('kind', 'offer', 'id', :'O2', 'name', NULL, 'orders', 1, 'delivered', 1, 'returned', 0, 'cancelled', 0, 'open', 0,
                      'sales', 50000, 'saved', 3000, 'kept', 33000, 'cost_missing', 0), 'deleted offer, two parts, one order');
@@ -152,7 +152,7 @@ SELECT pg_temp.eq(pg_temp.src(:'r', 'deal', :'D1'),
 
 SELECT pg_temp.eq((:'r')::jsonb->'groups'->'with',
   jsonb_build_object('orders', 10, 'delivered', 6, 'returned', 2, 'cancelled', 1, 'open', 1, 'sales', 246000, 'saved', 20000,
-                     'kept', 14945 + 33000 - 5000 + 31000 + 22000, 'cost_missing', 1,
+                     'kept', 14945 + 33000 + 31000 + 22000, 'cost_missing', 1,
                      -- Whole orders: 1, 2, 6, 7 and 8 (60,000 - 10,000 - 8,000); order 10 has a piece with no cost.
                      'order_kept', 14945 + 33000 + 31000 + 42000, 'order_kept_count', 5), 'orders with an offer');
 SELECT pg_temp.eq((:'r')::jsonb->'groups'->'without',
@@ -176,7 +176,7 @@ SELECT pg_temp.eq((:'d')::jsonb, jsonb_build_object(
   'orders', jsonb_build_array(
     jsonb_build_object('id', pg_temp.o(5), 'outcome', 'open',      'saved', 5000, 'kept', NULL),
     jsonb_build_object('id', pg_temp.o(4), 'outcome', 'cancelled', 'saved', 5000, 'kept', NULL),
-    jsonb_build_object('id', pg_temp.o(3), 'outcome', 'returned',  'saved', 5000, 'kept', -5000),
+    jsonb_build_object('id', pg_temp.o(3), 'outcome', 'returned',  'saved', 5000, 'kept', 0),
     jsonb_build_object('id', pg_temp.o(2), 'outcome', 'delivered', 'saved', 5000, 'kept', 33000),
     jsonb_build_object('id', pg_temp.o(1), 'outcome', 'delivered', 'saved', 5000, 'kept', 14945))), 'the offer''s own orders');
 SELECT pg_temp.eq((:'e')::jsonb->'orders', jsonb_build_array(

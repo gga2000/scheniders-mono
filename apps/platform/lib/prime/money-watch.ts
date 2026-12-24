@@ -28,6 +28,8 @@ const dailyRowSchema = z.object({
         payment_status: z.string().nullable(),
         is_return: z.boolean().nullable(),
         is_replacement: z.boolean().nullable(),
+        is_gift: z.boolean().nullish(),
+        payer: z.string().nullish(),
     }),
 });
 
@@ -115,7 +117,7 @@ export async function sendPrimeDaily(db: ServiceDb, tenantId: string, sentOn: st
 
     const { data, error } = await db
         .from("prime_shipments")
-        .select("shipment_status, step_code, cancelled_at, receipt_amount_iqd, orders!inner(price, delivery_fee, payment_status, is_return, is_replacement)")
+        .select("shipment_status, step_code, cancelled_at, receipt_amount_iqd, orders!inner(price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer)")
         .eq("tenant_id", tenantId)
         .gte("status_changed_at", new Date(dayStart).toISOString());
     if (error) throw new Error(error.message);

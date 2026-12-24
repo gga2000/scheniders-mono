@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
+import { isAlreadySaved, saveOnce } from "@/lib/save-once";
+import { readExpenses, type ExpenseFilters } from "@/lib/finance/read-expenses";
 import { Expense, ExpenseCategory } from "@/types/expense";
 
 interface ExpenseFormData {
@@ -16,12 +18,6 @@ interface ExpenseFormData {
     notes?: string;
     is_recurring?: boolean;
     recurring_period?: string;
-}
-
-interface ExpenseFilters {
-    startDate?: string;
-    endDate?: string;
-    category?: ExpenseCategory;
 }
 
 interface ExpenseSummary {
@@ -44,28 +40,11 @@ export function useExpenses(filters?: ExpenseFilters) {
             setLoading(true);
             setError(null);
 
-            let query = supabase
-                .from("expenses")
-                .select("*")
-                .eq("tenant_id", tenantId)
-                .order("expense_date", { ascending: false });
-
-            // Apply date filters
-            if (filters?.startDate) {
-                query = query.gte("expense_date", filters.startDate);
-            }
-            if (filters?.endDate) {
-                query = query.lte("expense_date", filters.endDate);
-            }
-            if (filters?.category) {
-                query = query.eq("category", filters.category);
-            }
-
-            const { data, error: fetchError } = await query;
-
-            if (fetchError) throw fetchError;
-
-            setExpenses(data || []);
+            setExpenses(await readExpenses(tenantId, {
+                startDate: filters?.startDate,
+                endDate: filters?.endDate,
+                category: filters?.category,
+            }));
         } catch (err) {
             console.error("Error fetching expenses:", err);
             setError(err instanceof Error ? err.message : "Failed to fetch expenses");
@@ -77,14 +56,16 @@ export function useExpenses(filters?: ExpenseFilters) {
     // Add expense
     const addExpense = async (data: ExpenseFormData): Promise<Expense | null> => {
         try {
-            const { data: newExpense, error: insertError } = await supabase
-                .from("expenses")
-                // RLS only accepts a row stamped with one of the member's stores.
-                .insert([{ ...data, tenant_id: tenantId }])
-                .select()
-                .single();
-
-            if (insertError) throw insertError;
+            // RLS only accepts a row stamped with one of the member's stores.
+            const row = { ...data, tenant_id: tenantId };
+            const newExpense = await saveOnce("expense", row, async (id): Promise<Expense> => {
+                const inserted = await supabase.from("expenses").insert([{ ...row, id }]).select().single();
+                const { data: expense, error: insertError } = isAlreadySaved(inserted.error)
+                    ? await supabase.from("expenses").select("*").eq("id", id).eq("tenant_id", tenantId).single()
+                    : inserted;
+                if (insertError) throw insertError;
+                return expense;
+            });
 
             await fetchExpenses();
             return newExpense;
@@ -166,25 +147,6 @@ export function useExpenses(filters?: ExpenseFilters) {
         };
     }, [expenses]);
 
-    // Get expenses for a specific date range
-    const getExpensesForPeriod = async (startDate: string, endDate: string): Promise<Expense[]> => {
-        try {
-            const { data, error } = await supabase
-                .from("expenses")
-                .select("*")
-                .eq("tenant_id", tenantId)
-                .gte("expense_date", startDate)
-                .lte("expense_date", endDate)
-                .order("expense_date", { ascending: false });
-
-            if (error) throw error;
-            return data || [];
-        } catch (err) {
-            console.error("Error fetching expenses for period:", err);
-            return [];
-        }
-    };
-
     // Initial fetch
     useEffect(() => {
         fetchExpenses();
@@ -221,7 +183,6 @@ export function useExpenses(filters?: ExpenseFilters) {
         updateExpense,
         deleteExpense,
         getSummary,
-        getExpensesForPeriod,
         refetch: fetchExpenses,
     };
 }

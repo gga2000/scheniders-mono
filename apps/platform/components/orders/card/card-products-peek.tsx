@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLineAmount } from "@/hooks/use-line-amount";
 import { useRef, useState, type ReactNode } from "react";
 import { Package, StickyNote } from "lucide-react";
@@ -72,7 +73,7 @@ export function CardProductsPeek({ lines, hidden, offerMark }: { lines: PeekLine
                     {lines.map((line, idx) => (
                         <li key={idx} className="flex items-center gap-2.5 px-3 py-1.5 text-sm">
                             {line.image_url ? (
-                                <img src={line.image_url} alt="" className="h-8 w-8 flex-shrink-0 rounded-lg border border-(--card-border) object-cover" />
+                                <ThumbImg size={32} src={line.image_url} alt="" className="h-8 w-8 flex-shrink-0 rounded-lg border border-(--card-border) object-cover" />
                             ) : (
                                 <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-(--card-border) bg-(--background)">
                                     <Package className="h-4 w-4 text-muted" aria-hidden="true" />

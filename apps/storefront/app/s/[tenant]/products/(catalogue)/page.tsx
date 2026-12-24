@@ -96,7 +96,7 @@ export default async function AllProductsPage({ params }: Props) {
     >
       <PageHeader
         title="كل المنتجات"
-        subtitle="تصفّح كل ما لدينا."
+        subtitle="شوف كل اللي عدنا."
         color="butter"
       />
       <SchneidersSearchView

@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
 import { supabase } from "@/lib/supabase";
+import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
+import type { Database } from "@scheniders/supabase";
 import { productKeys } from "@/hooks/use-products-query";
 
 export interface ProductSales {
@@ -20,10 +22,12 @@ const EMPTY: ReadonlyMap<string, ProductSales> = new Map();
 
 async function fetchProductSales(tenantId: string | null | undefined): Promise<ReadonlyMap<string, ProductSales>> {
     if (!tenantId) return EMPTY;
-    const { data: rows, error } = await supabase.rpc("get_product_sales", { p_tenant_id: tenantId });
-    if (error) throw error;
+    // The API answers 1,000 rows at most: a shop with more products sold is read in pages.
+    const rows = await fetchAllPages<Database["public"]["Functions"]["get_product_sales"]["Returns"][number]>((from, to) =>
+        supabase.rpc("get_product_sales", { p_tenant_id: tenantId }).order("product_id").range(from, to),
+    );
     const map = new Map<string, ProductSales>();
-    for (const row of rows ?? []) {
+    for (const row of rows) {
         const totalRevenue = Number(row.revenue) || 0;
         const orders = Number(row.order_count) || 0;
         map.set(row.product_id, {

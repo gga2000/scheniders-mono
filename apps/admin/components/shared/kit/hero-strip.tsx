@@ -33,7 +33,8 @@ const NOTE_TONE: Record<HeroNoteTone, string> = {
 /**
  * One number in the band: its label names the window ("Orders, last hour"),
  * the value is big, the note says what the number means. The first cell has
- * no line on its left; every other one does, from 1024 px.
+ * no line on its left; every other one does, from 1024 px. In a narrow cell
+ * the value is drawn smaller before it is cut.
  */
 export function HeroCell({
   label,
@@ -57,14 +58,14 @@ export function HeroCell({
   return (
     <div
       className={cn(
-        "min-w-0 lg:border-l lg:border-white/10 lg:px-6 lg:first:border-l-0 lg:first:pl-0 lg:last:pr-0",
+        "@container min-w-0 lg:border-l lg:border-white/10 lg:px-6 lg:first:border-l-0 lg:first:pl-0 lg:last:pr-0",
         wide && "col-span-2 lg:col-span-2",
       )}
     >
       <p className="text-xs text-white/60">{label}</p>
       {value !== undefined && (
         <div
-          className="mt-1 truncate text-[28px] font-semibold leading-tight tabular-nums"
+          className="name-dir mt-1 truncate text-[clamp(19px,21cqw,28px)] font-semibold leading-tight tabular-nums"
           title={valueTitle ?? (typeof value === "string" || typeof value === "number" ? String(value) : undefined)}
         >
           {value}

@@ -5,12 +5,13 @@ import { fakeServiceClient, type FakeCall, type FakeResult } from "@/lib/testing
 
 const linkTargetAllowed = vi.fn<(admin: unknown, userId: string, tenantId: string) => Promise<boolean>>();
 const generateLink = vi.fn();
+const getUserById = vi.fn();
 
 let answer: (call: FakeCall) => FakeResult = () => ({});
 let fake = fakeServiceClient((call) => answer(call));
 
 vi.mock("@/lib/supabase-server", () => ({
-    createSupabaseServiceClient: () => ({ ...fake.client, auth: { admin: { generateLink } } }),
+    createSupabaseServiceClient: () => ({ ...fake.client, auth: { admin: { generateLink, getUserById } } }),
 }));
 vi.mock("@/lib/auth/link-target", () => ({
     linkTargetAllowed: (admin: unknown, userId: string, tenantId: string) => linkTargetAllowed(admin, userId, tenantId),
@@ -37,11 +38,13 @@ beforeEach(() => {
     vi.clearAllMocks();
     answer = (call) => {
         if (call.table === "account_link_tokens") return { data: { id: "row-1", target_user_id: TARGET, tenant_id: TENANT } };
-        if (call.table === "user_profiles") return { data: { email: "staff@shop.iq" } };
+        // The profile's copy differs from the account: it must never pick who is signed in.
+        if (call.table === "user_profiles") return { data: { email: "someone-else@shop.iq" } };
         return {};
     };
     fake = fakeServiceClient((call) => answer(call));
     linkTargetAllowed.mockResolvedValue(true);
+    getUserById.mockResolvedValue({ data: { user: { email: "staff@shop.iq" } }, error: null });
     generateLink.mockResolvedValue({ data: { properties: { action_link: "https://auth.example/verify?x=1" } }, error: null });
 });
 
@@ -56,6 +59,7 @@ describe("GET /link-google/claim", () => {
         expect(filters(spend, "eq")).toEqual([["token_hash", sha256(TOKEN)]]);
         expect(filters(spend, "is")).toEqual([["used_at", null]]);
         expect(filters(spend, "gt")[0]?.[0]).toBe("expires_at");
+        expect(getUserById).toHaveBeenCalledWith(TARGET);
         expect(generateLink).toHaveBeenCalledWith(expect.objectContaining({ type: "magiclink", email: "staff@shop.iq" }));
     });
 

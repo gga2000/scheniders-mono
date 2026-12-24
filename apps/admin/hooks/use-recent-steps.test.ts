@@ -15,6 +15,7 @@ const step = {
   admin_user_id: "a1",
   created_at: "2026-11-17T01:00:00Z",
   business_name: "Kawkab",
+  actor: "Noor",
 };
 
 function answering(status: number, body: unknown) {
@@ -40,6 +41,7 @@ describe("readRecentSteps", () => {
         details: { status: "active" },
         tenant_id: "s1",
         business_name: "Kawkab",
+        actor: "Noor",
         created_at: "2026-11-17T01:00:00Z",
       },
     ]);

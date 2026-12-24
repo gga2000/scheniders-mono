@@ -90,7 +90,7 @@ vi.mock("@/hooks/use-server-order-search", () => ({
     useServerOrderSearch: () => ({ active: H.search.active, orders: H.search.orders, pending: false, isFetching: false, error: null }),
 }));
 vi.mock("@/hooks/use-order-auxiliary", () => ({
-    useOrderAuxiliary: () => ({ stats: {}, rejectionReasons: [], messageTemplates: [] }),
+    useOrderAuxiliary: () => ({ stats: {}, messageTemplates: [] }),
 }));
 vi.mock("@/hooks/use-duplicate-window-alerts", () => ({
     duplicateCandidateKeys: { all: ["orders", "list", "duplicate-candidates"] },

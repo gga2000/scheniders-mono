@@ -3,6 +3,7 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
+import { sideRead } from "@/lib/side-read";
 import type { ChatConversation, ChatMember } from "@/types/chat";
 import { useCallback } from "react";
 
@@ -22,32 +23,16 @@ export interface ConversationWithMeta extends ChatConversation {
 }
 
 export function useConversations() {
-    const { user } = useAuth();
+    const { user, tenantId } = useAuth();
     const held = useSideReadsHeld();
     return useQuery({
         queryKey: chatKeys.conversations(),
-        enabled: !!user?.id && !held,
+        enabled: !!user?.id && !!tenantId && !held,
         staleTime: 15_000,
         queryFn: async (): Promise<ConversationWithMeta[]> => {
-            const { data: convs, error } = await supabase
-                .from("chat_conversations")
-                .select("*, members:chat_members(user_id,last_read_at,role,muted)")
-                .is("archived_at", null)
-                .order("last_message_at", { ascending: false, nullsFirst: false });
-            if (error) throw error;
-
-            const rows = (convs ?? []) as unknown as (ChatConversation & {
-                members: Pick<ChatMember, "user_id" | "last_read_at" | "role" | "muted">[];
-            })[];
-
-            // unread counts come from the chat_unread_counts RPC (accurate, server-side)
-            const { data: unreadRows } = await supabase.rpc("chat_unread_counts");
-            const unreadByConv = new Map<string, number>(
-                ((unreadRows ?? []) as { conversation_id: string; unread: number }[]).map((r) => [
-                    r.conversation_id,
-                    r.unread,
-                ])
-            );
+            if (!tenantId) return [];
+            const { rows, unread } = await sideRead("conversations", tenantId);
+            const unreadByConv = new Map(unread.map((r) => [r.conversation_id, r.unread]));
 
             return rows.map((r) => {
                 const mine = r.members.find((m) => m.user_id === user!.id);

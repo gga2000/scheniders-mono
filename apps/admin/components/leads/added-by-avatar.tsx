@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { formatDay } from "@/lib/format";
@@ -67,7 +68,8 @@ export function AddedByAvatar({
       onBlur={() => setOpen(false)}
     >
       {user.avatar_url ? (
-        <img
+        <ThumbImg
+          size={28}
           src={user.avatar_url}
           alt=""
           className={cn(dimensions, "rounded-full object-cover ring-2 ring-[var(--card-bg)] shrink-0")}
@@ -94,8 +96,8 @@ export function AddedByAvatar({
         <div className="absolute top-full left-0 mt-1.5 z-50 w-52 p-2.5 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-2xl animate-in fade-in slide-in-from-top-2 duration-150">
           <div className="flex items-center gap-2">
             {user.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- Supabase avatar URLs, matches LastActorBadge pattern
-              <img
+              <ThumbImg
+                size={28}
                 src={user.avatar_url}
                 alt=""
                 className="w-7 h-7 rounded-full object-cover shrink-0"

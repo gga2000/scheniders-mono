@@ -165,7 +165,23 @@ export interface SaleInput {
 }
 
 /** Why a sale was refused, as a key the till can explain. */
-export type SaleError = "locked" | "discount_over_limit" | "discount_not_allowed" | "approval_expired" | "approval_too_small" | "mismatch" | "product" | "paused" | "failed";
+export type SaleError = "locked" | "discount_over_limit" | "discount_not_allowed" | "approval_expired" | "approval_too_small" | "mismatch" | "product" | "paused" | "already_saved" | "failed";
+
+const savedSaleSchema = z.object({ order_id: z.string(), total: z.number() });
+
+/** The sale an "already_saved" refusal is about: its order number and total. Null when the answer names none. */
+export function savedSaleOf(err: unknown): z.infer<typeof savedSaleSchema> | null {
+    if (typeof err !== "object" || err === null || !("details" in err) || typeof err.details !== "string") return null;
+    const parsed = z.string().transform((text, ctx): unknown => {
+        try {
+            return JSON.parse(text);
+        } catch {
+            ctx.addIssue({ code: "custom", message: "not JSON" });
+            return z.NEVER;
+        }
+    }).pipe(savedSaleSchema).safeParse(err.details);
+    return parsed.success ? parsed.data : null;
+}
 
 export function saleErrorOf(err: unknown): SaleError {
     const message = typeof err === "object" && err !== null && "message" in err ? String(err.message) : "";
@@ -177,6 +193,7 @@ export function saleErrorOf(err: unknown): SaleError {
     if (message.includes("payments_do_not_match_total")) return "mismatch";
     if (message.includes("product_not_found")) return "product";
     if (message.includes("store_paused")) return "paused";
+    if (message.includes("sale_already_saved")) return "already_saved";
     return "failed";
 }
 

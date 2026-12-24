@@ -71,18 +71,18 @@ const defaultProps: Props = {
   items: [
     {
       icon_url: "",
-      title_i18n: { en: "Outstanding quality", ar: "الجودة الفائقة" },
+      title_i18n: { en: "Outstanding quality", ar: "جودة عالية" },
       body_i18n: {
         en: "Every product is hand-checked before it ships, so what arrives at your door matches what you saw — no surprises, no compromises.",
-        ar: "كل منتج يخضع للفحص قبل الشحن، حتى يوصلك بالضبط مثل ما شفته — بدون مفاجآت وبدون تنازلات.",
+        ar: "كل منتج نفحصه قبل الشحن، حتى يوصلك بالضبط مثل ما شفته، بدون مفاجآت وبدون تنازلات.",
       },
     },
     {
       icon_url: "",
-      title_i18n: { en: "Real value", ar: "القيمة مقابل السعر" },
+      title_i18n: { en: "Real value", ar: "قيمة تستاهل السعر" },
       body_i18n: {
         en: "Fair prices for genuine products. We keep our margins honest so you get the best of both: quality you can trust at a price that makes sense.",
-        ar: "أسعار عادلة لمنتجات أصلية. نحافظ على أسعار منطقية حتى تحصل على جودة تعتمد عليها بسعر يناسبك.",
+        ar: "أسعار معقولة لمنتجات أصلية، حتى تاخذ جودة تعتمد عليها بسعر يناسبك.",
       },
     },
     {
@@ -319,10 +319,10 @@ function PillarsGridRender({
 const definition: SectionDefinition<Props> = {
   type: "pillars_grid",
   category: "content",
-  name: { en: "Pillars grid", ar: "شبكة الركائز" },
+  name: { en: "Pillars grid", ar: "بطاقات نقاط القوة" },
   description: {
     en: "Centered eyebrow chip + title above icon-image pillar cards (why-us grid).",
-    ar: "عنوان مركزي مع شارة صغيرة فوق بطاقات ركائز بأيقونات (لماذا نحن).",
+    ar: "عنوان بالنص وشارة صغيرة، وتحتهم بطاقات بأيقونات تشرح ليش الزبون يختارك.",
   },
   thumbnail: "/sections/pillars_grid.svg",
   valid_on: ["home", "about", "product"],

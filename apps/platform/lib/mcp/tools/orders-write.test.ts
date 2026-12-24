@@ -345,3 +345,16 @@ describe("create_order", () => {
         expect(createOrderForTenant).not.toHaveBeenCalled();
     });
 });
+
+describe("update_order keeps price and discount in step (audit OR-8)", () => {
+    it("records what a typed price takes off the items", async () => {
+        await call("update_order", { order: "1001", price: 20000, confirm: true });
+        expect(env.tables.orders[0]).toMatchObject({ price: 20000, discount_amount: 5000 });
+    });
+
+    it("keeps a courier's price when the items change", async () => {
+        Object.assign(env.tables.orders[0], { price: 22000, discount_amount: 0 });
+        await call("update_order", { order: "1001", discount: 3000, confirm: true });
+        expect(env.tables.orders[0]).toMatchObject({ price: 22000, discount_amount: 3000 });
+    });
+});

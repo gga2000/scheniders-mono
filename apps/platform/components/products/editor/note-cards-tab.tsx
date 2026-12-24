@@ -1,9 +1,12 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useRef, useState } from "react";
 import { StickyNote, Plus, Trash2, ArrowUp, ArrowDown, Upload, X, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { uploadFile as sendFile } from "@/lib/upload-file";
 import type { NoteCardFormData } from "@/hooks/use-product-editor";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
 import { publicEnv as env } from "@/lib/env-public";
 import { storefrontAssetUrl } from "@/lib/storefront-url";
@@ -109,6 +112,7 @@ function NoteCardRow({
     onMove: (direction: -1 | 1) => void;
 }) {
     const { t } = useLanguage();
+    const errorText = useErrorText();
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -128,12 +132,9 @@ function NoteCardRow({
         try {
             const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
             // Same bucket + prefixing pattern as the gallery / main image uploads.
-            const filePath = `note-cards/${productId || "temp"}/${Date.now()}.${fileExt}`;
+            const filePath = `note-cards/${productId || "temp"}/${crypto.randomUUID()}.${fileExt}`;
 
-            const { error } = await supabase.storage
-                .from("product-images")
-                .upload(filePath, file, { cacheControl: "3600", upsert: true });
-            if (error) throw error;
+            await sendFile("product-images", filePath, file, { cacheControl: "3600" });
 
             const { data: urlData } = supabase.storage
                 .from("product-images")
@@ -164,7 +165,8 @@ function NoteCardRow({
                     />
                     {card.image_url ? (
                         <div className="group relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--card-border)] bg-muted/20">
-                            <img
+                            <ThumbImg
+                                size={80}
                                 src={storefrontAssetUrl(card.image_url, env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN)}
                                 alt={card.title || "Note card image"}
                                 className="w-full h-full object-cover"
@@ -227,7 +229,7 @@ function NoteCardRow({
                     {uploadError && (
                         <p className="text-xs text-rose-600 flex items-center gap-1.5 dark:text-rose-300">
                             <X className="w-3 h-3" />
-                            {uploadError}
+                            {errorText(uploadError)}
                         </p>
                     )}
                 </div>

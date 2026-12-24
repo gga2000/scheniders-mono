@@ -2,9 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  Loader2,
-} from "lucide-react";
-import {
   BarChart,
   Bar,
   XAxis,
@@ -15,13 +12,15 @@ import {
   AreaChart,
   Area,
 } from "recharts";
+import { ChartTooltip, PageHead, SkeletonRows } from "@/components/shared/kit";
+import { ShopNameLink } from "@/components/shared/shop-name-link";
 import { LoadError } from "@/components/shared/load-error";
 import { PartReadLine, StaleLine } from "@/components/shared/stale-line";
 import { formatCount, formatIQD, formatMonth } from "@/lib/format";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
 import { adminFetch } from "@/lib/admin-fetch";
 import { planLabel } from "@/types/admin";
-import { pollEvery } from "@/lib/load-failure";
+import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import type { GivenAway } from "@/lib/given-away";
 
 interface RevenueData {
@@ -39,19 +38,29 @@ interface RevenueData {
 
 const PLAN_COLORS: Record<string, string> = {
   starter: "#93c5fd",
+  growth: "#c4b5fd",
+  professional: "var(--foreground)",
   internal: "#cbd5e1",
-  unknown: "#d1d5db",
 };
+/** A plan with no colour of its own yet. */
+const OTHER_PLAN_COLOR = "#fcd34d";
+const planColor = (plan: string) => PLAN_COLORS[plan] ?? OTHER_PLAN_COLOR;
 
-function CustomTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number }>; label?: string }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg px-3 py-2 shadow-xl text-xs">
-      <p className="font-semibold text-foreground">{label}</p>
-      <p className="text-foreground/70">{new Intl.NumberFormat("en-IQ").format(payload[0].value)} IQD</p>
-    </div>
-  );
+/** A chart's money scale: "2.6M", "650K", "0". */
+function shortIqd(n: number): string {
+  if (Math.abs(n) >= 1_000_000) return `${Number((n / 1_000_000).toFixed(2))}M`;
+  if (Math.abs(n) >= 1_000) return `${Number((n / 1_000).toFixed(1))}K`;
+  return String(n);
 }
+
+/** A signup month's fees in its narrow cell: "453K", "17.9K"; the whole sum is the cell's hover title. */
+const cohortIqd = (n: number) => (Math.abs(n) >= 100_000 && Math.abs(n) < 1_000_000 ? `${Math.round(n / 1_000)}K` : shortIqd(n));
+
+/** One month of the plan chart: its name, then each plan's fees under the plan's key. */
+type PlanPoint = { month: string; [plan: string]: string | number };
+
+/** The soft block behind the bar under the pointer. */
+const HOVER = { fill: "var(--foreground)", fillOpacity: 0.05 };
 
 function EmptyChart({ text }: { text: string }) {
   return <p className="text-sm text-foreground/70 py-16 text-center">{text}</p>;
@@ -70,8 +79,7 @@ export default function RevenuePage() {
   const pageRead = useQuery<RevenueData>({
     queryKey: ["admin", "revenue"],
     queryFn: async () => {
-      const res = await adminFetch("/api/revenue");
-      if (!res.ok) throw new Error("Failed");
+      const res = okOrLoadFailure(await adminFetch("/api/revenue"), "the fee numbers");
       return res.json();
     },
     staleTime: 60_000,
@@ -82,8 +90,7 @@ export default function RevenuePage() {
   const givenRead = useQuery<GivenAway>({
     queryKey: ["admin", "revenue", "given-away"],
     queryFn: async () => {
-      const res = await adminFetch("/api/revenue/given-away");
-      if (!res.ok) throw new Error("Failed");
+      const res = okOrLoadFailure(await adminFetch("/api/revenue/given-away"), "what was given away");
       return res.json();
     },
     staleTime: 60_000,
@@ -91,14 +98,31 @@ export default function RevenuePage() {
   });
   const given = givenRead.data;
 
+  const header = (
+    <>
+      <PageHead
+        title="Our fees"
+        note="Fees shops paid us: monthly plan, delivered orders and paid messages. Months on Baghdad time."
+      />
+      <StaleLine read={pageRead} what="the fee numbers" />
+    </>
+  );
+
   if (isError && !data) {
-    return <LoadError what="the fee numbers" error={error} onRetry={() => refetch()} retrying={isFetching} />;
+    return (
+      <div className="p-4 md:p-6 space-y-5">
+        {header}
+        <LoadError what="the fee numbers" error={error} onRetry={() => refetch()} retrying={isFetching} />
+      </div>
+    );
   }
 
   if (isLoading || !data) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <Loader2 className="w-8 h-8 animate-spin text-foreground/70" />
+      <div className="p-4 md:p-6 space-y-5">
+        {header}
+        <SkeletonRows count={1} row="h-24" />
+        <SkeletonRows count={2} row="h-80" className="space-y-5" />
       </div>
     );
   }
@@ -109,32 +133,25 @@ export default function RevenuePage() {
 
   return (
     <div className="p-4 md:p-6 space-y-5">
-      {/* Header */}
-      <div>
-        <h1 className="text-[22px] font-semibold text-foreground">Our fees</h1>
-        <p className="text-[13px] text-foreground/70">
-          Fees shops paid us: monthly plan, delivered orders and paid messages. Months on Baghdad time.
-        </p>
-        <StaleLine read={pageRead} what="the fee numbers" className="mt-2" />
-      </div>
+      {header}
 
       {/* KPI Row */}
       <NumberStrip columns={3}>
         <NumberCell label="Fees, last 6 months" value={formatIQD(totalRevenue)} />
         <NumberCell label="Fees, this month so far" value={formatIQD(thisMonthRevenue)} note={owedNote(given)} />
-        <NumberCell label="Avg fees per shop, all time" value={formatIQD(data.avgLTV)} />
+        <NumberCell label="Average fees per shop, all time" value={formatIQD(data.avgLTV)} />
       </NumberStrip>
 
       {data.otherCharges > 0 && (
         <p className="text-xs text-foreground/70">
-          Not counted as income: {new Intl.NumberFormat("en-IQ").format(data.otherCharges)} IQD of other wallet
+          Not counted as income: {formatIQD(data.otherCharges)} of other wallet
           charges in these six months (corrections and test reversals).
         </p>
       )}
 
       {/* Fees by month */}
       <div className="pastel-card p-5">
-        <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-4">
+        <h2 className="text-[15px] font-semibold text-foreground mb-4">
           Fees by month
         </h2>
         {totalRevenue === 0 ? (
@@ -145,8 +162,8 @@ export default function RevenuePage() {
               <BarChart data={data.mrrWaterfall}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" />
                 <XAxis dataKey="month" tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
-                <Tooltip content={<CustomTooltip />} />
+                <YAxis tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} tickFormatter={shortIqd} />
+                <Tooltip cursor={HOVER} content={<ChartTooltip<RevenueData["mrrWaterfall"][number]> format={(row) => formatIQD(row.revenue)} />} />
                 <Bar dataKey="revenue" fill="#86efac" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -156,7 +173,7 @@ export default function RevenuePage() {
 
       {/* Given away by month (r2): beside the fees, never added into them */}
       <div className="pastel-card p-5" data-testid="revenue-given-away">
-        <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-1">
+        <h2 className="text-[15px] font-semibold text-foreground mb-1">
           Given away by month
         </h2>
         <p className="text-[13px] text-foreground/70 mb-3">
@@ -199,24 +216,24 @@ export default function RevenuePage() {
             </table>
           </div>
         ) : (
-          !givenRead.isLoadingError && <Loader2 className="w-5 h-5 animate-spin text-foreground/70" aria-label="Loading" />
+          !givenRead.isLoadingError && <SkeletonRows count={6} row="h-7" />
         )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Cohort Analysis */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-4">
+          <h2 className="text-[15px] font-semibold text-foreground mb-4">
             Fees by signup month
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr>
-                  <th className="p-2 text-left text-foreground/70 font-medium">Cohort</th>
-                  <th className="p-2 text-center text-foreground/70 font-medium">#</th>
+                  <th className="whitespace-nowrap py-2 pr-1.5 text-left text-foreground/70 font-medium">Signed up</th>
+                  <th className="px-1.5 py-2 text-center text-foreground/70 font-medium">Shops</th>
                   {[0, 1, 2, 3, 4, 5].map((m) => (
-                    <th key={m} className="p-2 text-center text-foreground/70 font-medium">M{m}</th>
+                    <th key={m} className="px-1 py-2 text-right whitespace-nowrap text-foreground/70 font-medium">{m === 0 ? "Month 1" : m + 1}</th>
                   ))}
                 </tr>
               </thead>
@@ -225,22 +242,22 @@ export default function RevenuePage() {
                   const maxVal = Math.max(...cohort.months.map((rev) => rev ?? 0), 1);
                   return (
                     <tr key={cohort.cohort} className="border-t border-[var(--card-border)]">
-                      <td className="p-2 font-medium text-foreground">{formatMonth(cohort.cohort)}</td>
-                      <td className="p-2 text-center text-foreground/70">{cohort.tenantCount}</td>
+                      <td className="whitespace-nowrap py-2 pr-1.5 font-medium text-foreground">{formatMonth(cohort.cohort)}</td>
+                      <td className="px-1.5 py-2 text-center text-foreground/70">{cohort.tenantCount}</td>
                       {cohort.months.map((rev, i) => {
                         const intensity = (rev ?? 0) / maxVal;
                         // Blank: the month has not come yet. 0 is a month with no fees; a refund month keeps its minus.
                         return (
                           <td
                             key={i}
-                            className="p-2 text-center"
-                            title={rev === null ? "Not reached yet" : undefined}
+                            className="px-1 py-2 text-right tabular-nums"
+                            title={rev === null ? "Not reached yet" : formatIQD(rev)}
                             style={{
                               backgroundColor:
                                 rev !== null && rev > 0 ? `rgba(134, 239, 172, ${0.1 + intensity * 0.6})` : undefined,
                             }}
                           >
-                            {rev === null ? "" : formatCount(rev)}
+                            {rev === null ? "" : cohortIqd(rev)}
                           </td>
                         );
                       })}
@@ -254,9 +271,12 @@ export default function RevenuePage() {
 
         {/* LTV Distribution */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-4">
+          <h2 className="text-[15px] font-semibold text-foreground mb-4">
             Shops by fees paid, all time
           </h2>
+          {data.topLTV.length === 0 ? (
+            <EmptyChart text="The split shows once a shop pays its first fee." />
+          ) : (
           <div className="h-[200px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.ltvDistribution} layout="vertical">
@@ -264,11 +284,20 @@ export default function RevenuePage() {
                 {/* Shops are whole, and "200K-500K" was cut at 70 px (r4-8). */}
                 <XAxis type="number" tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} allowDecimals={false} />
                 <YAxis type="category" dataKey="label" tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} width={90} />
-                <Tooltip />
+                <Tooltip
+                  cursor={HOVER}
+                  content={
+                    <ChartTooltip<RevenueData["ltvDistribution"][number]>
+                      name={(row) => `${row.label} IQD`}
+                      format={(row) => plural(row.count, "shop", "shops")}
+                    />
+                  }
+                />
                 <Bar dataKey="count" fill="#c4b5fd" radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
+          )}
 
           {/* Top LTV merchants */}
           <div className="mt-4 pt-3 border-t border-[var(--card-border)]">
@@ -277,8 +306,10 @@ export default function RevenuePage() {
               {data.topLTV.slice(0, 5).map((m, i) => (
                 <div key={m.id} className="flex items-center gap-2 text-xs">
                   <span className="w-4 text-foreground/70 font-bold">{i + 1}</span>
-                  <span className="flex-1 text-foreground font-medium truncate" title={m.name}>{m.name}</span>
-                  <span className="text-foreground/70 font-mono">{new Intl.NumberFormat("en-IQ").format(m.revenue)} IQD</span>
+                  <span className="min-w-0 flex-1">
+                    <ShopNameLink id={m.id} name={m.name} displayId={null} />
+                  </span>
+                  <span className="shrink-0 tabular-nums text-foreground/70">{formatIQD(m.revenue)}</span>
                 </div>
               ))}
               {data.topLTV.length === 0 && (
@@ -291,7 +322,7 @@ export default function RevenuePage() {
 
       {/* Fees by plan */}
       <div className="pastel-card p-5">
-        <h2 className="text-sm font-semibold text-foreground/70 uppercase tracking-wider mb-4">
+        <h2 className="text-[15px] font-semibold text-foreground mb-4">
           Fees by plan (the plan each shop is on today)
         </h2>
         {data.revenueByPlan.length === 0 ? (
@@ -301,7 +332,7 @@ export default function RevenuePage() {
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={data.monthLabels.map((month, i) => {
-                  const point: Record<string, unknown> = { month };
+                  const point: PlanPoint = { month };
                   data.revenueByPlan.forEach((p) => {
                     point[p.plan] = p.data[i] || 0;
                   });
@@ -310,8 +341,23 @@ export default function RevenuePage() {
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" />
                 <XAxis dataKey="month" tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
-                <Tooltip />
+                <YAxis tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} tickFormatter={shortIqd} />
+                <Tooltip
+                  cursor={{ stroke: "var(--card-border)" }}
+                  content={
+                    <ChartTooltip<PlanPoint>
+                      format={(row) =>
+                        data.revenueByPlan.map((p) => (
+                          <span key={p.plan} className="flex items-center gap-2">
+                            <span className="h-2.5 w-2.5 rounded" style={{ backgroundColor: planColor(p.plan) }} />
+                            <span className="flex-1">{planLabel(p.plan)}</span>
+                            <span className="ml-3 font-semibold text-foreground">{formatIQD(Number(row[p.plan]))}</span>
+                          </span>
+                        ))
+                      }
+                    />
+                  }
+                />
                 {data.revenueByPlan.map((p) => (
                   <Area
                     key={p.plan}
@@ -319,8 +365,8 @@ export default function RevenuePage() {
                     dataKey={p.plan}
                     name={planLabel(p.plan)}
                     stackId="1"
-                    fill={PLAN_COLORS[p.plan] || "#d1d5db"}
-                    stroke={PLAN_COLORS[p.plan] || "#d1d5db"}
+                    fill={planColor(p.plan)}
+                    stroke={planColor(p.plan)}
                     fillOpacity={0.7}
                   />
                 ))}
@@ -331,7 +377,7 @@ export default function RevenuePage() {
         <div className="flex items-center gap-4 mt-3">
           {data.revenueByPlan.map((p) => (
             <div key={p.plan} className="flex items-center gap-1.5 text-xs text-foreground/70">
-              <span className="w-3 h-3 rounded" style={{ backgroundColor: PLAN_COLORS[p.plan] || "#d1d5db" }} />
+              <span className="w-3 h-3 rounded" style={{ backgroundColor: planColor(p.plan) }} />
               <span>{planLabel(p.plan)}</span>
             </div>
           ))}

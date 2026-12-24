@@ -126,7 +126,7 @@ export function primeMonthPrintPage(
                     { label: t("prime.cash.colCollected"), money: true },
                     { label: t("prime.cash.colFee"), money: true },
                 ],
-                rows: parcels.map((p) => [p.orderNumber, p.customerName, p.city, day(p.sentAt), t(`prime.month.${primeMonthOutcome(p.orderStatus)}`), p.collected, p.fee]),
+                rows: parcels.map((p) => [p.orderNumber, p.customerName, p.city, day(p.sentAt), t(`prime.month.${primeMonthOutcome(p)}`), p.collected, p.fee]),
             },
         ],
         foot: t("prime.print.foot", { day: day(printedAt) }),

@@ -102,7 +102,7 @@ const PIPELINE_STAGES = [
   { status: "new", statuses: ["new"], label: "New", color: "var(--pastel-yellow)" },
   { status: "contacted", statuses: ["contacted"], label: "Contacted", color: "var(--pastel-blue)" },
   { status: "confirmed", statuses: ["confirmed"], label: "Confirmed", color: "var(--pastel-green)" },
-  { status: "in_transit", statuses: ["in_transit"], label: "In Transit", color: "var(--pastel-mint)" },
+  { status: "in_transit", statuses: ["in_transit"], label: "In transit", color: "var(--pastel-mint)" },
   { status: "delivered", statuses: ["delivered", "completed"], label: "Delivered", color: "var(--pastel-purple)" },
 ];
 
@@ -214,7 +214,7 @@ export function calculatePeakHours(hours90: DashboardStats["hours90"]): HeatmapC
 export function calculateFulfillmentFunnel(statuses90: DashboardStats["statuses90"]): FunnelStep[] {
   const total = Object.values(statuses90).reduce((s, n) => s + n, 0);
   const steps = [
-    { label: "New Orders", count: total, color: "var(--pastel-blue)" },
+    { label: "New orders", count: total, color: "var(--pastel-blue)" },
     {
       label: "Confirmed",
       count: sumStatuses(statuses90, ["confirmed", "in_transit", "delivered", "completed", "rejected"]),
@@ -273,7 +273,7 @@ export function calculateGrowthMetrics(stats: DashboardStats, tenants: Dashboard
       isFinancial: false,
     },
     {
-      label: "Merchant Sales",
+      label: "Shop sales",
       current: sales.last7,
       previous: sales.prev7,
       delta: sales.last7 - sales.prev7,
@@ -281,7 +281,7 @@ export function calculateGrowthMetrics(stats: DashboardStats, tenants: Dashboard
       isFinancial: true,
     },
     {
-      label: "New Merchants",
+      label: "New shops",
       current: newMerchants,
       previous: newMerchantsPrev,
       delta: newMerchants - newMerchantsPrev,
@@ -289,7 +289,7 @@ export function calculateGrowthMetrics(stats: DashboardStats, tenants: Dashboard
       isFinancial: false,
     },
     {
-      label: "Delivery Rate",
+      label: "Delivered rate",
       current: rate,
       previous: ratePrev,
       delta: rate !== null && ratePrev !== null ? rate - ratePrev : 0,

@@ -24,7 +24,7 @@ export function PasswordField({ value, onChange, onForgot }: PasswordFieldProps)
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor="password" className="text-sm font-medium text-[#1E1E1E]">
+        <label htmlFor="password" className="text-sm font-medium text-foreground">
           Password
         </label>
         <button type="button" onClick={onForgot} className={`text-xs ${TEXT_BUTTON_CLASS}`}>
@@ -50,13 +50,13 @@ export function PasswordField({ value, onChange, onForgot }: PasswordFieldProps)
           onClick={() => setShown((now) => !now)}
           aria-label={shown ? "Hide password" : "Show password"}
           aria-pressed={shown}
-          className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-[#6B6B6B] hover:text-[#1E1E1E] transition-colors"
+          className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-foreground/70 hover:text-foreground transition-colors"
         >
           {shown ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
         </button>
       </div>
       {capsLock && (
-        <p className="flex items-center gap-1.5 text-xs text-[#92400E]">
+        <p className="flex items-center gap-1.5 text-xs text-[var(--ink-amber)]">
           <ArrowBigUpDash className="h-4 w-4 shrink-0" aria-hidden />
           Caps Lock is on
         </p>

@@ -136,6 +136,8 @@ async function handlePost(request: NextRequest) {
                     templateType,
                     discountPercent,
                     customPrice,
+                    // What the customer was promised; a tap applies exactly this.
+                    offer: result.offer,
                     error: result.error,
                     statusCode: result.statusCode,
                     // Which path sent it, and on whose behalf: without these the
@@ -218,7 +220,7 @@ async function handlePost(request: NextRequest) {
                     to_status: "contacted",
                     changed_by: "whatsapp_bot",
                     tenant_id: order.tenant_id,
-                    notes: `تم إرسال قالب ${templateType === 'confirmation' ? 'التأكيد' : templateType === 'reminder' ? 'التذكير' : 'العرض الخاص'} عبر واتساب`,
+                    notes: `اندز قالب ${templateType === 'confirmation' ? 'التأكيد' : templateType === 'reminder' ? 'التذكير' : 'العرض الخاص'} على واتساب`,
                 });
             }
 

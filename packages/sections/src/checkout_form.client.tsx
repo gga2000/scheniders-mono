@@ -47,6 +47,14 @@ import { doorCheckSlot, shownLabel } from "@scheniders/shared/service-promises";
 import { trackPixel, newPixelEventId, handOffPurchase } from "./helpers/pixels";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
+import {
+  cartSignature,
+  clearCheckoutDraft,
+  mergeCheckoutDraft,
+  readCheckoutDraft,
+  writeCheckoutDraft,
+  type UnansweredOrder,
+} from "./helpers/checkout-draft";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
 import {
   clearCustomerMemory,
@@ -176,6 +184,13 @@ const STRINGS = {
     en: "This discount code has no uses left, so we removed it from your cart. Confirm again to place the order without the discount.",
     ar: "خلصت مرات استعمال هذا الكود، وشلناه من سلتك. أكّد الطلب مرة ثانية حتى يكمل بدون خصم.",
     ku: "ئەم کۆدی داشکاندنە هیچ جارێکی بەکارهێنانی نەماوە، بۆیە لە سەبەتەکەت لامانبرد. دووبارە پشتڕاستی بکەرەوە بۆ تەواوکردنی داواکارییەکە بەبێ داشکاندن.",
+  },
+  /** The points could not pay for the discount any more (spent on another
+   *  order): they come off, the total above is the new one. */
+  errPointsChanged: {
+    en: "Your points changed and no longer cover this discount, so we took it off. Check the new total and confirm again.",
+    ar: "نقاطك تغيّرت وما تكفي للخصم، فانشال الخصم. راجع المجموع الجديد وأكّد الطلب مرة ثانية.",
+    ku: "خاڵەکانت گۆڕان و بەشی ئەم داشکاندنە ناکەن، بۆیە لامانبرد. کۆی نوێ ببینە و دووبارە پشتڕاستی بکەرەوە.",
   },
   /** errReview for a store that names its submit (`submit_label_i18n`):
    *  the message quotes the button the shopper will tap again. */
@@ -374,6 +389,25 @@ export function CheckoutFormRender({
       clearTimeout(handle);
     };
   }, [referralProgram?.enabled, referralCode, form.phone]);
+
+  // What was typed before a reload of this tab, and the key of an order that
+  // was sent and never answered (helpers/checkout-draft). Declared before the
+  // customer-memory prefill, which only fills what is still blank.
+  const unansweredRef = useRef<UnansweredOrder | null>(null);
+  useEffect(() => {
+    const draft = readCheckoutDraft(tenantId);
+    if (!draft) return;
+    unansweredRef.current = draft.unanswered;
+    setForm((prev) => mergeCheckoutDraft(prev, draft.form));
+  }, [tenantId]);
+  useEffect(() => {
+    writeCheckoutDraft(tenantId, { form, unanswered: unansweredRef.current });
+  }, [tenantId, form]);
+  /** Remember (or, with null, drop) the order that is waiting for its answer. */
+  function keepUnanswered(order: UnansweredOrder | null): void {
+    unansweredRef.current = order;
+    writeCheckoutDraft(tenantId, { form, unanswered: order });
+  }
 
   // A returning shopper's details, from THIS browser only — see
   // helpers/customer-memory for why nothing is looked up by phone. Applied
@@ -599,6 +633,13 @@ export function CheckoutFormRender({
     setDeliveryMissing(false);
     setStatus("submitting");
     setErrorLines([]);
+    // An order sent before a reload and never answered may have been placed:
+    // the same cart sends its key again and gets that order back.
+    const cart = cartSignature(items, couponCode);
+    if (!idempotencyKeyRef.current && unansweredRef.current?.cart === cart) {
+      idempotencyKeyRef.current = unansweredRef.current.idempotencyKey;
+      purchaseEventIdRef.current = unansweredRef.current.purchaseEventId;
+    }
     // Reuse the existing key on a retry; mint one on the first attempt.
     if (!idempotencyKeyRef.current) {
       idempotencyKeyRef.current = newIdempotencyKey();
@@ -606,6 +647,8 @@ export function CheckoutFormRender({
     if (!purchaseEventIdRef.current) {
       purchaseEventIdRef.current = newPixelEventId();
     }
+    // Written before the request, so a reload while it runs still knows it.
+    keepUnanswered({ idempotencyKey: idempotencyKeyRef.current, purchaseEventId: purchaseEventIdRef.current, cart });
     // A deadline per attempt and one resend of this same body, so the same
     // key, when an attempt is not answered (helpers/submit-order). A bare
     // fetch here had no deadline: on a stalled connection the spinner ran
@@ -655,6 +698,7 @@ export function CheckoutFormRender({
         error?: string;
         issues?: CheckoutIssue[];
         couponRefused?: unknown;
+        pointsRefused?: unknown;
       } | null;
       // The discount code was refused (submitCheckout's couponRefused): take
       // it off the cart, keep everything else, and let the next tap place the
@@ -664,7 +708,15 @@ export function CheckoutFormRender({
       if (couponRefused === "used_by_phone" || couponRefused === "used_up") {
         setCoupon(null);
         idempotencyKeyRef.current = null;
+        keepUnanswered(null);
         setErrorLines([s(couponRefused === "used_by_phone" ? "errCouponUsedByPhone" : "errCouponUsedUp")]);
+        setStatus("error");
+        return;
+      }
+      if (data?.pointsRefused === true) {
+        setRedeemPoints(0);
+        idempotencyKeyRef.current = null;
+        setErrorLines([s("errPointsChanged")]);
         setStatus("error");
         return;
       }
@@ -695,6 +747,7 @@ export function CheckoutFormRender({
       }
       if (issues.length > 0) {
         idempotencyKeyRef.current = null;
+        keepUnanswered(null);
         setErrorLines([
           namedSubmit ? s("errReviewAction").replace("{action}", () => namedSubmit) : s("errReview"),
           ...lines,
@@ -714,6 +767,7 @@ export function CheckoutFormRender({
       // as it is because nothing new was placed.
       idempotencyKeyRef.current = null;
       purchaseEventIdRef.current = null;
+      keepUnanswered(null);
       setStatus("duplicate");
       return;
     }
@@ -771,6 +825,8 @@ export function CheckoutFormRender({
     // against this one.
     idempotencyKeyRef.current = null;
     purchaseEventIdRef.current = null;
+    unansweredRef.current = null;
+    clearCheckoutDraft(tenantId);
     // Pixel Purchase — same event_id the server sent to CAPI (dedup),
     // handed to the thank-you page so the navigation below cannot cancel
     // it (helpers/pixels handOffPurchase).

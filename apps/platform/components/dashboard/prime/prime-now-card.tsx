@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { PrimeBoard } from "@/lib/prime/board";
 import { PrimeMark } from "./prime-mark";
@@ -28,12 +28,12 @@ export function PrimeNowCard({ board }: { board: PrimeBoard }) {
             </header>
             <div className="mt-auto grid grid-cols-3 gap-2">
                 {figures.map((f) => (
-                    <Link key={f.key} href={f.href} data-prime-now-figure={f.key} className="rounded-2xl px-2 py-1.5 transition-colors hover:bg-[var(--background)]">
+                    <QuietLink key={f.key} href={f.href} data-prime-now-figure={f.key} className="rounded-2xl px-2 py-1.5 transition-colors hover:bg-[var(--background)]">
                         <span className={`block text-[34px] font-bold leading-tight tabular-nums ${f.tone}`}>{f.count}</span>
                         <span dir={dir} className="block text-left text-xs text-muted">
                             {f.label}
                         </span>
-                    </Link>
+                    </QuietLink>
                 ))}
             </div>
         </section>

@@ -28,3 +28,25 @@ describe("matchParsedRows with the Prime link", () => {
         expect(match.category).toBe("already_delivered");
     });
 });
+
+describe("the statement's amount against the cash at the door (audit OR-5)", () => {
+    const withFee = (over: Partial<Order> = {}) => ({ ...order("in_transit"), price: 35_000, delivery_fee: 5_000, payment_status: "cod", ...over }) as Order;
+    const match = (shipmentAmount: number, over: Partial<Order> = {}) => matchParsedRows([{ ...pdfRow, shipmentAmount }], [withFee(over)])[0];
+
+    it("price plus delivery is a clean match; the price alone is short", () => {
+        expect(match(40_000)).toMatchObject({ category: "clean", amountDifference: 0 });
+        expect(match(35_000)).toMatchObject({ category: "amount_mismatch", amountDifference: -5_000 });
+    });
+
+    it.each([
+        ["an order already paid", { payment_status: "prepaid" }],
+        ["a gift its sender pays for", { is_gift: true, payer: "sender" }],
+    ] as const)("cash collected on %s is flagged", (_, over) => {
+        expect(match(40_000, over)).toMatchObject({ category: "amount_mismatch", amountDifference: 40_000 });
+        expect(match(0, over).category).toBe("clean");
+    });
+
+    it("the 1 IQD placeholder of a swap that pays the customer is clean", () => {
+        expect(match(1, { is_replacement: true, price: -10_000 }).category).toBe("clean");
+    });
+});

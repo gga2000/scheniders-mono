@@ -43,8 +43,8 @@ export function OrderTimelineClient({
       return;
     }
     const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
           setFilled(true);
           io.disconnect();
         }

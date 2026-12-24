@@ -16,8 +16,21 @@ const data: PayslipData = {
 
 describe("buildPayslipHTML", () => {
     it("escapes the reference printed from the record id", () => {
-        const html = buildPayslipHTML(data);
+        const html = buildPayslipHTML(data, "Noor Store");
         expect(html).not.toContain("<SCRIPT>");
         expect(html).toContain("&lt;SCRIPT&gt;");
+    });
+
+    it("carries the paying shop's own name, not another brand (PT-18)", () => {
+        const html = buildPayslipHTML(data, "عطور <النور>");
+        expect(html).not.toMatch(/schneider/i);
+        expect(html.match(/عطور &lt;النور&gt;/g)).toHaveLength(3);
+        expect(html).toContain("letter-spacing: 0;");
+    });
+
+    it("calls the base what it is: the base of this period (PT-18)", () => {
+        const html = buildPayslipHTML(data, "Noor Store");
+        expect(html).toContain("الراتب الأساسي للفترة");
+        expect(html).not.toContain("الراتب الأساسي الشهري");
     });
 });

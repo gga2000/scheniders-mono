@@ -51,6 +51,6 @@ describe("useContactLine", () => {
       vi.setSystemTime(new Date("2026-10-19T18:00:30Z")); // 21:00:30, closed
       vi.advanceTimersByTime(CONTACT_LINE_TICK_MS);
     });
-    expect(getByTestId("probe").textContent).toContain("باچر من الساعة 10 ص");
+    expect(getByTestId("probe").textContent).toContain("باجر من الساعة 10 ص");
   });
 });

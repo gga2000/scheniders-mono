@@ -25,6 +25,13 @@ export const BOOK_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 /** Saved windows kept per user and tenant (the newest by save time); older ones are deleted on write. */
 export const BOOK_MAX_WINDOWS = 3;
 const KEY_PREFIX = "orders-book";
+/**
+ * localStorage: `{ [bookKey]: savedAt }` of the copies held. IndexedDB cannot be
+ * asked before the page's code runs, so the head script (lib/boot/script.ts)
+ * reads this to skip the first-load list when a copy is here. Only a hint: a
+ * wrong one costs one extra read, or the ordinary one.
+ */
+export const BOOK_INDEX_KEY = "orders-book-index";
 
 /**
  * Bumped by hand when what a cached row means changes; LIST_COLUMNS changes on
@@ -131,10 +138,17 @@ export async function writePersistedBook(book: Omit<PersistedBook, "version">): 
     await pruneBooks(book.userId, book.tenantId, book.savedAt);
 }
 
+/** Rewrite the copies' index (BOOK_INDEX_KEY). */
+function writeIndex(held: ReadonlyArray<{ key: string; savedAt: number }>): void {
+    if (typeof localStorage === "undefined") return;
+    localStorage.setItem(BOOK_INDEX_KEY, JSON.stringify(Object.fromEntries(held.map((b) => [b.key, b.savedAt]))));
+}
+
 async function pruneBooks(userId: string, tenantId: string, now: number): Promise<void> {
     const s = storage();
     const prefix = `${KEY_PREFIX}:${userId}:${tenantId}:`;
     const mine: Array<{ key: string; savedAt: number }> = [];
+    const others: Array<{ key: string; savedAt: number }> = [];
     for (const k of await s.keys()) {
         if (typeof k !== "string" || !k.startsWith(`${KEY_PREFIX}:`)) continue;
         const value = await s.get(k);
@@ -143,10 +157,11 @@ async function pruneBooks(userId: string, tenantId: string, now: number): Promis
             await s.del(k);
             continue;
         }
-        if (k.startsWith(prefix)) mine.push({ key: k, savedAt });
+        (k.startsWith(prefix) ? mine : others).push({ key: k, savedAt });
     }
     mine.sort((a, b) => b.savedAt - a.savedAt);
     for (const old of mine.slice(BOOK_MAX_WINDOWS)) await s.del(old.key);
+    writeIndex([...mine.slice(0, BOOK_MAX_WINDOWS), ...others]);
 }
 
 /** Delete every saved order book on this device (sign-out). */
@@ -155,6 +170,7 @@ export async function clearPersistedBooks(): Promise<void> {
     for (const k of await s.keys()) {
         if (typeof k === "string" && k.startsWith(`${KEY_PREFIX}:`)) await s.del(k);
     }
+    writeIndex([]);
 }
 
 function isBook(value: unknown): value is PersistedBook {

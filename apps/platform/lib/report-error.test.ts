@@ -8,7 +8,7 @@ const sentry = vi.hoisted(() => ({
     lastEventId: vi.fn(() => "evt-1"),
 }));
 
-vi.mock("@sentry/nextjs", () => sentry);
+vi.mock("@/lib/sentry-browser", () => sentry);
 vi.mock("@scheniders/shared/sentry-scrub", () => ({ baseSentryOptions: (o: object) => o }));
 
 async function freshModule() {
@@ -19,7 +19,7 @@ async function freshModule() {
 describe("report-error", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        vi.doMock("@sentry/nextjs", () => sentry);
+        vi.doMock("@/lib/sentry-browser", () => sentry);
     });
 
     it("setting who is signed in does not download the SDK, and applies once it loads", async () => {
@@ -72,13 +72,13 @@ describe("report-error", () => {
     });
 
     it("a failed download is retried by the next call", async () => {
-        vi.doMock("@sentry/nextjs", () => {
+        vi.doMock("@/lib/sentry-browser", () => {
             throw new Error("chunk failed to load");
         });
         const mod = await freshModule();
         await expect(mod.loadSentry()).rejects.toThrow();
 
-        vi.doMock("@sentry/nextjs", () => sentry);
+        vi.doMock("@/lib/sentry-browser", () => sentry);
         await mod.loadSentry();
         expect(sentry.init).toHaveBeenCalledTimes(1);
     });

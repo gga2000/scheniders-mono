@@ -4,6 +4,7 @@ import { countLine } from "@/lib/load-failure";
 import { lockReasonWords } from "@/lib/billing-lock-label";
 import { staffRequestIdSchema } from "@/lib/staff-reason";
 import type { ConsoleLang } from "@/lib/console-lang";
+import { countAr, type ArabicCount } from "@/lib/format";
 import { SHOP_NAME_PATH, withShopName } from "@/lib/shop-columns";
 
 /**
@@ -37,7 +38,7 @@ export const SUPPORT_REASON_LABELS: Record<SupportReason, string> = {
   whatsapp: "WhatsApp",
   account_login: "Account and login",
   bug: "Something is broken",
-  how_to: "How do I",
+  how_to: "How do I do it",
   change_request: "Change request",
   other: "Other",
 };
@@ -349,13 +350,15 @@ export interface SupportCasesResponse {
   waitingOnUs: number;
 }
 
+const MERCHANTS_AR: ArabicCount = { one: "تاجر", two: "تاجرين", few: "تجار" };
+
 /** The Support header line. "No merchant is waiting" over a failed read would send staff away from a full inbox. */
 export function waitingOnUsLine(read: { count: number | undefined; isError: boolean }, lang: ConsoleLang = "en"): string {
   if (lang === "ar") {
     return countLine(read, {
       loading: "دا نحمّل...",
       failed: "ما كدرنا نشوف منو ينتظرنا",
-      counted: (n) => (n === 0 ? "ماكو تاجر ينتظرنا." : `${n} تاجر ينتظرنا`),
+      counted: (n) => (n === 0 ? "ماكو تاجر ينتظرنا." : n === 1 ? "تاجر واحد ينتظرنا" : `${countAr(n, MERCHANTS_AR)} ينتظرونا`),
     });
   }
   return countLine(read, {
@@ -758,16 +761,16 @@ export const CALL_OUTCOMES = ["done", "no_answer", "later"] as const;
 export type CallOutcome = (typeof CALL_OUTCOMES)[number];
 
 export const CALL_OUTCOME_LABELS: Record<CallOutcome, string> = {
-  done: "Done",
+  done: "Answered",
   no_answer: "No answer",
-  later: "Later",
+  later: "Call later",
 };
 
 /** The same outcomes in Arabic, for the pages that offer it. */
 export const CALL_OUTCOME_LABELS_AR: Record<CallOutcome, string> = {
-  done: "تم",
+  done: "رد",
   no_answer: "ما رد",
-  later: "بعدين",
+  later: "نتصل بعدين",
 };
 
 export interface SupportCall {

@@ -22,8 +22,10 @@ export function figureWidthEm(text: string): number {
   return [...text].reduce((sum, char) => sum + (/\d/.test(char) ? DIGIT_EM : MARK_EM), 0);
 }
 
-/** The CSS font size that fits `text` into its container, at most `largestRem`. */
-export function fittedFontSize(text: string, largestRem: number): string {
-  const perEm = 100 / Math.max(figureWidthEm(text), 1);
+/** The CSS font size that fits `text` into its container, at most `largestRem`, leaving `besideRem` free on the same line. */
+export function fittedFontSize(text: string, largestRem: number, besideRem = 0): string {
+  const em = Math.max(figureWidthEm(text), 1);
+  if (besideRem > 0) return `clamp(${SMALLEST_REM}rem, calc((100cqi - ${besideRem}rem) / ${Number(em.toFixed(2))}), ${largestRem}rem)`;
+  const perEm = 100 / em;
   return `clamp(${SMALLEST_REM}rem, ${Number(perEm.toFixed(2))}cqi, ${largestRem}rem)`;
 }

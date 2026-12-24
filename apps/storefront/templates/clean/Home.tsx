@@ -56,7 +56,7 @@ export default function CleanHome({ tenant, products, categories }: TemplateHome
     about: about?.enabled ? (
       <section key="about" className="py-12 border-t border-zinc-100">
         <div className="max-w-3xl mx-auto px-6 text-center">
-          <h2 className="text-2xl font-bold text-zinc-900 mb-4">{about.title || "من نحن"}</h2>
+          <h2 className="text-2xl font-bold text-zinc-900 mb-4">{about.title || "منو احنا"}</h2>
           <AboutBody className="text-zinc-600 leading-relaxed prose prose-sm max-w-none" body={about.body} />
         </div>
       </section>

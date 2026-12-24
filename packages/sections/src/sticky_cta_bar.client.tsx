@@ -79,8 +79,10 @@ function useFormSubmitVisible(
       if (mode === "form") setVisible(false);
       return;
     }
+    // On a slow phone several reports arrive in one call, oldest first; only
+    // the last says where the form is now.
     const observer = new IntersectionObserver(
-      ([entry]) => setVisible(entry?.isIntersecting ?? false),
+      (entries) => setVisible(entries.at(-1)?.isIntersecting ?? false),
       { threshold: mode === "form" ? 0 : 0.5 },
     );
     observer.observe(target);
@@ -104,7 +106,7 @@ function useTwinButtonVisible(enabled: boolean): boolean {
       return;
     }
     const observer = new IntersectionObserver(
-      ([entry]) => setVisible(entry?.isIntersecting ?? false),
+      (entries) => setVisible(entries.at(-1)?.isIntersecting ?? false),
       { threshold: 0.5 },
     );
     observer.observe(twin);

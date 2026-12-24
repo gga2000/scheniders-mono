@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
+import { RPC_MISSING } from "@/lib/payroll-order-facts";
 import type { PayrollRecord, PayrollCalculation } from "@/types/salary";
 import { generatePayslipPDF, type PayslipData } from "@/lib/payroll-pdf-generator";
 import { downloadPayslipBlob } from "@/lib/payslip-download";
@@ -10,6 +11,9 @@ import { downloadPayslipBlob } from "@/lib/payslip-download";
 const PAYSLIP_BUCKET = "payroll-pdfs";
 /** Payslips hold salary details: links last one hour and are made fresh on every read. */
 const PAYSLIP_LINK_SECONDS = 60 * 60;
+
+/** run_payroll's answer when an order on the card was reopened, trashed or paid since the page loaded. */
+export const PAYROLL_ORDERS_CHANGED = "55000";
 
 /**
  * `payroll_records.pdf_url` stores the storage path (`<payroll id>.pdf`), never
@@ -70,7 +74,7 @@ export function usePayroll() {
             amountPaid: number | null = null,
         ): Promise<{ error: string | null; errorCode?: string; record?: PayrollRecord }> => {
             // Record + deductions are written in one DB transaction (amounts re-summed server-side).
-            const { data: created, error: rpcError } = await supabase.rpc("run_payroll", {
+            const payment = {
                 p_employee_id: calculation.employeeId,
                 p_period_start: calculation.periodStart,
                 p_period_end: calculation.periodEnd,
@@ -82,7 +86,17 @@ export function usePayroll() {
                 p_notes: notes ?? null,
                 p_payment_method: paymentMethod,
                 p_amount_paid: amountPaid,
+            };
+            let { data: created, error: rpcError } = await supabase.rpc("run_payroll", {
+                ...payment,
+                p_order_ids: calculation.orderIds,
+                p_orders_counted: calculation.ordersCounted,
             });
+            if (rpcError?.code === RPC_MISSING) {
+                // The page can be live minutes before run_payroll takes the order list: that
+                // payroll is kept by period, which later payrolls respect.
+                ({ data: created, error: rpcError } = await supabase.rpc("run_payroll", payment));
+            }
             if (rpcError || !created) {
                 return { error: rpcError?.message || "Failed to create payroll record", errorCode: rpcError?.code };
             }
@@ -93,9 +107,8 @@ export function usePayroll() {
             // 5. Generate PDF, upload to storage, save its path
             if (payslipMeta) {
                 try {
-                    const fullRecord: PayrollRecord = { ...(record as PayrollRecord), ...calculation };
                     const payslipData: PayslipData = {
-                        record: fullRecord,
+                        record,
                         employeeName: payslipMeta.employeeName,
                         employeeEmail: payslipMeta.employeeEmail,
                         employeeRole: payslipMeta.employeeRole,

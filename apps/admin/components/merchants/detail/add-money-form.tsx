@@ -10,7 +10,7 @@ import { useConsoleLang, useT } from "@/lib/console-lang";
 import { isStaffReason } from "@/lib/billing-lock-tools";
 import { staffTopUpOutOfRange } from "@/lib/quick-top-up";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
-import { Choice, ConfirmButton, ErrorLine, FieldInput, PanelFields, PanelTitle, useWriteFailed, WillHappen } from "./action-ui";
+import { Choice, ConfirmButton, ErrorLine, FieldInput, PanelFields, PanelTitle, ReasonFirst, useWriteFailed, WillHappen } from "./action-ui";
 import { postJson, wasAlreadyDone } from "@/lib/send-json";
 
 const PRESETS = [5_000, 10_000, 50_000, 100_000];
@@ -100,6 +100,7 @@ export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone, su
               setPreset(value);
               setTyped("");
             }}
+            className="px-1 text-center"
           >
             {formatCount(value)}
           </Choice>
@@ -119,13 +120,14 @@ export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone, su
       <StaffReasonInput
         value={how}
         onChange={setHow}
-        placeholder={t("How did it come? Cash at the office, transfer...", "شلون وصلت؟ كاش بالمكتب، تحويل...")}
+        placeholder={t("How did it come? Cash, transfer...", "شلون وصلت؟ كاش، تحويل...")}
         className="mb-3"
       />
       {outOfRange !== null && <p className="mb-2 text-[13px] text-[var(--ink-red)]">{outOfRange}</p>}
       {/* Said once the amount is chosen; only the button waits for how it came (round 20). */}
       {amountOk && <WillHappen>{t("Wallet after:", "المحفظة بعدها:")} {formatIQD(balance + amount)}.</WillHappen>}
       <ErrorLine error={add.error} />
+      {amountOk && <ReasonFirst reason={how}>{t("Write how it came first.", "اكتب شلون وصلت أول.")}</ReasonFirst>}
       <ConfirmButton disabled={!ready || add.isPending} onClick={() => amount !== null && add.mutate(amount)}>
         {add.isPending ? (
           t("Adding...", "دا نضيف…")

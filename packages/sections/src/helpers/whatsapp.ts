@@ -59,7 +59,7 @@ export interface WhatsappCustomerInfo {
 
 const TEMPLATES: Record<"en" | "ar", string> = {
   en: "Hi! I want to order:\n{product_name}\n{product_url}\nPrice: {price}",
-  ar: "مرحبًا! أريد طلب:\n{product_name}\n{product_url}\nالسعر: {price}",
+  ar: "هلا، أريد أطلب:\n{product_name}\n{product_url}\nالسعر: {price}",
 };
 
 function pickTemplate(locale: LocaleCode): string {
@@ -242,9 +242,9 @@ export function whatsappCartLink(
   }
   const c = order.customer;
   if (c && (c.name || c.phone || c.governorate || c.area || c.address)) {
-    parts.push(ar ? "— بيانات التوصيل —" : "— Delivery —");
+    parts.push(ar ? "— معلومات التوصيل —" : "— Delivery —");
     if (c.name) parts.push(ar ? `الاسم: ${c.name}` : `Name: ${c.name}`);
-    if (c.phone) parts.push(ar ? `الهاتف: ${c.phone}` : `Phone: ${c.phone}`);
+    if (c.phone) parts.push(ar ? `الموبايل: ${c.phone}` : `Phone: ${c.phone}`);
     if (c.governorate)
       parts.push(ar ? `المحافظة: ${c.governorate}` : `Governorate: ${c.governorate}`);
     if (c.area) parts.push(ar ? `المنطقة: ${c.area}` : `Area: ${c.area}`);

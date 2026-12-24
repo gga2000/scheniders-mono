@@ -27,8 +27,8 @@ describe("the computer sign-in notice switch", () => {
     const off = draw(false);
     expect(off).toContain("computer_sign_in_notice_v1");
     expect(noticeSwitch(off)).not.toBe("");
-    expect(noticeSwitch(off)).not.toContain("checked");
-    expect(noticeSwitch(draw(true))).toContain("checked");
+    expect(noticeSwitch(off)).not.toContain('checked=""');
+    expect(noticeSwitch(draw(true))).toContain('checked=""');
   });
 
   it("states the same limits the merchant app spends", () => {

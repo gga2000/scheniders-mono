@@ -20,25 +20,68 @@ const PAGE_WINDOW = [
 /** The guide's own card, notes, list, welcome and finish. */
 const GUIDE_OWN = ".merchant-guide-card";
 
-/** True while a window the page opened is on screen and doesn't hold `target` (a selector). */
-export function pageWindowOpen(target: string | null): boolean {
-    const lit = target ? document.querySelector(target) : null;
-    return Array.from(document.querySelectorAll(PAGE_WINDOW)).some((win) => !win.closest(GUIDE_OWN) && !(lit && win.contains(lit)));
+/** The windows the page itself has open. */
+function findPageWindows(): Element[] {
+    return Array.from(document.querySelectorAll(PAGE_WINDOW)).filter((win) => !win.closest(GUIDE_OWN));
 }
 
-function subscribe(onChange: () => void): () => void {
-    const watch = new MutationObserver(onChange);
+function coversTarget(windows: readonly Element[], target: string | null): boolean {
+    if (windows.length === 0) return false;
+    const lit = target ? document.querySelector(target) : null;
+    return windows.some((win) => !(lit && win.contains(lit)));
+}
+
+/** True while a window the page opened is on screen and doesn't hold `target` (a selector). */
+export function pageWindowOpen(target: string | null): boolean {
+    return coversTarget(findPageWindows(), target);
+}
+
+// One watch for every part of the guide, looking through the page at most once
+// a frame. The guide sits on every page, and scrolling Orders changes the page
+// many times a frame: each part searching the whole page on every change took
+// about a fifth of the scroll's script time.
+const listeners = new Set<() => void>();
+let openWindows: Element[] | null = null;
+let stopWatching: (() => void) | null = null;
+
+function startWatching(): () => void {
+    let frame = 0;
+    const look = () => {
+        frame = 0;
+        const before = openWindows?.length ?? 0;
+        openWindows = findPageWindows();
+        if (before > 0 || openWindows.length > 0) listeners.forEach((notify) => notify());
+    };
+    const watch = new MutationObserver(() => {
+        if (!frame) frame = requestAnimationFrame(look);
+    });
+    openWindows = findPageWindows();
     watch.observe(document.body, {
         subtree: true,
         childList: true,
         attributes: true,
         attributeFilter: ["data-state", "aria-modal", "role"],
     });
-    return () => watch.disconnect();
+    return () => {
+        watch.disconnect();
+        cancelAnimationFrame(frame);
+        openWindows = null;
+    };
+}
+
+function subscribe(onChange: () => void): () => void {
+    listeners.add(onChange);
+    stopWatching ??= startWatching();
+    return () => {
+        listeners.delete(onChange);
+        if (listeners.size > 0) return;
+        stopWatching?.();
+        stopWatching = null;
+    };
 }
 
 /** The card steps aside while this is true (see the note at the top). */
 export function usePageWindowOpen(target: string | null): boolean {
-    const read = useCallback(() => pageWindowOpen(target), [target]);
+    const read = useCallback(() => coversTarget(openWindows ?? findPageWindows(), target), [target]);
     return useSyncExternalStore(subscribe, read, () => false);
 }

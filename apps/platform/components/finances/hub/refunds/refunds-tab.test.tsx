@@ -27,7 +27,7 @@ const refund = (id: string, over: Partial<Order> = {}): Order =>
 describe("RefundsTab", () => {
     it("words reasons and product rows in Arabic, including the unspecified reason", () => {
         render(<RefundsTab orders={[refund("r1"), refund("r2", { rejection_reason: "تالف" })]} period={period} compareRange={null} />);
-        expect(screen.getByText("غير محدد")).toBeTruthy();
+        expect(screen.getByText("مو محدد")).toBeTruthy();
         expect(screen.getByText("تالف")).toBeTruthy();
         expect(screen.getAllByText(/مرتجع واحد/).length).toBeGreaterThan(0);
         expect(screen.getByText(/4 قطعة · 2 طلب/)).toBeTruthy();

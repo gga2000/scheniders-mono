@@ -1,8 +1,9 @@
+import { hashKey } from "@tanstack/react-query";
+import { RESEND_WAITS_MS, WAIT_FOR_LINE_MS, isConnectionFailure, resendUntilAnswered, waitForConnection } from "@/lib/connection";
 import { supabase } from "@/lib/supabase";
 import type { Order } from "@/types/order";
 import { normalizeOrder } from "@/lib/order-normalize-utils";
 import { diag } from "@/lib/diag";
-import { perfTrace } from "@/lib/perf-trace";
 import { LoadFailure, loadFailureKindFromStatus } from "@/lib/load-failure";
 import { addDaysToDayKey, baghdadDayStart, type OrderWindow } from "@/lib/order-window";
 import {
@@ -17,6 +18,7 @@ import { FutureOrderDateError, isFutureCreatedAtViolation } from "@/lib/order-da
 import { ExchangedOrderStatusError, isExchangedOriginalStatusViolation } from "@/lib/order-status-guard";
 import { EXPORT_COLUMNS, LIST_COLUMNS, ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
+import { OPEN_RETURN_STATUSES } from "@/lib/refunds/refund-reporting";
 import { runInSequentialBatches, type BatchOutcome, type BulkProgress } from "@/lib/order-bulk-batches";
 import { normalizePhoneForSearch } from "@/lib/order-utils";
 import { cleanSerial, serialKey } from "@/lib/serials/serials";
@@ -27,13 +29,24 @@ import {
     parseOrderSearchTerm,
     rankSearchResults,
 } from "@/lib/order-server-search";
+import type { TrustRow } from "@/lib/customer-trust-risk";
 import {
-    TRUST_RISK_COLUMNS,
-    buildRiskData,
-    normalizePhoneLikeDb,
-    trustKey,
-    type TrustRow,
-} from "@/lib/customer-trust-risk";
+    PAGE,
+    TRUST_LOOKUP_MAX_PHONES,
+    attachRiskData,
+    fetchTrustBook,
+    fetchTrustRows,
+    listPage,
+    listQuery,
+    pageRows,
+    readLatestUpdatedAt,
+    readNarrowWindow,
+    readPage,
+    traced,
+    tracedSync,
+    trustPhones,
+    withRiskData,
+} from "@/lib/orders/window-read";
 
 /** A batch status write gives up after this long; the batch then falls back to per-order writes. */
 const STATUS_BATCH_TIMEOUT_MS = 30_000;
@@ -68,50 +81,8 @@ export function buildVersionedIdFilter(ids: readonly string[], expectedVersions?
  * indexes.
  */
 
-/**
- * Unique phones above which `withRiskData` reads the caller's whole
- * `customer_trust` book (paged, PK order) instead of `phone=in.(...)` chunks:
- * a full-book list touches most customers anyway, and a few 1,000-row pages
- * beat dozens of chunked requests. Measured: 4.6 ms per 1,000-row trust page.
- */
-const TRUST_LOOKUP_MAX_PHONES = 200;
-/** Phones per `in.(...)` request — keeps the URL well under proxy limits. */
-const TRUST_IN_CHUNK = 100;
 /** Order uuids per `in.(...)` request — 100 uuids is ~3.7 KB of URL. */
 const ID_IN_CHUNK = 100;
-const PAGE = 1000;
-
-/**
- * Times a list page whose request failed in transit is re-read before the
- * whole read fails. A list read is several parallel pages; without this one
- * page passing the client's 10s fetch timeout (lib/supabase.ts) failed the
- * read, and React Query's retry re-read every page, the count and the trust
- * book from scratch: measured +12s on a sidebar click to /orders.
- */
-export const PAGE_RETRIES = 1;
-
-/**
- * A failed page read that is worth sending again unchanged: the request got
- * no response (an abort, the timeout, a network error — PostgREST-js reports
- * those as status 0) or the gateway failed (5xx). A 4xx is the request's own
- * fault and fails at once.
- */
-export function isTransientReadFailure(result: { error: unknown; status?: number }): boolean {
-    if (!result.error || typeof result.status !== "number") return false;
-    return result.status === 0 || result.status >= 500;
-}
-
-/** One page GET, re-sent up to PAGE_RETRIES times on a transient failure. Pages are idempotent reads. */
-async function readPage<T extends { error: unknown; status?: number }>(read: () => PromiseLike<T>): Promise<T> {
-    let result = await read();
-    for (let attempt = 1; attempt <= PAGE_RETRIES && isTransientReadFailure(result); attempt++) {
-        diag.warn(`[Diag:Repo] list page failed in transit (status ${result.status}) — re-reading that page, attempt ${attempt}`);
-        perfTrace.markRepeat("list:page-retry", { status: result.status ?? -1, attempt });
-        result = await read();
-    }
-    return result;
-}
-
 const SEARCH_COLUMNS = `${LIST_COLUMNS}, deleted_at, delivery_order_id, waseet_qr_id`;
 /** Delta rows carry `deleted_at` so a soft delete realtime missed still removes the row. */
 const DELTA_COLUMNS = `${LIST_COLUMNS}, deleted_at`;
@@ -123,102 +94,6 @@ const RPC_NOT_FOUND = "PGRST202";
  * load: applying the migration takes effect on the next reload.
  */
 let searchRpcMissing = false;
-
-async function fetchTrustRows(tenantId: string, phones: string[]): Promise<TrustRow[]> {
-    if (phones.length === 0) return [];
-
-    if (phones.length <= TRUST_LOOKUP_MAX_PHONES) {
-        const chunks: string[][] = [];
-        for (let i = 0; i < phones.length; i += TRUST_IN_CHUNK) {
-            chunks.push(phones.slice(i, i + TRUST_IN_CHUNK));
-        }
-        const results = await Promise.all(
-            chunks.map(chunk =>
-                supabase.from("customer_trust").select(TRUST_RISK_COLUMNS).eq("tenant_id", tenantId).in("phone", chunk),
-            ),
-        );
-        const rows: TrustRow[] = [];
-        for (const { data, error } of results) {
-            if (error) throw error;
-            if (data) rows.push(...(data as unknown as TrustRow[]));
-        }
-        return rows;
-    }
-
-    return fetchTrustBook(tenantId);
-}
-
-/**
- * The caller's whole `customer_trust` book for `tenantId`: a count, then every
- * 1,000-row page at once (PK order). RLS (tenant_isolation_all) limits it to
- * the caller's tenants; the tenant filter keeps it to the one the list
- * belongs to.
- */
-async function fetchTrustBook(tenantId: string): Promise<TrustRow[]> {
-    const { count, error: countErr } = await supabase
-        .from("customer_trust")
-        .select("phone", { count: "exact", head: true })
-        .eq("tenant_id", tenantId);
-    if (countErr) throw countErr;
-    const total = count ?? 0;
-    const results = await Promise.all(
-        Array.from({ length: Math.ceil(total / PAGE) }, (_, i) =>
-            readPage(() =>
-                supabase
-                    .from("customer_trust")
-                    .select(TRUST_RISK_COLUMNS)
-                    .eq("tenant_id", tenantId)
-                    .order("tenant_id", { ascending: true })
-                    .order("phone", { ascending: true })
-                    .range(i * PAGE, i * PAGE + PAGE - 1),
-            ),
-        ),
-    );
-    const rows: TrustRow[] = [];
-    for (const { data, error } of results) {
-        if (error) throw error;
-        if (data) rows.push(...(data as unknown as TrustRow[]));
-    }
-    return rows;
-}
-
-/** The distinct normalized phones of `rows` — the keys of their trust rows. */
-function trustPhones(rows: readonly Order[]): string[] {
-    const phones = new Set<string>();
-    for (const row of rows) {
-        const p = normalizePhoneLikeDb(row.phone);
-        if (p) phones.add(p);
-    }
-    return [...phones];
-}
-
-/**
- * Attach `risk_data` to list rows from their tenant's trust rows, reproducing
- * `v_orders_with_risk`'s LEFT JOIN on (tenant_id, normalize_phone(phone)). A
- * row without a trust row gets `buildRiskData(undefined)`, as the view does.
- */
-export function attachRiskData(rows: readonly Order[], trustRows: readonly TrustRow[]): Order[] {
-    const trust = new Map<string, TrustRow>();
-    for (const ct of trustRows) {
-        trust.set(trustKey(ct.tenant_id, normalizePhoneLikeDb(ct.phone)), ct);
-    }
-    return rows.map(row => {
-        const p = normalizePhoneLikeDb(row.phone);
-        const ct = row.tenant_id && p ? trust.get(trustKey(row.tenant_id, p)) : undefined;
-        return { ...row, risk_data: buildRiskData(ct) };
-    });
-}
-
-/**
- * Attach `risk_data` to list rows read from `orders`. `rows` all belong to
- * `tenantId` (every list read below filters on it), so only that tenant's
- * `customer_trust` rows are fetched.
- */
-async function withRiskData(tenantId: string, rows: Order[], trace?: string): Promise<Order[]> {
-    if (rows.length === 0) return rows;
-    const trust = await traced(trace, "trust-rows", () => fetchTrustRows(tenantId, trustPhones(rows)), (r) => ({ rows: r.length }));
-    return tracedSync(trace, "trust-join", () => attachRiskData(rows, trust));
-}
 
 /** Options of a list read. */
 export interface ListReadOptions {
@@ -243,62 +118,12 @@ export interface ListReadOptions {
     withRisk?: boolean;
 }
 
-/** `fn`, timed as `<trace>:<step>` when the read is traced. */
-function traced<T>(trace: string | undefined, step: string, fn: () => PromiseLike<T>, metaOf?: (r: T) => Record<string, number | string | boolean>): Promise<T> {
-    return trace ? perfTrace.span(`${trace}:${step}`, async () => fn(), metaOf) : Promise.resolve(fn());
-}
-
-/** `fn`, timed as the synchronous block `<trace>-<step>` when the read is traced. */
-function tracedSync<T>(trace: string | undefined, step: string, fn: () => T): T {
-    return trace ? perfTrace.time(`${trace}-${step}`, fn) : fn();
-}
-
-/**
- * PostgREST `or` filter for "inside the window": arrived inside it OR was
- * scheduled for a day inside it — the same rule as `belongsInWindow`. Without
- * the second half a postponed order never appears on the day it was postponed
- * to. Values are quoted because ISO timestamps carry the PostgREST-reserved
- * "." and ":". Rides idx_orders_tenant_active_created and
- * idx_orders_scheduled_date (partial, scheduled rows only).
- */
-function windowOrFilter(window: NonNullable<OrderWindow>): string {
-    const fromIso = new Date(window.fromInstant).toISOString();
-    const toIso = new Date(window.toInstant).toISOString();
-    return (
-        `and(created_at.gte."${fromIso}",created_at.lte."${toIso}"),` +
-        `and(scheduled_date.gte.${window.fromDay},scheduled_date.lte.${window.toDay})`
-    );
-}
-
-/** The list's rows: the tenant's live (not trashed, not archived) orders, inside the window when there is one. */
-function listQuery(tenantId: string, window: OrderWindow, columns: string, options?: { count: "exact"; head?: boolean }) {
-    let q = supabase
-        .from("orders")
-        .select(columns, options)
-        .eq("tenant_id", tenantId)
-        .is("deleted_at", null)
-        .eq("is_archived", false);
-    if (window) q = q.or(windowOrFilter(window));
-    return q;
-}
-
-/** Page `i` of the list, in the total order every list read uses; `withCount` also returns the window's exact row count. */
-function listPage(tenantId: string, window: OrderWindow, i: number, withCount = false) {
-    return listQuery(tenantId, window, LIST_COLUMNS, withCount ? { count: "exact" } : undefined)
-        .order("created_at", { ascending: false })
-        // Tie-break on id: parallel pages over a non-unique sort key can
-        // repeat or skip rows at page boundaries, and a skipped row is missing
-        // from every count.
-        .order("id", { ascending: false })
-        .range(i * PAGE, i * PAGE + PAGE - 1);
-}
-
 /** Every live order in one of `statuses`, whatever day it arrived. Paged so a long tail never truncates at the server's row cap. */
 async function readAllInStatus(tenantId: string, statuses: Order["status"][]): Promise<Order[]> {
     const rows: Order[] = [];
     for (let i = 0; ; i++) {
         const page = await readPage(() =>
-            listQuery(tenantId, null, LIST_COLUMNS)
+            listQuery(supabase, tenantId, null, LIST_COLUMNS)
                 .in("status", statuses)
                 .order("created_at", { ascending: false })
                 .order("id", { ascending: false })
@@ -336,18 +161,6 @@ async function readByIds(tenantId: string, ids: readonly string[]): Promise<Orde
     return pageRows(results);
 }
 
-/** Every row of settled list reads, normalized, in order. Throws the first error. */
-function pageRows(pages: ReadonlyArray<{ data: unknown; error: unknown }>): Order[] {
-    const rows: Order[] = [];
-    for (const { data, error } of pages) {
-        if (error) throw error;
-        if (Array.isArray(data)) {
-            for (const row of data as Order[]) rows.push(normalizeOrder(row));
-        }
-    }
-    return rows;
-}
-
 /**
  * The list's head: every pinned row and the newest `limit` rows, with the
  * window's exact row count, in two parallel requests. The preview is null when
@@ -362,11 +175,11 @@ async function readListHead(
     limit: number,
 ): Promise<{ total: number; preview: OrderListPreview | null }> {
     const [top, pinned] = await Promise.all([
-        listQuery(tenantId, window, LIST_COLUMNS, { count: "exact" })
+        listQuery(supabase, tenantId, window, LIST_COLUMNS, { count: "exact" })
             .order("created_at", { ascending: false })
             .order("id", { ascending: false })
             .limit(limit),
-        listQuery(tenantId, window, LIST_COLUMNS)
+        listQuery(supabase, tenantId, window, LIST_COLUMNS)
             .eq("is_pinned", true)
             .order("created_at", { ascending: false })
             .order("id", { ascending: false })
@@ -406,7 +219,7 @@ async function readWideList(tenantId: string, window: OrderWindow, onPreview?: L
         if (onPreview) {
             ({ total, preview: head } = await traced(trace, "head", () => readListHead(tenantId, window, PREVIEW_HEAD_ROWS), (h) => ({ total: h.total, rows: h.preview?.rows.length ?? 0 })));
         } else {
-            const { count, error } = await traced(trace, "count", () => listQuery(tenantId, window, "id", { count: "exact", head: true }));
+            const { count, error } = await traced(trace, "count", () => listQuery(supabase, tenantId, window, "id", { count: "exact", head: true }));
             if (error) throw error;
             total = count ?? 0;
         }
@@ -426,10 +239,10 @@ async function readWideList(tenantId: string, window: OrderWindow, onPreview?: L
         const wholeTrustBook = withRisk && total > TRUST_LOOKUP_MAX_PHONES;
         const headPreview = head;
         const [pages, trustBook] = await Promise.all([
-            traced(trace, "pages", () => Promise.all(Array.from({ length: pageCount }, (_, i) => readPage(() => listPage(tenantId, window, i)))), () => ({ pages: pageCount })),
-            wholeTrustBook ? traced(trace, "trust-book", () => fetchTrustBook(tenantId), (r) => ({ rows: r.length })) : Promise.resolve(null),
+            traced(trace, "pages", () => Promise.all(Array.from({ length: pageCount }, (_, i) => readPage(() => listPage(supabase, tenantId, window, i)))), () => ({ pages: pageCount })),
+            wholeTrustBook ? traced(trace, "trust-book", () => fetchTrustBook(supabase, tenantId), (r) => ({ rows: r.length })) : Promise.resolve(null),
             headPreview
-                ? fetchTrustRows(tenantId, trustPhones(headPreview.rows)).then((trust) => {
+                ? fetchTrustRows(supabase, tenantId, trustPhones(headPreview.rows)).then((trust) => {
                     publish({ ...headPreview, rows: attachRiskData(headPreview.rows, trust), withRisk: true });
                 })
                 : Promise.resolve(),
@@ -439,7 +252,7 @@ async function readWideList(tenantId: string, window: OrderWindow, onPreview?: L
             diag.log(`[Diag:Repo] wide list OK rows=${rows.length} pages=${pageCount} risk=skipped took=${(performance.now() - _t).toFixed(1)}ms`);
             return rows;
         }
-        const trust = trustBook ?? await traced(trace, "trust-rows", () => fetchTrustRows(tenantId, trustPhones(rows)), (r) => ({ rows: r.length }));
+        const trust = trustBook ?? await traced(trace, "trust-rows", () => fetchTrustRows(supabase, tenantId, trustPhones(rows)), (r) => ({ rows: r.length }));
         const result = tracedSync(trace, "trust-join", () => attachRiskData(rows, trust));
         diag.log(`[Diag:Repo] wide list OK rows=${rows.length} pages=${pageCount} took=${(performance.now() - _t).toFixed(1)}ms`);
         return result;
@@ -487,6 +300,19 @@ function searchFailure(error: { message: string }, status: number): LoadFailure 
 /** The largest value the orders.sequence_number column (integer) can hold. */
 const MAX_SEQUENCE_NUMBER = 2_147_483_647;
 
+/** The order as it is now, to tell our own landed write from someone else's. Throws when it cannot be read. */
+async function readForWrite(id: string): Promise<Order | null> {
+    const { data, error } = await supabase.from("orders").select(ORDER_READ_COLUMNS).eq("id", id).maybeSingle();
+    if (error) throw error;
+    return data ? normalizeOrder(data) : null;
+}
+
+/** Whether `order` already holds every value in `updates` (objects compared by content, whatever their key order). */
+function holdsValues(order: Order, updates: Partial<Order>): boolean {
+    const held = new Map<string, unknown>(Object.entries(order));
+    return Object.entries(updates).every(([key, value]) => hashKey([held.get(key) ?? null]) === hashKey([value ?? null]));
+}
+
 export const orderRepository = {
     /**
      * Every active (non-archived, not trashed) order, newest first — the
@@ -508,7 +334,7 @@ export const orderRepository = {
         // The full read: labels need print_count, which list rows do not carry.
         // Refund pickups wait in return_pending (create_after_sale_order), not confirmed,
         // but go out with the same courier run. Replacements are created confirmed.
-        const { data, error } = await listQuery(tenantId, null, ORDER_READ_COLUMNS)
+        const { data, error } = await listQuery(supabase, tenantId, null, ORDER_READ_COLUMNS)
             .or("status.eq.confirmed,and(status.eq.return_pending,is_return.eq.true)")
             .order("created_at", { ascending: true })
             .order("id", { ascending: true })
@@ -524,7 +350,7 @@ export const orderRepository = {
      * narrow columns, bounded by the queue's oldest order.
      */
     async findShippedSince(tenantId: string, sinceIso: string): Promise<Order[]> {
-        const { data, error } = await listQuery(tenantId, null, DISPATCH_TWIN_COLUMNS)
+        const { data, error } = await listQuery(supabase, tenantId, null, DISPATCH_TWIN_COLUMNS)
             .in("status", ["in_transit", "delivered", "completed"])
             .gte("created_at", sinceIso)
             // Newest first: if the cap ever bites, it drops the oldest, which can
@@ -543,7 +369,7 @@ export const orderRepository = {
      * timeout aborted it and the check was reported as an error (SCHENIDERS-17).
      */
     async countWindow(tenantId: string, window: OrderWindow): Promise<number> {
-        const { count, error } = await readPage(() => listQuery(tenantId, window, "id", { count: "exact", head: true }));
+        const { count, error } = await readPage(() => listQuery(supabase, tenantId, window, "id", { count: "exact", head: true }));
         if (error) throw error;
         return count ?? 0;
     },
@@ -555,7 +381,7 @@ export const orderRepository = {
      * refreshes it (the whole trust book when there are many customers).
      */
     async findTrustFor(tenantId: string, rows: readonly Order[]): Promise<TrustRow[]> {
-        return fetchTrustRows(tenantId, trustPhones(rows));
+        return fetchTrustRows(supabase, tenantId, trustPhones(rows));
     },
 
     async findHead(tenantId: string, window: OrderWindow, limit = PREVIEW_HEAD_ROWS): Promise<{ total: number; preview: OrderListPreview | null }> {
@@ -635,33 +461,7 @@ export const orderRepository = {
     async findWindow(tenantId: string, window: OrderWindow, opts: ListReadOptions = {}): Promise<Order[]> {
         if (!window) return this.findAll(tenantId, opts);
         if (windowWantsPreview(window)) return readWideList(tenantId, window, opts.onPreview, opts.trace, opts.withRisk !== false);
-
-        const _t = performance.now();
-
-        // The first page carries the exact count, then the rest are read
-        // together. A narrow window (the default view is one day) fits in that
-        // first page, so the list costs one round trip, not a count HEAD and
-        // then the page: on the critical path to the first card.
-        //
-        // Deliberately NOT a bare `.limit(n)`: truncating would leave the list
-        // showing 1,000 rows while the status chips report the real total, i.e.
-        // the list silently disagreeing with its own counts. The payload win
-        // comes from the window being narrow, never from dropping rows the
-        // merchant filtered for.
-        const first = await traced(opts.trace, "first-page", () => readPage(() => listPage(tenantId, window, 0, true)));
-        if (first.error) throw first.error;
-
-        const totalRows = first.count ?? 0;
-        const pageCount = Math.ceil(totalRows / PAGE);
-        const rest = pageCount > 1
-            ? await traced(opts.trace, "pages", () => Promise.all(
-                Array.from({ length: pageCount - 1 }, (_, i) => readPage(() => listPage(tenantId, window, i + 1))),
-            ), () => ({ pages: pageCount - 1 }))
-            : [];
-        const rows = tracedSync(opts.trace, "normalize", () => pageRows([first, ...rest]));
-
-        diag.log(`[Diag:Repo] findWindow rows=${rows.length} pages=${pageCount} took=${(performance.now() - _t).toFixed(1)}ms`);
-        return opts.withRisk === false ? rows : withRiskData(tenantId, rows, opts.trace);
+        return readNarrowWindow(supabase, tenantId, window, opts);
     },
 
     /**
@@ -683,6 +483,24 @@ export const orderRepository = {
                 .gte("refund_paid_at", fromTs)
                 .lt("refund_paid_at", untilTs)
                 .order("refund_paid_at", { ascending: false })
+                .order("id", { ascending: false })
+                .range(from, to),
+        );
+        return rows.map((row) => normalizeOrder(row as Order));
+    },
+
+    /** Every return of the shop that has not paid the customer yet, whatever day it was made. */
+    async findOpenReturns(tenantId: string): Promise<Order[]> {
+        const rows = await fetchAllPages<unknown>((from, to) =>
+            supabase
+                .from("orders")
+                .select(LIST_COLUMNS)
+                .eq("tenant_id", tenantId)
+                .is("deleted_at", null)
+                .eq("is_archived", false)
+                .eq("is_return", true)
+                .in("status", OPEN_RETURN_STATUSES)
+                .order("created_at", { ascending: false })
                 .order("id", { ascending: false })
                 .range(from, to),
         );
@@ -729,7 +547,7 @@ export const orderRepository = {
             .order("updated_at", { ascending: false });
 
         if (error) throw error;
-        return withRiskData(tenantId, (data || []).map(row => normalizeOrder(row as unknown as Order)));
+        return withRiskData(supabase, tenantId, (data || []).map(row => normalizeOrder(row as unknown as Order)));
     },
 
     /**
@@ -741,15 +559,7 @@ export const orderRepository = {
      * as the realtime heartbeat's check.
      */
     async findLatestUpdatedAt(tenantId: string): Promise<string | null> {
-        const { data, error } = await supabase
-            .from("orders")
-            .select("updated_at")
-            .eq("tenant_id", tenantId)
-            .order("updated_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-        if (error) throw error;
-        return (data as { updated_at: string | null } | null)?.updated_at ?? null;
+        return readLatestUpdatedAt(supabase, tenantId);
     },
 
     /** Fetch all archived orders, newest first. */
@@ -774,7 +584,7 @@ export const orderRepository = {
             if (pageOrders.length < step) break;
         }
 
-        return withRiskData(tenantId, rows);
+        return withRiskData(supabase, tenantId, rows);
     },
 
     /**
@@ -833,7 +643,7 @@ export const orderRepository = {
         }
 
         const ranked = rankSearchResults(parsed, [rows], cappedLimit);
-        return withRiskData(tenantId, ranked.map(row => normalizeOrder(row)));
+        return withRiskData(supabase, tenantId, ranked.map(row => normalizeOrder(row)));
     },
 
     /**
@@ -859,7 +669,7 @@ export const orderRepository = {
      * Trashed orders are left out, as they are from the list.
      */
     async findByIds(tenantId: string, ids: readonly string[]): Promise<Order[]> {
-        return withRiskData(tenantId, await readByIds(tenantId, ids));
+        return withRiskData(supabase, tenantId, await readByIds(tenantId, ids));
     },
 
     /**
@@ -868,7 +678,7 @@ export const orderRepository = {
      * parcels never truncates at the server's row cap.
      */
     async findInTransit(tenantId: string): Promise<Order[]> {
-        return withRiskData(tenantId, await readAllInStatus(tenantId, ["in_transit"]));
+        return withRiskData(supabase, tenantId, await readAllInStatus(tenantId, ["in_transit"]));
     },
 
     /**
@@ -1010,8 +820,28 @@ export const orderRepository = {
      * incremented server-side by the `increment_orders_version` trigger on every
      * UPDATE, so it always moves. `updated_at` was not maintained on platform
      * writes, which silently disabled this guard entirely (CON-1).
+     *
+     * A write that got no answer is sent again, by us or by the browser itself
+     * when a kept-open connection was cut. It may have landed all the same; the
+     * resend then conflicts with it, so on a conflict the row is read
+     * back, and one that already holds every value we sent is our own write.
      */
     async update(id: string, updates: Partial<Order>, expectedVersion?: number): Promise<Order> {
+        return resendUntilAnswered(async () => {
+            try {
+                return await this.updateOnce(id, updates, expectedVersion);
+            } catch (error) {
+                if (!(error instanceof Error) || error.message !== "CONFLICT_DETECTED") throw error;
+                const current = await readForWrite(id);
+                if (!current || !holdsValues(current, updates)) throw error;
+                diag.log(`[Diag:Repo] update CONFLICT resolved: our own write had already landed for ${id}`);
+                return current;
+            }
+        });
+    },
+
+    /** One try of `update`. */
+    async updateOnce(id: string, updates: Partial<Order>, expectedVersion?: number): Promise<Order> {
         const _t = performance.now();
         diag.log(`[Diag:Repo] update START orderId=${id} fields=${Object.keys(updates).join(',')} expectedVersion=${expectedVersion}`);
 
@@ -1055,7 +885,9 @@ export const orderRepository = {
 
     /**
      * Update order status with automatic timestamp fields. Verifies write.
-     * Includes retry (2 attempts) and a 10s timeout per attempt.
+     * A failed write is tried once more; one that got no answer is sent again
+     * for about 20 s, and waits for the line while it is down. The version
+     * guard makes every resend safe.
      */
     async updateStatus(
         id: string,
@@ -1073,12 +905,8 @@ export const orderRepository = {
             changedByAvatar: last_status_changed_by_avatar,
         });
 
-        // Retry with backoff: 2 attempts, 1s delay between
-        const MAX_RETRIES = 2;
-        let lastError: unknown;
-
         diag.log(`[Diag:Repo] updateStatus START orderId=${id} status=${status} expectedVersion=${expectedVersion}`);
-        for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+        for (let attempt = 0; ; attempt++) {
             try {
                 const t0 = performance.now();
                 // Wrap the Supabase call with a timeout to prevent infinite hangs
@@ -1122,8 +950,8 @@ export const orderRepository = {
                 }
                 diag.log(`[updateStatus] attempt ${attempt + 1} SUCCESS for ${id} in ${elapsed}ms, status=${data.status}`);
                 return normalizeOrder(data);
-            } catch (err) {
-                lastError = err;
+            } catch (caught) {
+                let err: unknown = caught;
                 diag.warn(`[updateStatus] attempt ${attempt + 1} error for ${id}:`, err instanceof Error ? err.message : err);
 
                 // A CONFLICT after a retry is usually OUR OWN earlier attempt that
@@ -1132,14 +960,15 @@ export const orderRepository = {
                 // write landed and this is a false conflict. Anything else is a
                 // genuine concurrent edit and must still surface.
                 if (err instanceof Error && err.message === "CONFLICT_DETECTED" && attempt > 0) {
-                    const { data: current } = await supabase
-                        .from("orders")
-                        .select(ORDER_READ_COLUMNS)
-                        .eq("id", id)
-                        .maybeSingle();
-                    if (current && current.status === status) {
-                        diag.log(`[updateStatus] CONFLICT resolved: our own write had already landed for ${id}`);
-                        return normalizeOrder(current);
+                    try {
+                        const current = await readForWrite(id);
+                        if (current?.status === status) {
+                            diag.log(`[updateStatus] CONFLICT resolved: our own write had already landed for ${id}`);
+                            return current;
+                        }
+                    } catch (readError) {
+                        // No answer to the check either: still unknown, so try again below.
+                        err = readError;
                     }
                 }
 
@@ -1148,15 +977,14 @@ export const orderRepository = {
                 if (err instanceof Error && (err.message === "CONFLICT_DETECTED" || err.message.includes("row not found"))) {
                     throw err;
                 }
-                
-                // Don't retry on the last attempt
-                if (attempt < MAX_RETRIES - 1) {
-                    await new Promise(r => setTimeout(r, 1000));
-                }
+
+                const noAnswer = isConnectionFailure(err);
+                const wait = noAnswer ? RESEND_WAITS_MS[attempt] : attempt === 0 ? 1_000 : undefined;
+                if (wait === undefined) throw err;
+                await new Promise(r => setTimeout(r, wait));
+                if (noAnswer) await waitForConnection(WAIT_FOR_LINE_MS);
             }
         }
-
-        throw lastError;
     },
 
     /**

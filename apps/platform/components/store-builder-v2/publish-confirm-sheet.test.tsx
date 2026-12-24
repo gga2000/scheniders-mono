@@ -304,4 +304,20 @@ describe("PublishConfirmSheet — diff section", () => {
         expect(screen.getByTestId("publish-confirm-sheet-reload")).toBeTruthy();
         expect(screen.queryByTestId("publish-confirm-sheet-publish-anyway")).toBeNull();
     });
+
+    it("a locked tool says what to switch off", () => {
+        render(
+            <PublishConfirmSheet
+                open={true}
+                openChecks={[]}
+                onClose={() => {}}
+                onPublishAnyway={() => {}}
+                onJumpToFix={() => {}}
+                error="locked"
+                config={makeConfig({})}
+                publishedConfig={null}
+            />,
+        );
+        expect(screen.getByTestId("publish-confirm-sheet-error").textContent).toMatch(/your plan does not open/i);
+    });
 });
