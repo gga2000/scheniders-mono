@@ -43,7 +43,7 @@ export function CheckoutForm({ tenantId }: Props) {
     setError(null);
 
     if (items.length === 0) {
-      setError("السلة فارغة");
+      setError("ماكو شي بسلتك");
       return;
     }
 
@@ -65,7 +65,7 @@ export function CheckoutForm({ tenantId }: Props) {
       });
 
       if (!result.success) {
-        setError(result.error ?? "فشل إنشاء الطلب");
+        setError(result.error ?? "ما كدرنا نسجّل طلبك. جرّب مرة ثانية.");
         return;
       }
 
@@ -75,12 +75,12 @@ export function CheckoutForm({ tenantId }: Props) {
     });
   }
 
-  if (!mounted) return <div className="text-center py-8 text-zinc-500">جارٍ التحميل...</div>;
+  if (!mounted) return <div className="text-center py-8 text-zinc-500">دا نحمّل…</div>;
 
   if (items.length === 0) {
     return (
       <div className="text-center py-12 text-zinc-500">
-        السلة فارغة. تفضل بإضافة منتجات أولاً.
+        ماكو شي بسلتك. ضيف منتجات أول.
       </div>
     );
   }
@@ -102,7 +102,7 @@ export function CheckoutForm({ tenantId }: Props) {
         </div>
 
         <div>
-          <label htmlFor="phone" className="block text-sm font-medium mb-1">رقم الهاتف</label>
+          <label htmlFor="phone" className="block text-sm font-medium mb-1">رقم الموبايل</label>
           <input
             id="phone"
             type="tel"
@@ -148,7 +148,7 @@ export function CheckoutForm({ tenantId }: Props) {
         </div>
 
         <div>
-          <label htmlFor="address" className="block text-sm font-medium mb-1">العنوان التفصيلي</label>
+          <label htmlFor="address" className="block text-sm font-medium mb-1">العنوان بالتفصيل</label>
           <textarea
             id="address"
             required
@@ -183,7 +183,7 @@ export function CheckoutForm({ tenantId }: Props) {
           disabled={pending}
           className="w-full bg-brand-primary text-white py-3 rounded-lg font-bold hover:opacity-90 disabled:opacity-50"
         >
-          {pending ? "جارٍ الإرسال..." : "تأكيد الطلب (الدفع عند الاستلام)"}
+          {pending ? "دا ندز طلبك…" : "ثبّت طلبي (الدفع عند الاستلام)"}
         </button>
       </form>
 

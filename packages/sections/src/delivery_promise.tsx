@@ -194,7 +194,7 @@ function DeliveryPromise({
             {visitorIsBaghdad && (
               <div className="absolute -top-3 -right-3 animate-sticker-pop motion-reduce:animate-none">
                 <Sticker bg="pink" rotate={6} size="xs">
-                  {locale !== "en" ? "أنت هنا" : "You're here"}
+                  {locale !== "en" ? "انت هنا" : "You're here"}
                 </Sticker>
               </div>
             )}
@@ -220,7 +220,7 @@ function DeliveryPromise({
             {visitorGov && !visitorIsBaghdad && (
               <div className="absolute -top-3 -right-3 animate-sticker-pop motion-reduce:animate-none">
                 <Sticker bg="pink" rotate={6} size="xs">
-                  {locale !== "en" ? "أنت هنا" : "You're here"}
+                  {locale !== "en" ? "انت هنا" : "You're here"}
                 </Sticker>
               </div>
             )}
@@ -240,7 +240,7 @@ function DeliveryPromise({
         {covered.length > 0 && (
           <div className="mt-5">
             <p className="font-label font-bold text-xs uppercase tracking-[0.2em] mb-2">
-              {locale !== "en" ? "نوصل إلى" : "We ship to"}
+              {locale !== "en" ? "نوصّل لهاي المحافظات" : "We ship to"}
             </p>
             <div className="flex flex-wrap gap-2">
               {covered.map((g) => (

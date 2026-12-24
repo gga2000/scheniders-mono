@@ -6,9 +6,9 @@
  *  - A return is NOT set to `rejected` here: the returns desk does that when
  *    the parcel is scanned back in, and routes the stock (process_return). A
  *    rejected order arriving at the returns desk reads as an anomaly there.
- *  - Partial deliveries and courier price changes change the money; the Prime
- *    payment PDF import resolves them, as it does today. On a refund or a
- *    replacement they are how the trip normally ends (lib/prime/sync closes it).
+ *  - A partial delivery or a courier price change flags the order, unless it
+ *    is what we asked for all along (lib/prime/delivered-amount): then the
+ *    sync delivers it. The flagged ones wait on the Prime page's work list.
  */
 import type { Order } from "@/types/order";
 import { PRIME_RETURNING } from "@/lib/prime/chip-state";

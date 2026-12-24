@@ -142,11 +142,6 @@ export interface OrderRow {
 /** The order fields the money at the door is read from. */
 export type PrimeDoorOrder = Pick<OrderRow, "price" | "delivery_fee" | "payment_status" | "is_return" | "is_replacement">;
 
-/** Whether the amount Prime reports for an order's parcel is what our books expect at its door: the payment check's own rule. */
-export function primeAmountAsExpected(order: PrimeDoorOrder, primeAmount: number): boolean {
-    return primeCollectedAsExpected({ collect: receiptCollect(order), paysCustomer: parcelPaysCustomer(order) }, Math.round(primeAmount));
-}
-
 /**
  * What Prime should collect on an order's parcel. A refund trip pays the
  * customer back, so it is negative: the refund (a negative price) plus the

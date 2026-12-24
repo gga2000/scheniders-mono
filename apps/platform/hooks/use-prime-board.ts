@@ -1,50 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { z } from "zod";
-import { useAuth } from "@/components/auth/auth-provider";
-import { fetchFollowedShipments, PRIME_VIEW_COLUMNS, primeShipmentRowSchema, primeShipmentsKey, primeViewFromRow } from "@/hooks/use-prime-shipments";
-import { supabase } from "@/lib/supabase";
-import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
-import { baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
+import { primeViewFromRow, usePrimeRows, type BoardRows, type PrimeBoardOrder } from "@/hooks/use-prime-shipments";
 import { primeBoard, type PrimeBoard, type PrimeBoardParcel } from "@/lib/prime/board";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import { primeCollectIqd } from "@/lib/prime/pay-placeholder";
-import type { Order } from "@/types/order";
 
-const REFRESH_MS = 60_000;
-
-const ORDER_COLUMNS = "id, order_id, customer_name, city, governorate_code, phone, status, price, delivery_fee, discount_amount, payment_status, address_details, is_return, is_replacement";
-
-/** The order fields the Prime page shows and the parcel panel (resend form) edits. */
-export type PrimeBoardOrder = Pick<
-    Order,
-    | "id" | "order_id" | "customer_name" | "city" | "governorate_code" | "phone" | "price" | "delivery_fee" | "discount_amount" | "payment_status"
-    | "address_details" | "is_return" | "is_replacement"
-> & { status: string };
-
-const absent = <T>(v: T | null) => v ?? undefined;
-
-const orderSchema = z.object({
-    id: z.string(),
-    order_id: z.string(),
-    customer_name: z.string().nullable().transform((v) => v ?? ""),
-    city: z.string().nullable().transform(absent),
-    governorate_code: z.string().nullable().transform(absent),
-    phone: z.string().nullable().transform((v) => v ?? ""),
-    status: z.string(),
-    price: z.coerce.number().nullable().transform((v) => v ?? 0),
-    delivery_fee: z.coerce.number().nullable().transform(absent),
-    discount_amount: z.coerce.number().nullable().transform(absent),
-    payment_status: z.enum(["pending", "cod", "prepaid", "partial", "paid"]),
-    address_details: z.string().nullable().transform(absent),
-    // A refund collects nothing at the door (lib/order-money doorCashAmounts).
-    is_return: z.boolean().nullable().transform((v) => v ?? false),
-    is_replacement: z.boolean().nullable().transform((v) => v ?? false),
-}) satisfies z.ZodType<PrimeBoardOrder>;
-
-const boardRowSchema = primeShipmentRowSchema.extend({ payment_id: z.coerce.number().nullish(), orders: orderSchema });
+export type { BoardRows, PrimeBoardOrder };
 
 export interface PrimeBoardData {
     board: PrimeBoard;
@@ -58,49 +20,21 @@ export interface PrimeBoardData {
     readAt: number;
 }
 
-async function fetchBoardRows(tenantId: string) {
-    const today = new Date(baghdadDayStart(baghdadDayKey(Date.now()))).toISOString();
-    const select = `${PRIME_VIEW_COLUMNS}, payment_id, orders!inner(${ORDER_COLUMNS})`;
-    // Open parcels whatever their age (and the ones of cancelled orders), plus whatever moved or was
-    // handed over today. Trashed orders are left out, as the list leaves them
-    // out; every page is read, since the API stops at 1000 rows without an error.
-    const [open, todays] = await Promise.all([
-        fetchFollowedShipments(tenantId, select, { withTrashed: false }),
-        fetchAllPages<unknown>((from, to) =>
-            supabase.from("prime_shipments").select(select).eq("tenant_id", tenantId).is("orders.deleted_at", null)
-                .or(`sent_at.gte.${today},status_changed_at.gte.${today}`).order("id").range(from, to),
-        ),
-    ]);
-    const byOrder = new Map<string, z.infer<typeof boardRowSchema>>();
-    for (const row of z.array(boardRowSchema).parse([...open, ...todays])) byOrder.set(row.order_id, row);
-    return [...byOrder.values()];
-}
+const wholeRows = (rows: BoardRows) => rows;
 
 /**
  * The Prime page's data: every parcel out with Prime and today's, with the
  * order fields the page needs, laid out as the board (see lib/prime/board).
- * Keyed under the Prime shipments key, so a resend or a status change
- * refreshes it with the order cards.
+ * Read with the order cards' chips (usePrimeRows), so a resend or a status
+ * change refreshes both.
  */
 export function usePrimeBoard(enabled: boolean) {
-    const { session, clientReady, tenantId } = useAuth();
-    const query = useQuery({
-        queryKey: [...primeShipmentsKey(tenantId), "board"],
-        enabled: enabled && !!session && clientReady && !!tenantId,
-        staleTime: 30_000,
-        refetchInterval: REFRESH_MS,
-        queryFn: () => {
-            if (!tenantId) throw new Error("No active tenant");
-            return fetchBoardRows(tenantId);
-        },
-    });
+    const query = usePrimeRows(enabled, wholeRows);
 
     const data = useMemo(() => (query.data ? boardData(query.data, query.dataUpdatedAt) : null), [query.data, query.dataUpdatedAt]);
 
     return { data, isPending: query.isPending, isError: query.isError, refetch: query.refetch };
 }
-
-export type BoardRows = Awaited<ReturnType<typeof fetchBoardRows>>;
 
 /**
  * Every card and chip that reads the board shares one query result, so the
@@ -130,6 +64,8 @@ export function buildBoardData(rows: BoardRows, readAt: number): PrimeBoardData 
     const paidBy = new Map<string, number>();
     const parcels: PrimeBoardParcel[] = [];
     for (const row of rows) {
+        // Trashed orders are left out, as the list leaves them out.
+        if (row.orders.deleted_at !== null) continue;
         const view = primeViewFromRow(row);
         const order = row.orders;
         const collect = primeCollectIqd(view.receiptAmountIqd, order);

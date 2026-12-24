@@ -43,7 +43,7 @@ export default function FashionHome({ tenant, products, categories }: TemplateHo
             {hero?.title ?? "مجموعة جديدة"}
           </h1>
           <p className="text-xl opacity-90 mb-6 max-w-md">
-            {hero?.subtitle ?? "اكتشف أحدث صيحات الموضة"}
+            {hero?.subtitle ?? "شوف آخر صيحات الموضة"}
           </p>
           <a
             href="#products"
@@ -73,7 +73,7 @@ export default function FashionHome({ tenant, products, categories }: TemplateHo
     products: (
       <section key="products" id="products" className="py-12 bg-zinc-50 flex-1">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-bold mb-8 tracking-tight">جميع المنتجات</h2>
+          <h2 className="text-2xl font-bold mb-8 tracking-tight">كل المنتجات</h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {rest.map((p) => (
               <ProductCard key={p.id} product={p} variant="elegant" />
@@ -86,7 +86,7 @@ export default function FashionHome({ tenant, products, categories }: TemplateHo
     about: about?.enabled ? (
       <section key="about" className="py-16 bg-zinc-900 text-white">
         <div className="max-w-4xl mx-auto px-4 text-center">
-          <h2 className="text-3xl font-bold mb-6 tracking-tight">{about.title || "من نحن"}</h2>
+          <h2 className="text-3xl font-bold mb-6 tracking-tight">{about.title || "منو احنا"}</h2>
           <AboutBody className="text-zinc-300 leading-relaxed text-lg prose prose-sm max-w-none prose-invert" body={about.body} />
         </div>
       </section>

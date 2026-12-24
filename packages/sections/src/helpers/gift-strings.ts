@@ -18,7 +18,7 @@ const STRINGS = {
   see_all: { ar: "شوف كل الهدايا", en: "See every gift", ku: "هەموو دیارییەکان ببینە" },
   choose_first: { ar: "اختار الخيار أول.", en: "Choose an option first.", ku: "سەرەتا هەڵبژاردەیەک دیاری بکە." },
   back: { ar: "رجوع", en: "Back", ku: "گەڕانەوە" },
-  close: { ar: "سكّر", en: "Close", ku: "دابخە" },
+  close: { ar: "إغلاق", en: "Close", ku: "دابخە" },
   step_of: { ar: "الخطوة {n} من 3", en: "Step {n} of 3", ku: "هەنگاوی {n} لە 3" },
   // Step 1: the card
   card_title: { ar: "الكارت", en: "The card", ku: "کارتەکە" },
@@ -28,7 +28,7 @@ const STRINGS = {
   message_label: { ar: "رسالة الكارت", en: "Card message", ku: "نامەی کارت" },
   message_hint: { ar: "اكتب اللي بقلبك...", en: "Write what you feel...", ku: "ئەوەی لە دڵتدایە بنووسە..." },
   anonymous: { ar: "بدون اسمي", en: "Without my name", ku: "بەبێ ناوی من" },
-  anonymous_hint: { ar: "يكتب على الكارت «{sign}»", en: "The card says “{sign}”", ku: "لەسەر کارتەکە دەنووسرێت «{sign}»" },
+  anonymous_hint: { ar: "ينكتب على الكارت «{sign}»", en: "The card says “{sign}”", ku: "لەسەر کارتەکە دەنووسرێت «{sign}»" },
   next_who: { ar: "التالي: لمن؟", en: "Next: who is it for?", ku: "دواتر: بۆ کێیە؟" },
   // Step 2: the receiver
   who_title: { ar: "لمن الهدية؟", en: "Who is it for?", ku: "دیارییەکە بۆ کێیە؟" },
@@ -40,7 +40,7 @@ const STRINGS = {
   address_hint: { ar: "مثلاً: زيونة، قرب...", en: "e.g. the area, near...", ku: "بۆ نموونە: ناوچە، نزیک..." },
   when: { ar: "يوم ووقت التوصيل", en: "Delivery day and time", ku: "ڕۆژ و کاتی گەیاندن" },
   surprise: { ar: "خليها مفاجأة", en: "Keep it a surprise", ku: "با سەرسوڕهێنەر بێت" },
-  surprise_hint: { ar: "نأكد الطلب وياك إنت، مو وياه", en: "We confirm with you, never with them", ku: "تەنها لەگەڵ تۆ پشتڕاستی دەکەینەوە" },
+  surprise_hint: { ar: "نأكد الطلب وياك انت، مو وياه", en: "We confirm with you, never with them", ku: "تەنها لەگەڵ تۆ پشتڕاستی دەکەینەوە" },
   next_you: { ar: "التالي: منك", en: "Next: from you", ku: "دواتر: لە تۆوە" },
   need_recipient: {
     ar: "نحتاج اسم المستلم ورقمه وعنوانه حتى نوصلها.",
@@ -55,7 +55,7 @@ const STRINGS = {
   how_pay: { ar: "شلون تدفع؟", en: "How will you pay?", ku: "چۆن پارە دەدەیت؟" },
   pay_sender: { ar: "أدفع قبل بالتحويل", en: "I pay first by transfer", ku: "پێشتر بە گواستنەوە پارە دەدەم" },
   pay_sender_hint: {
-    ar: "نرسلك رقم التحويل بعد ما نأكد الطلب وياك",
+    ar: "ندزلك رقم التحويل بعد ما نأكد الطلب وياك",
     en: "We send the transfer details once we confirm with you",
     ku: "دوای پشتڕاستکردنەوە لەگەڵت زانیاری گواستنەوە دەنێرین",
   },
@@ -70,14 +70,14 @@ const STRINGS = {
   offer: { ar: "خصم العرض", en: "Offer", ku: "داشکاندنی ئۆفەر" },
   arrives: { ar: "يوصل", en: "Arrives", ku: "دەگات" },
   total: { ar: "المجموع", en: "Total", ku: "کۆی گشتی" },
-  send: { ar: "أرسل الهدية", en: "Send the gift", ku: "دیارییەکە بنێرە" },
-  sending: { ar: "دا نرسل...", en: "Sending...", ku: "دەنێردرێت..." },
+  send: { ar: "دز الهدية", en: "Send the gift", ku: "دیارییەکە بنێرە" },
+  sending: { ar: "دا ندز...", en: "Sending...", ku: "دەنێردرێت..." },
   calm_sender: {
     ar: "ما تحوّل شي قبل ما نأكد الطلب وياك.",
     en: "Transfer nothing before we confirm with you.",
     ku: "هیچ مەگوازەرەوە پێش ئەوەی لەگەڵت پشتڕاستی بکەینەوە.",
   },
-  calm_recipient: { ar: "المستلم يدفع بس لمن يستلم الهدية.", en: "They pay only when it arrives.", ku: "وەرگر تەنها لە کاتی گەیشتن پارە دەدات." },
+  calm_recipient: { ar: "المستلم يدفع بس لما يستلم الهدية.", en: "They pay only when it arrives.", ku: "وەرگر تەنها لە کاتی گەیشتن پارە دەدات." },
   need_sender: { ar: "اكتب اسمك ورقمك حتى نأكد الطلب وياك.", en: "Add your name and number so we can confirm with you.", ku: "ناو و ژمارەکەت بنووسە بۆ پشتڕاستکردنەوە." },
   failed: { ar: "ما وصل الطلب. جرّب مرة ثانية.", en: "The order did not go through. Try again.", ku: "داواکارییەکە نەگەیشت. دووبارە هەوڵ بدەوە." },
   price_changed: {
@@ -108,13 +108,13 @@ const STRINGS = {
     ku: "دەگاتە {name}. لەسەر {phone} لەگەڵت پشتڕاستی دەکەینەوە.",
   },
   done_duplicate: {
-    ar: "هذا الطلب وصلنا قبل شوية، ما نحتاج نرسله مرة ثانية.",
+    ar: "هذا الطلب وصلنا قبل شوية، ما تحتاج تدزه مرة ثانية.",
     en: "We already have this order from a few minutes ago.",
     ku: "ئەم داواکارییە پێشتر گەیشتووە.",
   },
   checking: { ar: "دا نتأكد إن طلبك وصل...", en: "Checking your order arrived...", ku: "دڵنیا دەبینەوە داواکارییەکەت گەیشتووە..." },
   unconfirmed: {
-    ar: "ما وصلنا جواب. لا ترسلها مرة ثانية، راسلنا حتى نتأكد.",
+    ar: "ما وصلنا جواب. لا تدزها مرة ثانية، راسلنا حتى نتأكد.",
     en: "We got no answer. Don't send it again; message us and we will check.",
     ku: "وەڵام نەگەیشت. دووبارە مەینێرەوە، نامەمان بۆ بنێرە.",
   },

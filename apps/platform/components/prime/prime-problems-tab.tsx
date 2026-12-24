@@ -14,6 +14,7 @@ import {
   Lightbulb,
   MapPin,
   MessageCircle,
+  PackageCheck,
   PackageOpen,
   PhoneCall,
   Search,
@@ -42,6 +43,7 @@ import { usePrimeProblemMark } from "@/hooks/use-prime-shipments";
 import type { PrimeTicketView } from "@/hooks/use-prime-tickets";
 import { toast } from "@/hooks/use-toast";
 import { primeAnswerFresh, type PrimeAddressAnswer } from "@/lib/prime/address-answer";
+import { primeAmountAgrees } from "@/lib/prime/delivered-amount";
 import { baghdadDayKey } from "@/lib/order-window";
 import { primeChipState } from "@/lib/prime/chip-state";
 import {
@@ -60,6 +62,7 @@ import {
 import { postponedByDay, primeCalls } from "@/lib/prime/calls";
 import { primeReasonNote, primeTrack } from "@/lib/prime/track";
 import { formatPrimeDay, primeDayLabel, primeWhen } from "@/lib/prime/when";
+import { orderListTotal } from "@/lib/order-money";
 import { formatTime } from "@/lib/order-format-utils";
 import { cn, formatCount } from "@/lib/utils";
 import {
@@ -656,6 +659,7 @@ const KIND_LOOK: Record<PrimeWorkKind, { edge: string; icon: LucideIcon }> =
     stuck: { edge: "bg-[#F5A524]", icon: Hourglass },
     late: { edge: "bg-[#F5A524]", icon: Timer },
     not_picked: { edge: "bg-[#F5A524]", icon: PackageOpen },
+    settle: { edge: "bg-[#A8A29E]", icon: PackageCheck },
     cancelled_by_prime: { edge: "bg-[#A8A29E]", icon: Ban },
   };
 
@@ -721,6 +725,7 @@ function ProblemRow({
     hasPhone: order.phone !== "",
     today: baghdadDayKey(data.readAt),
     newAddress: answer !== null,
+    amountAgrees: primeAmountAgrees(view.receiptAmountIqd, order),
   });
   const day = primePostponedDay(view);
   const twice = primeFailedTwice(view, problem.kind);
@@ -880,6 +885,8 @@ function ProblemRow({
                       { area: order.city, count: Math.ceil(norm.days) },
                     )
                   : t(`prime.next.${next.why}`, {
+                      prime: formatCount(view.receiptAmountIqd ?? 0),
+                      ours: formatCount(orderListTotal(order)),
                       day: day ? formatPrimeDay(day, language, data.readAt) : "",
                     })}
               </span>

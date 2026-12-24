@@ -55,6 +55,7 @@ import {
 } from "@/lib/starter-store";
 import type { StoreTemplate } from "@/lib/store-templates";
 import { cn } from "@/lib/utils";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
@@ -114,6 +115,7 @@ export function OnboardingWizard({
 }: OnboardingWizardProps) {
     const router = useRouter();
     const { t, language } = useLanguage();
+    const errorText = useErrorText();
     const isAr = language === "ar";
 
     const [step, setStep] = useState<Step>(0);
@@ -277,7 +279,7 @@ export function OnboardingWizard({
                         role="alert"
                         className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
                     >
-                        {error}
+                        {errorText(error)}
                     </p>
                 )}
 

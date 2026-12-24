@@ -554,7 +554,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "FAQ + contact split", ar: "أسئلة شائعة مع بطاقة تواصل" },
   description: {
     en: "Two-column FAQ accordion beside a WhatsApp contact card.",
-    ar: "عمودان: أكورديون أسئلة شائعة بجانب بطاقة تواصل واتساب.",
+    ar: "عمودين: أسئلة شائعة تنفتح وتنسد، ويمها بطاقة تواصل واتساب.",
   },
   thumbnail: "/sections/faq_contact_split.svg",
   valid_on: ["home", "faq", "about", "product", "contact"],

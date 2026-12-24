@@ -4635,6 +4635,7 @@ export type Database = {
         Row: {
           changed_at: string
           changed_by: string | null
+          changed_by_id: string | null
           from_status: string | null
           id: string
           notes: string | null
@@ -4645,6 +4646,7 @@ export type Database = {
         Insert: {
           changed_at?: string
           changed_by?: string | null
+          changed_by_id?: string | null
           from_status?: string | null
           id?: string
           notes?: string | null
@@ -4655,6 +4657,7 @@ export type Database = {
         Update: {
           changed_at?: string
           changed_by?: string | null
+          changed_by_id?: string | null
           from_status?: string | null
           id?: string
           notes?: string | null

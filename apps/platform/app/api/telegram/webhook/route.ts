@@ -151,7 +151,7 @@ async function handleMessage(msg: TgMessage) {
     if (!link) {
         return sendMessage(
             msg.chat.id,
-            "🔒 حسابك مو مربوط. اطلب من الأدمن كود ربط، وبعدها دز <code>/start الكود</code>."
+            "🔒 حسابك مو مربوط. اطلب من مدير المتجر كود ربط، وبعدها دز <code>/start الكود</code>."
         );
     }
 
@@ -162,7 +162,7 @@ async function handleMessage(msg: TgMessage) {
     if (!active) {
         return sendMessage(
             msg.chat.id,
-            "🚫 حسابك معطّل بهذا المتجر. تواصل ويا الأدمن."
+            "🚫 حسابك معطّل بهذا المتجر. تواصل ويا مدير المتجر."
         );
     }
 
@@ -171,7 +171,7 @@ async function handleMessage(msg: TgMessage) {
     if (!(await canCreateOrders(link))) {
         return sendMessage(
             msg.chat.id,
-            "🚫 صلاحيتك بهذا المتجر ما تسمح تسوّي طلبات. تواصل ويا الأدمن."
+            "🚫 صلاحيتك بهذا المتجر ما تسمح تسوّي طلبات. تواصل ويا مدير المتجر."
         );
     }
 
@@ -276,7 +276,7 @@ async function startNewOrderFromPhoto(
         return editMessageText(
             msg.chat.id,
             working.message_id,
-            "❌ ماكو منتجات متوفرة بالكاتلوك هسه."
+            "❌ ماكو منتجات متوفرة بالمتجر هسه."
         );
     }
 
@@ -470,7 +470,7 @@ async function handleStart(msg: TgMessage, text: string) {
     if (!code) {
         return sendMessage(
             msg.chat.id,
-            "👋 هلا. حتى تربط حسابك بتليكرام، اطلب من الأدمن كود ربط وبعدين دز:\n\n<code>/start الكود</code>"
+            "👋 هلا. حتى تربط حسابك بتليكرام، اطلب من مدير المتجر كود ربط وبعدين دز:\n\n<code>/start الكود</code>"
         );
     }
 
@@ -482,13 +482,13 @@ async function handleStart(msg: TgMessage, text: string) {
         .maybeSingle();
 
     if (codeErr || !codeRow) {
-        return sendMessage(msg.chat.id, "❌ هذا الكود مو صحيح.");
+        return sendMessage(msg.chat.id, "❌ هذا الكود مو صحيح. تأكد منه أو اطلب كود جديد من مدير المتجر.");
     }
     if (codeRow.used_at) {
-        return sendMessage(msg.chat.id, "❌ هذا الكود انستعمل من قبل.");
+        return sendMessage(msg.chat.id, "❌ هذا الكود انستعمل من قبل. اطلب كود جديد من مدير المتجر.");
     }
     if (new Date(codeRow.expires_at).getTime() < Date.now()) {
-        return sendMessage(msg.chat.id, "❌ الكود انتهى.");
+        return sendMessage(msg.chat.id, "❌ الكود انتهى. اطلب كود جديد من مدير المتجر.");
     }
 
     // Defence in depth: the employee may have been removed from the tenant, or
@@ -499,7 +499,7 @@ async function handleStart(msg: TgMessage, text: string) {
         user_profile_id: codeRow.user_profile_id,
     });
     if (!active) {
-        return sendMessage(msg.chat.id, "❌ الموظف ما بقى بهذا المتجر.");
+        return sendMessage(msg.chat.id, "❌ حسابك ما بقى فعّال بهذا المتجر. تواصل ويا مدير المتجر.");
     }
 
     const { error: linkErr } = await supabase
@@ -554,7 +554,7 @@ async function handleWhoami(msg: TgMessage) {
     return sendMessage(
         msg.chat.id,
         `مربوط باسم <b>${escapeHtml(profile?.display_name || link.user_profile_id)}</b> ` +
-            `(${profile?.role || "?"}) في متجر <b>${escapeHtml(storeName || link.tenant_id)}</b>.`
+            `(${profile?.role || "?"}) بمتجر <b>${escapeHtml(storeName || link.tenant_id)}</b>.`
     );
 }
 
@@ -752,9 +752,9 @@ function renderCustomerAndPicker(
     return [
         "📋 <b>بيانات الزبون</b>",
         row("الاسم", e.customer_name),
-        row("الهاتف", e.phone),
+        row("الموبايل", e.phone),
         ...(phoneProblem ? [`⚠️ ${escapeHtml(phoneProblem)}`] : []),
-        row("هاتف ثاني", e.secondary_phone),
+        row("موبايل ثاني", e.secondary_phone),
         ...(secondProblem ? [`⚠️ ${escapeHtml(secondProblem)}`] : []),
         row("المحافظة", e.city),
         row("العنوان", e.address),

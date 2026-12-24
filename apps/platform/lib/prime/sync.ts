@@ -3,6 +3,7 @@ import type { Order } from "@/types/order";
 import { buildStatusUpdate, keepsReason } from "@/lib/orders/status-update";
 import { resolveStatusForOrder } from "@/lib/order-status-machine";
 import { PRIME_INFO_BATCH, type PrimeClient, type PrimeShipmentInfo } from "@/lib/prime/client";
+import { primeDeliveredAsAsked } from "@/lib/prime/delivered-amount";
 import { noticeDelivered, noticeParcelFlag, type PrimeNoticeOrder } from "@/lib/prime/notify";
 import {
     clearPrimeAttention,
@@ -17,7 +18,6 @@ import {
 } from "@/lib/prime/status-map";
 import { PRIME_RETURNING } from "@/lib/prime/chip-state";
 import { PRIME_HANDED_BACK_STEPS } from "@/lib/prime/track";
-import { primeAmountAsExpected, type PrimeDoorOrder } from "@/lib/prime/statement-load";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
@@ -36,7 +36,11 @@ type TrackedRow = {
     shipment_status: string | null;
     step_code: string | null;
     status_changed_at: string | null;
-    orders: Pick<Order, "id" | "order_id" | "customer_name" | "city" | "status" | "version" | "attention_reasons"> & PrimeDoorOrder;
+    orders: Pick<
+        Order,
+        | "id" | "order_id" | "customer_name" | "city" | "status" | "version" | "attention_reasons"
+        | "price" | "delivery_fee" | "payment_status" | "is_return" | "is_replacement" | "is_gift" | "payer"
+    >;
 };
 
 /** The order a Prime notice is about, as the notice reads it. */
@@ -73,7 +77,7 @@ export interface PrimeSyncOutcome {
 
 /** The columns a status read needs of a tracked shipment and its order. */
 const TRACKED_SELECT =
-    "id, case_id, shipment_status, step_code, status_changed_at, orders!inner(id, order_id, customer_name, city, status, version, is_return, is_replacement, price, delivery_fee, payment_status, attention_reasons)";
+    "id, case_id, shipment_status, step_code, status_changed_at, orders!inner(id, order_id, customer_name, city, status, version, attention_reasons, price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer)";
 
 /** What a status read did to the parcels it read. */
 type ReadCounts = Pick<PrimeSyncOutcome, "checked" | "delivered" | "flagged" | "conflicts">;
@@ -171,21 +175,6 @@ async function trackedRows(db: ServiceDb, tenantId: string, caseIds?: readonly n
     });
 }
 
-/**
- * Prime ends a refund or an exchange with "partly delivered" (its step is
- * «تسليم جزئيا أو أستبدال»), or with a changed amount. When the amount it
- * reports is the one we expected at the door, that is the trip done, not a
- * problem.
- */
-function afterSaleDone(order: TrackedRow["orders"], info: PrimeShipmentInfo): boolean {
-    return (
-        Boolean(order.is_return || order.is_replacement) &&
-        (info.shipmentStatus === "PART_DELIVERED" || info.shipmentStatus === "DELIVERED_CHANGE_PRICE") &&
-        typeof info.receiptAmtIqd === "number" &&
-        primeAmountAsExpected(order, info.receiptAmtIqd)
-    );
-}
-
 /** Our order delivered by Prime at `at`: a refund is a paid refund, never a sale. */
 function deliveredPatch(order: TrackedRow["orders"], at: string): Partial<Order> {
     const status = resolveStatusForOrder({ is_return: order.is_return ?? false }, "delivered");
@@ -246,7 +235,8 @@ async function applyInfo(
     const step = info.stepCode ?? null;
     const order = row.orders;
     const newStatus = status !== row.shipment_status;
-    const done = afterSaleDone(order, info);
+    // Judged on the amount Prime reports now, not on what we sent it.
+    const done = primeDeliveredAsAsked(status, info.receiptAmtIqd, order);
     const action = done ? ({ kind: "deliver" } as const) : primeStatusAction(status, step);
     const flags = order.attention_reasons ?? [];
     // Still flagged from the read that brought this status: a person who took

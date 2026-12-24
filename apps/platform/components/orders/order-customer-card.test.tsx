@@ -75,12 +75,12 @@ describe("OrderCustomerCard scheduling", () => {
 
     it("says an order is not scheduled when it has no scheduled date", () => {
         renderCard();
-        expect(screen.getByText("غير مجدول")).toBeTruthy();
+        expect(screen.getByText("مو مجدول")).toBeTruthy();
     });
 
     it("shows the scheduled day when the order is parked for later", () => {
         renderCard({ scheduled_date: "2026-09-09" });
-        expect(screen.queryByText("غير مجدول")).toBeNull();
+        expect(screen.queryByText("مو مجدول")).toBeNull();
         // In the page's language: «9 أيلول», not "9 Sept" (round 13).
         expect(screen.getByText(/9 أيلول/)).toBeTruthy();
     });
@@ -92,12 +92,12 @@ describe("OrderCustomerCard scheduling", () => {
 
     it("explains where postponing lives, under the order date", () => {
         renderCard({}, { isEditing: true });
-        expect(screen.getByText(/لتأجيل الطلب استخدم «مجدول لـ» بالأسفل/)).toBeTruthy();
+        expect(screen.getByText(/حتى تأجل الطلب استعمل «مجدول لـ» جوه/)).toBeTruthy();
     });
 
     it("writes the schedule, not the order date, when postponing to tomorrow", () => {
         const { updateFormData } = renderCard({}, { isEditing: true });
-        fireEvent.click(screen.getByRole("button", { name: "غداً" }));
+        fireEvent.click(screen.getByRole("button", { name: "باجر" }));
         expect(updateFormData).toHaveBeenCalledWith("scheduled_date", "2026-09-08");
         expect(updateFormData).not.toHaveBeenCalledWith("created_at", expect.anything());
     });
@@ -142,7 +142,7 @@ describe("OrderCustomerCard scheduling", () => {
     it("shows a refused future date against the field, in place of the hint", () => {
         renderCard({}, { isEditing: true, orderDateError: "لا يمكن أن يكون تاريخ الطلب في المستقبل." });
         expect(screen.getByRole("alert").textContent).toContain("لا يمكن أن يكون تاريخ الطلب في المستقبل");
-        expect(screen.queryByText(/لتأجيل الطلب استخدم/)).toBeNull();
+        expect(screen.queryByText(/حتى تأجل الطلب/)).toBeNull();
     });
 });
 
@@ -175,12 +175,12 @@ describe("OrderCustomerCard WhatsApp contact designation", () => {
     it("offers the shortcut into editing only while nothing is designated", () => {
         const onRequestEdit = vi.fn();
         renderView(withSecondary, onRequestEdit);
-        fireEvent.click(screen.getByText("تحديد رقم الواتساب"));
+        fireEvent.click(screen.getByText("تحديد رقم واتساب"));
         expect(onRequestEdit).toHaveBeenCalled();
 
         cleanup();
         renderView({ ...withSecondary, whatsapp_contact_slot: "primary" });
-        expect(screen.queryByText("تحديد رقم الواتساب")).toBeNull();
+        expect(screen.queryByText("تحديد رقم واتساب")).toBeNull();
     });
 
     it("labels the shortcut as adding a number when there is no secondary", () => {
@@ -210,7 +210,7 @@ describe("OrderCustomerCard WhatsApp contact designation", () => {
     it("designates a slot, and un-designates it on a second press", () => {
         const { updateFormData } = renderCard(withSecondary, { isEditing: true });
         // Both slots offer the toggle when both hold a number; the first is primary.
-        const toggles = screen.getAllByTitle("اجعله رقم الواتساب المعتمد");
+        const toggles = screen.getAllByTitle("خلّيه رقم واتساب المعتمد");
         expect(toggles).toHaveLength(2);
         fireEvent.click(toggles[0]);
         expect(updateFormData).toHaveBeenCalledWith("whatsapp_contact_slot", "primary");
@@ -234,11 +234,11 @@ describe("OrderCustomerCard WhatsApp contact designation", () => {
         // a designation the card cannot see.
         renderCard({ secondary_phone: "07811262261" }, { isEditing: true });
         expect(screen.queryByTitle("تبديل الرقم الأساسي والثانوي")).toBeNull();
-        expect(screen.queryByTitle("اجعله رقم الواتساب المعتمد")).toBeNull();
+        expect(screen.queryByTitle("خلّيه رقم واتساب المعتمد")).toBeNull();
 
         cleanup();
         renderView({ secondary_phone: "07811262261" });
-        expect(screen.queryByText("تحديد رقم الواتساب")).toBeNull();
+        expect(screen.queryByText("تحديد رقم واتساب")).toBeNull();
     });
 });
 

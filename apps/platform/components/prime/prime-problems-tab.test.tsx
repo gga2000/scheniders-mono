@@ -16,8 +16,9 @@ const t = (key: string, vars?: Record<string, string | number>) => {
 
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t, language: "en" }), useTextDir: () => "ltr" }));
 const mark = vi.hoisted(() => vi.fn().mockResolvedValue(true));
+const closeDelivered = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 const warn = vi.hoisted(() => vi.fn().mockResolvedValue(null));
-vi.mock("@/hooks/use-prime-shipments", () => ({ usePrimeProblemMark: () => mark, usePrimeFailedNoticeSend: () => warn }));
+vi.mock("@/hooks/use-prime-shipments", () => ({ usePrimeProblemMark: () => mark, usePrimeFailedNoticeSend: () => warn, usePrimeCloseDelivered: () => closeDelivered }));
 const whatsapp = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/open-whatsapp-chat", () => ({ openWhatsAppChat: whatsapp }));
 const notice = vi.hoisted(() => ({ enabled: false, loaded: true, saving: false, setEnabled: vi.fn().mockResolvedValue(true) }));
@@ -134,6 +135,25 @@ describe("PrimeProblemsTab", () => {
         expect(quiet?.textContent).toContain("Last checked 3 min ago");
         expect(quiet?.textContent).toContain("oldest parcel on the road: 1261103004, 2 days");
         expect(document.querySelectorAll("[data-prime-problem]")).toHaveLength(0);
+    });
+
+    it("closes an order Prime delivered in part when the money agrees, else opens the order", () => {
+        const base = data();
+        const part = view({ status: "PART_DELIVERED", stepCode: "PART_SUCC", stepName: "تسليم جزئي" });
+        const d: PrimeBoardData = {
+            ...base,
+            views: new Map([["o5", { ...part, receiptAmountIqd: -29_750 }], ["o6", { ...part, receiptAmountIqd: 20_000 }]]),
+            orders: new Map([["o5", { ...order("o5", "زينب"), is_return: true, price: -34_750, delivery_fee: 5_000 }], ["o6", order("o6", "علي")]]),
+        };
+        render(<PrimeProblemsTab data={d} onAskPrime={vi.fn()} />);
+        const rowOf = (id: string) => document.querySelector(`[data-prime-problem="${id}"]`) as HTMLElement;
+        const close = rowOf("o5").querySelector('[data-prime-main="close"]') as HTMLElement;
+        expect(close.textContent).toBe("Mark refunded");
+        fireEvent.click(close);
+        expect(closeDelivered).toHaveBeenCalledWith("o5");
+        const fix = rowOf("o6").querySelector('[data-prime-main="fix"]') as HTMLElement;
+        expect(fix.getAttribute("href")).toBe("/orders?order=o6");
+        expect(rowOf("o6").textContent).toContain("Prime recorded 20,000, the order says 40,000");
     });
 
     it("filters by kind", () => {

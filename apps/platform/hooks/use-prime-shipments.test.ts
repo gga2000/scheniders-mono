@@ -13,7 +13,7 @@ beforeEach(resetRecording);
 // order was still in transit, and reads stopped at 1,000 rows without an error.
 describe("fetchFollowedShipments", () => {
     it("reads open orders' parcels whatever their age, and cancelled ones inside the window", async () => {
-        await fetchFollowedShipments("t1", "id, orders!inner(status)", { withTrashed: false });
+        await fetchFollowedShipments("t1", "id, orders!inner(status)");
         const [out, cancelled] = queriesOn("prime_shipments");
         expect(out.ops).toContainEqual({ op: "in", args: ["orders.status", ["confirmed", "in_transit"]] });
         expect(out.ops.some((o) => o.op === "gte")).toBe(false);
@@ -21,7 +21,6 @@ describe("fetchFollowedShipments", () => {
         expect(cancelled.ops).toContainEqual({ op: "gte", args: ["sent_at", expect.any(String)] });
         for (const query of [out, cancelled]) {
             expect(query.ops).toContainEqual({ op: "eq", args: ["tenant_id", "t1"] });
-            expect(query.ops).toContainEqual({ op: "is", args: ["orders.deleted_at", null] });
         }
     });
 
@@ -31,6 +30,6 @@ describe("fetchFollowedShipments", () => {
             const open = query.ops.some((o) => o.op === "in");
             return { data: open ? Array.from({ length: from === 0 ? 1000 : 5 }, (_, i) => ({ id: from + i })) : [], error: null };
         });
-        expect(await fetchFollowedShipments("t1", "id, orders!inner(status)", { withTrashed: true })).toHaveLength(1005);
+        expect(await fetchFollowedShipments("t1", "id, orders!inner(status)")).toHaveLength(1005);
     });
 });

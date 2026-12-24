@@ -172,7 +172,7 @@ export function PWAInstallBanner() {
                                     تثبيت التطبيق
                                 </h3>
                                 <p className="text-sm text-muted-foreground mb-3">
-                                    ثبّت التطبيق للوصول السريع والاستخدام بدون انترنت
+                                    ثبّت التطبيق حتى تفتحه بسرعة وتستعمله بدون إنترنت
                                 </p>
 
                                 {isIOS ? (
@@ -180,14 +180,14 @@ export function PWAInstallBanner() {
                                         onClick={() => setShowIOSInstructions(true)}
                                         className="w-full py-2 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary-hover transition-colors text-sm"
                                     >
-                                        شلون تنصّبه
+                                        شلون تثبّته
                                     </button>
                                 ) : (
                                     <button
                                         onClick={handleInstall}
                                         className="w-full py-2 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary-hover transition-colors text-sm"
                                     >
-                                        نصّبه هسه
+                                        ثبّته هسه
                                     </button>
                                 )}
                             </div>
@@ -293,7 +293,7 @@ export function OfflineIndicator() {
             exit={{ y: -50, opacity: 0 }}
             className="fixed top-0 left-0 right-0 bg-amber-500 text-amber-950 py-2 px-4 text-center text-sm font-medium z-50"
         >
-            ماكو انترنت - ممكن البيانات مو محدّثة
+            ماكو إنترنت - ممكن البيانات مو محدّثة
         </motion.div>
     );
 }

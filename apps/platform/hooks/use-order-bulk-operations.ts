@@ -110,7 +110,7 @@ export function useOrderBulkOperations() {
                     variant: "success",
                 });
             } else {
-                const summary = summarizeBulkFailures(result.failures, orders, result.attempted, "updated");
+                const summary = summarizeBulkFailures(result.failures, orders, result.attempted, t);
                 toast({
                     title: summary.title,
                     description: summary.description,
@@ -186,7 +186,7 @@ export function useOrderBulkOperations() {
                     variant: "success",
                 });
             } else {
-                const summary = summarizeBulkFailures(result.failures, orders, result.attempted, "updated");
+                const summary = summarizeBulkFailures(result.failures, orders, result.attempted, t);
                 toast({
                     title: summary.title,
                     description: [summary.description, skippedNote].filter(Boolean).join(". "),
@@ -584,8 +584,8 @@ export function useOrderBulkOperations() {
         // name is for orders that left in an export file.
         await markCourier([...movedIds], courier);
         toast({
-            title: t("orders.bulk.movedToTransit", { count: moved.count }),
-            description: t("orders.bulk.movedToTransitDesc"),
+            title: t("toast.statusUpdatedDescCount", { count: moved.count, status: getStatusLabel("in_transit") }),
+            description: t("bulkFail.undoHint"),
             variant: "success",
             duration: 20000,
             action: {
@@ -606,7 +606,7 @@ export function useOrderBulkOperations() {
                     }
                     await markCourier([...movedIds], "");
                     if (restored === movedIds.size) {
-                        toast.success(t("orders.toast.undone"), t("orders.bulk.transitUndone", { count: restored }));
+                        toast.success(t("toast.ordersRestored"), t("toast.ordersRestoredDesc"));
                     }
                 }
             }

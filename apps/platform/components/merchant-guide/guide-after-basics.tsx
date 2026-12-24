@@ -42,7 +42,8 @@ import { GuideList, type GuideListItem } from "./guide-list";
 import { GuideNote } from "./guide-note";
 import { GuideTourSteps } from "./guide-tour";
 import { GuideValueMeter } from "./guide-value-meter";
-import { usePracticeOrderActions, type GuideAnswers, type GuidePhases } from "./use-merchant-guide-data";
+import type { GuideAnswers, GuidePhases } from "@/lib/merchant-guide/progress";
+import { usePracticeOrderActions } from "./use-merchant-guide-data";
 
 // Film and all, only when a card is due.
 const DailyCard = dynamic(() => import("./daily/daily-card").then((m) => m.DailyCard), { ssr: false });

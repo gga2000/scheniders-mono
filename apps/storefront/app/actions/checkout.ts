@@ -441,7 +441,7 @@ export async function submitCheckout(
     const schedule = parseDeliverySchedule(commerce?.delivery_schedule);
     const option = schedule ? findDeliveryOption(schedule, payload.delivery, new Date()) : null;
     if (!option) {
-      return { success: false, error: "موعد التوصيل اللي اخترته ما عاد متاح. اختر موعد ثاني." };
+      return { success: false, error: "موعد التوصيل اللي اخترته ما بقى متوفر. اختار موعد ثاني." };
     }
     delivery = { date: option.date, slot: option.from };
   }
