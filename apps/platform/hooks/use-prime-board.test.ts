@@ -45,6 +45,7 @@ const order = (id: string, over: Partial<Row["orders"]>): Row["orders"] => ({
     id,
     order_id: id,
     customer_name: "زبون",
+    governorate_code: undefined,
     city: undefined,
     phone: "07701234567",
     status: "in_transit",
