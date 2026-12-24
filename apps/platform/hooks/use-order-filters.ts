@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useDeferredValue, useRef, useLayoutEffect, useEffect } from "react";
+import { sideRead } from "@/lib/side-read";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import { narrowToCode, pickedCodeName, summarizeCodes, type CodeMarks } from "@/lib/orders/code-marks";
@@ -128,20 +129,15 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
         let cancelled = false;
 
         (async () => {
-            const { data, error } = await supabase
-                .from("filter_presets")
-                .select("id, name, filters, page, created_by, created_at")
-                .eq("page", "orders")
-                .order("created_at", { ascending: true });
-
-            if (cancelled) return;
-            if (error) {
+            let remote: FilterPreset[];
+            try {
+                remote = await sideRead("orderViews", tenantId);
+            } catch (error) {
                 // Keep whatever localStorage gave us rather than blanking the list.
-                reportOrderError(error, { operation: "orders-filter-presets-load", tenantId });
+                if (!cancelled) reportOrderError(error, { operation: "orders-filter-presets-load", tenantId });
                 return;
             }
-
-            const remote = (data ?? []) as FilterPreset[];
+            if (cancelled) return;
 
             // One-time lift of pre-existing local views into the shared table.
             const local = loadFilterPresetsFromStorage();

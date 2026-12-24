@@ -8,21 +8,18 @@ import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useCan } from "@/hooks/use-admin-auth";
-import { PLAN_LABELS, planLabel, type PlanTier } from "@/types/admin";
+import { PLAN_LABELS, PLAN_TIERS, planLabel, type PlanTier } from "@/types/admin";
 import { isStaffReason } from "@/lib/billing-lock-tools";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { postJson } from "@/lib/send-json";
 import { ConfirmButton, ErrorLine, WillHappen } from "./detail/action-ui";
 import { useT } from "@/lib/console-lang";
 
-const PLAN_OPTIONS: Array<{
-  value: PlanTier;
-  label: string;
-  color: string;
-}> = [
-  { value: "starter", label: PLAN_LABELS.starter, color: "bg-gradient-to-r from-sky-400 to-cyan-400 text-white" },
-  { value: "internal", label: PLAN_LABELS.internal, color: "bg-gradient-to-r from-slate-400 to-slate-500 text-white" },
-];
+/** A menu row's plan pill: our own shops in slate, every paid plan in sky, as on the chip. */
+const planPillStyle = (plan: PlanTier) =>
+  plan === "internal"
+    ? "bg-gradient-to-r from-slate-400 to-slate-500 text-white"
+    : "bg-gradient-to-r from-sky-400 to-cyan-400 text-white";
 
 /** Our own shops in slate; every plan a shop pays for (Start, Team, Business, Custom) in sky. */
 const planBadgeStyle = (plan: string) =>
@@ -44,7 +41,7 @@ const isPlanMove = (v: unknown): v is PlanMove =>
 
 interface MerchantPlanDropdownProps {
   merchantId: string;
-  /** The stored plan key: any plan the product sells, not only the two staff move shops to. */
+  /** The stored plan key: any plan the product sells, not only those staff move shops to. */
   plan: string;
   /** Named in the confirm, so a slip on the wrong card is seen before the press. */
   shopName?: string;
@@ -166,7 +163,7 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
           disabled={waitTitle !== undefined}
           title={waitTitle}
           className={cn(
-            "px-3 py-1 rounded-full text-xs font-black flex items-center gap-1 transition-all cursor-pointer hover:scale-105 active:scale-95 disabled:cursor-wait disabled:opacity-60 disabled:hover:scale-100",
+            "px-3 max-[1360px]:px-2 py-1 rounded-full text-xs font-black flex items-center gap-1 transition-all cursor-pointer hover:scale-105 active:scale-95 disabled:cursor-wait disabled:opacity-60 disabled:hover:scale-100",
             planBadgeStyle(plan)
           )}
         >
@@ -186,7 +183,7 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "rounded-xl border-[var(--card-border)] bg-[var(--card-bg)] shadow-xl",
-          next ? "w-72 p-3" : "w-36 py-1"
+          next ? "w-72 p-3" : "w-56 py-1"
         )}
       >
         {next ? (
@@ -196,6 +193,7 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
                 `${shopName ?? "This shop"} moves from ${planLabel(plan)} to ${PLAN_LABELS[next]} now. Nothing is charged and nothing is refunded.`,
                 `${shopName ?? "هذا المتجر"} ينتقل من ${planLabel(plan)} إلى ${PLAN_LABELS[next]} هسه. ما ننطي فلوس وما نرجّع فلوس.`,
               )}
+              {next !== "internal" && ` ${t("The new plan's price starts with the next charge.", "سعر الباقة الجديدة يبدي من السحب الجاي.")}`}
             </WillHappen>
             <StaffReasonInput value={why} onChange={setWhy} placeholder={t("Why? (the shop's timeline shows it)", "ليش؟ (يطلع بسجل المتجر)")} className="mb-3" />
             <ErrorLine error={mutation.error} />
@@ -220,23 +218,23 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
             </div>
           </>
         ) : (
-          PLAN_OPTIONS.map((opt) => (
+          PLAN_TIERS.map((tier) => (
             <button
-              key={opt.value}
+              key={tier}
               type="button"
-              onClick={() => handleSelect(opt.value)}
+              onClick={() => handleSelect(tier)}
               className={cn(
                 "w-full px-3 py-1.5 text-xs font-medium flex items-center gap-2 transition-colors",
-                opt.value === plan
+                tier === plan
                   ? "bg-foreground/[0.04] font-bold"
                   : "hover:bg-foreground/[0.04]"
               )}
             >
-              <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold", opt.color)}>
-                {opt.label}
+              <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold whitespace-nowrap", planPillStyle(tier))}>
+                {PLAN_LABELS[tier]}
               </span>
               <span className="flex-1" />
-              {opt.value === plan && <Check className="w-3 h-3 text-foreground/50" />}
+              {tier === plan && <Check className="w-3 h-3 text-foreground/50" />}
             </button>
           ))
         )}

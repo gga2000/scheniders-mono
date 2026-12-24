@@ -2,6 +2,9 @@ import type { Order } from "@/types/order";
 
 type ReportedOrder = Pick<Order, "is_return" | "status" | "created_at" | "updated_at" | "refund_paid_at">;
 
+/** A return in one of these has not paid the customer yet: written, waiting to go out, or with the courier. */
+export const OPEN_RETURN_STATUSES: readonly Order["status"][] = ["new", "contacted", "confirmed", "in_transit", "return_pending"];
+
 /** A row that carries refunded money rather than a sale. */
 export function isRefundRow(o: ReportedOrder): boolean {
     return Boolean(o.is_return) || o.status === "refund_delivered";

@@ -1,12 +1,13 @@
 /**
  * Statuses of an order that has left the store. Such an order is cancelled or
- * returned, never moved to the trash (money-rules board O1, 2026-11-15):
+ * returned, never moved to the trash (money-rules board O1, 2026-11-15), and
+ * a refund whose money went back stays in the books (audit OR-11):
  * trashing it put the goods back in stock, cancelled the courier parcel and
  * dropped the sale from reports. The database enforces the same rule
  * (trigger orders_refuse_shipped_trash); these helpers keep the screens and
  * the delete route in step with it.
  */
-export const SHIPPED_ORDER_STATUSES = ["in_transit", "delivered", "completed"] as const;
+export const SHIPPED_ORDER_STATUSES = ["in_transit", "delivered", "completed", "refund_delivered"] as const;
 
 const SHIPPED: ReadonlySet<string> = new Set(SHIPPED_ORDER_STATUSES);
 

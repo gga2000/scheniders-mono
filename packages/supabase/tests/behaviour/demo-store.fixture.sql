@@ -74,6 +74,8 @@ CREATE TABLE public.wallet_transactions (
     balance_after_iqd numeric,
     description text,
     reference_id text,
+    payment_method text,
+    created_by uuid,
     created_at timestamptz NOT NULL DEFAULT now()
 );
 

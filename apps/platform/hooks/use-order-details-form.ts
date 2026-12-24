@@ -6,7 +6,9 @@ import { getBaseOrderId } from "@/lib/utils";
 import { slotToSave } from "@/lib/whatsapp-contact";
 import { FUTURE_ORDER_DATE_CODE, isFutureInstant } from "@/lib/order-date-guard";
 import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } from "@/lib/orders/discount-rule";
-import { discountForTotal, linesForTotal } from "@/lib/orders/order-total";
+import { discountForTotal, linesForTotal, orderDiscount } from "@/lib/orders/order-total";
+import { OFFER_CHECK } from "@/lib/orders/offer-check";
+import { withoutAttention } from "@/lib/prime/status-map";
 import type { PickedOrderLine } from "@/types/order";
 import { addOrJoinLine } from "@/lib/orders/join-lines";
 
@@ -36,6 +38,13 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
     // null = no rule: the discount is the stored amount, untouched by line edits.
     const [discountRule, setDiscountRule] = useState<DiscountRule | null>(null);
 
+    /**
+     * A refund or replacement order's money is not its lines' value (a refund
+     * is below zero, a replacement is new items less the old ones' credit): it
+     * moves only through its own amount box, never with the lines.
+     */
+    const isAfterSale = Boolean(order?.is_return || order?.is_replacement);
+
     // Reset form state when order changes to prevent showing stale data
     useEffect(() => {
         setIsEditing(false);
@@ -47,6 +56,9 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
 
     const handleEdit = () => {
         if (!order) return;
+        // What the saved price really takes off the lines, so a price the
+        // courier changed survives a line edit (audit OR-8).
+        const discount = isAfterSale ? Number(order.discount_amount) || 0 : orderDiscount(order);
         setFormData({
             customer_name: order.customer_name,
             phone: formatPhoneForDisplay(order.phone),
@@ -57,18 +69,18 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
             notes: order.notes || "",
             internal_notes: order.internal_notes || "",
             price: order.price,
-            discount_amount: order.discount_amount || 0,
+            discount_amount: discount,
             payment_status: order.payment_status || "cod",
             delivery_slot: order.delivery_slot || undefined,
             is_gift: order.is_gift ?? false,
             prime_district: order.prime_district ?? null,
             delivery_order_id: order.delivery_order_id || "",
-            items: order.items ? [...order.items] : [],
+            // Sold above its lines: the lines carry that price, so an edit keeps it.
+            items: isAfterSale ? [...(order.items ?? [])] : linesForTotal(order.items ?? [], Number(order.price) || 0),
             created_at: order.created_at,
             scheduled_date: order.scheduled_date ?? null,
         });
         setOrderDateError(null);
-        const discount = Number(order.discount_amount) || 0;
         setDiscountRule(discountFollowsItems
             ? inferDiscountRule(discount, (Number(order.price) || 0) + discount, Number(order.delivery_fee) || 0)
             : null);
@@ -131,6 +143,9 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
                 dataToSave.whatsapp_contact_slot = slot;
             }
 
+            // Saving the order is the review its «check the offer price» flag asked for.
+            Object.assign(dataToSave, withoutAttention(order.attention_reasons, [OFFER_CHECK]));
+
             // Remove read-only fields that should never be updated
             delete (dataToSave as Record<string, unknown>).updated_at;
             delete (dataToSave as Record<string, unknown>).id;
@@ -188,13 +203,6 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         return { discount_amount: discount, price: Math.max(0, subtotal - discount) };
     };
 
-    /**
-     * A refund or replacement order's money is not its lines' value (a refund
-     * is below zero, a replacement is new items less the old ones' credit): it
-     * moves only through its own amount box, never with the lines.
-     */
-    const isAfterSale = Boolean(order?.is_return || order?.is_replacement);
-
     /** Replace the lines and bring the price (and a rule's discount) with them. */
     const setItems = (change: (items: OrderItem[]) => OrderItem[]) => {
         if (!order) return;
@@ -243,12 +251,17 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
 
     /** The shop's word on one line (idea 19); an empty note takes it off. */
     const handleItemNote = (index: number, note: string) => {
-        setItems((items) => items.map((item, idx) => {
-            if (idx !== index) return item;
-            const next = { ...item };
-            if (note.trim()) next.note = note;
-            else delete next.note;
-            return next;
+        if (!order) return;
+        // Words, not goods: the money stays exactly as it is.
+        setFormData((prev) => ({
+            ...prev,
+            items: ((prev.items || order.items || []) as OrderItem[]).map((item, idx) => {
+                if (idx !== index) return item;
+                const next = { ...item };
+                if (note.trim()) next.note = note;
+                else delete next.note;
+                return next;
+            }),
         }));
     };
 

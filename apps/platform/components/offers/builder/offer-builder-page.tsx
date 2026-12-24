@@ -7,6 +7,7 @@ import { ArrowLeft, Lock, Plus, Ticket, Trash2, Truck, Percent } from "lucide-re
 import { Switch } from "@scheniders/ui/switch";
 import { governorateFees, feesAtAGlance, useStoreShipping } from "@/components/settings/delivery-fees-summary";
 import { usePlanLimitsList } from "@/hooks/use-billing";
+import { useBillingLock } from "@/hooks/use-billing-lock";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useBuilderOffers, useDeleteBuilderOffer, useProductGroups, useSaveBuilderOffer, useSetBuilderOfferActive } from "@/hooks/use-offer-builder";
 import { useOfferStats } from "@/hooks/use-offers";
@@ -65,6 +66,7 @@ export function OfferBuilderPage() {
     const { products } = useProductsCrud();
     const stats = useOfferStats();
     const plans = usePlanLimitsList();
+    const lock = useBillingLock();
     const shipping = useStoreShipping();
     const save = useSaveBuilderOffer();
     const setActive = useSetBuilderOfferActive();
@@ -119,7 +121,8 @@ export function OfferBuilderPage() {
             })),
         [touched],
     );
-    const perOrder = plans.data?.find((pl) => pl.plan === tenant.data?.plan)?.order_price_iqd ?? 0;
+    // The fee this shop's orders take now; the plan's own until the lock read answers.
+    const perOrder = lock.data?.order_fee_iqd ?? plans.data?.find((pl) => pl.plan === tenant.data?.plan)?.order_price_iqd ?? 0;
     // The highest fee any governorate pays: the delivery a free-delivery
     // offer can cost the shop, so the kept line shows the worst order.
     const glance = feesAtAGlance(governorateFees(shipping.data ?? null));

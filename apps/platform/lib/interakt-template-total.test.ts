@@ -9,9 +9,8 @@ import type { Order } from "@/types/order";
  * storefront order also records its delivery_fee at checkout
  * (apps/storefront/app/actions/checkout.ts), so its collectible amount is
  * price + delivery_fee; discount_amount is only a record and is never
- * subtracted again.
- *
- * Every other source keeps quoting `price` byte-for-byte.
+ * subtracted again. Every other source and every other message quotes the
+ * same total (audit OR-3: a reminder said 40,000 and the courier asked 45,000).
  */
 
 vi.mock("@/lib/whatsapp-wallet", () => ({
@@ -80,7 +79,7 @@ function sentTotal(): string {
     return t.bodyValues[6];
 }
 
-describe("{{7}} on storefront orders: price (net) + delivery", () => {
+describe("{{7}}: price (net) + delivery", () => {
     it("confirmation quotes the net price plus delivery, without taking the discount off again", async () => {
         await sendTemplateMessage(
             order({ source: "storefront", price: 36000, discount_amount: 4000, delivery_fee: 5000 }),
@@ -114,7 +113,7 @@ describe("{{7}} on storefront orders: price (net) + delivery", () => {
     });
 });
 
-describe("{{7}} on every other source: price, exactly as before", () => {
+describe("{{7}} on every other source: the same total", () => {
     it("a Lightfunnels order as the webhook creates it", async () => {
         await sendTemplateMessage(
             order({ source: "lightfunnels", price: 34750, discount_amount: 0, delivery_fee: 0 }),
@@ -128,7 +127,7 @@ describe("{{7}} on every other source: price, exactly as before", () => {
             order({ source: "lightfunnels", price: 30000, discount_amount: 4750, delivery_fee: 5000 }),
             "confirmation",
         );
-        expect(sentTotal()).toBe("30,000 د.ع");
+        expect(sentTotal()).toBe("35,000 د.ع");
     });
 
     it("the staff alert for that Lightfunnels order", async () => {
@@ -136,7 +135,7 @@ describe("{{7}} on every other source: price, exactly as before", () => {
             order({ source: "lightfunnels", price: 30000, discount_amount: 4750, delivery_fee: 5000 }),
             "07801234567",
         );
-        expect(sentTotal()).toBe("IQD 30,000");
+        expect(sentTotal()).toBe("IQD 35,000");
     });
 
     it("a manual WhatsApp-source order", async () => {
@@ -144,6 +143,34 @@ describe("{{7}} on every other source: price, exactly as before", () => {
             order({ source: "whatsapp", price: 25000, discount_amount: 2500, delivery_fee: 5000 }),
             "confirmation",
         );
-        expect(sentTotal()).toBe("25,000 د.ع");
+        expect(sentTotal()).toBe("30,000 د.ع");
+    });
+});
+
+describe("the reminder and the offer quote the same total as the confirmation", () => {
+    it("reminder {{5}} includes the delivery", async () => {
+        await sendTemplateMessage(order({ source: "storefront", price: 40000, delivery_fee: 5000 }), "reminder");
+        expect(sentBody().bodyValues[4]).toBe("45,000 د.ع");
+    });
+
+    it("offer {{5}} and {{6}} include the delivery, and the percent comes off the items only", async () => {
+        const result = await sendTemplateMessage(order({ source: "storefront", price: 40000, discount_amount: 2000, delivery_fee: 5000 }), "discount", undefined, 10);
+        expect(sentBody().bodyValues[4]).toBe("45,000 د.ع");
+        expect(sentBody().bodyValues[5]).toBe("41,000 د.ع");
+        // What a tap on «تأكيد بالخصم» will apply.
+        expect(result.offer).toEqual({ order_price: 40000, order_discount: 2000, delivery_fee: 5000, offered_price: 36000 });
+    });
+
+    it("a price staff typed is the items' price", async () => {
+        const result = await sendTemplateMessage(order({ source: "whatsapp", price: 40000, delivery_fee: 5000 }), "discount", undefined, 10, 32000);
+        expect(sentBody().bodyValues[5]).toBe("37,000 د.ع");
+        expect(result.offer?.offered_price).toBe(32000);
+    });
+});
+
+describe("a line sold by an amount", () => {
+    it("reads as the amount, not as a count of steps (audit OR-17)", async () => {
+        await sendTemplateMessage(order({ items: [{ name: "لوز", quantity: 3, price: 2000, unit: "kg", unit_step: 0.25 }, { name: "عطر", quantity: 2, price: 5000 }] }), "confirmation");
+        expect(sentBody().bodyValues[3]).toBe("لوز 750 غم، عطر × 2");
     });
 });

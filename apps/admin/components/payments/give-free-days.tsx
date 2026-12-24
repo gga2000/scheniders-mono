@@ -117,8 +117,18 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
   const until = daysOk ? giftUntil(shop, step, days) : null;
   const worth = daysOk ? giftWorth(shop, step, days) : 0;
 
+  /** What the grey button still waits for, in words; nothing while another line already says it. */
+  const missing =
+    !allowed || give.isPending || ready || (days !== null && !daysOk)
+      ? null
+      : daysOk
+        ? t("Write why first.", "اكتب ليش أول.")
+        : isStaffReason(why)
+          ? t("Pick the days first.", "اختار الأيام أول.")
+          : t("Pick the days and write why.", "اختار الأيام واكتب ليش.");
+
   return (
-    <section className="pastel-card p-4" aria-label={t("Free days", "أيام مجانية")} data-testid="give-free-days">
+    <section className="pastel-card p-4 [&>fieldset]:max-w-xl" aria-label={t("Free days", "أيام مجانية")} data-testid="give-free-days">
       <PanelFields busy={give.isPending || !allowed}>
         <PanelTitle>{ar ? rule.titleAr : rule.title}</PanelTitle>
         <div className="mb-2 flex flex-wrap gap-1.5">
@@ -163,7 +173,7 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
             </WillHappen>
             <p className="mb-3 text-[13px] text-foreground/75">
               {t("The shop will read:", "المتجر راح يقرا:")}{" "}
-              <span dir="rtl" lang="ar" className="font-medium text-foreground">
+              <span lang="ar" className="name-dir block font-medium text-foreground">
                 {giftShopLine(days, until, worth)}
               </span>
             </p>
@@ -192,6 +202,7 @@ export function GiveFreeDays({ shop, step, allowed, reread }: GiveFreeDaysProps)
                 ? t(`Unlock free for ${days} ${days === 1 ? "day" : "days"}`, `افتح ببلاش لمدة ${daysAr(days)}`)
                 : t(`Give ${days} free ${days === 1 ? "day" : "days"}`, `انطي ${daysAr(days)} مجانية`)}
         </ConfirmButton>
+        {missing && <p className="mt-1.5 text-[13px] text-foreground/70">{missing}</p>}
       </PanelFields>
     </section>
   );

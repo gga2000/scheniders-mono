@@ -17,7 +17,6 @@ ALTER TABLE public.tenants
     ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE public.subscriptions
     ADD COLUMN pending_plan public.plan_tier,
-    ADD COLUMN auto_renew boolean NOT NULL DEFAULT true,
     ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE public.admin_activity_logs ADD COLUMN admin_label text;
 -- As live: a ledger row's shop key takes KEY SHARE on the tenant row, which

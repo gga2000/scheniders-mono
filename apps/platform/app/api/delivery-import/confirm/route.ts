@@ -3,6 +3,8 @@ import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { withFailureReport } from "@/lib/job-monitor";
+import { statementPaidAt } from "@/lib/delivery-import/paid-at";
+import { doorPricePatch } from "@/lib/orders/order-total";
 import { isStatementLimitError, planLimitBody } from "@/lib/plan-allowance";
 
 const MAX_ROWS = 2000;
@@ -57,15 +59,25 @@ const confirmSchema = z.object({
 });
 
 /** The order fields an import may overwrite, read before it writes them (for the undo). */
-const SNAPSHOT_COLUMNS = "id, status, price, delivered_at, needs_attention, attention_reasons, delivery_note";
+const SNAPSHOT_COLUMNS =
+    "id, status, price, discount_amount, needs_attention, attention_reasons, delivery_note, items, created_at, delivered_at, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer";
 type OrderSnapshot = {
     id: string;
     status: string;
     price: number | null;
-    delivered_at: string | null;
+    discount_amount: number | null;
     needs_attention: boolean | null;
     attention_reasons: string[] | null;
     delivery_note: string | null;
+    created_at: string;
+    delivered_at: string | null;
+    items: { price: number; quantity: number }[] | null;
+    delivery_fee: number | null;
+    payment_status: string | null;
+    is_return: boolean | null;
+    is_replacement: boolean | null;
+    is_gift: boolean | null;
+    payer: string | null;
 };
 
 /**
@@ -108,6 +120,8 @@ async function handlePOST(request: NextRequest) {
             for (const r of (rows ?? []) as OrderSnapshot[]) current.set(r.id, r);
         }
 
+        const paidOn = statementPaidAt(parsedPDF.header.paymentDate);
+
         // 1. Create the delivery_imports audit record
         const { data: importRecord, error: importError } = await supabaseAdmin
             .from("delivery_imports")
@@ -115,7 +129,8 @@ async function handlePOST(request: NextRequest) {
                 {
                     tenant_id: caller.tenantId,
                     receipt_number: parsedPDF.header.receiptNumber,
-                    payment_date: parsedPDF.header.paymentDate,
+                    // The header is Baghdad time: written raw it moved a late evening payment to the next day.
+                    payment_date: paidOn ?? new Date().toISOString(),
                     receiving_agent: parsedPDF.header.receivingAgent,
                     total_orders: parsedPDF.rows.length,
                     total_amount: parsedPDF.footerTotal,
@@ -154,7 +169,6 @@ async function handlePOST(request: NextRequest) {
         // 2. Work out every order's change and its undo data before writing
         // anything. Every audit row carries the caller's tenant:
         // delivery_import_items is tenant-scoped by RLS (NEW-P1-13).
-        const now = new Date().toISOString();
         const errors: string[] = [];
         type AuditRow = {
             tenant_id: string;
@@ -224,13 +238,13 @@ async function handlePOST(request: NextRequest) {
             }
             const previousStatus = before.status;
 
-            // An order already delivered (e.g. by the Prime link) or already
-            // completed keeps its real delivery time, and a completed one stays
-            // completed: moving it back to delivered and re-dating it moved its
-            // revenue into another month (audit R3-1).
-            const alreadyDelivered = previousStatus === "delivered" || previousStatus === "completed";
+            // An order already delivered keeps its sale day (orders_stamp_delivered_at);
+            // one still open was delivered by the day the courier paid for it, not on
+            // the day the shop reads the statement in. A
+            // completed order stays completed: moving it back to delivered moved
+            // its revenue into another month (audit R3-1).
             const deliveredStatus = previousStatus === "completed" ? "completed" : "delivered";
-            const orderUpdate: Record<string, unknown> = alreadyDelivered ? {} : { delivered_at: now };
+            const orderUpdate: Record<string, unknown> = {};
 
             const deliveryNotes: string[] = [];
             const attentionReasons: string[] = [];
@@ -243,18 +257,25 @@ async function handlePOST(request: NextRequest) {
             } else if (resAction === "mark_refund_failed") {
                 newStatus = "refund_failed";
                 orderUpdate.status = "refund_failed";
-                delete orderUpdate.delivered_at;
                 deliveryNotes.push(`Refund failed via delivery import: ${pdfRow?.netToMerchant?.toLocaleString("en-US")} IQD`);
                 attentionReasons.push("refund_failed");
             } else if (resAction === "acknowledge_refund") {
                 newStatus = previousStatus;
-                delete orderUpdate.delivered_at;
                 deliveryNotes.push(`Refund acknowledged: ${pdfRow?.netToMerchant?.toLocaleString("en-US")} IQD`);
             } else if (resAction === "process_with_pdf_price" && pdfRow) {
                 // The amount comes from the receipt row itself, which is stored as raw_data.
-                orderUpdate.price = pdfRow.shipmentAmount;
+                // It is the cash at the door, so the order's price is that less its delivery fee.
+                const money = doorPricePatch(before, pdfRow.shipmentAmount);
+                if (!money) {
+                    const msg = "the statement amount cannot be this order's price; process it with the system price";
+                    failedCount++;
+                    errors.push(`Row #${item.pdfRowNumber}: ${msg}`);
+                    auditRows.push(failedRow(item, msg));
+                    continue;
+                }
+                Object.assign(orderUpdate, money);
                 orderUpdate.status = deliveredStatus;
-                deliveryNotes.push(`Price updated from delivery PDF: ${pdfRow.shipmentAmount.toLocaleString("en-US")} IQD`);
+                deliveryNotes.push(`Price updated from delivery PDF: ${money.price.toLocaleString("en-US")} IQD`);
                 attentionReasons.push(`delivery_price_changed`);
             } else if (resAction === "force_deliver") {
                 orderUpdate.status = deliveredStatus;
@@ -262,6 +283,11 @@ async function handlePOST(request: NextRequest) {
                 attentionReasons.push(`delivery_force_delivered`);
             } else {
                 orderUpdate.status = deliveredStatus;
+            }
+
+            if (paidOn !== null && paidOn > before.created_at) {
+                if (orderUpdate.status === "refund_delivered") orderUpdate.refund_paid_at = paidOn;
+                else if (orderUpdate.status === "delivered" && previousStatus !== "delivered") orderUpdate.delivered_at = paidOn;
             }
 
             if (item.resolutionNote) {

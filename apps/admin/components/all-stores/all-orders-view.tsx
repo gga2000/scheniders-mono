@@ -12,6 +12,7 @@ import {
   MeterRow,
   PageHead,
   Panel,
+  Segmented,
 } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { useConsoleLang, useT } from "@/lib/console-lang";
@@ -32,7 +33,7 @@ import { formatCount, formatIQD } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { IraqOrdersMap } from "./iraq-orders-map";
 import { OrderStreamCard } from "./order-stream-card";
-import { FilterChip, FilterSelect, SearchBox, Segmented, ShopBadge, governorateOptions } from "./parts";
+import { FilterChip, FilterSelect, SearchBox, ShopBadge, governorateOptions } from "./parts";
 
 export interface AllOrdersViewProps {
   filters: OrderFilters;
@@ -85,7 +86,9 @@ export function AllOrdersView(props: AllOrdersViewProps) {
         note={
           <span className="inline-flex items-center gap-2">
             <LiveDot />
-            {t("Every shop, live. New orders are checked every 15 seconds.", "كل المتاجر، مباشر. نشيك على الطلبات الجديدة كل 15 ثانية.")}
+            <span className="name-dir">
+              {t("Every shop, live. New orders are checked every 15 seconds.", "كل المتاجر، مباشر. نشيك على الطلبات الجديدة كل 15 ثانية.")}
+            </span>
           </span>
         }
       >
@@ -127,7 +130,7 @@ export function AllOrdersView(props: AllOrdersViewProps) {
         </FilterSelect>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label={t("Status", "الحالة")}>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Status", "الحالة")}>
         <FilterChip
           label={t("All", "الكل")}
           count={groups ? groups.all : null}
@@ -168,7 +171,7 @@ export function AllOrdersView(props: AllOrdersViewProps) {
                     aria-pressed={filters.shop === s.id}
                   >
                     <MeterRow
-                      label={<ShopBadge shop={s} size="xs" showCode={false} />}
+                      label={<ShopBadge shop={s} size="xs" showCode={false} className="w-full" />}
                       value={s.orders}
                       max={strip.range.top_shops[0]?.orders ?? 1}
                       shown={formatCount(s.orders)}
@@ -179,6 +182,8 @@ export function AllOrdersView(props: AllOrdersViewProps) {
               ) : (
                 <p className="py-3 text-[13px] text-foreground/60">{t("No orders in this time yet.", "بعد ماكو طلبات بهالوقت.")}</p>
               )
+            ) : props.stripError ? (
+              <RailFailed />
             ) : (
               <RailSkeleton rows={4} />
             )}
@@ -199,6 +204,8 @@ export function AllOrdersView(props: AllOrdersViewProps) {
                   ))}
                 </div>
               </>
+            ) : props.stripError ? (
+              <RailFailed />
             ) : (
               <RailSkeleton rows={5} />
             )}
@@ -209,11 +216,18 @@ export function AllOrdersView(props: AllOrdersViewProps) {
   );
 }
 
-/** A big amount in the band's room: "6.41M" (whole dinars on hover). */
-function shortAmount(n: number, lang: "en" | "ar"): string {
-  if (n < 1_000_000) return formatCount(n);
-  const millions = (n / 1_000_000).toFixed(n < 10_000_000 ? 2 : 1);
-  return lang === "ar" ? `${millions} مليون` : `${millions}M`;
+const inMillions = (n: number) => (n / 1_000_000).toFixed(n < 10_000_000 ? 2 : 1);
+
+/** A big amount in the band's room: "6.41M" (whole dinars on hover). In Arabic the word sits small after the number, so it is never cut. */
+function ShortAmount({ value }: { value: number }) {
+  const lang = useConsoleLang();
+  if (value < 1_000_000) return <CountUp value={value} format={formatCount} />;
+  if (lang === "en") return <CountUp value={value} format={(n) => `${inMillions(n)}M`} />;
+  return (
+    <>
+      <CountUp value={value} format={inMillions} /> <span className="text-[13px] font-medium text-white/70">مليون</span>
+    </>
+  );
 }
 
 /** The dark band: today in one sentence, then four numbers. */
@@ -222,7 +236,7 @@ function TodayBand({ strip, error, onRetry }: { strip: OrdersStrip | undefined; 
   const lang = useConsoleLang();
   if (!strip) {
     if (error) return <LoadError what={t("the numbers", "الأرقام")} error={error} onRetry={onRetry} compact />;
-    return <div className="h-[132px] animate-pulse rounded-[28px] bg-[#1E1E1E]/90" aria-busy="true" />;
+    return <div className="h-[137px] animate-pulse rounded-[28px] bg-[#1E1E1E]/90" aria-busy="true" />;
   }
   const today = strip.today;
   const change = changeWords(today.orders, today.last_week_same_time, lang);
@@ -237,13 +251,13 @@ function TodayBand({ strip, error, onRetry }: { strip: OrdersStrip | undefined; 
         </p>
       </HeroCell>
       <HeroCell
-        label={t("Order value today, IQD", "قيمة طلبات اليوم، دينار")}
-        value={<CountUp value={today.value} format={(n) => shortAmount(n, lang)} />}
+        label={t("Worth today, IQD", "قيمتها اليوم، دينار")}
+        value={<ShortAmount value={today.value} />}
         valueTitle={formatIQD(today.value)}
         note={t("before delivery and returns", "قبل التوصيل والراجع")}
       />
       <HeroCell
-        label={t("Delivered, last 30 days", "توصّل، آخر 30 يوم")}
+        label={t("Delivered, 30 days", "توصّل، آخر 30 يوم")}
         value={share === null ? "—" : `${Math.round(share * 100)}%`}
         note={
           share === null
@@ -256,7 +270,7 @@ function TodayBand({ strip, error, onRetry }: { strip: OrdersStrip | undefined; 
         noteTone={share !== null && share < 0.7 ? "bad" : "plain"}
       />
       <HeroCell
-        label={t("Shops with an order today", "متاجر وصلها طلب اليوم")}
+        label={t("Shops selling today", "متاجر وصلها طلب اليوم")}
         value={
           <span>
             <CountUp value={today.shops} format={formatCount} />
@@ -291,7 +305,7 @@ function Stream(props: AllOrdersViewProps) {
     return (
       <ul className="space-y-3" aria-busy="true">
         {Array.from({ length: 6 }, (_, i) => (
-          <li key={i} className="h-[104px] animate-pulse rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)]" />
+          <li key={i} className="h-[116px] animate-pulse rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)]" />
         ))}
       </ul>
     );
@@ -312,7 +326,7 @@ function Stream(props: AllOrdersViewProps) {
             ? t(`${fresh}+ new since you looked`, `${fresh}+ طلب جديد من آخر مرة شفت`)
             : fresh === 1
               ? t("1 new since you looked", "طلب جديد من آخر مرة شفت")
-              : t(`${fresh} new since you looked`, `${fresh} طلبات جديدة من آخر مرة شفت`)}
+              : t(`${fresh} new since you looked`, fresh === 2 ? "طلبين جداد من آخر مرة شفت" : `${fresh} ${fresh <= 10 ? "طلبات جديدة" : "طلب جديد"} من آخر مرة شفت`)}
         </button>
       )}
 
@@ -361,6 +375,12 @@ function Stream(props: AllOrdersViewProps) {
       )}
     </section>
   );
+}
+
+/** A side card whose numbers did not load; the band above has "Try again" for all of them. */
+function RailFailed() {
+  const t = useT();
+  return <p className="py-3 text-[13px] text-foreground/70">{t("These numbers did not load.", "هاي الأرقام ما انحمّلت.")}</p>;
 }
 
 function RailSkeleton({ rows }: { rows: number }) {

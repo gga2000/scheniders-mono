@@ -374,6 +374,7 @@ export function useLeadFormController({
     estimatedMonthlyRevenue,
     hasPrediction,
     avgOrderValue,
+    isDirty,
     saveDraftOnClose,
     update,
     resetForm,

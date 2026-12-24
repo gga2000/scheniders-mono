@@ -37,7 +37,7 @@ function summary(over: Partial<FinanceSummary> = {}): FinanceSummary {
             { category: "packaging", amount: 5_000 },
         ],
         salaries_paid: 0,
-        courier: { prime_fee: 30_000, prime_parcels: 6, file_fee: 0, file_orders: 0 },
+        courier: { prime_fee: 30_000, prime_parcels: 6, file_fee: 0, file_orders: 0, customer_fee: 0, customer_orders: 0, refund_trip_fee: 0, refund_trips: 0 },
         cash: {
             in_transit: { count: 4, amount: 160_000 },
             stuck: { count: 0, amount: 0 },
@@ -204,18 +204,16 @@ describe("SummaryView", () => {
         expect(line("delivery")?.textContent).toContain("30,000");
     });
 
-    it("counts Prime's fee on parcels that came back in the delivery line", () => {
+    it("leaves Prime's fee on parcels that came back out of the delivery line: the customer pays it", () => {
         const s = summary();
         renderView(query(summary({
             failed: { ...s.failed, prime_returned_parcels: 3, prime_returned_fee: 15_000 },
-            daily: s.daily.map((d, i) => (i === 1 ? { ...d, courier: d.courier + 15_000 } : d)),
         })));
-        // 30,000 on delivered parcels + 15,000 on the 3 that came back.
-        expect(line("delivery")?.textContent).toContain("−45,000");
-        expect(stat("net_profit")).toContain("100,000");
+        expect(line("delivery")?.textContent).toContain("−30,000");
+        expect(stat("net_profit")).toContain("115,000");
         const toggle = line("delivery")?.querySelector("button");
         if (toggle) fireEvent.click(toggle);
-        expect(line("delivery")?.textContent).toContain("15,000");
+        expect(line("delivery")?.textContent).not.toContain("15,000");
     });
 
     it("splits the delivered sales into what reached you, the delivery fee and what is not paid yet, adding up to the sales", () => {
@@ -317,11 +315,11 @@ describe("SummaryView", () => {
 
     it("explains why the statement's delivery line is bigger than the fee in the money card", () => {
         const s = summary();
-        renderView(query(summary({ failed: { ...s.failed, prime_returned_parcels: 3, prime_returned_fee: 15_000 } })));
+        renderView(query(summary({ expenses: [...s.expenses, { category: "shipping", amount: 15_000 }] })));
         // 30,000 on delivered parcels here, 45,000 in the statement
         expect(byTestId("money-fee")?.textContent).toContain("30,000");
         // the why is in the row's info tip
-        expect(byTestId("money-fee")?.textContent).toContain("بند «التوصيل» بحساب الربح 45,000 د.ع، لأن بيه هم 15,000 د.ع أجرة برايم عن الطرود المرفوضة.");
+        expect(byTestId("money-fee")?.textContent).toContain("بند «التوصيل» بحساب الربح 45,000 د.ع، لأن بيه هم 15,000 د.ع من فواتير الشحن.");
     });
 
     it("shows what the courier paid out in the period, taken apart so the lines add up to it", () => {
@@ -539,7 +537,7 @@ describe("SummaryView", () => {
         expect(document.querySelector('[data-cell="sales"]')?.textContent).toContain("27 طلب");
         expect(document.querySelector('[data-cell="on_road"]')?.textContent).toContain("27 طرد");
         expect(byTestId("returned-parcels")?.textContent).toContain("36 طلب بقيمة 80,000 د.ع");
-        expect(byTestId("returned-parcels")?.textContent).toContain("أجرة برايم عن هاي الطلبات65,000");
+        expect(byTestId("returned-parcels")?.textContent).toContain("أجرة برايم عن هاي الطلبات، يدفعها الزبون65,000");
         expect(byTestId("stock-shelf")?.textContent).toContain("29 منتج");
         expect(document.querySelector('[data-product="p1"]')?.textContent).toContain("5 قطع ·");
         expect(document.body.textContent).toContain("4 قطع مباعة بلا كلفة");
@@ -821,7 +819,7 @@ describe("SummaryView", () => {
             sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 },
             refunds: { count: 0, amount: 0 },
             expenses: [],
-            courier: { prime_fee: 0, prime_parcels: 0, file_fee: 0, file_orders: 0 },
+            courier: { prime_fee: 0, prime_parcels: 0, file_fee: 0, file_orders: 0, customer_fee: 0, customer_orders: 0, refund_trip_fee: 0, refund_trips: 0 },
             products: [],
         });
         // The period starts before the shop opened: a longer one cannot help.

@@ -308,7 +308,7 @@ export const en: Record<string, string> = {
     "priceTest.cancelled": "Cancelled",
     "priceTest.refused": "Refused",
     "priceTest.howCounted":
-        "Only orders with this product count, and only its own lines. Profit = its price - its cost - courier ({courier}) - Fermi fee (55). Cancelled = 0. Refused at the door = minus the courier fee. Orders not done yet count at your own rates: {ship}% of orders ship and {deliver}% of shipped parcels are delivered.",
+        "Only orders with this product count, and only its own lines. Profit = its price - its cost - courier ({courier}) - Fermi fee (55). Cancelled = 0. Refused at the door = 0 with Prime, because the customer pays its fee; with another courier, minus its fee. Orders not done yet count at your own rates: {ship}% of orders ship and {deliver}% of shipped parcels are delivered.",
 };
 
 export const ar: Record<string, string> = {
@@ -541,7 +541,7 @@ export const ar: Record<string, string> = {
     "offers.ideas.hidden": "انخفى 30 يوم",
 
     "offers.lane.qty": "صفحة المنتج",
-    "offers.lane.qtyHint": "سعر أقل للقطعة لما ياخذ 2 أو أكثر. يبقى شغّال حتى لو العروض طافية.",
+    "offers.lane.qtyHint": "أرخص لما ياخذ 2 أو أكثر، حتى لو العروض طافية.",
     "offers.qty.rung": "{count} قطع بـ {total}",
     "offers.qty.rung.two": "قطعتين بـ {total}",
     "offers.qty.perPiece": "{price} للقطعة",
@@ -624,5 +624,5 @@ export const ar: Record<string, string> = {
     "priceTest.cancelled": "انلغت",
     "priceTest.refused": "رجعت",
     "priceTest.howCounted":
-        "تنحسب بس الطلبات اللي بيها هذا المنتج، وبس سطره. الربح = سعره - كلفته - التوصيل ({courier}) - رسوم فيرمي (55). الملغي = 0. اللي يرجع من الباب = ناقص كلفة التوصيل. الطلبات اللي بعدها ما خلصت تنحسب بنسبك انت: {ship}% من الطلبات تنشحن و{deliver}% من المشحون يوصل.",
+        "تنحسب بس الطلبات اللي بيها هذا المنتج، وبس سطره. الربح = سعره - كلفته - التوصيل ({courier}) - رسوم فيرمي (55). الملغي = 0. اللي يرجع من الباب = 0 ويا برايم لأن الزبون يدفع أجرتها، وويا غير شركة = ناقص كلفة التوصيل. الطلبات اللي بعدها ما خلصت تنحسب بنسبك انت: {ship}% من الطلبات تنشحن و{deliver}% من المشحون يوصل.",
 };

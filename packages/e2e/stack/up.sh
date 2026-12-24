@@ -8,18 +8,38 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source ./services.env
-REGISTRY=public.ecr.aws/supabase
 DB="host=localhost port=54322 dbname=postgres"
 export PGPASSWORD=postgres
 sql() { psql -X -q -v ON_ERROR_STOP=1 "$DB user=$1" "${@:2}"; }
 
 for name in db auth storage rest gateway; do docker rm -fv "fermi-e2e-$name" >/dev/null 2>&1 || true; done
 [ "${1:-}" = down ] && exit 0
+
+# Each image is kept by several registries. The first one that answers is used:
+# with many CI runs at once a single registry starts refusing downloads.
+fetch() { # image:tag, registries...
+    local image=$1 registry
+    docker image inspect "fermi-e2e/$image" >/dev/null 2>&1 && return 0
+    for registry in "${@:2}"; do
+        if docker pull -q "$registry/$image" >/dev/null; then
+            docker tag "$registry/$image" "fermi-e2e/$image"
+            return 0
+        fi
+    done
+    echo "no registry gave $image" >&2
+    return 1
+}
+SUPABASE=(ghcr.io/supabase mirror.gcr.io/supabase public.ecr.aws/supabase)
+fetching=()
+for image in postgres:17.4.1.054 gotrue:v2.186.0 storage-api:v1.25.7 postgrest:v12.2.12; do fetch "$image" "${SUPABASE[@]}" & fetching+=($!); done
+fetch caddy:2 mirror.gcr.io/library public.ecr.aws/docker/library docker.io/library & fetching+=($!)
+for one in "${fetching[@]}"; do wait "$one"; done
+
 run() { docker run -d --name "fermi-e2e-$1" "${@:2}" >/dev/null; }
 
 # No DNS: a trigger that posts to an outside address finds nobody.
 run db --dns 127.0.0.1 -p 127.0.0.1:54322:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_HOST=/var/run/postgresql \
-    "$REGISTRY/postgres:17.4.1.054" postgres -c config_file=/etc/postgresql/postgresql.conf \
+    "fermi-e2e/postgres:17.4.1.054" postgres -c config_file=/etc/postgresql/postgresql.conf \
     -c fsync=off -c full_page_writes=off -c synchronous_commit=off
 until docker logs fermi-e2e-db 2>&1 | grep -q "init process complete" && sql postgres -c "select 1" >/dev/null 2>&1; do sleep 0.3; done
 
@@ -44,12 +64,12 @@ run auth --network host -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=54324 \
     -e GOTRUE_JWT_SECRET="$JWT_SECRET" -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_ADMIN_ROLES=service_role \
     -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
     -e GOTRUE_RATE_LIMIT_VERIFY=100000 -e GOTRUE_RATE_LIMIT_TOKEN_REFRESH=100000 -e GOTRUE_RATE_LIMIT_OTP=100000 \
-    "$REGISTRY/gotrue:v2.186.0"
+    "fermi-e2e/gotrue:v2.186.0"
 run storage --network host -e SERVER_HOST=127.0.0.1 -e SERVER_PORT=54325 -e SERVER_ADMIN_PORT=54326 \
     -e ANON_KEY="$ANON_KEY" -e SERVICE_KEY="$SERVICE_ROLE_KEY" -e AUTH_JWT_SECRET="$JWT_SECRET" -e PGRST_JWT_SECRET="$JWT_SECRET" \
     -e POSTGREST_URL=http://localhost:54323 -e DATABASE_URL=postgres://supabase_storage_admin:postgres@localhost:54322/postgres \
     -e FILE_SIZE_LIMIT=52428800 -e STORAGE_BACKEND=file -e FILE_STORAGE_BACKEND_PATH=/var/lib/storage \
-    -e TENANT_ID=stub -e REGION=stub -e GLOBAL_S3_BUCKET=stub "$REGISTRY/storage-api:v1.25.7"
+    -e TENANT_ID=stub -e REGION=stub -e GLOBAL_S3_BUCKET=stub "fermi-e2e/storage-api:v1.25.7"
 
 answers() { # name, address: both servers create their own tables before they answer
     for _ in $(seq 200); do curl -sf -o /dev/null "$2" && return 0; sleep 0.3; done
@@ -83,7 +103,7 @@ SQL
 run rest --network host -e PGRST_DB_URI=postgres://authenticator:postgres@localhost:54322/postgres \
     -e PGRST_DB_SCHEMAS=public,graphql_public -e PGRST_DB_EXTRA_SEARCH_PATH=public,extensions -e PGRST_DB_ANON_ROLE=anon \
     -e PGRST_JWT_SECRET="$JWT_SECRET" -e PGRST_DB_MAX_ROWS=1000 -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=54323 \
-    "$REGISTRY/postgrest:v12.2.12"
-run gateway --network host -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" public.ecr.aws/docker/library/caddy:2
+    "fermi-e2e/postgrest:v12.2.12"
+run gateway --network host -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" fermi-e2e/caddy:2
 answers gateway http://localhost:54321/ready
 echo "backend ready on http://localhost:54321"

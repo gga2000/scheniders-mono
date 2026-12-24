@@ -2,8 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { CheckSquare, Download, Maximize2, Minimize2, RefreshCw, Search, X } from "lucide-react";
+import { CheckSquare, CreditCard, Download, Maximize2, Minimize2, RefreshCw, Search, X } from "lucide-react";
 import { MerchantsViewSwitch } from "@/components/merchants/merchants-view-switch";
+import { FilterDropdown, planOptions } from "@/components/merchants/merchant-filter-bar-v2";
 import { ToolbarGroup } from "@/components/shared/toolbar/toolbar-group";
 import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
 import { downloadSelectedShops } from "@/lib/download-export";
@@ -11,7 +12,6 @@ import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/console-lang";
 import { useAdminStore } from "@/store/use-admin-store";
-import { PLAN_FILTER_OPTIONS } from "@/types/admin";
 
 /** Where the bar remembers that staff folded it away. */
 export const TOOLBAR_COLLAPSED_KEY = "adminSubscriptionsToolbarCollapsed";
@@ -34,7 +34,17 @@ function writeCollapsed(next: boolean) {
   collapsedListeners.forEach((listener) => listener());
 }
 
-function SearchBox({ typed, onTyped, className }: { typed: string; onTyped: (value: string) => void; className?: string }) {
+function SearchBox({
+  typed,
+  onTyped,
+  hint,
+  className,
+}: {
+  typed: string;
+  onTyped: (value: string) => void;
+  hint: string;
+  className?: string;
+}) {
   const t = useT();
   return (
     <div className={cn("relative", className)}>
@@ -43,9 +53,12 @@ function SearchBox({ typed, onTyped, className }: { typed: string; onTyped: (val
         type="text"
         value={typed}
         onChange={(e) => onTyped(e.target.value)}
-        placeholder={t("Search by name, shop number, phone or email...", "ابحث بالاسم، رقم المتجر، الموبايل أو الإيميل…")}
+        placeholder={hint}
         aria-label={t("Search shops", "ابحث بالمتاجر")}
-        className="w-full pl-10 pr-9 py-2.5 text-sm rounded-xl bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30 focus:ring-2 focus:ring-foreground/5 placeholder:text-foreground/40"
+        className={cn(
+          "w-full h-9 pl-10 text-sm rounded-xl bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30 focus:ring-2 focus:ring-foreground/5 placeholder:text-foreground/40",
+          typed ? "pr-9" : "pr-2",
+        )}
       />
       {typed && (
         <button
@@ -104,12 +117,17 @@ export function SubscriptionsToolbar({
 
   if (collapsed) {
     return (
-      <div className="flex items-center gap-4 rounded-2xl bg-white/60 backdrop-blur-md border border-[var(--card-border)] shadow-sm px-4 py-2.5">
+      <div className="flex items-center gap-4 rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-sm px-4 py-2.5">
         <p className="flex items-baseline gap-1.5 shrink-0">
           <span className="text-xl font-bold tabular-nums text-foreground">{total === undefined ? "—" : formatCount(total)}</span>
           <span className="text-sm text-foreground/60">{t("shops", "متجر")}</span>
         </p>
-        <SearchBox typed={typed} onTyped={onTyped} className="flex-1 max-w-xl mx-auto" />
+        <SearchBox
+          typed={typed}
+          onTyped={onTyped}
+          hint={t("Search by name, shop number, phone or email...", "ابحث بالاسم، رقم المتجر، الموبايل أو الإيميل…")}
+          className="flex-1 max-w-xl mx-auto"
+        />
         <button
           type="button"
           onClick={() => fold(false)}
@@ -123,24 +141,14 @@ export function SubscriptionsToolbar({
   }
 
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex flex-wrap items-start gap-3">
       <ToolbarGroup label={t("View", "العرض")}>
         <MerchantsViewSwitch bare />
       </ToolbarGroup>
 
-      <ToolbarGroup label={t("Filter", "الفلتر")} className="flex-1 min-w-0">
-        <SearchBox typed={typed} onTyped={onTyped} className="flex-1 min-w-48" />
-        <select
-          value={plan ?? ""}
-          onChange={(e) => onPlan(e.target.value || null)}
-          aria-label={t("Plan", "الباقة")}
-          className="py-2.5 px-3 text-sm rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-foreground"
-        >
-          <option value="">{t("All plans", "كل الباقات")}</option>
-          {PLAN_FILTER_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
+      <ToolbarGroup label={t("Filter", "الفلتر")} className="flex-1 min-w-[24rem]">
+        <SearchBox typed={typed} onTyped={onTyped} hint={t("Name, number, phone", "اسم، رقم، موبايل")} className="flex-1 min-w-0" />
+        <FilterDropdown icon={CreditCard} label={t("Plan", "الباقة")} value={plan} options={planOptions(t)} onChange={onPlan} className="h-9 shrink-0" />
       </ToolbarGroup>
 
       <ToolbarGroup label={t("Tools", "أدوات")}>
@@ -163,7 +171,7 @@ export function SubscriptionsToolbar({
           type="button"
           disabled={shownIds.length === 0}
           onClick={() => (allShownSelected ? clearSelection() : selectAll([...shownIds]))}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#1c1b19] text-white px-3.5 py-2.5 text-sm font-semibold hover:bg-black disabled:opacity-40 disabled:pointer-events-none dark:bg-primary dark:text-black"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#1c1b19] text-white h-9 px-3.5 text-sm font-semibold hover:bg-black disabled:opacity-40 disabled:pointer-events-none dark:bg-primary dark:text-black"
         >
           {allShownSelected ? <X className="w-4 h-4" aria-hidden="true" /> : <CheckSquare className="w-4 h-4" aria-hidden="true" />}
           {allShownSelected ? t("Clear", "شيل التحديد") : t("Select page", "حدّد الصفحة")}

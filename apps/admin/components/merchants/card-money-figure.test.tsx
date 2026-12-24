@@ -35,6 +35,11 @@ describe("the card's money figure", () => {
     expect(html).toMatch(/font-size:clamp\(0\.8125rem, [\d.]+cqi, 1\.125rem\)/);
   });
 
+  it("leaves room for IQD on the same line up to six digits", () => {
+    const html = renderToStaticMarkup(createElement(CardMoneyFigure, { value: 184500 }));
+    expect(html).toMatch(/font-size:clamp\(0\.8125rem, calc\(\(100cqi - 1\.9rem\) \/ [\d.]+\), 1\.125rem\)/);
+  });
+
   it("is what the card uses for Balance and Our fees, in columns that stay subgrids, and Today never cuts", () => {
     const card = readFileSync(join(__dirname, "merchant-card.tsx"), "utf8");
     expect(card).toContain("<CardMoneyFigure value={balance} />");

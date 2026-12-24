@@ -17,7 +17,12 @@ import {
 import { ValuePill, RiskChip, WHATSAPP_TONE } from "@/components/customers/reliability-pill";
 import { formatPhoneDisplay, monogram, spentLabel, toIraqE164 } from "@/lib/customer-format";
 import { useBorderBoxHeight } from "@/hooks/use-border-box-height";
+import { useWindowRows } from "@/hooks/use-window-rows";
 import { APP_HEADER_SLIDE } from "@/hooks/use-app-header-offset";
+
+const ROW_HEIGHT = 57;
+/** The first page of customers (50) is always whole; «Load more» goes past it. */
+const KEEP_ALL = 50;
 
 function successTone(rate: number): string {
     if (rate >= 80) return "text-lime-700 dark:text-lime-300";
@@ -67,6 +72,7 @@ export function CustomerListTable({
         return () => { root.style.scrollPaddingTop = ""; };
     }, [stackHeight]);
     const allSelected = customers.length > 0 && customers.every((c) => selectedPhones?.has(c.phone));
+    const { listRef, rowRef, ...rows } = useWindowRows({ count: customers.length, estimate: ROW_HEIGHT, keepAll: KEEP_ALL });
     // Once something is selected, tapping a row adds or removes it, like the grid.
     const selecting = !!onToggleSelect && (selectedPhones?.size ?? 0) > 0;
 
@@ -115,8 +121,10 @@ export function CustomerListTable({
                         <Th top={stickyTop}><span className="sr-only">{t("customers.actions.whatsapp")}</span></Th>
                     </tr>
                 </thead>
-                <tbody>
-                    {customers.map((c, i) => {
+                <tbody ref={listRef}>
+                    {rows.before > 0 && <SpacerRow height={rows.before} columns={onToggleSelect ? 9 : 8} />}
+                    {customers.slice(rows.start, rows.end).map((c, offset) => {
+                        const i = rows.start + offset;
                         const accent = customerAccent(c.value_tier, c.risk_level);
                         const unsafe = c.risk_level === "blocked" || c.risk_level === "high";
                         const pending = firstDeliveryPending(c);
@@ -131,6 +139,8 @@ export function CustomerListTable({
                         return (
                             <tr
                                 key={c.phone}
+                                ref={rowRef}
+                                data-index={i}
                                 onClick={() => (selecting ? onToggleSelect?.(c.phone) : onRowClick(c.phone))}
                                 className={cn(
                                     "group cursor-pointer transition-colors hover:bg-background",
@@ -233,8 +243,18 @@ export function CustomerListTable({
                             </tr>
                         );
                     })}
+                    {rows.after > 0 && <SpacerRow height={rows.after} columns={onToggleSelect ? 9 : 8} />}
                 </tbody>
             </table>
         </div>
+    );
+}
+
+/** Stands in for the rows that are off screen (hooks/use-window-rows.ts). */
+function SpacerRow({ height, columns }: { height: number; columns: number }) {
+    return (
+        <tr aria-hidden="true">
+            <td colSpan={columns} className="p-0" style={{ height }} />
+        </tr>
     );
 }

@@ -32,7 +32,7 @@ describe("split_order_atomic definition", () => {
         // equal the order's own lines at the order's own prices.
         expect(body).toMatch(/status NOT IN \('confirmed', 'in_transit', 'delivered'\)/);
         expect(body).toMatch(/order_split_log l\s+WHERE l\.original_order_id = _original_order_id AND l\.undone_at IS NULL/);
-        expect(body).toMatch(/delivered_at = coalesce\(_original_order\.delivered_at, NOW\(\)\)/);
+        expect(body).toMatch(/delivered_at = coalesce\(_original_order\.delivered_at, \([\s\S]+?ps\.status_changed_at <= now\(\)\s+\), now\(\)\)/);
         expect(body).toMatch(/FULL JOIN requested r USING \(pid, vid, nm, sku, price\)/);
     });
 });

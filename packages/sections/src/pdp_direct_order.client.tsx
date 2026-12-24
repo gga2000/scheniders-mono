@@ -222,6 +222,13 @@ export const STRINGS = {
   orderReceived: { en: "Order received!", ar: "طلبك وصلنا!", ku: "داواکارییەکەت گەیشت!" },
   /** The single same-key resend after an unanswered attempt. */
   checkingOrder: { en: "Checking your order…", ar: "دا نتأكد من طلبك…", ku: "داواکارییەکەت دەپشکنین…" },
+  /** The points could not pay for the discount any more (spent on another
+   *  order): they come off, the total above is the new one. */
+  errPointsChanged: {
+    en: "Your points changed and no longer cover this discount, so we took it off. Check the new total and confirm again.",
+    ar: "نقاطك تغيّرت وما تكفي للخصم، فانشال الخصم. راجع المجموع الجديد وأكّد الطلب مرة ثانية.",
+    ku: "خاڵەکانت گۆڕان و بەشی ئەم داشکاندنە ناکەن، بۆیە لامانبرد. کۆی نوێ ببینە و دووبارە پشتڕاستی بکەرەوە.",
+  },
   /** Neither attempt was answered — the order may or may not exist. */
   orderUnconfirmed: {
     en: "We couldn't confirm your order went through. Send the same order on WhatsApp and we'll place it for you.",
@@ -1255,12 +1262,15 @@ export function PdpDirectOrderRender({
     const failure = outcome.data as {
       error?: string;
       issues?: CheckoutIssue[];
+      pointsRefused?: unknown;
     } | null;
     const issues = failure && Array.isArray(failure.issues) ? failure.issues : [];
     // An offer or a code this page counted no longer holds: the page takes the
     // prices that hold now, and the next tap is a fresh order at that total.
     const changed = offersChanged(failure);
-    if (issues.length > 0 || changed) {
+    const pointsRefused = failure?.pointsRefused === true;
+    if (pointsRefused) setRedeemPoints(0);
+    if (issues.length > 0 || changed || pointsRefused) {
       idempotencyKeyRef.current = null;
       writeOrderDraft(ctx.tenant.id, product.id, {
         form,
@@ -1280,6 +1290,8 @@ export function PdpDirectOrderRender({
       setErrorMsg(
         s("priceChanged").replace("{price}", formatPrice(newPrice, locale)),
       );
+    } else if (pointsRefused) {
+      setErrorMsg(s("errPointsChanged"));
     } else {
       // The server's own messages are Arabic; show them to Arabic-script
       // locales and the localised generic line to English readers.

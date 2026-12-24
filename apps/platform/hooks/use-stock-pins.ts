@@ -3,12 +3,13 @@
 import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
+import { sideRead } from "@/lib/side-read";
 import { supabase } from "@/lib/supabase";
 import { isAdminRole } from "@/lib/permissions";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { usePersistedToggle } from "@/hooks/use-persisted-toggle";
-import { MAX_STOCK_PINS, movePin, parseStockPins, resolveStockPins, STOCK_PINS_KEY, togglePin } from "@/lib/orders/stock-pins";
+import { MAX_STOCK_PINS, movePin, resolveStockPins, STOCK_PINS_KEY, togglePin } from "@/lib/orders/stock-pins";
 import type { StockTodayItem } from "@/lib/orders/stock-today";
 
 /**
@@ -35,17 +36,7 @@ export function useStockPins(items: readonly StockTodayItem[]) {
 
     const { data: saved, isSuccess } = useQuery({
         queryKey,
-        queryFn: async () => {
-            if (!tenantId) return null;
-            const { data, error } = await supabase
-                .from("app_settings")
-                .select("value")
-                .eq("tenant_id", tenantId)
-                .eq("key", STOCK_PINS_KEY)
-                .maybeSingle();
-            if (error) throw error;
-            return parseStockPins(data?.value);
-        },
+        queryFn: async () => (tenantId ? sideRead("stockPins", tenantId) : null),
         enabled: !!session && clientReady && !!tenantId,
         staleTime: 60_000,
     });

@@ -88,22 +88,35 @@ type PrimeLinkRequest = z.infer<typeof primeRequestsSchema>["requests"][number];
 
 const PRIME_REQUESTS_KEY = ["admin", "prime-link-requests"] as const;
 
-/** What the team does about each request, by why it is still open. */
-const WAITING_ON: Record<NonNullable<PrimeLinkRequest["outcome"]> | "unchecked", string> = {
-  not_linked: "Prime has not linked this account to our system. Ask Prime; it links by itself after.",
-  shared_account: "Another shop holds this Prime account. Only a super admin can link this shop too, with a reason.",
-  needs_code: "Prime lists the account. Waiting for the shop to type the WhatsApp code we sent to the phone on it.",
-  needs_review:
-    "No WhatsApp code can reach this account (no mobile on it at Prime, or codes are off). A super admin phones the owner on the number on the Prime account, then approves with what they confirmed.",
-  code_locked:
-    "Wrong WhatsApp codes were typed for this Prime account too many times (10 by this shop, or 30 by all shops), so no code goes to it for a day. A super admin should phone the number on the Prime account before linking.",
-  choose_shop: "The shop is picking which Prime shop to send from.",
-  no_shop: "This Prime account has no active shop. Ask Prime to open one.",
-  prime_down: "Prime is not answering. Retried every few minutes.",
-  awaiting_approval: "Wants a new Prime account. Approve to open it at Prime and link the shop.",
-  login_taken: "Prime has another merchant with this login. Waiting for the shop to pick another.",
-  create_failed: "Prime refused the new account. Sort it out with Prime, then approve again.",
-  unchecked: "Being checked with Prime.",
+/**
+ * What the team does about each request, by why it is still open: one short
+ * line, and behind "Why?" the whole of it when there is more to say.
+ */
+const WAITING_ON: Record<NonNullable<PrimeLinkRequest["outcome"]> | "unchecked", { line: string; why?: string }> = {
+  not_linked: { line: "Prime has not linked this account to our system. Ask Prime; it links by itself after." },
+  shared_account: {
+    line: "Another shop holds this Prime account.",
+    why: "Only a super admin can link this shop too, with a reason.",
+  },
+  needs_code: {
+    line: "Waiting for the shop to type its WhatsApp code.",
+    why: "Prime lists the account, and we sent the code to the phone on it.",
+  },
+  needs_review: {
+    line: "No code can reach it: the owner must be phoned first.",
+    why: "No WhatsApp code can reach this account (no mobile on it at Prime, or codes are off). A super admin phones the owner on the number on the Prime account, then approves with what they confirmed.",
+  },
+  code_locked: {
+    line: "Too many wrong codes. No code goes out for a day.",
+    why: "Wrong WhatsApp codes were typed for this Prime account too many times (10 by this shop, or 30 by all shops), so no code goes to it for a day. A super admin should phone the number on the Prime account before linking.",
+  },
+  choose_shop: { line: "The shop is picking which Prime shop to send from." },
+  no_shop: { line: "This Prime account has no active shop. Ask Prime to open one." },
+  prime_down: { line: "Prime is not answering. Retried every few minutes." },
+  awaiting_approval: { line: "Wants a new Prime account. Approve to open it at Prime and link the shop." },
+  login_taken: { line: "Prime has another merchant with this login. Waiting for the shop to pick another." },
+  create_failed: { line: "Prime refused the new account. Sort it out with Prime, then approve again." },
+  unchecked: { line: "Being checked with Prime." },
 };
 
 /** Another shop holds the account: a live link, or a proof (an unproved ask holds nothing). */
@@ -221,7 +234,7 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
 
   return (
     <div className="border-b border-[var(--card-border)]" data-testid="prime-link-requests">
-      <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-foreground/70">Prime link requests</p>
+      <p className="px-4 pt-3 text-xs font-semibold text-foreground/70">Prime link requests</p>
       {requests.map((req) => {
         const shops = req.prime_shops ?? [];
         const shopId = req.prime_shop_id ?? picked[req.id] ?? null;
@@ -234,12 +247,14 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
         const reason = (reasons[req.id] ?? "").trim();
         const approvable = req.kind === "new" ? fresh : req.prime_login_id !== null && (shopId !== null || shops.length > 1);
         const canApprove = approvable && !blocked;
+        const waiting = WAITING_ON[req.outcome ?? "unchecked"];
+        const why = [creating(req) ? undefined : waiting.why, blocked && override ? SUPER_ADMIN_ONLY[override] : undefined].filter((line) => line !== undefined);
         const busy = approve.isPending && approve.variables?.id === req.id;
         return (
           <div key={req.id} className="flex items-start gap-3 px-4 py-3">
-            <span className="mt-0.5 text-[#315EA8]"><Truck className="w-3.5 h-3.5" /></span>
+            <span className="mt-0.5 text-[var(--ink-blue)]"><Truck className="w-3.5 h-3.5" /></span>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-foreground truncate name-dir" title={req.tenants?.business_name ?? req.tenant_id}>{req.tenants?.business_name ?? req.tenant_id}</p>
+              <p className="truncate text-[13px] font-semibold text-foreground name-dir" title={req.tenants?.business_name ?? req.tenant_id}>{req.tenants?.business_name ?? req.tenant_id}</p>
               {req.kind === "new" ? (
                 <p className="text-xs text-foreground/70 tabular-nums mt-0.5">
                   New Prime account: {req.new_name} · login {req.new_login_id} · {req.prime_phone} · {req.new_state}
@@ -256,8 +271,8 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
                 )}
               </p>
               )}
-              <p className="text-xs text-foreground/70 mt-1">
-                {creating(req) ? "Approved. Opening the Prime account and linking the shop within minutes." : WAITING_ON[req.outcome ?? "unchecked"]}
+              <p className="text-xs font-medium text-foreground mt-1">
+                {creating(req) ? "Approved. Opening the Prime account and linking the shop within minutes." : waiting.line}
               </p>
               {req.holders.length > 0 && (
                 <p className="text-xs text-foreground mt-1" data-testid="prime-link-holders">
@@ -280,14 +295,23 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
                   {wrongTriesLine(req)}
                 </p>
               )}
-              {blocked && override && <p className="text-xs text-foreground/70 mt-1">{SUPER_ADMIN_ONLY[override]}</p>}
+              {why.length > 0 && (
+                <details className="mt-1 text-xs text-foreground/70">
+                  <summary className="w-fit cursor-pointer font-semibold text-foreground underline underline-offset-2">Why?</summary>
+                  {why.map((line) => (
+                    <p key={line} className="mt-1">
+                      {line}
+                    </p>
+                  ))}
+                </details>
+              )}
               {canApprove && asksReason && (
                 <textarea
                   aria-label="Why approve"
                   value={reasons[req.id] ?? ""}
                   onChange={(e) => setReasons((r) => ({ ...r, [req.id]: e.target.value }))}
                   maxLength={500}
-                  rows={2}
+                  rows={3}
                   placeholder={shared && proved(req) ? "Why may this shop share the account? (needed)" : unprovenPlaceholder(req)}
                   className="mt-1.5 w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-1 text-xs text-foreground"
                 />
@@ -305,37 +329,39 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
                   ))}
                 </select>
               )}
-              <p className="text-xs text-foreground/70 mt-1">{formatWhen(req.created_at)}</p>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <span className="text-xs text-foreground/70">{formatWhen(req.created_at)}</span>
+                {canApprove && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      approve.mutate({
+                        id: req.id,
+                        shopId: fresh || req.prime_shop_id !== null ? null : shopId,
+                        reason: asksReason ? reason : null,
+                      })
+                    }
+                    disabled={busy || (!fresh && shopId === null) || (asksReason && reason.length < reasonMin)}
+                    className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-background hover:bg-foreground/85 disabled:bg-foreground/10 disabled:text-foreground/60"
+                  >
+                    {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                    Approve
+                  </button>
+                )}
+                {approvable && blocked && (
+                  <button
+                    type="button"
+                    disabled
+                    title="Only a super admin can approve this link"
+                    data-testid="prime-link-super-admin"
+                    className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-xs font-semibold text-foreground/70 disabled:opacity-100"
+                  >
+                    <Lock className="w-3 h-3" aria-hidden="true" />
+                    Super admin approves
+                  </button>
+                )}
+              </div>
             </div>
-            {canApprove && (
-              <button
-                type="button"
-                onClick={() =>
-                  approve.mutate({
-                    id: req.id,
-                    shopId: fresh || req.prime_shop_id !== null ? null : shopId,
-                    reason: asksReason ? reason : null,
-                  })
-                }
-                disabled={busy || (!fresh && shopId === null) || (asksReason && reason.length < reasonMin)}
-                className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-background hover:opacity-90 disabled:opacity-50"
-              >
-                {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                Approve
-              </button>
-            )}
-            {approvable && blocked && (
-              <button
-                type="button"
-                disabled
-                title="Only a super admin can approve this link"
-                data-testid="prime-link-super-admin"
-                className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-xs font-semibold text-foreground/70 disabled:opacity-100"
-              >
-                <Lock className="w-3 h-3" aria-hidden="true" />
-                Super admin approves
-              </button>
-            )}
           </div>
         );
       })}

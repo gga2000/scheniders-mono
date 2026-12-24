@@ -19,7 +19,11 @@ interface ProductRankingProps {
 const FOLD = 8;
 /** The database sends at most this many products. */
 const SERVER_LIMIT = 50;
-const COLUMNS = "grid grid-cols-[52px_minmax(0,1.15fr)_minmax(160px,1fr)_176px_112px] items-center gap-x-3.5 max-xl:grid-cols-[52px_minmax(0,1.6fr)_minmax(88px,1fr)_148px_84px] max-xl:gap-x-3";
+const COLUMNS = "grid grid-cols-[52px_minmax(0,1.15fr)_minmax(160px,1fr)_176px_112px] items-center gap-x-3.5 max-xl:grid-cols-[52px_minmax(0,1.6fr)_minmax(88px,1fr)_148px_84px] max-xl:gap-x-3 "
+    // On a phone: picture, name and profit on one line; the bar and the margin on the next.
+    + "max-md:grid-cols-[52px_minmax(0,1fr)_auto] max-md:gap-y-2 "
+    + "max-md:[&>*:nth-child(3)]:col-span-2 max-md:[&>*:nth-child(3)]:col-start-1 max-md:[&>*:nth-child(3)]:row-start-2 "
+    + "max-md:[&>*:nth-child(5)]:col-start-3 max-md:[&>*:nth-child(5)]:row-start-2";
 
 /**
  * The products of the period, the one that earned most first: picture, full
@@ -43,7 +47,7 @@ export function ProductRanking({ rows }: ProductRankingProps) {
                 <p className="py-2 text-left text-[14px] text-muted" dir={dir}>{t("fin.products.empty")}</p>
             ) : (
                 <>
-                    <div className={cn(COLUMNS, "items-end border-b border-[var(--card-border)] pb-2")} aria-hidden="true">
+                    <div className={cn(COLUMNS, "items-end border-b border-[var(--card-border)] pb-2 max-md:gap-y-0.5")} aria-hidden="true">
                         <span />
                         <span className={cn(head, "text-left")}>{t("fin.products.col.product")}</span>
                         <span className={cn(head, "text-left")}>{t("fin.products.col.part")}</span>

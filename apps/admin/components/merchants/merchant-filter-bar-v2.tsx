@@ -2,13 +2,14 @@
 
 import { memo, useState } from "react";
 import dynamic from "next/dynamic";
-import { X, MapPin, ChevronDown, Search, CreditCard, Wallet, Activity, AlertCircle } from "lucide-react";
+import { X, Calendar, MapPin, ChevronDown, Search, CreditCard, Wallet, Activity, AlertCircle } from "lucide-react";
 import { useAdminStore } from "@/store/use-admin-store";
 import { useMerchantsStats } from "@/hooks/use-merchants-stats";
 import { PartReadLine } from "@/components/shared/stale-line";
 import { MerchantSearchField } from "@/components/merchants/merchant-search-field";
+import { formatDateKey } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { SHOP_GOVERNORATES } from "@/lib/shop-city";
+import { cityName, SHOP_GOVERNORATES } from "@/lib/shop-city";
 import type { HealthBand } from "@/lib/merchant-health";
 import { useConsoleLang, useT, type ConsoleLang, type Translate } from "@/lib/console-lang";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui";
@@ -51,6 +52,13 @@ const STATUS_PILLS: Array<{
     inactiveColor: "bg-emerald-50 text-emerald-800 border-emerald-100 hover:bg-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-300/80 dark:border-emerald-400/20 dark:hover:bg-emerald-400/15",
   },
   {
+    value: "limited",
+    label: "Paused",
+    labelAr: "متوقف",
+    activeColor: "bg-yellow-200 text-yellow-900 border-yellow-300 ring-2 ring-yellow-400/40 dark:bg-yellow-400/25 dark:text-yellow-200 dark:border-yellow-400/40",
+    inactiveColor: "bg-yellow-50 text-yellow-800 border-yellow-200 hover:bg-yellow-100 dark:bg-yellow-400/10 dark:text-yellow-300/80 dark:border-yellow-400/20 dark:hover:bg-yellow-400/15",
+  },
+  {
     value: "suspended",
     label: "On hold",
     labelAr: "موقوف",
@@ -79,13 +87,13 @@ export function statusFilterLabel(value: string | null, lang: ConsoleLang = "en"
 type FilterOption = { value: string; label: string; dot?: string };
 
 /** The plan menu; plan names stay as they are in both languages. */
-function planOptions(t: Translate): FilterOption[] {
-  return [{ value: "", label: t("All Plans", "كل الباقات") }, ...PLAN_FILTER_OPTIONS];
+export function planOptions(t: Translate): FilterOption[] {
+  return [{ value: "", label: t("All plans", "كل الباقات") }, ...PLAN_FILTER_OPTIONS];
 }
 
 function balanceOptions(t: Translate): FilterOption[] {
   return [
-    { value: "", label: t("All Balances", "كل الأرصدة") },
+    { value: "", label: t("All balances", "كل الأرصدة") },
     { value: "critical", label: t("Critical (<10K)", "خطر (<10K)"), dot: "bg-red-500" },
     { value: "low", label: t("Low (10K–50K)", "قليل (10K–50K)"), dot: "bg-amber-500" },
     { value: "healthy", label: t("Healthy (>50K)", "زين (>50K)"), dot: "bg-green-500" },
@@ -96,29 +104,30 @@ function balanceOptions(t: Translate): FilterOption[] {
 // does not know filters nothing, so the type checks them.
 function healthOptions(t: Translate): { value: HealthBand | ""; label: string; dot?: string }[] {
   return [
-    { value: "", label: t("All Health", "كل الحالات") },
-    { value: "at_risk", label: t("At Risk", "بخطر"), dot: "bg-red-500" },
+    { value: "", label: t("All health", "كل الحالات") },
+    { value: "at_risk", label: t("At risk", "بخطر"), dot: "bg-red-500" },
     { value: "warning", label: t("Warning", "انتباه"), dot: "bg-amber-500" },
     { value: "healthy", label: t("Healthy", "زين"), dot: "bg-green-500" },
   ];
 }
 
-const CITY_PILLS = SHOP_GOVERNORATES.map((g) => g.name);
-
 // ── Generic dropdown filter button ─────────────────────────────────
-function FilterDropdown({
+export function FilterDropdown({
   icon: Icon,
   label,
   value,
   options,
   onChange,
+  className,
 }: {
   icon?: React.ComponentType<{ className?: string }>;
   label: string;
   value: string | null;
   options: Array<{ value: string; label: string; dot?: string }>;
   onChange: (next: string | null) => void;
+  className?: string;
 }) {
+  const lang = useConsoleLang();
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === (value ?? ""));
   const isActive = !!value;
@@ -131,16 +140,18 @@ function FilterDropdown({
             "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border",
             isActive
               ? "bg-[#1E1E1E] text-white border-[#1E1E1E] dark:bg-white dark:text-[#1E1E1E] dark:border-white shadow-sm"
-              : "bg-[var(--card-bg)] text-foreground/70 border-[var(--card-border)] hover:text-foreground hover:border-foreground/30"
+              : "bg-[var(--card-bg)] text-foreground/70 border-[var(--card-border)] hover:text-foreground hover:border-foreground/30",
+            className
           )}
         >
           {Icon && <Icon className="w-3 h-3" />}
-          <span className="text-foreground/70 font-normal">{label}:</span>
+          <span className="name-dir font-normal opacity-80">{label}:</span>
           <span>{selected?.label ?? options[0]?.label}</span>
           <ChevronDown className="w-3 h-3 opacity-60" />
         </button>
       </PopoverTrigger>
       <PopoverContent
+        lang={lang}
         align="start"
         className="w-52 p-1 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-xl"
       >
@@ -184,10 +195,13 @@ function CityPicker({
   onChange: (next: string | null) => void;
 }) {
   const t = useT();
+  const lang = useConsoleLang();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const filtered = CITY_PILLS.filter((c) =>
-    c.toLowerCase().includes(query.toLowerCase())
+  // Found by either name, whichever the page shows.
+  const asked = query.trim().toLowerCase();
+  const filtered = SHOP_GOVERNORATES.filter(
+    (g) => g.name.toLowerCase().includes(asked) || cityName(g.name, "ar").includes(asked),
   );
   const isActive = !!value;
 
@@ -203,10 +217,8 @@ function CityPicker({
           )}
         >
           <MapPin className="w-3 h-3" />
-          <span className={cn(isActive ? "" : "text-foreground/70 font-normal")}>
-            {isActive ? "" : t("City:", "المدينة:")}
-          </span>
-          <span className="capitalize">{value ?? t("Any", "أي وحدة")}</span>
+          {!isActive && <span className="name-dir font-normal opacity-80">{t("City:", "المدينة:")}</span>}
+          <span>{value ? cityName(value, lang) : t("Any", "أي وحدة")}</span>
           {isActive ? (
             <X
               className="w-3 h-3 opacity-70 hover:opacity-100"
@@ -221,6 +233,7 @@ function CityPicker({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        lang={lang}
         align="start"
         className="w-64 p-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-xl"
       >
@@ -243,19 +256,68 @@ function CityPicker({
           ) : (
             filtered.map((city) => (
               <button
-                key={city}
+                key={city.code}
                 onClick={() => {
-                  onChange(city.toLowerCase());
+                  onChange(city.name.toLowerCase());
                   setOpen(false);
                   setQuery("");
                 }}
                 className="text-left px-2.5 py-1.5 text-xs rounded-md hover:bg-foreground/[0.05] transition-colors text-foreground/80 hover:text-foreground"
               >
-                {city}
+                {cityName(city.name, lang)}
               </button>
             ))
           )}
         </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// ── Date joined ─────────────────────────────────────────────────────
+/**
+ * The date filter in a popover of its own: it keeps itself inside the screen,
+ * where the picker's own panel always opened to the right and lost Friday and
+ * Saturday off the edge.
+ */
+function DateFilter() {
+  const t = useT();
+  const lang = useConsoleLang();
+  const [open, setOpen] = useState(false);
+  const { from, to } = useAdminStore((s) => s.dateRange);
+  const setDateRange = useAdminStore((s) => s.setDateRange);
+  const days = [...new Set([from, to].filter((day) => day !== null))].map((day) => formatDateKey(day, false, lang));
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          className={cn(
+            "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border",
+            days.length > 0
+              ? "bg-[#1E1E1E] text-white border-[#1E1E1E] dark:bg-white dark:text-[#1E1E1E] dark:border-white shadow-sm"
+              : "bg-[var(--card-bg)] text-foreground/70 border-[var(--card-border)] hover:text-foreground hover:border-foreground/30"
+          )}
+        >
+          <Calendar className="w-3 h-3" />
+          <span className="name-dir font-normal opacity-80">{t("Joined:", "انضم:")}</span>
+          <span>{days.length > 0 ? days.join(" - ") : t("Any day", "أي يوم")}</span>
+          <ChevronDown className="w-3 h-3 opacity-60" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent lang={lang} align="end" collisionPadding={16} className="w-auto border-0 p-0 shadow-none">
+        <DateRangePicker
+          inline
+          dateFrom={from ?? undefined}
+          dateTo={to ?? undefined}
+          onDateChange={(nextFrom, nextTo) => {
+            setDateRange({ from: nextFrom ?? null, to: nextTo ?? null });
+            setOpen(false);
+          }}
+          timeZone="Asia/Baghdad"
+          language={lang}
+          allLabel={t("Any day", "أي يوم")}
+        />
       </PopoverContent>
     </Popover>
   );
@@ -272,7 +334,6 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
   toolbar,
 }: MerchantFilterBarV2Props) {
   const t = useT();
-  const lang = useConsoleLang();
   const {
     planFilter,
     statusFilter,
@@ -286,7 +347,6 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
     setCityFilter,
     setBalanceFilter,
     setHealthFilter,
-    setDateRange,
     clearFilters,
   } = useAdminStore();
 
@@ -310,6 +370,7 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
     // A paused trial too: the Trial filter lists it, as Trials does.
     trial: stats?.on_trial ?? 0,
     active: stats?.status.active ?? 0,
+    limited: stats?.status.limited ?? 0,
     suspended: stats?.status.suspended ?? 0,
     cancelled: stats?.status.cancelled ?? 0,
     attention: stats?.buckets.attention ?? 0,
@@ -387,7 +448,7 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
                 />
               </span>
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>{t("Needs Attention", "يحتاج متابعة")}</span>
+              <span>{t("Needs attention", "يحتاج متابعة")}</span>
               <span
                 className={cn(
                   "px-1.5 py-0.5 rounded-full text-xs font-black min-w-[22px] text-center",
@@ -433,13 +494,7 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
           onChange={setHealthFilter}
         />
         <CityPicker value={cityFilter} onChange={setCityFilter} />
-        <DateRangePicker
-          dateFrom={dateRange.from ?? undefined}
-          dateTo={dateRange.to ?? undefined}
-          onDateChange={(from, to) => setDateRange({ from: from ?? null, to: to ?? null })}
-          timeZone="Asia/Baghdad"
-          language={lang}
-        />
+        <DateFilter />
         {activeFilterCount > 0 && (
           <button
             onClick={clearFilters}

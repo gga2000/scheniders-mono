@@ -74,6 +74,8 @@ test("merchant app: the doors", async ({ people }) => {
     const page = await still(people.visitor());
     await page.goto("/login");
     await expect(page.locator("input[type=password]")).toBeVisible();
+    // The sign-in code is asked from the server after the page shows.
+    await expect(page.getByTestId("computer-sign-in-qr").filter({ visible: true })).toBeVisible();
     await look(page, "login");
     await page.goto("/signup");
     await expect(page.locator("form")).toBeVisible();

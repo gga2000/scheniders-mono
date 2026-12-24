@@ -17,7 +17,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { formatPhoneToStandard } from "@/lib/order-utils";
 import { extractGovernorate } from "@/lib/address-validator";
 import type { Order } from "@/types/order";
-import { doorCashAmounts } from "@/lib/order-money";
+import { doorCashAmounts, isPrepaid } from "@/lib/order-money";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import type {
     WaseetApiResult,
@@ -33,7 +33,7 @@ import type {
     WaseetCityMapping,
 } from "@/types/waseet";
 import { PROVIDER_TIMEOUT_MS, requestNeverSent } from "@/lib/request-never-sent";
-import { deliveryContact } from "@scheniders/shared";
+import { deliveryContact, giftPaidBySender } from "@scheniders/shared";
 
 // =============================================
 // CONSTANTS
@@ -539,11 +539,11 @@ export function mapOrderToWaseet(
     // price + delivery_fee; subtracting discount_amount here deducted it twice.
     // The same door cash the label and the courier files use.
     const price = doorCashAmounts(order).collect;
-    // A prepaid order legitimately collects 0 — the customer has already paid,
-    // so rejecting 0 here would make prepaid orders unshippable. Any OTHER
-    // order with nothing to collect is a data problem worth surfacing.
-    const isPrepaidOrder = order.payment_status === "prepaid" || order.payment_status === "paid";
-    if (price < 0 || (price === 0 && !isPrepaidOrder)) {
+    // A prepaid order, or a gift its sender pays for, legitimately collects 0:
+    // rejecting 0 here would make them unshippable. Any OTHER order with
+    // nothing to collect is a data problem worth surfacing.
+    const paidAlready = isPrepaid(order.payment_status) || giftPaidBySender(order);
+    if (price < 0 || (price === 0 && !paidAlready)) {
         errors.push(`Invalid price: ${price} (order.price=${order.price}, delivery_fee=${order.delivery_fee}, payment_status=${order.payment_status})`);
     }
 

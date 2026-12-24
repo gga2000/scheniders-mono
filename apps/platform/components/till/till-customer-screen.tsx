@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Package } from "lucide-react";
 import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
@@ -106,7 +107,7 @@ export function TillCustomerScreen() {
                 {state.lines.map((l, i) => (
                     <li key={i} className="flex items-center gap-5 rounded-[24px] bg-white p-4 dark:bg-white/5">
                         <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#F6F1E9] dark:bg-white/10">
-                            {l.image ? <img src={l.image} alt="" className="h-full w-full object-cover" /> : <Package className="h-7 w-7 opacity-40" aria-hidden="true" />}
+                            {l.image ? <ThumbImg size={80} src={l.image} alt="" className="h-full w-full object-cover" /> : <Package className="h-7 w-7 opacity-40" aria-hidden="true" />}
                         </span>
                         <span className="min-w-0 flex-1" dir="auto">
                             <span className="block truncate text-2xl font-semibold">{l.name}</span>

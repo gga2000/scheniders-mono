@@ -123,3 +123,36 @@ describe("useOrderIdEdit — order number check", () => {
         expect(state.isCheckingId).toBe(false);
     });
 });
+
+describe("useOrderDetailsForm — money already on the order", () => {
+    const priced = {
+        ...order,
+        // The courier took 45,000 at the door; the discount was never recorded.
+        price: 45_000,
+        discount_amount: 0,
+        items: [{ product_id: "p1", name: "Serum", quantity: 2, price: 25_000 }],
+        needs_attention: true,
+        attention_reasons: ["address_incomplete", "offer_price_check"],
+    } as unknown as Order;
+
+    const edit = async (change: (form: ReturnType<typeof useOrderDetailsForm>) => void) => {
+        const onUpdate = vi.fn().mockResolvedValue({ success: true });
+        const hook = renderHook(() => useOrderDetailsForm({ order: priced, setOrder: vi.fn(), onUpdate, t }));
+        act(() => hook.result.current.handleEdit());
+        act(() => change(hook.result.current));
+        await act(() => hook.result.current.handleSave());
+        return onUpdate.mock.calls[0][1] as Partial<Order>;
+    };
+
+    it("a line edit keeps the price the courier changed (audit OR-8)", async () => {
+        expect(await edit((f) => f.handleUpdateItemQuantity(0, 3))).toMatchObject({ price: 70_000, discount_amount: 5_000 });
+    });
+
+    it("a note on a line changes no money", async () => {
+        expect(await edit((f) => f.handleItemNote(0, "gift bag"))).toMatchObject({ price: 45_000 });
+    });
+
+    it("saving clears the «check the offer price» flag and keeps the others", async () => {
+        expect(await edit(() => {})).toMatchObject({ needs_attention: true, attention_reasons: ["address_incomplete"] });
+    });
+});

@@ -4,6 +4,7 @@ import {
   computeDeliveryFee,
   eligiblePostPurchaseOffers,
   hasOfferLine,
+  offerDeliveryFee,
   offerInDates,
   parseDealCopy,
   postPurchaseDealExpiresAt,
@@ -12,6 +13,7 @@ import {
   resolveGovernorate,
   type DealCopyOverrides,
   type DealLook,
+  type LiveOffers,
   type OfferLineMark,
   type OfferPlacement,
   type OrderBumpOffer,
@@ -36,6 +38,8 @@ import {
   sellableDeals,
 } from "@/lib/post-purchase-deals";
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
+import { visitorOffers } from "@/lib/offer-key";
+import { liveOffersFresh } from "@/lib/store-offers";
 import { readStoreOffersOn } from "@/lib/offer-gate";
 import { mainOfferDeclined, recordOfferEvents, type OfferEvent } from "@/lib/offer-events";
 
@@ -166,21 +170,23 @@ async function loadOrder(svc: Svc, orderId: string, tenantId: string): Promise<O
 
 interface TenantRow extends TenantOrderGateRow {
   store_config_v2: StoreConfigV2 | null;
+  /** The shop's live offers and the shopper's own code, read fresh: a delivery offer sets the fee here as at checkout. */
+  offers: LiveOffers;
 }
 
 /** The order may be offered something at all. */
 const offerable = (order: OwnedOrder) => !order.hasAddOn && !order.risky;
 
 async function loadTenant(svc: Svc, tenantId: string): Promise<TenantRow | null> {
-  const { data, error } = await svc
-    .from("tenants")
-    .select("status, is_prospect, restrictions, store_config_v2")
-    .eq("id", tenantId)
-    .maybeSingle();
+  const [{ data, error }, offers] = await Promise.all([
+    svc.from("tenants").select("status, is_prospect, restrictions, store_config_v2").eq("id", tenantId).maybeSingle(),
+    visitorOffers(tenantId).then((visitor) => liveOffersFresh(tenantId, visitor)),
+  ]);
   if (error) throw new UpsellReadError(`tenant read failed: ${error.message}`);
   // Cast for the same reason as the checkout: `restrictions` and the
   // 'limited' status are newer than the generated DB types.
-  return (data as unknown as TenantRow | null) ?? null;
+  const row = data as unknown as Omit<TenantRow, "offers"> | null;
+  return row ? { ...row, offers } : null;
 }
 
 /** A deal's last chance as the page shows it. */
@@ -395,38 +401,46 @@ const lineSubtotal = (lines: OwnedOrder["lines"]) =>
 
 /**
  * The order's price and delivery fee once one unit at `offerPrice` is added.
- * Delivery is the shared engine's call, exactly as at checkout: a basket that
- * now clears the free-delivery threshold stops paying for it. A fee someone
+ * Delivery is the shared engine's call, exactly as at checkout, the shop's
+ * delivery offers included: a basket that now clears the free-delivery
+ * threshold stops paying for it. A fee someone
  * on the merchant's side already changed by hand is theirs and is left alone:
  * recompute only when the stored fee is still the engine's.
  */
-function afterAdding(order: OwnedOrder, tenant: TenantRow, offerPrice: number) {
+function afterAdding(order: OwnedOrder, tenant: TenantRow, sold: { product_id: string; offer_price: number }) {
+  const offerPrice = sold.offer_price;
   const shipping = tenant.store_config_v2?.commerce?.shipping;
   // Orders store the OMS code (BGD); the delivery engine speaks the shared two-letter one.
   const governorate = order.governorate ? (resolveGovernorate(order.governorate)?.code ?? null) : null;
-  const paidCount = order.lines.reduce((n, l) => n + l.quantity, 0);
-  const subtotalBefore = lineSubtotal(order.lines);
-  const engineFee = computeDeliveryFee(subtotalBefore, paidCount, { shipping, governorate });
+  const now = new Date();
+  const feeFor = (lines: OwnedOrder["lines"]) =>
+    offerDeliveryFee(
+      computeDeliveryFee(lineSubtotal(lines), lines.reduce((n, l) => n + l.quantity, 0), { shipping, governorate }),
+      tenant.offers,
+      lines.map((l) => ({ productId: l.product_id, unitPrice: l.price, quantity: l.quantity })),
+      governorate,
+      now,
+    ).fee;
   const deliveryFee =
-    order.deliveryFee === engineFee
-      ? computeDeliveryFee(subtotalBefore + offerPrice, paidCount + 1, { shipping, governorate })
+    order.deliveryFee === feeFor(order.lines)
+      ? feeFor([...order.lines, { product_id: sold.product_id, price: offerPrice, quantity: 1 }])
       : order.deliveryFee;
   // The add-on carries no share of the order's discount, so it adds its full
   // offer price to the (already net) `price`.
   return { price: order.price + offerPrice, deliveryFee };
 }
 
-const totalIfAdded = (order: OwnedOrder, tenant: TenantRow, price: number) => {
-  const next = afterAdding(order, tenant, price);
+const totalIfAdded = (order: OwnedOrder, tenant: TenantRow, sold: { product_id: string; offer_price: number }) => {
+  const next = afterAdding(order, tenant, sold);
   return orderTotal(next.price, next.deliveryFee);
 };
 
 const withTotals = (order: OwnedOrder, tenant: TenantRow, offers: BaseOffer[]): PricedOffer[] =>
   offers.map((o) => ({
     ...o,
-    total_if_added: totalIfAdded(order, tenant, o.offer_price),
+    total_if_added: totalIfAdded(order, tenant, o),
     last_chance: o.last_chance
-      ? { ...o.last_chance, total_if_added: totalIfAdded(order, tenant, o.last_chance.offer_price) }
+      ? { ...o.last_chance, total_if_added: totalIfAdded(order, tenant, o.last_chance) }
       : null,
   }));
 
@@ -598,7 +612,7 @@ export async function POST(req: Request, { params }: Ctx): Promise<NextResponse>
       added_after_order: offer.kind === "deal" ? "post_purchase_deal" : "post_purchase_bump",
       ...(mark ? { offer: mark } : {}),
     };
-    const next = afterAdding(order, tenant, sold.offer_price);
+    const next = afterAdding(order, tenant, sold);
 
     // post_purchase_append_line (migration 20261206193926) appends the line
     // only on the version read above, while the order is still `new`: if

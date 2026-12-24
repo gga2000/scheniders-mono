@@ -36,7 +36,7 @@ export interface LineOfferHit {
 
 /** The rows for one order, one per offer and kind, savings summed. */
 export function orderOfferRows(priced: {
-  lines: ReadonlyArray<LineOfferHit | null>;
+  lines: ReadonlyArray<LineOfferHit>;
   basket: OfferBasketDiscount;
   delivery: { offerId: string | null; saved: number };
 }): OrderOfferRow[] {
@@ -48,7 +48,7 @@ export function orderOfferRows(priced: {
     row.saved_iqd += Math.round(saved);
     sums.set(key, row);
   };
-  for (const hit of priced.lines) if (hit) add(hit.offerId, "price", hit.perUnit * hit.quantity);
+  for (const hit of priced.lines) add(hit.offerId, "price", hit.perUnit * hit.quantity);
   for (const part of priced.basket.parts) add(part.offerId, "basket", part.saved);
   if (priced.delivery.offerId) add(priced.delivery.offerId, "delivery", priced.delivery.saved);
   return [...sums.values()];

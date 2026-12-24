@@ -7,7 +7,14 @@ import {
     toBaghdadDayKey,
     addDaysToDayKey,
     baghdadDayStart,
+    firstNonNullWithin,
 } from "./order-window";
+
+describe("firstNonNullWithin", () => {
+    it("is COALESCE written as one branch per column", () => {
+        expect(firstNonNullWithin(["a", "b"], "S", "E")).toBe("and(a.gte.S,a.lt.E),and(a.is.null,b.gte.S,b.lt.E)");
+    });
+});
 
 describe("windowFromDateFilter", () => {
     it("is null when no date filter is set (the cache holds everything)", () => {

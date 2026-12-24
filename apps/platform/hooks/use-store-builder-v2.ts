@@ -20,6 +20,8 @@ import {
 import { STRINGS, t } from "@/lib/editor-i18n";
 import { canonicalConfigJson, changedFields, mergeDraftConfigs, onDraftFieldsSaved, type SavedDraftField } from "@/lib/store-draft";
 import { z } from "zod";
+import { planLockedFeature } from "@/lib/plan-lock";
+import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { supabase } from "@/lib/supabase";
 import {
     diffJson,
@@ -131,9 +133,10 @@ export interface UseStoreBuilderV2Return {
     /** BUG25: true when the last publish was rejected because another editor
      *  published since this session loaded — the UI should prompt a reload. */
     publish_conflict: boolean;
-    /** Why the last publish failed ("conflict" = reload needed, "failed" =
-     *  retry), or null. Drives the publish sheet error line and action. */
-    publish_error: "failed" | "conflict" | null;
+    /** Why the last publish failed ("conflict" = reload needed, "locked" =
+     *  it starts a tool the plan does not open, "failed" = retry), or null.
+     *  Drives the publish sheet error line and action. */
+    publish_error: "failed" | "conflict" | "locked" | null;
     /** A publish is in flight (draft autosaves do not count). */
     is_publishing: boolean;
 
@@ -320,7 +323,7 @@ export function useStoreBuilderV2(
     // Why the last publish failed, for the publish sheet. "conflict" = another
     // editor published first (reload needed); "failed" = network/server error
     // (retry). Cleared when a publish starts.
-    const [publish_error, set_publish_error] = useState<"failed" | "conflict" | null>(null);
+    const [publish_error, set_publish_error] = useState<"failed" | "conflict" | "locked" | null>(null);
 
     /* ── Editor UI state ──────────────────────────────────────────── */
     const [active_page, _set_active_page] = useState<PageId>("home");
@@ -903,6 +906,15 @@ export function useStoreBuilderV2(
                     // merchant retrying the wrong operation (UX2-04). The
                     // conflict banner owns this failure.
                     set_save_state("idle");
+                    return false;
+                }
+                // The draft starts a paid setting the live store does not run
+                // yet: the sheet says so, and the upgrade panel names it.
+                const lockedTool = planLockedFeature(error);
+                if (lockedTool) {
+                    set_publish_error("locked");
+                    set_save_state("idle");
+                    useUpgradeStore.getState().show(lockedTool);
                     return false;
                 }
                 throw error;
