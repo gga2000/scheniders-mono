@@ -58,7 +58,7 @@ const sizeConfig = {
     sm: {
         container: "px-2 py-0.5",
         icon: "w-3 h-3",
-        text: "text-[10px]",
+        text: "text-[11px]",
         progressHeight: "h-1",
         progressWidth: "w-12",
     },
@@ -135,7 +135,7 @@ export function StockIndicator({
     const indicator = (
         <div
             className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg font-medium",
+                "inline-flex items-center gap-1.5 rounded-lg font-medium whitespace-nowrap",
                 config.bg,
                 config.text,
                 sizeStyles.container
@@ -149,7 +149,7 @@ export function StockIndicator({
                 <span className={sizeStyles.text}>
                     {t(labelKey)}
                     {/* The count alone: "53/10" read as 53 out of 10. The alert level lives in the tooltip. */}
-                    {shownQuantity !== undefined && <span className="opacity-75"> ({shownQuantity})</span>}
+                    {shownQuantity !== undefined && <bdi> ({shownQuantity})</bdi>}
                 </span>
             )}
         </div>

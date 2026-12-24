@@ -22,6 +22,7 @@ import {
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { toLatinDigits } from "@scheniders/shared";
 
 /** A one-line preview of what the attribute holds, per kind. */
 function summarise(def: ProductAttributeDef, locale: string): string {
@@ -33,7 +34,7 @@ function summarise(def: ProductAttributeDef, locale: string): string {
         case "group_list":
             return def.group_keys.map((g) => label(g.label_i18n) || g.key).join(" → ");
         case "range":
-            return `${def.range_min} – ${def.range_max} ${label(def.unit_i18n)}`.trim();
+            return toLatinDigits(`${def.range_min} – ${def.range_max} ${label(def.unit_i18n)}`.trim());
         default:
             return "";
     }
@@ -118,7 +119,7 @@ export function AttributesTab() {
                         <Tags className="w-5 h-5" />
                         {t("attributes.title")}
                     </h2>
-                    <p className="mt-1 text-sm text-muted">{t("attributes.intro")}</p>
+                    <p dir="auto" className="mt-1 text-left text-sm text-muted">{t("attributes.intro")}</p>
                 </div>
                 <button
                     onClick={() => {
@@ -139,7 +140,7 @@ export function AttributesTab() {
                             <LayoutList className="w-4 h-4" />
                             {t("attributes.templates.title")}
                         </p>
-                        <p className="text-xs text-muted">{t("attributes.templates.hint")}</p>
+                        <p dir="auto" className="text-left text-xs text-muted">{t("attributes.templates.hint")}</p>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                         {templates.map(({ tpl, mine }) => {
@@ -201,12 +202,12 @@ export function AttributesTab() {
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="font-medium">{name(def)}</span>
                                             <code className="text-xs text-muted font-mono">{def.key}</code>
-                                            <span className="text-[11px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-[var(--background)] text-muted">
+                                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--background)] text-muted">
                                                 {t(`attributes.kind.${def.kind}`)}
                                             </span>
                                         </div>
                                         {summarise(def, language) && (
-                                            <p className="mt-1 text-sm text-muted break-words">{summarise(def, language)}</p>
+                                            <p dir="auto" className="mt-1 text-left text-sm text-muted break-words">{summarise(def, language)}</p>
                                         )}
                                         <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
                                             <span>{t("attributes.usedOn", { count: used })}</span>
@@ -219,7 +220,7 @@ export function AttributesTab() {
                                             {def.is_comparable && (
                                                 <span className="inline-flex items-center gap-1">
                                                     <GitCompare className="w-3 h-3" />
-                                                    {t("attributes.comparable")}
+                                                    <bdi>{t("attributes.comparable")}</bdi>
                                                 </span>
                                             )}
                                         </div>

@@ -286,6 +286,10 @@ const en: Record<string, string> = {
     "priceTest.v.winnerLine": "{pct}% sure it makes more profit. You can keep it as the price.",
     "priceTest.v.leading": "{price} is ahead so far",
     "priceTest.v.leadingLine": "{pct}% chance it is the best. A winner is called at 95%.",
+    "priceTest.v.endedLeading": "The test ended with {price} ahead",
+    "priceTest.v.endedLeadingLine": "{pct}% chance it is the best, under the 95% needed to call a winner.",
+    "priceTest.v.endedEarly": "The test ended before a winner was clear",
+    "priceTest.v.endedEarlyLine": "It stopped before there were enough days or orders.",
     "priceTest.v.same": "Both prices make about the same profit",
     "priceTest.v.sameLine": "The gap is small. {price} is a hair ahead.",
     "priceTest.v.early": "Too early to call",
@@ -600,6 +604,10 @@ const ar: Record<string, string> = {
     "priceTest.v.winnerLine": "متأكدين {pct}% إنه يربّحك أكثر. تكدر تثبّته سعر.",
     "priceTest.v.leading": "{price} متقدّم لحد هسه",
     "priceTest.v.leadingLine": "فرصته يكون الأحسن {pct}%. نعلن الرابح من يوصل 95%.",
+    "priceTest.v.endedLeading": "خلص الاختبار و{price} متقدّم",
+    "priceTest.v.endedLeadingLine": "فرصته يكون الأحسن {pct}%، أقل من 95% اللي نحتاجها حتى نعلن رابح.",
+    "priceTest.v.endedEarly": "خلص الاختبار قبل ما يبيّن الرابح",
+    "priceTest.v.endedEarlyLine": "وقف قبل ما تكفي الأيام أو الطلبات.",
     "priceTest.v.same": "السعرين تقريباً نفس الربح",
     "priceTest.v.sameLine": "الفرق صغير. {price} متقدّم شوية.",
     "priceTest.v.early": "بعد وكت مبكّر",
@@ -622,7 +630,7 @@ const ar: Record<string, string> = {
     "priceTest.cancelled": "انلغت",
     "priceTest.refused": "رجعت",
     "priceTest.howCounted":
-        "تنحسب بس الطلبات اللي بيها هذا العطر، وبس سطره. الربح = سعره - كلفته - التوصيل ({courier}) - رسوم فيرمي (55). الملغي = 0. اللي يرجع من الباب = ناقص كلفة التوصيل. الطلبات اللي بعدها ما خلصت تنحسب بنسبك انت: {ship}% من الطلبات تنشحن و{deliver}% من المشحون يوصل.",
+        "تنحسب بس الطلبات اللي بيها هذا المنتج، وبس سطره. الربح = سعره - كلفته - التوصيل ({courier}) - رسوم فيرمي (55). الملغي = 0. اللي يرجع من الباب = ناقص كلفة التوصيل. الطلبات اللي بعدها ما خلصت تنحسب بنسبك انت: {ship}% من الطلبات تنشحن و{deliver}% من المشحون يوصل.",
 };
 
 export function offersTranslations(locale: Locale): Record<string, string> {

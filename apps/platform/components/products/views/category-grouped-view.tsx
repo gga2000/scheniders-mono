@@ -530,7 +530,7 @@ export function CategoryGroupedView({
                                     )}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-foreground truncate">
+                                    <p dir="auto" className="text-left text-sm font-medium text-foreground truncate">
                                         {activeProduct.name}
                                     </p>
                                     <span className="text-xs font-semibold text-[var(--foreground)]">
@@ -689,8 +689,7 @@ function CategorySection({
                 {/* Drop-here floating label */}
                 {isOver && (
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none px-3 py-1 rounded-full bg-[var(--pastel-yellow)] text-foreground text-xs font-semibold shadow-md">
-                        {t("products.views.category.dropHere") ||
-                            `Drop here — ${group.name}`}
+                        <bdi>{t("products.views.category.dropHere", { name: group.name })}</bdi>
                     </div>
                 )}
             </div>
@@ -735,10 +734,10 @@ function MiniProductCard({
 
     const stockColor =
         stockStatus === "out_of_stock"
-            ? "text-red-500"
+            ? "text-rose-700 dark:text-rose-300"
             : stockStatus === "low_stock"
-              ? "text-amber-500"
-              : "text-green-600 dark:text-green-300";
+              ? "text-amber-700 dark:text-amber-300"
+              : "text-emerald-700 dark:text-emerald-300";
 
     const {
         setNodeRef,
@@ -800,7 +799,7 @@ function MiniProductCard({
 
             {/* Product info */}
             <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">
+                <p dir="auto" className="text-left text-sm font-medium text-foreground truncate" title={product.name}>
                     {product.name}
                     <FillerBadge isFiller={product.is_filler} className="align-middle mr-1.5" />
                 </p>
@@ -808,15 +807,14 @@ function MiniProductCard({
                     <span className="text-xs font-semibold text-[var(--foreground)]">
                         {formatIQD(product.price)}
                     </span>
-                    <span className={cn("text-[10px] font-medium", stockColor)}>
-                        {formatStockCount(availableStock)} {product.is_visible ? "" : "("}
-                        {!product.is_visible && (
-                            <>
-                                <EyeOff className="inline w-2.5 h-2.5" />
-                                {")"}
-                            </>
-                        )}
+                    <span className={cn("text-[11px] font-medium tabular-nums", stockColor)}>
+                        <bdi>{t("products.views.kanban.left", { n: formatStockCount(availableStock) })}</bdi>
                     </span>
+                    {!product.is_visible && (
+                        <span title={t("products.hiddenInStore")}>
+                            <EyeOff className="h-3 w-3 text-muted-foreground" aria-label={t("products.hiddenInStore")} />
+                        </span>
+                    )}
                 </div>
             </div>
         </div>

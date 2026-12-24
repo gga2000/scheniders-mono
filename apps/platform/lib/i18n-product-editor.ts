@@ -358,7 +358,7 @@ const ar: Record<string, string> = {
     "pageParts.add": "ضيف جزء",
     "pageParts.addField": "ضيف حقل",
     "pageParts.noFields": "ماكو حقول بعد",
-    "pageParts.fieldScopeHint": "دوس على حقل حتى تختار وين يطلع، مثلاً «طول السير» للجنط بس.",
+    "pageParts.fieldScopeHint": "اضغط على حقل حتى تختار وين يطلع، مثلاً «طول السير» للجنط بس.",
     "pageParts.rename": "غيّر الاسم",
     "pageParts.save": "احفظ",
     "pageParts.cancel": "إلغاء",

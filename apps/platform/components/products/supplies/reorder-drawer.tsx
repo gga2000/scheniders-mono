@@ -767,7 +767,7 @@ function Stat({
 }) {
     return (
         <div className="rounded-lg bg-[var(--background)] px-2 py-1 ring-1 ring-[var(--card-border)]/60">
-            <div className="text-[10px] uppercase tracking-wide text-muted">{label}</div>
+            <div className="text-[11px] text-muted">{label}</div>
             <div
                 className={cn(
                     "text-sm font-semibold tabular-nums",
@@ -790,7 +790,7 @@ function UrgencyChip({
     const { t } = useLanguage();
     if (urgency === "critical") {
         return (
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-100 px-2 py-0.5 text-[10px] font-medium dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30">
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-100 px-2 py-0.5 text-[11px] font-medium dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30">
                 <AlertTriangle className="w-3 h-3" />
                 {days !== null
                     ? days <= 0
@@ -802,14 +802,14 @@ function UrgencyChip({
     }
     if (urgency === "warning") {
         return (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-100 px-2 py-0.5 text-[10px] font-medium dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-100 px-2 py-0.5 text-[11px] font-medium dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
                 <Clock className="w-3 h-3" />
                 {days !== null ? t("supplies.ro.daysLeft", { days: t("supplies.sp.leadDays", { count: days }) }) : t("supplies.ro.atRisk")}
             </span>
         );
     }
     return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-100 px-2 py-0.5 text-[10px] font-medium dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-100 px-2 py-0.5 text-[11px] font-medium dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
             {t("supplies.ro.belowReorder")}
         </span>
     );
