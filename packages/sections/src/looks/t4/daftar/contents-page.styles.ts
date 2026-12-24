@@ -11,5 +11,5 @@ export const CONTENTS_CSS = `
 .t4cp li s{display:none}
 .t4cp li a:hover{color:var(--bk-primary)}
 .t4cp-gone{text-decoration:line-through;opacity:.8}
-@media (min-width:900px){.t4cp{padding:5.5rem 2.5rem 6rem}.t4cp-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:3rem;align-items:start}.t4cp h2{position:sticky;top:11rem;font-size:7rem}.t4cp h3:first-child{margin-top:0}.t4cp h3{margin-top:2.75rem}.t4cp li a{font-size:1.75rem}}
+@media (min-width:900px){.t4cp{padding:5.5rem 2.5rem 6rem}.t4cp-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:3rem;align-items:start}.t4cp h2{position:sticky;top:11rem;font-size:6.2rem}.t4cp h3:first-child{margin-top:0}.t4cp h3{margin-top:2.75rem}.t4cp li a{font-size:1.75rem}}
 `;
