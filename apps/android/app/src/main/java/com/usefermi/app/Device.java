@@ -7,6 +7,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
 
+import androidx.core.app.NotificationManagerCompat;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -117,7 +119,8 @@ final class Device {
     /**
      * The address to open, carrying this install's link in the fragment:
      * {@code #fermi-app=<id>.<secret>&fcm=<token>&v=<version>&label=<label>},
-     * plus {@code &store=play} when Google Play installed it.
+     * plus {@code &store=play} when Google Play installed it and
+     * {@code &notify=off} when Android will not show this app's notifications.
      */
     static Uri withLink(Context context, Uri url) {
         String[] identity = identity(context);
@@ -126,7 +129,8 @@ final class Device {
                 + "&fcm=" + Uri.encode(token == null ? "" : token)
                 + "&v=" + BuildConfig.VERSION_CODE
                 + "&label=" + Uri.encode(label())
-                + (fromPlay(context) ? "&store=play" : "");
+                + (fromPlay(context) ? "&store=play" : "")
+                + (NotificationManagerCompat.from(context).areNotificationsEnabled() ? "" : "&notify=off");
         return url.buildUpon().encodedFragment(fragment).build();
     }
 

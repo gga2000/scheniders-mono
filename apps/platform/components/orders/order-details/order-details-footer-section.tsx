@@ -66,7 +66,7 @@ export function OrderDetailsFooterSection({ m }: { m: OrderDetailsView }) {
 
                     {/* Normal Footer Buttons */}
                     {!showDeleteConfirm && !primeEdit.review && (
-                        <div className="flex gap-2 w-full">
+                        <div className="flex gap-2 w-full max-md:flex-wrap">
                             {isEditing ? (
                                 <>
                                     <button
@@ -121,7 +121,7 @@ export function OrderDetailsFooterSection({ m }: { m: OrderDetailsView }) {
                                         onClick={handleSendTemplate}
                                         disabled={isSendingTemplate || order.status !== "new"}
                                         className={cn(
-                                            "flex items-center gap-2 px-6 py-3 rounded-xl text-white transition-all font-semibold shadow-md",
+                                            "flex items-center gap-2 px-6 py-3 max-md:grow max-md:justify-center max-md:whitespace-nowrap max-md:px-3 rounded-xl text-white transition-all font-semibold shadow-md",
                                             order.status !== "new"
                                                 ? "bg-gray-300 cursor-not-allowed shadow-none"
                                                 : "bg-blue-600 hover:bg-blue-700 shadow-blue-500/20"
@@ -137,7 +137,7 @@ export function OrderDetailsFooterSection({ m }: { m: OrderDetailsView }) {
                                     </button>
                                     <button
                                         onClick={handleWhatsApp}
-                                        className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--button-success)] text-white hover:bg-[var(--button-success-hover)] transition-all font-semibold shadow-md shadow-green-500/20"
+                                        className="flex items-center gap-2 px-6 py-3 max-md:grow max-md:justify-center max-md:whitespace-nowrap max-md:px-3 rounded-xl bg-[var(--button-success)] text-white hover:bg-[var(--button-success-hover)] transition-all font-semibold shadow-md shadow-green-500/20"
                                     >
                                         <MessageCircle className="h-4 w-4" />
                                         {t("orderDetail.openWhatsApp")}
