@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-12-04. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # Fermi Android app 1.5: one card per order and a live courier bar
 
 Owner decision (Ali, 2026-12-04, option C on the concept page): every order gets one card on the

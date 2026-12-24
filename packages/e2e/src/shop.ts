@@ -60,8 +60,10 @@ export async function openShop(name = "متجر الاختبار"): Promise<Shop
         headers: { "content-type": "application/json", "x-forwarded-for": uniqueAddress() },
         body: JSON.stringify({ email, password: PASSWORD, business_name: name, contact_phone: phone, business_types: ["perfume"], slug }),
     });
-    const body: { tenant_id?: string; user_id?: string; error?: string } = await answer.json();
+    const body: { tenant_id?: string; user_id?: string; error?: string; setup_errors?: string[] } = await answer.json();
     if (!answer.ok || !body.tenant_id || !body.user_id) throw new Error(`Sign-up refused (${answer.status}): ${body.error ?? "no reason"}`);
+    // The door answers 201 for a half-made shop too (no wallet, say): stop here with the reason, not later without one.
+    if (body.setup_errors) throw new Error(`Sign-up left a half-made shop: ${body.setup_errors.join("; ")}`);
     const confirmed = await db.auth.admin.updateUserById(body.user_id, { email_confirm: true });
     if (confirmed.error) throw confirmed.error;
     await finishGuide(body.tenant_id, body.user_id);

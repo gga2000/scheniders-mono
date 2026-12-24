@@ -150,6 +150,14 @@ describe("refund_order", () => {
         expect(createAfterSaleOrder).not.toHaveBeenCalled();
     });
 
+    it("refunds a swapped piece up to all that was paid for it", async () => {
+        env.tables.orders.push(order("r1", "RPL-1005-1", STORE, { status: "delivered", is_replacement: true, original_order_id: "o5", price: 5000, items: [{ name: "Oil", quantity: 1, price: 55000 }] }));
+        const refund = () => call("refund_order", { order: "RPL-1005-1", customer_keeps: false, keep_pickup_fee: false, confirm: false });
+        expect((await refund()).text).toContain("no record of what was paid");
+        env.tables.after_sale_items.push({ tenant_id: STORE, order_id: "r1", original_order_id: "o5", direction: "back", original_line_index: 0, qty: 2, amount: 50000 });
+        expect((await refund()).text).toContain("customer receives 55,000 IQD");
+    });
+
     it("waits for an open refund to settle", async () => {
         env.tables.orders.push({ ...order("c1", "RTN-1005-1", STORE, { status: "return_pending", is_return: true }), original_order_id: "o5" });
         const res = await call("refund_order", { order: "1005", customer_keeps: false, keep_pickup_fee: true, confirm: false });

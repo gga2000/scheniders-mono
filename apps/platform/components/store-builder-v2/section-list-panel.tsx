@@ -887,6 +887,3 @@ function cryptoRandomId(): string {
 function deepCloneJson<T>(value: T): T {
     return JSON.parse(JSON.stringify(value)) as T;
 }
-
-/* Exported for tests and the picker (so adds funnel through the same id strategy). */
-export { cryptoRandomId as __sectionListPanelGenerateId };

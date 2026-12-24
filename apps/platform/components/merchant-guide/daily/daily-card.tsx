@@ -18,17 +18,28 @@ import { DailyRing } from "./daily-ring";
 import { DailyShare } from "./daily-share";
 import type { DailyCardShown } from "./use-daily-steps";
 
-/** Each step's piece of Fermi's film (public/onboarding). */
+/** Each step's own scene (public/onboarding), dark on the left where the words stand and lit by its last frame. */
 const FILM: Record<DailyStep, string> = {
-    open: "dusk",
-    order: "magic",
+    open: "day-open",
+    order: "day-order",
     products: "day-products",
     delivery: "day-delivery",
-    share: "dusk",
-    ring: "page-orders",
-    look: "shop",
+    share: "day-share",
+    ring: "day-ring",
+    look: "day-look",
 };
-const MOMENT_FILM = "dusk";
+/** A finished step: the street's lights come on, row after row. All seven: the shop itself opens. */
+const MOMENT_FILM = "day-done";
+/** Where a phone's narrow frame looks in each scene, so its subject is never cut out. */
+const PHONE_FOCUS: Record<string, string> = {
+    "day-open": "max-sm:object-[78%_50%]",
+    "day-order": "max-sm:object-[42%_50%]",
+    "day-products": "max-sm:object-[52%_50%]",
+    "day-delivery": "max-sm:object-[72%_50%]",
+    "day-share": "max-sm:object-[72%_50%]",
+    "day-ring": "max-sm:object-[34%_50%]",
+    "day-look": "max-sm:object-[72%_50%]",
+};
 
 /**
  * The day's step, over the page: one scene of the film, one line, one
@@ -70,7 +81,7 @@ export function DailyCard({
     const reduced = useReducedMotion();
     const { kind, step } = card;
     const asking = kind === "ask";
-    const film = asking ? FILM[step] : MOMENT_FILM;
+    const film = asking ? FILM[step] : view.next ? MOMENT_FILM : FILM.open;
     const scene = `${kind}-${step}`;
 
     useEffect(() => {
@@ -164,7 +175,7 @@ export function DailyCard({
                         exit={{ opacity: 0 }}
                         transition={{ opacity: { duration: 0.8 }, scale: { duration: 12, ease: "easeOut" } }}
                     >
-                        <FilmClip name={film} active />
+                        <FilmClip name={film} active still="end" className={PHONE_FOCUS[film]} />
                     </motion.div>
                 </AnimatePresence>
                 {/* Light for the words: dark where they stand, the picture open on the other side. */}
@@ -173,8 +184,8 @@ export function DailyCard({
                     className={cn(
                         "pointer-events-none absolute inset-0",
                         asking
-                            ? "bg-[linear-gradient(90deg,rgba(11,9,7,0.92)_0%,rgba(11,9,7,0.7)_34%,rgba(11,9,7,0.12)_68%,rgba(11,9,7,0.05)_100%),linear-gradient(0deg,rgba(11,9,7,0.6)_0%,transparent_45%),linear-gradient(180deg,rgba(11,9,7,0.7)_0%,transparent_24%)]"
-                            : "bg-[#0b0907]/60",
+                            ? "bg-[linear-gradient(90deg,rgba(11,9,7,0.72)_0%,rgba(11,9,7,0.42)_34%,transparent_62%),linear-gradient(0deg,rgba(11,9,7,0.5)_0%,transparent_45%),linear-gradient(180deg,rgba(11,9,7,0.5)_0%,transparent_24%)]"
+                            : "bg-[#0b0907]/45",
                     )}
                 />
                 <FilmFinish />

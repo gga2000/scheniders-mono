@@ -1,0 +1,67 @@
+"use client";
+
+import { AlertTriangle, Lock, MessageCircle, UserCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { formatIQD } from "@/lib/format";
+import { receiptRepeat, type TopupQueueItem } from "@/lib/topup-queue";
+import { ToneChip } from "@/components/shared/kit";
+import { ReceiptWaitChip } from "@/components/payments/receipt-wait-chip";
+import { useT } from "@/lib/console-lang";
+
+const MARK = "px-2 py-0.5";
+
+interface ReceiptListItemProps {
+  row: TopupQueueItem;
+  open: boolean;
+  myId: string | null;
+  now: number;
+  onOpen: () => void;
+}
+
+/** One waiting receipt in the list: the shop, the amount, how long it waits, and what to know before opening it. */
+export function ReceiptListItem({ row, open, myId, now, onOpen }: ReceiptListItemProps) {
+  const t = useT();
+  const name = row.business_name ?? t("Shop", "متجر");
+  const repeat = receiptRepeat(row);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-current={open}
+      className={cn(
+        "flex w-full flex-col gap-1.5 border-l-[3px] py-3 pl-3 pr-4 text-left transition-colors",
+        open ? "border-foreground bg-foreground/[0.06]" : "border-transparent hover:bg-foreground/[0.03]",
+      )}
+    >
+      <span className="name-dir block w-full truncate text-sm font-semibold text-foreground" title={name}>
+        {name}
+      </span>
+      <span className="flex w-full items-center justify-between gap-2">
+        <bdi className="text-sm tabular-nums text-foreground">{formatIQD(row.amount_iqd)}</bdi>
+        <ReceiptWaitChip createdAt={row.created_at} now={now} />
+      </span>
+      <span className="flex flex-wrap gap-1.5 empty:hidden">
+        {repeat && (
+          <ToneChip tone={repeat === "credited" ? "red" : "amber"} icon={AlertTriangle} className={MARK}>
+            {repeat === "credited" ? t("Already credited", "انضاف من قبل") : t("Repeat", "مكرر")}
+          </ToneChip>
+        )}
+        {row.asked && (
+          <ToneChip tone="blue" icon={MessageCircle} className={MARK}>
+            {t("Asked", "سألناه")}
+          </ToneChip>
+        )}
+        {row.billing?.locked && (
+          <ToneChip tone="amber" icon={Lock} className={MARK}>
+            {t("Locked", "مقفول")}
+          </ToneChip>
+        )}
+        {row.claimed_by && (
+          <ToneChip tone={row.claimed_by === myId ? "green" : "grey"} icon={UserCheck} className={MARK}>
+            <bdi>{row.claimed_by === myId ? t("You", "إنت") : (row.claimed_name ?? t("A colleague", "زميل"))}</bdi>
+          </ToneChip>
+        )}
+      </span>
+    </button>
+  );
+}

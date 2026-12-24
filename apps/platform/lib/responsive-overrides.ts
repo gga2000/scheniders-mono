@@ -239,8 +239,3 @@ export function clearBreakpointOverride(
     const nextList = list.map((v) => (v.id === existing.id ? nextVariant : v));
     return { ...instance, variants: nextList };
 }
-
-export const __test__ = {
-    SHORTCUT_PREFIX,
-    BREAKPOINT_LABELS,
-};

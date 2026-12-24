@@ -27,9 +27,7 @@ async function look(page: Page, name: string, shop?: Shop, options: { fullPage?:
     if (options.fullPage) await drawWholePage(page);
     await steady(page, shop);
     // New on every visit: the sign-in code, and the label with its barcode of the day's number.
-    // The bell's red number sticks out of its button, so it is covered on its own.
-    const bell = page.getByRole("button", { name: /^Notifications/ });
-    const mask = [page.getByTestId("computer-sign-in-qr"), page.getByTestId("computer-sign-in-number"), page.locator("iframe"), bell, bell.locator("span")];
+    const mask = [page.getByTestId("computer-sign-in-qr"), page.getByTestId("computer-sign-in-number"), page.locator("iframe"), page.getByRole("button", { name: /^Notifications/ })];
     // Soft: one run shows every page that changed, not only the first.
     await expect.soft(page).toHaveScreenshot(`${name}.png`, { mask, ...options });
 }

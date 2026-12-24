@@ -23,32 +23,3 @@ export function isOrderFlagged(order: Order): boolean {
 
     return false;
 }
-
-/**
- * Get human-readable list of issues for an order.
- */
-export function getOrderIssues(order: Order): string[] {
-    const issues: string[] = [];
-
-    if (order.attention_reasons && order.attention_reasons.length > 0) {
-        issues.push(...order.attention_reasons);
-    }
-    if (order.address_issues && order.address_issues.length > 0) {
-        issues.push(...order.address_issues);
-    }
-    if (!order.address_details || order.address_details.trim().length < 5) {
-        issues.push("missing_address");
-    }
-    if (!order.customer_name || order.customer_name.trim().length < 2) {
-        issues.push("missing_name");
-    }
-    if (!order.city || order.city.trim().length < 2) {
-        issues.push("missing_city");
-    }
-    const phoneDigits = (order.phone || "").replace(/\D/g, "");
-    if (phoneDigits.length < 10) {
-        issues.push("invalid_phone");
-    }
-
-    return [...new Set(issues)]; // deduplicate
-}

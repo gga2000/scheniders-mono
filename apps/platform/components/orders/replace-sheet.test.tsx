@@ -107,4 +107,29 @@ describe("ReplaceSheet", () => {
         await waitFor(() => expect(sheet.textContent).toMatch(/courier pays the customer|يدفع المندوب للزبون/i));
         expect(sheet.textContent).toMatch(/10,000/);
     });
+
+    it("makes the swap free, or only the delivery fee, in one press", async () => {
+        const onSubmit = vi.fn(async () => ({ success: true }));
+        render(
+            <ReplaceSheet
+                open
+                onClose={() => {}}
+                orderNumber="3951"
+                lines={refundableLines([item("Old perfume", 15000, 1)], 15000, [])}
+                defaultFee={5000}
+                onSubmit={onSubmit}
+            />,
+        );
+        expect(document.querySelector("[data-after-sale-choices]")).toBeNull();
+        fireEvent.click(screen.getByText(/add the new item|ضيف المنتج الجديد/i));
+        fireEvent.click(await screen.findByText("pick-new"));
+        const create = () => fireEvent.click(screen.getByRole("button", { name: /create replacement|إنشاء الاستبدال/i }));
+
+        fireEvent.click(await screen.findByRole("button", { name: /free for the customer|مجاني للزبون/i }));
+        create();
+        await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ amount: 0, chargeFee: false })));
+        fireEvent.click(await screen.findByRole("button", { name: /delivery fee only|أجور التوصيل بس/i }));
+        create();
+        await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ amount: 5000, chargeFee: true })));
+    });
 });

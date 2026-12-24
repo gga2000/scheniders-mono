@@ -15,7 +15,6 @@
 // ---------------------------------------------------------------------------
 
 export type HealthGrade = "A" | "B" | "C" | "D" | "F";
-export type ABCTier = "A" | "B" | "C";
 
 export interface ProductScoreInput {
     id: string;
@@ -51,12 +50,6 @@ export interface ProductScore {
         isUnderstocked: boolean; // <7 days supply
         isNegativeMargin: boolean;
     };
-}
-
-export interface DeadStockResult {
-    status: "active" | "slow_mover" | "dead_stock";
-    daysSinceLastSale: number;
-    suggestedActions: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -212,88 +205,9 @@ export function calculateProductScore(
 }
 
 /**
- * Detect dead stock / slow mover status with actionable suggestions.
- */
-export function detectDeadStock(input: ProductScoreInput): DeadStockResult {
-    const now = new Date();
-    const lastSold = input.last_sold_at ? new Date(input.last_sold_at) : null;
-    const daysSinceLastSale = lastSold ? Math.round(daysBetween(now, lastSold)) : Infinity;
-    const availableStock = Math.max(0, input.stock_quantity - (input.reserved_quantity || 0));
-
-    if (daysSinceLastSale >= 60 && availableStock > 0) {
-        return {
-            status: "dead_stock",
-            daysSinceLastSale,
-            suggestedActions: ["Discount 20%", "Create bundle", "Archive"],
-        };
-    }
-
-    if (input.daily_sales_rate < 1 / 7 && input.daily_sales_rate > 0) {
-        return {
-            status: "slow_mover",
-            daysSinceLastSale,
-            suggestedActions: ["Promote on storefront", "Discount 10%", "Review pricing"],
-        };
-    }
-
-    return {
-        status: "active",
-        daysSinceLastSale,
-        suggestedActions: [],
-    };
-}
-
-/**
- * ABC classification by revenue (Pareto principle).
- * A = products accounting for top 80% of revenue
- * B = next 15% (80%–95%)
- * C = remaining 5%
- */
-export function calculateABCTiers(
-    products: { id: string; total_revenue: number }[]
-): Map<string, ABCTier> {
-    const result = new Map<string, ABCTier>();
-    if (products.length === 0) return result;
-
-    // Sort descending by revenue
-    const sorted = [...products].sort((a, b) => (b.total_revenue || 0) - (a.total_revenue || 0));
-    const totalRevenue = sorted.reduce((sum, p) => sum + (p.total_revenue || 0), 0);
-
-    if (totalRevenue === 0) {
-        // No revenue — all C
-        sorted.forEach((p) => result.set(p.id, "C"));
-        return result;
-    }
-
-    let cumulative = 0;
-    for (const product of sorted) {
-        cumulative += product.total_revenue || 0;
-        const pct = cumulative / totalRevenue;
-        if (pct <= 0.8) {
-            result.set(product.id, "A");
-        } else if (pct <= 0.95) {
-            result.set(product.id, "B");
-        } else {
-            result.set(product.id, "C");
-        }
-    }
-
-    return result;
-}
-
-/**
  * Convenience: compute daily sales rate from times_sold over N days.
  * Default window: 30 days.
  */
 export function computeDailySalesRate(timesSold: number, windowDays: number = 30): number {
     return windowDays > 0 ? timesSold / windowDays : 0;
-}
-
-/**
- * Estimate days until stockout.
- * Returns Infinity if no sales velocity.
- */
-export function estimateDaysUntilStockout(stock: number, dailyRate: number): number {
-    if (dailyRate <= 0) return Infinity;
-    return Math.max(0, stock / dailyRate);
 }

@@ -65,13 +65,3 @@ export function pageNeedsFullCatalogue(
   if (!Array.isArray(sections)) return false;
   return sections.some((s) => s.enabled && getSection(s.type)?.needsFullCatalogue === true);
 }
-
-/** Test helper — wipes the registry. Not exported via the barrel. */
-export function __resetRegistry(): void {
-  REGISTRY.clear();
-}
-
-/** Test helper — current registered type count. */
-export function __registrySize(): number {
-  return REGISTRY.size;
-}

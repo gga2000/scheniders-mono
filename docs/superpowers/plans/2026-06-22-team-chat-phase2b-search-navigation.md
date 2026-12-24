@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-06-22. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../../README.md).
+
 # Team Chat — Phase 2B: Search & Navigation — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development (or executing-plans). Steps use checkbox (`- [ ]`).

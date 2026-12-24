@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarClock, Pencil, PhoneCall, PhoneMissed, PhoneOff } from "lucide-react";
+import { ArrowRight, CalendarClock, Pencil, PhoneCall, PhoneMissed, PhoneOff } from "lucide-react";
 import { formatDayTime, formatWhen, minutesAr } from "@/lib/format";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { postJson } from "@/lib/send-json";
@@ -19,7 +19,7 @@ import {
 } from "@/lib/shop-window-facts";
 import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, type CallOutcome } from "@/lib/support";
 import { cn } from "@/lib/utils";
-import { ConfirmButton, ErrorLine, PanelFields, PanelTitle, useWriteFailed } from "@/components/merchants/detail/action-ui";
+import { ConfirmButton, ErrorLine, PanelFields, PanelTitle, useStillDrawn, useWriteFailed } from "@/components/merchants/detail/action-ui";
 
 const OUTCOMES: ReadonlyArray<{ value: CallOutcome; icon: typeof PhoneCall }> = [
   { value: "done", icon: PhoneCall },
@@ -33,6 +33,19 @@ const PICKS: ReadonlyArray<{ value: CallBackPick; en: string; ar: string }> = [
   { value: "two_days", en: "In 2 days", ar: "بعد يومين" },
 ];
 
+/** Call after call: the form stands in a round, so saving can open the next shop. */
+export interface CallRoundSteps {
+  /** No shop comes after this one: saving finishes the round. */
+  last: boolean;
+  /** The shop has no mobile number to call. */
+  noPhone: boolean;
+  /** Leaves this shop without a call. */
+  onSkip: () => void;
+}
+
+const QUIET =
+  "flex-1 rounded-lg border border-[var(--card-border)] px-3 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05] disabled:cursor-not-allowed disabled:opacity-50";
+
 interface LogCallFormProps {
   shopId: string;
   shopName: string;
@@ -41,7 +54,12 @@ interface LogCallFormProps {
   /** A call back already promised on this shop: a new "call later" moves it. */
   promised: string | null;
   now: Date;
-  onDone: () => void;
+  /** The round this form stands in; absent, the form saves and closes. */
+  round?: CallRoundSteps | null;
+  /** Something was picked or typed that a move to another shop would lose. */
+  onTouched?: (touched: boolean) => void;
+  /** The call was saved; `next` when staff asked for the next shop with it. */
+  onDone: (next: boolean) => void;
 }
 
 /**
@@ -50,7 +68,7 @@ interface LogCallFormProps {
  * list, and the line lands on the shop's timeline with the note. The caller
  * may change their own call for 10 minutes, while nobody logged a newer one.
  */
-export function LogCallForm({ shopId, shopName, recent, promised, now, onDone }: LogCallFormProps) {
+export function LogCallForm({ shopId, shopName, recent, promised, now, round = null, onTouched, onDone }: LogCallFormProps) {
   const t = useT();
   const lang = useConsoleLang();
   const editLeft = recent ? minutesLeft(recent.created_at, CALL_EDIT_MINUTES, now) : 0;
@@ -67,22 +85,33 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, onDone }:
     outcome !== "later" ? null : pick === "own" ? baghdadInputToIso(own) : pick ? picks[pick].toISOString() : null;
   const ready = outcome !== null && (outcome !== "later" || callBackAt !== null);
 
+  const touched = outcome !== null || note.trim() !== "";
+  useEffect(() => {
+    onTouched?.(touched);
+    return () => onTouched?.(false);
+  }, [touched, onTouched]);
+
+  const stillDrawn = useStillDrawn();
   const failed = useWriteFailed(shopId, editing ? t("The call was not changed.", "ما تغيّر الاتصال.") : t("The call was not logged.", "ما انسجل الاتصال."));
-  const save = useMutation({
+  const save = useMutation<unknown, Error, boolean>({
     mutationKey: shopActionKey(shopId),
     mutationFn: () =>
       editing && recent
         ? postJson(`/api/merchants/${shopId}/window/calls/${recent.id}`, { outcome, note: note.trim(), call_back_at: callBackAt }, "PATCH")
         : postJson(`/api/merchants/${shopId}/window/calls`, { outcome, note: note.trim(), call_back_at: callBackAt, request_id: requestId }),
-    onSuccess: () => {
-      toast.success(
-        callBackAt
-          ? t(`Saved. Call back ${formatDayTime(callBackAt)} is in your calls due.`, `انحفظ. الاتصال ${formatDayTime(callBackAt, new Date(), "ar")} صار بمكالماتك.`)
-          : editing
-            ? t("Call changed.", "تغيّر الاتصال.")
-            : t(`Call to ${shopName} logged.`, `انسجل الاتصال ويا ${shopName}.`),
-      );
-      onDone();
+    onSuccess: (_answer, next) => {
+      // On the way to the next shop the round's count says it; a toast would cover that shop's header on every call.
+      if (callBackAt || !next || !stillDrawn()) {
+        toast.success(
+          callBackAt
+            ? t(`Saved. Call back ${formatDayTime(callBackAt)} is in your calls due.`, `انحفظ. الاتصال ${formatDayTime(callBackAt, new Date(), "ar")} صار بمكالماتك.`)
+            : editing
+              ? t("Call changed.", "تغيّر الاتصال.")
+              : t(`Call to ${shopName} logged.`, `انسجل الاتصال ويا ${shopName}.`),
+        );
+      }
+      // The window was closed while the save ran: nothing opens on its own.
+      onDone(next && stillDrawn());
     },
     onError: failed,
   });
@@ -120,6 +149,13 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, onDone }:
             {t("Change it", "عدّله")}
           </button>
         </div>
+      )}
+
+      {round?.noPhone && !editing && (
+        <p className="mb-3 flex items-center gap-2 rounded-xl bg-amber-100 px-3 py-2 text-[13px] font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
+          <PhoneOff className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="name-dir min-w-0">{t("No mobile number for this shop. You can skip it.", "ماكو رقم موبايل لهذا المتجر. تكدر تعبره.")}</span>
+        </p>
       )}
 
       <div className="mb-2.5 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t("How the call went", "شلون صار الاتصال")}>
@@ -206,7 +242,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, onDone }:
         value={note}
         onChange={(e) => setNote(e.target.value)}
         maxLength={500}
-        rows={3}
+        rows={round ? 2 : 3}
         placeholder={t("What did they say? (optional)", "شنو كال؟ (اختياري)")}
         aria-label={t("Call note", "ملاحظة الاتصال")}
         className="mb-3 w-full resize-none rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40"
@@ -217,9 +253,47 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, onDone }:
         </p>
       )}
       <ErrorLine error={save.error} />
-      <ConfirmButton disabled={!ready || save.isPending} onClick={() => save.mutate()}>
-        {save.isPending ? t("Saving...", "دا نحفظ…") : editing ? t("Save the change", "احفظ التعديل") : t("Save the call", "احفظ الاتصال")}
-      </ConfirmButton>
+      {round && !editing ? (
+        <>
+          <ConfirmButton
+            disabled={!ready || save.isPending}
+            onClick={() => save.mutate(true)}
+            className="inline-flex items-center justify-center gap-1.5"
+            data-testid="call-save-next"
+          >
+            {save.isPending ? (
+              t("Saving...", "دا نحفظ…")
+            ) : round.last ? (
+              t("Save, finish the round", "احفظ وخلّص الجولة")
+            ) : (
+              <>
+                {t("Save, next shop", "احفظ، المتجر اللي بعده")}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </>
+            )}
+          </ConfirmButton>
+          <div className="mt-2 flex gap-2">
+            {!round.last && (
+              <button type="button" disabled={!ready || save.isPending} onClick={() => save.mutate(false)} className={QUIET}>
+                {t("Save, stay here", "احفظ وابقى هنا")}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={note.trim() !== "" || save.isPending}
+              title={note.trim() !== "" ? t("You typed a note: save it or clear it first.", "كتبت ملاحظة: احفظها أو امسحها أول.") : undefined}
+              onClick={round.onSkip}
+              className={QUIET}
+            >
+              {round.last ? t("Finish without a call", "خلّص بلا اتصال") : t("Skip this shop", "اعبر هذا المتجر")}
+            </button>
+          </div>
+        </>
+      ) : (
+        <ConfirmButton disabled={!ready || save.isPending} onClick={() => save.mutate(false)}>
+          {save.isPending ? t("Saving...", "دا نحفظ…") : editing ? t("Save the change", "احفظ التعديل") : t("Save the call", "احفظ الاتصال")}
+        </ConfirmButton>
+      )}
       {editing && (
         <button
           type="button"

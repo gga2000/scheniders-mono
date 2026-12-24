@@ -279,24 +279,6 @@ export interface OrderFormData {
     prime_district?: Order["prime_district"];
 }
 
-/**
- * Create an empty order form with default values
- */
-export function createEmptyOrderForm(): OrderFormData {
-    return {
-        customer_name: "",
-        phone: "",
-        city: "",
-        governorate_code: "",
-        address_details: "",
-        items: [{ name: "", quantity: 1, price: 0 }],
-        notes: "",
-        delivery_slot: undefined,
-        is_gift: false,
-        payment_status: "cod",
-    };
-}
-
 export interface ValidationErrors {
     customer_name?: string;
     phone?: string;

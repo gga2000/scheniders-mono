@@ -51,18 +51,6 @@ const STATUS_TONE: Readonly<Record<OrderStatusKey, Tone>> = {
 };
 
 /**
- * The words are the merchant app's own (@scheniders/shared/order-status-words),
- * so staff and the merchant name an order alike. These English ones still
- * differ on this page; the Arabic ones are all the merchant's.
- */
-const OWN_WORDS_EN: Partial<Record<OrderStatusKey, string>> = {
-  no_response: "No answer",
-  pending_checkout: "Checkout not finished",
-  return_pending: "Coming back",
-  cancelled: "Cancelled",
-};
-
-/**
  * A refund order (is_return) in the merchant's own refund words, so staff on
  * the phone never read a refund on its way to the customer as a sale on its
  * way out (round 19): "In transit" at -44,750 IQD was a courier collecting.
@@ -87,8 +75,7 @@ export function orderStatus(
     return { word: REFUND_ORDER_WORDS[lang][order.status], tone: REFUND_TONE[order.status] };
   }
   if (isOrderStatus(order.status)) {
-    const own = lang === "en" ? OWN_WORDS_EN[order.status] : undefined;
-    return { word: own ?? ORDER_STATUS_WORDS[lang][order.status], tone: STATUS_TONE[order.status] };
+    return { word: ORDER_STATUS_WORDS[lang][order.status], tone: STATUS_TONE[order.status] };
   }
   return { word: order.status.replace(/_/g, " "), tone: "neutral" };
 }
