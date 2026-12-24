@@ -8,11 +8,13 @@ import { join } from "node:path";
  * language provider it was on every page. Browser code reports through
  * lib/report-error.ts, which loads the SDK lazily.
  *
- * Only server-only code may import it statically: route handlers, and the
+ * The one browser module that names the SDK is lib/sentry-browser.ts, which
+ * lib/report-error.ts loads with import(). Only server-only code may import it statically: route handlers, and the
  * server modules listed below (nothing in the browser imports them).
  */
 
-const STATIC_IMPORT = /^import\s[^;]*from\s+["']@sentry\/nextjs["']/m;
+const STATIC_IMPORT = /^(?:import|export)\s[^;]*from\s+["'](?:@sentry\/nextjs|@\/lib\/sentry-browser|\.\/sentry-browser)["']/m;
+const LOADED_ON_DEMAND = "lib/sentry-browser.ts";
 
 const SERVER_ONLY = [
     /^app\/api\//,
@@ -37,6 +39,7 @@ describe("Sentry in browser code", () => {
                 if (statSync(path).isDirectory()) walk(path);
                 else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) {
                     const rel = path.slice(root.length + 1);
+                    if (rel === LOADED_ON_DEMAND) continue;
                     if (SERVER_ONLY.some((re) => re.test(rel))) continue;
                     if (STATIC_IMPORT.test(readFileSync(path, "utf8"))) offenders.push(rel);
                 }
@@ -44,6 +47,12 @@ describe("Sentry in browser code", () => {
         };
         for (const dir of ["app", "components", "hooks", "lib", "store"]) walk(join(root, dir));
         expect(offenders).toEqual([]);
+    });
+
+    it("the browser takes only the calls it uses, not the whole SDK", () => {
+        const reporter = readFileSync(join(__dirname, "report-error.ts"), "utf8");
+        expect(reporter).not.toMatch(/import\(["']@sentry\/nextjs["']\)/);
+        expect(readFileSync(join(__dirname, "sentry-browser.ts"), "utf8")).not.toMatch(/export \*/);
     });
 
     it("server-only modules allowed above are not imported by client components", () => {

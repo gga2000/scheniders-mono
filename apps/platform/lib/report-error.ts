@@ -2,7 +2,8 @@
 //
 // Error reporting for any module that can run in the browser.
 //
-// The Sentry browser SDK is about 160 KB (brotli). A static
+// The Sentry browser SDK is heavy even without its unused parts
+// (lib/sentry-browser.ts). A static
 // `import * as Sentry from "@sentry/nextjs"` in a client module puts it on
 // every page's first load, and an eager dynamic import still downloads and
 // runs it alongside the page's own scripts: on a slow link that held the
@@ -14,7 +15,7 @@
 
 import type { SentryIdentity } from "@/lib/sentry-identity";
 
-type SentrySdk = typeof import("@sentry/nextjs");
+type SentrySdk = typeof import("@/lib/sentry-browser");
 type CaptureContext = Parameters<SentrySdk["captureException"]>[1];
 
 let sdk: Promise<SentrySdk> | undefined;
@@ -29,7 +30,7 @@ function applyIdentity(Sentry: SentrySdk, next: SentryIdentity): void {
 
 /** The SDK, downloaded and initialised once. The first call starts the download. */
 export function loadSentry(): Promise<SentrySdk> {
-    sdk ??= Promise.all([import("@sentry/nextjs"), import("@scheniders/shared/sentry-scrub")]).then(
+    sdk ??= Promise.all([import("@/lib/sentry-browser"), import("@scheniders/shared/sentry-scrub")]).then(
         ([Sentry, { baseSentryOptions }]) => {
             Sentry.init(
                 baseSentryOptions({
