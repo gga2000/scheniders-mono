@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ar, en } from "@/lib/i18n-order-whatsapp";
+import { ar } from "@/lib/i18n-order-whatsapp";
+import { en } from "@/lib/i18n-order-whatsapp.en";
 import { CUSTOMER_REPLY_REASONS, contradictingReply, openReplyReasons } from "./customer-reply-flags";
 
 describe("customer reply flags", () => {

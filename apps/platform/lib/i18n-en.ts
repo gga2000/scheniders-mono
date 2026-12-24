@@ -2,35 +2,35 @@
 // the app loads only the language in use (components/providers/language-provider.tsx).
 
 import { orderStatusTranslations } from "@/lib/order-status-labels";
-import { en as teamEn } from "@/lib/i18n-team";
-import { en as orderHistoryEn } from "@/lib/i18n-order-history";
-import { en as orderWhatsAppEn } from "@/lib/i18n-order-whatsapp";
-import { en as autoSendEn } from "@/lib/i18n-auto-send";
-import { en as errorEn } from "@/lib/i18n-errors";
-import { en as shieldEn } from "@/lib/i18n-shield";
-import { en as stepUpEn } from "@/lib/i18n-step-up";
-import { en as tillEn } from "@/lib/i18n-till";
-import { en as guideEn } from "@/lib/i18n-guide";
-import { en as computerSetupEn } from "@/lib/i18n-computer-setup";
-import { en as androidAppEn } from "@/lib/i18n-android-app";
-import { en as manyItemsEn } from "@/lib/i18n-many-items";
-import { en as connectionEn } from "@/lib/i18n-connection";
-import { en as financeSummaryEn } from "@/lib/i18n-finance-summary";
-import { en as financeAdvancedEn } from "@/lib/i18n-finance-advanced";
-import { en as reportsSummaryEn } from "@/lib/i18n-reports-summary";
-import { en as adsEn } from "@/lib/i18n-ads";
-import { en as planEn } from "@/lib/i18n-plans";
-import { en as planGateEn } from "@/lib/i18n-plan-gates";
-import { en as whatsappEn } from "@/lib/i18n-whatsapp";
-import { en as shipExportEn } from "@/lib/i18n-ship-export";
-import { en as bookingsEn } from "@/lib/i18n-bookings";
-import { en as notificationCenterEn } from "@/lib/i18n-notification-center";
-import { en as offersEn } from "@/lib/i18n-offers";
-import { en as offerBuilderEn } from "@/lib/i18n-offer-builder";
-import { en as offerResultsEn } from "@/lib/i18n-offer-results";
-import { en as offerCodesEn } from "@/lib/i18n-offer-codes";
-import { en as packingEn } from "@/lib/i18n-packing";
-import { en as productEditorEn } from "@/lib/i18n-product-editor";
+import { en as teamEn } from "@/lib/i18n-team.en";
+import { en as orderHistoryEn } from "@/lib/i18n-order-history.en";
+import { en as orderWhatsAppEn } from "@/lib/i18n-order-whatsapp.en";
+import { en as autoSendEn } from "@/lib/i18n-auto-send.en";
+import { en as errorEn } from "@/lib/i18n-errors.en";
+import { en as shieldEn } from "@/lib/i18n-shield.en";
+import { en as stepUpEn } from "@/lib/i18n-step-up.en";
+import { en as tillEn } from "@/lib/i18n-till.en";
+import { en as guideEn } from "@/lib/i18n-guide.en";
+import { en as computerSetupEn } from "@/lib/i18n-computer-setup.en";
+import { en as androidAppEn } from "@/lib/i18n-android-app.en";
+import { en as manyItemsEn } from "@/lib/i18n-many-items.en";
+import { en as connectionEn } from "@/lib/i18n-connection.en";
+import { en as financeSummaryEn } from "@/lib/i18n-finance-summary.en";
+import { en as financeAdvancedEn } from "@/lib/i18n-finance-advanced.en";
+import { en as reportsSummaryEn } from "@/lib/i18n-reports-summary.en";
+import { en as adsEn } from "@/lib/i18n-ads.en";
+import { en as planEn } from "@/lib/i18n-plans.en";
+import { en as planGateEn } from "@/lib/i18n-plan-gates.en";
+import { en as whatsappEn } from "@/lib/i18n-whatsapp.en";
+import { en as shipExportEn } from "@/lib/i18n-ship-export.en";
+import { en as bookingsEn } from "@/lib/i18n-bookings.en";
+import { en as notificationCenterEn } from "@/lib/i18n-notification-center.en";
+import { en as offersEn } from "@/lib/i18n-offers.en";
+import { en as offerBuilderEn } from "@/lib/i18n-offer-builder.en";
+import { en as offerResultsEn } from "@/lib/i18n-offer-results.en";
+import { en as offerCodesEn } from "@/lib/i18n-offer-codes.en";
+import { en as packingEn } from "@/lib/i18n-packing.en";
+import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
