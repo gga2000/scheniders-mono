@@ -94,14 +94,14 @@ export function ProfitSummaryCards({ summary }: ProfitSummaryCardsProps) {
             {/* Status Grid */}
             <div className="grid grid-cols-2 gap-3 mb-5">
                 <StatusBox
-                    label={t("dashboard.pipeline.delivered")}
+                    label={t("orders.status.delivered")}
                     count={summary.deliveredCount}
                     total={summary.orderCount}
                     colorTheme="emerald"
                     delay={0}
                 />
                 <StatusBox
-                    label={t("dashboard.pipeline.completed")}
+                    label={t("orders.status.completed")}
                     count={summary.completedCount}
                     total={summary.orderCount}
                     colorTheme="green"

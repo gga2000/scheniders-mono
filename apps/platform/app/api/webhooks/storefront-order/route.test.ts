@@ -156,7 +156,7 @@ beforeEach(() => {
     mocks.db.failRead = false;
     mocks.db.beforeClaim = null;
     mocks.db.claims = [];
-    mocks.triggerImmediateConfirmation.mockReset().mockResolvedValue(undefined);
+    mocks.triggerImmediateConfirmation.mockReset().mockResolvedValue({ success: true });
     mocks.sendNewOrderAlertToStaff.mockReset().mockResolvedValue({ attempted: 0, succeeded: 0, failed: 0 });
     mocks.flagOrderForWhatsAppFailure.mockReset().mockResolvedValue(undefined);
     vi.spyOn(console, "log").mockImplementation(() => {});
@@ -355,5 +355,33 @@ describe("POST /api/webhooks/storefront-order — what gets sent", () => {
         expect(await res.json()).toEqual({ dispatched: true });
         expect(mocks.triggerImmediateConfirmation).toHaveBeenCalledTimes(1);
         expect(console.error).toHaveBeenCalled();
+    });
+});
+
+describe("POST /api/webhooks/storefront-order — a confirmation that could not be prepared", () => {
+    it("gives the claim back and asks QStash again; the redelivery confirms and alerts once", async () => {
+        mocks.triggerImmediateConfirmation.mockResolvedValueOnce({ success: false, retry: true, error: "Settings read failed" });
+
+        const first = await POST(delivery({ order_id: ORDER }));
+        expect(first.status).toBe(500);
+        expect(mocks.db.rows[0].confirmation_dispatched_at).toBeNull();
+        // Only this delivery's own claim is given back.
+        expect(mocks.db.claims[1].filters).toEqual(
+            expect.arrayContaining([["eq", "tenant_id", TENANT], ["eq", "confirmation_dispatched_at", mocks.db.claims[0].values.confirmation_dispatched_at]]),
+        );
+        expect(mocks.sendNewOrderAlertToStaff).not.toHaveBeenCalled();
+
+        expect(await (await POST(delivery({ order_id: ORDER }))).json()).toEqual({ dispatched: true });
+        expect((await POST(delivery({ order_id: ORDER }))).status).toBe(200);
+        expect(mocks.triggerImmediateConfirmation).toHaveBeenCalledTimes(2); // nothing sent, then sent
+        expect(mocks.sendNewOrderAlertToStaff).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the claim when the message may have gone out: a redelivery sends nothing", async () => {
+        mocks.triggerImmediateConfirmation.mockResolvedValue({ success: false, error: "timed out" });
+        expect((await POST(delivery({ order_id: ORDER }))).status).toBe(200);
+        expect((await POST(delivery({ order_id: ORDER }))).status).toBe(200);
+        expect(mocks.triggerImmediateConfirmation).toHaveBeenCalledTimes(1);
+        expect(mocks.sendNewOrderAlertToStaff).toHaveBeenCalledTimes(1);
     });
 });

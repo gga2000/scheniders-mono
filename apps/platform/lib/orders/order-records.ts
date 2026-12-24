@@ -1,3 +1,6 @@
+import { insertOnce } from "@/lib/insert-once";
+import { keepChange } from "@/lib/outbox";
+import { saveIdFor } from "@/lib/save-once";
 import { supabase, type Order } from "@/lib/supabase";
 
 // Order side records: notes and print batches. Neither touches the cached
@@ -5,14 +8,10 @@ import { supabase, type Order } from "@/lib/supabase";
 // The history tab reads its own feed through get_order_activity.
 
 export async function addOrderNote(tenantId: string | null, orderId: string, note: string) {
+    const row = { order_id: orderId, note, tenant_id: tenantId };
+    const release = keepChange({ kind: "note", table: "order_notes", row: { ...row, id: saveIdFor("order_notes", row) } }, note);
     try {
-        const { data, error: insertError } = await supabase
-            .from("order_notes")
-            .insert([{ order_id: orderId, note, tenant_id: tenantId }])
-            .select()
-            .single();
-
-        if (insertError) throw insertError;
+        const data = await insertOnce("order_notes", row);
         return { success: true, data };
     } catch (err) {
         console.error("Error adding note:", err);
@@ -20,6 +19,8 @@ export async function addOrderNote(tenantId: string | null, orderId: string, not
             success: false,
             error: err instanceof Error ? err.message : "Failed to add note",
         };
+    } finally {
+        release();
     }
 }
 

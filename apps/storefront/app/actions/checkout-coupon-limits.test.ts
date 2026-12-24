@@ -27,7 +27,7 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ "x-forwarded-for": "203.0.113.7" })),
 }));
 vi.mock("@/lib/order-confirmation-queue", () => ({ queueOrderConfirmation: vi.fn() }));
-vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null }));
+vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null, countPlacedOrder: async () => undefined }));
 
 import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
@@ -168,7 +168,7 @@ describe("submitCheckout → coupon use limits", () => {
     expect(res.retryable).toBeUndefined();
   });
 
-  it("gives back the points spent on an order the coupon limit refused", async () => {
+  it("takes no points for an order the coupon limit refused", async () => {
     const fake = install(tables([{ code: "ONCE", kind: "fixed", value: 5000 }]), {
       create_storefront_order: refused(COUPON_USED_BY_PHONE_HINT),
       consume_rate_limit: () => ({
@@ -186,13 +186,7 @@ describe("submitCheckout → coupon use limits", () => {
       loyaltyOrderNumber: "4260910007",
     });
     expect(res.couponRefused).toBe("used_by_phone");
-    expect(
-      fake.rpcCalls
-        .filter((c) => c.fn === "adjust_customer_points")
-        .map((c) => [c.args._reason, c.args._delta]),
-    ).toEqual([
-      ["redeem", -2000],
-      ["redeem_refund", 2000],
-    ]);
+    // They travel with the order, which the database refused as a whole.
+    expect(fake.rpcCalls.some((c) => c.fn === "adjust_customer_points")).toBe(false);
   });
 });

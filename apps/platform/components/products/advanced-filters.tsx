@@ -231,8 +231,9 @@ export function AdvancedFilters({ value, onApply, onReset, embedded = false, can
                         <div className="p-4 space-y-4 max-h-[60vh] overflow-y-auto">
                             {/* Category Filter */}
                             <div>
-                                <label className={labelClasses}>{t("products.filters.category")}</label>
+                                <label htmlFor="products-filter-category" className={labelClasses}>{t("products.filters.category")}</label>
                                 <select
+                                    id="products-filter-category"
                                     value={filters.categoryId ?? ""}
                                     onChange={(e) => updateFilter("categoryId", e.target.value || null)}
                                     className={cn(inputClasses, "w-full")}
@@ -246,13 +247,14 @@ export function AdvancedFilters({ value, onApply, onReset, embedded = false, can
 
                             {/* Price Range */}
                             <div>
-                                <label className={labelClasses}>{t("products.filters.priceRange")}</label>
-                                <div className="grid grid-cols-2 gap-2">
+                                <span id="products-filter-price" className={labelClasses}>{t("products.filters.priceRange")}</span>
+                                <div role="group" aria-labelledby="products-filter-price" className="grid grid-cols-2 gap-2">
                                     <input
                                         type="number"
                                         value={filters.priceMin ?? ""}
                                         onChange={(e) => updateFilter("priceMin", e.target.value ? parseFloat(e.target.value) : null)}
                                         placeholder={t("products.filters.min")}
+                                        aria-label={t("products.filters.min")}
                                         className={inputClasses}
                                     />
                                     <input
@@ -260,6 +262,7 @@ export function AdvancedFilters({ value, onApply, onReset, embedded = false, can
                                         value={filters.priceMax ?? ""}
                                         onChange={(e) => updateFilter("priceMax", e.target.value ? parseFloat(e.target.value) : null)}
                                         placeholder={t("products.filters.max")}
+                                        aria-label={t("products.filters.max")}
                                         className={inputClasses}
                                     />
                                 </div>
@@ -267,13 +270,14 @@ export function AdvancedFilters({ value, onApply, onReset, embedded = false, can
 
                             {/* Sales Range */}
                             <div>
-                                <label className={labelClasses}>{t("products.filters.salesCount")}</label>
-                                <div className="grid grid-cols-2 gap-2">
+                                <span id="products-filter-sales" className={labelClasses}>{t("products.filters.salesCount")}</span>
+                                <div role="group" aria-labelledby="products-filter-sales" className="grid grid-cols-2 gap-2">
                                     <input
                                         type="number"
                                         value={filters.salesMin ?? ""}
                                         onChange={(e) => updateFilter("salesMin", e.target.value ? parseInt(e.target.value) : null)}
                                         placeholder={t("products.filters.min")}
+                                        aria-label={t("products.filters.min")}
                                         className={inputClasses}
                                     />
                                     <input
@@ -281,6 +285,7 @@ export function AdvancedFilters({ value, onApply, onReset, embedded = false, can
                                         value={filters.salesMax ?? ""}
                                         onChange={(e) => updateFilter("salesMax", e.target.value ? parseInt(e.target.value) : null)}
                                         placeholder={t("products.filters.max")}
+                                        aria-label={t("products.filters.max")}
                                         className={inputClasses}
                                     />
                                 </div>
@@ -288,8 +293,9 @@ export function AdvancedFilters({ value, onApply, onReset, embedded = false, can
 
                             {/* Stock Status */}
                             <div>
-                                <label className={labelClasses}>{t("products.filters.stockStatus")}</label>
+                                <label htmlFor="products-filter-stock" className={labelClasses}>{t("products.filters.stockStatus")}</label>
                                 <select
+                                    id="products-filter-stock"
                                     value={filters.stockStatus}
                                     onChange={(e) => updateFilter("stockStatus", e.target.value as FilterValues["stockStatus"])}
                                     className={cn(inputClasses, "w-full")}
@@ -303,8 +309,9 @@ export function AdvancedFilters({ value, onApply, onReset, embedded = false, can
 
                             {/* Visibility */}
                             <div>
-                                <label className={labelClasses}>{t("products.filters.visibility")}</label>
+                                <label htmlFor="products-filter-visibility" className={labelClasses}>{t("products.filters.visibility")}</label>
                                 <select
+                                    id="products-filter-visibility"
                                     value={filters.visibility}
                                     onChange={(e) => updateFilter("visibility", e.target.value as FilterValues["visibility"])}
                                     className={cn(inputClasses, "w-full")}
@@ -317,8 +324,9 @@ export function AdvancedFilters({ value, onApply, onReset, embedded = false, can
 
                             {/* Product Type */}
                             <div>
-                                <label className={labelClasses}>{t("products.filters.productType")}</label>
+                                <label htmlFor="products-filter-type" className={labelClasses}>{t("products.filters.productType")}</label>
                                 <select
+                                    id="products-filter-type"
                                     value={filters.productType ?? ""}
                                     onChange={(e) => updateFilter("productType", e.target.value || null)}
                                     className={cn(inputClasses, "w-full")}
@@ -333,8 +341,9 @@ export function AdvancedFilters({ value, onApply, onReset, embedded = false, can
 
                             {/* Has Variants */}
                             <div>
-                                <label className={labelClasses}>{t("products.filters.variants")}</label>
+                                <label htmlFor="products-filter-variants" className={labelClasses}>{t("products.filters.variants")}</label>
                                 <select
+                                    id="products-filter-variants"
                                     value={filters.hasVariants}
                                     onChange={(e) => updateFilter("hasVariants", e.target.value as FilterValues["hasVariants"])}
                                     className={cn(inputClasses, "w-full")}
@@ -348,8 +357,9 @@ export function AdvancedFilters({ value, onApply, onReset, embedded = false, can
                             {/* Tag */}
                             {tags.length > 0 && (
                                 <div>
-                                    <label className={labelClasses}>{t("products.filters.tag")}</label>
+                                    <label htmlFor="products-filter-tag" className={labelClasses}>{t("products.filters.tag")}</label>
                                     <select
+                                        id="products-filter-tag"
                                         value={filters.tagId ?? ""}
                                         onChange={(e) => updateFilter("tagId", e.target.value || null)}
                                         className={cn(inputClasses, "w-full")}

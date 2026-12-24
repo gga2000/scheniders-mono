@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { builtinModules } from "node:module";
 import { dirname, join, relative } from "node:path";
 
 /*
@@ -18,7 +19,8 @@ const root = join(__dirname, "..");
 const SERVER_ROOTS = [/^app\/api\//, /^lib\/mcp\//, /^app\/actions\//];
 const USE_CLIENT = /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use client["']/;
 const USE_SERVER = /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use server["']/;
-const SERVER_ONLY_MODULES = new Set(["next/headers", "server-only"]);
+const SERVER_ONLY_MODULES = new Set(["next/headers", "server-only", ...builtinModules]);
+const isServerOnly = (spec: string) => spec.startsWith("node:") || SERVER_ONLY_MODULES.has(spec);
 const VALUE_IMPORT = /^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s+)?["']([^"']+)["']/gm;
 
 function sourceFiles(dir: string, out: string[] = []): string[] {
@@ -77,6 +79,9 @@ describe("server-only code and \"use client\" modules", () => {
      * headers()) or "server-only". The build fails on it, and CI does not
      * build every PR: #1861 passed CI and failed the production build when an
      * order screen reached lib/supabase-server.ts through lib/prime/client.ts.
+     *
+     * Nor Node's own modules: the build does not fail on those, it ships a
+     * browser stand-in, and node:crypto alone is 133 KB zipped.
      */
     it("no \"use client\" module reaches server-only code", () => {
         const files = ["app", "components", "hooks", "lib", "store"]
@@ -93,7 +98,7 @@ describe("server-only code and \"use client\" modules", () => {
             // A "use server" module reaches the browser only as references to its actions.
             if (USE_SERVER.test(src)) return;
             for (const [, spec] of src.matchAll(VALUE_IMPORT)) {
-                if (SERVER_ONLY_MODULES.has(spec)) {
+                if (isServerOnly(spec)) {
                     offenders.add(`${relative(root, start)} -> ... -> ${relative(root, file)} imports ${spec}`);
                     continue;
                 }

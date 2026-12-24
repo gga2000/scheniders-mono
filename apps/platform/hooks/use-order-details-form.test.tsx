@@ -4,12 +4,14 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import type { Order } from "@/types/order";
 
-const H = vi.hoisted(() => ({ toastError: vi.fn(), toastSuccess: vi.fn() }));
+const H = vi.hoisted(() => ({ toastError: vi.fn(), toastSuccess: vi.fn(), findById: vi.fn() }));
+vi.mock("@/lib/repositories/order-repository", () => ({ orderRepository: { findById: H.findById } }));
 vi.mock("@/hooks/use-toast", () => ({
     toast: { error: H.toastError, success: H.toastSuccess },
 }));
 
 import { useOrderDetailsForm, useOrderIdEdit } from "./use-order-details-form";
+import { ORDER_CONFLICT_CODE } from "@/lib/order-status-guard";
 import { FUTURE_ORDER_DATE_CODE } from "@/lib/order-date-guard";
 
 const order = {
@@ -93,6 +95,74 @@ describe("useOrderDetailsForm — order date vs schedule", () => {
     });
 });
 
+describe("useOrderDetailsForm — saving over newer changes", () => {
+    const row = { ...order, version: 3, notes: "old", items: [{ name: "a", price: 1000, quantity: 1 }] } as unknown as Order;
+    const refused = { success: false, error: "conflict", code: ORDER_CONFLICT_CODE };
+
+    const editing = (onUpdate: ReturnType<typeof vi.fn>) => {
+        const setOrder = vi.fn();
+        const hook = renderHook(({ current }) => useOrderDetailsForm({ order: current, setOrder, onUpdate, t }), { initialProps: { current: row } });
+        act(() => hook.result.current.handleEdit());
+        act(() => hook.result.current.updateFormData("notes", "mine"));
+        return { hook, setOrder };
+    };
+
+    it("sends only the edited field, with the version from when Edit was pressed", async () => {
+        const onUpdate = vi.fn().mockResolvedValue({ success: true });
+        const { hook } = editing(onUpdate);
+        // The shopper took an add-on meanwhile: the live row moved under the form.
+        hook.rerender({ current: { ...row, version: 5, price: 9000, items: [] } as Order });
+        await act(() => hook.result.current.handleSave());
+        expect(onUpdate).toHaveBeenCalledWith("o1", { notes: "mine" }, 3);
+    });
+
+    it("saves on top of a newer change to other fields", async () => {
+        const onUpdate = vi.fn().mockResolvedValueOnce(refused).mockResolvedValue({ success: true });
+        H.findById.mockResolvedValue({ ...row, version: 5, price: 9000 });
+        const { hook } = editing(onUpdate);
+        await act(() => hook.result.current.handleSave());
+        expect(onUpdate.mock.calls[1]).toEqual(["o1", { notes: "mine" }, 5]);
+        expect(hook.result.current.isEditing).toBe(false);
+        expect(hook.result.current.conflict).toBeNull();
+    });
+
+    const clash = async (onUpdate: ReturnType<typeof vi.fn>) => {
+        H.findById.mockResolvedValue({ ...row, version: 5, notes: "theirs" });
+        const { hook, setOrder } = editing(onUpdate);
+        act(() => hook.result.current.updateFormData("customer_name", "سارة"));
+        await act(() => hook.result.current.handleSave());
+        expect(onUpdate).toHaveBeenCalledTimes(1);
+        expect(hook.result.current.isEditing).toBe(true);
+        expect(hook.result.current.formData.notes).toBe("mine");
+        expect(hook.result.current.conflict?.fields).toEqual(["notes"]);
+        return { hook, setOrder };
+    };
+
+    it("stops on the same field, then writes ours when staff say so", async () => {
+        const onUpdate = vi.fn().mockResolvedValueOnce(refused).mockResolvedValue({ success: true });
+        const { hook } = await clash(onUpdate);
+        await act(() => hook.result.current.resolveConflict("mine"));
+        expect(onUpdate.mock.calls[1]).toEqual(["o1", { customer_name: "سارة", notes: "mine" }, 5]);
+        expect(hook.result.current.isEditing).toBe(false);
+    });
+
+    it("stops on the same field, then keeps theirs and saves the rest", async () => {
+        const onUpdate = vi.fn().mockResolvedValueOnce(refused).mockResolvedValue({ success: true });
+        const { hook } = await clash(onUpdate);
+        await act(() => hook.result.current.resolveConflict("theirs"));
+        expect(onUpdate.mock.calls[1]).toEqual(["o1", { customer_name: "سارة" }, 5]);
+    });
+
+    it("writes nothing when nothing changed", async () => {
+        const onUpdate = vi.fn();
+        const hook = renderHook(() => useOrderDetailsForm({ order: row, setOrder: vi.fn(), onUpdate, t }));
+        act(() => hook.result.current.handleEdit());
+        await act(() => hook.result.current.handleSave());
+        expect(onUpdate).not.toHaveBeenCalled();
+        expect(hook.result.current.isEditing).toBe(false);
+    });
+});
+
 describe("useOrderIdEdit — order number check", () => {
     const run = async (check: (id: string, exclude?: string) => Promise<boolean>) => {
         vi.useFakeTimers();
@@ -132,7 +202,7 @@ describe("useOrderDetailsForm — money already on the order", () => {
         discount_amount: 0,
         items: [{ product_id: "p1", name: "Serum", quantity: 2, price: 25_000 }],
         needs_attention: true,
-        attention_reasons: ["address_incomplete", "offer_price_check"],
+        attention_reasons: ["address_incomplete", "reply_discount_check"],
     } as unknown as Order;
 
     const edit = async (change: (form: ReturnType<typeof useOrderDetailsForm>) => void) => {

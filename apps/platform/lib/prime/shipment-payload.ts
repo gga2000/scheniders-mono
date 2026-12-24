@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { toOmsGovernorateCode } from "@scheniders/shared/governorates";
 import { computeCodAmount, computeRefundPayout, courierAmount } from "@/lib/order-money";
 import { labelReceiptNumber } from "@/lib/dispatch-label";
@@ -48,15 +47,6 @@ function numericCaseId(orderId: string): number | undefined {
     if (!/^\d{1,10}$/.test(orderId)) return undefined;
     const n = Number(orderId);
     return n > 0 && n <= 2_147_483_647 ? n : undefined;
-}
-
-/**
- * The status an order waits in for the desk to hand it to Prime: a refund is
- * created as return_pending, every other order (replacements too) as confirmed.
- * Taking a parcel back from Prime returns the order to it.
- */
-export function primeReadyStatus(order: { is_return?: boolean | null }): "return_pending" | "confirmed" {
-    return order.is_return ? "return_pending" : "confirmed";
 }
 
 const iqd = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -166,9 +156,4 @@ export function primeUpdateFields(payload: PrimeShipmentPayload): PrimeShipmentU
         haveReturnItems: payload.haveReturnItems,
         ...(payload.haveReturnItemsDesc ? { haveReturnItemsDesc: payload.haveReturnItemsDesc } : {}),
     };
-}
-
-/** What Prime holds for a shipment, as a short fingerprint: equal fingerprints need no update call. */
-export function primeShipmentHash(fields: PrimeShipmentUpdate): string {
-    return createHash("sha256").update(JSON.stringify(fields)).digest("hex").slice(0, 32);
 }

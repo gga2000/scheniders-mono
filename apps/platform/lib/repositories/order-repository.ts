@@ -896,13 +896,15 @@ export const orderRepository = {
         last_status_changed_by_name?: string,
         last_status_changed_by_avatar?: string,
         expectedVersion?: number,
-        rejectionReasonId?: string
+        rejectionReasonId?: string,
+        keepReason?: boolean
     ): Promise<Order> {
         const updateData = buildStatusUpdate(status, {
             rejectionReason,
             rejectionReasonId,
             changedByName: last_status_changed_by_name,
             changedByAvatar: last_status_changed_by_avatar,
+            keepReason,
         });
 
         diag.log(`[Diag:Repo] updateStatus START orderId=${id} status=${status} expectedVersion=${expectedVersion}`);
@@ -958,11 +960,14 @@ export const orderRepository = {
                 // committed before its response arrived (network timeout). Re-read
                 // the row: if it already carries the status we were setting, the
                 // write landed and this is a false conflict. Anything else is a
-                // genuine concurrent edit and must still surface.
-                if (err instanceof Error && err.message === "CONFLICT_DETECTED" && attempt > 0) {
+                // genuine concurrent edit and must still surface. On our first
+                // try the earlier one was sent by the browser itself or by a page
+                // since closed (lib/outbox), so the row must name us as well.
+                if (err instanceof Error && err.message === "CONFLICT_DETECTED") {
                     try {
                         const current = await readForWrite(id);
-                        if (current?.status === status) {
+                        const ours = attempt > 0 || (!!last_status_changed_by_name && current?.last_status_changed_by_name === last_status_changed_by_name);
+                        if (current?.status === status && ours) {
                             diag.log(`[updateStatus] CONFLICT resolved: our own write had already landed for ${id}`);
                             return current;
                         }
@@ -1066,7 +1071,8 @@ export const orderRepository = {
                     ctx.changedByName,
                     ctx.changedByAvatar,
                     expectedVersions?.[id],
-                    ctx.rejectionReasonId
+                    ctx.rejectionReasonId,
+                    ctx.keepReason
                 );
                 successfulOperations.push({ id, order });
             } catch (error) {
@@ -1103,6 +1109,8 @@ export const orderRepository = {
         hooks?: {
             onBatchSettled?: (outcome: BatchOutcome<{ id: string, order: Order }>) => Promise<void> | void;
             onProgress?: (progress: BulkProgress) => void;
+            /** These are refund or replacement orders: their reason stays (StatusUpdateContext). */
+            keepReason?: boolean;
         }
     ): Promise<{
         successfulOperations: { id: string, order: Order }[],
@@ -1113,6 +1121,7 @@ export const orderRepository = {
             rejectionReason,
             changedByName: last_status_changed_by_name,
             changedByAvatar: last_status_changed_by_avatar,
+            keepReason: hooks?.keepReason,
         };
 
         const { succeeded, failed } = await runInSequentialBatches<{ id: string, order: Order }>({

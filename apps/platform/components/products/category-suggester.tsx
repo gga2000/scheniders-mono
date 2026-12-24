@@ -3,6 +3,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { motion, AnimatePresence } from "framer-motion";
 import Fuse from "fuse.js";
 import { X, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
@@ -53,6 +54,7 @@ export function CategorySuggester({
     products,
     categories,
 }: CategorySuggesterProps) {
+    const modalRef = useModalFocus<HTMLElement>(open);
     const { t } = useLanguage();
 
     // Local snapshot of bucket ids we've "resolved" (assigned) so they
@@ -185,8 +187,10 @@ export function CategorySuggester({
 
                         {/* Panel */}
                         <motion.div
+                            ref={modalRef}
                             role="dialog"
                             aria-modal="true"
+                            aria-labelledby="category-suggester-title"
                             className="relative w-full max-w-[640px] bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
                             initial={{ opacity: 0, scale: 0.95, y: -10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -199,7 +203,7 @@ export function CategorySuggester({
                                     <Sparkles className="w-5 h-5 text-[var(--foreground)]" />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <h2 className="text-base font-semibold text-[var(--foreground)]">
+                                    <h2 id="category-suggester-title" className="text-base font-semibold text-[var(--foreground)]">
                                         {t("products.suggester.title")}
                                     </h2>
                                     <p className="mt-0.5 text-sm text-muted">

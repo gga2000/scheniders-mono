@@ -218,7 +218,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
         { id: "refunded", label: t("orders.chip.refunded"), count: statusCounts.refunded || 0 },
         { id: "refund_pending", label: t("orders.chip.refundPending"), count: statusCounts.refund_pending || 0 },
         { id: "replacements", label: t("orders.chip.replacements"), count: statusCounts.replacements || 0 },
-        { id: "suspended", label: t("orders.chip.suspended"), count: statusCounts.suspended || 0 },
+        { id: "suspended", label: t("orders.status.suspended"), count: statusCounts.suspended || 0 },
         { id: "no_response", label: t("orders.status.noResponse"), count: statusCounts.no_response || 0 },
     ];
 

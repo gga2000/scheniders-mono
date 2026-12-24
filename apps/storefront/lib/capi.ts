@@ -291,10 +291,31 @@ export function buildTikTokPurchaseEvents(input: CapiPurchaseInput): TikTokEvent
 const META_API = `${providerBaseUrls.META_API_BASE_URL}/v21.0`;
 const TIKTOK_API = `${providerBaseUrls.TIKTOK_API_BASE_URL}/open_api/v1.3/event/track/`;
 
+/** An ad platform answers in well under a second; past this the try is given up. */
+const CAPI_TIMEOUT_MS = 5_000;
+
+/**
+ * Send once more when the first try got no answer or a server error. A second
+ * copy is never counted twice: every event carries its event_id, and Meta and
+ * TikTok drop repeats of it.
+ */
+async function sendWithRetry(url: string, init: RequestInit): Promise<Response> {
+  const attempt = () => fetch(url, { ...init, signal: AbortSignal.timeout(CAPI_TIMEOUT_MS) });
+  let first: Response;
+  try {
+    first = await attempt();
+  } catch {
+    return attempt();
+  }
+  if (first.status < 500) return first;
+  await first.body?.cancel();
+  return attempt();
+}
+
 /** POST one event body; log (never throw) when the network refuses it. */
 async function post(label: string, url: string, headers: Record<string, string>, body: unknown): Promise<void> {
   try {
-    const res = await fetch(url, {
+    const res = await sendWithRetry(url, {
       method: "POST",
       headers: { "content-type": "application/json", ...headers },
       body: JSON.stringify(body),

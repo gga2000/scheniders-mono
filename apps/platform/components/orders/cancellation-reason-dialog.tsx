@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
     X,
@@ -67,6 +68,7 @@ export function CancellationReasonDialog({
     order,
     type = "cancel",
 }: CancellationReasonDialogProps) {
+    const modalRef = useModalFocus<HTMLElement>(open);
     const isReject = type === "reject";
     const kind = isReject ? "reject" : "cancel";
     const closingStatus = isReject ? "rejected" : "cancelled";
@@ -208,6 +210,7 @@ export function CancellationReasonDialog({
                 onClick={handleClose}
             >
                 <motion.div
+                    ref={modalRef}
                     role="dialog"
                     aria-modal="true"
                     aria-label={headerTitle}

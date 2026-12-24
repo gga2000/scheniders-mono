@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories, listProducts } from "@/lib/queries";
+import { optionalPart } from "@/lib/catalog-lookup";
 import { isBuilderConfig } from "@scheniders/shared";
 import { pickV2Page, buildRuntimeContext, resolveV2PageMetadata } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
@@ -47,7 +48,7 @@ export default async function AboutPage({ params }: { params: Promise<{ tenant: 
     const [categories, products] = await Promise.all([
       listCategories(tenant.id),
       pageNeedsProductAttributes(v2Page.sections)
-        ? listProducts(tenant.id, { limit: 48, withAttributes: true })
+        ? optionalPart(listProducts(tenant.id, { limit: 48, withAttributes: true }), [])
         : Promise.resolve([]),
     ]);
     const runtime = buildRuntimeContext({ pageId: "about", locale: v2.default_locale ?? "ar", now: new Date() });

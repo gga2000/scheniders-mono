@@ -246,8 +246,7 @@ html.dark[data-screen="orders"] [role=dialog] button.rounded-lg.text-xs.px-3[cla
 html.dark[data-screen="orders"] [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"].ring-2:not(#z){color:#f0eee9!important}
 /* KPI pills: icon discs become graphite with coloured icon, so solid yellow is left for actions */
 html.dark[data-screen="orders"] .orders-toolbar-pill > div.rounded-full:first-child:not(#z){background:#2d2c29!important;box-shadow:none!important;color:#E5243B!important}
-html.dark[data-screen="orders"] .orders-toolbar-pill > div.rounded-full:first-child svg{color:inherit!important}
-html.dark[data-screen="orders"] .orders-toolbar-pill:nth-of-type(2) > div.rounded-full:first-child:not(#z){color:#7fc6d9!important}
+html.dark[data-screen="orders"] .orders-toolbar-pill > div.rounded-full[data-pill-icon] svg{color:inherit!important}
 /* --- i26 --- */
 /* i26: R18 critique fixes */
 /* grid cards: drop top colour bar, pill carries status */
@@ -412,9 +411,9 @@ html.dark[data-screen="orders"] button.rounded-full.text-xs[class*="bg-(--ink)"]
 html.dark[data-screen="orders"] .orders-card-surface div.flex-1.min-w-0.space-y-2 .text-sm > div{white-space:nowrap}
 html.dark[data-screen="orders"] .orders-card-surface div.flex-1.min-w-0.space-y-2 .text-sm > div.flex-1{overflow:hidden;text-overflow:ellipsis}
 html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 span{white-space:nowrap}
-html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div:first-child{flex-wrap:nowrap;overflow:hidden}
-html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div:first-child > *{flex-shrink:0}
-html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div:first-child > span:last-child{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div[data-name-line]{flex-wrap:nowrap;overflow:hidden}
+html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div[data-name-line] > *{flex-shrink:0}
+html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div[data-name-line] > span:last-child{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* --- i33 --- */
 /* i33: R26 fixes */
 /* export/Prime toggle on: selected recipe, not blue */
@@ -473,7 +472,7 @@ html.dark[data-screen="orders"] [role=dialog] [class*="rounded-xl"][class*="bord
 html.dark[data-screen="orders"] [role=dialog] [class*="rounded-xl"][class*="border"][class*="red"]:not(button):not(#z):not(#y){background:rgba(235,130,123,.08)!important;border-color:rgba(235,130,123,.2)!important}
 /* --- i36 --- */
 /* R29: date column room */
-html.dark[data-screen="orders"] div.grid.items-center.overflow-hidden.group.relative > div:last-child span{white-space:nowrap}
+html.dark[data-screen="orders"] div.grid.items-center.overflow-hidden.group.relative > div[data-date-cell] span{white-space:nowrap}
 /* table status pill = card recipe: own-colour tint, no outline, no dot */
 html.dark[data-screen="orders"] div.grid.items-center.overflow-hidden.group.relative button.w-full.rounded-lg.font-bold:not(#a):not(#b):not(#c){background:color-mix(in srgb,currentColor 14%,transparent)!important;border:0!important;box-shadow:none!important}
 html.dark[data-screen="orders"] div.grid.items-center.overflow-hidden.group.relative button.w-full.rounded-lg.font-bold span.rounded-full:empty{display:none!important}
@@ -507,13 +506,13 @@ html.dark[data-screen="orders"] .orders-card-surface div.flex-shrink-0.justify-e
 html.dark[data-screen="orders"] .orders-card-surface span.rounded-lg[class*="border-l-[3px]"]:not(#a):not(#b):not(#c):not(#d){background:#2d2c29!important;background-image:none!important;border-radius:2px 8px 8px 2px!important}
 html.dark[data-screen="orders"] [data-orders-table] .flex.flex-wrap.gap-1 > span[style*="background-color"]:not(#a):not(#b){border-radius:6px!important}
 /* table checkbox: real 16px square */
-html.dark[data-screen="orders"] div.grid.items-center.overflow-hidden.group.relative input[type=checkbox]:not(#a):not(#b),html.dark[data-screen="orders"] [data-orders-table] > div:first-child input[type=checkbox]:not(#a){width:16px!important;height:16px!important;min-width:16px!important;flex:none!important;aspect-ratio:1}
+html.dark[data-screen="orders"] div.grid.items-center.overflow-hidden.group.relative input[type=checkbox]:not(#a):not(#b),html.dark[data-screen="orders"] [data-orders-table] > div[data-table-head] input[type=checkbox]:not(#a){width:16px!important;height:16px!important;min-width:16px!important;flex:none!important;aspect-ratio:1}
 /* menus lift above cards */
 html.dark[data-screen="orders"] [role=menu]:not(#a):not(#b){background:#2d2c29!important;border:1px solid rgba(255,255,255,.08)!important;box-shadow:0 12px 32px -8px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.4)!important}
 /* date: selected day needs no extra today dot */
 html.dark[data-screen="orders"] [aria-selected=true] .rounded-full:empty,html.dark[data-screen="orders"] button[aria-selected=true]::after{display:none!important}
 /* table header dividers: none */
-html.dark[data-screen="orders"] [data-orders-table] > div:first-child > div:not(#a){border-right-color:transparent!important;border-left-color:transparent!important}
+html.dark[data-screen="orders"] [data-orders-table] > div[data-table-head] > div:not(#a){border-right-color:transparent!important;border-left-color:transparent!important}
 /* --- i38 --- */
 /* R31: row actions: neutral outline, colour on the icon only */
 html.dark[data-screen="orders"] .orders-card-surface div[class*="md:min-w-[280px]"] button:not(#a):not(#b):not(#c){border-color:#3a3833!important}
@@ -523,7 +522,7 @@ html.dark[data-screen="orders"] [role=dialog] button.rounded-full:is([class*="bg
 html.dark[data-screen="orders"] [role=dialog] [class*="rounded-xl"][class*="border"][class*="emerald"]:not(button):not(#z):not(#y):not(#x){background:color-mix(in oklab,#8cd59b 6%,#242320)!important;border-color:color-mix(in oklab,#8cd59b 20%,transparent)!important}
 html.dark[data-screen="orders"] [role=dialog] [class*="rounded-xl"][class*="border"][class*="red"]:not(button):not(#z):not(#y):not(#x){background:color-mix(in oklab,#eb827b 6%,#242320)!important;border-color:color-mix(in oklab,#eb827b 22%,transparent)!important}
 /* table header: one line */
-html.dark[data-screen="orders"] [data-orders-table] > div:first-child *{white-space:nowrap}
+html.dark[data-screen="orders"] [data-orders-table] > div[data-table-head] *{white-space:nowrap}
 html.dark[data-screen="orders"] [role=dialog] button.w-7.h-7.rounded-full.bg-gray-100:not(#a):not(#b){background:transparent!important;border:1px solid #3a3833!important;color:#eb827b!important}
 /* --- i4 --- */
 /* i4 statuses as calm tints, equal-lightness palette (OKLCH L≈.80 C≈.10) */

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, m } from "framer-motion";
 import * as Dialog from "@radix-ui/react-dialog";
+import { FocusReturnContent } from "@scheniders/ui/focus-return";
 import { EASE_CHROME } from "@/lib/animation-constants";
 import {
   useIndustries,
@@ -233,7 +234,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
     <Dialog.Root open={isOpen} onOpenChange={(v) => { if (!v) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[200] bg-black/40 backdrop-blur-sm lead-overlay-in" />
-        <Dialog.Content
+        <FocusReturnContent
           aria-describedby={undefined}
           className="fixed left-1/2 top-1/2 z-[201] flex max-h-[85vh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl lead-modal-in"
         >
@@ -245,7 +246,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                 Manage industries
               </Dialog.Title>
             </div>
-            <Dialog.Close className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-border)] transition-colors">
+            <Dialog.Close aria-label="Close" className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-border)] transition-colors">
               <X className="w-4 h-4" />
             </Dialog.Close>
           </div>
@@ -282,10 +283,11 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                       {/* Name inputs */}
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-medium text-[var(--muted)] mb-1">
+                          <label htmlFor="industry-name" className="block text-xs font-medium text-[var(--muted)] mb-1">
                             Name (English)
                           </label>
                           <input
+                            id="industry-name"
                             type="text"
                             value={formData.name}
                             onChange={(e) =>
@@ -296,10 +298,11 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-[var(--muted)] mb-1">
+                          <label htmlFor="industry-name-ar" className="block text-xs font-medium text-[var(--muted)] mb-1">
                             Name (Arabic)
                           </label>
                           <input
+                            id="industry-name-ar"
                             type="text"
                             dir="rtl"
                             value={formData.name_ar}
@@ -313,10 +316,10 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                       </div>
 
                       {/* Icon selector */}
-                      <div>
-                        <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
+                      <div role="group" aria-labelledby="industry-icon">
+                        <span id="industry-icon" className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                           Icon
-                        </label>
+                        </span>
                         <div className="grid grid-cols-8 gap-1.5">
                           {ICON_OPTIONS.map((opt) => {
                             const Icon = opt.icon;
@@ -333,6 +336,8 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                                     : "bg-black/[0.03] dark:bg-white/[0.03] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-black/[0.06] dark:hover:bg-white/[0.06]"
                                 )}
                                 title={opt.name}
+                                aria-label={opt.name}
+                                aria-pressed={formData.icon === opt.name}
                               >
                                 <Icon className="w-4 h-4" />
                               </button>
@@ -342,10 +347,10 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                       </div>
 
                       {/* Color picker */}
-                      <div>
-                        <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
+                      <div role="group" aria-labelledby="industry-color">
+                        <span id="industry-color" className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                           Color
-                        </label>
+                        </span>
                         <div className="flex flex-wrap gap-1.5">
                           {COLOR_OPTIONS.map((color) => (
                             <button
@@ -361,6 +366,8 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                               )}
                               style={{ backgroundColor: color }}
                               title={color}
+                              aria-label={`Color ${color}`}
+                              aria-pressed={formData.color === color}
                             />
                           ))}
                         </div>
@@ -368,10 +375,11 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
 
                       {/* Average Order Value */}
                       <div>
-                        <label className="block text-xs font-medium text-[var(--muted)] mb-1">
+                        <label htmlFor="industry-average-order" className="block text-xs font-medium text-[var(--muted)] mb-1">
                           Average order value (IQD)
                         </label>
                         <input
+                          id="industry-average-order"
                           type="number"
                           value={formData.avg_order_value_iqd}
                           onChange={(e) =>
@@ -482,6 +490,9 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                                     : "bg-zinc-300 dark:bg-zinc-600"
                                 )}
                                 title={industry.is_active ? "Active" : "Inactive"}
+                                role="switch"
+                                aria-checked={industry.is_active}
+                                aria-label={`${industry.name} active`}
                               >
                                 <div
                                   className={cn(
@@ -566,6 +577,8 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                                       onClick={() =>
                                         setEditData((p) => ({ ...p, icon: opt.name }))
                                       }
+                                      aria-label={opt.name}
+                                      aria-pressed={editData.icon === opt.name}
                                       className={cn(
                                         "w-7 h-7 rounded-md flex items-center justify-center transition-all",
                                         editData.icon === opt.name
@@ -587,6 +600,8 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                                     onClick={() =>
                                       setEditData((p) => ({ ...p, color }))
                                     }
+                                    aria-label={`Color ${color}`}
+                                    aria-pressed={editData.color === color}
                                     className={cn(
                                       "w-6 h-6 rounded-md transition-all",
                                       editData.color === color &&
@@ -599,10 +614,11 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
 
                               {/* Avg order value */}
                               <div className="flex items-center gap-2">
-                                <label className="text-xs font-medium text-[var(--muted)] shrink-0">
+                                <label htmlFor="industry-edit-average-order" className="text-xs font-medium text-[var(--muted)] shrink-0">
                                   Avg order (IQD)
                                 </label>
                                 <input
+                                  id="industry-edit-average-order"
                                   type="number"
                                   value={editData.avg_order_value_iqd}
                                   onChange={(e) =>
@@ -641,7 +657,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                 )}
               </div>
           </div>
-        </Dialog.Content>
+        </FocusReturnContent>
       </Dialog.Portal>
 
       {/* ── Delete Confirmation (nested dialog) ──────── */}
@@ -653,7 +669,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
       >
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-[210] bg-black/50 backdrop-blur-sm lead-overlay-in" />
-          <Dialog.Content
+          <FocusReturnContent
             aria-describedby={undefined}
             className="fixed left-1/2 top-1/2 z-[211] w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-6 shadow-2xl lead-modal-in"
           >
@@ -687,7 +703,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                 {deleteIndustry.isPending ? "Deleting..." : "Delete"}
               </button>
             </div>
-          </Dialog.Content>
+          </FocusReturnContent>
         </Dialog.Portal>
       </Dialog.Root>
     </Dialog.Root>

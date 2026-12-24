@@ -86,13 +86,8 @@ SELECT pg_temp.check(
   'the open-merge index is missing or different');
 
 -- 20261129215159 -------------------------------------------------------------
--- The live body (md5 1dd94533163eaff5d205b22db7ae8772 on 29 Nov) with only
--- the B-03 condition changed was 8c1e8eccc0a569a6f248d39b7f99683a; 20261224162658
--- (lines join on their full identity, paid with paid) made it this one.
-SELECT pg_temp.check(
-  (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.merge_orders_atomic(uuid,uuid,uuid,text)'::regprocedure)
-    = '2864d785f1c425a03a5c66e5295d6f2f',
-  'merge_orders_atomic is not the body of 20261224162658');
+-- The merge's own rules are in order-path.test.sql since 24 Dec 2026; here only
+-- that it still writes its undo record and checks its caller strictly.
 SELECT pg_temp.check(
   (SELECT prosrc FROM pg_proc WHERE oid = 'public.merge_orders_atomic(uuid,uuid,uuid,text)'::regprocedure)
     LIKE '%INSERT INTO public.order_merge_log%'
