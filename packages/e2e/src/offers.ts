@@ -1,6 +1,6 @@
 import { db, rows } from "./backend";
 import type { OrderRow } from "./orders";
-import type { Shop } from "./shop";
+import { changeStore, type Shop } from "./shop";
 
 interface OfferParts {
     reward_kind: "percent" | "amount" | "fixed_price" | "free_delivery" | "delivery_fee";
@@ -49,16 +49,10 @@ interface Code {
 
 /** Discount codes in the shop's published store settings, where the store editor keeps them, and the cart's code box switched on. */
 export async function haveCodes(shop: Shop, codes: Code[]): Promise<void> {
-    const saved: { store_config_v2: object } = await rows(db.from("tenants").select("store_config_v2").eq("id", shop.id).single());
-    const config: { commerce?: object } = JSON.parse(JSON.stringify(saved.store_config_v2).replaceAll('"show_promo_input":false', '"show_promo_input":true'));
-    const discounts = codes.map((code) => ({ enabled: true, ...code }));
-    await rows(
-        db
-            .from("tenants")
-            .update({ store_config_v2: { ...config, commerce: { ...config.commerce, discounts } } })
-            .eq("id", shop.id)
-            .select("id"),
-    );
+    await changeStore(shop, (saved) => ({
+        ...JSON.parse(JSON.stringify(saved).replaceAll('"show_promo_input":false', '"show_promo_input":true')),
+        commerce: { ...saved.commerce, discounts: codes.map((code) => ({ enabled: true, ...code })) },
+    }));
 }
 
 /** What each offer took off an order, as the offer results page counts it. */
