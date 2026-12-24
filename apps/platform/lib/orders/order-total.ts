@@ -35,21 +35,33 @@ export function discountForTotal(wanted: number, subtotal: number, delivery: num
 export function orderDiscount(order: { items?: readonly PricedLine[] | null; price?: number | null; discount_amount?: number | null }): number {
     const products = productsOf(order.items ?? []);
     if (products <= 0 || order.price === null || order.price === undefined) return Math.max(0, num(order.discount_amount));
-    return Math.max(0, Math.round(products - num(order.price)));
+    return Math.max(0, offTheLines(order));
+}
+
+/** The products less the order's price: its discount, or below zero what it sold for above its lines (as split_order_atomic shares it). */
+export function offTheLines(order: { items?: readonly PricedLine[] | null; price?: number | null; discount_amount?: number | null }): number {
+    if (order.price === null || order.price === undefined) return Math.max(0, num(order.discount_amount));
+    return Math.round(productsOf(order.items ?? []) - num(order.price));
 }
 
 /**
  * The money fields for a sale whose price becomes `price` with the same lines:
  * the difference to the products is recorded as the discount, so the next line
- * edit or split keeps the new price. A refund's or a replacement's price is
- * not its lines' value, so only its price moves.
+ * edit or split keeps the new price. A price above the products raises the
+ * lines instead. A refund's or a replacement's price is not its lines' value,
+ * so only its price moves.
  */
-export function pricePatch(
-    order: { items?: readonly PricedLine[] | null; discount_amount?: number | null; is_return?: boolean | null; is_replacement?: boolean | null },
+export function pricePatch<T extends PricedLine>(
+    order: { items?: readonly T[] | null; discount_amount?: number | null; is_return?: boolean | null; is_replacement?: boolean | null },
     price: number,
-): { price: number; discount_amount?: number } {
+): { price: number; discount_amount?: number; items?: T[] } {
     if (order.is_return || order.is_replacement) return { price };
-    return { price, discount_amount: orderDiscount({ ...order, price }) };
+    const items = order.items ?? [];
+    return {
+        price,
+        discount_amount: orderDiscount({ ...order, price }),
+        ...(items.length > 0 && price > productsOf(items) ? { items: linesForTotal(items, price) } : {}),
+    };
 }
 
 /**
@@ -58,7 +70,10 @@ export function pricePatch(
  * is not what a courier collects (already paid, a gift its sender pays for, a
  * refund, or a swap that pays the customer) or the cash does not cover the fee.
  */
-export function doorPricePatch(order: DoorCashFields & Parameters<typeof pricePatch>[0], collected: number): ReturnType<typeof pricePatch> | null {
+export function doorPricePatch<T extends PricedLine>(
+    order: DoorCashFields & Parameters<typeof pricePatch<T>>[0],
+    collected: number,
+): ReturnType<typeof pricePatch<T>> | null {
     if (order.is_return || isPrepaid(order.payment_status) || giftPaidBySender(order) || doorCashAmounts(order).pay > 0) return null;
     const price = Math.round(collected) - Math.round(num(order.delivery_fee));
     return price < 0 ? null : pricePatch(order, price);

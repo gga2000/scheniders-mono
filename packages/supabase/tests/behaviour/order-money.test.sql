@@ -29,6 +29,7 @@ BEGIN
     PERFORM pg_temp.eq('delivered -> completed keeps the sale day', d, old);
     UPDATE orders SET status = 'in_transit' WHERE id = o RETURNING delivered_at INTO d;
     PERFORM pg_temp.eq('taken out of completed loses the day', d, NULL::timestamptz);
+    UPDATE order_last_sale SET left_at = now() - interval '1 day' WHERE order_id = o; -- not an undo
     UPDATE orders SET status = 'completed' WHERE id = o RETURNING delivered_at INTO d;
     PERFORM pg_temp.eq('really delivered later counts then', d, now());
     -- A day the server names on the way in is kept.
@@ -64,6 +65,7 @@ BEGIN
     UPDATE orders SET notes = 'x', refund_paid_at = now() WHERE id = o RETURNING refund_paid_at INTO d;
     PERFORM pg_temp.eq('later edits never move it', d, fin);
     UPDATE orders SET status = 'in_transit' WHERE id = o;
+    UPDATE order_last_sale SET left_at = now() - interval '1 day' WHERE order_id = o; -- not an undo
     UPDATE orders SET status = 'refund_delivered', refund_paid_at = now() + interval '5 days' WHERE id = o RETURNING refund_paid_at INTO d;
     PERFORM pg_temp.eq('never in the future', d, now());
     UPDATE orders SET status = 'in_transit' WHERE id = o;
@@ -71,6 +73,55 @@ BEGIN
     UPDATE orders SET status = 'refund_delivered', refund_paid_at = fin WHERE id = o RETURNING refund_paid_at INTO d;
     RESET ROLE;
     PERFORM pg_temp.eq('a store login cannot name it', d, now());
+END $$;
+
+-- R2-1: an undo gives the old day and cost back --------------------------------
+DO $$
+DECLARE t uuid := '00000000-0000-0000-0000-00000000000a'; o uuid; k record; r jsonb;
+    old timestamptz := now() - interval '20 days'; paid timestamptz := now() - interval '18 days';
+    shirt jsonb := '[{"product_id":"00000000-0000-0000-0000-0000000000a1","name":"Shirt","price":30000,"quantity":1}]';
+    pair jsonb := '[{"product_id":"00000000-0000-0000-0000-0000000000a1","name":"Shirt","price":30000,"quantity":1},{"product_id":"00000000-0000-0000-0000-0000000000a2","name":"Cap","price":8000,"quantity":1}]';
+BEGIN
+    INSERT INTO orders (tenant_id, status, items, price, delivered_at) VALUES (t, 'delivered', shirt, 30000, old) RETURNING id INTO o;
+    UPDATE orders SET status = 'completed' WHERE id = o;
+    UPDATE orders SET completed_at = paid WHERE id = o;
+    UPDATE products SET cost = 14000 WHERE id = '00000000-0000-0000-0000-0000000000a1';
+    UPDATE orders SET status = 'rejected' WHERE id = o RETURNING * INTO k;
+    PERFORM pg_temp.eq('a real return loses the cost', k.product_cost, NULL::numeric);
+    UPDATE orders SET status = 'completed' WHERE id = o RETURNING * INTO k;
+    PERFORM pg_temp.eq('undo: sale day', k.delivered_at, old);
+    PERFORM pg_temp.eq('undo: completion day', k.completed_at, paid);
+    PERFORM pg_temp.eq('undo: frozen cost', k.product_cost, 10000::numeric);
+    -- The same parcel delivered again a day later is a new sale.
+    UPDATE orders SET status = 'rejected' WHERE id = o;
+    UPDATE order_last_sale SET left_at = now() - interval '1 day' WHERE order_id = o;
+    UPDATE orders SET status = 'delivered' WHERE id = o RETURNING * INTO k;
+    PERFORM pg_temp.eq('a new delivery counts now', k.delivered_at, now());
+    PERFORM pg_temp.eq('a new delivery costs today', k.product_cost, 14000::numeric);
+    -- The desk's undo names the old day, however late: the cost comes back too.
+    UPDATE order_last_sale SET delivered_at = old, item_unit_costs = '{10000}', left_at = now() - interval '2 days' WHERE order_id = o;
+    UPDATE orders SET status = 'rejected' WHERE id = o;
+    UPDATE order_last_sale SET delivered_at = old, item_unit_costs = '{10000}', left_at = now() - interval '2 days' WHERE order_id = o;
+    UPDATE orders SET status = 'delivered', delivered_at = old WHERE id = o RETURNING * INTO k;
+    PERFORM pg_temp.eq('named old day: cost', k.product_cost, 10000::numeric);
+
+    -- A refund taken back and paid again by the undo button.
+    INSERT INTO orders (tenant_id, status, items, price, is_return) VALUES (t, 'in_transit', '[]', -30000, true) RETURNING id INTO o;
+    UPDATE orders SET status = 'refund_delivered', refund_paid_at = paid WHERE id = o;
+    UPDATE orders SET status = 'refund_failed' WHERE id = o;
+    UPDATE orders SET status = 'refund_delivered' WHERE id = o RETURNING * INTO k;
+    PERFORM pg_temp.eq('undo: refund day', k.refund_paid_at, paid);
+
+    -- A split undone puts the taken line's frozen cost back.
+    INSERT INTO orders (tenant_id, order_id, status, items, price, delivered_at) VALUES (t, 'U1', 'delivered', pair, 38000, old) RETURNING id INTO o;
+    UPDATE products SET cost = 5000 WHERE id = '00000000-0000-0000-0000-0000000000a2';
+    r := split_order_atomic(o, jsonb_build_array(pair->0), jsonb_build_array(pair->1), t);
+    PERFORM unsplit_order_atomic((r->>'split_log_id')::uuid, t);
+    SELECT * INTO k FROM orders WHERE id = o;
+    PERFORM pg_temp.eq('unsplit: cost', k.product_cost, 17000::numeric);
+    PERFORM pg_temp.eq('unsplit: day', k.delivered_at, old);
+    UPDATE products SET cost = 10000 WHERE id = '00000000-0000-0000-0000-0000000000a1';
+    UPDATE products SET cost = 3000 WHERE id = '00000000-0000-0000-0000-0000000000a2';
 END $$;
 
 -- OR-10: the frozen cost -----------------------------------------------------
@@ -137,6 +188,17 @@ BEGIN
     INSERT INTO orders (tenant_id, order_id, status, items, price, discount_amount) VALUES (t, 'S2', 'delivered', jsonb_build_array(two), 57000, 3000) RETURNING id INTO o;
     r := split_order_atomic(o, jsonb_build_array(one), jsonb_build_array(one), t);
     PERFORM pg_temp.eq('a normal discount splits as before', (SELECT price FROM orders WHERE id = o), 28500::numeric);
+
+    -- R2-5: sold above its lines: both halves keep the rise, no discount appears.
+    INSERT INTO orders (tenant_id, order_id, status, items, price, discount_amount) VALUES (t, 'S3', 'in_transit', jsonb_build_array(two), 64000, 0) RETURNING id INTO o;
+    -- R2-3: Prime finished it four days before the shop wrote the split.
+    INSERT INTO prime_shipments (tenant_id, order_id, shipment_status, status_changed_at) VALUES (t, o, 'PART_DELIVERED', now() - interval '4 days');
+    r := split_order_atomic(o, jsonb_build_array(one), jsonb_build_array(one), t);
+    SELECT price, discount_amount, delivered_at INTO k FROM orders WHERE id = o;
+    PERFORM pg_temp.eq('kept half of a raised price', k.price, 32000::numeric);
+    PERFORM pg_temp.eq('no discount', k.discount_amount, 0::numeric);
+    PERFORM pg_temp.eq('returned half of a raised price', (r->>'price')::numeric, 32000::numeric);
+    PERFORM pg_temp.eq('late split takes the courier''s day', k.delivered_at, now() - interval '4 days');
 END $$;
 
 -- OR-11, OR-17: refunds and the trash, goods by the kilo ----------------------
@@ -157,6 +219,21 @@ BEGIN
     r := create_after_sale_order(t, o, 'replacement', '[{"original_line":0,"qty":3}]', '[{"product_id":"00000000-0000-0000-0000-0000000000a3","qty":2}]');
     PERFORM pg_temp.eq('new item carries the unit', r->'items'->0->>'unit', 'kg');
     PERFORM pg_temp.eq('replacement money', (r->>'price')::numeric, -5000::numeric);
+    -- R2-2: the first refund cannot come back: all three kilos went with the replacement.
+    BEGIN
+        UPDATE orders SET deleted_at = NULL WHERE id = c;
+        RAISE EXCEPTION 'restored a refund of goods already taken back';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    UPDATE orders SET status = 'cancelled' WHERE id = (r->>'id')::uuid;
+    UPDATE orders SET deleted_at = NULL WHERE id = c;
+    BEGIN
+        UPDATE orders SET status = 'confirmed' WHERE id = (r->>'id')::uuid;
+        RAISE EXCEPTION 'reopened a replacement of goods already taken back';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    UPDATE orders SET deleted_at = now() WHERE id = c;
+    UPDATE orders SET status = 'confirmed' WHERE id = (r->>'id')::uuid;
     -- Children from before after_sale_items, in the trash.
     DELETE FROM after_sale_items;
     UPDATE orders SET deleted_at = now() WHERE original_order_id = o AND deleted_at IS NULL;
@@ -223,4 +300,13 @@ BEGIN
     RESET ROLE;
     PERFORM pg_temp.eq('undo', (r->>'restored')::integer, 3);
     PERFORM pg_temp.eq('undo clears the sale day', (SELECT delivered_at FROM orders WHERE id = sale), NULL::timestamptz);
+
+    -- R2-5: an import that raised the lines gives them back.
+    UPDATE delivery_imports SET status = 'confirmed' WHERE id = ref;
+    DELETE FROM delivery_import_items;
+    UPDATE orders SET status = 'delivered', price = 9000, items = '[{"price":9000,"quantity":1}]' WHERE id = sale;
+    INSERT INTO delivery_import_items (tenant_id, import_id, order_id, action, previous_status, new_status, previous_values)
+    VALUES (t, ref, sale, 'confirmed', 'in_transit', 'delivered', '{"status":"in_transit","price":8000,"items":[{"price":8000,"quantity":1}]}');
+    PERFORM rollback_delivery_import(t, ref);
+    PERFORM pg_temp.eq('undo gives the lines back', (SELECT items->0->>'price' FROM orders WHERE id = sale), '8000');
 END $$;
