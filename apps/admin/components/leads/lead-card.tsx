@@ -7,14 +7,15 @@ import {
   LEAD_STATUS_CONFIG,
   LEAD_STATUS_UI,
   LEAD_PRIORITY_CONFIG,
+  LEAD_PRIORITY_UI,
   LEAD_TIER_CONFIG,
 } from "@/types/leads";
 import { PlatformChip, IndustryChip } from "@/components/leads/lead-chips";
+import { shortCount } from "@/components/leads/leads-count";
 import {
   Phone,
   MessageCircle,
   StickyNote,
-  MoreVertical,
   MapPin,
   TrendingUp,
   Clock,
@@ -80,8 +81,10 @@ export function LeadCard({
     ? Math.floor((Date.now() - new Date(lead.last_contacted_at).getTime()) / (1000 * 60 * 60 * 24))
     : null;
 
+  // A lead that became a shop or was lost is not waiting for a call.
+  const isOpen = lead.status !== "converted" && lead.status !== "lost";
   const stalenessClass =
-    daysSinceContact === null
+    daysSinceContact === null || !isOpen
       ? ""
       : daysSinceContact > 7
         ? "stale"
@@ -103,9 +106,9 @@ export function LeadCard({
       exit={{ opacity: 0, y: -20 }}
       onClick={onClick}
       className={cn(
-        "lead-card relative rounded-2xl p-5 cursor-pointer transition-all duration-300 overflow-hidden group",
+        "lead-card relative rounded-2xl p-5 cursor-pointer transition-all duration-300 overflow-hidden group flex h-full flex-col",
         `lead-card--${tier}`,
-        isSelected && "ring-2 ring-[var(--primary)]",
+        isSelected && "ring-2 ring-foreground",
         stalenessClass === "stale" && "lead-card--stale",
         stalenessClass === "cold" && "lead-card--cold",
         lead.is_draft &&
@@ -116,9 +119,9 @@ export function LeadCard({
       <div className={cn("absolute inset-0 rounded-2xl border bg-[var(--card-bg)]", TIER_BORDER[tier])} />
 
       {/* ── Card Content (above visual layers) ────────── */}
-      <div className="relative z-10">
+      <div className="relative z-10 flex flex-1 flex-col">
         {/* Top Row: Select + Tier Badge + Priority + Menu */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
             <button
               onClick={(e) => {
@@ -128,12 +131,12 @@ export function LeadCard({
               className={cn(
                 "w-5 h-5 rounded border-2 flex items-center justify-center transition-all",
                 isSelected
-                  ? "bg-[var(--primary)] border-[var(--primary)]"
+                  ? "bg-foreground border-foreground"
                   : "border-zinc-300 dark:border-zinc-600 hover:border-zinc-400"
               )}
             >
               {isSelected && (
-                <svg className="w-3 h-3 text-zinc-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                <svg className="w-3 h-3 text-background" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               )}
@@ -164,31 +167,31 @@ export function LeadCard({
           </div>
 
           <div className="flex items-center gap-1.5">
-            {/* Priority dot */}
-            <div
-              className="w-2.5 h-2.5 rounded-full"
-              style={{ backgroundColor: priorityConfig.color }}
-              title={`${priorityConfig.label} priority`}
-            />
+            {/* Only a priority that asks for something is named; the colour comes with its word. */}
+            {(lead.priority === "high" || lead.priority === "urgent") && (
+              <span
+                className="flex items-center gap-1 text-xs font-semibold"
+                style={{ color: LEAD_PRIORITY_UI[lead.priority] }}
+                title={`${priorityConfig.label} priority`}
+              >
+                <span className="h-2 w-2 rounded-full bg-current" />
+                {priorityConfig.label}
+              </span>
+            )}
 
             {/* Staleness indicator */}
-            {stalenessClass === "stale" && (
-              <div className="px-1.5 py-0.5 rounded text-xs font-bold bg-red-500/15 text-[var(--ink-red)]">
-                STALE
+            {stalenessClass !== "" && (
+              <div
+                className={cn(
+                  "whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-semibold",
+                  stalenessClass === "stale"
+                    ? "bg-red-500/15 text-[var(--ink-red)]"
+                    : "bg-amber-500/15 text-[var(--ink-amber)]",
+                )}
+              >
+                No contact {daysSinceContact} days
               </div>
             )}
-            {stalenessClass === "cold" && (
-              <div className="px-1.5 py-0.5 rounded text-xs font-bold bg-amber-500/15 text-[var(--ink-amber)]">
-                COLD
-              </div>
-            )}
-
-            <button
-              onClick={(e) => e.stopPropagation()}
-              className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-            >
-              <MoreVertical className="w-4 h-4" />
-            </button>
           </div>
         </div>
 
@@ -213,9 +216,7 @@ export function LeadCard({
           <div className="bg-black/[0.03] dark:bg-white/[0.03] rounded-lg px-2.5 py-1.5">
             <div className="text-xs text-[var(--muted)]">Followers</div>
             <div className="text-sm font-bold text-[var(--foreground)]">
-              {lead.follower_count >= 1000
-                ? `${(lead.follower_count / 1000).toFixed(lead.follower_count >= 10000 ? 0 : 1)}K`
-                : lead.follower_count}
+              {shortCount(lead.follower_count)}
             </div>
           </div>
           <div className="bg-black/[0.03] dark:bg-white/[0.03] rounded-lg px-2.5 py-1.5">
@@ -288,15 +289,15 @@ export function LeadCard({
         )}
 
         {/* Last contacted */}
-        {lead.last_contacted_at && (
+        {daysSinceContact !== null && stalenessClass === "" && (
           <div className="flex items-center gap-1 text-xs text-[var(--muted)] mb-3">
             <Clock className="w-3 h-3" />
-            Last contacted {daysSinceContact}d ago
+            {daysSinceContact === 0 ? "Last contact today" : `Last contact ${daysSinceContact} ${daysSinceContact === 1 ? "day" : "days"} ago`}
           </div>
         )}
 
         {/* Quick Actions */}
-        <div className="flex items-center gap-1 pt-2 border-t border-black/[0.05] dark:border-white/[0.05]">
+        <div className="mt-auto flex items-center gap-1 pt-2 border-t border-black/[0.05] dark:border-white/[0.05]">
           <button
             onClick={(e) => { e.stopPropagation(); onQuickCall?.(); }}
             className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium text-[var(--muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors"

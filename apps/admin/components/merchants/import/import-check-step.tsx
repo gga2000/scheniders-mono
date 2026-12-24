@@ -1,11 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
 import { formatCount as count } from "@/lib/format";
 import type { CheckRow } from "@/lib/product-import-run";
 import { cn } from "@/lib/utils";
 
 const products = (n: number) => `${count(n)} ${n === 1 ? "product" : "products"}`;
+
+const ORDER: Readonly<Record<CheckRow["status"], number>> = { problem: 0, in_shop: 1, add: 2 };
 
 /** Step 3: what the import will add and what it leaves out, row by row, and the button that adds it. */
 export function ImportCheckStep({
@@ -16,6 +19,7 @@ export function ImportCheckStep({
   importing,
   done,
   onImport,
+  result,
 }: {
   shopName: string;
   lines: readonly CheckRow[];
@@ -24,17 +28,22 @@ export function ImportCheckStep({
   /** Products already in the shop with no photo that get the file's photos. */
   photosFor: number;
   importing: boolean;
-  /** The import ran: the button is gone and the lines stay for reference. */
+  /** The import started: the button is gone and the lines stay for reference. */
   done: boolean;
   onImport: () => void;
+  /** How the import went, on top once it has started. */
+  result: ReactNode;
 }) {
   const toAdd = lines.filter((line) => line.status === "add").length;
   const problems = lines.filter((line) => line.status === "problem").length;
+  // What needs a look first: the problems, then the names already in the shop. The row number stays the file's.
+  const ordered = [...lines].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
   const inShop = lines.filter((line) => line.status === "in_shop").length;
 
   return (
     <div className="space-y-4">
-      <h2 className="text-[15px] font-semibold text-foreground">Check, then import</h2>
+      <h2 className="text-[15px] font-semibold text-foreground">{importing ? "Importing" : done ? "Import finished" : "Check, then import"}</h2>
+      {result}
       <NumberStrip columns={4} label="What the import adds">
         <NumberCell label="Products to add" value={count(toAdd)} />
         <NumberCell label="With sizes or colours" value={count(withChoices)} />
@@ -54,7 +63,7 @@ export function ImportCheckStep({
             </tr>
           </thead>
           <tbody>
-            {lines.map((line) => (
+            {ordered.map((line) => (
               <tr key={`${line.status}-${line.row}`} className="border-b border-[var(--card-border)] align-top last:border-0">
                 <td className="px-3 py-2 tabular-nums text-foreground/75">{line.row}</td>
                 <td className="px-3 py-2 text-foreground">

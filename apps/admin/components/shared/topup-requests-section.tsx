@@ -14,6 +14,8 @@ const responseSchema = z.object({ requests: z.array(topupQueueItemSchema) });
 
 const METHOD_LABEL: Record<TopupQueueItem["method"], string> = { zain_cash: "Zain Cash", qi_card: "Qi Card" };
 
+/** Receipts the bell lists before "Open all 4": the rest are on the page. */
+const SHOWN = 3;
 
 /** Shops waiting for our team to check a transfer receipt; refreshed every minute. */
 export function useTopupRequests() {
@@ -39,13 +41,8 @@ export function TopupRequestsSection({ requests }: { requests: TopupQueueItem[] 
 
   return (
     <div className="border-b border-[var(--card-border)]" data-testid="wallet-topup-requests">
-      <div className="flex items-center justify-between px-4 pt-3">
-        <p className="text-xs font-semibold text-foreground/70">Payments to check</p>
-        <Link href="/payments" className="text-xs font-semibold text-[var(--ink-blue)] hover:underline">
-          Open all
-        </Link>
-      </div>
-      {requests.map((req) => {
+      <p className="px-4 pt-3 text-xs font-semibold text-foreground/70">Payments to check</p>
+      {requests.slice(0, SHOWN).map((req) => {
         const flagged = topupWarnings(req).length > 0;
         return (
           <Link key={req.id} href="/payments" className="flex items-start gap-3 px-4 py-3 hover:bg-foreground/[0.03]">
@@ -75,6 +72,9 @@ export function TopupRequestsSection({ requests }: { requests: TopupQueueItem[] 
           </Link>
         );
       })}
+      <Link href="/payments" className="block px-4 pb-3 pt-1 text-xs font-semibold text-foreground underline-offset-2 hover:underline">
+        {requests.length > SHOWN ? `Open all ${requests.length}` : "Open Payments to check"}
+      </Link>
     </div>
   );
 }

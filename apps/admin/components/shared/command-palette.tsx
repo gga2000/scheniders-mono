@@ -133,8 +133,8 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Search pages and actions"
-                  className="flex-1 bg-transparent text-sm text-foreground placeholder:text-foreground/40 outline-none"
+                  placeholder="Go to a page"
+                  className="flex-1 bg-transparent text-sm text-foreground placeholder:text-foreground/65 outline-none"
                 />
                 <kbd className="text-xs text-foreground/70 bg-foreground/5 px-1.5 py-0.5 rounded font-mono">
                   ESC
@@ -145,7 +145,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
               <div className="max-h-[300px] overflow-y-auto py-2">
                 {filtered.length === 0 ? (
                   <div className="px-4 py-8 text-center text-sm text-foreground/70">
-                    No results found
+                    No page called <span className="name-dir font-semibold text-foreground">{query.trim()}</span>. To find a shop or an order, use the search at the top.
                   </div>
                 ) : (
                   filtered.map((item, i) => (

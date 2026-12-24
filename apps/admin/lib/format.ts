@@ -162,7 +162,7 @@ export function formatUntilDay(value: string | number | Date, now: Date = new Da
   const end = asDate(value);
   if (end.getTime() - now.getTime() < DAY_MS) return formatUntil(end, now, lang);
   const { days } = trialClock(end.toISOString(), now);
-  if (lang === "ar") return days === 1 ? "باجر" : inDaysAr(days);
+  if (lang === "ar") return days === 1 ? "باچر" : inDaysAr(days);
   return days === 1 ? "tomorrow" : `in ${days} days`;
 }
 

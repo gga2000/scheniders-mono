@@ -82,6 +82,17 @@ export function daysAgo(value: string, now: Date = new Date(), lang: ConsoleLang
   return days <= 0 ? "today" : days === 1 ? "yesterday" : `${formatCount(days)} days ago`;
 }
 
+/** A day without its weekday, "30 Nov": for the card's narrow lines, where the whole date is in the tooltip. */
+export function shortDay(value: string, now: Date = new Date(), lang: ConsoleLang = "en"): string {
+  return formatDay(value, now, lang).split(" ").slice(1).join(" ");
+}
+
+/** formatWhen with the weekday left out once the time has become a day: "2 h ago", "21 Dec". */
+function shortWhen(value: string, now: Date, lang: ConsoleLang): string {
+  const when = formatWhen(value, now, lang);
+  return when === formatDay(value, now, lang) ? shortDay(value, now, lang) : when;
+}
+
 const many = (n: number, one: string, more: string) => `${formatCount(n)} ${n === 1 ? one : more}`;
 
 /** Iraqi counting: "منتج واحد"، "منتجين"، "3 منتجات"، "11 منتج". */
@@ -167,7 +178,7 @@ export const TEXT_TONE: Readonly<Record<Tone, string>> = {
 };
 
 /** How a call ended, in the support desk's own words. An outcome it does not know is said as stored. */
-function outcomeWords(outcome: string, lang: ConsoleLang): string {
+export function outcomeWords(outcome: string, lang: ConsoleLang): string {
   const known = ((lang === "ar" ? CALL_OUTCOME_LABELS_AR : CALL_OUTCOME_LABELS) as Readonly<Record<string, string | undefined>>)[outcome];
   return (known ?? outcome.replaceAll("_", " ")).toLowerCase();
 }
@@ -179,12 +190,12 @@ export function ownerLine(shop: DeskShop, now: Date = new Date(), lang: ConsoleL
     const callerAr = call && call.by !== shop.owner_name ? `${call.by} اتصل` : "اتصلنا";
     return {
       owner: shop.owner_name ?? "ماكو مسؤول بعد",
-      call: call ? `${callerAr} ${formatWhen(call.at, now, lang)} · ${outcomeWords(call.outcome, lang)}` : "محد اتصل بعد",
+      call: call ? `${callerAr} ${shortWhen(call.at, now, lang)} · ${outcomeWords(call.outcome, lang)}` : "محد اتصل بعد",
     };
   }
   const caller = call && call.by !== shop.owner_name ? `${call.by} called` : "Called";
   return {
     owner: shop.owner_name ?? "No owner yet",
-    call: call ? `${caller} ${formatWhen(call.at, now)} · ${outcomeWords(call.outcome, lang)}` : "Nobody called yet",
+    call: call ? `${caller} ${shortWhen(call.at, now, lang)} · ${outcomeWords(call.outcome, lang)}` : "Nobody called yet",
   };
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CircleCheck, MessageCircle, Phone, Store } from "lucide-react";
 import { StripCard, ToneChip, type Tone } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { formatCount } from "@/lib/format";
+import { ORDERS_AR, countAr, formatCount } from "@/lib/format";
 import { ownerWhatsAppNumber, whatsAppChatLink } from "@/lib/owner-whatsapp";
 import type { StaffTextOverrides } from "@/lib/staff-texts";
 import { EXIT_REASON_LABEL, exitReasonSchema } from "@/lib/trial-numbers";
@@ -36,7 +36,7 @@ const STATE_TONE: Record<TrackState, Tone> = {
 
 /** The button staff press for a shop's state, and its words. */
 const ACTION: Record<TrackState, { en: string; ar: string }> = {
-  stuck: { en: "Message about this step", ar: "دز عن هالخطوة" },
+  stuck: { en: "Message this step", ar: "دز عن هالخطوة" },
   on_track: { en: "Say hello", ar: "سلّم عليه" },
   ends_today: { en: "Ask to subscribe", ar: "اطلب الاشتراك" },
   ended: { en: "Ask to subscribe", ar: "اطلب الاشتراك" },
@@ -47,7 +47,7 @@ function stateChip(track: TrialTrack, state: TrackState, lang: "en" | "ar"): str
   const ar = lang === "ar";
   switch (state) {
     case "on_track":
-      return ar ? `ماشي زين · ${formatCount(track.orders)} طلب` : `On track · ${formatCount(track.orders)} order${track.orders === 1 ? "" : "s"}`;
+      return ar ? `ماشي زين · ${countAr(track.orders, ORDERS_AR)}` : `On track · ${formatCount(track.orders)} order${track.orders === 1 ? "" : "s"}`;
     case "stuck": {
       const step = stuckStep(track);
       return step ? (ar ? `واكف: ${STEP_LABEL[step].ar}` : `Stuck: ${STEP_LABEL[step].en}`) : ar ? "واكف" : "Stuck";
@@ -57,7 +57,7 @@ function stateChip(track: TrialTrack, state: TrackState, lang: "en" | "ar"): str
     case "ended":
       return ar ? "التجربة خلصت، ما دفع" : "Trial ended, not paid";
     case "locked":
-      return ar ? "واكف، ما دفع" : "Locked, not paid";
+      return ar ? "مقفول، ما دفع" : "Locked, not paid";
   }
 }
 
@@ -93,9 +93,9 @@ export function TrialTrackRow({
   const name = track.name?.trim() || t("Unnamed shop", "متجر بلا اسم");
 
   return (
-    <StripCard tone={tone} innerClassName="flex-wrap gap-x-5 gap-y-3 @min-[1000px]:flex-nowrap">
+    <StripCard tone={tone} innerClassName="flex-wrap gap-x-3 gap-y-3 @min-[930px]:flex-nowrap @min-[1060px]:gap-x-5">
       {/* Who */}
-      <div className="flex w-[180px] shrink-0 items-center gap-2.5">
+      <div className="flex w-[160px] shrink-0 @max-[930px]:w-[220px] @min-[1060px]:w-[220px] items-center gap-2.5">
         <span
           className={cn(
             "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-bold",
@@ -118,7 +118,7 @@ export function TrialTrackRow({
       </div>
 
       {/* Day */}
-      <div className="w-[64px] shrink-0">
+      <div className="w-[56px] shrink-0">
         <p className="text-[13px] text-foreground/60">{t("Day", "اليوم")}</p>
         <p className="name-dir text-left text-[15px] font-bold tabular-nums text-foreground">
           {pastTrack ? t(`${TRACK_DAYS}+`, `${TRACK_DAYS}+`) : t(`${day} of ${TRACK_DAYS}`, `${day} من ${TRACK_DAYS}`)}
@@ -146,7 +146,7 @@ export function TrialTrackRow({
       </div>
 
       {/* Where it stands, and the store check */}
-      <div className="w-[230px] shrink-0 space-y-1.5">
+      <div className="w-[186px] shrink-0 space-y-1.5 @max-[930px]:w-[230px] @min-[1060px]:w-[230px]">
         <ToneChip tone={tone}>{stateChip(track, state, lang)}</ToneChip>
         {gaps.length === 0 ? (
           <p className="flex items-center gap-1.5 text-[13px] text-[var(--ink-green)]">
@@ -174,14 +174,14 @@ export function TrialTrackRow({
       </div>
 
       {/* What to do */}
-      <div className="flex w-[168px] shrink-0 flex-col items-stretch gap-1.5 @min-[1000px]:ml-auto">
+      <div className="ml-auto flex shrink-0 items-center gap-1.5 @min-[930px]:w-[160px] @min-[930px]:flex-col @min-[930px]:items-stretch @min-[1060px]:w-[168px]">
         {number ? (
           <a
             href={whatsAppChatLink(number, trialMessage(track, now, overrides))}
             target="_blank"
             rel="noopener noreferrer"
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors",
+              "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-[13px] font-semibold transition-colors",
               ended
                 ? "bg-[#1E1E1E] text-white hover:bg-black dark:bg-white dark:text-[#1E1E1E]"
                 : "bg-emerald-700 text-white hover:bg-emerald-800",

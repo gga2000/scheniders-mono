@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell,
   Settings,
@@ -10,7 +9,7 @@ import {
   X,
   AlertTriangle,
 } from "lucide-react";
-import { EASE_CHROME } from "@/lib/animation-constants";
+import { Dialog, DialogTitle, DialogWindowContent } from "@scheniders/ui/dialog";
 import { trialClock } from "@/lib/baghdad-day";
 import { effectiveStatus } from "@/lib/effective-status";
 import { formatCount } from "@/lib/format";
@@ -218,188 +217,180 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
       )}
 
       {/* Settings panel (modal) */}
-      <AnimatePresence>
-        {isOpen && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm"
-            onClick={(e) => { if (e.target === e.currentTarget) setIsOpen(false); }}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 8 }}
-              transition={{ duration: 0.2, ease: EASE_CHROME }}
-              className="bg-[var(--card-bg)] rounded-2xl shadow-2xl border border-[var(--card-border)] w-full max-w-lg max-h-[80vh] overflow-hidden flex flex-col"
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogWindowContent
+          lang={lang}
+          aria-describedby={undefined}
+          className="left-1/2 top-1/2 max-h-[80vh] w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[var(--card-border)] shadow-2xl"
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--card-border)]">
+            <div className="flex items-center gap-2">
+              <Settings className="w-4 h-4 text-foreground/50" />
+              <DialogTitle className="text-sm font-bold text-foreground">{t("Smart Alert Rules", "قواعد التنبيه الذكية")}</DialogTitle>
+              {alertCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-400">
+                  {t(`${alertCount} triggered`, `${alertCount} اشتغل`)}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={() => setIsOpen(false)}
+              aria-label={t("Close", "سدّ")}
+              className="p-1.5 rounded-lg text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors"
             >
-              {/* Header */}
-              <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--card-border)]">
-                <div className="flex items-center gap-2">
-                  <Settings className="w-4 h-4 text-foreground/50" />
-                  <h2 className="text-sm font-bold text-foreground">{t("Smart Alert Rules", "قواعد التنبيه الذكية")}</h2>
-                  {alertCount > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-400">
-                      {t(`${alertCount} triggered`, `${alertCount} اشتغل`)}
-                    </span>
-                  )}
-                </div>
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div className="flex-1 overflow-y-auto p-5 space-y-4">
+            {merchants.length < total && (
+              <p className="text-[13px] text-foreground/70">
+                {t(
+                  `Checked against the ${formatCount(merchants.length)} shops loaded so far, of ${formatCount(total)}. Scroll the list to check more.`,
+                  `انفحصت على ${formatCount(merchants.length)} متجر اللي تحمّلت لهسه، من ${formatCount(total)}. انزل بالقائمة حتى تفحص بعد.`,
+                )}
+              </p>
+            )}
+            {rules.length === 0 ? (
+              <div className="text-center py-8">
+                <AlertTriangle className="w-8 h-8 text-foreground/20 mx-auto mb-3" />
+                <p className="text-sm text-foreground/70 mb-3">{t("No alert rules configured", "ماكو قواعد تنبيه")}</p>
                 <button
-                  onClick={() => setIsOpen(false)}
-                  className="p-1.5 rounded-lg text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors"
+                  onClick={addPresets}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-foreground text-background hover:opacity-90 transition-all"
                 >
-                  <X className="w-4 h-4" />
+                  {t("Add Default Rules", "ضيف القواعد الأساسية")}
                 </button>
               </div>
-
-              {/* Body */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                {merchants.length < total && (
-                  <p className="text-[13px] text-foreground/70">
-                    {t(
-                      `Checked against the ${formatCount(merchants.length)} shops loaded so far, of ${formatCount(total)}. Scroll the list to check more.`,
-                      `انفحصت على ${formatCount(merchants.length)} متجر اللي تحمّلت لهسه، من ${formatCount(total)}. انزل بالقائمة حتى تفحص بعد.`,
+            ) : (
+              rules.map((rule) => {
+                const matchCount = alerts.filter((a) => a.ruleId === rule.id).length;
+                const field = FIELD_OPTIONS.find((f) => f.value === rule.field);
+                return (
+                  <div
+                    key={rule.id}
+                    className={cn(
+                      "p-3 rounded-xl border transition-all",
+                      rule.enabled
+                        ? "border-[var(--card-border)] bg-[var(--card-bg)]"
+                        : "border-[var(--card-border)] bg-foreground/[0.02] opacity-60"
                     )}
-                  </p>
-                )}
-                {rules.length === 0 ? (
-                  <div className="text-center py-8">
-                    <AlertTriangle className="w-8 h-8 text-foreground/20 mx-auto mb-3" />
-                    <p className="text-sm text-foreground/70 mb-3">{t("No alert rules configured", "ماكو قواعد تنبيه")}</p>
-                    <button
-                      onClick={addPresets}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-foreground text-background hover:opacity-90 transition-all"
-                    >
-                      {t("Add Default Rules", "ضيف القواعد الأساسية")}
-                    </button>
-                  </div>
-                ) : (
-                  rules.map((rule) => {
-                    const matchCount = alerts.filter((a) => a.ruleId === rule.id).length;
-                    const field = FIELD_OPTIONS.find((f) => f.value === rule.field);
-                    return (
-                      <div
-                        key={rule.id}
-                        className={cn(
-                          "p-3 rounded-xl border transition-all",
-                          rule.enabled
-                            ? "border-[var(--card-border)] bg-[var(--card-bg)]"
-                            : "border-[var(--card-border)] bg-foreground/[0.02] opacity-60"
-                        )}
-                      >
-                        <div className="flex items-center gap-2 mb-2">
-                          <label className="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
-                            <input
-                              type="checkbox"
-                              checked={rule.enabled}
-                              onChange={(e) => updateRule(rule.id, { enabled: e.target.checked })}
-                              className="w-3.5 h-3.5 rounded border-[var(--card-border)] accent-[#1E1E1E]"
-                            />
-                            <span className="text-xs font-semibold text-foreground/70">
-                              {rule.enabled ? t("Active", "شغّالة") : t("Paused", "طافية")}
-                            </span>
-                          </label>
-                          {matchCount > 0 && (
-                            <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-400">
-                              {t(`${matchCount} match${matchCount !== 1 ? "es" : ""}`, `${matchCount} تطابق`)}
-                            </span>
-                          )}
-                          <button
-                            onClick={() => removeRule(rule.id)}
-                            className="p-1 rounded text-foreground/70 hover:text-red-500 transition-colors"
-                            aria-label={t("Remove rule", "شيل القاعدة")}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs text-foreground/70">{t("When", "إذا")}</span>
-                          <select
-                            value={rule.field}
-                            onChange={(e) => updateRule(rule.id, { field: e.target.value as RuleField })}
-                            className="px-2 py-1 rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-foreground/10"
-                          >
-                            {FIELD_OPTIONS.map((f) => (
-                              <option key={f.value} value={f.value}>{t(f.label, f.labelAr)}</option>
-                            ))}
-                          </select>
-                          <span className="text-xs text-foreground/70">{t("is", "كان")}</span>
-                          <select
-                            value={rule.operator}
-                            onChange={(e) => updateRule(rule.id, { operator: e.target.value as RuleOperator })}
-                            className="px-2 py-1 rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-foreground/10"
-                          >
-                            {OPERATOR_OPTIONS.map((o) => (
-                              <option key={o.value} value={o.value}>{t(o.label, o.labelAr)}</option>
-                            ))}
-                          </select>
-                          <input
-                            type="number"
-                            value={rule.value}
-                            onChange={(e) => updateRule(rule.id, { value: Number(e.target.value) })}
-                            className="w-20 px-2 py-1 rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-xs text-foreground text-right focus:outline-none focus:ring-1 focus:ring-foreground/10"
-                          />
-                          <span className="text-xs text-foreground/70">
-                            {field && t(field.unit, field.unitAr)}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-
-                {/* Triggered alerts preview */}
-                {alerts.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-[var(--card-border)]">
-                    <h3 className="text-xs font-semibold text-foreground/70 mb-2">
-                      {t(`Triggered Alerts (${alerts.length})`, `التنبيهات اللي اشتغلت (${alerts.length})`)}
-                    </h3>
-                    <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                      {alerts.slice(0, 20).map((alert, idx) => (
-                        <div
-                          key={`${alert.ruleId}-${alert.merchantId}-${idx}`}
-                          className="flex items-start gap-2 px-2.5 py-1.5 rounded-lg bg-red-50/50 dark:bg-red-400/5"
-                        >
-                          <AlertTriangle className="w-3 h-3 text-red-500 shrink-0 mt-0.5" />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-foreground name-dir truncate" title={alert.merchantName}>
-                              {alert.merchantName}
-                            </p>
-                            <p className="text-xs text-foreground/70 truncate" title={alert.message}>
-                              {alert.message}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                      {alerts.length > 20 && (
-                        <p className="text-xs text-foreground/70 text-center">
-                          {t(`+${alerts.length - 20} more alerts`, `+${alerts.length - 20} تنبيه بعد`)}
-                        </p>
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <label className="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={rule.enabled}
+                          onChange={(e) => updateRule(rule.id, { enabled: e.target.checked })}
+                          className="w-3.5 h-3.5 rounded border-[var(--card-border)] accent-[#1E1E1E]"
+                        />
+                        <span className="text-xs font-semibold text-foreground/70">
+                          {rule.enabled ? t("Active", "شغّالة") : t("Paused", "طافية")}
+                        </span>
+                      </label>
+                      {matchCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-400">
+                          {t(`${matchCount} match${matchCount !== 1 ? "es" : ""}`, `${matchCount} تطابق`)}
+                        </span>
                       )}
+                      <button
+                        onClick={() => removeRule(rule.id)}
+                        className="p-1 rounded text-foreground/70 hover:text-red-500 transition-colors"
+                        aria-label={t("Remove rule", "شيل القاعدة")}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs text-foreground/70">{t("When", "إذا")}</span>
+                      <select
+                        value={rule.field}
+                        onChange={(e) => updateRule(rule.id, { field: e.target.value as RuleField })}
+                        className="px-2 py-1 rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-foreground/10"
+                      >
+                        {FIELD_OPTIONS.map((f) => (
+                          <option key={f.value} value={f.value}>{t(f.label, f.labelAr)}</option>
+                        ))}
+                      </select>
+                      <span className="text-xs text-foreground/70">{t("is", "كان")}</span>
+                      <select
+                        value={rule.operator}
+                        onChange={(e) => updateRule(rule.id, { operator: e.target.value as RuleOperator })}
+                        className="px-2 py-1 rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-foreground/10"
+                      >
+                        {OPERATOR_OPTIONS.map((o) => (
+                          <option key={o.value} value={o.value}>{t(o.label, o.labelAr)}</option>
+                        ))}
+                      </select>
+                      <input
+                        type="number"
+                        value={rule.value}
+                        onChange={(e) => updateRule(rule.id, { value: Number(e.target.value) })}
+                        className="w-20 px-2 py-1 rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-xs text-foreground text-right focus:outline-none focus:ring-1 focus:ring-foreground/10"
+                      />
+                      <span className="text-xs text-foreground/70">
+                        {field && t(field.unit, field.unitAr)}
+                      </span>
                     </div>
                   </div>
-                )}
-              </div>
+                );
+              })
+            )}
 
-              {/* Footer */}
-              <div className="px-5 py-3 border-t border-[var(--card-border)] flex items-center justify-between">
-                <button
-                  onClick={addRule}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold text-foreground/70 hover:text-foreground border border-dashed border-[var(--card-border)] hover:border-foreground/30 transition-all flex items-center gap-1"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  {t("Add Rule", "ضيف قاعدة")}
-                </button>
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-foreground text-background hover:opacity-90 transition-all"
-                >
-                  {t("Done", "تمام")}
-                </button>
+            {/* Triggered alerts preview */}
+            {alerts.length > 0 && (
+              <div className="mt-4 pt-4 border-t border-[var(--card-border)]">
+                <h3 className="text-xs font-semibold text-foreground/70 mb-2">
+                  {t(`Triggered Alerts (${alerts.length})`, `التنبيهات اللي اشتغلت (${alerts.length})`)}
+                </h3>
+                <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                  {alerts.slice(0, 20).map((alert, idx) => (
+                    <div
+                      key={`${alert.ruleId}-${alert.merchantId}-${idx}`}
+                      className="flex items-start gap-2 px-2.5 py-1.5 rounded-lg bg-red-50/50 dark:bg-red-400/5"
+                    >
+                      <AlertTriangle className="w-3 h-3 text-red-500 shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium text-foreground name-dir truncate" title={alert.merchantName}>
+                          {alert.merchantName}
+                        </p>
+                        <p className="text-xs text-foreground/70 truncate" title={alert.message}>
+                          {alert.message}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                  {alerts.length > 20 && (
+                    <p className="text-xs text-foreground/70 text-center">
+                      {t(`+${alerts.length - 20} more alerts`, `+${alerts.length - 20} تنبيه بعد`)}
+                    </p>
+                  )}
+                </div>
               </div>
-            </motion.div>
+            )}
           </div>
-        )}
-      </AnimatePresence>
+
+          {/* Footer */}
+          <div className="px-5 py-3 border-t border-[var(--card-border)] flex items-center justify-between">
+            <button
+              onClick={addRule}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-foreground/70 hover:text-foreground border border-dashed border-[var(--card-border)] hover:border-foreground/30 transition-all flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {t("Add Rule", "ضيف قاعدة")}
+            </button>
+            <button
+              onClick={() => setIsOpen(false)}
+              className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-foreground text-background hover:opacity-90 transition-all"
+            >
+              {t("Done", "تمام")}
+            </button>
+          </div>
+        </DialogWindowContent>
+      </Dialog>
     </>
   );
 }

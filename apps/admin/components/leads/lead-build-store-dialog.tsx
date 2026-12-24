@@ -212,8 +212,8 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
               {/* ── Header ──────────────────────────────────────── */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--card-border)]">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[var(--primary)]/10 flex items-center justify-center">
-                    <Store className="w-5 h-5 text-[var(--primary)]" />
+                  <div className="w-9 h-9 rounded-xl bg-foreground/10 flex items-center justify-center">
+                    <Store className="w-5 h-5 text-foreground" />
                   </div>
                   <h2 className="text-lg font-bold text-[var(--foreground)]">
                     Build Prospect Store
@@ -267,7 +267,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                     value={businessName}
                     maxLength={200}
                     onChange={(e) => setBusinessName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow"
+                    className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-shadow"
                     placeholder="e.g. Zara Baghdad"
                   />
                 </div>
@@ -280,7 +280,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                   <select
                     value={industryId}
                     onChange={(e) => setIndustryId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow"
+                    className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] text-sm focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-shadow"
                   >
                     <option value="">Select industry...</option>
                     {industries?.map((ind: Industry) => (
@@ -308,14 +308,14 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                           className={cn(
                             "flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all text-center",
                             isSelected
-                              ? "border-[var(--primary)] bg-[var(--primary)]/5"
+                              ? "border-foreground bg-foreground/5"
                               : "border-[var(--card-border)] hover:border-[var(--foreground)]/20 bg-[var(--foreground)]/[0.02]"
                           )}
                         >
                           <Icon
                             className={cn(
                               "w-5 h-5 transition-colors",
-                              isSelected ? "text-[var(--primary)]" : "text-[var(--muted)]"
+                              isSelected ? "text-foreground" : "text-[var(--muted)]"
                             )}
                           />
                           <span
@@ -352,7 +352,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                           value={customSlug}
                           maxLength={60}
                           onChange={(e) => setCustomSlug(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow"
+                          className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-shadow"
                           placeholder="e.g. zara-baghdad"
                         />
                       </div>
@@ -367,7 +367,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                           maxLength={2000}
                           onChange={(e) => setDescription(e.target.value)}
                           rows={3}
-                          className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow resize-none"
+                          className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-shadow resize-none"
                           placeholder="Brief description of the store..."
                         />
                       </div>
@@ -420,7 +420,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                                 value={product.name}
                                 maxLength={200}
                                 onChange={(e) => updateProduct(index, "name", e.target.value)}
-                                className="flex-1 px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow"
+                                className="flex-1 px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-shadow"
                                 placeholder="Product name"
                               />
                               <input
@@ -428,7 +428,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                                 inputMode="numeric"
                                 value={product.price}
                                 onChange={(e) => updateProduct(index, "price", e.target.value.replace(/[^0-9]/g, ""))}
-                                className="w-28 px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow"
+                                className="w-28 px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-shadow"
                                 placeholder="Price (IQD)"
                               />
                               <input
@@ -438,7 +438,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                                 title="A full web link, such as https://…/photo.jpg"
                                 value={product.image_url}
                                 onChange={(e) => updateProduct(index, "image_url", e.target.value)}
-                                className="w-36 px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow"
+                                className="w-36 px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-shadow"
                                 placeholder="Image URL (optional)"
                               />
                               <button
@@ -456,7 +456,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                           <button
                             type="button"
                             onClick={addProduct}
-                            className="mt-2 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary)]/5 transition-colors"
+                            className="mt-2 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-foreground/5 transition-colors"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             Add Product
@@ -500,7 +500,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                   disabled={!canSubmit}
                   className={cn(
                     "flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all",
-                    "bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90",
+                    "bg-foreground text-background hover:opacity-90",
                     "disabled:opacity-40 disabled:cursor-not-allowed"
                   )}
                 >

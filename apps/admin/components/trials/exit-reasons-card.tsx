@@ -3,7 +3,7 @@
 import { DoorOpen } from "lucide-react";
 import { EmptyState, Panel } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { formatDay, formatMonth } from "@/lib/format";
+import { ORDERS_AR, countAr, formatDay, formatMonth } from "@/lib/format";
 import { EXIT_REASON_LABEL, reasonBars, type TrialNumbers } from "@/lib/trial-numbers";
 import { ExitReasonPicker } from "./exit-reason-picker";
 
@@ -66,10 +66,10 @@ export function ExitReasonsCard({ numbers, canMarkLeft, now }: { numbers: TrialN
                     <span className="name-dir block truncate text-[13px] font-semibold text-foreground" title={name}>
                       {name}
                     </span>
-                    <span className="text-[13px] text-foreground/60">
+                    <span className="name-dir block text-[13px] text-foreground/60">
                       {t(`Ended ${formatDay(shop.trial_ended_at, now)}`, `خلصت ${formatDay(shop.trial_ended_at, now, "ar")}`)}
                       {" · "}
-                      {t(`${shop.orders} orders`, `${shop.orders} طلب`)}
+                      {t(`${shop.orders} order${shop.orders === 1 ? "" : "s"}`, countAr(shop.orders, ORDERS_AR))}
                     </span>
                   </span>
                   {canMarkLeft && <ExitReasonPicker tenantId={shop.tenant_id} shopName={name} current={null} compact />}

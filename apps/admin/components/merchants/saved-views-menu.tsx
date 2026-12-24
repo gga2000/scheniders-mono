@@ -8,7 +8,7 @@ import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-butt
 import { PartReadLine } from "@/components/shared/stale-line";
 import { useDeleteView, useSaveView, useSavedViews, useUploadLocalViews } from "@/hooks/use-saved-views";
 import { SAVED_VIEW_NAME_MAX, type TeamSavedView } from "@/lib/saved-views";
-import { useT, type Translate } from "@/lib/console-lang";
+import { useConsoleLang, useT, type Translate } from "@/lib/console-lang";
 import { cn } from "@/lib/utils";
 import type { SavedView } from "@/types/admin";
 
@@ -47,9 +47,12 @@ function errorWords(error: unknown, t: Translate): string {
  */
 export function SavedViewsMenu() {
   const t = useT();
+  const lang = useConsoleLang();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [shared, setShared] = useState(false);
+  /** The view whose X was pressed: its row asks before anything is deleted. */
+  const [askDelete, setAskDelete] = useState<string | null>(null);
 
   const viewsQuery = useSavedViews();
   const saveView = useSaveView();
@@ -120,6 +123,7 @@ export function SavedViewsMenu() {
 
   function onOpenChange(next: boolean) {
     setOpen(next);
+    setAskDelete(null);
     if (!next) {
       saveView.reset();
       deleteView.reset();
@@ -131,6 +135,31 @@ export function SavedViewsMenu() {
   function viewRow(view: TeamSavedView) {
     const on = activeView?.id === view.id;
     const by = view.mine ? t("you", "إنت") : (view.creator_name ?? t("a colleague", "واحد من الفريق"));
+    if (askDelete === view.id) {
+      return (
+        <li key={view.id} className="flex items-center gap-1 rounded-md bg-rose-50 px-2.5 py-1 text-xs dark:bg-rose-500/10">
+          <span className="flex-1 min-w-0 name-dir truncate font-semibold text-rose-800 dark:text-rose-200" title={view.name}>
+            {view.shared ? t("Delete for everyone?", "تحذفه من الكل؟") : t("Delete this view?", "تحذف هذا العرض؟")}
+          </span>
+          <button
+            type="button"
+            onClick={() => deleteView.mutate(view.id, { onSettled: () => setAskDelete(null) })}
+            disabled={deleteView.isPending}
+            className="shrink-0 rounded-md bg-rose-700 px-2.5 py-1 font-semibold text-white hover:bg-rose-800 disabled:opacity-40"
+          >
+            {t("Yes, delete", "إي، احذف")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setAskDelete(null)}
+            disabled={deleteView.isPending}
+            className="shrink-0 rounded-md px-2 py-1 font-semibold text-foreground/70 hover:bg-foreground/5 hover:text-foreground"
+          >
+            {t("No", "لا")}
+          </button>
+        </li>
+      );
+    }
     return (
       <li key={view.id} className="flex items-center gap-1">
         <button
@@ -153,11 +182,10 @@ export function SavedViewsMenu() {
         {view.can_delete && (
           <button
             type="button"
-            onClick={() => deleteView.mutate(view.id)}
-            disabled={deleteView.isPending}
+            onClick={() => setAskDelete(view.id)}
             aria-label={t(`Delete view ${view.name}`, `احذف العرض ${view.name}`)}
             title={t("Delete view", "احذف العرض")}
-            className="p-1 rounded-md text-foreground/70 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors disabled:opacity-40"
+            className="p-1 rounded-md text-foreground/70 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -176,6 +204,7 @@ export function SavedViewsMenu() {
         />
       </PopoverTrigger>
       <PopoverContent
+        lang={lang}
         align="start"
         className="w-80 p-1 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-xl"
       >
@@ -216,16 +245,16 @@ export function SavedViewsMenu() {
           <label htmlFor="saved-view-name" className="block text-xs font-semibold text-foreground/70">
             {t("Save current filters", "احفظ الفلاتر الحالية")}
           </label>
-          <div className="flex items-center gap-1.5">
-            <input
-              id="saved-view-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t("View name", "اسم العرض")}
-              maxLength={SAVED_VIEW_NAME_MAX}
-              className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30"
-            />
+          <input
+            id="saved-view-name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t("View name", "اسم العرض")}
+            maxLength={SAVED_VIEW_NAME_MAX}
+            className="block w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30"
+          />
+          <div className="flex items-center justify-between gap-1.5">
             <button
               type="button"
               onClick={() => setShared((s) => !s)}

@@ -7,16 +7,16 @@ import { cn } from "@/lib/utils";
 import type { Lead } from "@/types/leads";
 import { LEAD_TIER_CONFIG, LEAD_TIER_UI } from "@/types/leads";
 import { useConvertLead } from "@/hooks/use-lead-mutations";
+import { leadPhone } from "@/components/leads/lead-phone";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import {
   Trophy,
   X,
   CheckCircle2,
   AlertTriangle,
-  Store,
   Loader2,
 } from "lucide-react";
-import { EASE_CHROME, STAGGER_CHILDREN } from "@/lib/animation-constants";
+import { EASE_CHROME } from "@/lib/animation-constants";
 import { formatCount } from "@/lib/format";
 
 // ── Types ──────────────────────────────────────────────────────────────
@@ -25,14 +25,6 @@ interface LeadConvertDialogProps {
   isOpen: boolean;
   onClose: () => void;
   lead: Lead;
-}
-
-type ChecklistItemStatus = "pass" | "warn";
-
-interface ChecklistItem {
-  label: string;
-  status: ChecklistItemStatus;
-  detail?: string;
 }
 
 // ── Component ──────────────────────────────────────────────────────────
@@ -54,25 +46,17 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
     if (isOpen) resetOnOpen();
   }, [isOpen]);
 
-  // Build checklist
+  // Only what was looked at gets a tick; what Convert will do is a plain list.
   const hasStore = !!lead.prospect_tenant_id;
-  const hasPhone = !!lead.page_phone;
-
-  const checklist: ChecklistItem[] = [
-    { label: "Lead information complete", status: "pass" },
-    {
-      label: "Store built",
-      status: hasStore ? "pass" : "warn",
-      detail: hasStore ? undefined : "No prospect store found",
-    },
-    {
-      label: "Contact info available",
-      status: hasPhone ? "pass" : "warn",
-      detail: hasPhone ? undefined : "No phone number on file",
-    },
-    { label: "Will create merchant account", status: "pass" },
-    { label: "Will create wallet", status: "pass" },
-    { label: "Will set lead status to \"converted\"", status: "pass" },
+  const hasPhone = !!leadPhone(lead);
+  const ready = [
+    { done: hasStore, yes: "Store built", no: "No store built yet" },
+    { done: hasPhone, yes: "Phone on file", no: "No phone number on file" },
+  ];
+  const willHappen = [
+    hasStore ? "The store they were shown becomes their live store" : "A new store is made from what we know about them",
+    "They get a merchant account and a wallet",
+    "This lead moves to Converted",
   ];
 
   const tierConfig = LEAD_TIER_CONFIG[lead.tier];
@@ -143,7 +127,7 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
                       transition={{ delay: 0.2, duration: 0.3 }}
                       className="text-lg font-bold text-[var(--foreground)] mb-1"
                     >
-                      Lead converted successfully!
+                      They are a merchant now
                     </motion.h3>
                     <motion.p
                       initial={{ opacity: 0 }}
@@ -151,7 +135,7 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
                       transition={{ delay: 0.35, duration: 0.3 }}
                       className="text-sm text-[var(--muted)]"
                     >
-                      {lead.merchant_name} is now a merchant.
+                      <bdi>{lead.merchant_name}</bdi> has an account and a wallet.
                     </motion.p>
                     {/* Decorative sparkle dots */}
                     <motion.div
@@ -246,52 +230,34 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
                         )}
                       </div>
 
-                      {/* Conversion Checklist */}
-                      <div className="space-y-1.5">
-                        {checklist.map((item, index) => (
-                          <motion.div
-                            key={item.label}
-                            initial={{ opacity: 0, x: -12 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{
-                              delay: 0.1 + index * STAGGER_CHILDREN * 2,
-                              duration: 0.25,
-                              ease: EASE_CHROME,
-                            }}
-                            className="flex items-center gap-2.5 px-3 py-2 rounded-lg"
-                          >
-                            {item.status === "pass" ? (
-                              <CheckCircle2 className="w-4 h-4 text-[var(--ink-green)] shrink-0" />
-                            ) : (
-                              <AlertTriangle className="w-4 h-4 text-[var(--ink-amber)] shrink-0" />
-                            )}
-                            <span
-                              className={cn(
-                                "text-sm",
-                                item.status === "pass"
-                                  ? "text-[var(--foreground)]"
-                                  : "text-[var(--ink-amber)]"
+                      <div>
+                        <h4 className="mb-2 text-xs font-semibold text-[var(--muted)]">Ready?</h4>
+                        <ul className="space-y-2">
+                          {ready.map((item) => (
+                            <li key={item.yes} className="flex items-center gap-2.5 text-sm">
+                              {item.done ? (
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ink-green)]" />
+                              ) : (
+                                <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--ink-amber)]" />
                               )}
-                            >
-                              {item.label}
-                            </span>
-                            {item.detail && (
-                              <span className="text-xs text-[var(--muted)] ml-auto">
-                                {item.detail}
+                              <span className={item.done ? "text-foreground" : "text-[var(--ink-amber)]"}>
+                                {item.done ? item.yes : item.no}
                               </span>
-                            )}
-                          </motion.div>
-                        ))}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
 
-                      {/* Store Status Info */}
-                      <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-[var(--foreground)]/[0.03] border border-[var(--card-border)]">
-                        <Store className="w-4 h-4 text-[var(--muted)] mt-0.5 shrink-0" />
-                        <p className="text-xs text-[var(--muted)] leading-relaxed">
-                          {hasStore
-                            ? "The existing prospect store will become the merchant's live store."
-                            : "A new store will be created from the lead's information."}
-                        </p>
+                      <div>
+                        <h4 className="mb-2 text-xs font-semibold text-[var(--muted)]">What will happen</h4>
+                        <ul className="space-y-2">
+                          {willHappen.map((line) => (
+                            <li key={line} className="flex items-center gap-2.5 text-sm text-foreground">
+                              <span className="mx-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/50" />
+                              {line}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
 
                       {/* Notes */}
@@ -303,7 +269,7 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
                           rows={3}
-                          className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow resize-none"
+                          className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-shadow resize-none"
                           placeholder="Any notes about this conversion..."
                         />
                       </div>
@@ -331,7 +297,7 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
                         disabled={convertLead.isPending}
                         className={cn(
                           "flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all",
-                          "bg-emerald-700 text-white hover:bg-emerald-800",
+                          "bg-foreground text-background hover:opacity-90",
                           "disabled:opacity-40 disabled:cursor-not-allowed"
                         )}
                       >

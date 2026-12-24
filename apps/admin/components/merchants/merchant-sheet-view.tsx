@@ -16,8 +16,9 @@ import { CopyableText } from "@/components/shared/copyable-text";
 import { LockedChip } from "./locked-chip";
 import { healthChipClass } from "@/lib/merchant-health";
 import { formatCount, formatDay, formatIQD, formatWhen } from "@/lib/format";
+import { cityName } from "@/lib/shop-city";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { planText, STATUS_LABELS_AR } from "./virtualized-merchant-table";
+import { planPill, planText, shortPlan, STATUS_LABELS_AR } from "./virtualized-merchant-table";
 
 const STATUS_PILL: Record<string, string> = {
   active:
@@ -32,12 +33,6 @@ const STATUS_PILL: Record<string, string> = {
     "bg-gradient-to-br from-slate-400 to-slate-500 text-white shadow-sm shadow-slate-500/30 ring-1 ring-white/20",
 };
 
-const PLAN_PILL: Record<string, string> = {
-  starter:
-    "bg-gradient-to-br from-sky-400 to-cyan-500 text-white shadow-sm shadow-sky-500/30 ring-1 ring-white/20",
-  internal:
-    "bg-gradient-to-br from-slate-400 to-slate-500 text-white shadow-sm shadow-slate-500/30 ring-1 ring-white/20",
-};
 
 
 interface SheetColumn {
@@ -51,26 +46,38 @@ interface SheetColumn {
 
 const SHEET_COLUMNS: SheetColumn[] = [
   { id: "row", label: "#", labelAr: "#", width: "w-12", align: "text-center" },
-  { id: "business", label: "Business", labelAr: "المتجر", width: "min-w-[220px]", align: "text-left", sticky: true },
-  { id: "slug", label: "Slug", labelAr: "الرابط", width: "min-w-[130px]", align: "text-left" },
+  { id: "business", label: "Business", labelAr: "المتجر", width: "w-[220px]", align: "text-left", sticky: true },
+  { id: "slug", label: "Slug", labelAr: "الرابط", width: "w-[130px]", align: "text-left" },
   { id: "plan", label: "Plan", labelAr: "الباقة", width: "w-28", align: "text-center" },
   { id: "status", label: "Status", labelAr: "الحالة", width: "w-28", align: "text-center" },
-  { id: "city", label: "City", labelAr: "المدينة", width: "min-w-[110px]", align: "text-left" },
-  { id: "email", label: "Email", labelAr: "الإيميل", width: "min-w-[200px]", align: "text-left" },
-  { id: "phone", label: "Phone", labelAr: "الموبايل", width: "min-w-[140px]", align: "text-left" },
-  { id: "balance", label: "Balance", labelAr: "الرصيد", width: "min-w-[110px]", align: "text-right" },
-  { id: "charged", label: "Charged", labelAr: "المخصوم", width: "min-w-[110px]", align: "text-right" },
-  { id: "topped_up", label: "Topped Up", labelAr: "المشحون", width: "min-w-[120px]", align: "text-right" },
+  { id: "city", label: "City", labelAr: "المدينة", width: "w-[110px]", align: "text-left" },
+  { id: "email", label: "Email", labelAr: "الإيميل", width: "w-[200px]", align: "text-left" },
+  { id: "phone", label: "Phone", labelAr: "الموبايل", width: "w-[140px]", align: "text-left" },
+  { id: "balance", label: "Balance", labelAr: "الرصيد", width: "w-[110px]", align: "text-right" },
+  { id: "charged", label: "Charged", labelAr: "المخصوم", width: "w-[110px]", align: "text-right" },
+  { id: "topped_up", label: "Topped Up", labelAr: "المشحون", width: "w-[120px]", align: "text-right" },
   { id: "orders", label: "Orders, 30 days", labelAr: "الطلبات، 30 يوم", width: "w-28", align: "text-right" },
   { id: "team", label: "Team", labelAr: "الفريق", width: "w-16", align: "text-right" },
   { id: "health", label: "Health", labelAr: "الصحة", width: "w-24", align: "text-center" },
-  { id: "revenue", label: "Our fees, 30 days", labelAr: "رسومنا، 30 يوم", width: "min-w-[120px]", align: "text-right" },
-  { id: "lastActive", label: "Last Active", labelAr: "آخر نشاط", width: "min-w-[110px]", align: "text-left" },
-  { id: "tags", label: "Tags", labelAr: "الوسوم", width: "min-w-[160px]", align: "text-left" },
-  { id: "created", label: "Created", labelAr: "انضم", width: "min-w-[110px]", align: "text-left" },
+  { id: "revenue", label: "Our fees, 30 days", labelAr: "رسومنا، 30 يوم", width: "w-[120px]", align: "text-right" },
+  { id: "lastActive", label: "Last Active", labelAr: "آخر نشاط", width: "w-[110px]", align: "text-left" },
+  { id: "tags", label: "Tags", labelAr: "الوسوم", width: "w-[160px]", align: "text-left" },
+  { id: "created", label: "Created", labelAr: "انضم", width: "w-[110px]", align: "text-left" },
 ];
 
 const ROW_HEIGHT = 44;
+
+/**
+ * The tick, the star and the shop's name stay while the row slides under them,
+ * so they need a solid ground: the card's white mixed with the row's own tint.
+ */
+const stayGround = (selected: boolean, striped: boolean) =>
+  selected
+    ? "bg-[color-mix(in_srgb,var(--primary)_4%,var(--card-bg))]"
+    : cn(
+        striped ? "bg-[color-mix(in_srgb,var(--foreground)_1.2%,var(--card-bg))]" : "bg-[var(--card-bg)]",
+        "group-hover/row:bg-[color-mix(in_srgb,var(--foreground)_2.5%,var(--card-bg))]",
+      );
 
 interface MerchantSheetViewProps {
   merchants: AdminTenant[];
@@ -116,8 +123,8 @@ export function MerchantSheetView({
     <div ref={listRef} className="pastel-card overflow-hidden">
       <div className="overflow-x-auto">
         <div className="sticky top-0 z-10 bg-[var(--card-bg)]/95 backdrop-blur-md border-b border-[var(--card-border)] flex items-center min-w-max">
-          <div className="w-10 shrink-0 px-2 py-2.5" />
-          <div className="w-8 shrink-0 px-1 py-2.5" />
+          <div className="w-10 self-stretch shrink-0 sticky left-0 z-20 bg-[var(--card-bg)]" />
+          <div className="w-8 self-stretch shrink-0 sticky left-10 z-20 bg-[var(--card-bg)]" />
 
           {SHEET_COLUMNS.map((col) => {
             const dir = getSortDir(col.id);
@@ -133,7 +140,7 @@ export function MerchantSheetView({
                   col.align === "text-right" && "justify-end",
                   col.align === "text-center" && "justify-center",
                   sortable && "cursor-pointer hover:text-foreground/80",
-                  col.sticky && "sticky left-[72px] z-20 bg-[var(--card-bg)]/95 backdrop-blur-md",
+                  col.sticky && "sticky left-[72px] z-20 bg-[var(--card-bg)]",
                 )}
               >
                 <span>{lang === "ar" ? col.labelAr : col.label}</span>
@@ -153,15 +160,17 @@ export function MerchantSheetView({
             const healthScore = m.staff_health_score;
             const logoBg = m.branding?.primary_color || "#1E1E1E";
 
+            const ground = stayGround(isSelected, virtualRow.index % 2 === 1);
+
             return (
               <div
                 key={m.id}
                 data-index={virtualRow.index}
                 ref={virtualizer.measureElement}
                 className={cn(
-                  "absolute left-0 w-full flex items-center min-w-max border-b border-[var(--card-border)]/50 transition-colors text-xs",
+                  "group/row absolute left-0 w-full flex items-center min-w-max border-b border-[var(--card-border)]/50 transition-colors text-xs",
                   isSelected
-                    ? "bg-[var(--primary)]/[0.04] ring-2 ring-inset ring-[var(--primary)]"
+                    ? "bg-[var(--primary)]/[0.04] outline-2 -outline-offset-2 outline-[var(--primary)]"
                     : "hover:bg-foreground/[0.025]",
                   virtualRow.index % 2 === 1 && !isSelected && "bg-foreground/[0.012]",
                 )}
@@ -171,7 +180,7 @@ export function MerchantSheetView({
                   height: ROW_HEIGHT,
                 }}
               >
-                <div className="w-10 shrink-0 px-2 flex items-center">
+                <div className={cn("w-10 h-full shrink-0 px-2 sticky left-0 z-10 flex items-center transition-colors", ground)}>
                   <input
                     type="checkbox"
                     checked={isSelected}
@@ -186,7 +195,7 @@ export function MerchantSheetView({
                   />
                 </div>
 
-                <div className="w-8 shrink-0 px-1 flex items-center">
+                <div className={cn("w-8 h-full shrink-0 px-1 sticky left-10 z-10 flex items-center transition-colors", ground)}>
                   <button
                     onClick={() => onToggleStar(m.id)}
                     className="p-0.5 rounded transition-colors"
@@ -207,7 +216,7 @@ export function MerchantSheetView({
                   {virtualRow.index + 1}
                 </div>
 
-                <div className="min-w-[220px] shrink-0 px-2 sticky left-[72px] z-10 bg-inherit flex items-center gap-2 border-r border-[var(--card-border)]/30">
+                <div className={cn("w-[220px] h-full shrink-0 px-2 sticky left-[72px] z-10 flex items-center gap-2 border-r border-[var(--card-border)]/30 transition-colors", ground)}>
                   <div
                     className="w-7 h-7 rounded-lg flex items-center justify-center text-white font-black text-xs shrink-0 ring-1 ring-black/5 shadow-sm"
                     style={{ backgroundColor: logoBg }}
@@ -216,13 +225,14 @@ export function MerchantSheetView({
                   </div>
                   <button
                     onClick={() => onOpenDetail(m.id)}
-                    className="font-black text-foreground tracking-tight truncate name-dir hover:underline text-left text-xs leading-tight"
+                    title={m.business_name}
+                    className="min-w-0 font-black text-foreground tracking-tight truncate name-dir hover:underline text-left text-xs leading-tight"
                   >
                     {m.business_name}
                   </button>
                 </div>
 
-                <div className="min-w-[130px] shrink-0 px-2 truncate border-r border-[var(--card-border)]/30 flex items-center">
+                <div className="w-[130px] shrink-0 px-2 truncate border-r border-[var(--card-border)]/30 flex items-center">
                   <CopyableText
                     value={m.slug}
                     className="text-xs text-foreground/70 max-w-full"
@@ -233,10 +243,11 @@ export function MerchantSheetView({
                   <span
                     className={cn(
                       "px-2 py-0.5 rounded-full text-xs font-black w-fit",
-                      PLAN_PILL[m.plan],
+                      planPill(m.plan),
                     )}
+                    title={planText(m.plan, lang)}
                   >
-                    {planText(m.plan, lang)}
+                    {shortPlan(m.plan)}
                   </span>
                 </div>
 
@@ -256,18 +267,18 @@ export function MerchantSheetView({
                   )}
                 </div>
 
-                <div className="min-w-[110px] shrink-0 px-2 flex items-center gap-1 border-r border-[var(--card-border)]/30">
+                <div className="w-[110px] shrink-0 px-2 flex items-center gap-1 border-r border-[var(--card-border)]/30">
                   {m.city ? (
-                    <span className="text-foreground/70 flex items-center gap-1 truncate font-medium" title={m.city}>
+                    <span className="text-foreground/70 flex min-w-0 items-center gap-1 font-medium">
                       <MapPin className="w-2.5 h-2.5 shrink-0 text-foreground/30" />
-                      {m.city}
+                      <span className="min-w-0 truncate name-dir" title={m.city}>{cityName(m.city, lang)}</span>
                     </span>
                   ) : (
                     <span className="text-foreground/70">—</span>
                   )}
                 </div>
 
-                <div className="min-w-[200px] shrink-0 px-2 truncate border-r border-[var(--card-border)]/30 flex items-center">
+                <div className="w-[200px] shrink-0 px-2 truncate border-r border-[var(--card-border)]/30 flex items-center">
                   {m.contact_email ? (
                     <CopyableText
                       value={m.contact_email}
@@ -278,7 +289,7 @@ export function MerchantSheetView({
                   )}
                 </div>
 
-                <div className="min-w-[140px] shrink-0 px-2 truncate border-r border-[var(--card-border)]/30 flex items-center">
+                <div className="w-[140px] shrink-0 px-2 truncate border-r border-[var(--card-border)]/30 flex items-center">
                   {m.contact_phone ? (
                     <CopyableText
                       value={m.contact_phone}
@@ -289,23 +300,23 @@ export function MerchantSheetView({
                   )}
                 </div>
 
-                <div className="min-w-[110px] shrink-0 px-2 flex items-center justify-end border-r border-[var(--card-border)]/30">
+                <div className="w-[110px] shrink-0 px-2 flex items-center justify-end border-r border-[var(--card-border)]/30">
                   <span className="font-black tabular-nums text-foreground text-xs">
                     {formatCount(m.wallet?.balance_iqd ?? 0)}
                     <span className="text-xs font-bold text-foreground/70 ml-1">IQD</span>
                   </span>
                 </div>
 
-                <div className="min-w-[110px] shrink-0 px-2 flex items-center justify-end text-foreground/70 tabular-nums font-bold border-r border-[var(--card-border)]/30">
+                <div className="w-[110px] shrink-0 px-2 flex items-center justify-end text-foreground/70 tabular-nums font-bold border-r border-[var(--card-border)]/30">
                   {formatIQD(m.wallet?.total_charged_iqd ?? 0)}
                 </div>
 
-                <div className="min-w-[120px] shrink-0 px-2 flex items-center justify-end text-foreground/70 tabular-nums font-bold border-r border-[var(--card-border)]/30">
+                <div className="w-[120px] shrink-0 px-2 flex items-center justify-end text-foreground/70 tabular-nums font-bold border-r border-[var(--card-border)]/30">
                   {formatIQD(m.wallet?.total_topped_up_iqd ?? 0)}
                 </div>
 
-                <div className="w-20 shrink-0 px-2 flex items-center justify-end font-black tabular-nums text-foreground border-r border-[var(--card-border)]/30">
-                  {m.orders_30d ?? 0}
+                <div className="w-28 shrink-0 px-2 flex items-center justify-end font-black tabular-nums text-foreground border-r border-[var(--card-border)]/30">
+                  {formatCount(m.orders_30d ?? 0)}
                 </div>
 
                 <div className="w-16 shrink-0 px-2 flex items-center justify-end font-bold tabular-nums text-foreground/70 border-r border-[var(--card-border)]/30">
@@ -324,16 +335,16 @@ export function MerchantSheetView({
                   </span>
                 </div>
 
-                <div className="min-w-[120px] shrink-0 px-2 flex items-center justify-end tabular-nums text-foreground/85 font-black border-r border-[var(--card-border)]/30">
+                <div className="w-[120px] shrink-0 px-2 flex items-center justify-end tabular-nums text-foreground/85 font-black border-r border-[var(--card-border)]/30">
                   {formatCount(m.fees_30d)}
                   <span className="text-xs font-bold text-foreground/70 ml-1">IQD</span>
                 </div>
 
-                <div className="min-w-[110px] shrink-0 px-2 flex items-center text-foreground/70 text-xs font-medium border-r border-[var(--card-border)]/30">
+                <div className="w-[110px] shrink-0 px-2 flex items-center text-foreground/70 text-xs font-medium border-r border-[var(--card-border)]/30">
                   {m.last_active_at ? formatWhen(m.last_active_at, undefined, lang) : <span className="text-foreground/70">—</span>}
                 </div>
 
-                <div className="min-w-[160px] shrink-0 px-2 flex items-center gap-1 border-r border-[var(--card-border)]/30">
+                <div className="w-[160px] shrink-0 px-2 flex items-center gap-1 border-r border-[var(--card-border)]/30">
                   {m.tags && m.tags.length > 0 ? (
                     <>
                       {m.tags.slice(0, 2).map((tag) => (
@@ -355,7 +366,7 @@ export function MerchantSheetView({
                   )}
                 </div>
 
-                <div className="min-w-[110px] shrink-0 px-2 flex items-center text-foreground/70 text-xs font-medium tabular-nums">
+                <div className="w-[110px] shrink-0 px-2 flex items-center text-foreground/70 text-xs font-medium tabular-nums">
                   {formatDay(m.created_at, undefined, lang)}
                 </div>
               </div>

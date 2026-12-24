@@ -2,11 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { Loader2 } from "lucide-react";
+import { CalendarRange } from "lucide-react";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
+import { EmptyState, PageHead, TABLE_HEAD } from "@/components/shared/kit";
+import { WeeklySkeleton } from "./weekly-skeleton";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { adminFetch } from "@/lib/admin-fetch";
+import { cn } from "@/lib/utils";
 import { formatCount, formatDateKey, formatIQD } from "@/lib/format";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import { weekRowSchema, weekSpan, type WeekSummary } from "@/lib/weekly-dashboard";
@@ -76,33 +79,34 @@ export default function WeeklyNumbersPage() {
   });
   const { data, error, isLoading, isError, isFetching, refetch } = pageRead;
 
-  if (isError && !data) {
-    return <LoadError what="the weekly numbers" onRetry={() => refetch()} retrying={isFetching} error={error} />;
-  }
-
   // The database answers oldest first, the running week last; the table reads newest first.
   const weeks = data ? [...data.weeks].reverse() : [];
   const now = weeks[0];
 
   return (
     <div className="p-4 md:p-6 space-y-5">
-      <div>
-        <h1 className="text-[22px] font-semibold text-foreground">Weekly numbers</h1>
-        <p className="text-[13px] text-foreground/70 max-w-2xl">
-          Weeks run Saturday to Friday, Baghdad time. This week is still running. Paying means what it means on Paying shops; the
-          demo store, shops we built for a lead and our own store are never counted.
-        </p>
-        <StaleLine read={pageRead} what="the weekly numbers" className="mt-2" />
-      </div>
+      <PageHead
+        title="Weekly numbers"
+        note="Weeks run Saturday to Friday, Baghdad time. Paying: a paid month is running. The demo store, shops we built for a lead and our own store are never counted."
+      />
+      <StaleLine read={pageRead} what="the weekly numbers" />
 
-      {isLoading || !data ? (
-        <div className="flex items-center justify-center py-32">
-          <Loader2 className="w-8 h-8 animate-spin text-foreground/70" />
-        </div>
+      {isError && !data ? (
+        <LoadError what="the weekly numbers" onRetry={() => refetch()} retrying={isFetching} error={error} />
+      ) : isLoading || !data ? (
+        <WeeklySkeleton />
       ) : !now ? (
-        <div className="pastel-card py-12 text-center text-sm text-foreground/70">No week counted yet.</div>
+        <div className="pastel-card">
+          <EmptyState icon={CalendarRange} title="No week counted yet">
+            The first week shows here from its Saturday.
+          </EmptyState>
+        </div>
       ) : (
         <>
+          <p className="text-sm font-semibold text-foreground">
+            {weekSpan(now)}
+            {now.running && <span className="font-normal text-foreground/70">, this week, still running</span>}
+          </p>
           <NumberStrip columns={4} label="This week's numbers">
             <NumberCell label={LABEL.trials} value={formatCount(now.trials_started)} />
             <NumberCell
@@ -119,7 +123,8 @@ export default function WeeklyNumbersPage() {
             <NumberCell label={LABEL.newShops} value={formatCount(now.new_shops)} />
             <NumberCell label={LABEL.stopped} value={formatCount(now.churned)} alert={now.churned > 0} />
             <NumberCell label={LABEL.whatsapp} value={formatIQD(now.trial_whatsapp_cost_iqd)} />
-            <NumberCell label="Week" value={weekSpan(now)} note={now.running ? "Still running" : undefined} />
+            {/* The eighth place, so the strip ends in a whole row. */}
+            <div className="bg-[var(--card-bg)]" aria-hidden="true" />
           </NumberStrip>
 
           <div className="pastel-card p-0 overflow-hidden">
@@ -128,7 +133,7 @@ export default function WeeklyNumbersPage() {
                 <thead>
                   <tr className="border-b border-[var(--card-border)]">
                     {COLUMNS.map((h, i) => (
-                      <th key={h} className={`p-3 text-xs font-semibold text-foreground/70 ${i === 0 ? "text-left" : "text-right"}`}>
+                      <th key={h} className={cn(TABLE_HEAD, "whitespace-normal px-3", i > 0 && "text-right")}>
                         {h}
                       </th>
                     ))}

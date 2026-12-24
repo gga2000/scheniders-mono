@@ -39,8 +39,10 @@ import {
   type SupportMessageRow,
   type SupportReason,
 } from "@/lib/support";
-import { formatDayTime } from "@/lib/format";
+import { countAr, formatDayTime, type ArabicCount } from "@/lib/format";
 import { useConsoleLang, useT } from "@/lib/console-lang";
+
+const TIMES_AR: ArabicCount = { one: "مرة", two: "مرتين", few: "مرات" };
 
 /** What the merchant was looking at, shown under their message. */
 function ContextChips({ message }: { message: SupportMessageRow }) {
@@ -104,7 +106,7 @@ function ScreenPicture({ url }: { url: string }) {
         src={src}
         onError={takeNewest}
         alt={t("Picture of the merchant's screen", "صورة شاشة التاجر")}
-        className="max-h-64 w-full rounded-lg border border-[var(--card-border)] object-cover object-top"
+        className="max-h-64 min-h-40 w-full rounded-lg border border-[var(--card-border)] object-cover object-top"
       />
     </a>
   );
@@ -134,13 +136,13 @@ function MessageLine({ message }: { message: SupportMessageRow }) {
     return (
       <div className="flex items-center justify-center gap-1.5 py-1 text-xs font-medium text-foreground/70">
         {solved ? <CheckCircle2 className="h-3.5 w-3.5" /> : <RotateCcw className="h-3.5 w-3.5" />}
-        {solved
+        <span className="name-dir">{solved
           ? t(
               `Marked solved${message.sender_name ? ` by ${message.sender_name}` : ""}`,
               `انعلّمت انحلت${message.sender_name ? ` من ${message.sender_name}` : ""}`,
             )
-          : t("Merchant said it is not solved. Reopened.", "التاجر كال ما انحلت. انفتحت مرة ثانية.")}
-        <span className="text-foreground/70">· {at}</span>
+          : t("Merchant said it is not solved. Reopened.", "التاجر كال ما انحلت. انفتحت مرة ثانية.")}</span>
+        <span className="name-dir font-normal">{at}</span>
       </div>
     );
   }
@@ -167,9 +169,9 @@ function MessageLine({ message }: { message: SupportMessageRow }) {
         </p>
       </div>
       {!fromStaff && <ContextChips message={message} />}
-      <span className="mt-1 text-xs text-foreground/70">
-        {message.sender_name ? `${message.sender_name} · ` : ""}
-        {at}
+      <span className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs text-foreground/70">
+        {message.sender_name && <span className="name-dir font-medium">{message.sender_name}</span>}
+        <span className="name-dir">{at}</span>
       </span>
     </div>
   );
@@ -183,10 +185,12 @@ function NoteLine({ note }: { note: SupportCaseNote }) {
   if (note.kind === "handover") {
     return (
       <div className="flex flex-col items-center gap-1 py-1">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-foreground/70">
+        <div className="flex flex-wrap items-center justify-center gap-x-1.5 text-xs font-medium text-foreground/70">
           <UserRoundCog className="h-3.5 w-3.5" />
-          <bdi>{note.admin_name}</bdi> {t("handed this to", "حوّلها لـ")} <bdi>{note.to_name}</bdi>
-          <span>· {at}</span>
+          <span className="name-dir">
+            <bdi>{note.admin_name}</bdi> {t("handed this to", "حوّلها لـ")} <bdi>{note.to_name}</bdi>
+          </span>
+          <span className="name-dir font-normal">{at}</span>
         </div>
         {note.body && (
           <p
@@ -203,13 +207,14 @@ function NoteLine({ note }: { note: SupportCaseNote }) {
     <div className="rounded-xl border border-dashed border-amber-400/70 bg-amber-500/5 px-3.5 py-2.5 dark:border-amber-500/40 dark:bg-amber-500/10">
       <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-amber)]">
         <StickyNote className="h-3.5 w-3.5" />
-        {t("Staff note · the merchant does not see this", "ملاحظة موظفين · التاجر ما يشوفها")}
+        <span className="name-dir">{t("Staff note · the merchant does not see this", "ملاحظة موظفين · التاجر ما يشوفها")}</span>
       </p>
       <p className="name-dir whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
         {note.body}
       </p>
-      <p className="mt-1 text-xs text-foreground/70">
-        <bdi>{note.admin_name}</bdi> · {at}
+      <p className="mt-1 flex items-baseline gap-2 text-xs text-foreground/70">
+        <span className="name-dir font-medium">{note.admin_name}</span>
+        <span className="name-dir">{at}</span>
       </p>
     </div>
   );
@@ -269,21 +274,20 @@ function HandOverPanel({
         {team.isError && <span className="text-xs text-[var(--ink-red)]">{team.error.message}</span>}
       </div>
       <textarea
-        dir="auto"
         rows={2}
         value={note}
         maxLength={NOTE_MAX_LENGTH}
         onChange={(event) => setNote(event.target.value)}
         placeholder={t("What should they know? (only staff see this, optional)", "شنو لازم يعرف؟ (بس الموظفين يشوفوه، اختياري)")}
         aria-label={t("Note for your teammate", "ملاحظة لزميلك")}
-        className="w-full resize-none rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-foreground/20"
+        className="name-dir w-full resize-none rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-foreground/20"
       />
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={handOver}
           disabled={!toAdminId || action.isPending}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--primary-fg)] transition-opacity disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--primary-fg)] transition-colors disabled:cursor-not-allowed disabled:bg-[#e4e1db] disabled:text-[#5f5b55] dark:disabled:bg-[#3a3a3a] dark:disabled:text-[#b5b5b5]"
         >
           {action.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserRoundCog className="h-3.5 w-3.5" />}
           {t("Hand over", "حوّلها")}
@@ -295,7 +299,7 @@ function HandOverPanel({
         >
           {t("Cancel", "إلغاء")}
         </button>
-        <span className="text-xs text-foreground-muted">
+        <span className="name-dir text-xs text-foreground/70">
           {t("They become the owner. The merchant is not told.", "هو يصير المسؤول. التاجر ما ينكاله.")}
         </span>
       </div>
@@ -324,6 +328,8 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
   const action = useSupportCaseAction(supportCase.id);
   const savedReplies = useSavedReplies();
   const endRef = useRef<HTMLDivElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const talkRef = useRef<HTMLDivElement>(null);
   const isSolved = supportCase.status === "solved";
   const timeline = supportTimeline(messages, notes);
   const lastItemKey = timeline.length > 0 ? `${timeline.length}:${timeline[timeline.length - 1].at}` : "";
@@ -331,6 +337,39 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [lastItemKey]);
+
+  // The saved replies and a slow picture land after the first scroll and pushed
+  // the newest message out of sight. A reader at the end stays at the end; one
+  // who scrolled up to read is left where they are.
+  useEffect(() => {
+    const pane = paneRef.current;
+    const talk = talkRef.current;
+    if (!pane || !talk || typeof ResizeObserver === "undefined") return;
+    let atEnd = true;
+    const look = () => {
+      atEnd = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 48;
+    };
+    const watch = new ResizeObserver(() => {
+      if (atEnd) pane.scrollTop = pane.scrollHeight;
+    });
+    pane.addEventListener("scroll", look, { passive: true });
+    watch.observe(pane);
+    watch.observe(talk);
+    return () => {
+      pane.removeEventListener("scroll", look);
+      watch.disconnect();
+    };
+  }, []);
+
+  /** A saved reply never wipes what was already typed: it lands on a new line. */
+  const addReply = (body: string) => {
+    const filled = fillSavedReply(body, {
+      name: supportCase.opened_by_name,
+      shop: supportCase.tenants?.business_name,
+      order: latestOrderNumber(messages),
+    });
+    setDraft((typed) => (typed.trim() === "" ? filled : `${typed.trimEnd()}\n${filled}`));
+  };
 
   // "Seen by Noor" for the merchant: only once this conversation is on a
   // screen someone is looking at, not from a console left in a hidden tab.
@@ -397,29 +436,36 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--card-border)] px-4 py-3">
         <div className="min-w-0">
-          <p className="name-dir truncate text-sm font-bold text-foreground">
-            {supportCase.opened_by_name}
-            <span className="font-normal text-foreground-muted">
-              {supportCase.tenants ? ` · ${supportCase.tenants.business_name}` : ""}
+          <div className="flex min-w-0 items-baseline gap-2 text-sm">
+            <span className="name-dir shrink-0 font-bold text-foreground">{supportCase.opened_by_name}</span>
+            {supportCase.tenants && (
+              <span className="name-dir min-w-0 truncate text-foreground/70" title={supportCase.tenants.business_name}>
+                {supportCase.tenants.business_name}
+              </span>
+            )}
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 text-xs text-foreground/70">
+            <span className="name-dir font-medium">{(ar ? SUPPORT_STATUS_LABELS_AR : SUPPORT_STATUS_LABELS)[supportCase.status]}</span>
+            <span className="name-dir">
+              {supportCase.owner_name ? t(`Owner: ${supportCase.owner_name}`, `المسؤول: ${supportCase.owner_name}`) : t("No owner yet", "ماله مسؤول بعد")}
             </span>
-          </p>
-          <p className="text-xs text-foreground-muted">
-            {(ar ? SUPPORT_STATUS_LABELS_AR : SUPPORT_STATUS_LABELS)[supportCase.status]}
-            {" · "}
-            {supportCase.owner_name ? t(`Owner: ${supportCase.owner_name}`, `المسؤول: ${supportCase.owner_name}`) : t("No owner yet", "ماله مسؤول بعد")}
-            {supportCase.reopened_count > 0
-              ? t(` · Reopened ${supportCase.reopened_count}x`, ` · انفتحت مرة ثانية ${supportCase.reopened_count} مرات`)
-              : ""}
+            {supportCase.reopened_count > 0 && (
+              <span className="name-dir">
+                {t(
+                  supportCase.reopened_count === 1 ? "Reopened once" : `Reopened ${supportCase.reopened_count} times`,
+                  supportCase.reopened_count === 1 ? "انفتحت مرة ثانية" : `رجعت انفتحت ${countAr(supportCase.reopened_count, TIMES_AR)}`,
+                )}
+              </span>
+            )}
             {supportCase.rating === "no" && supportCase.no_reason ? (
-              <span className="text-[var(--ink-red)]">
-                {t(" · Said not solved: ", " · كال ما انحلت: ")}
-                {(ar ? SUPPORT_NO_REASON_LABELS_AR : SUPPORT_NO_REASON_LABELS)[supportCase.no_reason]}
+              <span className="name-dir text-[var(--ink-red)]">
+                {t("Said not solved:", "كال ما انحلت:")} {(ar ? SUPPORT_NO_REASON_LABELS_AR : SUPPORT_NO_REASON_LABELS)[supportCase.no_reason]}
               </span>
             ) : null}
-          </p>
+          </div>
         </div>
         {!isSolved && (
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
             <button
               type="button"
               onClick={take}
@@ -447,7 +493,7 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
                 setSolving((v) => !v);
                 setHandingOver(false);
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-green-600/40 px-3 py-1.5 text-xs font-semibold text-[var(--ink-green)] transition-colors hover:bg-green-100"
+              className="inline-flex items-center gap-1.5 rounded-full border border-green-600/40 px-3 py-1.5 text-xs font-semibold text-[var(--ink-green)] transition-colors hover:bg-emerald-600/10"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               {t("Mark solved", "علّمها انحلت")}
@@ -485,17 +531,18 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
             type="button"
             onClick={solve}
             disabled={!reason || action.isPending}
-            className="rounded-full bg-green-700 px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity disabled:opacity-40"
+            className="rounded-full bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-[#e4e1db] disabled:text-[#5f5b55] dark:disabled:bg-[#3a3a3a] dark:disabled:text-[#b5b5b5]"
           >
             {t("Confirm solved", "أكّد انحلت")}
           </button>
-          <span className="text-xs text-foreground-muted">
+          <span className="name-dir text-xs text-foreground/70">
             {t("The merchant is asked if it really is solved.", "التاجر ينسأل إذا صدك انحلت.")}
           </span>
         </div>
       )}
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      <div ref={paneRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        <div ref={talkRef} className="space-y-3">
         {timeline.map((item) =>
           item.type === "message" ? (
             <MessageLine key={item.message.id} message={item.message} />
@@ -511,19 +558,22 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
           </p>
         )}
         <div ref={endRef} />
+        </div>
       </div>
 
       {isSolved && mode === "reply" ? (
         <div className="flex items-center gap-2 border-t border-[var(--card-border)] px-4 py-3 text-xs text-foreground-muted">
           <MessageSquareText className="h-4 w-4" />
-          {t(
-            "Solved. If the merchant writes again, a new conversation opens in the inbox.",
-            "انحلت. إذا التاجر كتب مرة ثانية، تنفتح محادثة جديدة بالوارد.",
-          )}
+          <span className="name-dir">
+            {t(
+              "Solved. If the merchant writes again, a new conversation opens in the inbox.",
+              "انحلت. إذا التاجر كتب مرة ثانية، تنفتح محادثة جديدة بالوارد.",
+            )}
+          </span>
           <button
             type="button"
             onClick={() => setMode("note")}
-            className="ml-auto inline-flex items-center gap-1 rounded-full border border-[var(--card-border)] px-2.5 py-1 font-semibold text-foreground hover:bg-foreground/5"
+            className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[var(--card-border)] px-2.5 py-1 font-semibold text-foreground hover:bg-foreground/5"
           >
             <StickyNote className="h-3.5 w-3.5" />
             {t("Add a staff note", "ضيف ملاحظة موظفين")}
@@ -536,7 +586,6 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
           </div>
           <div className="flex items-end gap-2">
             <textarea
-              dir="auto"
               value={noteDraft}
               onChange={(event) => setNoteDraft(event.target.value)}
               rows={2}
@@ -546,7 +595,7 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
                 "بس الموظفين يشوفوها. شنو شفت، وشنو تنتظر؟",
               )}
               aria-label={t("Staff note", "ملاحظة موظفين")}
-              className="min-h-[52px] flex-1 resize-none rounded-xl border border-dashed border-amber-400/70 bg-amber-500/5 px-3 py-2.5 text-sm text-foreground placeholder:text-foreground/50 focus:outline-none focus:ring-2 focus:ring-amber-500/30 dark:border-amber-500/40 dark:bg-amber-500/10"
+              className="name-dir max-h-48 min-h-[52px] flex-1 resize-none [field-sizing:content] rounded-xl border border-dashed border-amber-400/70 bg-amber-500/5 px-3 py-2.5 text-sm text-foreground placeholder:text-foreground/50 focus:outline-none focus:ring-2 focus:ring-amber-500/30 dark:border-amber-500/40 dark:bg-amber-500/10"
             />
             <button
               type="button"
@@ -561,54 +610,49 @@ export function SupportConversation({ supportCase, messages, notes }: SupportCon
         </div>
       ) : (
         <div className="border-t border-[var(--card-border)] p-3">
-          <div className="mb-2 flex flex-wrap items-center gap-1.5">
+          <div className="mb-2 flex items-center gap-1.5">
             <ComposerTabs mode={mode} onChange={setMode} solved={isSolved} />
-            <span className="mx-1 h-4 w-px bg-[var(--card-border)]" aria-hidden />
-            {(savedReplies.data ?? []).map((saved) => (
-              <button
-                key={saved.id}
-                type="button"
-                title={saved.body}
-                onClick={() =>
-                  setDraft(
-                    fillSavedReply(saved.body, {
-                      name: supportCase.opened_by_name,
-                      shop: supportCase.tenants?.business_name,
-                      order: latestOrderNumber(messages),
-                    }),
-                  )
-                }
-                className="rounded-full border border-[var(--card-border)] px-2.5 py-1 text-xs font-medium text-foreground/70 transition-colors hover:bg-foreground/5"
-              >
-                {saved.title}
-              </button>
-            ))}
             <button
               type="button"
               onClick={() => setEditingReplies(true)}
-              className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-foreground/70 transition-colors hover:bg-foreground/5 hover:text-foreground"
+              className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium text-foreground/70 transition-colors hover:bg-foreground/5 hover:text-foreground"
             >
               <Pencil className="h-3 w-3" />
               {t("Edit replies", "عدّل الردود")}
             </button>
           </div>
+          {/* One line that scrolls sideways: four rows of replies left no room for the messages. */}
+          {(savedReplies.data ?? []).length > 0 && (
+            <div className="mb-2 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
+            {(savedReplies.data ?? []).map((saved) => (
+              <button
+                key={saved.id}
+                type="button"
+                title={saved.body}
+                onClick={() => addReply(saved.body)}
+                className="shrink-0 whitespace-nowrap rounded-full border border-[var(--card-border)] px-2.5 py-1 text-xs font-medium text-foreground/70 transition-colors hover:bg-foreground/5"
+              >
+                {saved.title}
+              </button>
+            ))}
+            </div>
+          )}
           <SavedRepliesDialog open={editingReplies} onOpenChange={setEditingReplies} />
           <div className="flex items-end gap-2">
             <textarea
-              dir="auto"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               rows={2}
               maxLength={4000}
               placeholder={t("Write a reply to the merchant", "اكتب رد للتاجر")}
               aria-label={t("Reply to the merchant", "رد للتاجر")}
-              className="min-h-[52px] flex-1 resize-none rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2.5 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-foreground/20"
+              className="name-dir max-h-48 min-h-[52px] flex-1 resize-none [field-sizing:content] rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2.5 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-foreground/20"
             />
             <button
               type="button"
               onClick={send}
               disabled={draft.trim().length === 0 || action.isPending}
-              className="inline-flex h-[52px] items-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-fg)] transition-opacity disabled:opacity-40"
+              className="inline-flex h-[52px] items-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-fg)] transition-colors disabled:cursor-not-allowed disabled:bg-[#e4e1db] disabled:text-[#5f5b55] dark:disabled:bg-[#3a3a3a] dark:disabled:text-[#b5b5b5]"
             >
               {action.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               {t("Send", "دز")}
@@ -633,11 +677,11 @@ function ComposerTabs({
   const t = useT();
   const tab = (active: boolean) =>
     cn(
-      "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
+      "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
       active ? "bg-foreground text-background" : "text-foreground/70 hover:bg-foreground/5 hover:text-foreground",
     );
   return (
-    <div className="inline-flex items-center gap-1" role="group" aria-label={t("Write a reply or a staff note", "اكتب رد أو ملاحظة موظفين")}>
+    <div className="inline-flex shrink-0 items-center gap-1" role="group" aria-label={t("Write a reply or a staff note", "اكتب رد أو ملاحظة موظفين")}>
       <button type="button" aria-pressed={mode === "reply"} onClick={() => onChange("reply")} className={tab(mode === "reply")}>
         <Send className="h-3 w-3" />
         {solved ? t("Back", "رجوع") : t("Reply", "رد")}

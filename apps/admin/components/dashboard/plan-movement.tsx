@@ -2,6 +2,7 @@
 
 import { ArrowUpDown, ArrowRight } from "lucide-react";
 import type { PlanMovement } from "@/types/dashboard";
+import { formatCount } from "@/lib/format";
 import { planLabel } from "@/types/admin";
 
 interface PlanMovementProps {
@@ -21,10 +22,10 @@ const TYPE_STYLES: Record<
 > = {
   upgrade: { bg: "bg-green-500/15", text: "text-[var(--ink-green)]", label: "Up", title: "Upgrades", pill: "upgrade" },
   downgrade: { bg: "bg-red-500/15", text: "text-[var(--ink-red)]", label: "Down", title: "Downgrades", pill: "downgrade" },
-  cancellation: { bg: "bg-gray-500/15", text: "text-[var(--muted)]", label: "Lost", title: "Cancelled by staff", pill: "cancellation" },
+  cancellation: { bg: "bg-gray-500/15", text: "text-[var(--muted)]", label: "Lost", title: "Cancelled by staff", pill: "lost" },
   new: { bg: "bg-blue-500/15", text: "text-[var(--ink-blue)]", label: "New", title: "New signups", pill: "new" },
   // Set for the next payment, not made yet: listed, not counted above.
-  waiting: { bg: "bg-amber-500/15", text: "text-[var(--ink-amber)]", label: "Waiting", title: "Waiting", pill: "at next payment" },
+  waiting: { bg: "bg-amber-500/15", text: "text-[var(--ink-amber)]", label: "Waiting", title: "Waiting", pill: "next payment" },
 };
 
 function Skeleton() {
@@ -64,7 +65,7 @@ export function PlanMovementWidget({ movements }: PlanMovementProps) {
           <ArrowUpDown className="w-4 h-4 text-[var(--ink-red)]" />
         </div>
         <h3 className="font-bold text-foreground text-sm">
-          Plan Movements (30d)
+          Plan moves, last 30 days
         </h3>
       </div>
 
@@ -72,7 +73,7 @@ export function PlanMovementWidget({ movements }: PlanMovementProps) {
         <Skeleton />
       ) : movements.length === 0 ? (
         <p className="text-sm text-foreground/70 text-center py-8">
-          No plan movements in the last 30 days
+          No plan moves in the last 30 days.
         </p>
       ) : (
         <>
@@ -89,7 +90,7 @@ export function PlanMovementWidget({ movements }: PlanMovementProps) {
                   className={`rounded-xl px-3 py-2.5 ${style.bg} text-center`}
                 >
                   <p className={`text-xl font-bold ${style.text}`}>
-                    {summary[type]}
+                    {formatCount(summary[type])}
                   </p>
                   <p className={`text-xs font-semibold ${style.text}`}>
                     {style.label}
@@ -100,29 +101,29 @@ export function PlanMovementWidget({ movements }: PlanMovementProps) {
           </div>
 
           {/* Movement list */}
-          <div className="space-y-1.5 max-h-48 overflow-y-auto">
+          <div className="space-y-1.5">
             {movements.map((m, idx) => {
               const style = TYPE_STYLES[m.type];
               return (
                 <div
                   key={idx}
-                  className="flex items-center justify-between py-2 px-3 rounded-lg bg-[var(--background)]/50 border border-[var(--card-border)]/50"
+                  className="flex items-center justify-between gap-3 py-1.5 px-3 rounded-lg bg-[var(--background)]/50 border border-[var(--card-border)]/50"
                 >
-                  <div className="flex items-center gap-2 text-sm">
-                    <span className="font-medium text-foreground/80">
+                  <div className="flex min-w-0 items-center gap-2 text-sm">
+                    <span className="min-w-0 truncate font-medium text-foreground/80" title={formatPlan(m.fromPlan)}>
                       {formatPlan(m.fromPlan)}
                     </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-foreground/70" />
-                    <span className="font-medium text-foreground/80">
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-foreground/70" />
+                    <span className="min-w-0 truncate font-medium text-foreground/80" title={formatPlan(m.toPlan)}>
                       {formatPlan(m.toPlan)}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
                     <span className="text-sm font-bold text-foreground">
-                      {m.count}
+                      {formatCount(m.count)}
                     </span>
                     <span
-                      className={`text-xs font-semibold px-2 py-0.5 rounded-full ${style.bg} ${style.text}`}
+                      className={`whitespace-nowrap text-xs font-semibold px-2 py-0.5 rounded-full ${style.bg} ${style.text}`}
                     >
                       {style.pill}
                     </span>

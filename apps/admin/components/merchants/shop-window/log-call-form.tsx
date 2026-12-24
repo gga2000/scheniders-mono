@@ -29,7 +29,7 @@ const OUTCOMES: ReadonlyArray<{ value: CallOutcome; icon: typeof PhoneCall }> = 
 
 const PICKS: ReadonlyArray<{ value: CallBackPick; en: string; ar: string }> = [
   { value: "hour", en: "In an hour", ar: "بعد ساعة" },
-  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باجر 10:00" },
+  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باچر 10:00" },
   { value: "two_days", en: "In 2 days", ar: "بعد يومين" },
 ];
 
@@ -209,7 +209,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, onDone }:
         rows={3}
         placeholder={t("What did they say? (optional)", "شنو كال؟ (اختياري)")}
         aria-label={t("Call note", "ملاحظة الاتصال")}
-        className="mb-3 w-full resize-none rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/45 focus:border-foreground/40"
+        className="mb-3 w-full resize-none rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40"
       />
       {promised && !editing && outcome !== "later" && outcome !== null && (
         <p className="mb-2 text-[13px] text-foreground/70">

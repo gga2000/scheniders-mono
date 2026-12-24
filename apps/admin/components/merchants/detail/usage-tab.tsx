@@ -9,6 +9,8 @@ import { useConsoleLang, useT } from "@/lib/console-lang";
 interface UsageTabProps {
   usage: MerchantDetail["usage"];
   planLimits: MerchantDetail["planLimits"];
+  /** In the shop window the real count is on the Orders tab, not above. */
+  inWindow?: boolean;
 }
 
 /**
@@ -21,7 +23,7 @@ interface UsageTabProps {
  * `team_members_count` is set once at sign-up, so neither is shown: the Team
  * tab counts the team.
  */
-export function UsageTab({ usage, planLimits }: UsageTabProps) {
+export function UsageTab({ usage, planLimits, inWindow = false }: UsageTabProps) {
   const sorted = [...usage].sort((a, b) => b.year - a.year || b.month - a.month);
   const now = usageMonthNow();
   const current = sorted.find((row) => row.year === now.year && row.month === now.month);
@@ -56,9 +58,12 @@ export function UsageTab({ usage, planLimits }: UsageTabProps) {
         )}
         <p className="mt-2 text-[13px] text-foreground/70">
           {t(
-            "The plan's own counter, not the shop's orders: it counts an order when it is entered, keeps it if the order is removed, and starts again at each renewal. The shop's real orders are in \u201cOrders, all time\u201d above.",
-            "هذا عدّاد الباقة نفسها، مو طلبات المتجر: يحسب الطلب أول ما ينضاف، ويبقى يحسبه حتى لو انحذف الطلب، ويرجع يبدي من الصفر بكل تجديد. طلبات المتجر الحقيقية موجودة فوق بـ\u201cالطلبات، من البداية\u201d.",
-          )}
+            "The plan's own counter, not the shop's orders: it counts an order when it is entered, keeps it if the order is removed, and starts again at each renewal.",
+            "هذا عدّاد الباقة نفسها، مو طلبات المتجر: يحسب الطلب أول ما ينضاف، ويبقى يحسبه حتى لو انحذف الطلب، ويرجع يبدي من الصفر بكل تجديد.",
+          )}{" "}
+          {inWindow
+            ? t("The shop's real orders are on the Orders tab.", "طلبات المتجر الحقيقية بتبويب \u201cالطلبات\u201d.")
+            : t("The shop's real orders are in \u201cOrders, all time\u201d above.", "طلبات المتجر الحقيقية موجودة فوق بـ\u201cالطلبات، من البداية\u201d.")}
           {allowed === null && t(" This plan has no order limit.", " هاي الباقة ما بيها حد للطلبات.")}
         </p>
       </section>

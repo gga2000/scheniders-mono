@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useInfiniteLeads } from "@/hooks/use-infinite-leads";
 import { useLeadAnalytics } from "@/hooks/use-lead-analytics";
 import { useCreateLead, useDeleteLead } from "@/hooks/use-lead-mutations";
-import { useLeadStore } from "@/store/use-lead-store";
+import { useActiveFilterCount, useLeadStore } from "@/store/use-lead-store";
 import { LEAD_STATUS_CONFIG, LEAD_STATUS_UI } from "@/types/leads";
 import type { Lead, LeadFormData, LeadStatus } from "@/types/leads";
 import { DRAFT_PLACEHOLDER_NAME } from "../lead-form-data";
@@ -52,8 +52,9 @@ export function LeadsMobileView() {
   const resumed = useResumedDraft(leads);
   const total = data?.pages[0]?.total ?? 0;
 
-  const { searchQuery, setSearchQuery, statusFilter, setStatusFilter } =
+  const { searchQuery, setSearchQuery, statusFilter, setStatusFilter, clearFilters } =
     useLeadStore();
+  const filtered = useActiveFilterCount() > 0;
 
   const { data: analytics } = useLeadAnalytics();
   const byStatus = analytics?.by_status;
@@ -98,7 +99,7 @@ export function LeadsMobileView() {
       <div>
         <h1 className="text-[22px] font-semibold text-foreground">Leads</h1>
         <p className="text-[13px] text-foreground/70">
-          {leadsCountLine({ count: data?.pages[0]?.total, neverRead })}
+          {leadsCountLine({ count: data?.pages[0]?.total, neverRead, filtered, finished: analytics?.total_leads })}
         </p>
       </div>
 
@@ -111,7 +112,7 @@ export function LeadsMobileView() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search leads…"
-            className="w-full h-11 pl-10 pr-9 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]/40 transition-shadow"
+            className="w-full h-11 pl-10 pr-9 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-foreground/20 focus:border-foreground/40 transition-shadow"
           />
           {searchQuery && (
             <button
@@ -135,7 +136,7 @@ export function LeadsMobileView() {
           className={cn(
             "whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold border transition-colors shrink-0",
             statusFilter === null
-              ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+              ? "border-foreground bg-foreground text-background"
               : "border-transparent bg-[var(--card-bg)] text-[var(--muted)]",
           )}
         >
@@ -186,18 +187,27 @@ export function LeadsMobileView() {
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-16 rounded-2xl bg-[var(--card-border)]/40 animate-pulse"
+              className="h-16 rounded-2xl bg-foreground/[0.06] animate-pulse"
             />
           ))}
         </div>
       ) : leads.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-foreground/[0.05]">
-            <UserPlus className="h-7 w-7 text-[#FF8899]" />
+            <UserPlus className="h-7 w-7 text-foreground/70" />
           </div>
           <p className="text-sm font-bold text-[var(--foreground)]">
-            No leads yet
+            {filtered ? "No lead fits this search" : "No leads yet"}
           </p>
+          {filtered && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="rounded-xl border border-[var(--card-border)] px-5 py-2.5 text-sm font-semibold text-foreground"
+            >
+              Clear filters
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setRegisterOpen(true)}

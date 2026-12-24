@@ -3,8 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { PLATFORM_CONFIG } from "@/types/leads";
-import type { Lead } from "@/types/leads";
+import { PLATFORM_CONFIG, uiHue } from "@/types/leads";
+import type { Lead, UiHue } from "@/types/leads";
+import { PlatformLogo } from "@/components/leads/lead-chips";
+import { governorateName } from "@/lib/all-stores";
 import {
   Phone,
   MessageCircle,
@@ -22,6 +24,13 @@ import {
 import { formatCount, formatDay, formatWhen } from "@/lib/format";
 import { storeAddress } from "@scheniders/shared/store-address";
 
+/** A fact and its value side by side, so the eye does not cross the whole card. */
+const FACT = "grid grid-cols-[140px_minmax(0,1fr)] items-baseline gap-3";
+
+/** An average nobody filled in is not a zero. */
+const filled = (n: number) =>
+  n > 0 ? formatCount(n) : <span className="text-sm font-normal text-[var(--muted)]">Not filled</span>;
+
 // ── Helpers ────────────────────────────────────────────────────────────
 
 export function daysBetween(from: string, to: Date = new Date()): number {
@@ -29,11 +38,11 @@ export function daysBetween(from: string, to: Date = new Date()): number {
 }
 
 export function stalenessColor(dateStr: string | null | undefined): string {
-  if (!dateStr) return "#EF4444"; // red - never contacted
+  if (!dateStr) return "var(--ink-red)"; // red - never contacted
   const days = daysBetween(dateStr);
-  if (days <= 3) return "#22C55E"; // green
-  if (days <= 7) return "#F59E0B"; // amber
-  return "#EF4444"; // red
+  if (days <= 3) return "var(--ink-green)"; // green
+  if (days <= 7) return "var(--ink-amber)"; // amber
+  return "var(--ink-red)"; // red
 }
 
 // ── Score Breakdown Keys ───────────────────────────────────────────────
@@ -61,7 +70,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5">
         <h3 className="text-sm font-bold text-[var(--foreground)] mb-4 flex items-center gap-2">
           <Phone className="w-4 h-4 text-[var(--muted)]" />
-          Contact Information
+          Contact
         </h3>
         <div className="space-y-3">
           {lead.contact_via_dm && (
@@ -71,13 +80,13 @@ export function OverviewContent({ lead }: { lead: Lead }) {
             </div>
           )}
           {lead.website_url && (
-            <div className="flex items-center justify-between gap-4">
+            <div className={FACT}>
               <span className="text-xs text-[var(--muted)]">Website</span>
               <a
                 href={lead.website_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-sm font-medium text-[var(--primary)] hover:underline truncate max-w-[200px]"
+                className="flex items-center gap-1 text-sm font-medium text-foreground hover:underline min-w-0 truncate"
               >
                 <Globe className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate" title={lead.website_url.replace(/^https?:\/\//, "")}>{lead.website_url.replace(/^https?:\/\//, "")}</span>
@@ -85,11 +94,11 @@ export function OverviewContent({ lead }: { lead: Lead }) {
             </div>
           )}
           {lead.email && (
-            <div className="flex items-center justify-between gap-4">
+            <div className={FACT}>
               <span className="text-xs text-[var(--muted)]">Email</span>
               <a
                 href={`mailto:${lead.email}`}
-                className="flex items-center gap-1 text-sm font-medium text-[var(--foreground)] hover:text-[var(--primary)] transition-colors truncate max-w-[200px]"
+                className="flex items-center gap-1 text-sm font-medium text-[var(--foreground)] hover:text-foreground transition-colors min-w-0 truncate"
               >
                 <Mail className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate" title={lead.email}>{lead.email}</span>
@@ -97,11 +106,11 @@ export function OverviewContent({ lead }: { lead: Lead }) {
             </div>
           )}
           {lead.page_phone && (
-            <div className="flex items-center justify-between">
+            <div className={FACT}>
               <span className="text-xs text-[var(--muted)]">Page Phone</span>
               <a
                 href={`tel:${lead.page_phone}`}
-                className="text-sm font-medium text-[var(--foreground)] hover:text-[var(--primary)] transition-colors"
+                className="text-sm font-medium text-[var(--foreground)] hover:text-foreground transition-colors"
               >
                 {lead.page_phone}
               </a>
@@ -111,11 +120,11 @@ export function OverviewContent({ lead }: { lead: Lead }) {
             <div>
               <span className="text-xs text-[var(--muted)] block mb-2">Additional Numbers</span>
               {lead.phone_numbers.map((pn, i) => (
-                <div key={i} className="flex items-center justify-between py-1">
+                <div key={i} className={cn(FACT, "py-1")}>
                   <span className="text-xs text-[var(--muted)]">{pn.title}</span>
                   <a
                     href={`tel:${pn.number}`}
-                    className="text-sm font-medium text-[var(--foreground)] hover:text-[var(--primary)] transition-colors"
+                    className="text-sm font-medium text-[var(--foreground)] hover:text-foreground transition-colors"
                   >
                     {pn.number}
                   </a>
@@ -124,9 +133,9 @@ export function OverviewContent({ lead }: { lead: Lead }) {
             </div>
           )}
           {lead.management_info && (
-            <div className="flex items-start justify-between gap-4">
-              <span className="text-xs text-[var(--muted)] shrink-0">Management Info</span>
-              <p className="text-sm text-[var(--foreground)] text-right">{lead.management_info}</p>
+            <div className={FACT}>
+              <span className="text-xs text-[var(--muted)]">Management Info</span>
+              <p className="name-dir text-sm text-[var(--foreground)]">{lead.management_info}</p>
             </div>
           )}
           {!lead.contact_via_dm &&
@@ -135,7 +144,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
             !lead.page_phone &&
             !lead.phone_numbers?.length &&
             !lead.management_info && (
-              <p className="text-sm text-[var(--muted)] italic">No contact info available</p>
+              <p className="text-sm text-[var(--muted)] italic">No phone, email or website yet</p>
             )}
         </div>
       </div>
@@ -155,25 +164,25 @@ export function OverviewContent({ lead }: { lead: Lead }) {
           ) : (
             <>
               {lead.city && (
-                <div className="flex items-center justify-between">
+                <div className={FACT}>
                   <span className="text-xs text-[var(--muted)]">City</span>
-                  <span className="text-sm font-medium text-[var(--foreground)]">{lead.city}</span>
+                  <span className="name-dir text-sm font-medium text-[var(--foreground)]">{lead.city}</span>
                 </div>
               )}
               {lead.address && (
-                <div className="flex items-center justify-between">
+                <div className={FACT}>
                   <span className="text-xs text-[var(--muted)]">Address</span>
-                  <span className="text-sm font-medium text-[var(--foreground)]">{lead.address}</span>
+                  <span className="name-dir text-sm font-medium text-[var(--foreground)]">{lead.address}</span>
                 </div>
               )}
               {lead.governorate_code && (
-                <div className="flex items-center justify-between">
+                <div className={FACT}>
                   <span className="text-xs text-[var(--muted)]">Governorate</span>
-                  <span className="text-sm font-medium text-[var(--foreground)]">{lead.governorate_code}</span>
+                  <span className="text-sm font-medium text-[var(--foreground)]">{governorateName(lead.governorate_code, "en")}</span>
                 </div>
               )}
               {!lead.city && !lead.address && !lead.governorate_code && !lead.branches?.length && (
-                <p className="text-sm text-[var(--muted)] italic">No location info available</p>
+                <p className="text-sm text-[var(--muted)] italic">No address yet</p>
               )}
 
               {lead.branches?.length > 0 && (
@@ -198,11 +207,11 @@ export function OverviewContent({ lead }: { lead: Lead }) {
                       {branch.phones?.length > 0 && (
                         <div className="mt-1.5 space-y-0.5">
                           {branch.phones.map((pn, pi) => (
-                            <div key={pi} className="flex items-center justify-between gap-3">
+                            <div key={pi} className={FACT}>
                               <span className="text-xs text-[var(--muted)]">{pn.title || "Phone"}</span>
                               <a
                                 href={`tel:${pn.number}`}
-                                className="text-sm font-medium text-[var(--foreground)] hover:text-[var(--primary)] transition-colors font-mono"
+                                className="text-sm font-medium text-[var(--foreground)] hover:text-foreground transition-colors font-mono"
                               >
                                 {pn.number}
                               </a>
@@ -223,25 +232,27 @@ export function OverviewContent({ lead }: { lead: Lead }) {
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5">
         <h3 className="text-sm font-bold text-[var(--foreground)] mb-4 flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-[var(--muted)]" />
-          Social Metrics
+          Their page, on average
         </h3>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <span className="text-xs text-[var(--muted)] block">Avg Views</span>
-            <span className="text-lg font-bold text-[var(--foreground)]">{formatCount(lead.avg_view_count)}</span>
+            <span className="text-xs text-[var(--muted)] block">Average views</span>
+            <span className="text-lg font-bold text-[var(--foreground)]">{filled(lead.avg_view_count)}</span>
           </div>
           <div>
-            <span className="text-xs text-[var(--muted)] block">Avg Likes</span>
-            <span className="text-lg font-bold text-[var(--foreground)]">{formatCount(lead.avg_like_count)}</span>
+            <span className="text-xs text-[var(--muted)] block">Average likes</span>
+            <span className="text-lg font-bold text-[var(--foreground)]">{filled(lead.avg_like_count)}</span>
           </div>
           <div>
-            <span className="text-xs text-[var(--muted)] block">Avg Comments</span>
-            <span className="text-lg font-bold text-[var(--foreground)]">{formatCount(lead.avg_comments_count)}</span>
+            <span className="text-xs text-[var(--muted)] block">Average comments</span>
+            <span className="text-lg font-bold text-[var(--foreground)]">{filled(lead.avg_comments_count)}</span>
           </div>
-          <div>
-            <span className="text-xs text-[var(--muted)] block">Avg Orders / Day</span>
-            <span className="text-lg font-bold text-[var(--foreground)]">{formatCount(lead.avg_order_count)}</span>
-          </div>
+          {lead.avg_order_count > 0 && (
+            <div>
+              <span className="text-xs text-[var(--muted)] block">Orders a day, typed by hand</span>
+              <span className="text-lg font-bold text-[var(--foreground)]">{formatCount(lead.avg_order_count)}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -256,7 +267,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
             {lead.tags.map((tag) => (
               <span
                 key={tag}
-                className="px-3 py-1 rounded-full text-xs font-medium bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20"
+                className="px-3 py-1 rounded-full text-xs font-medium bg-foreground/10 text-foreground border border-foreground/20"
               >
                 {tag}
               </span>
@@ -271,47 +282,47 @@ export function OverviewContent({ lead }: { lead: Lead }) {
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5">
         <h3 className="text-sm font-bold text-[var(--foreground)] mb-4 flex items-center gap-2">
           <Globe className="w-4 h-4 text-[var(--muted)]" />
-          Source Information
+          Where they came from
         </h3>
         <div className="space-y-3">
           {lead.source_campaign && (
-            <div className="flex items-center justify-between">
+            <div className={FACT}>
               <span className="text-xs text-[var(--muted)]">Campaign</span>
               <span className="text-sm font-medium text-[var(--foreground)]">{lead.source_campaign}</span>
             </div>
           )}
           {lead.source_medium && (
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-[var(--muted)]">Medium</span>
+            <div className={FACT}>
+              <span className="text-xs text-[var(--muted)]">Came through</span>
               <span className="text-sm font-medium text-[var(--foreground)]">{lead.source_medium}</span>
             </div>
           )}
           {lead.source_referrer && (
-            <div className="flex items-center justify-between">
+            <div className={FACT}>
               <span className="text-xs text-[var(--muted)]">Referrer</span>
-              <span className="text-sm font-medium text-[var(--foreground)] truncate max-w-[200px]" title={lead.source_referrer}>{lead.source_referrer}</span>
+              <span className="text-sm font-medium text-[var(--foreground)] min-w-0 truncate" title={lead.source_referrer}>{lead.source_referrer}</span>
             </div>
           )}
           {!lead.source_campaign && !lead.source_medium && !lead.source_referrer && (
-            <p className="text-sm text-[var(--muted)] italic">No source info available</p>
+            <p className="text-sm text-[var(--muted)] italic">Not filled</p>
           )}
         </div>
       </div>
 
-      {/* Assignment & Staleness */}
+      {/* Who and when */}
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5">
         <h3 className="text-sm font-bold text-[var(--foreground)] mb-4 flex items-center gap-2">
           <Users className="w-4 h-4 text-[var(--muted)]" />
-          Assignment & Staleness
+          Who and when
         </h3>
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className={FACT}>
             <span className="text-xs text-[var(--muted)]">Assigned To</span>
             <span className="text-sm font-medium text-[var(--foreground)]">
               {lead.assigned_user?.display_name ?? lead.assigned_user?.email ?? "Unassigned"}
             </span>
           </div>
-          <div className="flex items-center justify-between">
+          <div className={FACT}>
             <span className="text-xs text-[var(--muted)]">Last Contacted</span>
             <span className="flex items-center gap-2 text-sm font-medium">
               <span
@@ -321,7 +332,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
               <span className="text-[var(--foreground)]">{lead.last_contacted_at ? formatWhen(lead.last_contacted_at) : "Never"}</span>
             </span>
           </div>
-          <div className="flex items-center justify-between">
+          <div className={FACT}>
             <span className="text-xs text-[var(--muted)]">Next Follow-up</span>
             <span className="flex items-center gap-2 text-sm font-medium">
               {lead.next_follow_up_at ? (
@@ -330,7 +341,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
                     className="w-2 h-2 rounded-full"
                     style={{
                       backgroundColor:
-                        new Date(lead.next_follow_up_at) < new Date() ? "#EF4444" : "#22C55E",
+                        new Date(lead.next_follow_up_at) < new Date() ? "var(--ink-red)" : "var(--ink-green)",
                     }}
                   />
                   <span className="text-[var(--foreground)]">
@@ -374,11 +385,8 @@ export function SocialContent({
             className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5"
           >
             <div className="flex items-center gap-3 mb-3">
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center"
-                style={{ backgroundColor: `${cfg?.color ?? "#6B7280"}15` }}
-              >
-                <Globe className="w-5 h-5" style={{ color: cfg?.color ?? "#6B7280" }} />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-foreground/[0.05]">
+                <PlatformLogo platform={link.platform} />
               </div>
               <div>
                 <p className="text-sm font-bold text-[var(--foreground)]">
@@ -397,7 +405,7 @@ export function SocialContent({
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs font-medium text-[var(--primary)] hover:underline"
+                className="flex items-center gap-1 text-xs font-medium text-foreground hover:underline"
               >
                 Visit <ExternalLink className="w-3 h-3" />
               </a>
@@ -422,23 +430,19 @@ export function CompetitorsContent({
     competitor_tenant?: { id: string; business_name: string; slug: string } | null;
   }[];
 }) {
-  const relationshipColors: Record<string, { bg: string; text: string }> = {
-    direct: { bg: "rgba(239,68,68,0.15)", text: "#EF4444" },
-    indirect: { bg: "rgba(245,158,11,0.15)", text: "#F59E0B" },
-    substitute: { bg: "rgba(96,165,250,0.15)", text: "#60A5FA" },
+  const relationshipHue: Record<string, UiHue> = {
+    direct: uiHue("red"),
+    indirect: uiHue("amber"),
+    substitute: uiHue("blue"),
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between mb-2">
+      {competitors.length > 0 && (
         <h3 className="text-sm font-bold text-[var(--foreground)]">
           Competitors ({competitors.length})
         </h3>
-        <button className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border border-[var(--card-border)] text-[var(--foreground)] hover:bg-white/5 transition-all">
-          <Building2 className="w-3.5 h-3.5" />
-          Link Competitor
-        </button>
-      </div>
+      )}
 
       {competitors.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-[var(--muted)]">
@@ -452,10 +456,7 @@ export function CompetitorsContent({
               comp.competitor_lead?.merchant_name ??
               comp.competitor_tenant?.business_name ??
               "Unknown";
-            const relColors = relationshipColors[comp.relationship_type] ?? {
-              bg: "rgba(107,114,128,0.15)",
-              text: "#6B7280",
-            };
+            const hue = relationshipHue[comp.relationship_type] ?? uiHue("slate");
 
             return (
               <div
@@ -467,7 +468,7 @@ export function CompetitorsContent({
                     {name.charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-[var(--foreground)]">{name}</p>
+                    <p className="name-dir text-sm font-bold text-[var(--foreground)]">{name}</p>
                     {comp.notes && (
                       <p className="text-xs text-[var(--muted)] mt-0.5 line-clamp-1">
                         {comp.notes}
@@ -477,7 +478,7 @@ export function CompetitorsContent({
                 </div>
                 <span
                   className="px-2.5 py-1 rounded-full text-xs font-bold capitalize"
-                  style={{ backgroundColor: relColors.bg, color: relColors.text }}
+                  style={{ backgroundColor: hue.soft, color: hue.solid }}
                 >
                   {comp.relationship_type}
                 </span>
@@ -514,7 +515,7 @@ export function StoreContent({ lead, onBuildStore }: { lead: Lead; onBuildStore?
           <button
             type="button"
             onClick={onBuildStore}
-            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--ink-violet)] text-[var(--card-bg)] text-sm font-bold hover:brightness-110 transition-all shadow-sm"
+            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-foreground text-background text-sm font-bold hover:opacity-90 transition-all shadow-sm"
           >
             <Store className="w-4 h-4" />
             Build Store
@@ -534,73 +535,51 @@ export function StoreContent({ lead, onBuildStore }: { lead: Lead; onBuildStore?
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5">
         <h3 className="text-sm font-bold text-[var(--foreground)] mb-4 flex items-center gap-2">
           <Store className="w-4 h-4 text-[var(--muted)]" />
-          Store Details
+          Their shop
         </h3>
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-[var(--muted)]">Shop ID</span>
-            <span className="text-sm font-mono font-medium text-[var(--foreground)]">
-              {lead.prospect_tenant_id}
-            </span>
+          <div className={FACT}>
+            <span className="text-xs text-[var(--muted)]">Shop</span>
+            <Link href={storeUrl} className="name-dir text-sm font-medium text-foreground hover:underline">
+              {lead.prospect_tenant?.business_name ?? lead.merchant_name}
+            </Link>
           </div>
           {lead.store_built_at && (
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-[var(--muted)]">Built At</span>
+            <div className={FACT}>
+              <span className="text-xs text-[var(--muted)]">Built</span>
               <span className="text-sm font-medium text-[var(--foreground)]">
                 {formatDay(lead.store_built_at)}
               </span>
             </div>
           )}
           {address && (
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-[var(--muted)]">Web Address</span>
-              <a
-                href={`https://${address}`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 text-sm font-medium text-[var(--primary)] hover:underline"
-              >
-                {address} <ExternalLink className="w-3 h-3" />
-              </a>
+            <div className={FACT}>
+              <span className="text-xs text-[var(--muted)]">Web address</span>
+              <span className="flex flex-wrap items-center gap-3">
+                <a
+                  href={`https://${address}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1 text-sm font-medium text-foreground hover:underline"
+                >
+                  {address} <ExternalLink className="w-3 h-3" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopy(`https://${address}`)}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors",
+                    copied
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-[var(--ink-green)]"
+                      : "border-[var(--card-border)] text-foreground hover:bg-foreground/5",
+                  )}
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  {copied ? "Copied" : "Copy link"}
+                </button>
+              </span>
             </div>
           )}
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-[var(--muted)]">Merchant Page</span>
-            <Link
-              href={storeUrl}
-              className="flex items-center gap-1 text-sm font-medium text-[var(--primary)] hover:underline"
-            >
-              View Merchant <ExternalLink className="w-3 h-3" />
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Store Preview Card */}
-      <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-bold text-[var(--foreground)]">Store Preview</h3>
-          {address && (
-            <button
-              onClick={() => handleCopy(`https://${address}`)}
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all",
-                copied
-                  ? "border-emerald-500/30 text-[var(--ink-green)] bg-emerald-500/10"
-                  : "border-[var(--card-border)] text-[var(--muted)] hover:text-[var(--foreground)]"
-              )}
-            >
-              <Copy className="w-3.5 h-3.5" />
-              {copied ? "Copied!" : "Copy Link"}
-            </button>
-          )}
-        </div>
-        <div className="rounded-xl border border-[var(--card-border)] bg-black/5 dark:bg-white/5 p-8 flex flex-col items-center justify-center text-center">
-          <Store className="w-8 h-8 text-[var(--muted)] mb-2" />
-          <p className="text-sm font-medium text-[var(--foreground)]">
-            {lead.prospect_tenant?.business_name ?? lead.merchant_name}
-          </p>
-          <p className="text-xs text-[var(--muted)] mt-1">Prospect Store</p>
         </div>
       </div>
     </div>

@@ -3,14 +3,16 @@
 import { Activity, Minus, Plus, RefreshCw, ShoppingBag, Wallet } from "lucide-react";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import type { DeskShop } from "@/lib/subscription-desk";
+import { dayOf } from "@/lib/baghdad-day";
 import { formatCount, formatDay, formatIQD, formatUntilDay, formatWhen } from "@/lib/format";
 import { effectiveStatus } from "@/lib/effective-status";
 import { healthBand } from "@/lib/merchant-health";
 import { cn } from "@/lib/utils";
-import { useConsoleLang, useT } from "@/lib/console-lang";
+import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { planLabel } from "@/types/admin";
 import { SectionTitle } from "./section-title";
 import { coverShare, shortFor } from "./shop-verdict";
+import type { ShortCharge } from "./shop-window-facts";
 import { SW_BTN, SW_CARD, SW_LABEL, SW_ROW, SW_VALUE } from "./ui";
 
 const CARD = cn(SW_CARD, "px-[18px] py-3.5");
@@ -34,6 +36,24 @@ function isCharged(data: MerchantDetail): boolean {
   return ["trial", "active"].includes(moneyStatus(data));
 }
 
+/** The next plan charge, when it is still to come and the wallet does not cover it. */
+export function nextShortCharge(data: MerchantDetail, now: Date): ShortCharge | null {
+  const day = chargeDay(data);
+  if (!day || !isCharged(data) || data.billingLock?.locked || data.subscription?.auto_renew === false) return null;
+  const short = shortFor(data.wallet?.balance_iqd ?? 0, data.billingLock?.price_iqd ?? 0);
+  const days = (Date.parse(dayOf(day)) - Date.parse(dayOf(now))) / DAY_MS;
+  return short > 0 && days >= 0 ? { days, short } : null;
+}
+
+const DAY_MS = 86_400_000;
+
+/** A charge or a month's end as its day; the year is left out while the day is under 60 days away. */
+function nearDay(day: string, lang: ConsoleLang): string {
+  const now = new Date();
+  const near = Math.abs(Date.parse(day) - now.getTime()) < 60 * DAY_MS;
+  return formatDay(day, near ? new Date(day) : now, lang);
+}
+
 function MoneyCard({ data }: { data: MerchantDetail }) {
   const wallet = data.wallet?.balance_iqd ?? 0;
   const price = isCharged(data) ? (data.billingLock?.price_iqd ?? 0) : 0;
@@ -46,13 +66,17 @@ function MoneyCard({ data }: { data: MerchantDetail }) {
     <section className={CARD} aria-label={t("Money", "الفلوس")} data-testid="shop-window-money">
       <SectionTitle icon={Wallet} tint="money">{t("Money", "الفلوس")}</SectionTitle>
       <div className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-[28px] font-bold leading-none tabular-nums text-foreground">
-            {formatCount(Math.round(wallet))}
-            <span className="ml-1 text-[13px] font-semibold text-foreground/70">IQD</span>
-          </p>
-          <p className="mt-1.5 text-[13px] text-foreground/70">{t("in the wallet", "بالمحفظة")}</p>
-        </div>
+        {data.wallet ? (
+          <div>
+            <p className="text-[28px] font-bold leading-none tabular-nums text-foreground">
+              {formatCount(Math.round(wallet))}
+              <span className="ml-1 text-[13px] font-semibold text-foreground/70">IQD</span>
+            </p>
+            <p className="mt-1.5 text-[13px] text-foreground/70">{t("in the wallet", "بالمحفظة")}</p>
+          </div>
+        ) : (
+          <p className="text-[21px] font-bold leading-tight text-foreground">{t("No wallet yet", "ماكو محفظة بعد")}</p>
+        )}
         {price > 0 && (
           <p className={cn("text-right text-[13px] font-semibold tabular-nums", short > 0 ? "text-[var(--ink-amber)]" : "text-[var(--ink-green)]")}>
             {short > 0
@@ -78,7 +102,7 @@ function MoneyCard({ data }: { data: MerchantDetail }) {
           </div>
           <p className="mt-2 text-[13px] text-foreground/70 tabular-nums">
             {t("Next charge", "السحب الجاي")} <span className="font-semibold text-foreground">{formatIQD(price)}</span>
-            {day && ` · ${formatDay(day, new Date(), lang)}`}
+            {day && ` · ${nearDay(day, lang)}`}
           </p>
         </>
       ) : (
@@ -113,7 +137,7 @@ function SubscriptionMiniCard({ data, onRenewal, waiting }: { data: MerchantDeta
         <div className={SW_ROW}>
           <span className={SW_LABEL}>{onTrial ? t("Trial ends", "التجربة تخلص") : t("Month ends", "الشهر يخلص")}</span>
           <span className={SW_VALUE}>
-            {formatDay(day, new Date(), lang)}
+            {nearDay(day, lang)}
             <span className="font-normal text-foreground/70"> · {formatUntilDay(day, new Date(), lang)}</span>
           </span>
         </div>

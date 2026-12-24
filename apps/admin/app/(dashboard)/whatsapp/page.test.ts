@@ -67,7 +67,7 @@ describe("WhatsApp shops", () => {
   it("names the plan and the status in the console's words", () => {
     const html = render();
     expect(html).toContain(">Team<");
-    expect(html).toContain(" · Paused<");
+    expect(html).toContain(">Paused<");
     expect(html).not.toMatch(/>(growth|limited)<| · limited</);
   });
 

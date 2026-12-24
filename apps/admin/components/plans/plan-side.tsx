@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CalendarClock, Check, Loader2, Minus, Plus, Undo2, X } from "lucide-react";
 import { Panel, ToneChip } from "@/components/shared/kit";
 import { useConsoleLang, useT, type Translate } from "@/lib/console-lang";
-import { formatCount, formatUntilDay } from "@/lib/format";
+import { formatCount, formatUntilDay, formatWhen } from "@/lib/format";
 import {
   EDITABLE_PLANS,
   PRICE_FIELDS,
@@ -22,6 +22,7 @@ import {
   type PlanBoard,
 } from "@/lib/plan-control";
 import { cn } from "@/lib/utils";
+import { changeCount, shopCount } from "./counts";
 import { InkButton, QuietButton } from "./plan-buttons";
 import type { PlanCell } from "./plans-matrix";
 
@@ -75,15 +76,15 @@ export function EffectLines({ effect, t, nowMs }: { effect: ChangeEffect; t: Tra
     const lose = effect.lose ?? 0;
     return (
       <ul className="space-y-1.5 text-[13px] text-foreground/80">
-        {gain > 0 && <li className="name-dir">{t(`${formatCount(gain)} shops get it now.`, `${formatCount(gain)} متجر ياخذوها هسه.`)}</li>}
+        {gain > 0 && <li className="name-dir">{t(`${shopCount(gain, t)} ${gain === 1 ? "gets" : "get"} it now.`, `تنفتح هسه لـ ${shopCount(gain, t)}.`)}</li>}
         {lose > 0 && (
           <li className="name-dir font-semibold text-[var(--ink-red)]">
-            {t(`${formatCount(lose)} shops lose it now. What they made with it stays; they cannot add more.`,
-              `${formatCount(lose)} متجر يفقدوها هسه. اللي سووه بيها يبقى، بس ما يكدرون يضيفون.`)}
+            {t(`${shopCount(lose, t)} ${lose === 1 ? "loses" : "lose"} it now. What they made with it stays; they cannot add more.`,
+              `تنقفل هسه على ${shopCount(lose, t)}. اللي سووه بيها يبقى، بس ما يكدرون يضيفون.`)}
           </li>
         )}
         {gain === 0 && lose === 0 && <li className="name-dir">{t("No shop changes today.", "ولا متجر يتغير اليوم.")}</li>}
-        <li className="name-dir text-foreground/60">{t("Shops trying it keep it until their try ends.", "المتاجر اللي دتجربها تبقى عدهم لحد ما تخلص التجربة.")}</li>
+        <li className="name-dir text-foreground/70">{t("Shops trying it keep it until their try ends.", "المتاجر اللي دتجربها تبقى عدهم لحد ما تخلص التجربة.")}</li>
       </ul>
     );
   }
@@ -91,16 +92,18 @@ export function EffectLines({ effect, t, nowMs }: { effect: ChangeEffect; t: Tra
     return (
       <ul className="space-y-1.5 text-[13px] text-foreground/80">
         <li className="name-dir text-[15px] font-semibold text-foreground">
-          {t(`Touches ${formatCount(effect.shops ?? 0)} shops`, `يلمس ${formatCount(effect.shops ?? 0)} متجر`)}
+          {t(`Touches ${shopCount(effect.shops ?? 0, t)}`, `يلمس ${shopCount(effect.shops ?? 0, t)}`)}
           {(effect.paying ?? 0) > 0 && (
             <span className="font-normal text-foreground/70">{t(`, ${formatCount(effect.paying ?? 0)} paying`, `، ${formatCount(effect.paying ?? 0)} يدفعون`)}</span>
           )}
         </li>
         <li className="name-dir">{t("Each shop pays the new price from its own next renewal. Nobody is charged today.", "كل متجر يدفع السعر الجديد من تجديده الجاي. محد ينسحب منه شي اليوم.")}</li>
         {effect.first_renewal && (
-          <li className="name-dir flex items-center gap-1.5 text-foreground/60">
-            <CalendarClock className="h-3.5 w-3.5" aria-hidden />
-            {t(`First shop meets it ${formatUntilDay(effect.first_renewal, new Date(nowMs), "en")}`, `أول متجر يوصله ${formatUntilDay(effect.first_renewal, new Date(nowMs), lang)}`)}
+          <li className="flex items-center gap-1.5 text-foreground/70">
+            <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="name-dir">
+              {t(`First shop meets it ${formatUntilDay(effect.first_renewal, new Date(nowMs), "en")}`, `أول متجر يوصله ${formatUntilDay(effect.first_renewal, new Date(nowMs), lang)}`)}
+            </span>
           </li>
         )}
       </ul>
@@ -110,11 +113,11 @@ export function EffectLines({ effect, t, nowMs }: { effect: ChangeEffect; t: Tra
   return (
     <ul className="space-y-1.5 text-[13px] text-foreground/80">
       <li className="name-dir text-[15px] font-semibold text-foreground">
-        {t(`Touches ${formatCount(effect.shops ?? 0)} shops, from now`, `يلمس ${formatCount(effect.shops ?? 0)} متجر، من هسه`)}
+        {t(`Touches ${shopCount(effect.shops ?? 0, t)}, from now`, `يلمس ${shopCount(effect.shops ?? 0, t)}، من هسه`)}
       </li>
       {over > 0 && (
         <li className="name-dir font-semibold text-[var(--ink-amber)]">
-          {t(`${formatCount(over)} already have more. They keep it; they cannot add more.`, `${formatCount(over)} عدهم أكثر من هيج. يبقى عدهم، بس ما يضيفون.`)}
+          {t(`${formatCount(over)} already ${over === 1 ? "has" : "have"} more. They keep it; they cannot add more.`, `${formatCount(over)} عدهم أكثر من هيج. يبقى عدهم، بس ما يضيفون.`)}
         </li>
       )}
     </ul>
@@ -248,7 +251,7 @@ function LimitEditor({
   return (
     <Panel title={title} aside={<CloseButton onClose={onClose} />}>
       <div className="flex items-baseline gap-3">
-        <span className="text-[15px] tabular-nums text-foreground/50 line-through">{limitWords(field, current, t)}</span>
+        <span className="text-[15px] tabular-nums text-foreground/70 line-through">{limitWords(field, current, t)}</span>
         <ArrowRight className="h-4 w-4 self-center text-foreground/40" aria-hidden />
         <span className="text-[22px] font-semibold tabular-nums text-foreground">{value === null && !unlimited ? "…" : limitWords(field, value, t)}</span>
       </div>
@@ -286,9 +289,9 @@ function LimitEditor({
 
       <div className="mt-4 min-h-[72px] rounded-2xl bg-foreground/[0.04] p-3">
         {same ? (
-          <p className="name-dir text-[13px] text-foreground/60">{t("Type a new value to see who it touches.", "اكتب رقم جديد حتى تشوف منو يلمس.")}</p>
+          <p className="name-dir text-[13px] text-foreground/70">{t("Type a new value to see who it touches.", "اكتب رقم جديد حتى تشوف منو يلمس.")}</p>
         ) : loading ? (
-          <p className="name-dir flex items-center gap-2 text-[13px] text-foreground/60">
+          <p className="flex items-center gap-2 text-[13px] text-foreground/70">
             <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
             {t("Counting the shops…", "دنحسب المتاجر…")}
           </p>
@@ -306,7 +309,7 @@ function LimitEditor({
         </InkButton>
       </div>
       {PRICE_FIELDS.has(field) && (
-        <p className="name-dir mt-3 text-[13px] text-foreground/55">{t("This month stays as it is for every shop.", "هالشهر يبقى مثل ما هو لكل المتاجر.")}</p>
+        <p className="name-dir mt-3 text-[13px] text-foreground/70">{t("This month stays as it is for every shop.", "هالشهر يبقى مثل ما هو لكل المتاجر.")}</p>
       )}
     </Panel>
   );
@@ -365,14 +368,14 @@ function FeatureEditor({
       </div>
       {trying > 0 && (
         <ToneChip tone="violet" className="mt-3">
-          {t(`${trying} shops are trying it`, `${trying} متجر دتجربها`)}
+          {t(`${shopCount(trying, t)} trying it`, `تجربة عند ${shopCount(trying, t)}`)}
         </ToneChip>
       )}
       <div className="mt-4 min-h-[72px] rounded-2xl bg-foreground/[0.04] p-3">
         {min === current ? (
-          <p className="name-dir text-[13px] text-foreground/60">{t("Pick another plan to see who it touches.", "اختار خطة ثانية حتى تشوف منو يلمس.")}</p>
+          <p className="name-dir text-[13px] text-foreground/70">{t("Pick another plan to see who it touches.", "اختار خطة ثانية حتى تشوف منو يلمس.")}</p>
         ) : loading ? (
-          <p className="name-dir flex items-center gap-2 text-[13px] text-foreground/60">
+          <p className="flex items-center gap-2 text-[13px] text-foreground/70">
             <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
             {t("Counting the shops…", "دنحسب المتاجر…")}
           </p>
@@ -433,7 +436,7 @@ export function ReviewCard({
   const reasonOk = reason.trim().length >= 3;
 
   return (
-    <Panel title={t(`Review ${changes.length} changes`, `راجع ${changes.length} تغيير`)} aside={<CloseButton onClose={onClose} />}>
+    <Panel title={t(`Review ${changeCount(changes.length, t)}`, `راجع ${changeCount(changes.length, t)}`)} aside={<CloseButton onClose={onClose} />}>
       <ol className="space-y-3">
         {changes.map((change) => {
           const effect = effects.find((e) =>
@@ -443,7 +446,7 @@ export function ReviewCard({
             <li key={cellKey(change)} className="rounded-2xl border border-[var(--card-border)] p-3">
               <div className="flex items-start justify-between gap-2">
                 <p className="name-dir text-[14px] font-semibold text-foreground">{changeTitle(change, t, lang)}</p>
-                <button type="button" onClick={() => onDrop(cellKey(change))} aria-label={t("Take it out", "شيله")} className="rounded-full p-1 text-foreground/50 hover:bg-foreground/5 hover:text-foreground">
+                <button type="button" onClick={() => onDrop(cellKey(change))} aria-label={t("Take it out", "شيله")} className="rounded-full p-1 text-foreground/70 hover:bg-foreground/5 hover:text-foreground">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -465,7 +468,7 @@ export function ReviewCard({
           value={reason}
           onChange={(e) => setReason(e.target.value.slice(0, 300))}
           rows={2}
-          className="mt-1 w-full resize-none rounded-2xl border border-[var(--card-border)] bg-white p-3 text-[14px] outline-none focus:ring-2 focus:ring-[#1E1E1E] dark:bg-white/5"
+          className="name-dir mt-1 w-full resize-none rounded-2xl border border-[var(--card-border)] bg-white p-3 text-[14px] outline-none focus:ring-2 focus:ring-[#1E1E1E] dark:bg-white/5"
           placeholder={t("e.g. Team grows to 29,000 from January", "مثلاً تيم يصير 29,000 من كانون الثاني")}
         />
       </label>
@@ -474,7 +477,7 @@ export function ReviewCard({
         <QuietButton onClick={onClose}>{t("Back", "رجوع")}</QuietButton>
         <InkButton disabled={!reasonOk || saving || loading || !answer?.success} onClick={() => onSave(reason.trim())}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Check className="h-4 w-4" />}
-          {touched > 0 ? t(`Change for ${formatCount(touched)} shops`, `غير لـ ${formatCount(touched)} متجر`) : t("Save", "احفظ")}
+          {touched > 0 ? t(`Change for ${shopCount(touched, t)}`, `غيّر لـ ${shopCount(touched, t)}`) : t("Save", "احفظ")}
         </InkButton>
       </div>
     </Panel>
@@ -487,6 +490,7 @@ export function HistoryCard({
   nowMs,
   undoing,
   undoCheck,
+  failed,
   onUndo,
   onConfirmUndo,
   onClose,
@@ -496,6 +500,8 @@ export function HistoryCard({
   undoing: boolean;
   /** What putting the newest change back would touch, once asked. */
   undoCheck: ApplyAnswer | null;
+  /** The red line when the check or the undo got no answer. */
+  failed: string | null;
   onUndo: (id: number) => void;
   onConfirmUndo: (id: number) => void;
   onClose: () => void;
@@ -506,14 +512,16 @@ export function HistoryCard({
   return (
     <Panel title={t("History of changes", "سجل التغييرات")} aside={<CloseButton onClose={onClose} />}>
       {board.history.length === 0 ? (
-        <p className="name-dir text-[13px] text-foreground/60">{t("Nothing changed on this page yet.", "بعد ما تغير شي من هالصفحة.")}</p>
+        <p className="name-dir text-[13px] text-foreground/70">{t("Nothing changed on this page yet.", "بعد ما تغير شي من هالصفحة.")}</p>
       ) : (
         <ol className="space-y-3">
           {board.history.map((row) => (
             <li key={row.id} className={cn("rounded-2xl border border-[var(--card-border)] p-3", row.undone_by && "opacity-60")}>
               <div className="flex items-center justify-between gap-2">
-                <p className="name-dir text-[13px] text-foreground/60">
-                  {row.actor_name ?? t("Someone", "واحد")} · {formatUntilDay(row.created_at, new Date(nowMs), lang)}
+                <p className="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-foreground/70">
+                  <bdi className="font-semibold">{row.actor_name ?? t("Someone", "واحد")}</bdi>
+                  <span aria-hidden>·</span>
+                  {formatWhen(row.created_at, new Date(nowMs), lang)}
                 </p>
                 {row.undone_by ? (
                   <ToneChip tone="grey">{t("Undone", "منلغي")}</ToneChip>
@@ -555,6 +563,9 @@ export function HistoryCard({
                     {undoCheck && !undoCheck.success && <p className="name-dir mt-2 text-[13px] text-[var(--ink-red)]">{refusalWords(undoCheck.error, t)}</p>}
                   </>
                 )
+              )}
+              {failed && newest && row.id === newest.id && (
+                <p role="alert" className="mt-2 text-[13px] text-[var(--ink-red)]">{failed}</p>
               )}
             </li>
           ))}

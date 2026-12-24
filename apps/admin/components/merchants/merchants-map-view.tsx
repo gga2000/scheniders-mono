@@ -113,11 +113,11 @@ export function MerchantsMapView() {
               {t("Merchants by Governorate", "التجار حسب المحافظة")}
             </h3>
           </div>
-          <span className="text-xs text-foreground/70 tabular-nums">
-            {stats ? t(`${stats.total} total`, `المجموع ${stats.total}`) : "—"}
+          <span className="flex items-center gap-1.5 text-xs text-foreground/70 tabular-nums">
+            <span className="name-dir">{stats ? t(`${stats.total} total`, `المجموع ${stats.total}`) : "—"}</span>
             {stats && stats.unknown_city > 0 && (
-              <span className="text-amber-600 dark:text-amber-400 ml-1.5">
-                · {t(`${stats.unknown_city} unmapped`, `${stats.unknown_city} بلا محافظة`)}
+              <span className="name-dir text-amber-700 dark:text-amber-400">
+                {t(`${stats.unknown_city} unmapped`, `${stats.unknown_city} بلا محافظة`)}
               </span>
             )}
           </span>

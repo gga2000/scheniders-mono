@@ -411,7 +411,7 @@ export interface LeadAnalytics {
   by_status: Record<LeadStatus, number>;
   by_platform: Record<string, number>;
   by_tier: Record<LeadTier, number>;
-  by_industry: { industry_name: string; count: number }[];
+  by_industry: { industry_name: string; industry_name_ar: string | null; count: number }[];
   conversion_rate: number;
   /** Whole days; null while no lead has become a shop. */
   avg_time_to_convert_days: number | null;

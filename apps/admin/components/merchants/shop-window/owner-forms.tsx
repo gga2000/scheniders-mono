@@ -10,7 +10,7 @@ import { sendJson, failureOf, postJson } from "@/lib/send-json";
 import { shopActionKey } from "@/lib/shop-actions";
 import { OwnerContactAnswerSchema, SharedShopSchema, type SharedShop } from "@/lib/shop-window-steps";
 import { useShopWindow } from "@/store/use-shop-window";
-import { ConfirmButton, ErrorLine, FieldInput, PanelFields, PanelTitle, useWriteFailed, WillHappen } from "@/components/merchants/detail/action-ui";
+import { ConfirmButton, ErrorLine, FieldInput, PanelFields, PanelTitle, ReasonFirst, useWriteFailed, WillHappen } from "@/components/merchants/detail/action-ui";
 
 const REASON_MIN = 3;
 const REASON_MAX = 300;
@@ -177,7 +177,7 @@ export function OwnerContactForm({
       {fresh && shared.length > 0 && (
         <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-400/30 dark:bg-amber-400/10">
           <p className="mb-2 text-[13px] font-semibold text-amber-900 dark:text-amber-200">
-            {t(`This number is on ${shared.length} other ${shared.length === 1 ? "shop" : "shops"}:`, `هذا الرقم على ${shared.length} متجر ثاني:`)}
+            {t(`This number is on ${shared.length} other ${shared.length === 1 ? "shop" : "shops"}:`, `هذا الرقم على ${shared.length === 1 ? "متجر ثاني" : shared.length === 2 ? "متجرين ثانيين" : `${shared.length} متاجر ثانية`}:`)}
           </p>
           <ul className="mb-2 space-y-1">
             {shared.map((shop) => (
@@ -212,6 +212,7 @@ export function OwnerContactForm({
       )}
 
       <ErrorLine error={save.error ?? check.error} />
+      {valueOk && <ReasonFirst reason={reason} />}
       {fresh ? (
         <ConfirmButton disabled={!ready || save.isPending} onClick={() => save.mutate()}>
           {save.isPending ? t("Saving...", "دا نحفظ…") : field === "phone" ? t(`Change the phone to ${checked.to}`, `غيّر الرقم لـ ${checked.to}`) : t(`Move the login to ${checked.to}`, `انقل الدخول لـ ${checked.to}`)}

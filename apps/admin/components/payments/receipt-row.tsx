@@ -45,24 +45,23 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now }: ReceiptRow
             {row.display_id && <span className="text-xs text-foreground/70 tabular-nums">#{row.display_id}</span>}
             <ReceiptWaitChip createdAt={row.created_at} now={now} />
           </div>
-          <p className="text-sm text-foreground">
-            <span className="font-bold tabular-nums">{formatIQD(row.amount_iqd)}</span>
-            <span className="text-foreground/70">
-              {" "}
+          <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm text-foreground">
+            <bdi className="font-bold tabular-nums">{formatIQD(row.amount_iqd)}</bdi>
+            <span className="name-dir text-foreground/70">
               {t("by", "عن طريق")} {METHOD_LABEL[row.method]} · {t("sent", "انرسل")} {formatWhen(row.created_at, new Date(now), lang)}
             </span>
           </p>
           <p className="text-xs text-foreground/70">{billingLine(row, lang)}</p>
           {locked && (
             <p className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-[var(--ink-amber)]">
-              <Lock className="w-3 h-3" />
-              {locked}
+              <Lock className="w-3 h-3 shrink-0" />
+              <span className="name-dir">{locked}</span>
             </p>
           )}
           {warnings.map((w) => (
             <p key={w} className="flex items-center gap-1 text-xs font-medium text-[var(--ink-red)]">
               <AlertTriangle className="w-3 h-3 shrink-0" />
-              {w}
+              <span className="name-dir">{w}</span>
             </p>
           ))}
           <ReceiptClaim row={row} myId={myId} canClaim={canDecide} now={now} />

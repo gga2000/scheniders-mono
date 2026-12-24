@@ -11,7 +11,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import type { TopUpPattern } from "@/types/dashboard";
-import { formatIQD } from "@/lib/format";
+import { formatCount, formatIQD } from "@/lib/format";
 
 interface TopUpPatternsProps {
   patterns: TopUpPattern[] | undefined;
@@ -34,10 +34,10 @@ const CustomTooltip = ({
     <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-lg px-3 py-2 text-sm">
       <p className="font-semibold text-foreground mb-1">{label}</p>
       <p className="text-foreground/70">
-        Count: <span className="font-semibold text-foreground">{count}</span>
+        Top-ups: <span className="font-semibold text-foreground">{formatCount(count)}</span>
       </p>
       <p className="text-foreground/70">
-        Avg: <span className="font-semibold text-foreground">{formatIQD(avg)}</span>
+        Average: <span className="font-semibold text-foreground">{formatIQD(avg)}</span>
       </p>
     </div>
   );
@@ -51,23 +51,23 @@ function Skeleton() {
 
 export function TopUpPatterns({ patterns }: TopUpPatternsProps) {
   return (
-    <div className="pastel-card p-5">
+    <div className="pastel-card flex flex-col p-5">
       {/* Header */}
       <div className="flex items-center gap-2 mb-4">
         <div className="w-8 h-8 rounded-xl bg-[var(--pastel-blue)]/40 flex items-center justify-center">
           <Wallet className="w-4 h-4 text-[var(--ink-blue)]" />
         </div>
-        <h3 className="font-bold text-foreground text-sm">Top-Up Patterns, last 90 days</h3>
+        <h3 className="font-bold text-foreground text-sm">Top-up patterns, last 90 days</h3>
       </div>
 
       {!patterns ? (
         <Skeleton />
-      ) : patterns.length === 0 ? (
+      ) : patterns.every((pattern) => pattern.count === 0) ? (
         <p className="text-sm text-foreground/70 text-center py-8">
-          No top-up data available
+          No top-ups in the last 90 days.
         </p>
       ) : (
-        <div style={{ width: "100%", height: 220 }}>
+        <div className="min-h-[220px] w-full flex-1">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
               data={patterns}

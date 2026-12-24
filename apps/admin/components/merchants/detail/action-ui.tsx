@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ANSWER_LOST, ANSWER_LOST_AR, AnswerLost } from "@/lib/answer-lost";
-import { useConsoleLang } from "@/lib/console-lang";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
@@ -46,12 +46,19 @@ export function FieldInput({ className, ...props }: InputHTMLAttributes<HTMLInpu
   return (
     <input
       className={cn(
-        "w-full rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/45 focus:border-foreground/40 disabled:cursor-wait disabled:opacity-60",
+        "w-full rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40 disabled:cursor-wait disabled:opacity-60",
         className,
       )}
       {...props}
     />
   );
+}
+
+/** Why the button under it still waits: only the reason is missing. StaffReasonInput says the rule once something is typed. */
+export function ReasonFirst({ reason, children }: { reason: string; children?: ReactNode }) {
+  const t = useT();
+  if (reason.trim() !== "") return null;
+  return <span className="mb-2 block text-[13px] text-foreground/70">{children ?? t("Write why first.", "اكتب ليش أول.")}</span>;
 }
 
 /** What pressing the button will do, in a sentence, so the press is the confirm. */

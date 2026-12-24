@@ -81,7 +81,7 @@ export function QuickNoteSheet({ leadId, leadName, onClose }: QuickNoteSheetProp
         rows={4}
         autoFocus
         placeholder={`Add a ${TYPES.find((t) => t.type === type)?.label.toLowerCase()}…`}
-        className="w-full resize-none rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-3.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] outline-none focus:border-[var(--primary)]"
+        className="w-full resize-none rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-3.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] outline-none focus:border-foreground"
       />
     </BottomSheet>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
+import Link from "next/link";
 import { m, AnimatePresence } from "framer-motion";
 import { Bell, Check, Wallet, Building2, Clock, AlertTriangle } from "lucide-react";
 import { EASE_CHROME } from "@/lib/animation-constants";
@@ -16,6 +17,7 @@ import { activityKind } from "@/lib/activity-kinds";
 import { useRecentSteps, type RecentStep } from "@/hooks/use-recent-steps";
 import { isNewStep, useBellReadMark } from "@/hooks/use-bell-read-mark";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
+import { EmptyState, SkeletonRows } from "@/components/shared/kit";
 import { StaleLine } from "@/components/shared/stale-line";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 
@@ -150,10 +152,10 @@ export function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.95 }}
             transition={{ duration: 0.2, ease: EASE_CHROME }}
-            className="absolute right-0 top-full mt-2 w-[340px] bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl shadow-2xl z-50 overflow-hidden"
+            className="absolute right-0 top-full mt-2 flex max-h-[calc(100vh-88px)] w-[380px] max-w-[calc(100vw-2rem)] flex-col bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl shadow-2xl z-50 overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--card-border)]">
+            <div className="flex shrink-0 items-center justify-between px-4 py-3 border-b border-[var(--card-border)]">
               <h3 className="text-sm font-semibold text-foreground">Notifications</h3>
               {unreadCount > 0 && (
                 <button
@@ -165,6 +167,8 @@ export function NotificationBell() {
               )}
             </div>
 
+            {/* One scroll for everything that waits and the steps under it */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {/* A check whose read failed: its alarm cannot show, so say so */}
             {unchecked.names.length > 0 && (
               <div role="alert" className="flex items-start gap-3 border-b border-[var(--card-border)] bg-red-500/5 px-4 py-3">
@@ -175,7 +179,7 @@ export function NotificationBell() {
                     type="button"
                     onClick={unchecked.retry}
                     disabled={unchecked.retrying}
-                    className="mt-1 font-semibold text-foreground underline underline-offset-2 disabled:opacity-50"
+                    className="mt-1 font-semibold text-foreground underline underline-offset-2 disabled:text-foreground/60"
                   >
                     {unchecked.retrying ? "Loading" : "Try again"}
                   </button>
@@ -205,7 +209,7 @@ export function NotificationBell() {
             <PrimeLinkRequestsSection requests={openPrime} />
 
             {/* Notifications list */}
-            <div className="max-h-[360px] overflow-y-auto">
+            <div>
               <StaleLine read={recent} what="the recent steps" kept="list" className="px-4 pt-3" />
               {recent.isError && !recent.data ? (
                 <LoadFailedLine
@@ -217,43 +221,54 @@ export function NotificationBell() {
                 />
               ) : recent.isPending ? (
                 // Pending, not loading: the read may still wait for the page's own reads.
-                <div className="px-4 py-8 text-center text-sm text-foreground/70">Loading...</div>
-              ) : nothingToShow ? (
-                <div className="px-4 py-8 text-center text-sm text-foreground/70">
-                  No notifications yet
+                <div className="p-4">
+                  <p className="sr-only">Loading...</p>
+                  <SkeletonRows count={4} row="h-10" />
                 </div>
+              ) : nothingToShow ? (
+                <EmptyState icon={Check} title="Nothing waits for you" />
               ) : (
                 notifications.map((notif) => {
                   const config = getActionConfig(notif.action, notif.details);
                   const isRead = !isNewStep(notif.created_at, readUpTo);
 
-                  return (
-                    <div
-                      key={notif.id}
-                      className={`flex items-start gap-3 px-4 py-3 border-b border-[var(--card-border)] last:border-0 transition-colors ${
-                        isRead ? "opacity-60" : "bg-foreground/[0.02]"
-                      }`}
-                    >
+                  const row = (
+                    <>
                       <span className={`mt-0.5 ${config.color}`}>{config.icon}</span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-foreground">
+                        <p className="text-xs text-foreground">
+                          {notif.actor && <span className="font-semibold">{notif.actor} · </span>}
                           {staffActionText(notif.action, notif.details)}
                         </p>
                         {/* The shop by name: the raw detail values read as ids and "[object Object]". */}
                         {notif.business_name && (
                           <p className="text-xs text-foreground/70 truncate name-dir mt-0.5" title={notif.business_name}>{notif.business_name}</p>
                         )}
-                        <p className="text-xs text-foreground/70 mt-1">
-                          {formatWhen(notif.created_at)}
-                        </p>
+                        <p className="text-xs text-foreground/70 mt-0.5">{formatWhen(notif.created_at)}</p>
                       </div>
-                      {!isRead && (
-                        <span className="w-2 h-2 rounded-full bg-blue-500 mt-1.5 shrink-0" />
-                      )}
+                      {!isRead && <span className="w-2 h-2 rounded-full bg-blue-500 mt-1.5 shrink-0" aria-label="New" role="img" />}
+                    </>
+                  );
+                  const rowClass = `flex items-start gap-3 px-4 py-3 border-b border-[var(--card-border)] last:border-0 ${isRead ? "" : "bg-foreground/[0.02]"}`;
+
+                  // A deleted shop has no name and no page to open.
+                  return notif.tenant_id && notif.business_name ? (
+                    <Link
+                      key={notif.id}
+                      href={`/merchants/${notif.tenant_id}`}
+                      onClick={() => setIsOpen(false)}
+                      className={`${rowClass} transition-colors hover:bg-foreground/[0.05]`}
+                    >
+                      {row}
+                    </Link>
+                  ) : (
+                    <div key={notif.id} className={rowClass}>
+                      {row}
                     </div>
                   );
                 })
               )}
+            </div>
             </div>
           </m.div>
         )}

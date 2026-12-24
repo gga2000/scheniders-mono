@@ -20,6 +20,7 @@ import {
   type PlanRow,
 } from "@/lib/plan-control";
 import { cn } from "@/lib/utils";
+import { shopCount } from "./counts";
 
 /** Which cell the side card is working on. */
 export type PlanCell = { kind: "limit"; plan: EditablePlan; field: LimitField } | { kind: "feature"; key: string };
@@ -88,20 +89,20 @@ export function PlansMatrix({
       {/* Plan heads */}
       <div className={cn(GRID, "border-b border-[var(--card-border)]")}>
         <div className="px-5 py-4">
-          <p className="name-dir text-[13px] text-foreground/60">{t("Click a cell to change it", "دوس على أي خانة حتى تغيرها")}</p>
+          <p className="name-dir text-[13px] text-foreground/70">{t("Click a cell to change it", "دوس على أي خانة حتى تغيرها")}</p>
         </div>
         {plans.map((plan) => (
           <div key={plan.plan} className={cn("border-l border-[var(--card-border)] px-4 py-4", plan.plan === "growth" && "bg-[#EFFF00]/25")}>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <p className="name-dir text-[15px] font-semibold text-foreground">{planWord(plan.plan, lang)}</p>
               {plan.plan === "growth" && (
-                <span className="rounded-full bg-[#1E1E1E] px-2 py-0.5 text-[13px] font-semibold text-[#EFFF00]">{t("We push", "ننصح بيها")}</span>
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#1E1E1E] px-2 py-0.5 text-[13px] font-semibold text-[#EFFF00]">{t("We push", "ننصح بيها")}</span>
               )}
             </div>
             <p className="name-dir mt-1 text-[13px] text-foreground/70">
               {t(
-                `${formatCount(plan.shops)} shops · ${formatCount(plan.paying)} pay · ${formatCount(plan.trial)} on trial`,
-                `${formatCount(plan.shops)} متجر · ${formatCount(plan.paying)} يدفعون · ${formatCount(plan.trial)} تجربة`,
+                `${shopCount(plan.shops, t)} · ${formatCount(plan.paying)} pay · ${formatCount(plan.trial)} on trial`,
+                `${shopCount(plan.shops, t)} · ${formatCount(plan.paying)} يدفعون · ${formatCount(plan.trial)} تجربة`,
               )}
             </p>
           </div>
@@ -115,7 +116,7 @@ export function PlansMatrix({
       <div className={cn(GRID, "border-t border-[var(--card-border)]")}>
         <RowLabel title={t("Fee on a returned parcel", "رسم الطرد الراجع")} note={t("Returns are always free", "الراجع دائماً ببلاش")} />
         {plans.map((plan) => (
-          <div key={plan.plan} className="flex items-center gap-1.5 border-l border-[var(--card-border)] px-4 py-3 text-[14px] text-foreground/60">
+          <div key={plan.plan} className="flex items-center gap-1.5 border-l border-[var(--card-border)] px-4 py-3 text-[14px] text-foreground/70">
             <Lock className="h-3.5 w-3.5" aria-hidden />0
           </div>
         ))}
@@ -162,7 +163,7 @@ export function PlansMatrix({
                         <span key={f.key} className={cn("h-2 w-2 rounded-full", toolOpen(minPlanOf(f), plan.plan) ? "bg-[#1E1E1E] dark:bg-white" : "bg-foreground/15")} />
                       ))}
                     </span>
-                    <span className="text-[13px] tabular-nums text-foreground/60">
+                    <span className="text-[13px] tabular-nums text-foreground/70">
                       {count}/{rows.length}
                     </span>
                   </span>
@@ -218,7 +219,7 @@ function ToolRow({
       )}
     >
       <span className="flex min-w-0 items-center gap-2 py-2.5 pl-11 pr-3 text-[14px] text-foreground/85">
-        <span className="truncate" title={toolName(feature.key, t)}>{toolName(feature.key, t)}</span>
+        <span className="name-dir truncate" title={toolName(feature.key, t)}>{toolName(feature.key, t)}</span>
         {trying > 0 && (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[13px] font-semibold text-violet-800 dark:bg-violet-400/15 dark:text-violet-300">
             <FlaskConical className="h-3 w-3" aria-hidden />
@@ -281,11 +282,11 @@ function LimitRow({
           >
             {change?.kind === "limit" ? (
               <>
-                <span className="text-[15px] font-semibold tabular-nums text-[var(--ink-blue)]">{limitWords(field, change.value, t)}</span>
-                <span className="text-[13px] tabular-nums text-foreground/50 line-through">{limitWords(field, now, t)}</span>
+                <span className="whitespace-nowrap text-[15px] font-semibold tabular-nums text-[var(--ink-blue)]">{limitWords(field, change.value, t)}</span>
+                <span className="text-[13px] tabular-nums text-foreground/70 line-through">{limitWords(field, now, t)}</span>
               </>
             ) : (
-              <span className={cn("tabular-nums text-foreground", field === "base_price_iqd" ? "text-[17px] font-semibold" : "text-[15px]")}>
+              <span className={cn("whitespace-nowrap tabular-nums text-foreground", field === "base_price_iqd" ? "text-[17px] font-semibold" : "text-[15px]")}>
                 {limitWords(field, now, t)}
               </span>
             )}
@@ -299,7 +300,7 @@ function LimitRow({
 function SectionHead({ title, aside }: { title: string; aside?: ReactNode }) {
   return (
     <div className="flex items-center justify-between border-t border-[var(--card-border)] bg-foreground/[0.03] px-5 py-2">
-      <h3 className="text-[13px] font-semibold text-foreground/60">{title}</h3>
+      <h3 className="text-[13px] font-semibold text-foreground/70">{title}</h3>
       {aside}
     </div>
   );
@@ -309,7 +310,7 @@ function RowLabel({ title, note }: { title: string; note?: string }) {
   return (
     <div className="px-5 py-3">
       <p className="name-dir text-[14px] text-foreground">{title}</p>
-      {note && <p className="name-dir text-[13px] text-foreground/55">{note}</p>}
+      {note && <p className="name-dir text-[13px] text-foreground/70">{note}</p>}
     </div>
   );
 }

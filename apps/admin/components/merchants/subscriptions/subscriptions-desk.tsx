@@ -2,9 +2,10 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, SearchX, Store } from "lucide-react";
 import { BulkActionDialog } from "@/components/merchants/bulk-action-dialog";
 import { MerchantBulkBar } from "@/components/merchants/merchant-bulk-bar";
+import { IconTile } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { useSubscriptionDesk } from "@/hooks/use-subscription-desk";
@@ -26,6 +27,7 @@ import { shopsWordAr } from "@/lib/support-owners";
 import { TONE } from "./state-pill";
 import { SubscriptionCard } from "./subscription-card";
 import { SubscriptionSheet } from "./subscription-sheet";
+import { SubscriptionCardsSkeleton, SubscriptionSheetSkeleton } from "./subscriptions-skeleton";
 import { SubscriptionsToolbar } from "./subscriptions-toolbar";
 
 /** The search box waits this long after the last key before it asks the server. */
@@ -35,21 +37,21 @@ function NumbersBar({ bar }: { bar: DeskAnswer["bar"] | undefined }) {
   const t = useT();
   // No numbers until they are read: a zero here would pass for a real total.
   const n = (value: number | undefined) => (value === undefined ? "—" : formatCount(value));
-  const tiles: Array<{ label: string; value: string; note?: string; alert?: boolean }> = [
+  const tiles: Array<{ label: string; value: string; note?: string; alert?: "note" | "value" }> = [
     {
       label: t("Paying shops", "متاجر تدفع"),
       value: n(bar?.paying),
       note: bar ? t(`${formatCount(bar.new_paying_30d)} first paid in 30 days`, `أول دفعة خلال 30 يوم: ${formatCount(bar.new_paying_30d)}`) : undefined,
     },
-    { label: t("Plan prices a month", "أسعار الباقات بالشهر"), value: n(bar?.plan_prices_iqd), note: t("IQD, paying shops, list price", "IQD، المتاجر اللي تدفع، السعر الأصلي") },
+    { label: t("Plan prices a month", "أسعار الباقات بالشهر"), value: n(bar?.plan_prices_iqd), note: t("IQD, list price", "IQD، السعر الأصلي") },
     { label: t("Our fees, 30 days", "رسومنا، 30 يوم"), value: n(bar?.fees_30d_iqd), note: "IQD" },
     {
       label: t("Renew in 7 days", "تتجدد خلال 7 أيام"),
       value: n(bar?.renews_7d),
       note: bar ? t(`${formatCount(bar.renews_7d_short)} cannot cover it`, `${formatCount(bar.renews_7d_short)} ما تكفي محفظتهم`) : undefined,
-      alert: (bar?.renews_7d_short ?? 0) > 0,
+      alert: (bar?.renews_7d_short ?? 0) > 0 ? "note" : undefined,
     },
-    { label: t("Locked, not paid", "مقفولة، ما دافعة"), value: n(bar?.locked), note: t("shops", "متاجر"), alert: (bar?.locked ?? 0) > 0 },
+    { label: t("Locked, not paid", "مقفولة، ما دافعة"), value: n(bar?.locked), alert: (bar?.locked ?? 0) > 0 ? "value" : undefined },
     {
       label: t("On trial", "بالتجربة"),
       value: n(bar?.trials),
@@ -61,8 +63,8 @@ function NumbersBar({ bar }: { bar: DeskAnswer["bar"] | undefined }) {
       {tiles.map((tile) => (
         <div key={tile.label} className="px-5 border-r border-white/10 last:border-r-0">
           <p className="text-xs text-white/60">{tile.label}</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums">{tile.value}</p>
-          {tile.note && <p className={cn("mt-0.5 text-xs", tile.alert ? "text-red-300 font-semibold" : "text-white/60")}>{tile.note}</p>}
+          <p className={cn("mt-1 text-2xl font-bold tabular-nums", tile.alert === "value" && "text-red-300")}>{tile.value}</p>
+          {tile.note && <p className={cn("mt-0.5 text-xs", tile.alert === "note" ? "text-red-300 font-semibold" : "text-white/60")}>{tile.note}</p>}
         </div>
       ))}
     </div>
@@ -236,14 +238,15 @@ export function SubscriptionsDesk({ langSwitch }: { langSwitch?: ReactNode }) {
 
       {isLoading ? (
         <div className="space-y-3" aria-busy="true" aria-label={t("Loading the subscriptions", "دا نحمّل الاشتراكات")}>
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-36 rounded-2xl bg-foreground/5 animate-pulse" />
-          ))}
+          {look === "cards" ? <SubscriptionCardsSkeleton /> : <SubscriptionSheetSkeleton />}
         </div>
       ) : isError && !data ? (
         <LoadError what={t("the subscriptions", "الاشتراكات")} shows="list" error={error} onRetry={() => refetch()} retrying={isFetching} />
       ) : shops.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--card-border)] p-10 text-center">
+          <div className="mb-3 flex justify-center">
+            <IconTile icon={state || search.trim() || plan ? SearchX : Store} tone="grey" />
+          </div>
           <p className="text-sm font-semibold text-foreground">
             {lang === "ar"
               ? search.trim()
@@ -257,6 +260,11 @@ export function SubscriptionsDesk({ langSwitch }: { langSwitch?: ReactNode }) {
                   ? `No shop is "${stateFacts(state).label}" right now.`
                   : "No shops yet."}
           </p>
+          {!state && !search.trim() && !plan && (
+            <p className="mt-1 text-xs text-foreground/70">
+              {t("Shops show up here as soon as they sign up.", "المتاجر تطلع هنا أول ما تسجّل.")}
+            </p>
+          )}
           {(state || search.trim() || plan) && (
             <button
               type="button"

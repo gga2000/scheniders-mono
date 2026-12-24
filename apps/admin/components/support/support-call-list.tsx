@@ -24,7 +24,7 @@ export function SupportCallList({ calls, now }: { calls: SupportCall[]; now: num
             <span className="name-dir font-medium text-foreground">
               {call.admin_name}
             </span>
-            <span className="text-xs text-foreground-muted">{formatAgo(call.created_at, now, lang)}</span>
+            <span className="name-dir text-xs text-foreground/70">{formatAgo(call.created_at, now, lang)}</span>
           </p>
           {call.note && (
             <p className="name-dir mt-0.5 text-foreground/80">

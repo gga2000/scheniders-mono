@@ -17,12 +17,12 @@ export function DoorsCard({ doors }: { doors: readonly DoorRow[] }) {
   const insight = doorInsight(doors, t);
 
   return (
-    <Panel title={t("Where shops come from", "منين تجي المتاجر")} aside={<DoorOpen className="h-4 w-4 text-foreground/50" aria-hidden />}>
+    <Panel title={t("Where shops come from", "منين تجي المتاجر")} aside={<DoorOpen className="h-4 w-4 text-foreground/70" aria-hidden />}>
       {doors.length === 0 ? (
         <EmptyState icon={DoorOpen} title={t("No shops yet", "ماكو متاجر بعد")} />
       ) : (
         <>
-          <div className="mb-2 grid grid-cols-[minmax(0,1fr)_64px_64px_64px] gap-3 px-1 text-[13px] text-foreground/50">
+          <div className="mb-2 grid grid-cols-[minmax(0,1fr)_64px_64px_64px] gap-3 px-1 text-[13px] text-foreground/70">
             <span />
             <span className="text-right">{t("Shops", "متاجر")}</span>
             <span className="text-right">{t("Paid", "دفعوا")}</span>
@@ -36,11 +36,11 @@ export function DoorsCard({ doors }: { doors: readonly DoorRow[] }) {
                 <li key={d.door} className="grid grid-cols-[minmax(0,1fr)_64px_64px_64px] items-center gap-3 px-1">
                   <div className="min-w-0">
                     <p className="mb-1.5 flex flex-wrap items-baseline gap-x-2">
-                      <span className={cn("name-dir", "text-[14px] font-semibold", unknown && "text-foreground/55")}>
+                      <span className={cn("name-dir", "text-[14px] font-semibold", unknown && "text-foreground/70")}>
                         {doorName(d.door, t)}
                       </span>
                       {d.details.map((x) => (
-                        <span key={x.detail} className="text-[13px] text-foreground/50" dir="ltr">
+                        <span key={x.detail} className="text-[13px] text-foreground/70" dir="ltr">
                           {x.detail} {x.shops}
                         </span>
                       ))}
@@ -67,7 +67,7 @@ export function DoorsCard({ doors }: { doors: readonly DoorRow[] }) {
               );
             })}
           </ul>
-          <p className="mt-3 flex items-center gap-4 px-1 text-[13px] text-foreground/55">
+          <p className="mt-3 flex items-center gap-4 px-1 text-[13px] text-foreground/70">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-4 rounded-full bg-[#1E1E1E] dark:bg-white" aria-hidden />
               {t("paid at least once", "دفعوا ولو مرة")}
@@ -79,9 +79,9 @@ export function DoorsCard({ doors }: { doors: readonly DoorRow[] }) {
             <span>{t("Orders = average per shop", "الطلبات = المعدل لكل متجر")}</span>
           </p>
           {insight && (
-            <p className="name-dir mt-4 flex items-start gap-2 rounded-2xl bg-[#EFFF00]/35 px-4 py-3 text-[14px] font-medium text-[#1E1E1E] dark:bg-[#EFFF00]/10 dark:text-[#EFFF00]">
+            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-[#EFFF00]/35 px-4 py-3 text-[14px] font-medium text-[#1E1E1E] dark:bg-[#EFFF00]/10 dark:text-[#EFFF00]">
               <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              {insight}
+              <span className="name-dir">{insight}</span>
             </p>
           )}
         </>

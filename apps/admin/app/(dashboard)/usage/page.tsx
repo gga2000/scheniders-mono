@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Calendar, Clock, TrendingUp } from "lucide-react";
+import { Calendar, Clock, PackageOpen, TrendingUp } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -16,11 +16,12 @@ import {
 } from "recharts";
 import { AnimatedCounter } from "@/components/shared/animated-counter";
 import { cn } from "@/lib/utils";
+import { ChartTooltip, EmptyState, PageHead, SkeletonRows } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
-import { formatDateKey, formatDay, formatMonth } from "@/lib/format";
+import { formatCount, formatDateKey, formatDay, formatMonth } from "@/lib/format";
 import { adminFetch } from "@/lib/admin-fetch";
-import { pollEvery } from "@/lib/load-failure";
+import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 
 interface UsageData {
   heatmapData: Array<{ date: string; count: number }>;
@@ -31,9 +32,15 @@ interface UsageData {
   totalOrders: number;
 }
 
+/** A week on the line: its whole piece, and the dashed one to the week still running. */
+type WeekPoint = { week: string; count: number; closed: number | null; running: number | null };
+
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-const orderCount = (n: number) => `${n} ${n === 1 ? "order" : "orders"}`;
+/** "09:00"; the hour after 23 is "00:00". */
+const hourName = (hour: number) => `${String(hour % 24).padStart(2, "0")}:00`;
+
+const orderCount = (n: number) => `${formatCount(n)} ${n === 1 ? "order" : "orders"}`;
 
 function getHeatmapColor(count: number, maxCount: number): string {
   if (count === 0) return "bg-foreground/[0.03]";
@@ -50,8 +57,7 @@ export default function UsagePage() {
   const pageRead = useQuery<UsageData>({
     queryKey: ["admin", "usage"],
     queryFn: async () => {
-      const res = await adminFetch("/api/usage");
-      if (!res.ok) throw new Error("Failed");
+      const res = okOrLoadFailure(await adminFetch("/api/usage"), "the order counts");
       return res.json();
     },
     staleTime: 60_000,
@@ -87,44 +93,77 @@ export default function UsagePage() {
 
   const maxCount = useMemo(() => Math.max(1, ...(heatmapData?.map((d) => d.count) || [1])), [heatmapData]);
 
+  const header = (
+    <>
+      <PageHead title="Orders by hour" note="Orders per day and hour, Baghdad time, last 365 days.">
+        {data && (
+          <p className="flex items-baseline gap-2">
+            <AnimatedCounter value={data.totalOrders} className="text-lg font-bold text-foreground" />
+            <span className="text-sm text-foreground/70">{data.totalOrders === 1 ? "order" : "orders"} in 365 days</span>
+          </p>
+        )}
+      </PageHead>
+      <StaleLine read={pageRead} what="the order counts" />
+    </>
+  );
+
   if (isError && !data) {
-    return <LoadError what="the usage numbers" error={error} onRetry={() => refetch()} retrying={isFetching} />;
+    return (
+      <div className="p-4 md:p-6 space-y-5">
+        {header}
+        <LoadError what="the order counts" error={error} onRetry={() => refetch()} retrying={isFetching} />
+      </div>
+    );
   }
 
   if (isLoading || !data) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <Loader2 className="w-8 h-8 animate-spin text-foreground/70" />
+      <div className="p-4 md:p-6 space-y-5">
+        {header}
+        <SkeletonRows count={1} row="h-60" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <SkeletonRows count={1} row="h-72" />
+          <SkeletonRows count={1} row="h-72" />
+        </div>
+      </div>
+    );
+  }
+
+  if (data.totalOrders === 0) {
+    return (
+      <div className="p-4 md:p-6 space-y-5">
+        {header}
+        <div className="pastel-card">
+          <EmptyState icon={PackageOpen} title="No orders in the last year">
+            The year, the hours and the busiest days fill in from the first order.
+          </EmptyState>
+        </div>
       </div>
     );
   }
 
   // The year of the week in progress: a week tick names its year only when it is another one.
+  const runningWeek = data.weeklyTrend.at(-1)?.week;
+  const lastWeek = data.weeklyTrend.length - 1;
+  const weekPoints: WeekPoint[] = data.weeklyTrend.map((point, i) => ({
+    ...point,
+    closed: i < lastWeek ? point.count : null,
+    running: i >= lastWeek - 1 ? point.count : null,
+  }));
   const thisYear = data.weeklyTrend.at(-1)?.week.slice(0, 4);
 
   return (
     <div className="p-4 md:p-6 space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-[22px] font-semibold text-foreground">Orders by hour</h1>
-          <p className="text-[13px] text-foreground/70">Orders per day and hour, Baghdad time, last 365 days</p>
-          <StaleLine read={pageRead} what="the usage numbers" className="mt-2" />
-        </div>
-        <div className="flex items-center gap-2">
-          <AnimatedCounter value={data.totalOrders} className="text-lg font-bold text-foreground" />
-          <span className="text-sm text-foreground/70">orders in 365 days</span>
-        </div>
-      </div>
+      {header}
 
       {/* Heatmap */}
       <div className="pastel-card p-5 overflow-x-auto">
-        <h2 className="text-sm font-semibold text-foreground/70 mb-4 flex items-center gap-2">
+        <h2 className="text-[15px] font-semibold text-foreground mb-4 flex items-center gap-2">
           <Calendar className="w-4 h-4" />
-          Activity Heatmap
+          Orders each day
         </h2>
 
-        <div className="min-w-[700px]">
+        <div className="min-w-[1000px]">
           {/* Month labels: each sits over the first week of its month */}
           <div className="relative h-3 mb-1">
             {(() => {
@@ -141,7 +180,7 @@ export default function UsagePage() {
                 <span
                   key={`${l.label}-${l.offset}`}
                   className="text-xs text-foreground/70 absolute"
-                  style={{ left: `${l.offset * 14 + 32}px` }}
+                  style={{ left: `${l.offset * 18 + 30}px` }}
                 >
                   {l.label}
                 </span>
@@ -154,9 +193,9 @@ export default function UsagePage() {
             {/* Day labels */}
             <div className="flex flex-col gap-0.5 mr-1 shrink-0">
               {DAY_LABELS.map((label, i) => (
-                <div key={label} className="h-[12px] flex items-center">
+                <div key={label} className="h-4 flex items-center">
                   {i % 2 === 1 && (
-                    <span className="text-xs text-foreground/70 w-6 text-right pr-1">{label}</span>
+                    <span className="text-xs leading-none text-foreground/70 w-6 text-right pr-1">{label}</span>
                   )}
                 </div>
               ))}
@@ -167,12 +206,12 @@ export default function UsagePage() {
               <div key={wi} className="flex flex-col gap-0.5">
                 {Array.from({ length: 7 }, (_, dayIdx) => {
                   const cell = week.find((c) => c.dayOfWeek === dayIdx);
-                  if (!cell) return <div key={dayIdx} className="w-[12px] h-[12px]" />;
+                  if (!cell) return <div key={dayIdx} className="w-4 h-4" />;
                   return (
                     <div
                       key={dayIdx}
                       className={cn(
-                        "w-[12px] h-[12px] rounded-[2px] transition-colors",
+                        "w-4 h-4 rounded-[2px] transition-colors",
                         getHeatmapColor(cell.count, maxCount),
                       )}
                       title={`${formatDateKey(cell.date)}: ${orderCount(cell.count)}`}
@@ -190,7 +229,7 @@ export default function UsagePage() {
               <div
                 key={ratio}
                 className={cn(
-                  "w-[12px] h-[12px] rounded-[2px]",
+                  "w-4 h-4 rounded-[2px]",
                   getHeatmapColor(Math.ceil(ratio * maxCount), maxCount),
                 )}
               />
@@ -203,17 +242,25 @@ export default function UsagePage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Hourly Distribution */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 mb-4 flex items-center gap-2">
+          <h2 className="text-[15px] font-semibold text-foreground mb-4 flex items-center gap-2">
             <Clock className="w-4 h-4" />
-            Orders by Hour of Day
+            Orders by hour of the day
           </h2>
           <div className="h-[220px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.hourlyCounts.map((count, hour) => ({ hour: `${hour}:00`, count }))}>
+              <BarChart data={data.hourlyCounts.map((count, hour) => ({ hour: hourName(hour), count }))}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" />
                 <XAxis dataKey="hour" tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} interval={2} />
-                <YAxis tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} />
-                <Tooltip />
+                <YAxis tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <Tooltip
+                  cursor={{ fill: "var(--foreground)", fillOpacity: 0.05 }}
+                  content={
+                    <ChartTooltip<{ hour: string; count: number }>
+                      name={(row) => `${row.hour} to ${hourName(Number(row.hour.slice(0, 2)) + 1)}`}
+                      format={(row) => orderCount(row.count)}
+                    />
+                  }
+                />
                 <Bar dataKey="count" fill="#fcd34d" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -222,13 +269,13 @@ export default function UsagePage() {
 
         {/* Weekly Trend */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 mb-4 flex items-center gap-2">
+          <h2 className="text-[15px] font-semibold text-foreground mb-4 flex items-center gap-2">
             <TrendingUp className="w-4 h-4" />
-            Weekly Trend
+            Orders each week
           </h2>
           <div className="h-[220px]">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data.weeklyTrend}>
+              <LineChart data={weekPoints}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" />
                 {/* Week keys ("2025-11-23") printed raw ran into each other and off the edge (r4-8). */}
                 <XAxis
@@ -240,8 +287,18 @@ export default function UsagePage() {
                   tickFormatter={(week: string) => formatDateKey(week, week.slice(0, 4) !== thisYear)}
                 />
                 <YAxis tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} allowDecimals={false} />
-                <Tooltip labelFormatter={(week) => `Week of ${formatDateKey(String(week))}`} />
-                <Line type="monotone" dataKey="count" stroke="#86efac" strokeWidth={2} dot={false} />
+                <Tooltip
+                  cursor={{ stroke: "var(--card-border)" }}
+                  content={
+                    <ChartTooltip<WeekPoint>
+                      name={(row) => `Week of ${formatDateKey(row.week)}`}
+                      format={(row) => `${orderCount(row.count)}${row.week === runningWeek ? " so far" : ""}`}
+                    />
+                  }
+                />
+                <Line type="monotone" dataKey="closed" stroke="var(--foreground)" strokeWidth={2} dot={false} />
+                {/* The week still running is not over: its last piece is dashed, not a fall. */}
+                <Line type="monotone" dataKey="running" stroke="var(--foreground)" strokeWidth={2} strokeDasharray="4 4" dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -251,8 +308,8 @@ export default function UsagePage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Busiest Days */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 mb-3">
-            Top 10 Busiest Days
+          <h2 className="text-[15px] font-semibold text-foreground mb-3">
+            10 busiest days
           </h2>
           <div className="space-y-2">
             {data.busiestDays.map((day, i) => (
@@ -261,19 +318,16 @@ export default function UsagePage() {
                 <span className="flex-1 font-medium text-foreground">
                   {formatDay(day.date)}
                 </span>
-                <span className="text-foreground/70 font-mono">{orderCount(day.count)}</span>
+                <span className="text-foreground/70 tabular-nums">{orderCount(day.count)}</span>
               </div>
             ))}
-            {data.busiestDays.length === 0 && (
-              <p className="text-sm text-foreground/70 text-center py-4">No data</p>
-            )}
           </div>
         </div>
 
         {/* Quietest Days */}
         <div className="pastel-card p-5">
-          <h2 className="text-sm font-semibold text-foreground/70 mb-3">
-            Top 10 Quietest Days
+          <h2 className="text-[15px] font-semibold text-foreground mb-3">
+            10 quietest days
           </h2>
           <div className="space-y-2">
             {data.quietestDays.map((day, i) => (
@@ -282,11 +336,11 @@ export default function UsagePage() {
                 <span className="flex-1 font-medium text-foreground">
                   {formatDay(day.date)}
                 </span>
-                <span className="text-foreground/70 font-mono">{orderCount(day.count)}</span>
+                <span className="text-foreground/70 tabular-nums">{orderCount(day.count)}</span>
               </div>
             ))}
             {data.quietestDays.length === 0 && (
-              <p className="text-sm text-foreground/70 text-center py-4">No data</p>
+              <p className="text-sm text-foreground/70 text-center py-4">Shows after more than 10 days with orders.</p>
             )}
           </div>
         </div>

@@ -91,7 +91,7 @@ function LastMessages({ messages, nowMs }: { messages: readonly SentMessage[]; n
                 <p className="name-dir line-clamp-2 text-[14px] text-foreground">
                   {m.body}
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-foreground/60">
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-foreground/70">
                   <span className="name-dir">{m.group_label}</span>
                   <span>{m.sent_at && formatWhen(m.sent_at, new Date(nowMs), lang)}</span>
                   <span className="ml-auto inline-flex items-center gap-1.5 font-semibold text-foreground/80">

@@ -6,10 +6,10 @@ import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
   CircleCheck,
   FileText,
   Flag,
-  Headset,
   Loader2,
   MessageSquare,
   Phone,
@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { CountUp, EmptyState, ToneChip, TONE, type Tone } from "@/components/shared/kit";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
-import { formatCount, formatDayTime, formatIQD, formatTime, formatUntil, formatWhen } from "@/lib/format";
+import { CALLS_AR, SHOPS_AR, countAr, daysAr, formatCount, formatDayTime, formatIQD, formatTime, formatUntil, formatWhen, minutesAr, type ArabicCount } from "@/lib/format";
 import { goalMath, type GoalAnswer } from "@/lib/grow";
 import {
   dayProgress,
@@ -35,6 +35,9 @@ import {
 import type { StaffTask } from "@/lib/staff-tasks";
 import { staffActionText } from "@/lib/staff-actions";
 import {
+  CALL_OUTCOME_LABELS,
+  CALL_OUTCOME_LABELS_AR,
+  CALL_OUTCOMES,
   SHOP_PROBLEM_LABELS,
   SHOP_PROBLEM_LABELS_AR,
   SHOP_PROBLEMS,
@@ -135,22 +138,26 @@ function taskTitle(kind: string, lang: ConsoleLang): string {
   return (lang === "ar" ? SUPPORT_TASK_LABELS_AR : SUPPORT_TASK_LABELS)[kind].title;
 }
 
-const CALL_OUTCOMES: Record<string, { en: string; ar: string }> = {
-  answered: { en: "answered", ar: "جاوب" },
-  no_answer: { en: "no answer", ar: "ما جاوب" },
-  busy: { en: "line busy", ar: "الخط مشغول" },
-  call_later: { en: "asked to call later", ar: "طلب نتصل بعدين" },
-  wrong_number: { en: "wrong number", ar: "الرقم غلط" },
-};
+/** The last call's outcome in Support's words; one it does not know is shown as stored. */
+function outcomeWords(outcome: string, lang: ConsoleLang): string {
+  const known = CALL_OUTCOMES.find((o) => o === outcome);
+  if (!known) return outcome.replace(/_/g, " ");
+  return lang === "ar" ? CALL_OUTCOME_LABELS_AR[known] : CALL_OUTCOME_LABELS[known].toLowerCase();
+}
+
+const HOURS_LATE_AR: ArabicCount = { one: "ساعة", two: "ساعتين", few: "ساعات" };
+const TASKS_AR: ArabicCount = { one: "شغلة", two: "شغلتين", few: "شغلات" };
+const CHATS_AR: ArabicCount = { one: "محادثة", two: "محادثتين", few: "محادثات" };
+const RECEIPTS_AR: ArabicCount = { one: "وصل", two: "وصلين", few: "وصولات" };
 
 /** How late, in whole minutes or hours: "Late 1 h", "متأخر 25 دقيقة". */
 function lateWords(dueAt: string, now: Date, lang: ConsoleLang): string {
   const minutes = Math.max(1, Math.floor((now.getTime() - new Date(dueAt).getTime()) / 60_000));
-  if (minutes < 60) return lang === "ar" ? `متأخر ${minutes} دقيقة` : `Late ${minutes} min`;
+  if (minutes < 60) return lang === "ar" ? `متأخر ${minutesAr(minutes)}` : `Late ${minutes} min`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 48) return lang === "ar" ? `متأخر ${hours} ساعة` : `Late ${hours} h`;
+  if (hours < 48) return lang === "ar" ? `متأخر ${countAr(hours, HOURS_LATE_AR)}` : `Late ${hours} h`;
   const days = Math.floor(hours / 24);
-  return lang === "ar" ? `متأخر ${days} يوم` : `Late ${days} days`;
+  return lang === "ar" ? `متأخر ${daysAr(days)}` : `Late ${days} days`;
 }
 
 function callLine(call: MyWorkCall, now: Date, lang: ConsoleLang): string {
@@ -160,8 +167,7 @@ function callLine(call: MyWorkCall, now: Date, lang: ConsoleLang): string {
     parts.push(lang === "ar" ? `التجربة تخلص ${formatUntil(call.trial_ends_at, now, lang)}` : `trial ends ${formatUntil(call.trial_ends_at, now, lang)}`);
   }
   if (call.last_call) {
-    const said = CALL_OUTCOMES[call.last_call.outcome];
-    const outcome = said ? (lang === "ar" ? said.ar : said.en) : call.last_call.outcome.replace(/_/g, " ");
+    const outcome = outcomeWords(call.last_call.outcome, lang);
     parts.push(lang === "ar" ? `آخر اتصال ${formatWhen(call.last_call.created_at, now, lang)}: ${outcome}` : `last call ${formatWhen(call.last_call.created_at, now, lang)}: ${outcome}`);
   }
   return parts.join(" · ");
@@ -249,11 +255,13 @@ function DayBand({ work, now, goal }: { work: MyWork; now: Date; goal: GoalAnswe
                 {t(`by ${formatDayTime(`${goal.goal.by}T00:00:00+03:00`, now, lang).split(",")[0]}`, `لحد ${formatDayTime(`${goal.goal.by}T00:00:00+03:00`, now, lang).split("،")[0]}`)}
               </p>
             </div>
-            <p className="text-[16px] font-semibold tabular-nums">
-              {formatCount(math.now)} <span className="text-white/50">/ {formatCount(math.target)}</span>
+            <p className="flex items-baseline gap-2 text-[16px] font-semibold tabular-nums">
+              <span lang="en">
+                {formatCount(math.now)} <span className="text-white/60">/ {formatCount(math.target)}</span>
+              </span>
               <span
                 className={cn(
-                  "ms-2 text-[13px] font-medium",
+                  "name-dir text-[13px] font-medium",
                   math.state === "reached" || math.state === "on_pace" ? "text-[#7fe0a6]" : "text-[#fcd34d]",
                 )}
               >
@@ -312,7 +320,7 @@ interface EntryGroup {
 }
 
 const GROUPS: Record<string, Omit<EntryGroup, "key" | "entries">> = {
-  task: { en: "From Ali", ar: "من علي", tone: "amber" },
+  task: { en: "Tasks for you", ar: "شغلات الك", tone: "amber" },
   late: { en: "Late calls", ar: "اتصالات متأخرة", tone: "red" },
   chat: { en: "Chats waiting", ar: "محادثات تنتظر", tone: "violet" },
   receipt: { en: "Receipts to check", ar: "وصولات للفحص", tone: "green" },
@@ -344,7 +352,7 @@ function GroupHead({ tone, count, children }: { tone: Tone | "violet"; count: nu
     <h3 className="mb-2 flex items-center gap-2 px-1 text-[13px] font-semibold text-foreground/70">
       <span aria-hidden="true" className={cn("h-3.5 w-1 rounded-full", bar)} />
       {children}
-      <span className="tabular-nums text-foreground/45">{count}</span>
+      <span className="tabular-nums text-foreground/70">{count}</span>
       <span aria-hidden="true" className="h-px flex-1 bg-[var(--card-border)]" />
     </h3>
   );
@@ -384,31 +392,33 @@ function TodoList({
         </div>
       </header>
 
-      {work.calls.unowned > 0 && (
-        <p className="mx-5 mt-3 rounded-xl bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground/70">
-          {t(
-            `${work.calls.unowned} more calls due on shops with no support person. Give them an owner on Merchants.`,
-            `اكو ${work.calls.unowned} اتصال بعد على متاجر ما عدها مسؤول. انطيها مسؤول من صفحة التجار.`,
-          )}
-        </p>
-      )}
-
       <div className="max-h-[calc(100dvh-300px)] min-h-[240px] overflow-y-auto">
+        {work.calls.unowned > 0 && (
+          <p className="mx-3 mt-3 rounded-xl bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground/70">
+            {t(
+              `${work.calls.unowned === 1 ? "1 more call is" : `${work.calls.unowned} more calls are`} due on shops with no support person. `,
+              `اكو ${countAr(work.calls.unowned, CALLS_AR)} بعد على متاجر ما عدها مسؤول. `,
+            )}
+            <Link href="/merchants" className="font-semibold text-foreground underline underline-offset-2">
+              {t("Give them one on Merchants", "انطيها مسؤول من صفحة المتاجر")}
+            </Link>
+          </p>
+        )}
         {entries.length === 0 && doneTasks.length === 0 ? (
           <EmptyState icon={CircleCheck} title={t("Nothing waiting on you", "ماكو شي ينتظرك")}>
             {t(
-              "Tasks from Ali, your calls, chats, receipts and shops in trouble line up here, most urgent first.",
-              "شغل علي، اتصالاتك، المحادثات، الوصولات والمتاجر اللي بيها مشكلة تتصف هنا، الأهم أول.",
+              "Tasks given to you, your calls, chats, receipts and shops in trouble line up here, most urgent first.",
+              "الشغلات اللي انطوك ياها، اتصالاتك، المحادثات، الوصولات والمتاجر اللي بيها مشكلة تتصف هنا، الأهم أول.",
             )}
           </EmptyState>
         ) : (
-          <div className="grid gap-4 p-3">
+          <div className="grid grid-cols-1 gap-4 p-3">
             {groupEntries(entries).map((group) => (
               <section key={group.key} aria-label={t(group.en, group.ar)}>
                 <GroupHead tone={group.tone} count={group.entries.length}>
                   {t(group.en, group.ar)}
                 </GroupHead>
-                <ul className="grid gap-2">
+                <ul className="grid grid-cols-1 gap-2">
                   {group.entries.map((entry) => (
                     <EntryRow key={entry.key} entry={entry} now={now} onOpenShop={onOpenShop} onTickTask={onTickTask} ticking={entry.kind === "task" && entry.task.id === tickingTaskId} />
                   ))}
@@ -420,7 +430,7 @@ function TodoList({
                 <GroupHead tone="green" count={doneTasks.length}>
                   {t("Tasks done today", "شغلات خلصت اليوم")}
                 </GroupHead>
-                <ul className="grid gap-2">
+                <ul className="grid grid-cols-1 gap-2">
                   {doneTasks.map((task) => (
                     <TaskRow key={`done:${task.id}`} task={task} now={now} onOpenShop={onOpenShop} onTickTask={onTickTask} ticking={task.id === tickingTaskId} />
                   ))}
@@ -430,7 +440,7 @@ function TodoList({
           </div>
         )}
         {hidden > 0 && (
-          <p className="px-5 pb-3 text-[13px] text-foreground/60">
+          <p className="px-5 pb-3 text-[13px] text-foreground/70">
             {t(`${hidden} more on their pages: use the counts above.`, `اكو ${hidden} بعد بصفحاتها: دوس على الأرقام فوق.`)}
           </p>
         )}
@@ -493,7 +503,7 @@ function Line({
           {title}
         </div>
         {line && (
-          <div className="mt-0.5 truncate text-[13px] text-foreground/65" title={lineText}>
+          <div className="name-dir mt-0.5 truncate text-[13px] text-foreground/70" title={lineText}>
             {line}
           </div>
         )}
@@ -515,11 +525,16 @@ function KindMark({ icon: Icon, tone }: { icon: LucideIcon; tone: Tone | "violet
   );
 }
 
+/** "#100181", its own item: inside an Arabic line the sign jumped to the far end. */
+function ShopNumber({ number }: { number: number }) {
+  return <span lang="en" className="shrink-0 text-[13px] font-normal tabular-nums text-foreground/70">#{number}</span>;
+}
+
 function ShopName({ name, number }: { name: string; number: number | null }) {
   return (
     <>
-      <span className="truncate" title={name}>{name}</span>
-      {number !== null && <span className="shrink-0 text-[13px] font-normal tabular-nums text-foreground/50">#{number}</span>}
+      <span className="name-dir min-w-0 truncate" title={name}>{name}</span>
+      {number !== null && <ShopNumber number={number} />}
     </>
   );
 }
@@ -574,7 +589,7 @@ function EntryRow({
         mark={<KindMark icon={MessageSquare} tone="violet" />}
         title={<ShopName name={chat.business_name} number={chat.display_id} />}
         titleText={chat.business_name}
-        line={<span className="text-foreground/80">“{preview}”</span>}
+        line={`“${preview}”`}
         lineText={preview}
         side={
           <>
@@ -601,7 +616,7 @@ function EntryRow({
         titleText={r.business_name}
         line={
           <>
-            <span className="font-semibold tabular-nums text-foreground">{formatIQD(r.amount_iqd)}</span>
+            <span lang="en" className="inline-block font-semibold tabular-nums text-foreground">{formatIQD(r.amount_iqd)}</span>
             <span> · {t(`receipt sent ${formatWhen(r.created_at, now, lang)}`, `وصل انرسل ${formatWhen(r.created_at, now, lang)}`)}</span>
           </>
         }
@@ -632,7 +647,7 @@ function EntryRow({
   );
 }
 
-/** A task from Ali: a tick box, the gold "from Ali" mark, the words, the shop and the time. */
+/** A task from a super admin: a tick box, the gold "From Ali" mark, the words, the shop and the time. */
 function TaskRow({
   task,
   now,
@@ -649,8 +664,7 @@ function TaskRow({
   const t = useT();
   const lang = useConsoleLang();
   const done = task.done_at !== null;
-  const shopWords = task.business_name ? `${task.business_name}${task.display_id !== null ? ` #${task.display_id}` : ""}` : null;
-  const lineText = [task.note, shopWords].filter(Boolean).join(" · ");
+  const lineText = [task.note, task.business_name].filter(Boolean).join(" · ");
   return (
     <Line
       highlight={!done}
@@ -676,11 +690,18 @@ function TaskRow({
             <Flag className="h-3 w-3" aria-hidden="true" />
             {t(`From ${task.from_name}`, `من ${task.from_name}`)}
           </span>
-          <span className={cn("truncate", done && "text-foreground/50 line-through")} title={task.title}>{task.title}</span>
+          <span className={cn("name-dir min-w-0 truncate", done && "text-foreground/70 line-through")} title={task.title}>{task.title}</span>
         </>
       }
       titleText={task.title}
-      line={lineText || undefined}
+      line={
+        lineText ? (
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className="name-dir min-w-0 truncate" title={lineText}>{lineText}</span>
+            {task.business_name && task.display_id !== null && <ShopNumber number={task.display_id} />}
+          </span>
+        ) : undefined
+      }
       lineText={lineText}
       side={
         done ? (
@@ -731,14 +752,14 @@ function DoneToday({ items, count, now }: { items: MyWorkDone[]; count: number; 
     <section aria-label={t("Done today", "خلصت اليوم")} className="pastel-card p-5">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-[15px] font-semibold text-foreground">{t("Done today", "خلصت اليوم")}</h2>
-        <span className="text-[13px] tabular-nums text-foreground/60">{count}</span>
+        <span className="text-[13px] tabular-nums text-foreground/70">{count}</span>
       </div>
       {items.length === 0 ? (
-        <p className="text-[13px] text-foreground/60">
+        <p className="text-[13px] text-foreground/70">
           {t("Your calls, replies and checks today will line up here.", "اتصالاتك وردودك وفحوصاتك اليوم تتصف هنا.")}
         </p>
       ) : (
-        <ol className="grid gap-2.5">
+        <ol className="grid grid-cols-1 gap-2.5">
           {items.slice(0, 5).map((item, i) => (
             <li key={`${item.at}-${i}`} className="flex items-start gap-2.5">
               <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full", TONE.green.soft)}>
@@ -747,9 +768,16 @@ function DoneToday({ items, count, now }: { items: MyWorkDone[]; count: number; 
               <div className="min-w-0">
                 <p className="truncate text-[13px] text-foreground" title={doneWords(item, lang)}>
                   {doneWords(item, lang)}
-                  {item.business_name && <span className="text-foreground/60"> · {item.business_name}</span>}
                 </p>
-                <p className="text-[13px] tabular-nums text-foreground/50">{formatWhen(item.at, now, lang)}</p>
+                <div className="flex min-w-0 items-baseline gap-1.5 text-[13px] text-foreground/70">
+                  {item.business_name && (
+                    <>
+                      <span className="name-dir min-w-0 truncate" title={item.business_name}>{item.business_name}</span>
+                      <span aria-hidden="true">·</span>
+                    </>
+                  )}
+                  <span className="name-dir shrink-0 tabular-nums">{formatWhen(item.at, now, lang)}</span>
+                </div>
               </div>
             </li>
           ))}
@@ -761,16 +789,17 @@ function DoneToday({ items, count, now }: { items: MyWorkDone[]; count: number; 
 
 /* ---------------------------------- team ---------------------------------- */
 
-function teamLine(m: MyWorkTeamMember, tasks: number, lang: ConsoleLang): string {
-  const parts: string[] = [];
+/** What waits on one person, each kind as its icon and count; the words are on the pointer. */
+function teamParts(m: MyWorkTeamMember, tasks: number, lang: ConsoleLang): Array<{ icon: LucideIcon; count: number; words: string }> {
   const ar = lang === "ar";
-  if (tasks) parts.push(ar ? `${tasks} من علي` : `${tasks} from Ali`);
-  if (m.calls) parts.push(ar ? `${m.calls} اتصال` : `${m.calls} call${m.calls === 1 ? "" : "s"}`);
-  if (m.chats) parts.push(ar ? `${m.chats} محادثة` : `${m.chats} chat${m.chats === 1 ? "" : "s"}`);
-  if (m.shops) parts.push(ar ? `${m.shops} متجر بمشكلة` : `${m.shops} shop${m.shops === 1 ? "" : "s"} in trouble`);
-  if (m.receipts) parts.push(ar ? `${m.receipts} وصل` : `${m.receipts} receipt${m.receipts === 1 ? "" : "s"}`);
-  if (parts.length === 0) return ar ? "ماكو شي ينتظر" : "Nothing waiting";
-  return parts.join(" · ");
+  const en = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  return [
+    { icon: Flag, count: tasks, words: ar ? countAr(tasks, TASKS_AR) : en(tasks, "task", "tasks") },
+    { icon: Phone, count: m.calls, words: ar ? countAr(m.calls, CALLS_AR) : en(m.calls, "call", "calls") },
+    { icon: MessageSquare, count: m.chats, words: ar ? countAr(m.chats, CHATS_AR) : en(m.chats, "chat", "chats") },
+    { icon: AlertTriangle, count: m.shops, words: ar ? `${countAr(m.shops, SHOPS_AR)} بمشكلة` : en(m.shops, "shop in trouble", "shops in trouble") },
+    { icon: FileText, count: m.receipts, words: ar ? countAr(m.receipts, RECEIPTS_AR) : en(m.receipts, "receipt", "receipts") },
+  ].filter((part) => part.count > 0);
 }
 
 function TeamToday({
@@ -791,12 +820,13 @@ function TeamToday({
   return (
     <section aria-label={t("Team today", "الفريق اليوم")} className="pastel-card p-5">
       <div className="mb-3 flex items-center gap-2">
-        <Users className="h-4 w-4 text-foreground/60" aria-hidden="true" />
+        <Users className="h-4 w-4 text-foreground/70" aria-hidden="true" />
         <h2 className="text-[15px] font-semibold text-foreground">{t("Team today", "الفريق اليوم")}</h2>
       </div>
       <ul className="grid grid-cols-1 gap-1">
         {team.map((m) => {
           const me = m.id === personId;
+          const parts = teamParts(m, taskCounts[m.id] ?? 0, lang);
           const body = (
             <>
               <span
@@ -809,12 +839,26 @@ function TeamToday({
                 {(Array.from(m.name.trim())[0] ?? "?").toUpperCase()}
               </span>
               <span className="min-w-0 flex-1 text-start">
-                <span className="block name-dir truncate text-[13px] font-semibold text-foreground" title={m.name}>{m.name}</span>
-                <span className="block truncate text-[13px] text-foreground/60" title={teamLine(m, taskCounts[m.id] ?? 0, lang)}>{teamLine(m, taskCounts[m.id] ?? 0, lang)}</span>
-              </span>
-              <span className="shrink-0 text-[13px] tabular-nums text-foreground/60" title={t("Done today", "خلصت اليوم")}>
-                <Headset className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
-                {m.done}
+                <span className="flex items-baseline gap-2 text-[13px]">
+                  <span className="name-dir min-w-0 flex-1 truncate font-semibold text-foreground" title={m.name}>{m.name}</span>
+                  <span className="inline-flex shrink-0 items-center gap-1 tabular-nums text-foreground/70" title={t("Done today", "خلصت اليوم")}>
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="name-dir">{t(`${m.done} done`, `خلص ${m.done}`)}</span>
+                  </span>
+                </span>
+                {parts.length === 0 ? (
+                  <span className="name-dir block text-[13px] text-foreground/70">{t("Nothing waiting", "ماكو شي ينتظر")}</span>
+                ) : (
+                  <span className="mt-0.5 flex flex-wrap gap-x-2.5 text-[13px] tabular-nums text-foreground/70">
+                    {parts.map(({ icon: Icon, count, words }) => (
+                      <span key={words} title={words} className="inline-flex items-center gap-1">
+                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span aria-hidden="true">{count}</span>
+                        <span className="sr-only">{words}</span>
+                      </span>
+                    ))}
+                  </span>
+                )}
               </span>
             </>
           );
@@ -842,10 +886,10 @@ function TeamToday({
                   type="button"
                   onClick={() => onGiveTask(m.id)}
                   title={t(`Give ${m.name} a task`, `انطي ${m.name} شغلة`)}
-                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#1E1E1E] px-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E]"
+                  aria-label={t(`Give ${m.name} a task`, `انطي ${m.name} شغلة`)}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1E1E1E] text-white transition-colors hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E] dark:hover:bg-white/90"
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t("Task", "شغلة")}
+                  <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
             </li>

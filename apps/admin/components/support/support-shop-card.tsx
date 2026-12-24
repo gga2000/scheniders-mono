@@ -90,10 +90,10 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
         <p className="name-dir text-base font-bold text-foreground">
           {tenant.business_name}
         </p>
-        <p className="mt-0.5 text-xs text-foreground-muted">
-          {tenant.display_id ? t(`Shop #${tenant.display_id}`, `متجر #${tenant.display_id}`) : t("Shop", "متجر")}
-          {tenant.city ? ` · ${tenant.city}` : ""}
-        </p>
+        <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-foreground/70">
+          {tenant.display_id ? <span className="tabular-nums">#{tenant.display_id}</span> : null}
+          {tenant.city && <span className="name-dir">{tenant.city}</span>}
+        </div>
         <Link
           href={`/merchants/${tenant.id}`}
           className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/5"

@@ -9,7 +9,7 @@ import { useLiveTick } from "@/hooks/use-live-tick";
 import { useSupportLogTask, useSupportTakeShop, useSupportTasks } from "@/hooks/use-support-cases";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
-import { formatDay } from "@/lib/format";
+import { CALLS_AR, ORDERS_AR, countAr, formatDay } from "@/lib/format";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { SupportCallList } from "@/components/support/support-call-list";
 import {
@@ -81,7 +81,7 @@ export function SupportToday() {
       <p className="text-sm text-foreground-muted">
         {t(
           `${list.length} call${list.length === 1 ? "" : "s"} for today, ${mine} of them yours. Merchants who asked for a call come first, then new shops in their first week.`,
-          `${list.length} اتصال لليوم، ${mine} منهم إلك. التجار اللي طلبوا اتصال يجون أول، وبعدين المتاجر الجديدة بأول أسبوع.`,
+          `${countAr(list.length, CALLS_AR)} لليوم، ${mine} منهم إلك. التجار اللي طلبوا اتصال يجون أول، وبعدين المتاجر الجديدة بأول أسبوع.`,
         )}
       </p>
       <ul className="space-y-3">
@@ -114,7 +114,7 @@ function TaskRow({ task, isMine, now }: { task: SupportTask; isMine: boolean; no
               ? t(`${label.title} done`, `${label.title}: تم`)
               : outcome === "no_answer"
                 ? t("Back in 3 hours", "يرجع بعد 3 ساعات")
-                : t("Back tomorrow", "يرجع باجر"),
+                : t("Back tomorrow", "يرجع باچر"),
           );
         },
         onError: (error) => toast.error(error.message),
@@ -132,13 +132,13 @@ function TaskRow({ task, isMine, now }: { task: SupportTask; isMine: boolean; no
             ) : (
               <CalendarCheck className="h-3.5 w-3.5 self-center" />
             )}
-            {label.title}
-            <span className={cn("text-xs font-medium", late ? "text-[var(--ink-red)]" : "text-foreground-muted")}>
+            <span className="name-dir">{label.title}</span>
+            <span className={cn("name-dir text-xs font-medium", late ? "text-[var(--ink-red)]" : "text-foreground-muted")}>
               {formatDue(task.due_at, now, lang)}
             </span>
             {task.attempts > 0 && (
-              <span className="text-xs font-medium text-foreground-muted">
-                · {t("try", "محاولة")} {task.attempts + 1}
+              <span className="name-dir text-xs font-medium text-foreground/70">
+                {t("Try", "محاولة")} {task.attempts + 1}
               </span>
             )}
           </p>
@@ -153,7 +153,7 @@ function TaskRow({ task, isMine, now }: { task: SupportTask; isMine: boolean; no
                 <span dir="ltr">{callBackNumber(task.phone).label}</span>
               </a>
               {task.requested_by && (
-                <span className="text-xs text-foreground-muted">
+                <span className="name-dir text-xs text-foreground/70">
                   {t("asked by", "طلبه")} <span className="name-dir">{task.requested_by}</span>
                 </span>
               )}
@@ -192,12 +192,14 @@ function TaskRow({ task, isMine, now }: { task: SupportTask; isMine: boolean; no
         </span>
         <span className="inline-flex items-center gap-1">
           <PackageCheck className="h-3 w-3" />
-          {task.orders === 0
-            ? t("No orders yet", "ماكو طلبات بعد")
-            : t(`${task.orders.toLocaleString("en-US")} orders`, `${task.orders.toLocaleString("en-US")} طلب`)}
+          <span className="name-dir">
+            {task.orders === 0
+              ? t("No orders yet", "ماكو طلبات بعد")
+              : t(`${task.orders.toLocaleString("en-US")} order${task.orders === 1 ? "" : "s"}`, countAr(task.orders, ORDERS_AR))}
+          </span>
         </span>
         {task.shop_status === "trial" && task.trial_ends_at && (
-          <span>
+          <span className="name-dir">
             {t("Trial ends", "تنتهي التجربة")} {formatDay(task.trial_ends_at, new Date(), lang)}
           </span>
         )}
@@ -214,9 +216,8 @@ function TaskRow({ task, isMine, now }: { task: SupportTask; isMine: boolean; no
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={500}
-          dir="auto"
           placeholder={t("What did they say? (one line, the next person sees it)", "شنو كالوا؟ (سطر واحد، الشخص الجاي يشوفه)")}
-          className="min-w-[220px] flex-1 rounded-full border border-[var(--card-border)] bg-transparent px-3.5 py-1.5 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
+          className="name-dir min-w-[220px] flex-1 rounded-full border border-[var(--card-border)] bg-transparent px-3.5 py-1.5 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
         />
         {CALL_OUTCOMES.map((outcome) => (
           <button

@@ -1,10 +1,11 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { hasPermission } from "@/lib/admin-permissions";
+import { EmptyState, SkeletonRows } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { ReceiptRow } from "@/components/payments/receipt-row";
@@ -43,9 +44,7 @@ export function ReceiptsTab() {
       <StaleLine read={pageRead} what={t("the payments", "الدفعات")} kept="list" />
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-16 text-foreground/70">
-          <Loader2 className="w-5 h-5 animate-spin" />
-        </div>
+        <SkeletonRows count={3} row="h-72" className="space-y-3" />
       ) : data && data.length > 0 ? (
         <div className="space-y-3" data-testid="payments-list">
           {data.map((row) => (
@@ -53,10 +52,10 @@ export function ReceiptsTab() {
           ))}
         </div>
       ) : (
-        <div className="pastel-card flex flex-col items-center gap-2 py-14 text-center" data-testid="payments-empty">
-          <Check className="w-6 h-6 text-[var(--ink-green)]" />
-          <p className="text-sm font-semibold text-foreground">{t("No receipts waiting", "ماكو وصولات تنتظر")}</p>
-          <p className="text-xs text-foreground/70">{t("New receipts show up here and in the bell.", "الوصولات الجديدة تطلع هنا وبالجرس.")}</p>
+        <div className="pastel-card" data-testid="payments-empty">
+          <EmptyState icon={Check} title={t("No receipts waiting", "ماكو وصولات تنتظر")}>
+            {t("New receipts show up here and in the bell.", "الوصولات الجديدة تطلع هنا وبالجرس.")}
+          </EmptyState>
         </div>
       )}
     </div>

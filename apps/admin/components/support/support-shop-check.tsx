@@ -68,17 +68,17 @@ export function SupportShopCheck({ caseId }: { caseId: string }) {
   return (
     <div className="space-y-2">
       <StaleLine read={check} what={t("the shop check", "فحص المتجر")} kept="page" />
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-foreground">
-          {broken > 0
-            ? t(`${broken} broken`, `${broken} خربان`)
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 whitespace-nowrap">
+        <div className="flex items-baseline gap-2 text-xs">
+          <span className="name-dir font-semibold text-foreground">{broken > 0
+            ? t(`${broken} broken`, broken === 1 ? "شي واحد خربان" : `${broken} أشياء خربانة`)
             : look > 0
-              ? t(`${look} worth a look`, `${look} تستاهل نظرة`)
-              : t("All fine", "كلشي تمام")}
-          <span className="ml-1.5 font-normal text-foreground/70">
+              ? t(`${look} worth a look`, look === 1 ? "شي واحد يستاهل نظرة" : `${look} أشياء تستاهل نظرة`)
+              : t("All fine", "كلشي تمام")}</span>
+          <span className="name-dir text-foreground/70">
             {t("at", "الساعة")} {checkedAt}
           </span>
-        </p>
+        </div>
         <button
           type="button"
           onClick={() => check.refetch()}
@@ -97,10 +97,8 @@ export function SupportShopCheck({ caseId }: { caseId: string }) {
             <>
               <Icon className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", className)} aria-label={label} />
               <span className="min-w-0">
-                <span className="font-semibold text-foreground">{line.label}</span>{" "}
-                <span className="name-dir break-words text-foreground/70">
-                  {line.text}
-                </span>
+                <span className="name-dir block font-semibold text-foreground">{line.label}</span>
+                <span className="name-dir block break-words text-foreground/70">{line.text}</span>
               </span>
             </>
           );

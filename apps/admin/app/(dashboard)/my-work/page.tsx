@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
-import { PageHead } from "@/components/shared/kit";
+import { PageHead, SkeletonRows } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
@@ -93,8 +92,12 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
       <StaleLine read={read} what={t("the work list", "قائمة الشغل")} kept="list" />
 
       {read.isLoading ? (
-        <div className="flex justify-center py-32">
-          <Loader2 className="h-8 w-8 animate-spin text-foreground/70" aria-label={t("Loading", "دا نحمّل")} />
+        <div className="grid gap-4" aria-label={t("Loading", "دا نحمّل")}>
+          <SkeletonRows count={1} row="h-[92px]" />
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <SkeletonRows count={7} row="h-[62px]" />
+            <SkeletonRows count={2} row="h-[230px]" />
+          </div>
         </div>
       ) : !work ? (
         <LoadError what={t("your work list", "قائمة شغلك")} shows="list" error={read.error} onRetry={() => read.refetch()} retrying={read.isFetching} />

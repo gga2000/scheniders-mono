@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useCan } from "@/hooks/use-admin-auth";
-import { ArrowLeft, Loader2, Package, Phone, Search, Store, Truck, UserRound } from "lucide-react";
+import { ArrowLeft, Loader2, Package, Phone, Search, Store, Truck, UserRound, X } from "lucide-react";
 import { ToneChip, TONE, type Tone } from "@/components/shared/kit";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 import { StaleLine } from "@/components/shared/stale-line";
@@ -11,6 +11,7 @@ import { orderStatus } from "@/components/merchants/detail/recent-orders-section
 import { useFind } from "@/hooks/use-my-work";
 import { formatCount, formatDayTime, formatIQD, formatWhen } from "@/lib/format";
 import { FIND_MAX_LENGTH, findHint, itemsLine, type FoundCustomer, type FoundOrder, type FoundShop } from "@/lib/my-work";
+import { statusLabel } from "@/types/admin";
 import { cn } from "@/lib/utils";
 
 /*
@@ -99,8 +100,22 @@ export function FindAnything({ onOpenCommandPalette }: { onOpenCommandPalette?: 
         onKeyDown={(e) => {
           if (e.key === "Escape") setOpen(false);
         }}
-        className="h-10 w-full rounded-xl border border-transparent bg-black/5 pl-10 pr-16 text-sm text-foreground transition-colors placeholder:text-foreground-muted focus:border-[var(--primary)] focus:outline-none dark:bg-white/5"
+        className="h-10 w-full rounded-xl border border-transparent bg-black/5 pl-10 pr-16 text-sm text-foreground transition-colors placeholder:text-foreground-muted focus:border-[var(--primary)] focus:outline-none dark:bg-white/5 [&::-webkit-search-cancel-button]:hidden"
       />
+      {text && !busy && (
+        <button
+          type="button"
+          onClick={() => {
+            setText("");
+            setOrder(null);
+          }}
+          aria-label="Clear the search"
+          title="Clear"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-foreground/70 transition-colors hover:bg-foreground/5 hover:text-foreground"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
       {!text && onOpenCommandPalette && (
         <button
           type="button"
@@ -174,7 +189,7 @@ function Quiet({ icon: Icon, children }: { icon: typeof Search; children: ReactN
 function Group({ title, count, more, children }: { title: string; count: number; more?: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="py-1">
-      <h3 className="flex items-center gap-2 px-4 pb-1 pt-2 text-xs font-semibold text-foreground/50">
+      <h3 className="flex items-center gap-2 px-4 pb-1 pt-2 text-xs font-semibold text-foreground/70">
         {title}
         <span className="tabular-nums">{count}</span>
         {more && <span className="ml-auto normal-case tracking-normal">{more}</span>}
@@ -202,9 +217,9 @@ function shopLine(shop: FoundShop): string {
 function ShopBadge({ name, number }: { name: string; number: number | null }) {
   return (
     <span className="inline-flex max-w-[260px] items-center gap-1.5 rounded-lg bg-foreground/[0.05] px-2 py-0.5 text-[13px] text-foreground/80" title={name}>
-      <Store className="h-3.5 w-3.5 shrink-0 text-foreground/50" aria-hidden="true" />
-      <span className="truncate" title={name}>{name}</span>
-      {number !== null && <span className="shrink-0 tabular-nums text-foreground/50">#{number}</span>}
+      <Store className="h-3.5 w-3.5 shrink-0 text-foreground/70" aria-hidden="true" />
+      <span className="name-dir min-w-0 truncate" title={name}>{name}</span>
+      {number !== null && <span className="shrink-0 tabular-nums text-foreground/70">#{number}</span>}
     </span>
   );
 }
@@ -219,15 +234,15 @@ function ShopRow({ shop, onPick }: { shop: FoundShop; onPick: () => void }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className="truncate text-sm font-semibold text-foreground name-dir" title={shop.name}>{shop.name}</span>
-            {shop.number !== null && <span className="shrink-0 text-[13px] tabular-nums text-foreground/50">#{shop.number}</span>}
+            {shop.number !== null && <span className="shrink-0 text-[13px] tabular-nums text-foreground/70">#{shop.number}</span>}
           </span>
-          <span className="block truncate text-[13px] text-foreground/60" title={shopLine(shop)}>
+          <span className="block truncate text-[13px] text-foreground/70" title={shopLine(shop)}>
             {shopLine(shop)}
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1.5 text-[13px] capitalize text-foreground/70">
+        <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-foreground/70">
           <span className={cn("h-2 w-2 rounded-full", SHOP_DOT[shop.status] ?? "bg-gray-400")} aria-hidden="true" />
-          {shop.status === "limited" ? "on hold" : shop.status}
+          {statusLabel(shop.status)}
         </span>
       </button>
     </li>
@@ -249,14 +264,14 @@ function OrderRow({ order, onPick }: { order: FoundOrder; onPick: () => void }) 
           </span>
           <span className="mt-0.5 flex items-center gap-2">
             <ShopBadge name={order.shop_name} number={order.shop_number} />
-            <span className="truncate text-[13px] tabular-nums text-foreground/60" title={[order.phone, order.city].filter(Boolean).join(" · ")}>
+            <span className="truncate text-[13px] tabular-nums text-foreground/70" title={[order.phone, order.city].filter(Boolean).join(" · ")}>
               {[order.phone, order.city].filter(Boolean).join(" · ")}
             </span>
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           <ToneChip tone={ORDER_TONE[status.tone]} className="py-0.5">{status.word}</ToneChip>
-          <span className="text-[13px] tabular-nums text-foreground/60">
+          <span className="text-[13px] tabular-nums text-foreground/70">
             {formatIQD(order.price)} · {formatWhen(order.created_at)}
           </span>
         </span>
@@ -276,13 +291,13 @@ function CustomerRow({ customer }: { customer: FoundCustomer }) {
           <span className="truncate text-sm font-semibold text-foreground name-dir" title={customer.name ?? undefined}>
             {customer.name ?? "No name"}
           </span>
-          <span className="shrink-0 text-[13px] tabular-nums text-foreground/60">{customer.phone}</span>
+          <span className="shrink-0 text-[13px] tabular-nums text-foreground/70">{customer.phone}</span>
         </span>
         <span className="mt-1 flex flex-wrap gap-1.5">
           {customer.shop_list.slice(0, 3).map((s) => (
             <ShopBadge key={s.id} name={s.name} number={s.number} />
           ))}
-          {customer.shop_list.length > 3 && <span className="text-[13px] text-foreground/60">+{customer.shop_list.length - 3}</span>}
+          {customer.shop_list.length > 3 && <span className="text-[13px] text-foreground/70">+{customer.shop_list.length - 3}</span>}
         </span>
       </span>
       <span className="shrink-0 text-right text-[13px] tabular-nums text-foreground/70">
@@ -323,7 +338,7 @@ function OrderCard({ order, onBack, onOpenShop }: { order: FoundOrder; onBack: (
               {order.is_test && <ToneChip tone="grey">Test</ToneChip>}
               {order.is_replacement && <ToneChip tone="violet">Replacement</ToneChip>}
             </p>
-            <p className="mt-1 text-[13px] text-foreground/60">
+            <p className="mt-1 text-[13px] text-foreground/70">
               {formatDayTime(order.created_at)}
               {order.delivered_at && ` · delivered ${formatDayTime(order.delivered_at)}`}
               {order.cancelled_at && ` · cancelled ${formatDayTime(order.cancelled_at)}`}
@@ -331,34 +346,37 @@ function OrderCard({ order, onBack, onOpenShop }: { order: FoundOrder; onBack: (
           </div>
           <span className="shrink-0 text-right">
             <span className="block text-[20px] font-bold tabular-nums text-foreground">{formatIQD(order.price)}</span>
-            {order.delivery_fee ? <span className="text-[13px] tabular-nums text-foreground/60">incl. delivery {formatIQD(order.delivery_fee)}</span> : null}
+            {order.delivery_fee ? <span className="text-[13px] tabular-nums text-foreground/70">incl. delivery {formatIQD(order.delivery_fee)}</span> : null}
           </span>
         </div>
 
-        <p className="mt-4 text-[15px] font-semibold text-foreground name-dir">{order.customer_name ?? "No name"}</p>
-        <dl className="mt-2 grid gap-2">
-          {facts.map((f) => (
-            <div key={f.label} className="flex items-start gap-2.5 text-[13px]">
-              <f.icon className="mt-0.5 h-4 w-4 shrink-0 text-foreground/50" aria-hidden="true" />
-              <dt className="sr-only">{f.label}</dt>
-              <dd className="min-w-0 text-foreground/80">{f.value}</dd>
-            </div>
-          ))}
-        </dl>
+        {/* Under the title, past the back button. */}
+        <div className="pl-11">
+          <p className="mt-4 text-[15px] font-semibold text-foreground name-dir">{order.customer_name ?? "No name"}</p>
+          <dl className="mt-2 grid gap-2">
+            {facts.map((f) => (
+              <div key={f.label} className="flex items-start gap-2.5 text-[13px]">
+                <f.icon className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" aria-hidden="true" />
+                <dt className="sr-only">{f.label}</dt>
+                <dd className="min-w-0 text-foreground/80">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
 
-        <div className="mt-5 flex items-center gap-3 rounded-2xl bg-foreground/[0.04] px-3 py-2.5">
-          <ShopBadge name={order.shop_name} number={order.shop_number} />
-          {order.is_demo && <ToneChip tone="grey">Demo store</ToneChip>}
-          <button
-            type="button"
-            onClick={onOpenShop}
-            className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#1E1E1E] px-3 text-[13px] font-semibold text-white hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E]"
-          >
-            <Store className="h-4 w-4" aria-hidden="true" />
-            Open shop
-          </button>
+          <div className="mt-5 flex items-center gap-3 rounded-2xl bg-foreground/[0.04] px-3 py-2.5">
+            <ShopBadge name={order.shop_name} number={order.shop_number} />
+            {order.is_demo && <ToneChip tone="grey">Demo store</ToneChip>}
+            <button
+              type="button"
+              onClick={onOpenShop}
+              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#1E1E1E] px-3 text-[13px] font-semibold text-white hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E]"
+            >
+              <Store className="h-4 w-4" aria-hidden="true" />
+              Open shop
+            </button>
+          </div>
+          <p className="mt-3 text-[13px] text-foreground/70">Read only. The shop changes its orders in its own app.</p>
         </div>
-        <p className="mt-3 text-[13px] text-foreground/50">Read only. The shop changes its orders in its own app.</p>
       </div>
     </article>
   );

@@ -105,13 +105,16 @@ describe("the shops that need money", () => {
     expect(within(kut).getByText("Owes 3,450 since 26 Nov")).toBeTruthy();
     expect(within(kut).getByText("9,000 IQD")).toBeTruthy();
     expect(within(kut).getByText("25,000 IQD")).toBeTruthy();
-    // 16:40 UTC is 19:40 in Baghdad.
-    expect(within(kut).getByTestId("needs-money-last-reminder").textContent).toContain("Sent 19:40 by Noor");
+    const reminder = within(kut).getByTestId("needs-money-last-reminder");
+    expect(within(reminder).getByText("Sun 29 Nov")).toBeTruthy();
+    expect(within(reminder).getByText("by Noor")).toBeTruthy();
+    // 16:40 UTC is 19:40 in Baghdad; the hour shows on hover.
+    expect(within(reminder).getByTitle("Sun 29 Nov, 19:40")).toBeTruthy();
 
     const najaf = await rowOf("Najaf Gifts");
     expect(within(najaf).getByText("300 IQD").className).not.toContain("ink-red");
     expect(within(najaf).getByText("Runs out in about 2 days")).toBeTruthy();
-    expect(within(najaf).getByText("None yet")).toBeTruthy();
+    expect(within(najaf).getByText("No reminder yet")).toBeTruthy();
     expect(screen.getAllByTestId("needs-money-row").map((row) => within(row).getAllByRole("link")[0]?.textContent)).toEqual([
       "Kut Perfumes",
       "Najaf Gifts",

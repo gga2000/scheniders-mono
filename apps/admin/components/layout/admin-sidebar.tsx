@@ -90,7 +90,7 @@ function MenuEntry({
         href={section.href}
         onClick={onNavigate}
         aria-current={open && page === section.href ? "page" : undefined}
-        title={collapsed ? section.label : undefined}
+        title={collapsed ? (badge ? `${section.label}: ${badge.label}` : section.label) : undefined}
         className={cn(
           "relative flex items-center rounded-xl py-2.5 transition-colors",
           collapsed ? "justify-center" : "gap-3 px-3",
@@ -122,7 +122,7 @@ function MenuEntry({
           onToggle={() => stacks.toggle(section.href, stackOpen)}
           label={section.label}
           accent={MARK}
-          className="bottom-0.5 right-1.5"
+          className="bottom-0 right-1"
         />
       )}
       </div>

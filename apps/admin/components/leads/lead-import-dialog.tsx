@@ -5,7 +5,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { EASE_CHROME } from "@/lib/animation-constants";
 import { sendJson } from "@/lib/send-json";
-import { readLeadImportResult, type LeadImportOutcome } from "@/lib/lead-import";
+import { leadImportRow, readLeadImportResult, type LeadImportOutcome } from "@/lib/lead-import";
+import { PlatformChip } from "./lead-chips";
+import { isValidIraqiPhone, normalizeIraqiPhone } from "./lead-phone";
 import {
   X,
   Upload,
@@ -18,6 +20,7 @@ import {
   CheckCircle2,
   XCircle,
 } from "lucide-react";
+import type { LeadSourcePlatform } from "@/types/leads";
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -108,9 +111,39 @@ interface ParsedRow {
 interface ValidationResult {
   index: number;
   row: Record<string, string>;
-  valid: boolean;
+  /** Why the server will not save this row; null when it will. The same rule as the server's (leadImportRow). */
+  leftOut: string | null;
+  platform: LeadSourcePlatform | null;
+  /** Saved, but worth a look first. */
   warnings: string[];
 }
+
+function reviewRow(index: number, row: Record<string, string>, repeatedPhones: ReadonlySet<string>): ValidationResult {
+  const read = leadImportRow(row);
+  if (read.kind === "skip") return { index, row, leftOut: "No name", platform: null, warnings: [] };
+  if (read.kind === "bad") return { index, row, leftOut: read.reason, platform: null, warnings: [] };
+  const warnings: string[] = [];
+  if (!row.platform?.trim()) warnings.push("No platform, saved as Other");
+  const phone = row.page_phone?.trim();
+  if (phone && !isValidIraqiPhone(phone)) warnings.push(`Phone "${phone}" is not an Iraqi mobile`);
+  else if (phone && repeatedPhones.has(normalizeIraqiPhone(phone))) warnings.push("Same phone on another row");
+  return { index, row, leftOut: null, platform: read.row.platform, warnings };
+}
+
+/** Phones that more than one row of the file has. */
+function phonesOnTwoRows(rows: readonly Record<string, string>[]): Set<string> {
+  const seen = new Set<string>();
+  const twice = new Set<string>();
+  for (const row of rows) {
+    const phone = normalizeIraqiPhone(row.page_phone ?? "");
+    if (!phone) continue;
+    if (seen.has(phone)) twice.add(phone);
+    seen.add(phone);
+  }
+  return twice;
+}
+
+const rowsWord = (n: number) => `${n} ${n === 1 ? "row" : "rows"}`;
 
 // ── CSV Parser ─────────────────────────────────────────────────────────
 
@@ -216,9 +249,9 @@ function StepIndicator({ currentStep }: { currentStep: WizardStep }) {
               className={cn(
                 "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all",
                 step.num < currentStep
-                  ? "bg-[var(--primary)] text-[var(--primary-fg)]"
+                  ? "bg-foreground text-background"
                   : step.num === currentStep
-                    ? "bg-[var(--primary)] text-[var(--primary-fg)] ring-4 ring-[var(--primary)]/20"
+                    ? "bg-foreground text-background ring-4 ring-foreground/20"
                     : "bg-[var(--foreground)]/10 text-[var(--muted)]"
               )}
             >
@@ -237,7 +270,7 @@ function StepIndicator({ currentStep }: { currentStep: WizardStep }) {
             <div
               className={cn(
                 "w-12 h-0.5 mx-2 mb-4 rounded-full transition-colors",
-                step.num < currentStep ? "bg-[var(--primary)]" : "bg-[var(--foreground)]/10"
+                step.num < currentStep ? "bg-foreground" : "bg-[var(--foreground)]/10"
               )}
             />
           )}
@@ -344,7 +377,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
   // ── Validation ─────────────────────────────────────────────────────
 
   const buildValidationResults = useCallback((): ValidationResult[] => {
-    return rows.map((row, index) => {
+    const mappedRows = rows.map((row) => {
       const mapped: Record<string, string> = {};
       headers.forEach((_, colIdx) => {
         const field = columnMapping[colIdx];
@@ -353,21 +386,10 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
         }
       });
 
-      const warnings: string[] = [];
-      if (!mapped.merchant_name?.trim()) {
-        warnings.push("Missing merchant name");
-      }
-      if (!mapped.platform?.trim()) {
-        warnings.push("Missing platform");
-      }
-
-      return {
-        index,
-        row: mapped,
-        valid: warnings.length === 0,
-        warnings,
-      };
+      return mapped;
     });
+    const repeated = phonesOnTwoRows(mappedRows);
+    return mappedRows.map((row, index) => reviewRow(index, row, repeated));
   }, [rows, headers, columnMapping]);
 
   // ── Import ─────────────────────────────────────────────────────────
@@ -407,19 +429,9 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
   // ── Derived state ──────────────────────────────────────────────────
 
   const previewRows = useMemo(() => rows.slice(0, 3), [rows]);
-  const validCount = useMemo(
-    () => validationResults.filter((r) => r.valid).length,
-    [validationResults]
-  );
-  const warningCount = useMemo(
-    () => validationResults.filter((r) => !r.valid).length,
-    [validationResults]
-  );
-  // A row with no merchant name is left out by the server, so it is not "ready".
-  const namedCount = useMemo(
-    () => validationResults.filter((r) => r.row.merchant_name?.trim()).length,
-    [validationResults]
-  );
+  const leftOutCount = validationResults.filter((r) => r.leftOut !== null).length;
+  const importCount = validationResults.length - leftOutCount;
+  const warningCount = validationResults.filter((r) => r.warnings.length > 0).length;
 
   const slideVariants = {
     enter: (dir: number) => ({ x: dir > 0 ? 80 : -80, opacity: 0 }),
@@ -456,8 +468,8 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
               {/* ── Header ────────────────────────────────────── */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--card-border)]">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[var(--primary)]/10 flex items-center justify-center">
-                    <Upload className="w-5 h-5 text-[var(--primary)]" />
+                  <div className="w-9 h-9 rounded-xl bg-foreground/10 flex items-center justify-center">
+                    <Upload className="w-5 h-5 text-foreground" />
                   </div>
                   <h2 className="text-lg font-bold text-[var(--foreground)]">
                     Import Leads
@@ -500,7 +512,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                         className={cn(
                           "relative flex flex-col items-center justify-center gap-4 p-10 rounded-2xl border-2 border-dashed transition-all cursor-pointer",
                           isDragging
-                            ? "border-[var(--primary)] bg-[var(--primary)]/5"
+                            ? "border-foreground bg-foreground/5"
                             : file
                               ? "border-emerald-500/50 bg-emerald-500/5"
                               : "border-[var(--card-border)] bg-[var(--foreground)]/[0.02] hover:border-[var(--foreground)]/20"
@@ -642,7 +654,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                                     [index]: e.target.value as LeadFieldValue,
                                   }));
                                 }}
-                                className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow"
+                                className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] text-sm focus:outline-none focus:ring-2 focus:ring-foreground/30 transition-shadow"
                               >
                                 {LEAD_FIELDS.map((field) => (
                                   <option key={field.value} value={field.value}>
@@ -684,42 +696,45 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                         </div>
                         <div className="w-px h-8 bg-[var(--card-border)]" />
                         <div className="text-center">
-                          <div className="text-2xl font-bold text-[var(--ink-green)]">{validCount}</div>
+                          <div className="text-2xl font-bold text-[var(--ink-green)]">{importCount}</div>
                           <div className="text-xs text-[var(--muted)]">
-                            Valid
+                            Will be imported
                           </div>
                         </div>
+                        {leftOutCount > 0 && (
+                          <>
+                            <div className="w-px h-8 bg-[var(--card-border)]" />
+                            <div className="text-center">
+                              <div className="text-2xl font-bold text-[var(--ink-red)]">{leftOutCount}</div>
+                              <div className="text-xs text-[var(--muted)]">
+                                Left out
+                              </div>
+                            </div>
+                          </>
+                        )}
                         {warningCount > 0 && (
                           <>
                             <div className="w-px h-8 bg-[var(--card-border)]" />
                             <div className="text-center">
                               <div className="text-2xl font-bold text-[var(--ink-amber)]">{warningCount}</div>
                               <div className="text-xs text-[var(--muted)]">
-                                Warnings
+                                To check
                               </div>
                             </div>
                           </>
                         )}
                         <div className="ml-auto">
                           <p className="text-sm font-semibold text-[var(--foreground)]">
-                            {namedCount} of {validationResults.length} rows will be imported
+                            {importCount} of {rowsWord(validationResults.length)} will be imported
                           </p>
                         </div>
                       </div>
 
-                      {/* Validation Warnings */}
-                      {warningCount > 0 && (
-                        <div className="px-3 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                          <div className="flex items-center gap-2 mb-1">
-                            <AlertTriangle className="w-4 h-4 text-[var(--ink-amber)]" />
-                            <span className="text-xs font-semibold text-[var(--ink-amber)]">
-                              {warningCount} lead{warningCount > 1 ? "s" : ""} with warnings
-                            </span>
-                          </div>
-                          <p className="text-xs text-[var(--ink-amber)]">
-                            A row with no merchant name is left out. A row with no platform is saved as Other.
-                          </p>
-                        </div>
+                      {leftOutCount > 0 && (
+                        <p className="flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-xs font-semibold text-[var(--ink-red)]">
+                          <XCircle className="w-4 h-4 shrink-0" />
+                          {rowsWord(leftOutCount)} will be left out. Fix {leftOutCount === 1 ? "it" : "them"} in the file and choose it again, or go on without.
+                        </p>
                       )}
 
                       {/* Lead List */}
@@ -729,7 +744,9 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                             key={result.index}
                             className="flex items-center gap-3 px-3 py-2 rounded-lg border border-[var(--card-border)] bg-[var(--foreground)]/[0.01]"
                           >
-                            {result.valid ? (
+                            {result.leftOut !== null ? (
+                              <XCircle className="w-4 h-4 text-[var(--ink-red)] shrink-0" />
+                            ) : result.warnings.length === 0 ? (
                               <CheckCircle2 className="w-4 h-4 text-[var(--ink-green)] shrink-0" />
                             ) : (
                               <AlertTriangle className="w-4 h-4 text-[var(--ink-amber)] shrink-0" />
@@ -740,15 +757,21 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                             >
                               {result.row.merchant_name || `Row ${result.index + 1}`}
                             </span>
-                            {result.row.platform && (
-                              <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--foreground)]/5 text-[var(--muted)] shrink-0">
-                                {result.row.platform}
+                            {result.platform && (
+                              <span className="shrink-0">
+                                <PlatformChip platform={result.platform} size="sm" />
                               </span>
                             )}
-                            {!result.valid && (
-                              <span className="ml-auto text-xs text-[var(--ink-amber)] shrink-0">
-                                {result.warnings.join(", ")}
+                            {result.leftOut !== null ? (
+                              <span className="ml-auto max-w-[60%] text-right text-xs font-semibold text-[var(--ink-red)]">
+                                Left out: {result.leftOut}
                               </span>
+                            ) : (
+                              result.warnings.length > 0 && (
+                                <span className="ml-auto max-w-[60%] text-right text-xs text-[var(--ink-amber)]">
+                                  {result.warnings.join(". ")}
+                                </span>
+                              )
                             )}
                           </div>
                         ))}
@@ -771,8 +794,8 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                       {!importResult ? (
                         <>
                           {/* Progress */}
-                          <div className="w-16 h-16 rounded-2xl bg-[var(--primary)]/10 flex items-center justify-center">
-                            <Loader2 className="w-8 h-8 text-[var(--primary)] animate-spin" />
+                          <div className="w-16 h-16 rounded-2xl bg-foreground/10 flex items-center justify-center">
+                            <Loader2 className="w-8 h-8 text-foreground animate-spin" />
                           </div>
                           <div className="text-center">
                             <h3 className="text-base font-bold text-[var(--foreground)] mb-1">
@@ -785,7 +808,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                           <div className="w-full max-w-sm">
                             <div className="h-2 rounded-full bg-[var(--foreground)]/10 overflow-hidden">
                               <motion.div
-                                className="h-full rounded-full bg-[var(--primary)]"
+                                className="h-full rounded-full bg-foreground"
                                 initial={{ width: "0%" }}
                                 animate={{ width: `${Math.min(importProgress, 100)}%` }}
                                 transition={{ duration: 0.3, ease: "easeOut" }}
@@ -904,7 +927,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                       disabled={!file || rows.length === 0}
                       className={cn(
                         "flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all",
-                        "bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90",
+                        "bg-foreground text-background hover:opacity-90",
                         "disabled:opacity-40 disabled:cursor-not-allowed"
                       )}
                     >
@@ -922,7 +945,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                       }
                       className={cn(
                         "flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all",
-                        "bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90",
+                        "bg-foreground text-background hover:opacity-90",
                         "disabled:opacity-40 disabled:cursor-not-allowed"
                       )}
                     >
@@ -947,13 +970,14 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                           // Start import after transition
                           setTimeout(() => handleImport(), 300);
                         }}
+                        disabled={importCount === 0}
                         className={cn(
                           "flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all",
-                          "bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90"
+                          "bg-foreground text-background hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
                         )}
                       >
                         <Upload className="w-4 h-4" />
-                        Import
+                        {importCount === 1 ? "Import 1 lead" : `Import ${importCount} leads`}
                       </button>
                     </>
                   )}
@@ -964,7 +988,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                       onClick={onClose}
                       className={cn(
                         "flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all",
-                        "bg-[var(--primary)] text-[var(--primary-fg)] hover:opacity-90"
+                        "bg-foreground text-background hover:opacity-90"
                       )}
                     >
                       Done

@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { getMerchantCode } from "@scheniders/shared";
 import { useMerchantDetail } from "@/hooks/use-merchant-detail";
-import { ArrowLeft, ExternalLink, FileSpreadsheet, UserCircle, Loader2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileSpreadsheet, UserCircle } from "lucide-react";
 import { storeAddress } from "@scheniders/shared/store-address";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { hasPermission } from "@/lib/admin-permissions";
@@ -37,11 +37,25 @@ function planLine(plan: string): string {
   return plan === "internal" ? planLabel(plan) : `${planLabel(plan)} plan`;
 }
 
+function BackToMerchants() {
+  return (
+    <Link
+      href="/merchants"
+      className="inline-flex items-center gap-1.5 text-sm text-foreground/70 transition-colors hover:text-foreground"
+    >
+      <ArrowLeft className="h-4 w-4" aria-hidden />
+      Back to Merchants
+    </Link>
+  );
+}
+
 const tabs = ["Overview", "Timeline", "Usage", "Team", "Onboarding"] as const;
 type Tab = (typeof tabs)[number];
 
 /** Billing, Notes and Audit became the one Timeline (board m5); old links still land there. */
 const FOLDED_INTO_TIMELINE = new Set(["Billing", "Notes", "Audit"]);
+
+const GREY = "animate-pulse rounded bg-foreground/[0.07] motion-reduce:animate-none";
 
 function tabFrom(value: string | null): Tab {
   if (value && (tabs as readonly string[]).includes(value)) return value as Tab;
@@ -88,8 +102,30 @@ export default function MerchantDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <Loader2 className="w-8 h-8 animate-spin text-foreground/70" />
+      <div className="p-4 md:p-6 space-y-5" aria-busy="true" aria-label="Loading the shop">
+        <BackToMerchants />
+        <div className="pastel-card p-5 md:p-6">
+          <div className="flex items-center gap-4">
+            <div className={`${GREY} h-14 w-14 rounded-2xl`} />
+            <div className="space-y-2">
+              <div className={`${GREY} h-6 w-48`} />
+              <div className={`${GREY} h-4 w-32`} />
+            </div>
+          </div>
+          <div className={`${GREY} mt-8 h-5 w-2/3`} />
+        </div>
+        <div className={`${GREY} h-9 w-80 max-w-full rounded-lg`} />
+        <div className="pastel-card grid grid-cols-2 md:grid-cols-4">
+          {[0, 1, 2, 3].map((n) => (
+            <div key={n} className="space-y-2 px-5 py-4">
+              <div className={`${GREY} h-4 w-24`} />
+              <div className={`${GREY} h-7 w-28`} />
+            </div>
+          ))}
+        </div>
+        <div className="pastel-card h-40 p-5">
+          <div className={`${GREY} h-5 w-40`} />
+        </div>
       </div>
     );
   }
@@ -97,19 +133,18 @@ export default function MerchantDetailPage() {
   // "Not found" is one answer among several: a failed read or a login that may
   // not open the shop must not tell staff the shop does not exist.
   if (isError && !data && loadFailureKind(error) !== "missing") {
-    return <LoadError what="this shop" shows="page" error={error} onRetry={() => refetch()} retrying={isFetching} />;
+    return (
+      <div className="p-4 md:p-6 space-y-4">
+        <BackToMerchants />
+        <LoadError what="this shop" shows="page" error={error} onRetry={() => refetch()} retrying={isFetching} />
+      </div>
+    );
   }
 
   if (!data) {
     return (
       <div className="p-4 md:p-6 space-y-4">
-        <Link
-          href="/merchants"
-          className="inline-flex items-center gap-1.5 text-sm text-foreground/70 hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Merchants
-        </Link>
+        <BackToMerchants />
         <div className="flex flex-col items-center justify-center py-20 text-foreground/70">
           <UserCircle className="w-12 h-12 mb-3" />
           <p className="text-lg font-semibold">Merchant not found</p>
@@ -123,14 +158,7 @@ export default function MerchantDetailPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-5">
-      {/* Back button */}
-      <Link
-        href="/merchants"
-        className="inline-flex items-center gap-1.5 text-sm text-foreground/70 hover:text-foreground transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Back to Merchants
-      </Link>
+      <BackToMerchants />
 
       <StaleLine read={pageRead} what="this shop" kept="page" gone="This shop is no longer there." />
 
@@ -193,7 +221,11 @@ export default function MerchantDetailPage() {
               <ExternalLink className="h-3.5 w-3.5" aria-hidden />
               Open store
             </a>
-            {canViewAsMerchant && <SupportViewButton tenantId={tenant.id} />}
+            {canViewAsMerchant && (
+              <div className="[&>button]:rounded-lg">
+                <SupportViewButton tenantId={tenant.id} />
+              </div>
+            )}
             {canImportProducts && (
               <Link
                 href={`/merchants/${tenant.id}/import`}
@@ -290,7 +322,7 @@ export default function MerchantDetailPage() {
                 : "text-foreground/70 hover:text-foreground"
             }`}
           >
-            {tab}
+            {tab === "Onboarding" ? "Setup" : tab}
           </button>
         ))}
       </div>

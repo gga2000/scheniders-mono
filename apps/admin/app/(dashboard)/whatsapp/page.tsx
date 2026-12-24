@@ -11,10 +11,12 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { answerLostWords } from "@/lib/answer-lost";
 import { sendStep } from "@/lib/send-json";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
+import { EmptyState, PageHead, SkeletonRows, TABLE_HEAD } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import { monthOf } from "@/lib/baghdad-day";
+import { cn } from "@/lib/utils";
 import { formatMonth } from "@/lib/format";
 import { STATUS_LABELS, planLabel } from "@/types/admin";
 import {
@@ -68,7 +70,7 @@ function PauseButton({ shop, canPause }: { shop: WhatsAppReportShop; canPause: b
   });
 
   const status = shop.paused ? (
-    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-[var(--ink-red)]">
+    <span className="whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-[var(--ink-red)]">
       Paused · {shop.pause_reason === "failures" ? "failures" : "by staff"}
     </span>
   ) : (
@@ -78,8 +80,8 @@ function PauseButton({ shop, canPause }: { shop: WhatsAppReportShop; canPause: b
 
   const label = shop.paused ? "Resume" : "Pause";
   return (
-    <div className="flex items-center justify-end gap-2">
-      {status}
+    <div className="flex items-center justify-end gap-2 whitespace-nowrap max-[1360px]:flex-col max-[1360px]:items-end max-[1360px]:gap-1">
+      {!confirming && status}
       {change.isError && <span className="text-xs text-[var(--ink-red)]">Failed, try again</span>}
       {confirming ? (
         <>
@@ -91,8 +93,12 @@ function PauseButton({ shop, canPause }: { shop: WhatsAppReportShop; canPause: b
           >
             {change.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : `Yes, ${label.toLowerCase()}`}
           </button>
-          <button type="button" onClick={() => setConfirming(false)} className="text-xs text-foreground/70 hover:text-foreground">
-            Cancel
+          <button
+            type="button"
+            onClick={() => setConfirming(false)}
+            className="rounded-lg border border-[var(--card-border)] px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-foreground/5"
+          >
+            Back
           </button>
         </>
       ) : (
@@ -135,26 +141,16 @@ export default function WhatsAppPage() {
   });
   const { data, error, isLoading, isError, isFetching, refetch } = pageRead;
 
-  if (isError && !data) {
-    return <LoadError what="the WhatsApp numbers" onRetry={() => refetch()} retrying={isFetching} error={error} />;
-  }
-
   const canPause = role === "super_admin";
   // The first month began on the 16th: its numbers say so where they are read.
   const countedFrom = month === COUNTED_FROM_MONTH ? "counted from 16 Nov" : undefined;
 
   return (
     <div className="p-4 md:p-6 space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-semibold text-foreground">WhatsApp costs</h1>
-          <p className="text-[13px] text-foreground/70 max-w-2xl">
-            Every shop sends from our one number. Shops pay each delivered message from their wallet; we pay during the
-            free trial. A shop whose messages mostly fail is paused so the number stays healthy. Months on Baghdad time,
-            counted from 16 Nov 2026.
-          </p>
-          <StaleLine read={pageRead} what="the WhatsApp numbers" className="mt-2" />
-        </div>
+      <PageHead
+        title="WhatsApp costs"
+        note="Every shop sends from our one number. Shops pay each delivered message from their wallet; we pay during the free trial. A shop whose messages mostly fail is paused so the number stays healthy. Months on Baghdad time, counted from 16 Nov 2026."
+      >
         <div className="flex items-center gap-1 rounded-xl border border-[var(--card-border)] p-1" data-testid="whatsapp-month">
           <button
             type="button"
@@ -177,12 +173,16 @@ export default function WhatsAppPage() {
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
-      </div>
+      </PageHead>
+      <StaleLine read={pageRead} what="the WhatsApp numbers" />
 
-      {isLoading || !data ? (
-        <div className="flex items-center justify-center py-32">
-          <Loader2 className="w-8 h-8 animate-spin text-foreground/70" />
-        </div>
+      {isError && !data ? (
+        <LoadError what="the WhatsApp numbers" onRetry={() => refetch()} retrying={isFetching} error={error} compact />
+      ) : isLoading || !data ? (
+        <>
+          <SkeletonRows count={1} row="h-24" />
+          <SkeletonRows count={6} row="h-16" />
+        </>
       ) : (
         <>
           <NumberStrip columns={4} label="WhatsApp numbers">
@@ -213,13 +213,12 @@ export default function WhatsAppPage() {
 
           <div className="pastel-card p-0 overflow-hidden">
             {data.shops.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-foreground/70">
-                <MessageCircleOff className="w-10 h-10 mb-2" />
-                <p className="text-sm">
-                  No messages delivered in {formatMonth(month)}
-                  {countedFrom ? `, ${countedFrom}` : ""}.
-                </p>
-              </div>
+              <EmptyState
+                icon={MessageCircleOff}
+                title={`No messages delivered in ${formatMonth(month)}${countedFrom ? `, ${countedFrom}` : ""}.`}
+              >
+                A shop shows here after its first delivered message of the month.
+              </EmptyState>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm" data-testid="whatsapp-shops">
@@ -228,9 +227,10 @@ export default function WhatsAppPage() {
                       {["Shop", "Plan", "Messages", "Shop paid", "Trial, on us", "Last 24 hours", "WhatsApp"].map((h, i) => (
                         <th
                           key={h}
-                          className={`p-3 text-xs font-semibold text-foreground/70 ${i < 2 ? "text-left" : "text-right"}`}
+                          className={cn(TABLE_HEAD, "px-3 align-bottom", i >= 2 && "text-right", i === 6 && "sticky right-0 bg-[var(--card-bg)]")}
                         >
                           {h}
+                          {h === "Messages" && <span className="block font-normal">utility + marketing</span>}
                         </th>
                       ))}
                     </tr>
@@ -241,26 +241,26 @@ export default function WhatsAppPage() {
                       const trial = s.trial_utility + s.trial_marketing;
                       return (
                         <tr key={s.tenant_id} className="border-b border-[var(--card-border)] last:border-0 hover:bg-foreground/[0.02]">
-                          <td className="p-3">
+                          <td className="max-w-52 p-3 max-[1360px]:max-w-44">
                             <ShopNameLink id={s.tenant_id} name={s.name} displayId={s.display_id} />
                           </td>
-                          <td className="p-3 text-xs">
+                          <td className="whitespace-nowrap p-3 text-xs">
                             <span className="font-semibold">{planLabel(s.plan)}</span>
-                            <span className="text-foreground/70"> · {STATUS_LABELS[s.status]}</span>
+                            <span className="text-foreground/70 max-[1360px]:block"><span className="max-[1360px]:hidden"> · </span>{STATUS_LABELS[s.status]}</span>
                           </td>
-                          <td className="p-3 text-right tabular-nums">
+                          <td className="whitespace-nowrap p-3 text-right tabular-nums">
                             <span className="font-medium">{number(s.messages)}</span>
                             {s.messages > 0 && (
                               <span className="block text-xs text-foreground/70">
-                                {number(s.utility)} utility · {number(s.marketing)} marketing
+                                {number(s.utility)} + {number(s.marketing)}
                               </span>
                             )}
                           </td>
-                          <td className="p-3 text-right font-medium tabular-nums">
+                          <td className="whitespace-nowrap p-3 text-right font-medium tabular-nums">
                             {s.plan === "internal" ? <span className="text-foreground/70">Our store</span> : iqd(s.shop_paid_iqd)}
                             {s.unpaid > 0 && <span className="block text-xs text-[var(--ink-red)]">{number(s.unpaid)} not paid</span>}
                           </td>
-                          <td className="p-3 text-right tabular-nums">
+                          <td className="whitespace-nowrap p-3 text-right tabular-nums">
                             {trial === 0 ? (
                               <span className="text-foreground/70">0</span>
                             ) : (
@@ -270,7 +270,7 @@ export default function WhatsAppPage() {
                               </>
                             )}
                           </td>
-                          <td className="p-3 text-right tabular-nums">
+                          <td className="whitespace-nowrap p-3 text-right tabular-nums">
                             {s.reached_24h === 0 ? (
                               <span className="text-foreground/70">No sends</span>
                             ) : (
@@ -283,7 +283,7 @@ export default function WhatsAppPage() {
                               </span>
                             )}
                           </td>
-                          <td className="p-3 text-right">
+                          <td className="sticky right-0 min-[1361px]:w-56 bg-[var(--card-bg)] p-3 max-[1360px]:px-2 text-right">
                             <PauseButton shop={s} canPause={canPause} />
                           </td>
                         </tr>

@@ -28,6 +28,7 @@ import { LastActorBadge } from "./last-actor-badge";
 import type { LastActor } from "@/hooks/use-last-actors";
 import { listChurnRisk } from "@/lib/merchant-health";
 import { formatCount, formatWhen } from "@/lib/format";
+import { cityName } from "@/lib/shop-city";
 import { useCan } from "@/hooks/use-admin-auth";
 import { freeDaysKind } from "@/lib/shop-actions";
 import { sendStep } from "@/lib/send-json";
@@ -57,11 +58,11 @@ function lastActiveLine(dateStr: string, lang: ConsoleLang): { text: string; col
 
 /** "1 order" / "طلب واحد", "3 طلبات", "11 طلب": Iraqi counting. */
 function ordersWords(n: number, lang: ConsoleLang): string {
-  if (lang !== "ar") return `${n} ${n === 1 ? "order" : "orders"}`;
+  if (lang !== "ar") return `${formatCount(n)} ${n === 1 ? "order" : "orders"}`;
   if (n === 1) return "طلب واحد";
   if (n === 2) return "طلبين";
   if (n >= 3 && n <= 10) return `${n} طلبات`;
-  return `${n} طلب`;
+  return `${formatCount(n)} طلب`;
 }
 
 export function MerchantCard({
@@ -140,7 +141,7 @@ export function MerchantCard({
         className={cn(
           // The card clips nothing, so its menus (status, alert, health) are
           // not cut off at its edge; the card being used sits above the next.
-          "pastel-card group relative hover:z-10 focus-within:z-10 p-5 transition-all duration-200",
+          "pastel-card group relative hover:z-10 focus-within:z-10 p-5 h-full flex flex-col transition-all duration-200",
           "hover:shadow-[var(--card-shadow-hover)] hover:-translate-y-0.5",
           isSelected &&
             "ring-2 ring-[var(--primary)] ring-offset-1 ring-offset-[var(--background)]"
@@ -235,55 +236,49 @@ export function MerchantCard({
           </div>
         )}
 
-        {/* Brand identity. A grid, so the phone line runs under the status
-            chips: beside them it had room for "+9…" only. */}
-        <div className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 mt-4">
+        {/* Brand identity. The name has the row to itself; beside the status chips it was cut to a few letters. */}
+        <div className="relative grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 mt-4">
           <div
-            className="row-span-2 w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-lg ring-1 ring-black/5 shadow-sm"
+            className="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-lg ring-1 ring-black/5 shadow-sm"
             style={{ backgroundColor: logoBg }}
           >
             {logoChar}
           </div>
           <div className="min-w-0">
             {/* max-w-full: a block button is as wide as its text, so without it a
-                long name ran under the status chips and never got its "…".
-                The title shows the whole name when it is cut. */}
+                long name ran out of the card and never got its "…".
+                The title shows the whole name and the store's address. */}
             <button
               onClick={() => onOpenDetail?.(merchant.id)}
-              title={merchant.business_name}
+              title={`${merchant.business_name} · ${merchant.slug}`}
               className="text-[15px] font-black text-foreground tracking-tight truncate name-dir block max-w-full text-left hover:underline cursor-pointer leading-tight"
             >
               {merchant.business_name}
             </button>
-            <div className="flex items-center gap-2 mt-0.5 min-w-0">
-              <span className="text-xs text-foreground/70 truncate font-medium" title={merchant.slug}>
-                {merchant.slug}
-              </span>
-              <span className="w-0.5 h-0.5 rounded-full bg-foreground/20 shrink-0" />
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 min-w-0">
               <CopyableText
                 value={`#${getMerchantCode(merchant)}`}
                 display={`#${getMerchantCode(merchant)}`}
                 className="text-xs font-black tabular-nums text-violet-600 dark:text-violet-400 shrink-0 tracking-wide"
+                iconClassName="hidden"
               />
-            </div>
-          </div>
-          <div className="flex flex-col items-end gap-1">
-            <MerchantStatusDropdown
-              merchantId={merchant.id}
-              status={merchant.status}
-              trialPayment={merchant.trial_payment ?? "paid"}
-            />
-            {merchant.billing_lock && <LockedChip lock={merchant.billing_lock} />}
-          </div>
-          {merchant.contact_phone && (
-            <div className="col-start-2 col-span-2 flex items-center gap-1 mt-1 min-w-0">
-              <Phone className="w-2.5 h-2.5 text-foreground/35 shrink-0" />
-              <CopyableText
-                value={merchant.contact_phone}
-                className="min-w-0 max-w-full text-xs font-bold tabular-nums text-foreground/70"
+              <MerchantStatusDropdown
+                merchantId={merchant.id}
+                status={merchant.status}
+                trialPayment={merchant.trial_payment ?? "paid"}
               />
+              {merchant.billing_lock && <LockedChip lock={merchant.billing_lock} />}
             </div>
-          )}
+            {merchant.contact_phone && (
+              <div className="flex items-center gap-1 mt-1 min-w-0">
+                <Phone className="w-2.5 h-2.5 text-foreground/35 shrink-0" />
+                <CopyableText
+                  value={merchant.contact_phone}
+                  className="min-w-0 max-w-full text-xs font-bold tabular-nums text-foreground/70"
+                />
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Hero stats: Balance + Revenue (paired big numbers) */}
@@ -291,38 +286,30 @@ export function MerchantCard({
           <div className="min-w-0 row-span-3 grid grid-rows-subgrid">
             <p className="text-xs text-foreground/70 font-black flex items-start gap-1">
               <span className="w-1 h-1 mt-[7px] rounded-full bg-emerald-500 shrink-0" />
-              {t("Balance", "الرصيد")}
+              <span className="name-dir">{t("Balance", "الرصيد")}</span>
             </p>
             <CardMoneyFigure value={balance} />
             <p className="text-xs text-foreground/70 font-medium mt-1 truncate" title={merchant.city || "—"}>
-              {merchant.city || "—"}
+              {merchant.city ? cityName(merchant.city, lang) : "—"}
             </p>
           </div>
           <div className="min-w-0 row-span-3 grid grid-rows-subgrid border-l border-foreground/[0.08] pl-3">
             <p className="text-xs text-foreground/70 font-black flex items-start gap-1">
               <span className="w-1 h-1 mt-[7px] rounded-full bg-violet-500 shrink-0" />
-              {t("Our fees, 30 days", "رسومنا، 30 يوم")}
+              <span className="name-dir">{t("Our fees, 30 days", "رسومنا، 30 يوم")}</span>
             </p>
             <CardMoneyFigure value={fees30d} />
-            <p
-              className="text-xs text-foreground/70 font-medium mt-1 tabular-nums truncate"
-              title={`${ordersWords(orders, lang)}${lastActive ? ` · ${lastActive.text}` : ""}`}
-            >
+            <p className="text-xs text-foreground/70 font-medium mt-1 tabular-nums truncate" title={ordersWords(orders, lang)}>
               {ordersWords(orders, lang)}
-              {lastActive && (
-                <>
-                  <span className="mx-1 text-foreground/70">·</span>
-                  <span className={cn("font-semibold", lastActive.color)}>
-                    {lastActive.text}
-                  </span>
-                </>
-              )}
             </p>
           </div>
+          {lastActive && (
+            <p className={cn("col-span-2 mt-2 pt-2 border-t border-foreground/[0.08] text-xs font-semibold", lastActive.color)}>{lastActive.text}</p>
+          )}
         </div>
 
         {/* Today strip: orders and our fees today. It wraps rather than cut a figure. */}
-        <div className="relative mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-50 to-cyan-50 dark:from-emerald-400/10 dark:to-cyan-400/10 border border-emerald-200/60 dark:border-emerald-400/20">
+        <div className="relative mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-50 to-cyan-50 dark:from-emerald-400/10 dark:to-cyan-400/10 border border-emerald-200/60 dark:border-emerald-400/20">
           <span className="text-xs font-black text-emerald-700 dark:text-emerald-300 flex items-center gap-1 shrink-0">
             <span className={cn(
               "w-1.5 h-1.5 rounded-full",
@@ -331,17 +318,17 @@ export function MerchantCard({
             {t("Today", "اليوم")}
           </span>
           <span className="text-xs font-black text-foreground tabular-nums whitespace-nowrap">
-            {dailyOrders}
-            <span className="text-xs font-bold text-foreground/70 ml-0.5">
+            {formatCount(dailyOrders)}
+            <span className="text-xs font-bold text-foreground/70 ml-1">
               {lang === "ar" ? (dailyOrders >= 3 && dailyOrders <= 10 ? "طلبات" : "طلب") : dailyOrders === 1 ? "order" : "orders"}
             </span>
           </span>
-          <span className="flex items-center gap-2 whitespace-nowrap" title={t(`${formatCount(feesToday)} IQD fees today`, `رسوم اليوم ${formatCount(feesToday)} IQD`)}>
-            <span className="w-0.5 h-0.5 rounded-full bg-foreground/20" />
-            <span className="text-xs font-black text-foreground tabular-nums">
-              {formatCount(feesToday)}
-              <span className="text-xs font-bold text-foreground/70 ml-0.5">{t("IQD fees", "IQD رسوم")}</span>
-            </span>
+          <span
+            className="text-xs font-black text-foreground tabular-nums whitespace-nowrap"
+            title={t(`${formatCount(feesToday)} IQD fees today`, `رسوم اليوم ${formatCount(feesToday)} IQD`)}
+          >
+            {formatCount(feesToday)}
+            <span className="text-xs font-bold text-foreground/70 ml-1">{t("IQD fees", "IQD رسوم")}</span>
           </span>
         </div>
 
@@ -358,7 +345,8 @@ export function MerchantCard({
         )}
 
         {/* Footer: quick-action toolbar */}
-        <div className="relative mt-4 pt-3 border-t border-[var(--card-border)] flex items-center gap-1">
+        <div className="relative mt-auto pt-4">
+        <div className="pt-3 border-t border-[var(--card-border)] flex items-center gap-1">
           {/* Only for someone who may add money; the note and link keep their place. */}
           {can("top_up_wallet") ? (
             <button
@@ -384,6 +372,7 @@ export function MerchantCard({
           >
             <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
+        </div>
         </div>
       </div>
     </MerchantContextMenu>

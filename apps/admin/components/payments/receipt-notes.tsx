@@ -82,10 +82,9 @@ export function ReceiptNotes({ row, canWrite, now }: { row: TopupQueueItem; canW
             onChange={(e) => setText(e.target.value)}
             rows={2}
             maxLength={TOPUP_NOTE_MAX}
-            dir="auto"
             placeholder={t("Add a note for the team", "اكتب ملاحظة للفريق")}
             aria-label={t("Add a note for the team", "اكتب ملاحظة للفريق")}
-            className="min-w-0 flex-1 resize-none rounded-xl bg-white/80 px-3 py-1.5 text-sm ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
+            className="name-dir min-w-0 flex-1 resize-none rounded-xl bg-white/80 px-3 py-1.5 text-sm ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
           />
           <button
             type="button"

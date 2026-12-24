@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
 import { useLeads } from "@/hooks/use-leads";
 import { useLeadAnalytics } from "@/hooks/use-lead-analytics";
 import { useLeadsTableLayout } from "@/hooks/use-leads-table-layout";
@@ -11,7 +10,7 @@ import {
   useUpdateLead,
   useDeleteLead,
 } from "@/hooks/use-lead-mutations";
-import { useLeadStore } from "@/store/use-lead-store";
+import { useActiveFilterCount, useLeadStore } from "@/store/use-lead-store";
 import { useAdminAuth, useCan } from "@/hooks/use-admin-auth";
 import { LeadFilterBar } from "@/components/leads/lead-filter-bar";
 import { LeadForm } from "@/components/leads/lead-form";
@@ -32,17 +31,31 @@ import {
   LayoutGrid,
   Kanban,
   Table2,
+  SearchX,
   ChevronLeft,
   ChevronRight,
   SlidersHorizontal,
+  type LucideIcon,
 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
 import { formatCount } from "@/lib/format";
 import { LoadError } from "@/components/shared/load-error";
+import { EmptyState, PageHead, Segmented } from "@/components/shared/kit";
 import { StaleLine } from "@/components/shared/stale-line";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 
+const viewLabel = (Icon: LucideIcon, word: string) => (
+  <span className="flex items-center gap-1.5">
+    <Icon className="h-4 w-4" />
+    <span className="max-md:sr-only">{word}</span>
+  </span>
+);
+const VIEW_OPTIONS = [
+  { value: "table", label: viewLabel(Table2, "Table") },
+  { value: "kanban", label: viewLabel(Kanban, "Kanban") },
+  { value: "cards", label: viewLabel(LayoutGrid, "Cards") },
+] as const;
 
 export function LeadsDesktopView() {
   const router = useRouter();
@@ -56,8 +69,9 @@ export function LeadsDesktopView() {
   const can = useCan();
   const canEditLayout = role === "super_admin";
 
-  const { page, setPage, viewMode, setViewMode, selectedLeads, toggleLead, selectAll, clearSelection } =
+  const { page, setPage, viewMode, setViewMode, selectedLeads, toggleLead, clearSelection, clearFilters } =
     useLeadStore();
+  const filtered = useActiveFilterCount() > 0;
 
   // Leave edit mode if the table view is no longer active.
   useEffect(() => {
@@ -150,40 +164,14 @@ export function LeadsDesktopView() {
 
 
   return (
+    <>
     <div className="space-y-5 p-5 sm:p-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-semibold text-foreground">Leads</h1>
-          <p className="text-[13px] text-foreground/70">
-            {leadsCountLine({ count: data?.total, neverRead })}
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5">
+      <PageHead
+        title="Leads"
+        note={leadsCountLine({ count: data?.total, neverRead, filtered, finished: analytics?.total_leads })}
+      >
           {/* View Toggle */}
-          <div className="flex items-center bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl p-1">
-            {[
-              { mode: "table" as const, icon: Table2, label: "Table" },
-              { mode: "kanban" as const, icon: Kanban, label: "Kanban" },
-              { mode: "cards" as const, icon: LayoutGrid, label: "Cards" },
-            ].map(({ mode, icon: Icon, label }) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={viewMode === mode}
-                onClick={() => setViewMode(mode)}
-                className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all",
-                  viewMode === mode
-                    ? "bg-[var(--primary)] text-[var(--primary-fg)] shadow-sm"
-                    : "text-[var(--muted)] hover:text-[var(--foreground)]",
-                )}
-                title={label}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="hidden md:inline">{label}</span>
-              </button>
-            ))}
-          </div>
+          <Segmented label="How to show the leads" value={viewMode} options={VIEW_OPTIONS} onChange={setViewMode} />
 
           <button
             onClick={() => setImportOpen(true)}
@@ -200,8 +188,7 @@ export function LeadsDesktopView() {
             <UserPlus className="w-4 h-4" />
             Add Lead
           </button>
-        </div>
-      </div>
+      </PageHead>
 
       {/* Headline numbers in one surface (board v6), each naming its window. */}
       <NumberStrip columns={4} label="Lead numbers">
@@ -271,12 +258,12 @@ export function LeadsDesktopView() {
             <div className="divide-y divide-[var(--card-border)]">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="flex items-center gap-4 px-4 py-3.5">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--card-border)]/40 animate-pulse" />
+                  <div className="w-9 h-9 rounded-lg bg-foreground/[0.08] animate-pulse" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-3 w-40 rounded bg-[var(--card-border)]/40 animate-pulse" />
-                    <div className="h-2.5 w-24 rounded bg-[var(--card-border)]/30 animate-pulse" />
+                    <div className="h-3 w-40 rounded bg-foreground/[0.08] animate-pulse" />
+                    <div className="h-2.5 w-24 rounded bg-foreground/[0.06] animate-pulse" />
                   </div>
-                  <div className="h-5 w-16 rounded-full bg-[var(--card-border)]/40 animate-pulse" />
+                  <div className="h-5 w-16 rounded-full bg-foreground/[0.08] animate-pulse" />
                 </div>
               ))}
             </div>
@@ -291,21 +278,35 @@ export function LeadsDesktopView() {
             </div>
           )
         ) : leads.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-foreground/[0.05] flex items-center justify-center mb-4">
-              <UserPlus className="w-8 h-8 text-[#FF8899]" />
-            </div>
-            <h3 className="text-lg font-bold text-[var(--foreground)] mb-2">No leads yet</h3>
-            <p className="text-sm text-[var(--muted)] mb-6 max-w-sm">
-              Start adding potential merchants to build your sales pipeline.
-            </p>
-            <button
-              onClick={() => setFormOpen(true)}
-              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-foreground text-background text-sm font-bold hover:opacity-90 transition-all shadow-sm"
-            >
-              <UserPlus className="w-4 h-4" />
-              Add Your First Lead
-            </button>
+          <div className="flex flex-col items-center pb-10">
+            {filtered ? (
+              <>
+                <EmptyState icon={SearchX} title="No lead fits this search">
+                  The leads are still here. Clear the search and the filters to see them all.
+                </EmptyState>
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="rounded-xl border border-[var(--card-border)] px-4 py-2 text-sm font-semibold text-foreground hover:bg-foreground/5 transition-colors"
+                >
+                  Clear filters
+                </button>
+              </>
+            ) : (
+              <>
+                <EmptyState icon={UserPlus} title="No leads yet">
+                  Shops you want to bring in show here, from the first message to the day they open.
+                </EmptyState>
+                <button
+                  type="button"
+                  onClick={() => setFormOpen(true)}
+                  className="flex items-center gap-2 rounded-xl bg-foreground px-5 py-2.5 text-sm font-bold text-background hover:opacity-90 transition-opacity"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  Add your first lead
+                </button>
+              </>
+            )}
           </div>
         ) : viewMode === "cards" ? (
           /* Cards View */
@@ -328,7 +329,7 @@ export function LeadsDesktopView() {
             <button
               type="button"
               onClick={() => setFormOpen(true)}
-              className="flex flex-col items-center justify-center gap-2 min-h-[260px] rounded-2xl border-2 border-dashed border-[var(--card-border)] text-[var(--muted)] hover:border-[#A78BFA]/50 hover:text-[#A78BFA] hover:bg-[#A78BFA]/[0.03] transition-colors"
+              className="flex flex-col items-center justify-center gap-2 min-h-[260px] rounded-2xl border-2 border-dashed border-[var(--card-border)] text-[var(--muted)] hover:border-foreground/30 hover:text-foreground hover:bg-foreground/[0.02] transition-colors"
             >
               <div className="w-10 h-10 rounded-xl bg-[var(--card-bg)] flex items-center justify-center">
                 <UserPlus className="w-5 h-5" />
@@ -402,7 +403,9 @@ export function LeadsDesktopView() {
           </div>
         )}
       </div>
+    </div>
 
+      {/* Fixed layers stay outside the spaced column: its gap would lift them off the screen's edge. */}
       {/* Bulk Action Bar */}
       <AnimatePresence>
         {selectedLeads.size > 0 && (
@@ -423,6 +426,6 @@ export function LeadsDesktopView() {
 
       {/* Import Dialog */}
       <LeadImportDialog isOpen={importOpen} onClose={() => setImportOpen(false)} />
-    </div>
+    </>
   );
 }

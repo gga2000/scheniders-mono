@@ -84,6 +84,8 @@ export interface TimelineEntry {
    * Only super admins see the button; the database checks every rule again.
    */
   takeBack?: { txId: string; until: string };
+  /** A call staff logged or changed, and how it ended: its row shows a phone. */
+  call?: CallOutcome;
 }
 
 /** The title, detail and who of an entry in the page's language. */
@@ -104,6 +106,7 @@ const STAFF = "Staff";
 const CREDIT = new Set(["topup", "top_up", "deposit", "refund"]);
 const DEBIT = new Set(["charge", "debit"]);
 const TOP_UP_ACTIONS = new Set(["top_up_wallet", "top_up"]);
+const CALL_ACTIONS = new Set(["support_task_logged", "support_call_edited"]);
 /** The note itself is in the list; the end of a look-only visit has no shop. */
 const SKIP_ACTIONS = new Set(["add_note", "mention_in_note", "support_view_end"]);
 /** Their `reason` is a topic the system set, not words staff typed. */
@@ -654,6 +657,7 @@ export function toTimelineEntries(input: {
       TOP_UP_ACTIONS.has(row.action) || row.action === "bulk_top_up"
         ? (num(row.details?.amount_iqd) ?? num(row.details?.amount))
         : null;
+    const call = CALL_ACTIONS.has(row.action) ? callOutcomeOf(row.details?.outcome) : null;
     changes.push({
       id: `log-${row.id}`,
       kind: amount === null ? "change" : "money",
@@ -664,6 +668,7 @@ export function toTimelineEntries(input: {
       who: logActor(row, names),
       amount,
       walletAfter: num(row.details?.new_balance_iqd),
+      ...(call && { call }),
     });
   }
 

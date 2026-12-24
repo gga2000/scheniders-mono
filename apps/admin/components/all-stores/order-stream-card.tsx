@@ -4,9 +4,9 @@ import { Eye, Loader2, Package, Phone, RotateCcw, Repeat2, UserRound } from "luc
 import { StripCard, ToneChip, useReducedMotion } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { governorateName, groupTone, statusWords, type StreamOrder } from "@/lib/all-stores";
-import { formatCount, formatIQD, formatWhen } from "@/lib/format";
+import { formatCount, formatDayTime, formatIQD, formatWhen } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { PersonTile, ShopBadge } from "./parts";
+import { ItemNames, PersonTile, ShopBadge } from "./parts";
 
 /**
  * One order in the All orders stream, shaped like the merchant app's order
@@ -63,11 +63,15 @@ export function OrderStreamCard({
           ) : (
             <p className="name-dir truncate text-[15px] font-semibold text-foreground" title={order.name ?? undefined}>{order.name ?? t("No name", "بدون اسم")}</p>
           )}
-          <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-foreground/70">
-            <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <div className={cn("mt-0.5 flex gap-1.5 text-[13px] text-foreground/70", revealed ? "items-start" : "items-center")}>
+            <Phone className={cn("h-3.5 w-3.5 shrink-0", revealed && "mt-[3px]")} aria-hidden="true" />
             {revealed ? (
-              <span className="truncate font-semibold tabular-nums text-foreground" lang="en" title={revealed.join(" · ")}>
-                {revealed.join(" · ")}
+              <span className="font-semibold tabular-nums text-foreground" lang="en">
+                {revealed.map((number) => (
+                  <span key={number} className="block whitespace-nowrap">
+                    {number}
+                  </span>
+                ))}
               </span>
             ) : (
               <>
@@ -127,14 +131,12 @@ export function OrderStreamCard({
             )}
           </div>
           <p
-            className="min-w-0 truncate text-[13px] text-foreground/80"
+            className="name-dir min-w-0 truncate text-[13px] text-foreground/80"
             title={order.items.map((i) => `${i.qty > 1 ? `${formatCount(i.qty)} × ` : ""}${i.name ?? ""}${i.variant ? ` (${i.variant})` : ""}`).join("، ")}
           >
-            {order.items
-              .map((i) => `${i.qty > 1 ? `${formatCount(i.qty)}× ` : ""}${i.name ?? t("Item", "منتج")}`)
-              .join("، ")}
-            {more > 0 && <span className="text-foreground/60"> {t(`+${more} more`, `+${more} ثانية`)}</span>}
+            <ItemNames items={order.items} />
           </p>
+          {more > 0 && <span className="name-dir shrink-0 text-[13px] text-foreground/60">{t(`+${more} more`, `و${more} غيرها`)}</span>}
         </div>
         {placeLine && <p className="truncate text-xs text-foreground/60" title={placeLine}>{placeLine}</p>}
       </div>
@@ -155,14 +157,14 @@ export function OrderStreamCard({
           <ToneChip tone={tone}>{statusWords(order.status, lang)}</ToneChip>
         </div>
         <p className="text-[15px] font-semibold tabular-nums text-foreground">{formatIQD(order.price)}</p>
-        <p className="text-xs text-foreground/60" title={new Date(order.at).toLocaleString("en-GB", { timeZone: "Asia/Baghdad" })}>
-          {formatWhen(order.at, now, lang)}
+        <div className="whitespace-nowrap text-xs leading-snug text-foreground/60">
+          <p title={formatDayTime(order.at, now, lang)}>{formatWhen(order.at, now, lang)}</p>
           {order.code && (
-            <span className="ml-1.5 tabular-nums" lang="en">
+            <p className="tabular-nums" lang="en">
               {order.code}
-            </span>
+            </p>
           )}
-        </p>
+        </div>
       </div>
     </StripCard>
   );

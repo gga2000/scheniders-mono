@@ -8,15 +8,16 @@ import {
   deliveredShare,
   governorateName,
   groupTone,
+  shortWhen,
   statusWords,
   type CustomerDetail,
   type CustomerOrder,
   type CustomerPhone,
   type CustomerRow,
 } from "@/lib/all-stores";
-import { formatCount, formatDay, formatIQD, formatWhen } from "@/lib/format";
+import { ORDERS_AR, countAr, formatCount, formatDay, formatIQD, formatWhen } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { PersonTile, ShopBadge, shopTone } from "./parts";
+import { ItemNames, PersonTile, ShopBadge, shareShade } from "./parts";
 
 export interface SamePersonPicker {
   query: string;
@@ -116,7 +117,7 @@ export function CustomerWindowView(props: CustomerWindowViewProps) {
             <OrderLines orders={person.order_list} now={now} />
           </div>
 
-          <aside className="space-y-4">
+          <aside className="space-y-4 lg:sticky lg:top-0">
             <Numbers {...props} />
             <SamePerson picker={props.picker} />
           </aside>
@@ -177,7 +178,7 @@ function OrderSquares({ orders, now }: { orders: readonly CustomerOrder[]; now: 
   );
 }
 
-/** What the person spent at each shop: one ribbon in the shops' colours, then a line per shop. */
+/** What the person spent at each shop: one ribbon, the biggest shop darkest, then a line per shop. */
 function ShopRibbon({ person, now }: { person: CustomerDetail; now: Date }) {
   const t = useT();
   const lang = useConsoleLang();
@@ -188,24 +189,29 @@ function ShopRibbon({ person, now }: { person: CustomerDetail; now: Date }) {
       <h3 className="mb-3 text-[15px] font-semibold text-foreground">{t("Spend at each shop", "الصرف بكل متجر")}</h3>
       {total > 0 ? (
         <div className="mb-4 flex h-3 overflow-hidden rounded-full bg-foreground/[0.06]" role="img" aria-label={person.shop_list.map((s) => `${s.name}: ${formatIQD(s.spent)}`).join(", ")}>
-          {person.shop_list.map((s) =>
-            s.spent > 0 ? <span key={s.id} className={cn("h-3 border-r-2 border-[var(--card-bg)] last:border-r-0", TONE[shopTone(s.id)].solid)} style={{ width: `${(s.spent / total) * 100}%` }} /> : null,
+          {person.shop_list.map((s, i) =>
+            s.spent > 0 ? <span key={s.id} className={cn("h-3 border-r-2 border-[var(--card-bg)] last:border-r-0", shareShade(i))} style={{ width: `${(s.spent / total) * 100}%` }} /> : null,
           )}
         </div>
       ) : (
         <p className="mb-3 text-[13px] text-foreground/60">{t("No delivered order yet, so nothing spent.", "بعد ماكو طلب توصّل، يعني ما صرف شي.")}</p>
       )}
       <ul className="divide-y divide-[var(--card-border)]">
-        {person.shop_list.map((s) => (
+        {person.shop_list.map((s, i) => (
           <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 py-2.5">
             <span className="flex min-w-0 items-center gap-2">
-              <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", TONE[shopTone(s.id)].solid)} aria-hidden="true" />
+              <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", shareShade(i))} aria-hidden="true" />
               <ShopBadge shop={s} />
             </span>
-            <span className="text-right text-xs tabular-nums text-foreground/70">
-              {t(`${s.orders} orders · ${s.delivered} delivered`, `${s.orders} طلب · ${s.delivered} توصّل`)}
-              {s.refused > 0 && <span className="text-[var(--ink-red)]"> · {t(`${s.refused} refused`, `${s.refused} رفض`)}</span>}
-              {s.last_at && <span className="block text-foreground/50">{t(`last ${formatWhen(s.last_at, now, lang)}`, `آخر مرة ${formatWhen(s.last_at, now, lang)}`)}</span>}
+            <span className="text-right text-xs tabular-nums text-foreground/70 [unicode-bidi:plaintext]">
+              {t(`${s.orders} order${s.orders === 1 ? "" : "s"} · ${s.delivered} delivered`, `${countAr(s.orders, ORDERS_AR)} · ${s.delivered} توصّل`)}
+              {s.refused > 0 && (
+                <>
+                  {" · "}
+                  <bdi className="text-[var(--ink-red)]">{t(`${s.refused} refused`, `${s.refused} رفض`)}</bdi>
+                </>
+              )}
+              {s.last_at && <span className="block text-foreground/60 [unicode-bidi:plaintext]">{t(`last ${formatWhen(s.last_at, now, lang)}`, `آخر مرة ${formatWhen(s.last_at, now, lang)}`)}</span>}
             </span>
             <span className="w-28 text-right text-[15px] font-semibold tabular-nums text-foreground">{formatIQD(s.spent)}</span>
           </li>
@@ -226,9 +232,9 @@ function OrderLines({ orders, now }: { orders: readonly CustomerOrder[]; now: Da
         {orders.map((o) => {
           const tone = o.is_return ? "grey" : groupTone(o.group ?? "");
           return (
-            <li key={o.id} className="grid grid-cols-[88px_minmax(0,160px)_minmax(0,1fr)_auto_96px] items-center gap-3 py-2.5">
-              <span className="text-xs text-foreground/70">
-                {formatDay(o.at, now, lang)}
+            <li key={o.id} className="grid grid-cols-[104px_minmax(0,160px)_minmax(0,1fr)_auto_120px] items-center gap-3 py-2.5">
+              <span className="whitespace-nowrap text-xs text-foreground/70" title={formatDay(o.at, now, lang)}>
+                {shortWhen(o.at, now, lang)}
                 {o.code && (
                   <span className="block truncate tabular-nums text-foreground/50" lang="en" title={o.code}>
                     {o.code}
@@ -236,11 +242,11 @@ function OrderLines({ orders, now }: { orders: readonly CustomerOrder[]; now: Da
                 )}
               </span>
               <ShopBadge shop={o.shop} size="xs" showCode={false} />
-              <span className="truncate text-[13px] text-foreground/80" title={o.items.map((i) => i.name).join("، ")}>
-                {o.items.map((i) => `${i.qty > 1 ? `${formatCount(i.qty)}× ` : ""}${i.name ?? t("Item", "منتج")}`).join("، ")}
+              <span className="name-dir truncate text-[13px] text-foreground/80" title={o.items.map((i) => i.name).join("، ")}>
+                <ItemNames items={o.items} />
               </span>
               <ToneChip tone={tone}>{o.is_return ? t("Return", "استرجاع") : statusWords(o.status, lang)}</ToneChip>
-              <span className="text-right text-sm font-semibold tabular-nums text-foreground">{formatIQD(o.price)}</span>
+              <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">{formatIQD(o.price)}</span>
             </li>
           );
         })}
@@ -315,6 +321,9 @@ function Numbers(props: CustomerWindowViewProps) {
 function SamePerson({ picker }: { picker: SamePersonPicker }) {
   const t = useT();
   const [confirm, setConfirm] = useState<CustomerRow | null>(null);
+  // A number is searched from its 4th digit on: before that nothing was looked for.
+  const typed = picker.query.replace(/[\s+-]/g, "");
+  const tooShort = /^\p{Nd}{1,3}$/u.test(typed);
   return (
     <section aria-label={t("Same person", "نفس الشخص")} className="pastel-card p-5">
       <h3 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
@@ -341,8 +350,9 @@ function SamePerson({ picker }: { picker: SamePersonPicker }) {
           className="h-9 w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] pl-8 pr-2 text-sm text-foreground placeholder:text-foreground/50 focus:outline-none focus:ring-2 focus:ring-foreground/20"
         />
       </label>
-      {picker.searching && <Loader2 className="mx-auto mt-3 h-4 w-4 animate-spin text-foreground/50" aria-label={t("Searching", "دا ندوّر")} />}
-      {picker.results && !picker.searching && (
+      {tooShort && <p className="mt-2 text-xs text-foreground/70">{t("Type 4 digits or more.", "اكتب 4 أرقام أو أكثر.")}</p>}
+      {picker.searching && !tooShort && <Loader2 className="mx-auto mt-3 h-4 w-4 animate-spin text-foreground/50" aria-label={t("Searching", "دا ندوّر")} />}
+      {picker.results && !picker.searching && !tooShort && (
         <ul className="mt-2 space-y-1">
           {picker.results.length === 0 && <li className="py-2 text-xs text-foreground/60">{t("Nobody found.", "ما لكينا أحد.")}</li>}
           {picker.results.map((r) => (
@@ -359,35 +369,35 @@ function SamePerson({ picker }: { picker: SamePersonPicker }) {
                 <span className="min-w-0 flex-1">
                   <span className="block name-dir truncate text-[13px] font-semibold text-foreground" title={r.name ?? undefined}>{r.name ?? t("No name", "بدون اسم")}</span>
                   <span className="block truncate text-xs tabular-nums text-foreground/60" lang="en" title={`${r.phone ?? ""} · ${r.orders}`}>
-                    {r.phone} · {r.orders} {t("orders", "طلب")}
+                    {r.phone} · <bdi>{t(`${r.orders} order${r.orders === 1 ? "" : "s"}`, countAr(r.orders, ORDERS_AR))}</bdi>
                   </span>
                 </span>
-                {r.shop_list[0] && <ShopBadge shop={r.shop_list[0]} size="xs" showCode={false} className="max-w-[90px]" />}
+                {r.shop_list[0] && <ShopBadge shop={r.shop_list[0]} size="xs" showCode={false} showName={false} />}
               </button>
+              {confirm?.key === r.key && (
+                <div className="mb-2 mt-1 rounded-xl border border-[var(--card-border)] bg-foreground/[0.03] p-3">
+                  <p className="text-xs text-foreground/80">
+                    {t(`Join ${r.name ?? r.phone} with this person?`, `تربط ${r.name ?? r.phone} ويا هذا الشخص؟`)}
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => picker.onJoin(r.key)}
+                      disabled={picker.joining}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E1E1E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2D2D2D] disabled:opacity-60 dark:bg-white dark:text-[#1E1E1E]"
+                    >
+                      {picker.joining ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Link2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                      {t("Same person", "نفس الشخص")}
+                    </button>
+                    <button type="button" onClick={() => setConfirm(null)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground/70 hover:bg-foreground/5">
+                      {t("Cancel", "إلغاء")}
+                    </button>
+                  </div>
+                </div>
+              )}
             </li>
           ))}
         </ul>
-      )}
-      {confirm && (
-        <div className="mt-3 rounded-xl border border-[var(--card-border)] bg-foreground/[0.03] p-3">
-          <p className="text-xs text-foreground/80">
-            {t(`Join ${confirm.name ?? confirm.phone} with this person?`, `تربط ${confirm.name ?? confirm.phone} ويا هذا الشخص؟`)}
-          </p>
-          <div className="mt-2 flex gap-2">
-            <button
-              type="button"
-              onClick={() => picker.onJoin(confirm.key)}
-              disabled={picker.joining}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E1E1E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2D2D2D] disabled:opacity-60 dark:bg-white dark:text-[#1E1E1E]"
-            >
-              {picker.joining ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Link2 className="h-3.5 w-3.5" aria-hidden="true" />}
-              {t("Same person", "نفس الشخص")}
-            </button>
-            <button type="button" onClick={() => setConfirm(null)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground/70 hover:bg-foreground/5">
-              {t("Cancel", "إلغاء")}
-            </button>
-          </div>
-        </div>
       )}
       {picker.error && <p role="alert" className="mt-2 text-xs text-[var(--ink-red)]">{picker.error}</p>}
     </section>

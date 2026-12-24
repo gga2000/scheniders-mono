@@ -348,6 +348,20 @@ describe("Arabic words (shop window)", () => {
     expect(entryWords(fees, "ar")).toMatchObject({ title: "رسوم الطلبات", detail: "طلب" });
   });
 
+  it("carries how a logged call ended, so its row shows a phone", () => {
+    const at = "2026-11-16T09:00:00Z";
+    const entries = toTimelineEntries({
+      wallet: [],
+      logs: [
+        log({ id: "c1", action: "support_task_logged", details: { outcome: "no_answer" }, created_at: at }),
+        log({ id: "c2", action: "extend_trial", details: { days: 7, outcome: "done" }, created_at: at }),
+      ],
+      notes: [],
+      names,
+    });
+    expect(entries.map((e) => [e.id, e.call])).toEqual([["log-c1", "no_answer"], ["log-c2", undefined]]);
+  });
+
   it("says a step in Arabic with Iraqi counting", () => {
     expect(changeTitle("extend_subscription", { days: 2 }, "ar")).toBe("انطى يومين مجانية هالشهر");
     expect(changeTitle("add_lock_orders", { orders: 25 }, "ar")).toBe("انطى 25 طلب زيادة للمتجر");

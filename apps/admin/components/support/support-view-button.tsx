@@ -54,7 +54,7 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
         type="button"
         disabled={start.isPending}
         onClick={open}
-        className="inline-flex items-center gap-1.5 rounded-full border border-red-200 px-3 py-1.5 text-xs font-semibold text-[var(--ink-red)] transition-colors hover:bg-red-50 disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-50"
       >
         {start.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
         {t("View as merchant", "شوف كتاجر")}
@@ -64,7 +64,7 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
 
   const until = formatTime(link.expiresAt);
   return (
-    <div className="space-y-2 rounded-xl border border-red-200 bg-red-500/5 p-3 text-xs text-[var(--ink-red)]">
+    <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-[var(--ink-amber)]">
       <p>
         {t(
           `Look only, until ${until}. Nothing can be changed, and the merchant sees this visit. Use a private window if you are signed in to a shop in this browser.`,
@@ -75,7 +75,7 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
         <button
           type="button"
           onClick={() => window.open(link.url, "_blank", "noopener,noreferrer")}
-          className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3 py-1.5 font-semibold text-white"
+          className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1.5 font-semibold text-background"
         >
           <Eye className="h-3.5 w-3.5" />
           {t("Open", "افتح")}
@@ -83,7 +83,7 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
         <button
           type="button"
           onClick={() => void copy()}
-          className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-3 py-1.5 font-semibold"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 font-semibold text-foreground"
         >
           <Copy className="h-3.5 w-3.5" />
           {t("Copy link", "انسخ الرابط")}
@@ -92,7 +92,7 @@ export function SupportViewButton({ tenantId }: { tenantId: string }) {
           type="button"
           disabled={end.isPending}
           onClick={stop}
-          className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-3 py-1.5 font-semibold disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 font-semibold text-foreground disabled:opacity-50"
         >
           <Square className="h-3.5 w-3.5" />
           {t("End now", "انهيها هسه")}

@@ -75,13 +75,12 @@ export function SupportNoticeBar() {
         </p>
         <textarea
           id="support-notice-body"
-          dir="auto"
           rows={2}
           value={body}
           maxLength={MAX_LENGTH}
           onChange={(event) => setBody(event.target.value)}
           placeholder="برايم متأخر اليوم بالتوصيل، الطلبات تطلع بس ممكن تتأخر يوم."
-          className="mt-3 w-full resize-none rounded-xl border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
+          className="name-dir mt-3 w-full resize-none rounded-xl border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
         />
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-foreground-muted">{t("Show for", "يطلع لمدة")}</span>

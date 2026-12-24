@@ -1,15 +1,14 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import Link from "next/link";
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, MessageCircle, Wallet } from "lucide-react";
+import { Check, MessageCircle, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { useNeedsMoney } from "@/hooks/use-needs-money";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { hasPermission } from "@/lib/admin-permissions";
-import { formatIQD, formatTime, formatWhen } from "@/lib/format";
+import { formatDayTime, formatIQD, formatWhen } from "@/lib/format";
 import { keptRequestIds } from "@/lib/request-ids";
 import { shopActionKey } from "@/lib/shop-actions";
 import {
@@ -19,7 +18,9 @@ import {
   type NeedsMoneyReason,
   type NeedsMoneyShop,
 } from "@/lib/needs-money";
+import { EmptyState, SkeletonRows, TABLE_HEAD } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
+import { ShopNameLink } from "@/components/shared/shop-name-link";
 import { StaleLine } from "@/components/shared/stale-line";
 import { NeedsMoneyAddMoney } from "@/components/payments/needs-money-add-money";
 import { MoneyReminder } from "@/components/payments/money-reminder";
@@ -83,21 +84,18 @@ export function NeedsMoneyTab() {
       <StaleLine read={read} what={t("the shops that need money", "المتاجر اللي تحتاج فلوس")} kept="list" />
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-16 text-foreground/70">
-          <Loader2 className="w-5 h-5 animate-spin" />
-        </div>
+        <SkeletonRows count={8} row="h-14" />
       ) : data && data.shops.length > 0 ? (
         <div className="pastel-card overflow-x-auto p-0">
           <table className="w-full text-sm" data-testid="needs-money-list">
             <thead>
-              <tr className="text-left text-xs text-foreground/70">
-                <th className="px-4 py-2.5 font-medium">{t("Shop", "المتجر")}</th>
-                <th className="px-4 py-2.5 text-right font-medium">{t("Wallet", "المحفظة")}</th>
-                <th className="px-4 py-2.5 font-medium">{t("Why", "ليش")}</th>
-                <th className="px-4 py-2.5 font-medium">{t("Receipt waiting", "وصل ينتظر")}</th>
-                <th className="px-4 py-2.5 font-medium">{t("Last top-up", "آخر شحن")}</th>
-                <th className="px-4 py-2.5 font-medium">{t("Last reminder", "آخر تذكير")}</th>
-                <th className="px-4 py-2.5" aria-label={t("Actions", "الإجراءات")} />
+              <tr>
+                <th className={cn(TABLE_HEAD, "px-3 pl-4")}>{t("Shop", "المتجر")}</th>
+                <th className={cn(TABLE_HEAD, "px-3 text-right")}>{t("Wallet", "المحفظة")}</th>
+                <th className={cn(TABLE_HEAD, "px-3")}>{t("Why", "ليش")}</th>
+                <th className={cn(TABLE_HEAD, "px-3")}>{t("Receipt waiting", "وصل ينتظر")}</th>
+                <th className={cn(TABLE_HEAD, "px-3")}>{t("Last top-up / reminder", "آخر شحن / تذكير")}</th>
+                <th className="sticky right-0 bg-[var(--card-bg)] px-3 py-2.5" aria-label={t("Actions", "الإجراءات")} />
               </tr>
             </thead>
             <tbody>
@@ -115,7 +113,7 @@ export function NeedsMoneyTab() {
                     />
                     {panel && (
                       <tr className="bg-foreground/[0.02]">
-                        <td colSpan={7} className="px-4 pb-4 pt-1">
+                        <td colSpan={6} className="px-4 pb-4 pt-1">
                           <div className="max-w-xl">
                             {panel === "reminder" ? (
                               <MoneyReminder row={row} />
@@ -133,9 +131,10 @@ export function NeedsMoneyTab() {
           </table>
         </div>
       ) : (
-        <div className="pastel-card flex flex-col items-center gap-2 py-14 text-center" data-testid="needs-money-empty">
-          <Check className="w-6 h-6 text-[var(--ink-green)]" />
-          <p className="text-sm font-semibold text-foreground">{t("No shop needs money right now.", "ماكو متجر يحتاج فلوس هسه.")}</p>
+        <div className="pastel-card" data-testid="needs-money-empty">
+          <EmptyState icon={Check} title={t("No shop needs money right now.", "ماكو متجر يحتاج فلوس هسه.")}>
+            {t("A shop shows here when it is locked, below zero, or close to empty.", "المتجر يطلع هنا إذا انقفل، أو صار بالسالب، أو محفظته قربت تخلص.")}
+          </EmptyState>
         </div>
       )}
     </div>
@@ -158,21 +157,18 @@ function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowP
   const stopped = stoppedStatusWord(row.status, lang);
   return (
     <tr className="border-t border-[var(--card-border)] align-top" data-testid="needs-money-row">
-      <td className="px-4 py-3">
-        <Link href={`/merchants/${row.tenant_id}`} className="name-dir font-semibold text-foreground hover:underline">
-          {row.business_name ?? t("Shop", "متجر")}
-        </Link>
-        {row.display_id !== null && <span className="ml-1.5 text-xs text-foreground/70 tabular-nums">#{row.display_id}</span>}
+      <td className="max-w-60 max-2xl:max-w-52 py-3 pl-4 pr-3">
+        <ShopNameLink id={row.tenant_id} name={row.business_name ?? t("Shop", "متجر")} displayId={row.display_id} />
       </td>
       <td
         className={cn(
-          "px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap",
+          "px-3 py-3 text-right font-semibold tabular-nums whitespace-nowrap",
           row.balance_iqd < 0 ? "text-[var(--ink-red)]" : "text-foreground",
         )}
       >
         {formatIQD(row.balance_iqd)}
       </td>
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         <div className="flex flex-wrap gap-1.5">
           {stopped && (
             <span
@@ -184,7 +180,7 @@ function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowP
             </span>
           )}
           {row.reasons.map((reason) => (
-            <span key={reason} className={cn("rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap", CHIP_TONE[reason])}>
+            <span key={reason} className={cn("rounded-full px-2 py-0.5 text-xs font-semibold 2xl:whitespace-nowrap max-2xl:rounded-xl", CHIP_TONE[reason])}>
               {needsMoneyChip(row, reason, lang)}
             </span>
           ))}
@@ -201,51 +197,52 @@ function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowP
           )}
         </div>
       </td>
-      <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+      <td className="px-3 py-3 whitespace-nowrap tabular-nums">
         {row.pending_receipt_iqd ? (
           <>
             <span className="font-semibold text-foreground">{formatIQD(row.pending_receipt_iqd)}</span>
             <span className="block text-xs text-foreground/70">{t("On Receipts", "بالوصولات")}</span>
           </>
         ) : (
-          <span className="text-foreground/50">{t("None", "ماكو")}</span>
+          <span className="text-foreground/70">{t("None", "ماكو")}</span>
         )}
       </td>
-      <td className="px-4 py-3 whitespace-nowrap text-foreground/80">
+      <td className="px-3 py-3 whitespace-nowrap text-foreground/80">
         {row.last_topup ? (
-          <>
-            <span className="tabular-nums">{formatIQD(row.last_topup.amount_iqd)}</span>
-            <span className="block text-xs text-foreground/70">{formatWhen(row.last_topup.at, at, lang)}</span>
-          </>
+          <span className="flex items-baseline gap-1.5" title={formatDayTime(row.last_topup.at, at, lang)}>
+            <bdi className="tabular-nums">{formatIQD(row.last_topup.amount_iqd)}</bdi>
+            <bdi className="text-xs text-foreground/70">{formatWhen(row.last_topup.at, at, lang)}</bdi>
+          </span>
         ) : (
-          <span className="text-foreground/50">{t("Never", "أبد")}</span>
+          <span className="block text-foreground/70">{t("No top-up yet", "ماكو شحن بعد")}</span>
         )}
+        <span className="block text-xs text-foreground/70" data-testid="needs-money-last-reminder">
+          {row.last_reminder ? (
+            <span className="flex items-center gap-1.5" title={formatDayTime(row.last_reminder.at, at, lang)}>
+              <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-label={t("Reminder", "تذكير")} />
+              <bdi>{formatWhen(row.last_reminder.at, at, lang)}</bdi>
+              <bdi>{t(`by ${row.last_reminder.by}`, `من ${row.last_reminder.by}`)}</bdi>
+            </span>
+          ) : (
+            t("No reminder yet", "ماكو تذكير بعد")
+          )}
+        </span>
       </td>
-      <td className="px-4 py-3 text-foreground/80" data-testid="needs-money-last-reminder">
-        {row.last_reminder ? (
-          <>
-            {t("Sent", "انرسل")} {formatTime(row.last_reminder.at)} {t("by", "من")} <bdi>{row.last_reminder.by}</bdi>
-            <span className="block text-xs text-foreground/70">{formatWhen(row.last_reminder.at, at, lang)}</span>
-          </>
-        ) : (
-          <span className="text-foreground/50">{t("None yet", "ماكو بعد")}</span>
-        )}
-      </td>
-      <td className="px-4 py-3">
-        <div className="flex justify-end gap-1.5">
+      <td className="sticky right-0 bg-[var(--card-bg)] py-3 pl-3 pr-4">
+        <div className="flex justify-end gap-1.5 max-[1360px]:flex-col">
           {canRemind && (
             <button
               type="button"
               aria-expanded={panel === "reminder"}
               onClick={() => onToggle("reminder")}
               className={cn(
-                "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
                 panel === "reminder"
                   ? "border-foreground bg-foreground text-background"
                   : "border-[var(--card-border)] text-foreground hover:bg-foreground/5",
               )}
             >
-              <MessageCircle className="h-3.5 w-3.5" aria-hidden />
+              <MessageCircle className="h-3.5 w-3.5 max-2xl:hidden" aria-hidden />
               {t("Reminder", "تذكير")}
             </button>
           )}
@@ -255,11 +252,11 @@ function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowP
               aria-expanded={panel === "money"}
               onClick={() => onToggle("money")}
               className={cn(
-                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
                 panel === "money" ? "bg-emerald-900 text-white" : "bg-emerald-700 text-white hover:bg-emerald-800",
               )}
             >
-              <Wallet className="h-3.5 w-3.5" aria-hidden />
+              <Wallet className="h-3.5 w-3.5 max-2xl:hidden" aria-hidden />
               {t("Add money", "ضيف فلوس")}
             </button>
           )}

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isSupportOpen } from "@scheniders/shared/support-hours";
 import type { ConsoleLang } from "@/lib/console-lang";
 import { baghdadHour } from "@/lib/baghdad-day";
-import { formatTime } from "@/lib/format";
+import { countAr, formatTime, minutesAr, type ArabicCount } from "@/lib/format";
 
 /**
  * «System status» (build plan package 1, 16 Dec): is every part of Fermi
@@ -243,13 +243,13 @@ export function judgeWhatsapp(refusedAt: string | null, sentAt: string | null): 
 
 /** Each part's name and what it does, in both languages (Iraqi Arabic). */
 export const PART_WORDS: Record<Part, { en: [string, string]; ar: [string, string] }> = {
-  orders: { en: ["Orders coming in", "Stores take orders and they reach the shops"], ar: ["الطلبات الداخلة", "المتاجر تاخذ طلبات وتوصل للمحلات"] },
+  orders: { en: ["Orders coming in", "Orders reach the shops"], ar: ["الطلبات الداخلة", "الطلبات توصل للمحلات"] },
   store: { en: ["Store pages", "Customer stores open fast"], ar: ["صفحات المتاجر", "متاجر الزباين تفتح بسرعة"] },
-  prime: { en: ["Prime courier link", "We send parcels to Prime and read their status"], ar: ["ربط بريم", "نرسل الطرود لبريم ونقرا حالتها"] },
+  prime: { en: ["Prime courier link", "Parcels sent, status read back"], ar: ["ربط بريم", "نرسل الطرود ونقرا حالتها"] },
   hourly_jobs: { en: ["Hourly jobs", "Renewals, reminders, clean-up"], ar: ["الشغلات كل ساعة", "التجديد والتذكيرات والتنظيف"] },
-  admin_lists: { en: ["Admin lists", "Every list in this admin app loads"], ar: ["قوائم الإدارة", "كل قائمة بهالتطبيق تفتح"] },
-  receipts: { en: ["Receipts queue", "Nobody waits too long for money to be added"], ar: ["وصولات التحويل", "محد ينتظر هواية حتى تنضاف فلوسه"] },
-  phone_alerts: { en: ["Phone alerts", "Order rings reach the shops' phones"], ar: ["تنبيهات الموبايل", "رنة الطلب توصل لموبايلات المحلات"] },
+  admin_lists: { en: ["Admin lists", "Every list in this app loads"], ar: ["قوائم الإدارة", "كل قائمة بهالتطبيق تفتح"] },
+  receipts: { en: ["Receipts queue", "Money is added without a wait"], ar: ["وصولات التحويل", "محد ينتظر هواية على فلوسه"] },
+  phone_alerts: { en: ["Phone alerts", "Order rings reach the phones"], ar: ["تنبيهات الموبايل", "رنة الطلب توصل للموبايلات"] },
   whatsapp: { en: ["WhatsApp sender", "Shop messages to customers"], ar: ["مرسل الواتساب", "رسائل المحلات للزباين"] },
 };
 
@@ -280,11 +280,14 @@ export function stateWord(state: PartState, detail: CheckDetail, lang: ConsoleLa
   return ar ? "شغال" : "Running";
 }
 
+const HOURS_AR: ArabicCount = { one: "ساعة", two: "ساعتين", few: "ساعات" };
+const JOBS_AR: ArabicCount = { one: "شغلة", two: "شغلتين", few: "شغلات" };
+
 function ago(minutes: number, lang: ConsoleLang): string {
   if (lang === "ar") {
     if (minutes < 1) return "هسه";
-    if (minutes < 60) return `قبل ${minutes} دقيقة`;
-    return `قبل ${Math.round(minutes / 60)} ساعة`;
+    if (minutes < 60) return `قبل ${minutesAr(minutes)}`;
+    return `قبل ${countAr(Math.round(minutes / 60), HOURS_AR)}`;
   }
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes} min ago`;
@@ -303,7 +306,7 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
       return detail.minutes === null ? (ar ? "ماكو طلب بعد" : "no order yet") : ar ? `آخر طلب ${ago(detail.minutes, lang)}` : `last order ${ago(detail.minutes, lang)}`;
     case "orders_stopped":
       return ar
-        ? `ماكو طلب من ${detail.minutes} دقيقة، والعادة ${detail.usualHour} بالساعة`
+        ? `ماكو طلب من ${minutesAr(detail.minutes)}، والعادة ${detail.usualHour} بالساعة`
         : `no order for ${detail.minutes} min, usually ${detail.usualHour} an hour`;
     case "orders_none":
       return ar ? "ماكو طلبات بآخر 29 يوم" : "no orders in the last 29 days";
@@ -324,7 +327,7 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
           ? "ما انقرت أي حالة بعد"
           : "no status read yet"
         : ar
-          ? `ماكو قراءة من ${detail.minutes} دقيقة`
+          ? `ماكو قراءة من ${minutesAr(detail.minutes)}`
           : `no status read for ${detail.minutes} min`;
     case "prime_errors":
       return ar
@@ -335,7 +338,7 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
     case "jobs_ok":
       return ar ? "كل الشغلات اشتغلت" : "every job ran";
     case "jobs_failed":
-      return detail.problems === 1 ? detail.first : ar ? `${detail.problems} شغلات واكفة` : `${detail.problems} jobs failed`;
+      return detail.problems === 1 ? detail.first : ar ? `${countAr(detail.problems, JOBS_AR)} واكفة` : `${detail.problems} jobs failed`;
     case "lists_ok":
       return ar ? `أبطأ وحدة ${seconds(detail.slowestMs, lang)}` : `slowest ${seconds(detail.slowestMs)}`;
     case "lists_slow":
@@ -346,7 +349,7 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
       return ar ? "كلشي انفحص" : "all checked";
     case "receipts_waiting":
     case "receipts_long":
-      return ar ? `أطول انتظار ${detail.oldestMinutes} دقيقة` : `longest ${detail.oldestMinutes} min`;
+      return ar ? `أطول انتظار ${minutesAr(detail.oldestMinutes)}` : `longest ${detail.oldestMinutes} min`;
     case "phone_ok":
       return detail.lastSentAt
         ? ar

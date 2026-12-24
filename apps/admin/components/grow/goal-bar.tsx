@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Flag, Pencil } from "lucide-react";
 import { CountUp } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { formatCount, formatDateKey } from "@/lib/format";
+import { countAr, daysAr, SHOPS_AR, formatCount, formatDateKey } from "@/lib/format";
 import { goalMath, latestGoalDay, type Goal } from "@/lib/grow";
 import { dayOf } from "@/lib/baghdad-day";
 import { cn } from "@/lib/utils";
@@ -69,16 +69,16 @@ export function GoalBar({
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <span className="flex items-center gap-2 text-[13px] font-semibold text-white/70">
           <Flag className="h-4 w-4 text-[#EFFF00]" aria-hidden />
-          <span className="name-dir">{t(`Goal: ${formatCount(goal.target)} paying shops by ${day}`, `الهدف: ${formatCount(goal.target)} متجر يدفع لحد ${day}`)}</span>
+          <span className="name-dir">{t(`Goal: ${formatCount(goal.target)} paying shops by ${day}`, `الهدف: ${countAr(goal.target, SHOPS_AR)} تدفع لحد ${day}`)}</span>
         </span>
         <span className={cn("name-dir", "font-bold tabular-nums", thin ? "text-[18px]" : "text-[26px]")}>
           <CountUp value={math.now} format={formatCount} />
-          <span className="text-white/50">{t(` of ${formatCount(goal.target)}`, ` من ${formatCount(goal.target)}`)}</span>
+          <span className="text-white/70">{t(` of ${formatCount(goal.target)}`, ` من ${formatCount(goal.target)}`)}</span>
         </span>
         <span className="name-dir text-[13px] text-white/70">
           {math.daysLeft >= 0
-            ? t(`${math.daysLeft} days left`, `باقي ${math.daysLeft} يوم`)
-            : t(`${-math.daysLeft} days past`, `فات ${-math.daysLeft} يوم`)}
+            ? t(`${math.daysLeft} ${math.daysLeft === 1 ? "day" : "days"} left`, `باقي ${daysAr(math.daysLeft)}`)
+            : t(`${-math.daysLeft} ${math.daysLeft === -1 ? "day" : "days"} past`, `فات ${daysAr(-math.daysLeft)}`)}
           {math.left > 0 && math.daysLeft >= 0 && (
             <>
               {" · "}
@@ -109,7 +109,7 @@ export function GoalBar({
         <div className="h-full rounded-full bg-[#EFFF00] transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `${Math.max(math.share * 100, math.now > 0 ? 2 : 0)}%` }} />
       </div>
       {!thin && (
-        <p className="name-dir mt-3 text-[13px] text-white/60">
+        <p className="name-dir mt-3 text-[13px] text-white/70">
           {t(
             `Last 4 weeks: ${math.pacePerWeek >= 0 ? "+" : ""}${math.pacePerWeek.toFixed(1)} paying shops a week.`,
             `آخر 4 أسابيع: ${math.pacePerWeek >= 0 ? "+" : ""}${math.pacePerWeek.toFixed(1)} متجر دافع بالأسبوع.`,
@@ -140,7 +140,8 @@ function GoalEditor({
   const [refusal, setRefusal] = useState<string | null>(null);
   const today = dayOf(nowMs);
   const n = Number(target);
-  const valid = Number.isInteger(n) && n >= 1 && n <= 100_000 && by > today && by <= latestGoalDay(nowMs);
+  const targetOk = Number.isInteger(n) && n >= 1 && n <= 100_000;
+  const valid = targetOk && by > today && by <= latestGoalDay(nowMs);
 
   async function save() {
     setBusy(true);
@@ -190,6 +191,15 @@ function GoalEditor({
           </InkButton>
         </div>
       </div>
+      {!valid && (
+        <p className="mt-3 text-[13px] text-white/75">
+          {!targetOk
+            ? t("Write how many paying shops, from 1 to 100,000.", "اكتب كم متجر يدفع، من 1 لـ 100,000.")
+            : by > latestGoalDay(nowMs)
+              ? t(`Pick a date up to ${formatDateKey(latestGoalDay(nowMs))}.`, `اختار تاريخ لحد ${formatDateKey(latestGoalDay(nowMs), true, "ar")}.`)
+              : t("Pick a date after today.", "اختار تاريخ بعد اليوم.")}
+        </p>
+      )}
       {refusal && (
         <p className="name-dir mt-3 text-[13px] text-rose-300">
           {refusal}

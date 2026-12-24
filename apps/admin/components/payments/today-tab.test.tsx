@@ -107,17 +107,17 @@ describe("one day's money", () => {
     const facts = within(screen.getByTestId("today-facts"));
     expect(facts.getByText("Receipts refused").nextElementSibling?.textContent).toBe("1");
     expect(facts.getByText("Credited above receipts").nextElementSibling?.textContent).toBe("1,000 IQD");
-    expect(facts.getByText("Given away: free days").nextElementSibling?.textContent).toBe("7 days(1 gift)");
+    expect(facts.getByText("Given away: free days").nextElementSibling?.textContent).toBe("7 daysin 1 gift");
     expect(facts.getByText("Given away: worth").nextElementSibling?.textContent).toBe("2,100 IQD");
     expect(facts.getByText("Receipts waiting now").nextElementSibling?.textContent).toBe("3");
 
     const ali = within(screen.getByTestId("today-by-staff")).getByText("Ali").closest("tr") as HTMLElement;
     expect(Array.from(ali.querySelectorAll("td")).map((cell) => cell.textContent)).toEqual([
       "Ali",
-      "2 · 18,000 IQD",
-      "1 · 5,000 IQD",
+      "218,000 IQD",
+      "15,000 IQD",
       "1",
-      "7 days · 2,100 IQD",
+      "7 days2,100 IQD",
     ]);
     expect(dayReads()).toEqual(["/api/money-desk/today"]);
   });

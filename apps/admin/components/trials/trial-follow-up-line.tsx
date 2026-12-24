@@ -32,11 +32,8 @@ export function TrialFollowUpLine({ row, shopName, canLogCall, now }: TrialFollo
     <div className="rounded-xl border border-dashed border-amber-500/35 bg-amber-500/[0.06] px-3.5 py-2.5">
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground/80">
         {facts.map((fact) => (
-          <span key={fact.label}>
-            {fact.label}{" "}
-            <span className="name-dir font-semibold text-foreground">
-              {fact.value}
-            </span>
+          <span key={fact.label} className="name-dir inline-block">
+            {fact.label} <span className="font-semibold text-foreground">{fact.value}</span>
           </span>
         ))}
       </p>

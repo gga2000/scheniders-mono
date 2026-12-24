@@ -184,7 +184,7 @@ export function AdvancedFilterBuilder({ isOpen, onClose, onApply }: AdvancedFilt
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/20 backdrop-blur-sm z-[200]"
+            className="fixed inset-0 !m-0 bg-black/20 backdrop-blur-sm z-[200]"
           />
 
           {/* Modal */}

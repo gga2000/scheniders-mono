@@ -85,6 +85,18 @@ export function activityKind(action: string): ActivityKind | null {
   return rule?.value ?? null;
 }
 
+/** Steps that take something away or stop a shop: the only red ones. */
+const STOPS: ReadonlySet<string> = new Set([
+  "delete_shop", "delete_lead", "delete_merchant_view", "remove_admin_access", "suspend", "bulk_suspend", "reject_topup_request", "take_back_topup",
+]);
+
+/** The colour of a step's mark in a list of steps: red when it stops or deletes, green for money, else quiet. */
+export function stepTone(action: string, details: Record<string, unknown> | null): "red" | "green" | "grey" {
+  if (STOPS.has(action)) return "red";
+  if (action === "status_change" && (details?.status === "suspended" || details?.status === "cancelled")) return "red";
+  return activityKind(action) === "money" ? "green" : "grey";
+}
+
 /**
  * A kind as a PostgREST `or` filter on `action`: `action.in.(a,b)` for the
  * names and `action.like.support_*` for each family (`*` is the API's `%`).

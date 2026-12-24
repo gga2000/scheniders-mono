@@ -78,7 +78,7 @@ const PLATFORM_ICONS: Record<LeadSourcePlatform, LucideIcon> = {
 
 // Touch-first: h-11 instead of h-10
 const FIELD =
-  "w-full h-11 px-3.5 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]/40 transition-shadow";
+  "w-full h-11 px-3.5 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-foreground/20 focus:border-foreground/40 transition-shadow";
 const LABEL = "block text-xs font-medium text-[var(--muted)] mb-1.5";
 
 export function LeadRegisterSheet({

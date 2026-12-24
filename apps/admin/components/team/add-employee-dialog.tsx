@@ -24,7 +24,7 @@ const ROLE_OPTIONS: { value: AdminRole; label: string; hint: string; icon: typeo
   {
     value: "super_admin",
     label: ROLE_LABELS.super_admin,
-    hint: "Full control — wallets, plans, suspend, settings",
+    hint: "Full control: wallets, plans, holds, settings",
     icon: Shield,
   },
 ];
@@ -59,7 +59,7 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
       },
       {
         onSuccess: () => {
-          toast.success("Admin employee added");
+          toast.success("Employee added");
           onClose();
         },
         onError: (err: Error) => toast.error(err.message),
@@ -100,10 +100,12 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                     <UserPlus className="w-5 h-5 text-[var(--primary)]" />
                   </div>
                   <h2 className="text-lg font-bold text-[var(--foreground)]">
-                    Add admin employee
+                    Add employee
                   </h2>
                 </div>
                 <button
+                  type="button"
+                  aria-label="Close"
                   onClick={onClose}
                   className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--foreground)]/5 transition-colors"
                 >
@@ -114,7 +116,7 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
               {/* Body */}
               <div className="px-6 py-5 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
+                  <label className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
                     Email
                   </label>
                   <input
@@ -123,12 +125,12 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="person@example.com"
                     autoComplete="off"
-                    className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
+                    className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] text-sm placeholder:text-foreground/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
+                  <label className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
                     Display name (optional)
                   </label>
                   <input
@@ -136,12 +138,12 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="e.g. Noor"
-                    className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
+                    className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] text-sm placeholder:text-foreground/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
+                  <label className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
                     Access level
                   </label>
                   <div className="grid grid-cols-1 gap-2">
@@ -170,7 +172,7 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                             <p className="text-sm font-semibold text-[var(--foreground)]">
                               {opt.label}
                             </p>
-                            <p className="text-xs text-[var(--muted)] leading-snug">
+                            <p className="text-xs text-foreground/70 leading-snug">
                               {opt.hint}
                             </p>
                           </div>
@@ -181,18 +183,18 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
+                  <label className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
                     Password
                   </label>
                   <input
                     type="text"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Min 8 chars"
+                    placeholder="8 characters or more"
                     autoComplete="off"
-                    className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--foreground)]/[0.02] text-[var(--foreground)] text-sm placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
+                    className="w-full px-3 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] text-sm placeholder:text-foreground/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
                   />
-                  <p className="text-xs text-[var(--muted)] mt-1.5 leading-snug">
+                  <p className="text-xs text-foreground/70 mt-1.5 leading-snug">
                     Needed for a new email, and for an existing login that is not
                     staff yet: it gets this password and every sign-in on it ends.
                     Leave blank only to change a staff member&apos;s role.
@@ -216,7 +218,7 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                   className={cn(
                     "flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all",
                     "bg-[#1E1E1E] text-white hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E] dark:hover:bg-white/90",
-                    "disabled:opacity-40 disabled:cursor-not-allowed",
+                    "disabled:cursor-not-allowed disabled:bg-foreground/10 disabled:text-foreground/60 dark:disabled:bg-foreground/10 dark:disabled:text-foreground/60",
                   )}
                 >
                   {addAdminUser.isPending ? (

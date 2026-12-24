@@ -137,7 +137,7 @@ describe("Paying shops", () => {
   it("draws the staff pay box only once the shops above it have landed", () => {
     const html = render("super_admin", null);
     expect(html).not.toContain("Staff pay");
-    expect(html).toContain("animate-spin");
+    expect(html).toContain("Loading the paying shops");
   });
 
   // Round 18: "100231#متجر الأناقة", the number glued to the wrong side of an
@@ -162,7 +162,7 @@ describe("Paying shops", () => {
       paid_until: "2026-11-19T20:00:00+00:00",
     };
     const html = render("support_staff", { ...PAYING, shops: [waiting, PAYING.shops[0]] });
-    expect(html).toContain("18 Nov 2026<span class=\"text-foreground/70\">, renewal due</span>");
+    expect(html).toMatch(/18 Nov 2026<span[^>]*>Renewal due<\/span>/);
     expect(html).not.toContain("19 Nov 2026");
     // A month still running carries no note.
     expect(html).toMatch(/10 Dec 2026<\/td>/);

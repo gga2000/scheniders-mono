@@ -9,7 +9,7 @@ import { isStaffReason } from "@/lib/billing-lock-tools";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { isBulkFailureList, notDoneLines, tooManyShops, type BulkFailure } from "@/lib/bulk-not-done";
 import { toast } from "sonner";
-import { daysAr, formatIQD } from "@/lib/format";
+import { daysAr, formatCount, formatIQD } from "@/lib/format";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { ANSWER_LOST_SHOPS, AnswerLost } from "@/lib/answer-lost";
 import { failureOf, sendJson } from "@/lib/send-json";
@@ -358,9 +358,29 @@ export function BulkActionDialog({
     });
   }
 
+  /** The last button names the step, as the shop window's does. */
+  function confirmWords(): string {
+    const many = selectedCount === 1 ? "" : "s";
+    const n = formatCount(selectedCount);
+    switch (action) {
+      case "change-plan":
+        return t(`Move ${n} shop${many} to ${PLAN_LABELS[selectedPlan]}`, `انقل ${shopsAr(selectedCount)} لـ ${PLAN_LABELS[selectedPlan]}`);
+      case "top-up":
+        return topUpOk
+          ? t(`Add ${formatIQD(topUpValue)} to ${n} wallet${many}`, `ضيف ${formatIQD(topUpValue)} لـ ${shopsAr(selectedCount)}`)
+          : t("Add money", "ضيف رصيد");
+      case "extend-trial":
+        return t(`Give ${n} trial${many} ${extensionDays} days`, `انطي ${shopsAr(selectedCount)} ${daysAr(extensionDays)}`);
+      case "suspend":
+        return t(`Put ${n} shop${many} on hold`, `وقّف ${shopsAr(selectedCount)}`);
+      default:
+        return t("Confirm", "أكّد");
+    }
+  }
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm"
+      className="fixed inset-0 !m-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget && !mutation.isPending) close();
       }}
@@ -393,7 +413,7 @@ export function BulkActionDialog({
             {/* ---- Change Plan ---- */}
             {action === "change-plan" && (
               <div className="space-y-3">
-                <label className="text-sm font-semibold text-foreground/70">
+                <label className="block text-sm font-semibold text-foreground/70">
                   {t("New Plan", "الباقة الجديدة")}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -428,7 +448,7 @@ export function BulkActionDialog({
             {action === "top-up" && (
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-foreground/70">
+                  <label className="block text-sm font-semibold text-foreground/70">
                     {t("Amount (IQD)", "المبلغ (IQD)")}
                   </label>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -448,7 +468,7 @@ export function BulkActionDialog({
                     ))}
                   </div>
                   <div className="flex items-center gap-2 mt-2">
-                    <span className="text-xs text-foreground/70">{t("Custom:", "مبلغ ثاني:")}</span>
+                    <span className="name-dir text-xs text-foreground/70">{t("Custom:", "مبلغ ثاني:")}</span>
                     <input
                       type="number"
                       value={topUpCustom}
@@ -470,7 +490,7 @@ export function BulkActionDialog({
                   )}
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-foreground/70">
+                  <label className="block text-sm font-semibold text-foreground/70">
                     {t("Reason", "السبب")} <span className="font-normal text-foreground/70">{t("(saved in the log)", "(ينحفظ بالسجل)")}</span>
                   </label>
                   <StaffReasonInput
@@ -479,7 +499,7 @@ export function BulkActionDialog({
                     placeholder={t("e.g. Monthly credit bonus", "مثلاً مكافأة الشهر")}
                   />
                 </div>
-                <div className="px-3 py-2 rounded-xl bg-green-50 dark:bg-green-400/10 border border-green-200 dark:border-green-400/20 text-xs text-green-700 dark:text-green-400">
+                <div className="name-dir px-3 py-2 rounded-xl bg-green-50 dark:bg-green-400/10 border border-green-200 dark:border-green-400/20 text-xs text-green-700 dark:text-green-400">
                   {t("Total:", "المجموع:")} <strong>{new Intl.NumberFormat("en-IQ").format((Number.isFinite(topUpValue) ? topUpValue : 0) * selectedCount)} IQD</strong>{" "}
                   {t(`across ${selectedCount} merchant${selectedCount !== 1 ? "s" : ""}`, `على ${shopsAr(selectedCount)}`)}
                 </div>
@@ -525,7 +545,7 @@ export function BulkActionDialog({
             {/* ---- Extend Trial ---- */}
             {action === "extend-trial" && (
               <div className="space-y-3">
-                <label className="text-sm font-semibold text-foreground/70">
+                <label className="block text-sm font-semibold text-foreground/70">
                   {t("Extension Days", "أيام التمديد")}
                 </label>
                 <div className="flex items-center gap-2">
@@ -603,7 +623,7 @@ export function BulkActionDialog({
               {mutation.isPending && (
                 <Loader2 className="w-4 h-4 animate-spin" />
               )}
-              {t("Confirm", "أكّد")}
+              {confirmWords()}
             </button>
           )}
         </div>

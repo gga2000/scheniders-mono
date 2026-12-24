@@ -106,7 +106,8 @@ export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
       grid: cells,
       weeks: totalWeeks,
       maxCount: mMax,
-      monthLabels: mLabels,
+      // The year opens in the last days of a month: its name would print over the next one's.
+      monthLabels: mLabels.filter((label, i) => i > 0 || !mLabels[1] || mLabels[1].col - label.col >= 3),
     };
   }, [days]);
 
@@ -124,14 +125,14 @@ export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
   const svgHeight = headerHeight + 7 * (CELL_SIZE + GAP);
 
   return (
-    <div className="pastel-card p-5">
+    <div className="pastel-card flex flex-col p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-[var(--pastel-green)]/40 flex items-center justify-center">
             <BarChart3 className="w-4 h-4 text-[var(--ink-green)]" />
           </div>
-          <h3 className="font-bold text-foreground text-sm">Platform Activity, last 12 months</h3>
+          <h3 className="font-bold text-foreground text-sm">Platform activity, last 12 months</h3>
         </div>
         {/* Color scale legend */}
         <div className="flex items-center gap-1 text-xs text-foreground/70">
@@ -161,7 +162,7 @@ export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
           No activity data yet.
         </p>
       ) : (
-        <div ref={scrollRef} className="overflow-x-auto -mx-2 px-2 relative">
+        <div ref={scrollRef} className="relative -mx-2 my-auto overflow-x-auto px-2">
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             width="100%"
@@ -174,8 +175,8 @@ export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
                 key={i}
                 x={labelWidth + m.col * (CELL_SIZE + GAP)}
                 y={14}
-                className="fill-[var(--foreground)]"
-                style={{ fontSize: 13, opacity: 0.5 }}
+                className="fill-[var(--muted)]"
+                style={{ fontSize: 13 }}
               >
                 {m.label}
               </text>
@@ -188,8 +189,8 @@ export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
                   key={i}
                   x={0}
                   y={headerHeight + i * (CELL_SIZE + GAP) + CELL_SIZE - 2}
-                  className="fill-[var(--foreground)]"
-                  style={{ fontSize: 13, opacity: 0.4 }}
+                  className="fill-[var(--muted)]"
+                  style={{ fontSize: 13 }}
                 >
                   {label}
                 </text>

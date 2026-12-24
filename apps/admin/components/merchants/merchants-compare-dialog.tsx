@@ -13,16 +13,17 @@ import {
   Activity,
   MapPin,
   Calendar,
-  X,
   ArrowUpRight,
   Trophy,
   Minus,
 } from "lucide-react";
+import { cityName } from "@/lib/shop-city";
 import { cn } from "@/lib/utils";
 import { STATUS_LABELS, type AdminTenant } from "@/types/admin";
 import { daysAr, formatCount } from "@/lib/format";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
-import { planText, shopsAr, STATUS_LABELS_AR } from "./virtualized-merchant-table";
+import { LockedChip } from "./locked-chip";
+import { shopsAr, shortPlan, STATUS_LABELS_AR } from "./virtualized-merchant-table";
 
 interface MerchantsCompareDialogProps {
   open: boolean;
@@ -36,11 +37,6 @@ const STATUS_GRADIENTS: Record<string, string> = {
   trial: "from-amber-400 to-orange-500 shadow-amber-500/30",
   suspended: "from-rose-500 to-red-600 shadow-rose-500/40",
   cancelled: "from-slate-400 to-slate-500 shadow-slate-500/20",
-};
-
-const PLAN_GRADIENTS: Record<string, string> = {
-  starter: "from-sky-400 to-cyan-500 shadow-sky-500/30",
-  internal: "from-slate-400 to-slate-500 shadow-slate-500/30",
 };
 
 function daysSince(dateStr: string | null | undefined): number | null {
@@ -122,6 +118,7 @@ export function MerchantsCompareDialog({
       <DialogContent
         className="md:max-w-5xl"
         aria-describedby={undefined}
+        lang={lang}
       >
         <DialogTitle className="sr-only">{t("Compare merchants", "قارن التجار")}</DialogTitle>
 
@@ -142,14 +139,6 @@ export function MerchantsCompareDialog({
               </h2>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-foreground/70 hover:text-foreground hover:bg-foreground/5 transition-colors"
-            aria-label={t("Close compare", "سدّ المقارنة")}
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
         {/* Merchant header tiles */}
@@ -162,7 +151,7 @@ export function MerchantsCompareDialog({
           <div />
           {merchants.map((m) => {
             const logoBg = m.branding?.primary_color || "#1E1E1E";
-            const planGrad = PLAN_GRADIENTS[m.plan] ?? "from-slate-400 to-slate-500";
+            const planGrad = m.plan === "internal" ? "from-slate-400 to-slate-500" : "from-sky-400 to-cyan-500";
             const statusGrad = STATUS_GRADIENTS[m.status] ?? "from-slate-400 to-slate-500";
             return (
               <div
@@ -176,7 +165,7 @@ export function MerchantsCompareDialog({
                   >
                     {m.business_name.charAt(0).toUpperCase()}
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 pr-5">
                     <p className="text-sm font-black text-foreground truncate name-dir leading-tight" title={m.business_name}>
                       {m.business_name}
                     </p>
@@ -200,8 +189,9 @@ export function MerchantsCompareDialog({
                       planGrad
                     )}
                   >
-                    {planText(m.plan, lang)}
+                    {shortPlan(m.plan)}
                   </span>
+                  {m.billing_lock && <LockedChip lock={m.billing_lock} />}
                 </div>
                 {onOpenDetail && (
                   <button
@@ -290,7 +280,7 @@ export function MerchantsCompareDialog({
             label={t("City", "المدينة")}
             icon={MapPin}
             merchants={merchants}
-            getter={(m) => m.city ?? "—"}
+            getter={(m) => (m.city ? cityName(m.city, lang) : "—")}
           />
           <CompareInfoRow
             label={t("Last Active", "آخر نشاط")}

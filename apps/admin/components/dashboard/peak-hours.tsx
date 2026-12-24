@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Clock } from "lucide-react";
+import { formatCount } from "@/lib/format";
 import type { HeatmapCell } from "@/types/dashboard";
 
 interface PeakHoursProps {
@@ -72,7 +73,7 @@ export function PeakHours({ cells }: PeakHoursProps) {
         <div className="w-8 h-8 rounded-xl bg-[var(--pastel-yellow)]/40 flex items-center justify-center">
           <Clock className="w-4 h-4 text-[var(--ink-amber)]" />
         </div>
-        <h3 className="font-bold text-foreground text-sm">Peak Hours, last 90 days</h3>
+        <h3 className="font-bold text-foreground text-sm">Peak hours, last 90 days</h3>
       </div>
 
       {!cells ? (
@@ -134,7 +135,7 @@ export function PeakHours({ cells }: PeakHoursProps) {
               }}
             >
               {DAY_FULL_NAMES[tooltip.day]} {tooltip.hour}:00,{" "}
-              {tooltip.count} {tooltip.count === 1 ? "order" : "orders"}
+              {formatCount(tooltip.count)} {tooltip.count === 1 ? "order" : "orders"}
             </div>
           )}
         </div>

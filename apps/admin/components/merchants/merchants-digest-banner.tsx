@@ -15,13 +15,14 @@ import { useMerchantsStats } from "@/hooks/use-merchants-stats";
 import { merchantsDigest, type DigestReason } from "@/lib/merchants-digest";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
+import { TONE } from "@/components/shared/kit";
 import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-button";
 
 const CARD_LOOK: Record<DigestReason, { icon: typeof AlertCircle; accent: string }> = {
-  trials_expired: { icon: AlertCircle, accent: "from-rose-500 to-red-600 text-white shadow-rose-500/40" },
-  trials_today: { icon: Clock, accent: "from-amber-400 to-orange-500 text-white shadow-amber-500/40" },
-  suspended: { icon: Ban, accent: "from-rose-500 to-red-600 text-white shadow-rose-500/40" },
-  low_wallet: { icon: Wallet, accent: "from-fuchsia-500 to-pink-600 text-white shadow-fuchsia-500/40" },
+  trials_expired: { icon: AlertCircle, accent: TONE.red.soft },
+  trials_today: { icon: Clock, accent: TONE.amber.soft },
+  suspended: { icon: Ban, accent: "bg-foreground/10 text-foreground/80" },
+  low_wallet: { icon: Wallet, accent: TONE.red.soft },
 };
 
 /** "1 merchant needs your attention", in the page's language. */
@@ -67,12 +68,12 @@ export function MerchantsDigestBanner() {
 
         <div className="relative flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl flex items-center justify-center bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-md shadow-rose-500/30 ring-1 ring-white/20 shrink-0">
+            <span className="w-8 h-8 rounded-xl flex items-center justify-center bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300 shrink-0">
               <Sparkles className="w-4 h-4" />
             </span>
             <div className="min-w-0">
               <p className="text-xs font-black text-foreground/70">
-                {t("Daily Digest", "ملخص اليوم")}
+                {t("Daily digest", "ملخص اليوم")}
               </p>
               <p className="text-sm font-black text-foreground truncate" title={headline}>
                 {headline}
@@ -99,12 +100,11 @@ export function MerchantsDigestBanner() {
                 type="button"
                 onClick={() => setStatusFilter(card.status)}
                 className={cn(
-                  "group inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full ring-1 ring-white/20 shadow-sm transition-all hover:scale-105 active:scale-95",
-                  "bg-gradient-to-br",
+                  "group inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full transition-all hover:scale-105 active:scale-95",
                   accent
                 )}
               >
-                <span className="w-7 h-7 rounded-full flex items-center justify-center bg-white/15">
+                <span className="w-7 h-7 rounded-full flex items-center justify-center bg-white/60 dark:bg-white/10">
                   <Icon className="w-3.5 h-3.5" />
                 </span>
                 <span className="text-base font-black tabular-nums leading-none">

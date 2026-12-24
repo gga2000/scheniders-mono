@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ArrowLeft, Loader2, MailCheck } from "lucide-react";
 import { TurnstileBox, type TurnstileHandle } from "@scheniders/ui/turnstile";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
-import { FIELD_CLASS, TEXT_BUTTON_CLASS } from "./field-class";
+import { ALERT_CLASS, FIELD_CLASS, TEXT_BUTTON_CLASS } from "./field-class";
 
 interface ForgotPasswordProps {
   /** What was in the sign-in form's email box, to start from. */
@@ -61,14 +61,14 @@ export function ForgotPassword({ email: startEmail, siteKey, onBack }: ForgotPas
   if (sentTo) {
     return (
       <div className="space-y-5">
-        <div className="flex items-start gap-3 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-3 text-sm text-[#14532D]" role="status">
+        <div className="flex items-start gap-3 rounded-xl bg-emerald-100 p-3 text-sm text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200" role="status">
           <MailCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
           <p>
             If <span className="font-semibold">{sentTo}</span> has a Fermi login, a reset link is on its way. Open it, set a
             new password, then come back here and sign in with it.
           </p>
         </div>
-        <p className="text-xs text-[#6B6B6B]">No email after a few minutes? Check the spam folder, then ask again.</p>
+        <p className="text-xs text-foreground/70">No email after a few minutes? Check the spam folder, then ask again.</p>
         {back}
       </div>
     );
@@ -77,20 +77,20 @@ export function ForgotPassword({ email: startEmail, siteKey, onBack }: ForgotPas
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold text-[#1E1E1E]">Reset your password</h2>
-        <p className="text-sm text-[#6B6B6B]">
+        <h2 className="text-base font-semibold text-foreground">Reset your password</h2>
+        <p className="text-sm text-foreground/70">
           We email you a link. You set the new password in the Fermi merchant app, and it works here too.
         </p>
       </div>
 
       {error && (
-        <div role="alert" className="p-3 rounded-xl bg-red-500/5 border border-red-200 text-sm text-[#991B1B]">
+        <div role="alert" className={ALERT_CLASS}>
           {error}
         </div>
       )}
 
       <div className="space-y-1.5">
-        <label htmlFor="reset-email" className="text-sm font-medium text-[#1E1E1E]">
+        <label htmlFor="reset-email" className="text-sm font-medium text-foreground">
           Email
         </label>
         <input
@@ -115,10 +115,10 @@ export function ForgotPassword({ email: startEmail, siteKey, onBack }: ForgotPas
         }}
         onFailure={() => setCaptchaFailed(true)}
         language="en"
-        frameClassName="rounded-xl border border-[#E7E5E4] bg-white"
+        frameClassName="rounded-xl border border-[var(--card-border)] bg-white"
       />
       {captchaFailed && (
-        <div role="alert" className="flex items-center justify-between gap-3 text-sm text-[#991B1B]">
+        <div role="alert" className="flex items-center justify-between gap-3 text-sm text-red-800 dark:text-red-300">
           <span>The security check did not finish, so Send is off. If it fails again, refresh the page.</span>
           <button
             type="button"

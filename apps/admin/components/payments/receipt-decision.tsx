@@ -92,7 +92,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
     const approve = confirming === "approve";
     return (
       <div className="flex flex-col items-end gap-2 text-right" data-testid="payment-confirm">
-        <p className="text-xs font-semibold text-foreground">
+        <p className="max-w-64 text-xs font-semibold text-foreground">
           {approve
             ? t(
                 `Add ${formatIQD(amount)} to ${row.business_name ?? "this shop"}'s wallet?`,
@@ -126,7 +126,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
                   : { approve: false, reason: reason.trim() },
               )
             }
-            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50 ${approve ? "bg-green-600" : "bg-red-600"}`}
+            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50 ${approve ? "bg-emerald-700 hover:bg-emerald-800" : "bg-rose-700 hover:bg-rose-800"}`}
           >
             {decide.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
             {approve ? t("Yes, add it", "إي، ضيفه") : t("Yes, refuse", "إي، ارفض")}
@@ -140,7 +140,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
   if (refusing) {
     return (
       <div className="flex w-64 flex-col gap-2">
-        <StaffReasonInput value={reason} onChange={setReason} placeholder={t("Why? The shop will read this", "ليش؟ المتجر راح يقرا هذا")} />
+        <StaffReasonInput rows={3} value={reason} onChange={setReason} placeholder={t("Why? The shop will read this", "ليش؟ المتجر راح يقرا هذا")} />
         <div className="flex justify-end gap-1.5">
           <button type="button" onClick={() => setRefusing(false)} className="rounded-lg border border-[var(--card-border)] px-2.5 py-1 text-xs">
             {t("Back", "رجوع")}
@@ -149,7 +149,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
             type="button"
             disabled={!reasonOk}
             onClick={() => setConfirming("refuse")}
-            className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg bg-rose-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-40"
           >
             <X className="w-3 h-3" />
             {t("Refuse", "ارفض")}
@@ -163,7 +163,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
     <div className="flex w-64 flex-col gap-2">
       {repeated && <ReceiptRepeatPanel repeats={repeats} canOverride={canAddMore} />}
       <label
-        className={`text-xs font-semibold text-foreground/70 ${lang === "ar" ? "tracking-normal" : ""}`}
+        className="text-xs font-semibold text-foreground/70"
         htmlFor={`amount-${row.id}`}
       >
         {t("Amount that arrived", "المبلغ اللي وصل")}
@@ -179,6 +179,11 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
         onChange={(e) => setAmount(e.target.valueAsNumber)}
         className="w-full rounded-xl bg-white/80 px-3 py-1.5 text-sm font-semibold tabular-nums ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
       />
+      {amountOk && (
+        <p className="text-right text-[13px] tabular-nums text-foreground/70" data-testid="amount-read">
+          {formatIQD(amount)}
+        </p>
+      )}
       {overAsked ? (
         <p className="text-xs text-[var(--ink-red)]">
           {t(
@@ -199,7 +204,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
         <button
           type="button"
           onClick={() => setRefusing(true)}
-          className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-red)] hover:bg-red-50"
+          className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-red)] hover:bg-red-500/10"
         >
           <X className="w-3 h-3" />
           {t("Refuse", "ارفض")}

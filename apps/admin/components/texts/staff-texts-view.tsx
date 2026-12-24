@@ -26,6 +26,13 @@ const SAMPLES: Record<string, string> = Object.fromEntries(
   Object.entries(PLACEHOLDER_LABEL).map(([name, label]) => [name, label.sample]),
 );
 
+/**
+ * An unseen mark at the start of the edit box. A text opens with "{hello}",
+ * a Latin word, so the whole Arabic line was laid out left to right and its
+ * words and full stops jumped. The mark is never part of what is saved.
+ */
+const RLM = "\u200F";
+
 /** The text as the owner reads it on WhatsApp, with sample values in the place holders. */
 function Bubble({ body }: { body: string }) {
   return (
@@ -36,6 +43,9 @@ function Bubble({ body }: { body: string }) {
     </div>
   );
 }
+
+/** A wrong place holder as it stands in the box: "name" as "{name}"; a stray bracket is already one. */
+const asTyped = (name: string) => (name.includes("{") ? name : `{${name}}`);
 
 function TextCard({ def, row, canEdit, now }: { def: StaffTextDef; row: StaffTextRow | undefined; canEdit: boolean; now: Date }) {
   const t = useT();
@@ -62,12 +72,14 @@ function TextCard({ def, row, canEdit, now }: { def: StaffTextDef; row: StaffTex
   const insert = (name: string) => {
     const el = box.current;
     const value = draft ?? current;
-    const at = el?.selectionStart ?? value.length;
-    const next = `${value.slice(0, at)}{${name}}${value.slice(el?.selectionEnd ?? at)}`;
+    // The box's places count the mark at its start; the draft has none.
+    const inDraft = (place: number) => Math.max(0, place - RLM.length);
+    const at = el ? inDraft(el.selectionStart) : value.length;
+    const next = `${value.slice(0, at)}{${name}}${value.slice(el ? inDraft(el.selectionEnd) : at)}`;
     setDraft(next);
     requestAnimationFrame(() => {
       el?.focus();
-      const caret = at + name.length + 2;
+      const caret = at + name.length + 2 + RLM.length;
       el?.setSelectionRange(caret, caret);
     });
   };
@@ -77,7 +89,7 @@ function TextCard({ def, row, canEdit, now }: { def: StaffTextDef; row: StaffTex
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-[15px] font-semibold text-foreground">{def.title[lang]}</h3>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-foreground/65">
+          <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-foreground/70">
             <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
             {def.where[lang]}
           </p>
@@ -111,16 +123,15 @@ function TextCard({ def, row, canEdit, now }: { def: StaffTextDef; row: StaffTex
           <div className="space-y-2.5">
             <textarea
               ref={box}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              dir="auto"
+              value={`${RLM}${draft}`}
+              onChange={(e) => setDraft(e.target.value.replaceAll(RLM, ""))}
               rows={6}
               maxLength={1000}
               aria-label={t("The text", "النص")}
-              className="w-full resize-y rounded-xl border border-[var(--card-border)] bg-transparent px-3 py-2.5 text-[14px] leading-6 text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
+              className="name-dir w-full resize-y rounded-xl border border-[var(--card-border)] bg-transparent px-3 py-2.5 text-[14px] leading-6 text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
             />
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[13px] text-foreground/60">{t("Add:", "ضيف:")}</span>
+              <span className="text-[13px] text-foreground/70">{t("Add:", "ضيف:")}</span>
               {def.placeholders.map((name) => (
                 <button
                   key={name}
@@ -135,7 +146,10 @@ function TextCard({ def, row, canEdit, now }: { def: StaffTextDef; row: StaffTex
             </div>
             {bad.length > 0 && (
               <p role="alert" className="text-[13px] text-[var(--ink-red)]">
-                {t(`This text cannot use: ${bad.join(", ")}`, `هالنص ما يقبل: ${bad.join("، ")}`)}
+                {t(
+                  `Remove ${bad.map(asTyped).join(", ")}. This text can use: ${def.placeholders.map((name) => PLACEHOLDER_LABEL[name].en).join(", ")}.`,
+                  `شيل ${bad.map(asTyped).join("، ")}. هالنص يقبل بس: ${def.placeholders.map((name) => PLACEHOLDER_LABEL[name].ar).join("، ")}.`,
+                )}
               </p>
             )}
             {save.isError && (
@@ -148,7 +162,7 @@ function TextCard({ def, row, canEdit, now }: { def: StaffTextDef; row: StaffTex
                 type="button"
                 disabled={bad.length > 0 || empty || save.isPending || draft === current}
                 onClick={() => save.mutate(draft)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E1E1E] px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-[#1E1E1E]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E1E1E] px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:bg-foreground/10 disabled:text-foreground/60 dark:bg-white dark:text-[#1E1E1E] dark:disabled:bg-foreground/10 dark:disabled:text-foreground/60"
               >
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("Save for everyone", "احفظ للكل")}
@@ -174,7 +188,7 @@ function TextCard({ def, row, canEdit, now }: { def: StaffTextDef; row: StaffTex
             </div>
           </div>
           <div className="space-y-1.5">
-            <p className="text-[13px] font-medium text-foreground/60">{t("What the owner reads", "شلون يقراها صاحب المتجر")}</p>
+            <p className="text-[13px] font-medium text-foreground/70">{t("What the owner reads", "شلون يقراها صاحب المتجر")}</p>
             <Bubble body={draft} />
           </div>
         </div>
@@ -182,7 +196,7 @@ function TextCard({ def, row, canEdit, now }: { def: StaffTextDef; row: StaffTex
         <div className="mt-3 space-y-1.5">
           <Bubble body={current} />
           {row && (
-            <p className="text-[13px] text-foreground/60">
+            <p className="text-[13px] text-foreground/70">
               {t("Changed by", "غيّره")} {row.updated_by_email ?? t("a super admin", "مدير")} ·{" "}
               {formatDayTime(row.updated_at, now, lang)}
             </p>
@@ -203,25 +217,38 @@ export function StaffTextsView({ rows, canEdit, now }: { rows: StaffTextRow[]; c
   const lang = useConsoleLang();
   const byKey = new Map(rows.map((row) => [row.key, row]));
   const changed = STAFF_TEXTS.filter((def) => byKey.has(def.key)).length;
+  const [onlyChanged, setOnlyChanged] = useState(false);
+  const filtered = onlyChanged && changed > 0;
+  const shown = filtered ? STAFF_TEXTS.filter((def) => byKey.has(def.key)) : STAFF_TEXTS;
 
   return (
     <div className="space-y-5">
-      <p className="flex flex-wrap items-center gap-2 text-[13px] text-foreground/70">
+      <div className="flex flex-wrap items-center gap-2 text-[13px] text-foreground/70">
         {canEdit ? null : <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
-        {canEdit
+        <p>{canEdit
           ? t(
               "A change here goes into every button that sends the text, for all staff.",
               "أي تغيير هنا يمشي على كل زر يدز هالنص، لكل الموظفين.",
             )
-          : t("Only a super admin changes these texts.", "بس المدير يغيّر هالنصوص.")}
-        <span className="tabular-nums">
-          {t(`${changed} of ${STAFF_TEXTS.length} changed`, `${changed} من ${STAFF_TEXTS.length} متغيّرة`)}
-        </span>
-      </p>
-      {GROUPS.map((group) => (
+          : t("Only a super admin changes these texts.", "بس المدير يغيّر هالنصوص.")}</p>
+        {changed > 0 && (
+          <button
+            type="button"
+            aria-pressed={filtered}
+            onClick={() => setOnlyChanged(!filtered)}
+            className={cn(
+              "ml-auto rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+              filtered ? "bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E]" : "bg-amber-100 text-amber-900 hover:bg-amber-200 dark:bg-amber-400/15 dark:text-amber-300",
+            )}
+          >
+            {filtered ? t(`Show all ${STAFF_TEXTS.length}`, `كل الـ ${STAFF_TEXTS.length}`) : t(`${changed} changed`, `مغيّر ${changed}`)}
+          </button>
+        )}
+      </div>
+      {GROUPS.filter((group) => shown.some((def) => def.group === group)).map((group) => (
         <Panel key={group} title={STAFF_TEXT_GROUP_LABEL[group][lang]}>
           <ul className={cn("grid gap-3")}>
-            {STAFF_TEXTS.filter((def) => def.group === group).map((def) => (
+            {shown.filter((def) => def.group === group).map((def) => (
               <TextCard key={def.key} def={def} row={byKey.get(def.key)} canEdit={canEdit} now={now} />
             ))}
           </ul>

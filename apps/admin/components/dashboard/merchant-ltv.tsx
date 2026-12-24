@@ -61,7 +61,7 @@ export function MerchantLTV({ data }: MerchantLTVProps) {
           <TrendingUp className="w-4 h-4 text-[var(--ink-green)]" />
         </div>
         <h3 className="font-bold text-foreground text-sm">
-          Merchant Lifetime Value
+          Merchant lifetime value, all time
         </h3>
       </div>
 
@@ -72,7 +72,7 @@ export function MerchantLTV({ data }: MerchantLTVProps) {
           {/* Avg LTV */}
           <div className="mb-4">
             <p className="text-xs font-semibold text-foreground/70 mb-1">
-              Average fees paid per shop, all time
+              Average fees paid per shop
             </p>
             <AnimatedCounter
               value={data.avgLTV}
@@ -82,7 +82,7 @@ export function MerchantLTV({ data }: MerchantLTVProps) {
           </div>
 
           {/* Distribution chart */}
-          {data.distribution.length > 0 && (
+          {data.distribution.some((bucket) => bucket.count > 0) && (
             <div style={{ width: "100%", height: 180 }} className="mb-4">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
@@ -96,6 +96,8 @@ export function MerchantLTV({ data }: MerchantLTVProps) {
                   />
                   <XAxis
                     dataKey="bucket"
+                    // "50K-200K" as "50-200K": six of them share one narrow row.
+                    tickFormatter={(bucket: string) => bucket.replace(/K-(\d+K)$/, "-$1")}
                     tick={{ fontSize: 13, fill: "var(--foreground)" }}
                     axisLine={false}
                     tickLine={false}
