@@ -46,7 +46,6 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.storefront_order_lines_key(jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.storefront_order_lines_key(jsonb) TO service_role;
-
 CREATE OR REPLACE FUNCTION public.create_storefront_order(_order_data jsonb, _tenant_id uuid, _paid_product_ids uuid[], _duplicate_window_minutes integer)
  RETURNS jsonb
  LANGUAGE plpgsql
