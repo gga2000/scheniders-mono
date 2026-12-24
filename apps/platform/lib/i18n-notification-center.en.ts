@@ -21,6 +21,13 @@ export const en: Record<string, string> = {
     "notifications.switch.teamHint": "Mentions, new teammates, support replies",
     "notifications.switch.moneyHint": "Prime payments",
     // Turn on pop-ups, at the top of the bell
+    "notifications.ring.title": "If an order comes now, nothing rings",
+    "notifications.ring.unheardTitle": "An order came from your store and nothing rang",
+    "notifications.ring.body": "Turn the ring on here. It reaches you even when the page is closed.",
+    "notifications.ring.blockedBody": "This browser blocks notifications. Get Fermi on your Android phone and every order rings there.",
+    "notifications.ring.on": "Turn the ring on",
+    "notifications.ring.phone": "Get Fermi on the phone",
+    "notifications.ring.later": "Not now",
     "notifications.turnOn.title": "Get orders on this computer",
     "notifications.turnOn.body": "They reach you even when the page is closed",
     "notifications.turnOn.button": "Turn on",
