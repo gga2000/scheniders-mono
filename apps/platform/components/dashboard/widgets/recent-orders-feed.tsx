@@ -6,23 +6,22 @@ import { mergeOrderItems } from "@/lib/merge-order-items";
 import { FinancialValue } from "@/components/ui/financial-value";
 import { Activity } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
+import { getOrderStatusLabel } from "@/lib/order-status-labels";
 import { formatBaghdadDate } from "@/lib/customer-format";
 import { formatTime, getOrderAge } from "@/lib/order-format-utils";
 
-function useStatusStyles() {
-    const { t } = useLanguage();
-    return {
-        new:              { label: t('dashboard.recent.statusNew'),        bg: 'bg-[var(--pastel-yellow)]', text: 'text-amber-800'  },
-        contacted:        { label: t('dashboard.recent.statusContacted'),  bg: 'bg-[var(--pastel-blue)]',   text: 'text-blue-800'   },
-        confirmed:        { label: t('dashboard.recent.statusConfirmed'),  bg: 'bg-[var(--pastel-green)]',  text: 'text-green-800'  },
-        in_transit:       { label: t('dashboard.recent.statusInTransit'), bg: 'bg-[var(--pastel-mint)]',   text: 'text-teal-800'   },
-        delivered:        { label: t('dashboard.recent.statusDelivered'),  bg: 'bg-[var(--pastel-purple)]', text: 'text-purple-800' },
-        rejected:         { label: t('dashboard.recent.statusRejected'),   bg: 'bg-[var(--pastel-pink)]',   text: 'text-rose-800'   },
-        cancelled:        { label: t('dashboard.recent.statusCancelled'),  bg: 'bg-gray-100',               text: 'text-gray-600'   },
-        no_response:      { label: t('dashboard.recent.statusNoResponse'),bg: 'bg-orange-100',             text: 'text-orange-700' },
-        return_pending:   { label: t('dashboard.recent.statusReturn'),     bg: 'bg-amber-100',              text: 'text-amber-700'  },
-    } as Record<string, { label: string; bg: string; text: string }>;
-}
+/** The pill colours; the words are the app's own (getOrderStatusLabel). */
+const STATUS_TONES: Record<string, { bg: string; text: string }> = {
+    new: { bg: 'bg-[var(--pastel-yellow)]', text: 'text-amber-800' },
+    contacted: { bg: 'bg-[var(--pastel-blue)]', text: 'text-blue-800' },
+    confirmed: { bg: 'bg-[var(--pastel-green)]', text: 'text-green-800' },
+    in_transit: { bg: 'bg-[var(--pastel-mint)]', text: 'text-teal-800' },
+    delivered: { bg: 'bg-[var(--pastel-purple)]', text: 'text-purple-800' },
+    rejected: { bg: 'bg-[var(--pastel-pink)]', text: 'text-rose-800' },
+    cancelled: { bg: 'bg-gray-100', text: 'text-gray-600' },
+    no_response: { bg: 'bg-orange-100', text: 'text-orange-700' },
+    return_pending: { bg: 'bg-amber-100', text: 'text-amber-700' },
+};
 
 interface RecentOrdersFeedProps {
     /**
@@ -42,7 +41,6 @@ interface RecentOrdersFeedProps {
 
 export function RecentOrdersFeed({ orders, updatedAt, onOrderClick }: RecentOrdersFeedProps) {
     const { t, language } = useLanguage();
-    const STATUS_STYLES = useStatusStyles();
     const timeAgo = (dateStr: string) => getOrderAge(dateStr, language);
     // Re-render on a timer so the stamp ages visibly rather than freezing.
     const [, setTick] = useState(0);
@@ -74,7 +72,7 @@ export function RecentOrdersFeed({ orders, updatedAt, onOrderClick }: RecentOrde
 
             <div className="flex-1 overflow-y-auto space-y-1 -mx-1 px-1">
                 {orders.map((order) => {
-                    const style = STATUS_STYLES[order.status] ?? { label: order.status, bg: 'bg-gray-100', text: 'text-gray-600' };
+                    const tone = STATUS_TONES[order.status] ?? { bg: 'bg-gray-100', text: 'text-gray-600' };
                     const items = mergeOrderItems(order.items);
                     const firstItem = items[0];
                     const productName = firstItem
@@ -88,8 +86,8 @@ export function RecentOrdersFeed({ orders, updatedAt, onOrderClick }: RecentOrde
                             onClick={() => onOrderClick?.(order)}
                         >
                             {/* Status badge */}
-                            <span className={`shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-bold ${style.bg} ${style.text}`}>
-                                {style.label}
+                            <span className={`shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-bold ${tone.bg} ${tone.text}`}>
+                                {getOrderStatusLabel(order.status, language)}
                             </span>
 
                             {/* Customer + Product */}
