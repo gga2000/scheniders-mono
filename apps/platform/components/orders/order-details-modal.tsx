@@ -12,7 +12,9 @@ import { ConfirmHelperBox } from "./confirm-helper-box";
 import { SplitOrderDialog } from "./split-order-dialog";
 import { CreateOrderModal } from "./create-order-modal";
 import { orderReasonText } from "@/lib/order-format-utils";
-import { XCircle } from "lucide-react";
+import { ChevronDown, XCircle } from "lucide-react";
+import { PhoneOrderNextStep } from "@/components/mobile/orders/phone-order-next-step";
+import { nextStepOf } from "./card/full-card-actions";
 import { BlacklistDialog } from "@/components/orders/blacklist-dialog";
 import { useOrderDetailsModel, buildOrderDetailsActions, type OrderDetailsView, type OrderDetailsModalProps } from "./order-details/use-order-details-model";
 import { OrderDetailsHeaderSection } from "./order-details/order-details-header-section";
@@ -64,7 +66,19 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
                     <DialogHeader className="space-y-0 pb-0 group relative">
                         <OrderDetailsHeaderSection m={m} />
 
-                        <OrderDetailsStatusSection m={m} />
+                        {/* Phones: the one step this order waits for, big; the other statuses fold under it. */}
+                        {!isEditing && onStatusUpdate && <PhoneOrderNextStep order={order} busy={isUpdatingStatus} onStep={handleStatusChange} />}
+                        {!isEditing && onStatusUpdate && nextStepOf(order, Boolean(order.is_return)) ? (
+                            <details className="group">
+                                <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between rounded-2xl bg-foreground/[0.05] px-4 text-[15px] font-bold text-foreground [&::-webkit-details-marker]:hidden">
+                                    {t("orderWindow.status.other")}
+                                    <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" />
+                                </summary>
+                                <OrderDetailsStatusSection m={m} />
+                            </details>
+                        ) : (
+                            <OrderDetailsStatusSection m={m} />
+                        )}
 
 
                         <DialogDescription className="sr-only">

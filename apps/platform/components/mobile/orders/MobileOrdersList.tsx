@@ -94,7 +94,7 @@ export const MobileOrdersList = memo(function MobileOrdersList({
     };
 
     // Virtualization
-    const estimateSize = useCallback(() => 160, []); // Estimated height of MobileOrderCard including gap
+    const estimateSize = useCallback(() => 215, []); // Estimated height of MobileOrderCard including gap
 
     const virtualizer = useWindowVirtualizer({
         count: orders.length,

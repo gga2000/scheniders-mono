@@ -7,6 +7,7 @@ import { QuietLink } from "@/components/layout/quiet-link";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
+import { PHONE_LOOK } from "./phone-look";
 import { PHONE_TABS, phoneTabFor, type PhoneTab } from "@/lib/phone-app";
 import { canAccessRoute } from "@/lib/route-permissions";
 import { cn } from "@/lib/utils";
@@ -66,14 +67,14 @@ export function PhoneTabBar() {
                 aria-current={on ? "page" : undefined}
                 aria-label={badge > 0 ? `${t(labelKey)}, ${t("phone.tab.newCount", { count: badge })}` : undefined}
                 className={cn(
-                    "relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-foreground/60 active:scale-95",
-                    on && "font-bold text-foreground",
+                    "relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-white/60 active:scale-95",
+                    on && "font-bold text-white",
                 )}
             >
-                <span className={cn("relative grid h-8 w-14 place-items-center rounded-full", on && "bg-foreground/10")}>
+                <span className={cn("relative grid h-8 w-14 place-items-center rounded-full", on && "bg-white/14")}>
                     <Icon className="h-[22px] w-[22px]" strokeWidth={on ? 2.3 : 1.9} />
                     {badge > 0 && (
-                        <span className="absolute -top-1 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#E5243B] px-1 text-[10px] font-bold leading-none text-white tabular-nums ring-2 ring-[var(--card-bg)]">
+                        <span className="absolute -top-1 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#E5243B] px-1 text-[10px] font-bold leading-none text-white tabular-nums ring-2 ring-[#1d1715]">
                             {badge > 99 ? "99+" : badge}
                         </span>
                     )}
@@ -88,24 +89,30 @@ export function PhoneTabBar() {
             aria-label={t("phone.tab.bar")}
             dir={dir}
             data-testid="phone-tab-bar"
-            className="fixed inset-x-0 bottom-0 z-[42] flex items-stretch border-t border-[var(--card-border)] bg-[var(--card-bg)] px-1 pb-[var(--safe-area-bottom)] pl-[max(0.25rem,var(--safe-area-left))] pr-[max(0.25rem,var(--safe-area-right))]"
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-[42] flex items-end pb-[max(0.5rem,var(--safe-area-bottom))] pl-[max(0.75rem,var(--safe-area-left))] pr-[max(0.75rem,var(--safe-area-right))]"
             style={{ height: "calc(var(--mobile-nav-height) + var(--safe-area-bottom))" }}
         >
-            {before.map(link)}
-            {mayOrders && (
-                <div className="flex w-[72px] shrink-0 items-start justify-center">
-                    <button
-                        type="button"
-                        onClick={newOrder}
-                        aria-label={t("phone.tab.newOrder")}
-                        data-testid="phone-new-order"
-                        className="-mt-5 grid h-14 w-14 place-items-center rounded-full bg-[var(--nav-accent)] text-[var(--nav-accent-fg)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.45)] ring-4 ring-[var(--background)] active:scale-95"
-                    >
-                        <Plus className="h-7 w-7" strokeWidth={2.4} />
-                    </button>
-                </div>
-            )}
-            {after.map(link)}
+            {/* A floating ink bar: the page shows round its corners. */}
+            <div
+                className="pointer-events-auto flex h-16 w-full items-stretch rounded-[26px] px-1 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.55)] ring-1 ring-white/10"
+                style={{ background: PHONE_LOOK.ink }}
+            >
+                {before.map(link)}
+                {mayOrders && (
+                    <div className="flex w-[72px] shrink-0 items-center justify-center">
+                        <button
+                            type="button"
+                            onClick={newOrder}
+                            aria-label={t("phone.tab.newOrder")}
+                            data-testid="phone-new-order"
+                            className="grid h-[52px] w-[52px] place-items-center rounded-[20px] bg-[var(--nav-accent)] text-[var(--nav-accent-fg)] active:scale-95"
+                        >
+                            <Plus className="h-7 w-7" strokeWidth={2.6} />
+                        </button>
+                    </div>
+                )}
+                {after.map(link)}
+            </div>
         </nav>
     );
 }

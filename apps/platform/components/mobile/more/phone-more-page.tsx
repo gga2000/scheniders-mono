@@ -4,6 +4,8 @@ import { CalendarClock, ChevronLeft, ChevronRight, Gift, LogOut, Monitor, Packag
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState, type ComponentType } from "react";
+import { balooArabic } from "@/app/fonts/baloo";
+import { PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
 import { LanguageToggle } from "@/components/layout/language-toggle";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -15,6 +17,7 @@ import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
 import { useTenant } from "@/hooks/use-tenant";
 import { COMPUTER_TOOL_KEYS } from "@/lib/phone-app";
 import { canAccessRoute } from "@/lib/route-permissions";
+import { cn } from "@/lib/utils";
 
 const PairCodeScanner = dynamic(() => import("@/components/computer-setup/pair-code-scanner").then((m) => ({ default: m.PairCodeScanner })), { ssr: false });
 
@@ -52,16 +55,16 @@ export function PhoneMorePage() {
     const name = profile?.display_name || user?.email || "";
 
     return (
-        <div data-testid="phone-more" dir={dir} className="space-y-6 px-4 pb-6 pt-2">
-            <h1 className="text-[28px] font-bold leading-tight text-foreground">{t("phone.more.title")}</h1>
+        <div data-testid="phone-more" dir={dir} className={cn(balooArabic.variable, "space-y-6 px-4 pb-6 pt-1")}>
+            <h1 className={cn(PHONE_DISPLAY, "text-[30px] font-bold leading-tight text-foreground")}>{t("phone.more.title")}</h1>
 
-            <section className="flex items-center gap-3 rounded-3xl bg-[var(--card-bg)] p-4">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--nav-accent)] text-lg font-bold text-[var(--nav-accent-fg)]">
+            <section className="flex items-center gap-4 rounded-[28px] p-5 text-white" style={{ background: PHONE_LOOK.ink }}>
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-extrabold" style={{ background: PHONE_LOOK.gold, color: PHONE_LOOK.ink }}>
                     {name.charAt(0).toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-base font-bold text-foreground">{shop.name ?? name}</p>
-                    <p className="truncate text-sm text-[var(--foreground-muted)]">
+                    <p className={cn(PHONE_DISPLAY, "truncate text-[20px] font-bold leading-tight")}>{shop.name ?? name}</p>
+                    <p className="mt-0.5 truncate text-sm text-white/65">
                         <bdi>{name}</bdi>
                         {tenant?.display_id != null && <bdi className="tabular-nums"> · #{tenant.display_id}</bdi>}
                     </p>
@@ -69,16 +72,18 @@ export function PhoneMorePage() {
             </section>
 
             <section aria-labelledby="phone-more-tools" className="space-y-3">
-                <h2 id="phone-more-tools" className="px-1 text-sm font-bold text-[var(--foreground-muted)]">{t("phone.more.tools")}</h2>
+                <h2 id="phone-more-tools" className="px-1 text-[15px] font-bold text-foreground">{t("phone.more.tools")}</h2>
                 <div className="grid grid-cols-2 gap-3">
                     {tiles.map(({ href, labelKey, icon: Icon }) => (
                         <QuietLink
                             key={href}
                             href={href}
                             data-guide={`nav-${href.slice(1)}`}
-                            className="flex min-h-[92px] flex-col justify-between rounded-3xl bg-[var(--card-bg)] p-4 text-base font-bold text-foreground active:scale-[0.98]"
+                            className="flex min-h-[112px] flex-col justify-between rounded-[28px] bg-[var(--card-bg)] p-4 text-[17px] font-bold text-foreground active:scale-[0.98]"
                         >
-                            <Icon className="h-6 w-6" strokeWidth={1.9} />
+                            <span className="grid h-11 w-11 place-items-center rounded-full bg-foreground/[0.06]">
+                                <Icon className="h-[22px] w-[22px]" strokeWidth={2} />
+                            </span>
                             {t(labelKey)}
                         </QuietLink>
                     ))}
@@ -87,7 +92,7 @@ export function PhoneMorePage() {
 
             <section aria-labelledby="phone-more-computer" className="space-y-3">
                 <div className="px-1">
-                    <h2 id="phone-more-computer" className="text-sm font-bold text-[var(--foreground-muted)]">{t("phone.more.onComputer")}</h2>
+                    <h2 id="phone-more-computer" className="text-[15px] font-bold text-foreground">{t("phone.more.onComputer")}</h2>
                     <p className="text-sm text-[var(--foreground-muted)]">{t("phone.more.onComputerBody")}</p>
                 </div>
                 <ul className="flex flex-wrap gap-2">
@@ -100,18 +105,19 @@ export function PhoneMorePage() {
                 <button
                     type="button"
                     onClick={() => setScanning(true)}
-                    className="flex w-full items-center gap-3 rounded-3xl bg-foreground p-4 text-start text-background active:scale-[0.98]"
+                    className="flex w-full items-center gap-3 rounded-[28px] p-5 text-start text-white active:scale-[0.98]"
+                    style={{ background: PHONE_LOOK.red }}
                 >
                     <Monitor className="h-6 w-6 shrink-0" strokeWidth={1.9} />
                     <span className="min-w-0 flex-1">
-                        <span className="block text-base font-bold">{t("phone.more.continueTitle")}</span>
-                        <span className="block text-sm opacity-75">{t("phone.more.continueBody")}</span>
+                        <span className={cn(PHONE_DISPLAY, "block text-[18px] font-bold leading-tight")}>{t("phone.more.continueTitle")}</span>
+                        <span className="mt-0.5 block text-sm text-white/85">{t("phone.more.continueBody")}</span>
                     </span>
                     <Chevron className="h-5 w-5 shrink-0 opacity-75" />
                 </button>
             </section>
 
-            <section className="divide-y divide-[var(--card-border)] rounded-3xl bg-[var(--card-bg)]">
+            <section className="divide-y divide-[var(--card-border)] rounded-[28px] bg-[var(--card-bg)]">
                 <div className="flex min-h-[60px] items-center justify-between px-4">
                     <span className="text-base font-medium text-foreground">{t("phone.more.language")}</span>
                     <LanguageToggle />

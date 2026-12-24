@@ -11,7 +11,6 @@ import { OrderListPreviewStrip } from "@/components/orders/order-list-preview-st
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useOrderStore } from "@/store/use-order-store";
 import { useShallow } from "zustand/react/shallow";
-import { useSidebar } from "@/components/layout/dashboard-layout";
 import { MobileOrdersList } from "./MobileOrdersList";
 import { MobileSearchModal } from "./MobileSearchModal";
 import { OrderSearchBanner } from "@/components/orders/order-search-banner";
@@ -19,14 +18,17 @@ import { OrdersBlacklistNote } from "@/components/orders/orders-blacklist-note";
 import { MobileFilterModal } from "./MobileFilterModal";
 import { OrderDetailsModal } from "@/components/orders/order-details-modal";
 import { Order } from "@/lib/supabase";
-import { Search, Filter, Plus, Download, ChevronRight, ChevronLeft, Boxes } from "lucide-react";
+import { Search, Download, Boxes } from "lucide-react";
 import { WhatsAppTemplatePanel } from "@/components/orders/whatsapp-template-panel";
 import { StickyFilterBar } from "@/components/orders/sticky-filter-bar";
 import { AdChannelFilter } from "@/components/orders/ad-channel-filter";
 import { AutoSendToggle } from "@/components/orders/auto-send-toggle";
 import { DuplicateConfirmDialog } from "@/components/orders/duplicate-confirm-dialog";
 import { useDuplicateDispatchGuard } from "@/hooks/use-duplicate-dispatch-guard";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { balooArabic } from "@/app/fonts/baloo";
+import { PHONE_DISPLAY } from "@/components/mobile/shell/phone-look";
+import { cn } from "@/lib/utils";
 import { useStockShortfallGuard } from "@/hooks/use-stock-shortfall-guard";
 import { StockShortfallDialog } from "@/components/orders/stock-shortfall-dialog";
 import { StockTodayDialog } from "@/components/orders/stock-today-on-demand";
@@ -35,6 +37,7 @@ import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
 
 export function MobileOrdersPage() {
     const { t } = useLanguage();
+    const dir = useTextDir();
     const {
         orders,
         filteredOrders: hookFilteredOrders,
@@ -85,7 +88,6 @@ export function MobileOrdersPage() {
         columnFilters,
         filterDuplicatesOnly,
         sortConfig,
-        setIsCreateModalOpen,
         groupBy,
         setGroupBy,
         setFilterDuplicatesOnly,
@@ -102,7 +104,6 @@ export function MobileOrdersPage() {
             columnFilters: state.columnFilters,
             filterDuplicatesOnly: state.filterDuplicatesOnly,
             sortConfig: state.sortConfig,
-            setIsCreateModalOpen: state.setIsCreateModalOpen,
             groupBy: state.groupBy,
             setGroupBy: state.setGroupBy,
             setFilterDuplicatesOnly: state.setFilterDuplicatesOnly,
@@ -117,7 +118,6 @@ export function MobileOrdersPage() {
         })),
     );
 
-    const { setMobileMenuOpen } = useSidebar();
 
     const [searchModalOpen, setSearchModalOpen] = useState(false);
     const [filterModalOpen, setFilterModalOpen] = useState(false);
@@ -245,86 +245,46 @@ export function MobileOrdersPage() {
     };
 
     return (
-        <div className="flex flex-col min-h-screen bg-background pb-safe">
+        <div dir={dir} className={cn(balooArabic.variable, "flex min-h-screen flex-col bg-background pb-safe")}>
             {/* Sticky Header */}
             <div className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-[var(--card-border)] px-4 pb-3 pt-safe flex flex-col gap-3">
 
-                {/* Unified Search Bar */}
-                <div className="flex flex-row-reverse items-center w-full bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl shadow-sm overflow-hidden h-12 relative">
-
-                    {/* Create Order Button */}
-                    <button
-                        onClick={() => setIsCreateModalOpen(true)}
-                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-[var(--primary)] hover:bg-[var(--primary)]/10 transition-colors border-l border-[var(--card-border)] shrink-0"
-                        aria-label={t("orders.create.title")}
-                    >
-                        <Plus className="w-[20px] h-[20px]" />
-                    </button>
-
-                    {/* Stock today */}
+                {/* Title and how many, then search and the two list tools.
+                    New order lives on the bottom bar's plus; the menu is the More tab. */}
+                <div className="flex items-center gap-2 pt-1">
+                    <h1 className={cn(PHONE_DISPLAY, "text-[30px] font-bold leading-tight text-foreground")}>{t("phone.orders.title")}</h1>
+                    {/* Clears the search and the status filter. */}
                     <button
                         type="button"
-                        onClick={() => setIsStockTodayOpen(true)}
-                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
-                        aria-label={t("orders.stockToday.title")}
-                    >
-                        <Boxes className="w-[18px] h-[18px]" />
-                    </button>
-
-                    {/* Export Button */}
-                    <button
-                        onClick={() => exportOrders(filteredOrders.map(o => o.id))}
-                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
-                        aria-label={t("orders.mobile.export")}
-                    >
-                        <Download className="w-[18px] h-[18px]" />
-                    </button>
-
-                    {/* Auto-Send WhatsApp Toggle */}
-                    <AutoSendToggle />
-
-                    {/* Sidebar Menu Button */}
-                    <button
-                        onClick={() => setMobileMenuOpen?.(true)}
-                        data-guide="nav-menu"
-                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
-                        aria-label={t("orders.mobile.menu")}
-                    >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                    </button>
-
-                    {/* Search Segment (Middle/Right) */}
-                    <div
-                        className="min-w-0 flex-1 h-full px-3 max-[430px]:px-2 flex flex-row-reverse items-center gap-2 cursor-pointer text-muted-foreground hover:bg-muted/30 transition-colors text-right"
-                        onClick={() => setSearchModalOpen(true)}
-                    >
-                        <Search className="w-4 h-4 shrink-0" />
-                        <span className="text-sm font-medium truncate">
-                            {filters.searchQuery || localSearchQuery || t("orders.mobile.search")}
-                        </span>
-                    </div>
-
-                    {/* Number badge — clears the search and the status filter.
-                        MOB-1: this also called selectAll(), but mobile renders no
-                        bulk action bar and no per-row selection toggle, so the
-                        selection went into the store where nothing could act on
-                        it. Tapping a control labelled "Select All" and getting
-                        nothing is worse than the control not claiming to do it,
-                        so the dead call is gone and the label now matches the
-                        behaviour. Mobile bulk actions remain unbuilt. */}
-                    <button
                         onClick={() => {
-                            setLocalSearchQuery('');
+                            setLocalSearchQuery("");
                             setFilters({ ...filters, status: "all", searchQuery: undefined });
                         }}
-                        className="h-full px-4 max-[430px]:px-2.5 flex items-center justify-center bg-gradient-to-l from-amber-500/10 to-transparent border-r border-[var(--card-border)] text-amber-600 hover:bg-amber-500/20 transition-colors"
                         title={t("orders.mobile.clear")}
+                        aria-label={t("orders.mobile.clear")}
+                        className="grid h-8 min-w-8 place-items-center rounded-full bg-foreground px-2.5 text-[14px] font-extrabold text-background tabular-nums active:scale-95"
                     >
-                        <span className="text-sm font-bold font-mono">{listCountShown ? filteredOrders.length : "—"}</span>
+                        {listCountShown ? filteredOrders.length : "—"}
                     </button>
+                    <span className="flex-1" />
+                    <button type="button" onClick={() => setIsStockTodayOpen(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--card-bg)] text-foreground active:scale-95" aria-label={t("orders.stockToday.title")}>
+                        <Boxes className="h-5 w-5" />
+                    </button>
+                    <button type="button" onClick={() => exportOrders(filteredOrders.map((o) => o.id))} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--card-bg)] text-foreground active:scale-95" aria-label={t("orders.mobile.export")}>
+                        <Download className="h-5 w-5" />
+                    </button>
+                    <div className="grid h-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--card-bg)] [&>*]:border-0">
+                        <AutoSendToggle />
+                    </div>
                 </div>
+                <button
+                    type="button"
+                    onClick={() => setSearchModalOpen(true)}
+                    className="flex h-12 w-full items-center gap-2.5 rounded-full bg-[var(--card-bg)] px-4 text-start text-muted-foreground active:scale-[0.99]"
+                >
+                    <Search className="h-5 w-5 shrink-0" />
+                    <span className="truncate text-[16px] font-medium">{filters.searchQuery || localSearchQuery || t("phone.orders.search")}</span>
+                </button>
 
                 {/* Sticky Filter Bar */}
                 <StickyFilterBar
