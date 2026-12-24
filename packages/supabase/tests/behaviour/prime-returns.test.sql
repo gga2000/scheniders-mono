@@ -43,6 +43,13 @@ SELECT pg_temp.check((SELECT count(*) FROM public.prime_returns_products('100000
 SELECT pg_temp.check((SELECT count(*) FROM public.prime_month_groups('10000000-0000-4000-8000-000000000002')) = 0, 'another store''s months stay hidden');
 RESET ROLE;
 
+-- The server's own rights read them too, and p_tenant_id still keeps to one store.
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.check((SELECT array_agg(DISTINCT product_id) FROM public.prime_returns_products('10000000-0000-4000-8000-000000000002')) = ARRAY['z'], 'the server reads one store''s products');
+SELECT pg_temp.check((SELECT sum(parcels) FROM public.prime_month_groups('10000000-0000-4000-8000-000000000002')) = 1, 'the server reads one store''s months');
+COMMIT;
+
 SELECT pg_temp.check(NOT has_function_privilege('anon', 'public.prime_returns_products(uuid)', 'EXECUTE'), 'anon products');
 SELECT pg_temp.check(NOT has_function_privilege('anon', 'public.prime_month_groups(uuid)', 'EXECUTE'), 'anon months');
 SELECT pg_temp.check(NOT has_table_privilege('authenticated', 'public.prime_contacts', 'SELECT, INSERT, UPDATE, DELETE'), 'numbers are the server''s');

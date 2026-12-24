@@ -30,4 +30,6 @@ ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.prime_shipments ENABLE ROW LEVEL SECURITY;
 CREATE POLICY orders_member_read ON public.orders FOR SELECT TO authenticated USING (tenant_id IN (SELECT public.get_user_tenant_ids()));
 CREATE POLICY prime_shipments_member_read ON public.prime_shipments FOR SELECT TO authenticated USING (tenant_id IN (SELECT public.get_user_tenant_ids()));
-GRANT SELECT ON public.orders, public.prime_shipments TO authenticated;
+GRANT SELECT ON public.orders, public.prime_shipments TO authenticated, service_role;
+-- Live default rights: the server may call every new function.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO service_role;
