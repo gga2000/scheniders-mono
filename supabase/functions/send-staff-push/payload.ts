@@ -67,7 +67,42 @@ export interface TaskPayload {
     recipients: string[];
 }
 
-export type Payload = SupportPushPayload | WeeklyPayload | ReceiptPayload | StatusPayload | TaskPayload;
+/**
+ * A call due on My work (staff_calls_ring): a promised call 10 minutes
+ * before its time, or a new shop's welcome call, to the shop's support person.
+ */
+export interface CallPayload {
+    kind: "call";
+    taskId: string;
+    tenantId: string;
+    welcome: boolean;
+    shop: string;
+    topic: string;
+    /** Baghdad wall clock, "11:30". */
+    dueTime: string;
+    recipients: string[];
+}
+
+/** What waits for one person today (staff_day_list, 9 AM Baghdad). */
+export interface DayPayload {
+    kind: "day";
+    name: string;
+    tasks: number;
+    calls: number;
+    chats: number;
+    receipts: number;
+    shops: number;
+    recipients: string[];
+}
+
+export type Payload =
+    | SupportPushPayload
+    | WeeklyPayload
+    | ReceiptPayload
+    | StatusPayload
+    | TaskPayload
+    | CallPayload
+    | DayPayload;
 
 /** The notification the service worker shows. */
 export interface StaffNotification {
@@ -118,6 +153,33 @@ export function parse(raw: unknown): Payload | null {
         if (!UUID_RE.test(taskId) || !title) return null;
         return { kind: "task", taskId, title, from: str(r.from).slice(0, 80), recipients };
     }
+    if (r.kind === "call") {
+        const taskId = str(r.task_id);
+        const tenantId = str(r.tenant_id);
+        if (!UUID_RE.test(taskId) || !UUID_RE.test(tenantId)) return null;
+        return {
+            kind: "call",
+            taskId,
+            tenantId,
+            welcome: r.call_kind === "welcome_call",
+            shop: str(r.shop),
+            topic: str(r.topic).slice(0, 140),
+            dueTime: str(r.due_time).slice(0, 5),
+            recipients,
+        };
+    }
+    if (r.kind === "day") {
+        return {
+            kind: "day",
+            name: str(r.name).slice(0, 80),
+            tasks: count(r.tasks),
+            calls: count(r.calls),
+            chats: count(r.chats),
+            receipts: count(r.receipts),
+            shops: count(r.shops),
+            recipients,
+        };
+    }
     if (r.kind === "receipt") {
         const requestId = str(r.request_id);
         if (!UUID_RE.test(requestId)) return null;
@@ -162,6 +224,21 @@ function receiptMoney(p: ReceiptPayload): string {
     return `${p.amountIqd.toLocaleString("en-US")} IQD${how ? ` by ${how}` : ""}`;
 }
 
+/** "2 receipts, 1 call", the empty kinds left out. */
+function dayParts(p: DayPayload): string {
+    const parts: [number, string, string][] = [
+        [p.tasks, "task", "tasks"],
+        [p.calls, "call", "calls"],
+        [p.chats, "chat", "chats"],
+        [p.receipts, "receipt", "receipts"],
+        [p.shops, "shop in trouble", "shops in trouble"],
+    ];
+    return parts
+        .filter(([n]) => n > 0)
+        .map(([n, one, many]) => `${n} ${n === 1 ? one : many}`)
+        .join(", ");
+}
+
 /** Staff console copy is English, like the rest of the console. */
 export function compose(p: Payload): StaffNotification {
     if (p.kind === "weekly") {
@@ -182,6 +259,31 @@ export function compose(p: Payload): StaffNotification {
             body: p.title,
             url: "/my-work",
             tag: `task:${p.taskId}`,
+        };
+    }
+    if (p.kind === "call") {
+        if (p.welcome) {
+            return {
+                title: p.shop ? `New shop · ${p.shop}` : "New shop",
+                body: "Call the owner and set the shop up together.",
+                url: `/setup?shop=${p.tenantId}`,
+                tag: `call:${p.taskId}`,
+            };
+        }
+        return {
+            title: `Call at ${p.dueTime}${p.shop ? ` · ${p.shop}` : ""}`,
+            body: p.topic || "The shop is waiting for this call.",
+            url: "/my-work",
+            tag: `call:${p.taskId}`,
+        };
+    }
+    if (p.kind === "day") {
+        const total = p.tasks + p.calls + p.chats + p.receipts + p.shops;
+        return {
+            title: `Good morning${p.name ? ` ${p.name}` : ""}: ${total} ${total === 1 ? "thing" : "things"} today`,
+            body: dayParts(p),
+            url: "/my-work",
+            tag: "day-list",
         };
     }
     if (p.kind === "receipt") {
@@ -220,10 +322,10 @@ export function compose(p: Payload): StaffNotification {
 }
 
 /**
- * How long a push waits for a phone that is off: the weekly report and the
- * morning brief half a day, alerts an hour.
+ * How long a push waits for a phone that is off: the weekly report, the
+ * morning brief and the day's list half a day, alerts an hour.
  */
 export function deliveryOptions(p: Payload): { TTL: number; urgency: "normal" | "high" } {
-    const report = p.kind === "weekly" || (p.kind === "status" && p.tag === "morning-brief");
+    const report = p.kind === "weekly" || p.kind === "day" || (p.kind === "status" && p.tag === "morning-brief");
     return report ? { TTL: 12 * 60 * 60, urgency: "normal" } : { TTL: 60 * 60, urgency: "high" };
 }

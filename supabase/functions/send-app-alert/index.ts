@@ -644,13 +644,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
         const start = today.start.toISOString();
         const [created, deliveredRows, withCourier, backRows, cancelledRows] = await Promise.all([
             sb.from("orders").select("id", { count: "exact", head: true })
-                .eq("tenant_id", n.tenant_id).is("deleted_at", null).neq("status", "pending_checkout").gte("created_at", start),
+                .eq("tenant_id", n.tenant_id).is("deleted_at", null).neq("status", "pending_checkout").gte("created_at", start)
+                // Orders from customers: no test order, no stock taken by hand, no refund.
+                .not("is_test", "is", true).is("take_kind", null).not("is_return", "is", true),
             // Sales only: a refund that closed today, or a sale since sent back, is not a delivery.
             sb.from("orders").select("price")
                 .eq("tenant_id", n.tenant_id).is("deleted_at", null).gte("delivered_at", start)
-                .in("status", ["delivered", "completed"]).or("is_return.is.null,is_return.eq.false"),
+                .in("status", ["delivered", "completed"]).not("is_return", "is", true)
+                .not("is_test", "is", true).is("take_kind", null),
             sb.from("orders").select("id", { count: "exact", head: true })
-                .eq("tenant_id", n.tenant_id).is("deleted_at", null).eq("status", "in_transit"),
+                .eq("tenant_id", n.tenant_id).is("deleted_at", null).eq("status", "in_transit").not("is_test", "is", true),
             sb.from("order_status_history").select("order_id")
                 .eq("tenant_id", n.tenant_id).in("to_status", ["rejected", "return_pending"]).gte("changed_at", start),
             sb.from("order_status_history").select("order_id")

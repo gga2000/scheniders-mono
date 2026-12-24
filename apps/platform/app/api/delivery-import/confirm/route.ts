@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { withFailureReport } from "@/lib/job-monitor";
+import { statementPaidAt } from "@/lib/delivery-import/paid-at";
 import { doorPricePatch } from "@/lib/orders/order-total";
 import { isStatementLimitError, planLimitBody } from "@/lib/plan-allowance";
 
@@ -59,7 +60,7 @@ const confirmSchema = z.object({
 
 /** The order fields an import may overwrite, read before it writes them (for the undo). */
 const SNAPSHOT_COLUMNS =
-    "id, status, price, discount_amount, needs_attention, attention_reasons, delivery_note, items, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer";
+    "id, status, price, discount_amount, needs_attention, attention_reasons, delivery_note, items, created_at, delivered_at, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer";
 type OrderSnapshot = {
     id: string;
     status: string;
@@ -68,6 +69,8 @@ type OrderSnapshot = {
     needs_attention: boolean | null;
     attention_reasons: string[] | null;
     delivery_note: string | null;
+    created_at: string;
+    delivered_at: string | null;
     items: { price: number; quantity: number }[] | null;
     delivery_fee: number | null;
     payment_status: string | null;
@@ -117,6 +120,8 @@ async function handlePOST(request: NextRequest) {
             for (const r of (rows ?? []) as OrderSnapshot[]) current.set(r.id, r);
         }
 
+        const paidOn = statementPaidAt(parsedPDF.header.paymentDate);
+
         // 1. Create the delivery_imports audit record
         const { data: importRecord, error: importError } = await supabaseAdmin
             .from("delivery_imports")
@@ -124,7 +129,8 @@ async function handlePOST(request: NextRequest) {
                 {
                     tenant_id: caller.tenantId,
                     receipt_number: parsedPDF.header.receiptNumber,
-                    payment_date: parsedPDF.header.paymentDate,
+                    // The header is Baghdad time: written raw it moved a late evening payment to the next day.
+                    payment_date: paidOn ?? new Date().toISOString(),
                     receiving_agent: parsedPDF.header.receivingAgent,
                     total_orders: parsedPDF.rows.length,
                     total_amount: parsedPDF.footerTotal,
@@ -232,8 +238,9 @@ async function handlePOST(request: NextRequest) {
             }
             const previousStatus = before.status;
 
-            // The sale day is the database's to stamp (orders_stamp_delivered_at):
-            // now for an order still open, unchanged for one already delivered. A
+            // An order already delivered keeps its sale day (orders_stamp_delivered_at);
+            // one still open was delivered by the day the courier paid for it, not on
+            // the day the shop reads the statement in. A
             // completed order stays completed: moving it back to delivered moved
             // its revenue into another month (audit R3-1).
             const deliveredStatus = previousStatus === "completed" ? "completed" : "delivered";
@@ -276,6 +283,11 @@ async function handlePOST(request: NextRequest) {
                 attentionReasons.push(`delivery_force_delivered`);
             } else {
                 orderUpdate.status = deliveredStatus;
+            }
+
+            if (paidOn !== null && paidOn > before.created_at) {
+                if (orderUpdate.status === "refund_delivered") orderUpdate.refund_paid_at = paidOn;
+                else if (orderUpdate.status === "delivered" && previousStatus !== "delivered") orderUpdate.delivered_at = paidOn;
             }
 
             if (item.resolutionNote) {

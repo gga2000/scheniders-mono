@@ -14,6 +14,7 @@ import { en as guideEn } from "@/lib/i18n-guide";
 import { en as computerSetupEn } from "@/lib/i18n-computer-setup";
 import { en as androidAppEn } from "@/lib/i18n-android-app";
 import { en as manyItemsEn } from "@/lib/i18n-many-items";
+import { en as connectionEn } from "@/lib/i18n-connection";
 import { en as financeSummaryEn } from "@/lib/i18n-finance-summary";
 import { en as financeAdvancedEn } from "@/lib/i18n-finance-advanced";
 import { en as reportsSummaryEn } from "@/lib/i18n-reports-summary";
@@ -44,6 +45,7 @@ export const en: Record<string, string> = {
     ...computerSetupEn,
     ...androidAppEn,
     ...manyItemsEn,
+    ...connectionEn,
     ...financeSummaryEn,
     ...financeAdvancedEn,
     ...reportsSummaryEn,
@@ -243,6 +245,9 @@ export const en: Record<string, string> = {
     "finances.pnl.grossProfit": "Gross Profit",
     "finances.pnl.refunds": "Refunds / Returns",
     "finances.pnl.expenses": "Expenses",
+    "finances.pnl.salaries": "Salaries paid",
+    "finances.pnl.delivery": "Delivery",
+    "finances.pnl.earlier": "From earlier orders",
     "finances.pnl.netProfit": "Net Profit",
     "finances.pnl.netMargin": "Net Margin",
     "finances.pnl.cogsRatio": "COGS Ratio",
@@ -2358,6 +2363,7 @@ export const en: Record<string, string> = {
     "orderDetail.blacklisted": "Blacklisted",
     "orderDetail.unblacklist": "Unblock",
     "orders.status.exchangedOriginal": "This order was delivered and has an exchange or return. Keep it delivered and record the outcome on the exchange or return order.",
+    "orders.status.secondRefund": "Another refund or replacement already took these pieces back. Cancel that one first.",
     "orders.error.conflict": "Someone else changed this order. It has been refreshed; try again.",
     "orders.error.updateFailed": "Couldn't update the order. Try again.",
     "orderDetail.addBlacklist": "Add to blacklist",
@@ -2932,7 +2938,7 @@ export const en: Record<string, string> = {
     "finances.insight.revenue_up.detail": "Gross revenue grew {pct}% — from {from} to {to}.",
     "finances.insight.revenue_up.suggestion": "Find the channel carrying the growth and put more into it.",
     "finances.insight.margin_negative.title": "You are losing money this period",
-    "finances.insight.margin_negative.detail": "Net profit is {profit}. After product cost ({cogs}), refunds ({refunds}) and expenses ({expenses}) nothing is left.",
+    "finances.insight.margin_negative.detail": "Net profit is {profit}. After product cost ({cogs}), refunds ({refunds}) and delivery, salaries and expenses ({expenses}) nothing is left.",
     "finances.insight.margin_negative.suggestion": "Review products sold on heavy discounts and cities with high delivery fees.",
     "finances.insight.margin_thin.title": "Margins are thin",
     "finances.insight.margin_thin.detail": "Net margin is {margin}%. A small cost increase or a wave of returns could turn it into a loss.",
@@ -3158,6 +3164,10 @@ export const en: Record<string, string> = {
     "finances.export.cogsDeduct": "- COGS",
     "finances.export.refundsDeduct": "- Refunds / Returns",
     "finances.export.expensesDeduct": "- Expenses",
+    "finances.export.salariesDeduct": "- Salaries paid",
+    "finances.export.deliveryDeduct": "- Delivery",
+    "finances.export.earlierAdd": "+ Delivered from earlier orders",
+    "finances.export.salaries": "Salaries paid",
     "finances.export.cashPosition": "CASH POSITION",
     "finances.export.bucket": "Bucket",
     "finances.export.collected": "Collected",

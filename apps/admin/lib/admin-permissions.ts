@@ -123,6 +123,12 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *                         trial shop.
  *   give_staff_tasks    — give a staff member a task on My work (and take
  *                         it back). Super admins only (Ali, 16 Dec).
+ *   set_up_shops        — the Set-up calls page (round 1, 24 Dec 2026): go
+ *                         through a new shop's five set-up steps with the
+ *                         owner on the phone, and save its first delivery
+ *                         prices. Both roles: calling new shops is support's
+ *                         work. The database refuses to change prices a shop
+ *                         already has.
  *   delete_any_saved_view — delete a Merchants saved view another staff
  *                         member made (admin_saved_views). Everyone deletes
  *                         their own; a team view someone else made is only
@@ -191,6 +197,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "change_owner_login",
     "view_all_stores",
     "give_staff_tasks",
+    "set_up_shops",
   ]),
   support_staff: new Set([
     "add_note",
@@ -203,6 +210,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminAction>> = {
     "review_trials",
     "import_products",
     "review_whatsapp_templates",
+    "set_up_shops",
   ]),
 };
 

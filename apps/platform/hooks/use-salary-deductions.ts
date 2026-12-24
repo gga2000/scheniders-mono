@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
+import { isAlreadySaved, saveOnce } from "@/lib/save-once";
 import { payrollKeys, type PayrollWriteResult } from "@/hooks/payroll-query-keys";
 import type { SalaryAdvance, SalaryPenalty, PerformanceBonus } from "@/types/salary";
 
@@ -16,6 +17,23 @@ interface DeductionsData {
 const EMPTY: DeductionsData = { advances: [], penalties: [], bonuses: [] };
 
 type AdjustmentTable = "salary_advances" | "salary_penalties" | "performance_bonuses";
+
+/**
+ * Add one row, once: money for an employee must not double because the answer
+ * was lost and the save was sent again.
+ */
+async function insertOnce(table: AdjustmentTable, row: Record<string, unknown>): Promise<{ message: string } | null> {
+    try {
+        await saveOnce(table, row, async (id) => {
+            const { error } = await supabase.from(table).insert({ ...row, id });
+            if (error && !isAlreadySaved(error)) throw error;
+        });
+        return null;
+    } catch (err) {
+        if (typeof err === "object" && err !== null && "message" in err) return { message: String(err.message) };
+        throw err;
+    }
+}
 
 /** Advances, penalties and bonuses for the current store, with add/delete writes. */
 export function useSalaryDeductions() {
@@ -55,15 +73,14 @@ export function useSalaryDeductions() {
     const addAdvance = useCallback(
         async (employeeId: string, amount: number, reason?: string, createdBy?: string) => {
             if (!tenantId) return { error: "No store selected" };
-            const { error } = await supabase.from("salary_advances").insert({
+            return settle(await insertOnce("salary_advances", {
                 employee_id: employeeId,
                 amount,
                 reason: reason || null,
                 created_by: createdBy || null,
                 is_deducted: false,
                 tenant_id: tenantId,
-            });
-            return settle(error);
+            }));
         },
         [settle, tenantId]
     );
@@ -73,15 +90,14 @@ export function useSalaryDeductions() {
     const addPenalty = useCallback(
         async (employeeId: string, amount: number, reason: string, createdBy?: string) => {
             if (!tenantId) return { error: "No store selected" };
-            const { error } = await supabase.from("salary_penalties").insert({
+            return settle(await insertOnce("salary_penalties", {
                 employee_id: employeeId,
                 amount,
                 reason,
                 created_by: createdBy || null,
                 is_applied: false,
                 tenant_id: tenantId,
-            });
-            return settle(error);
+            }));
         },
         [settle, tenantId]
     );
@@ -91,15 +107,14 @@ export function useSalaryDeductions() {
     const addBonus = useCallback(
         async (employeeId: string, amount: number, reason?: string, createdBy?: string) => {
             if (!tenantId) return { error: "No store selected" };
-            const { error } = await supabase.from("performance_bonuses").insert({
+            return settle(await insertOnce("performance_bonuses", {
                 employee_id: employeeId,
                 amount,
                 reason: reason || null,
                 created_by: createdBy || null,
                 is_applied: false,
                 tenant_id: tenantId,
-            });
-            return settle(error);
+            }));
         },
         [settle, tenantId]
     );

@@ -12,14 +12,16 @@ describe("createPurchaseOrder", () => {
     it("sends lines to the database in one call and reads back the number and total", async () => {
         rpc.mockResolvedValue({ data: [{ id: "po1", po_number: "PO-2026-007", total_cost: "5000" }], error: null });
         const created = await createPurchaseOrder({
+            requestId: "r1",
             tenantId: "t1",
             supplierName: "Acme",
             lines: [{ productId: "p1", quantityOrdered: 10, unitCost: 500 }],
         });
         expect(rpc).toHaveBeenCalledTimes(1);
         expect(rpc).toHaveBeenCalledWith(
-            "create_purchase_order",
+            "create_purchase_order_once",
             expect.objectContaining({
+                p_request_id: "r1",
                 p_tenant_id: "t1",
                 p_supplier_name: "Acme",
                 p_items: [{ product_id: "p1", variant_id: null, quantity_ordered: 10, unit_cost: 500 }],
@@ -31,7 +33,7 @@ describe("createPurchaseOrder", () => {
     it("throws the database error instead of swallowing it", async () => {
         rpc.mockResolvedValue({ data: null, error: new Error("a line points at a product that is not in this store") });
         await expect(
-            createPurchaseOrder({ tenantId: "t1", supplierName: "Acme", lines: [{ productId: "x", quantityOrdered: 1, unitCost: 1 }] })
+            createPurchaseOrder({ requestId: "r1", tenantId: "t1", supplierName: "Acme", lines: [{ productId: "x", quantityOrdered: 1, unitCost: 1 }] })
         ).rejects.toThrow("not in this store");
     });
 });
