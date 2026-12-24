@@ -1,6 +1,7 @@
 "use client";
 
 import { GitBranch } from "lucide-react";
+import { formatCount } from "@/lib/format";
 import type { PipelineStage } from "@/types/dashboard";
 
 interface OrderPipelineProps {
@@ -31,17 +32,17 @@ export function OrderPipeline({ pipeline }: OrderPipelineProps) {
   const total = pipeline ? pipeline.reduce((s, st) => s + st.count, 0) : 0;
 
   return (
-    <div className="pastel-card p-5">
+    <div className="pastel-card flex flex-col p-5">
       {/* Header */}
       <div className="flex items-center gap-2 mb-4">
         <div className="w-8 h-8 rounded-xl bg-[var(--pastel-blue)]/40 flex items-center justify-center">
           <GitBranch className="w-4 h-4 text-[var(--ink-blue)]" />
         </div>
         <div>
-          <h3 className="font-bold text-foreground text-sm">Order Pipeline</h3>
+          <h3 className="font-bold text-foreground text-sm">Order pipeline, last 90 days</h3>
           {pipeline && (
             <p className="text-xs text-foreground/70">
-              {new Intl.NumberFormat("en-IQ").format(total)} orders in these stages, last 90 days
+              {formatCount(total)} {total === 1 ? "order" : "orders"} in these stages
             </p>
           )}
         </div>
@@ -51,38 +52,38 @@ export function OrderPipeline({ pipeline }: OrderPipelineProps) {
         <SkeletonPipeline />
       ) : pipeline.length === 0 ? (
         <p className="text-sm text-foreground/70 py-6 text-center">
-          No pipeline data available.
+          No orders in the last 90 days.
         </p>
       ) : (
-        <div className="space-y-3">
+        <div className="flex flex-1 flex-col divide-y divide-[var(--card-border)]">
           {pipeline.map((stage) => {
             const widthPct = total > 0 ? (stage.count / total) * 100 : 0;
             return (
-              <div key={stage.status}>
-                <div className="flex items-center justify-between mb-1">
+              <div key={stage.status} className="flex flex-1 flex-col justify-center py-3 first:pt-0 last:pb-0">
+                <div className="mb-2 flex items-baseline justify-between">
                   <div className="flex items-center gap-2">
                     <span
-                      className="w-2 h-2 rounded-full shrink-0"
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: stage.color }}
                     />
-                    <span className="text-xs font-semibold text-foreground/70">
+                    <span className="text-sm font-semibold text-foreground">
                       {stage.label}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-foreground">
-                      {stage.count}
+                  <div className="flex items-baseline gap-2 tabular-nums">
+                    <span className="text-xl font-bold tracking-tight text-foreground">
+                      {formatCount(stage.count)}
                     </span>
-                    <span className="text-xs text-foreground/70">
+                    <span className="w-8 text-right text-xs text-foreground/70">
                       {stage.pct}%
                     </span>
                   </div>
                 </div>
-                <div className="h-2 w-full rounded-full bg-foreground/[0.04] overflow-hidden">
+                <div className="h-2.5 w-full rounded-full bg-foreground/[0.06] overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all duration-700 ease-out"
                     style={{
-                      width: `${Math.max(widthPct, 1)}%`,
+                      width: stage.count > 0 ? `${Math.max(widthPct, 1)}%` : 0,
                       backgroundColor: stage.color,
                       opacity: 0.8,
                     }}

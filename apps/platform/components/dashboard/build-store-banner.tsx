@@ -10,7 +10,7 @@
 // wizard). Renders nothing once any config/draft exists.
 // =====================================================================
 
-import Link from "next/link";
+import { QuietLink } from "@/components/layout/quiet-link";
 import { useQuery } from "@tanstack/react-query";
 import { Store, ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -45,7 +45,7 @@ export function BuildStoreBanner() {
     if (!storeless) return null;
 
     return (
-        <Link
+        <QuietLink
             href="/store"
             data-testid="build-store-banner"
             className="mb-6 flex items-center gap-4 rounded-3xl border border-(--card-border,rgba(0,0,0,0.06)) bg-(--card-bg,#fff) p-5 shadow-sm transition-all hover:-translate-y-px hover:shadow-md"
@@ -62,6 +62,6 @@ export function BuildStoreBanner() {
                 </span>
             </span>
             <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </Link>
+        </QuietLink>
     );
 }

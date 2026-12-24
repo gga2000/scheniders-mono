@@ -31,7 +31,7 @@ export function PhonePreview({ body, testShopName }: { body: string; testShopNam
               <span className="text-[13px] font-semibold text-[#1E1E1E]">Fermi</span>
               <span className="ml-auto text-[13px] text-[#1E1E1E]/50">{t("now", "هسه")}</span>
             </div>
-            <p dir="auto" className={`line-clamp-4 text-[13px] leading-snug ${words ? "text-[#1E1E1E]" : "text-[#1E1E1E]/40"}`}>
+            <p className={`name-dir line-clamp-4 text-[13px] leading-snug ${words ? "text-[#1E1E1E]" : "text-[#1E1E1E]/40"}`}>
               {shown}
             </p>
           </div>
@@ -41,14 +41,14 @@ export function PhonePreview({ body, testShopName }: { body: string; testShopNam
               <Bell className="h-3.5 w-3.5" aria-hidden />
               {t("In the app", "داخل التطبيق")}
             </div>
-            <p dir="auto" className={`line-clamp-3 text-[13px] leading-snug ${words ? "text-[#1E1E1E]" : "text-[#1E1E1E]/40"}`}>
+            <p className={`name-dir line-clamp-3 text-[13px] leading-snug ${words ? "text-[#1E1E1E]" : "text-[#1E1E1E]/40"}`}>
               {shown}
             </p>
           </div>
         </div>
       </div>
       {testShopName && (
-        <figcaption className="mt-3 text-center text-[13px] text-foreground/60" dir="auto">
+        <figcaption className="name-dir mt-3 text-center text-[13px] text-foreground/60">
           {t(`The test goes to your shop: ${testShopName}`, `التجربة توصل لمتجرك: ${testShopName}`)}
         </figcaption>
       )}

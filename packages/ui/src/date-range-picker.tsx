@@ -21,6 +21,8 @@ interface DateRangePickerProps {
     epochDate?: string; // Financial epoch date — adds "Since Day Zero" preset
     /** The reader's language. Arabic also starts the week on Saturday, as in Iraq. */
     language?: "en" | "ar";
+    /** What the clear button says when the days are not order days, e.g. "Any day". */
+    allLabel?: string;
     /**
      * The zone whose calendar "today" is read on (e.g. "Asia/Baghdad"), for
      * apps that count every day there whatever the browser's zone. Left out,
@@ -81,17 +83,17 @@ const COPY: Record<"en" | "ar", Copy> = {
         presets: {
             dayZero: "من أول يوم",
             today: "اليوم",
-            yesterday: "أمس",
-            thisWeek: "هذا الأسبوع",
-            thisMonth: "هذا الشهر",
+            yesterday: "البارحة",
+            thisWeek: "هالأسبوع",
+            thisMonth: "هالشهر",
             last7: "آخر 7 أيام",
             last30: "آخر 30 يوم",
             thisYear: "هاي السنة",
             pastYear: "آخر سنة",
         },
-        quickPick: "اختيار سريع",
+        quickPick: "اختار بسرعة",
         allOrders: "كل الطلبات",
-        apply: "تطبيق",
+        apply: "طبّق",
         dateRange: "التاريخ",
         // Saturday first, as the week runs in Iraq: السبت، الأحد ... الجمعة.
         weekdays: ["س", "ح", "ن", "ث", "ر", "خ", "ج"],
@@ -191,6 +193,7 @@ export function DateRangePicker({
     epochDate,
     language = "en",
     timeZone,
+    allLabel,
 }: DateRangePickerProps) {
     const copy = COPY[language];
     const presets = buildPresets(copy, epochDate, timeZone);
@@ -342,16 +345,16 @@ export function DateRangePicker({
                         className={cn(
                             "h-9 w-9 rounded-xl text-sm font-medium transition-all relative",
                             !day && "invisible",
-                            day && "hover:bg-lime-100 hover:text-lime-900 dark:hover:bg-[#EFFF00]/15 dark:hover:text-[#EFFF00]",
-                            isInRange(day!) && !isStart(day!) && !isEnd(day!) && "bg-lime-100/50 dark:bg-[#EFFF00]/10",
+                            day && !isStart(day) && !isEnd(day) && "hover:bg-black/5 dark:hover:bg-white/10",
+                            isInRange(day!) && !isStart(day!) && !isEnd(day!) && "bg-black/5 dark:bg-white/10",
                             (isStart(day!) || isEnd(day!)) &&
-                            "bg-gradient-to-br from-lime-400 to-[#EFFF00] text-black shadow-lg shadow-lime-500/30",
-                            isToday(day!) && !isInRange(day!) && "ring-2 ring-[#EFFF00] ring-offset-2 dark:ring-offset-[#1a1a2e]"
+                            "bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E]",
+                            isToday(day!) && !isInRange(day!) && "ring-1 ring-[#1E1E1E]/40 dark:ring-white/50"
                         )}
                     >
                         {day}
                         {isToday(day!) && (
-                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-[#EFFF00] rounded-full" />
+                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-gray-500 rounded-full" />
                         )}
                     </motion.button>
                 ))}
@@ -376,12 +379,12 @@ export function DateRangePicker({
     // For inline mode, render just the panel content directly
     if (inline) {
         return (
-            <div className={cn("flex bg-white dark:bg-[#1a1a2e] rounded-2xl min-w-[420px] shadow-2xl border border-lime-200 dark:border-white/10 overflow-hidden", className)}>
+            <div className={cn("flex bg-white dark:bg-[#1E1E1E] rounded-2xl min-w-[420px] shadow-2xl border border-black/10 dark:border-white/10 overflow-hidden", className)}>
                 {/* Presets Sidebar */}
-                <div className="w-40 bg-gradient-to-b from-lime-50 to-green-50 dark:from-[#151528] dark:to-[#1a1a2e] p-3 border-r border-lime-200 dark:border-white/10">
+                <div className="w-40 bg-black/[0.02] dark:bg-white/[0.03] p-3 border-r border-black/10 dark:border-white/10">
                     <div className="flex items-center gap-2 mb-3 px-2">
-                        <Sparkles className="w-4 h-4 text-lime-500 dark:text-[#EFFF00]" />
-                        <span className="text-xs font-semibold text-lime-700 dark:text-[#EFFF00] uppercase tracking-wider">
+                        <Sparkles className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+                        <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">
                             {copy.quickPick}
                         </span>
                     </div>
@@ -396,7 +399,7 @@ export function DateRangePicker({
                                 className={cn(
                                     "w-full px-3 py-2 rounded-xl text-sm text-left transition-all flex items-center gap-2",
                                     activePreset === preset.id
-                                        ? "bg-gradient-to-r from-lime-400 to-[#EFFF00] text-black shadow-md shadow-lime-500/30"
+                                        ? "bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E]"
                                         : "text-foreground hover:bg-white dark:hover:bg-white/10 hover:shadow-sm"
                                 )}
                             >
@@ -420,9 +423,9 @@ export function DateRangePicker({
                             onClick={goToPrevMonth}
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
-                            className="p-2 rounded-xl hover:bg-lime-100 dark:hover:bg-[#EFFF00]/10 text-muted transition-all"
+                            className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-muted transition-all"
                         >
-                            <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-[#EFFF00]" />
+                            <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-gray-300" />
                         </motion.button>
                         <span className="font-semibold text-foreground">
                             {viewDate.toLocaleDateString(copy.intl, {
@@ -435,9 +438,9 @@ export function DateRangePicker({
                             onClick={goToNextMonth}
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
-                            className="p-2 rounded-xl hover:bg-lime-100 dark:hover:bg-[#EFFF00]/10 text-muted transition-all"
+                            className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-muted transition-all"
                         >
-                            <ChevronRight className="w-5 h-5 text-gray-600 dark:text-[#EFFF00]" />
+                            <ChevronRight className="w-5 h-5 text-gray-600 dark:text-gray-300" />
                         </motion.button>
                     </div>
 
@@ -445,22 +448,22 @@ export function DateRangePicker({
                     {renderCalendar()}
 
                     {/* Actions */}
-                    <div className="flex gap-2 mt-4 pt-4 border-t border-lime-200 dark:border-white/10">
+                    <div className="flex gap-2 mt-4 pt-4 border-t border-black/10 dark:border-white/10">
                         <motion.button
                             type="button"
                             onClick={handleClear}
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
-                            className="flex-1 py-2.5 rounded-xl border border-lime-300 dark:border-white/10 text-sm font-medium text-muted hover:bg-lime-50 dark:hover:bg-white/5 dark:text-gray-300 transition-all"
+                            className="flex-1 py-2.5 rounded-xl border border-black/15 dark:border-white/10 text-sm font-medium text-muted hover:bg-black/5 dark:hover:bg-white/5 dark:text-gray-300 transition-all"
                         >
-                            {copy.allOrders}
+                            {allLabel ?? copy.allOrders}
                         </motion.button>
                         <motion.button
                             type="button"
                             onClick={handleApply}
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
-                            className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-lime-400 to-[#EFFF00] text-black text-sm font-semibold shadow-md shadow-lime-500/30 hover:shadow-lg transition-all"
+                            className="flex-1 py-2.5 rounded-xl bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] text-sm font-semibold hover:opacity-90 transition-all"
                         >
                             {copy.apply}
                         </motion.button>
@@ -481,13 +484,13 @@ export function DateRangePicker({
                 className={cn(
                     "flex items-center gap-2 px-3 py-2 rounded-lg border transition-all text-sm",
                     "bg-[var(--card-bg)] dark:bg-[#1E1E1E]",
-                    "border-[var(--card-border)] hover:border-lime-400/40 dark:border-white/10 dark:hover:border-[#EFFF00]/40",
+                    "border-[var(--card-border)] hover:border-black/25 dark:border-white/10 dark:hover:border-white/25",
                     "shadow-sm hover:shadow-md dark:hover:shadow-none",
-                    isOpen && "ring-2 ring-[#EFFF00]/50 ring-offset-1 dark:ring-offset-[#1E1E1E]",
-                    dateFrom && "border-lime-400 dark:border-[#EFFF00]/40 bg-lime-50 dark:bg-[#EFFF00]/5"
+                    isOpen && "ring-2 ring-black/10 dark:ring-white/20",
+                    dateFrom && "border-black/30 dark:border-white/30"
                 )}
             >
-                <CalendarDays className="w-4 h-4 text-lime-600 dark:text-[#EFFF00]" />
+                <CalendarDays className="w-4 h-4 text-gray-600 dark:text-gray-300" />
                 <span className="font-medium text-foreground text-xs">{getDisplayValue()}</span>
                 {dateFrom && (
                     <motion.span
@@ -504,7 +507,7 @@ export function DateRangePicker({
                             }
                         }}
                         whileHover={{ scale: 1.1, rotate: 90 }}
-                        className="p-0.5 rounded-full hover:bg-lime-100 dark:hover:bg-[#EFFF00]/10 text-muted cursor-pointer"
+                        className="p-0.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-muted cursor-pointer"
                     >
                         <X className="w-3.5 h-3.5" />
                     </motion.span>
@@ -519,13 +522,13 @@ export function DateRangePicker({
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -10, scale: 0.95 }}
                         transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                        className="absolute top-full left-0 mt-2 z-50 flex bg-white dark:bg-[#1a1a2e] rounded-2xl shadow-2xl shadow-black/10 dark:shadow-black/40 border border-lime-200 dark:border-white/10 overflow-hidden"
+                        className="absolute top-full left-0 mt-2 z-50 flex bg-white dark:bg-[#1E1E1E] rounded-2xl shadow-2xl shadow-black/10 dark:shadow-black/40 border border-black/10 dark:border-white/10 overflow-hidden"
                     >
                         {/* Presets Sidebar */}
-                        <div className="w-40 bg-gradient-to-b from-lime-50 to-green-50 dark:from-[#151528] dark:to-[#1a1a2e] p-3 border-r border-lime-200 dark:border-white/10">
+                        <div className="w-40 bg-black/[0.02] dark:bg-white/[0.03] p-3 border-r border-black/10 dark:border-white/10">
                             <div className="flex items-center gap-2 mb-3 px-2">
-                                <Sparkles className="w-4 h-4 text-lime-500 dark:text-[#EFFF00]" />
-                                <span className="text-xs font-semibold text-lime-700 dark:text-[#EFFF00] uppercase tracking-wider">
+                                <Sparkles className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+                                <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">
                                     {copy.quickPick}
                                 </span>
                             </div>
@@ -540,7 +543,7 @@ export function DateRangePicker({
                                         className={cn(
                                             "w-full px-3 py-2 rounded-xl text-sm text-left transition-all flex items-center gap-2",
                                             activePreset === preset.id
-                                                ? "bg-gradient-to-r from-lime-400 to-[#EFFF00] text-black shadow-md shadow-lime-500/30"
+                                                ? "bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E]"
                                                 : "text-foreground hover:bg-white dark:hover:bg-white/5 hover:shadow-sm"
                                         )}
                                     >
@@ -564,9 +567,9 @@ export function DateRangePicker({
                                     onClick={goToPrevMonth}
                                     whileHover={{ scale: 1.1 }}
                                     whileTap={{ scale: 0.9 }}
-                                    className="p-2 rounded-xl hover:bg-lime-100 dark:hover:bg-[#EFFF00]/10 text-muted dark:text-[#EFFF00] transition-all"
+                                    className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-muted transition-all"
                                 >
-                                    <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-[#EFFF00]" />
+                                    <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-gray-300" />
                                 </motion.button>
                                 <span className="font-semibold text-foreground">
                                     {viewDate.toLocaleDateString(copy.intl, {
@@ -579,9 +582,9 @@ export function DateRangePicker({
                                     onClick={goToNextMonth}
                                     whileHover={{ scale: 1.1 }}
                                     whileTap={{ scale: 0.9 }}
-                                    className="p-2 rounded-xl hover:bg-lime-100 dark:hover:bg-[#EFFF00]/10 text-muted dark:text-[#EFFF00] transition-all"
+                                    className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-muted transition-all"
                                 >
-                                    <ChevronRight className="w-5 h-5 text-gray-600 dark:text-[#EFFF00]" />
+                                    <ChevronRight className="w-5 h-5 text-gray-600 dark:text-gray-300" />
                                 </motion.button>
                             </div>
 
@@ -589,22 +592,22 @@ export function DateRangePicker({
                             {renderCalendar()}
 
                             {/* Actions */}
-                            <div className="flex gap-2 mt-4 pt-4 border-t border-lime-200 dark:border-white/10">
+                            <div className="flex gap-2 mt-4 pt-4 border-t border-black/10 dark:border-white/10">
                                 <motion.button
                                     type="button"
                                     onClick={handleClear}
                                     whileHover={{ scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
-                                    className="flex-1 py-2.5 rounded-xl border border-lime-300 dark:border-white/10 text-sm font-medium text-muted hover:bg-lime-50 dark:hover:bg-white/5 transition-all"
+                                    className="flex-1 py-2.5 rounded-xl border border-black/15 dark:border-white/10 text-sm font-medium text-muted hover:bg-black/5 dark:hover:bg-white/5 transition-all"
                                 >
-                                    {copy.allOrders}
+                                    {allLabel ?? copy.allOrders}
                                 </motion.button>
                                 <motion.button
                                     type="button"
                                     onClick={handleApply}
                                     whileHover={{ scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
-                                    className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-lime-400 to-[#EFFF00] text-black text-sm font-semibold shadow-md shadow-lime-500/30 hover:shadow-lg transition-all"
+                                    className="flex-1 py-2.5 rounded-xl bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] text-sm font-semibold hover:opacity-90 transition-all"
                                 >
                                     {copy.apply}
                                 </motion.button>

@@ -91,7 +91,7 @@ export function BillingCheckAlert({ check, onOpen }: { check: BillingCheck; onOp
             {t("Months it did not reach:", "أشهر ما وصلتلها:")} <Shops rows={check.renewalsMissed} onOpen={onOpen} />
           </p>
         )}
-        {money.length > 0 && <p className="text-xs font-semibold text-[var(--ink-red)]">{t("The money check found a mismatch", "فحص الفلوس لكى شي ما يطابق")}</p>}
+        {money.length > 0 && <p className="text-xs [&:not(:first-child)]:pt-2 font-semibold text-[var(--ink-red)]">{t("The money check found a mismatch", "فحص الفلوس لكى شي ما يطابق")}</p>}
         {money.map((group) => (
           <p key={group.kind} className="text-xs text-[var(--ink-red)]">
             {t(MONEY_PROBLEM_WORDS[group.kind], MONEY_PROBLEM_WORDS_AR[group.kind])} ({group.issues.length}): <Shops rows={uniqueShops(group.issues)} onOpen={onOpen} />

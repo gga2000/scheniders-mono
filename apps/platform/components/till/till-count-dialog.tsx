@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useMemo, useState } from "react";
 import { ClipboardCheck, Minus, Package, Plus, ScanLine } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
@@ -277,7 +278,7 @@ function CountRow({ line, counted, fresh, onBump }: { line: CountLine; counted: 
         <li ref={fresh ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined} className={cn("flex items-center gap-3 py-2.5", fresh && "bg-[var(--card-border)]/20")}>
             <span className="block h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[var(--card-border)]/25">
                 {line.image_url ? (
-                    <img src={line.image_url} alt="" className="h-full w-full object-cover" />
+                    <ThumbImg size={44} src={line.image_url} alt="" className="h-full w-full object-cover" />
                 ) : (
                     <span className="flex h-full items-center justify-center text-muted">
                         <Package className="h-4 w-4" aria-hidden="true" />

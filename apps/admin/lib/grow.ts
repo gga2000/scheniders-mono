@@ -158,7 +158,7 @@ export function messageRefusalWords(error: string, detail: string | null | undef
       const when = detail && whenWords ? whenWords(detail) : null;
       return when
         ? t(`One message a day. The next can go ${when}.`, `رسالة وحدة باليوم. الجاية تكدر تطلع ${when}.`)
-        : t("One message a day. Try again tomorrow.", "رسالة وحدة باليوم. جرب باجر.");
+        : t("One message a day. Try again tomorrow.", "رسالة وحدة باليوم. جرب باچر.");
     }
     default:
       return t("Something went wrong. Try again.", "صار خلل. جرب مرة ثانية.");

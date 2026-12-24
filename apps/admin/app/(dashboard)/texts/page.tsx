@@ -9,7 +9,7 @@ import { StaffTextsView } from "@/components/texts/staff-texts-view";
 import { useCan } from "@/hooks/use-admin-auth";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { useStaffTexts } from "@/hooks/use-staff-texts";
-import { ConsoleLangProvider, useMerchantsLang, useT } from "@/lib/console-lang";
+import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT } from "@/lib/console-lang";
 
 /** «WhatsApp texts» (build plan package 2, idea 25). Arabic first; every staff member reads, a super admin edits. */
 export default function StaffTextsPage() {
@@ -23,13 +23,14 @@ export default function StaffTextsPage() {
 
 function StaffTexts({ langSwitch }: { langSwitch: React.ReactNode }) {
   const t = useT();
+  const lang = useConsoleLang();
   const can = useCan();
   const tick = useLiveTick(60_000);
   const now = useMemo(() => new Date(tick), [tick]);
   const { read } = useStaffTexts();
 
   return (
-    <div className="mx-auto max-w-[1080px] space-y-5 p-4 md:p-6">
+    <div className="space-y-5 p-4 md:p-6" lang={lang}>
       <PageHead
         title={t("WhatsApp texts", "نصوص الواتساب")}
         note={t(

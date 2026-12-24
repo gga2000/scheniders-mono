@@ -279,7 +279,7 @@ export function LeadsTable({
         onDrop={isEditing && reorder ? (e) => handleDrop(e, col.id) : undefined}
         onDragEnd={isEditing && reorder ? handleDragEnd : undefined}
         className={cn(
-          "relative py-2.5 px-4 text-left text-xs font-bold text-[var(--muted)] uppercase tracking-wider select-none",
+          "relative py-2.5 px-4 text-left text-xs font-bold text-[var(--muted)] select-none",
           isEditing && reorder && "cursor-grab active:cursor-grabbing",
           draggingId === col.id && "opacity-40",
         )}
@@ -361,7 +361,7 @@ export function LeadsTable({
               </th>
               {merchantCol && renderHeader(merchantCol, false)}
               {reorderable.map((col) => renderHeader(col, true))}
-              <th className="py-2.5 px-2" />
+              <th className="sticky right-0 bg-[color-mix(in_srgb,var(--background)_40%,var(--card-bg))] px-2 py-2.5 shadow-[-1px_0_0_var(--card-border)]" aria-label="Call or message" />
             </tr>
           </thead>
 
@@ -402,12 +402,21 @@ export function LeadsTable({
                   {merchantCol && renderCell(merchantCol, lead)}
                   {reorderable.map((col) => renderCell(col, lead))}
 
-                  <td className="py-3 px-2" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  {/* Stays in view while the columns scroll under it, so its ground is solid. */}
+                  <td
+                    className={cn(
+                      "sticky right-0 px-2 py-3 shadow-[-1px_0_0_var(--card-border)]",
+                      lead.is_draft
+                        ? "bg-[color-mix(in_srgb,var(--color-amber-500)_6%,var(--card-bg))]"
+                        : "bg-[var(--card-bg)]",
+                    )}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-end gap-1">
                       <button
                         type="button"
                         onClick={() => onQuickCall(lead)}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors"
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-foreground/70 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors"
                         title="Call"
                       >
                         <Phone className="w-3.5 h-3.5" />
@@ -415,7 +424,7 @@ export function LeadsTable({
                       <button
                         type="button"
                         onClick={() => onQuickWhatsApp(lead)}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--muted)] hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-500/10 transition-colors"
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-foreground/70 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-500/10 transition-colors"
                         title="WhatsApp"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />

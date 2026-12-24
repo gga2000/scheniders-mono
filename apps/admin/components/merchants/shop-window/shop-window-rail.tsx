@@ -1,9 +1,11 @@
 "use client";
 
-import { AtSign, CalendarClock, Info, KeyRound, Lock, MessageCircle, Phone, PhoneCall, Pin, User } from "lucide-react";
+import { CalendarClock, Info, KeyRound, Lock, MessageCircle, Phone, Pin, User } from "lucide-react";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import type { DeskShop } from "@/lib/subscription-desk";
 import { CopyableText } from "@/components/shared/copyable-text";
+import { outcomeWords } from "@/components/merchants/subscriptions/shop-facts";
+import { cityName } from "@/lib/shop-city";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
 import { formatCount, formatDay, formatDayTime, formatWhen } from "@/lib/format";
 import type { WindowFacts } from "@/lib/shop-window-facts";
@@ -35,7 +37,7 @@ export interface OwnerSteps {
 }
 
 const STEP_BTN =
-  "inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-2.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05] disabled:cursor-wait disabled:opacity-60 aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground";
+  "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--card-border)] px-1.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05] disabled:cursor-wait disabled:opacity-60 aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground";
 
 /** Who to call: the shop's number and email, our own staff member on the account, and the last call. */
 export function OwnerCard({
@@ -54,6 +56,7 @@ export function OwnerCard({
   const number = ownerWhatsAppNumber(tenant.contact_phone);
   const t = useT();
   const lang = useConsoleLang();
+  const onlyAli = t("Only Ali can change the phone or the login email.", "بس علي يكدر يغيّر الرقم أو إيميل الدخول.");
   return (
     <section className={CARD} aria-label={t("Owner", "صاحب المتجر")} data-testid="shop-window-owner">
       <SectionTitle
@@ -128,7 +131,7 @@ export function OwnerCard({
         </div>
       )}
       {steps && (steps.canSendLink || steps.canChangeLogin) && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5" data-testid="owner-steps">
+        <div className="mt-2.5 flex flex-wrap items-center gap-1" data-testid="owner-steps">
           {steps.canSendLink && (
             <button
               type="button"
@@ -148,9 +151,10 @@ export function OwnerCard({
                 disabled={steps.waiting}
                 aria-pressed={steps.open === "owner-phone"}
                 onClick={() => steps.onOpen("owner-phone")}
+                title={onlyAli}
                 className={STEP_BTN}
               >
-                <PhoneCall className="h-3.5 w-3.5" aria-hidden />
+                <Lock className="h-3 w-3 text-foreground/60" aria-hidden />
                 {t("Change phone", "غيّر الرقم")}
               </button>
               <button
@@ -158,18 +162,12 @@ export function OwnerCard({
                 disabled={steps.waiting}
                 aria-pressed={steps.open === "owner-email"}
                 onClick={() => steps.onOpen("owner-email")}
+                title={onlyAli}
                 className={STEP_BTN}
               >
-                <AtSign className="h-3.5 w-3.5" aria-hidden />
+                <Lock className="h-3 w-3 text-foreground/60" aria-hidden />
                 {t("Change email", "غيّر الإيميل")}
               </button>
-              <span
-                className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[13px] font-semibold text-foreground/70"
-                title={t("Only Ali can change the phone or the login email.", "بس علي يكدر يغيّر الرقم أو إيميل الدخول.")}
-              >
-                <Lock className="h-3 w-3" aria-hidden />
-                {t("Only Ali", "بس علي")}
-              </span>
             </>
           )}
         </div>
@@ -188,7 +186,7 @@ export function OwnerCard({
               <span className="font-semibold text-foreground">{formatWhen(desk.last_call.at, new Date(), lang)}</span>
               {t(", by ", "، من ")}
               {desk.last_call.by}
-              {desk.last_call.outcome && <>: {desk.last_call.outcome}</>}
+              {desk.last_call.outcome && <>: {outcomeWords(desk.last_call.outcome, lang)}</>}
             </>
           ) : (
             t("Nobody has called this shop yet.", "محد اتصل بهذا المتجر بعد.")
@@ -236,7 +234,7 @@ export function ShopFactsCard({ data }: { data: MerchantDetail }) {
   const t = useT();
   const lang = useConsoleLang();
   const rows: Array<{ key: string; label: string; value: string }> = [
-    { key: "city", label: t("City", "المدينة"), value: tenant.city || t("None", "ماكو") },
+    { key: "city", label: t("City", "المدينة"), value: tenant.city ? cityName(tenant.city, lang) : t("None", "ماكو") },
     { key: "opened", label: t("Opened", "انفتح"), value: formatDay(tenant.created_at, new Date(), lang) },
     { key: "address", label: t("Store address", "عنوان المتجر"), value: tenant.slug },
     {

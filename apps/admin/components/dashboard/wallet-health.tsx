@@ -3,7 +3,7 @@
 import { Wallet, AlertTriangle } from "lucide-react";
 import { Sparkline } from "@/components/shared/sparkline";
 import type { WalletHealthData } from "@/types/dashboard";
-import { formatIQD } from "@/lib/format";
+import { formatCount, formatIQD } from "@/lib/format";
 import { uiHue } from "@/types/leads";
 
 // Soft tint with its own ink: readable in light and dark.
@@ -50,13 +50,13 @@ export function WalletHealth({ health }: WalletHealthProps) {
           <div className="w-8 h-8 rounded-xl bg-[var(--pastel-purple)]/40 flex items-center justify-center">
             <Wallet className="w-4 h-4 text-[var(--ink-violet)]" />
           </div>
-          <h3 className="font-bold text-foreground text-sm">Wallet Health</h3>
+          <h3 className="font-bold text-foreground text-sm">Wallet health</h3>
         </div>
 
         {health && health.critical > 5 && (
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-red-500/15 text-[var(--ink-red)] text-xs font-bold">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-1 rounded-full bg-red-500/15 text-[var(--ink-red)] text-xs font-bold">
             <AlertTriangle className="w-3 h-3" />
-            {health.critical} critical
+            {health.critical} nearly empty
           </span>
         )}
       </div>
@@ -118,37 +118,37 @@ export function WalletHealth({ health }: WalletHealthProps) {
           </div>
 
           {/* Legend row */}
-          <div className="flex items-center gap-4 mb-4 text-xs">
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: HEALTHY.solid }} />
+          <div className="mb-4 space-y-1.5 text-xs">
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 shrink-0 rounded-full" style={{ backgroundColor: HEALTHY.solid }} />
               <span className="text-foreground/70">Over 50,000 IQD</span>
-              <span className="font-bold text-foreground">{health.healthy}</span>
+              <span className="ml-auto font-bold tabular-nums text-foreground">{formatCount(health.healthy)}</span>
             </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: WARNING.solid }} />
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 shrink-0 rounded-full" style={{ backgroundColor: WARNING.solid }} />
               <span className="text-foreground/70">10,000 to 50,000 IQD</span>
-              <span className="font-bold text-foreground">{health.warning}</span>
+              <span className="ml-auto font-bold tabular-nums text-foreground">{formatCount(health.warning)}</span>
             </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: CRITICAL.solid }} />
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 shrink-0 rounded-full" style={{ backgroundColor: CRITICAL.solid }} />
               <span className="text-foreground/70">Under 10,000 IQD</span>
-              <span className="font-bold text-foreground">{health.critical}</span>
+              <span className="ml-auto font-bold tabular-nums text-foreground">{formatCount(health.critical)}</span>
             </span>
           </div>
 
           {/* Stats row */}
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] p-3">
-              <p className="text-xs text-foreground/70 uppercase tracking-wider mb-0.5">
-                Avg Balance
+              <p className="text-xs text-foreground/70 mb-0.5">
+                Average
               </p>
               <p className="text-sm font-bold text-foreground">
                 {formatIQD(health.avgBalance)}
               </p>
             </div>
             <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] p-3">
-              <p className="text-xs text-foreground/70 uppercase tracking-wider mb-0.5">
-                Median Balance
+              <p className="text-xs text-foreground/70 mb-0.5">
+                Median
               </p>
               <p className="text-sm font-bold text-foreground">
                 {formatIQD(health.medianBalance)}
@@ -158,8 +158,8 @@ export function WalletHealth({ health }: WalletHealthProps) {
 
           {/* Top-up rate sparkline */}
           <div>
-            <p className="text-xs text-foreground/70 uppercase tracking-wider mb-1">
-              Daily Top-up Rate (7d)
+            <p className="text-xs text-foreground/70 mb-1">
+              Top-ups a day, last 7 days
             </p>
             <Sparkline
               data={health.topUpRateSparkline}

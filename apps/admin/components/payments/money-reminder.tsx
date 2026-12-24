@@ -96,7 +96,7 @@ export function MoneyReminder({ row }: { row: NeedsMoneyShop }) {
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => noted.mutate(reason)}
-          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+          className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
         >
           <MessageCircle className="h-3 w-3" aria-hidden />
           {t("Open WhatsApp", "افتح واتساب")}

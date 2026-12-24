@@ -75,13 +75,12 @@ export function SupportNoticeBar() {
         </p>
         <textarea
           id="support-notice-body"
-          dir="auto"
           rows={2}
           value={body}
           maxLength={MAX_LENGTH}
           onChange={(event) => setBody(event.target.value)}
           placeholder="برايم متأخر اليوم بالتوصيل، الطلبات تطلع بس ممكن تتأخر يوم."
-          className="mt-3 w-full resize-none rounded-xl border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
+          className="name-dir mt-3 w-full resize-none rounded-xl border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
         />
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-foreground-muted">{t("Show for", "يطلع لمدة")}</span>
@@ -133,7 +132,7 @@ export function SupportNoticeBar() {
       <div className="flex items-start gap-3 rounded-2xl border border-amber-300/60 bg-amber-500/5 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
         <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-amber)]" />
         <div className="min-w-0 flex-1">
-          <p dir="auto" className="text-sm font-medium text-foreground">
+          <p className="name-dir text-sm font-medium text-foreground">
             {live.body}
           </p>
           <p className="mt-0.5 text-xs text-foreground-muted">
@@ -181,7 +180,7 @@ export function SupportNoticeBar() {
               "تبلغ كل التجار مرة وحدة؟ اكو إعلان مكتوب جوه؛ تكدر تغيّره قبل لا تنشره.",
             )}
           </p>
-          <p dir="auto" className="mt-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground">
+          <p className="name-dir mt-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground">
             {suggestion.notice}
           </p>
         </div>

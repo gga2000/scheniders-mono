@@ -14,7 +14,9 @@ export function ImportRunPanel({ progress }: { progress: ImportProgress }) {
     <section aria-label="Import progress" aria-live="polite" className="space-y-4 rounded-lg border border-[var(--card-border)] p-4">
       <div className="space-y-1.5">
         <p className="text-[13px] font-semibold text-foreground">
-          {productsDone
+          {productsDone && stoppedLost && added === 0
+            ? "We don't know yet how many went in."
+            : productsDone
             ? `Added ${stoppedLost ? "at least " : ""}${count(added)} of ${count(productsTotal)} ${productsTotal === 1 ? "product" : "products"}.`
             : `Adding products: ${count(productsSent)} of ${count(productsTotal)}...`}
           {skippedInShop > 0 && (

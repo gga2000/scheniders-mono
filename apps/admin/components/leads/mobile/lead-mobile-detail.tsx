@@ -12,12 +12,11 @@ import {
   StickyNote,
   ChevronRight,
   Loader2,
-  Target,
   Pencil,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLeadDetail } from "@/hooks/use-lead-detail";
-import { loadFailureKind } from "@/lib/load-failure";
+import { LoadFailure, loadFailureKind } from "@/lib/load-failure";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { LEAD_GONE } from "@/lib/lead-update";
@@ -99,10 +98,7 @@ export function LeadMobileDetail() {
           <ArrowLeft className="w-4 h-4" />
           Back to Leads
         </Link>
-        <div className="flex flex-col items-center justify-center py-20 text-[var(--muted)]">
-          <Target className="w-12 h-12 mb-3" />
-          <p className="text-lg font-semibold">Lead not found</p>
-        </div>
+        <LoadError compact what="this lead" shows="page" error={error ?? new LoadFailure(404, "lead")} onRetry={() => void refetch()} />
       </div>
     );
   }
@@ -150,7 +146,7 @@ export function LeadMobileDetail() {
           <button
             type="button"
             onClick={() => setEditOpen(true)}
-            className="ml-auto shrink-0 flex items-center gap-1.5 rounded-xl border border-[var(--card-border)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-white/5 transition-colors active:scale-95"
+            className="ml-auto shrink-0 flex items-center gap-1.5 rounded-xl border border-[var(--card-border)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-foreground/5 transition-colors active:scale-95"
             aria-label="Edit prospect"
           >
             <Pencil className="w-3.5 h-3.5" />
@@ -172,7 +168,7 @@ export function LeadMobileDetail() {
           </span>
 
           {/* Priority */}
-          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-white/5 text-[var(--foreground)]">
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-foreground/[0.06] text-[var(--foreground)]">
             <span
               className="w-2 h-2 rounded-full"
               style={{ backgroundColor: priorityCfg.color }}
@@ -200,7 +196,7 @@ export function LeadMobileDetail() {
               <circle
                 cx="18" cy="18" r="15"
                 fill="none"
-                stroke="var(--primary)"
+                stroke="var(--foreground)"
                 strokeWidth="3"
                 strokeDasharray={`${(lead.lead_score / 100) * 94.25} 94.25`}
                 strokeLinecap="round"
@@ -222,7 +218,7 @@ export function LeadMobileDetail() {
             className={cn(
               "whitespace-nowrap px-4 py-2.5 text-sm font-semibold transition-colors relative shrink-0",
               tab === t
-                ? "text-[var(--foreground)] border-b-2 border-[var(--primary)]"
+                ? "text-[var(--foreground)] border-b-2 border-foreground"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
             )}
           >
@@ -260,7 +256,7 @@ export function LeadMobileDetail() {
               toast.info("No phone number on file");
             }
           }}
-          className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-semibold text-[var(--foreground)] border border-[var(--card-border)] hover:bg-white/5 transition-colors active:scale-95"
+          className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-semibold text-[var(--foreground)] border border-[var(--card-border)] hover:bg-foreground/5 transition-colors active:scale-95"
         >
           <Phone className="w-4 h-4" />
           Call
@@ -275,7 +271,7 @@ export function LeadMobileDetail() {
               toast.info("No WhatsApp number on file");
             }
           }}
-          className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-semibold text-[var(--foreground)] border border-[var(--card-border)] hover:bg-white/5 transition-colors active:scale-95"
+          className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-semibold text-[var(--foreground)] border border-[var(--card-border)] hover:bg-foreground/5 transition-colors active:scale-95"
         >
           <MessageCircle className="w-4 h-4" />
           WhatsApp
@@ -284,7 +280,7 @@ export function LeadMobileDetail() {
         {/* Note */}
         <button
           onClick={() => setNoteOpen(true)}
-          className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-semibold text-[var(--foreground)] border border-[var(--card-border)] hover:bg-white/5 transition-colors active:scale-95"
+          className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-semibold text-[var(--foreground)] border border-[var(--card-border)] hover:bg-foreground/5 transition-colors active:scale-95"
         >
           <StickyNote className="w-4 h-4" />
           Note
@@ -293,7 +289,7 @@ export function LeadMobileDetail() {
         {/* Advance */}
         <button
           onClick={() => setStageOpen(true)}
-          className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-semibold text-[var(--foreground)] border border-[var(--card-border)] hover:bg-white/5 transition-colors active:scale-95"
+          className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-semibold text-[var(--foreground)] border border-[var(--card-border)] hover:bg-foreground/5 transition-colors active:scale-95"
         >
           <ChevronRight className="w-4 h-4" />
           Advance

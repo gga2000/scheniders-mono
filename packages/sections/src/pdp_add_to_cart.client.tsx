@@ -57,7 +57,7 @@ export function PdpAddToCartRender({
   useEffect(() => {
     const el = inlineRef.current;
     if (!props.sticky_on_mobile || !el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => setInlineOnScreen(entry?.isIntersecting ?? false));
+    const io = new IntersectionObserver((entries) => setInlineOnScreen(entries.at(-1)?.isIntersecting ?? false));
     io.observe(el);
     return () => io.disconnect();
   }, [props.sticky_on_mobile]);

@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import { List, Route } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/shared/kit";
+import { useT } from "@/lib/console-lang";
 
 export type TrialsView = "track" | "list";
 
@@ -41,30 +41,18 @@ export function useTrialsView(): [TrialsView, (view: TrialsView) => void] {
   return [view, setView];
 }
 
-const VIEWS: { key: TrialsView; label: string; icon: typeof List }[] = [
-  { key: "track", label: "7-day track", icon: Route },
-  { key: "list", label: "List", icon: List },
-];
-
 /** Two buttons: the new 7-day track, or the list the page always had. */
 export function TrialsViewSwitch({ view, onChange }: { view: TrialsView; onChange: (view: TrialsView) => void }) {
+  const t = useT();
   return (
-    <div role="group" aria-label="View" className="inline-flex rounded-xl border border-foreground/15 bg-background p-0.5">
-      {VIEWS.map(({ key, label, icon: Icon }) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={view === key}
-          onClick={() => onChange(key)}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-colors",
-            view === key ? "bg-foreground text-background" : "text-foreground/70 hover:text-foreground",
-          )}
-        >
-          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-          {label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label={t("View", "العرض")}
+      value={view}
+      onChange={onChange}
+      options={[
+        { value: "track", label: t("7-day track", "الأيام السبعة") },
+        { value: "list", label: t("List", "قائمة") },
+      ]}
+    />
   );
 }

@@ -9,7 +9,7 @@ interface FulfillmentFunnelProps {
   funnel: FunnelStep[] | undefined;
 }
 
-const WIDTHS = ["90%", "70%", "50%", "35%"];
+const WIDTHS = ["100%", "84%", "68%", "56%"];
 /** New to delivered, blue into green: soft tints that read in light and dark. */
 const STAGE_TINTS = [uiHue("blue"), uiHue("cyan"), uiHue("teal"), uiHue("green")];
 
@@ -37,7 +37,7 @@ export function FulfillmentFunnel({ funnel }: FulfillmentFunnelProps) {
             <Filter className="w-4 h-4 text-[var(--ink-teal)]" />
           </div>
           <h3 className="font-bold text-foreground text-sm">
-            Fulfillment Funnel, last 90 days
+            Fulfillment funnel, last 90 days
           </h3>
         </div>
       </div>
@@ -46,7 +46,7 @@ export function FulfillmentFunnel({ funnel }: FulfillmentFunnelProps) {
         <Skeleton />
       ) : funnel.length === 0 ? (
         <p className="text-sm text-foreground/70 text-center py-8">
-          No funnel data available
+          No orders in the last 90 days.
         </p>
       ) : (
         <div className="flex flex-col items-center gap-1 mt-2">
@@ -58,7 +58,7 @@ export function FulfillmentFunnel({ funnel }: FulfillmentFunnelProps) {
               <div key={step.label} className="w-full flex flex-col items-center">
                 {/* Stage bar */}
                 <div
-                  className="rounded-xl px-4 py-3 flex items-center justify-between gap-3 transition-all duration-500"
+                  className="min-w-[170px] rounded-xl px-4 py-3 flex items-center justify-between gap-3 transition-all duration-500"
                   style={{
                     width,
                     backgroundColor: bgColor,
