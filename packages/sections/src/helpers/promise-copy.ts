@@ -76,11 +76,11 @@ const MARQUEE_MESSAGES: readonly CopyChange[] = [
 const HERO_TITLES: readonly CopyChange[] = [
   {
     was: { ar: "أجهزة أصلية، بضمان", en: "Original devices, with warranty" },
-    now: { ar: "أجهزة أصلية ومختومة", en: "Original, sealed devices" },
+    now: { ar: "جهازك، بمواصفات واضحة", en: "Your device, with clear specs" },
   },
   {
     was: { ar: "طازج، يوصل اليوم", en: "Fresh, delivered today" },
-    now: { ar: "طازج، وبتاريخ واضح", en: "Fresh, clearly dated" },
+    now: { ar: "كل شي لسفرتك", en: "Everything for your table" },
   },
 ];
 
@@ -92,8 +92,8 @@ const HERO_SUBTITLES: readonly CopyChange[] = [
       en: "Power the device on and check it with the courier present, then pay. The warranty is written on every product.",
     },
     now: {
-      ar: "أجهزة مختومة بمواصفاتها الكاملة، توصل لبابك وتدفع لما تستلم.",
-      en: "Sealed devices with their full specifications, delivered to your door and paid on arrival.",
+      ar: "قارن واختار على راحتك، يوصل لبابك وتدفع لما تستلم.",
+      en: "Compare and choose at your own pace, delivered to your door and paid on arrival.",
     },
   },
   {
@@ -112,8 +112,8 @@ const HERO_SUBTITLES: readonly CopyChange[] = [
       en: "Chosen food and groceries, production date on everything, same-day delivery inside Baghdad.",
     },
     now: {
-      ar: "مؤن وأكل مختار، وتاريخ الإنتاج مكتوب على كل شي. توصل لبابك وتدفع لما تستلم.",
-      en: "Chosen food and groceries, with the production date on everything. Delivered to your door, paid on arrival.",
+      ar: "اختار اللي يحتاجه بيتك، يوصل لبابك وتدفع لما تستلم.",
+      en: "Choose what your home needs, delivered to your door and paid on arrival.",
     },
   },
 ];
@@ -137,8 +137,8 @@ const STORIES: readonly CopyChange[] = [
       en: "An Iraqi food and grocery store. We buy from known suppliers, list production and expiry dates on every product, and deliver same-day inside Baghdad.",
     },
     now: {
-      ar: "متجر أكل ومؤن عراقي. نشتري من موردين معروفين، ونكتب تاريخ الإنتاج والانتهاء على كل منتج.",
-      en: "An Iraqi food and grocery store. We buy from known suppliers and list production and expiry dates on every product.",
+      ar: "متجر أكل ومواد غذائية عراقي. اطلب اللي يحتاجه بيتك، واسألنا عن أي منتج، والدفع عند الاستلام.",
+      en: "An Iraqi food and grocery store. Order what your home needs and ask us about any product. Cash on delivery.",
     },
   },
   {
@@ -147,8 +147,8 @@ const STORIES: readonly CopyChange[] = [
       en: "An Iraqi electronics store. Every device is original, sealed, carries a written warranty, and you check it before you pay.",
     },
     now: {
-      ar: "متجر إلكترونيات عراقي. كل جهاز أصلي ومختوم، ومواصفاته مكتوبة كاملة حتى تقارن قبل ما تطلب.",
-      en: "An Iraqi electronics store. Every device is original and sealed, with its full specifications written out so you can compare before you order.",
+      ar: "متجر إلكترونيات عراقي. قارن بين الأجهزة واسألنا عن أي تفصيل قبل ما تطلب، والدفع عند الاستلام.",
+      en: "An Iraqi electronics store. Compare the devices and ask us about any detail before you order. Cash on delivery.",
     },
   },
 ];
@@ -161,8 +161,8 @@ const BRAND_STORY_DEFAULT: readonly CopyChange[] = [
       en: "Schneiders was born from a simple question: why does Iraq import its everyday essentials when we have the makers, the materials, and the taste at home?\n\nWe started in a one-room studio in Karrada, sketching ideas between cups of cardamom tea. Today, we ship across every governorate — same-day in Baghdad, 1–3 days everywhere else.\n\nEvery piece we make has to pass one test: would we wear it ourselves? If the answer's no, it doesn't ship.",
     },
     now: {
-      ar: "متجر عراقي نختار منتجاتنا بأنفسنا ونفحص كل طلب قبل ما يطلع.\n\nالدفع عند الاستلام، والتوصيل لكل المحافظات.",
-      en: "An Iraqi store that picks its own products and checks every order before it leaves.\n\nCash on delivery, to every governorate.",
+      ar: "متجر عراقي. اسألنا عن أي منتج قبل ما تطلب.\n\nالدفع عند الاستلام، والتوصيل لكل المحافظات.",
+      en: "An Iraqi store. Ask us about any product before you order.\n\nCash on delivery, to every governorate.",
     },
   },
 ];
@@ -171,7 +171,7 @@ const BRAND_STORY_DEFAULT: readonly CopyChange[] = [
 const ABOUT_TITLES: readonly CopyChange[] = [
   {
     was: { ar: "أصلي وبضمان", en: "Original with warranty" },
-    now: { ar: "أصلي ومختوم", en: "Original and sealed" },
+    now: { ar: "قارن قبل ما تطلب", en: "Compare before you order" },
   },
 ];
 
@@ -183,8 +183,8 @@ const ABOUT_BODIES: readonly CopyChange[] = [
       en: "Production and expiry dates on every product — check them before you pay.",
     },
     now: {
-      ar: "تاريخ الإنتاج والانتهاء مكتوب على كل منتج قبل ما تطلب.",
-      en: "Production and expiry dates are on every product before you order.",
+      ar: "اختار اللي يحتاجه بيتك، ونوصله لبابك.",
+      en: "Choose what your home needs, and we bring it to your door.",
     },
   },
   {
@@ -193,8 +193,8 @@ const ABOUT_BODIES: readonly CopyChange[] = [
       en: "Every device is sealed with a written warranty; power it on and check it before you pay.",
     },
     now: {
-      ar: "كل جهاز مختوم بكرتونه، ومواصفاته مكتوبة كاملة.",
-      en: "Every device is sealed in its box, with its full specifications written out.",
+      ar: "شوف مواصفات الجهاز، وإذا عندك سؤال راسلنا.",
+      en: "See the device's specifications, and message us if you have a question.",
     },
   },
   {
@@ -203,8 +203,8 @@ const ABOUT_BODIES: readonly CopyChange[] = [
       en: "Every product is sealed and from an authorised distributor — open and check before you pay.",
     },
     now: {
-      ar: "كل منتج مختوم ومن موزّع معتمد.",
-      en: "Every product is sealed and from an authorised distributor.",
+      ar: "راسلينا بنوع بشرتج ونرشّحلج المنتج المناسب.",
+      en: "Message us your skin type and we suggest the right product.",
     },
   },
   {
@@ -213,8 +213,8 @@ const ABOUT_BODIES: readonly CopyChange[] = [
       en: "An Iraqi perfume store. We choose our perfumes ourselves and wear-test each one before we list it. Every bottle is authentic and sealed; you open and check it with the courier present before you pay. Delivery to every governorate.",
     },
     now: {
-      ar: "متجر عطور عراقي. نختار عطورنا بأنفسنا ونجرّب كل عطر قبل ما نعرضه. كل قنينة أصلية ومختومة، والتوصيل لكل المحافظات.",
-      en: "An Iraqi perfume store. We choose our perfumes ourselves and wear-test each one before we list it. Every bottle is authentic and sealed. Delivery to every governorate.",
+      ar: "متجر عطور عراقي. اختار عطرك على راحتك، ونوصله لبابك بأي محافظة.",
+      en: "An Iraqi perfume store. Take your time choosing, and we deliver to your door in any governorate.",
     },
   },
   {
@@ -223,8 +223,8 @@ const ABOUT_BODIES: readonly CopyChange[] = [
       en: "We pick our products ourselves and check every order before it leaves. Open and check before you pay.",
     },
     now: {
-      ar: "نختار منتجاتنا بأنفسنا ونفحص كل طلب قبل ما يطلع.",
-      en: "We pick our products ourselves and check every order before it leaves.",
+      ar: "اختار اللي يعجبك، ونوصله لبابك وتدفع لما تستلم.",
+      en: "Choose what you like, and we bring it to your door and you pay when it arrives.",
     },
   },
   {
@@ -233,8 +233,8 @@ const ABOUT_BODIES: readonly CopyChange[] = [
       en: "We list length and width in centimetres for every piece, and you try it before you pay.",
     },
     now: {
-      ar: "نكتب الطول والعرض بالسنتيمتر لكل قطعة، حتى توصلك على مقاسك.",
-      en: "We list length and width in centimetres for every piece, so it arrives in your size.",
+      ar: "راسلنا بطولك ووزنك ونساعدك تختار.",
+      en: "Message us your height and weight and we help you choose.",
     },
   },
 ];
@@ -253,27 +253,107 @@ const ABOUT_BLOCK_DEFAULT: readonly CopyChange[] = [
   },
 ];
 
-/** Founder quotes: a warranty, and a size the shopper tries before paying. */
+/** Founder quotes: every quote a pack once put in the owner's mouth. The
+ *  packs seed none now, so a stored one reads as none and the note stays
+ *  off the page until the owner writes their own. */
 const FOUNDER_QUOTES: readonly CopyChange[] = [
   {
     was: {
       ar: "إذا المقاس مو مضبوط، ما تدفع. بهذي البساطة.",
       en: "If the size is not right, you do not pay. That simple.",
     },
-    now: {
-      ar: "نكتب قياس كل قطعة بالسنتيمتر، حتى ما تخمّن مقاسك.",
-      en: "We write every piece's measurements in centimetres, so you never have to guess your size.",
-    },
+    now: undefined,
   },
   {
     was: {
       ar: "جهاز بدون ضمان مكتوب ما يدخل المتجر.",
       en: "A device without a written warranty does not go in the store.",
     },
-    now: {
+    now: undefined,
+  },
+  {
+    was: {
+      ar: "إذا ما أحطّه على بشرتي، ما يدخل المتجر.",
+      en: "If I would not put it on my own skin, it does not go in the store.",
+    },
+    now: undefined,
+  },
+  {
+    was: {
+      ar: "وكت الزبون غالي، ما نخليه ينتظر.",
+      en: "A customer's time is precious; we don't keep them waiting.",
+    },
+    now: undefined,
+  },
+  {
+    was: {
+      ar: "القهوة اللي ما نشربها بأنفسنا ما تنباع.",
+      en: "Coffee we would not drink ourselves is not for sale.",
+    },
+    now: undefined,
+  },
+  {
+    was: {
       ar: "جهاز ما نعرف مصدره ما يدخل المتجر.",
       en: "A device we cannot trace to its source does not go in the store.",
     },
+    now: undefined,
+  },
+  {
+    was: {
+      ar: "نكتب قياس كل قطعة بالسنتيمتر، حتى ما تخمّن مقاسك.",
+      en: "We write every piece's measurements in centimetres, so you never have to guess your size.",
+    },
+    now: undefined,
+  },
+  {
+    was: {
+      ar: "اللي ما نحطّه على سفرتنا ما نبيعه.",
+      en: "What we would not put on our own table, we do not sell.",
+    },
+    now: undefined,
+  },
+  {
+    was: {
+      ar: "نريد كل قطعة تطلع من عدنا تفرّح بيت.",
+      en: "We want every piece we send to make a home happier.",
+    },
+    now: undefined,
+  },
+  {
+    was: {
+      ar: "ما نبيع شي ما نشتريه لأهل بيتنا.",
+      en: "We sell nothing we would not buy for our own family.",
+    },
+    now: undefined,
+  },
+  {
+    was: {
+      ar: "الهدية مو بس شي يوصل، هي كلمة توصل.",
+      en: "A gift is not just a parcel that arrives; it is a word that arrives.",
+    },
+    now: undefined,
+  },
+  {
+    was: {
+      ar: "أحلى هدية هي اللي تناسب عمره.",
+      en: "The best gift is the one that suits their age.",
+    },
+    now: undefined,
+  },
+  {
+    was: {
+      ar: "نجرّب كل عطر بأنفسنا — العطر اللي ما يثبت طول اليوم ما ينعرض عدنا.",
+      en: "We wear-test every perfume ourselves — a scent that fades through the day never makes our shelf.",
+    },
+    now: undefined,
+  },
+  {
+    was: {
+      ar: "الشغل اللي ما نرضى عليه بجيتنا ما نسلّمه.",
+      en: "Work we would not accept in our own home, we do not hand over.",
+    },
+    now: undefined,
   },
 ];
 
@@ -284,11 +364,11 @@ const FOOTER_TAGLINES: readonly CopyChange[] = [
       ar: "أجهزة أصلية بضمان، تفحصها قبل ما تدفع",
       en: "Original devices with warranty, checked before you pay",
     },
-    now: { ar: "أجهزة أصلية ومختومة، تدفع لما تستلم", en: "Original, sealed devices, paid on delivery" },
+    now: { ar: "أجهزة بمواصفات واضحة، تدفع لما تستلم", en: "Devices with clear specs, paid on delivery" },
   },
   {
     was: { ar: "طازج بتاريخ واضح، يوصل اليوم", en: "Fresh with clear dates, delivered today" },
-    now: { ar: "طازج بتاريخ واضح، تدفع لما تستلم", en: "Fresh with clear dates, paid on delivery" },
+    now: { ar: "كل شي لسفرتك، تدفع لما تستلم", en: "Everything for your table, paid on delivery" },
   },
   {
     was: { ar: "لبس يشبهك، تجرّبه قبل ما تدفع", en: "Clothes that look like you, tried before you pay" },
@@ -342,13 +422,6 @@ const ORDER_DELIVERY_TIMES: readonly CopyChange[] = SEEDED_DELIVERY_SLA_LINES.ma
 const FAQ_ANSWERS: readonly CopyChange[] = [
   {
     was: {
-      ar: "المبرّدات توصل بصناديق مبرّدة وبنفس اليوم داخل بغداد.",
-      en: "Chilled items travel in cool boxes and arrive same-day inside Baghdad.",
-    },
-    now: { ar: "المبرّدات توصل بصناديق مبرّدة.", en: "Chilled items travel in cool boxes." },
-  },
-  {
-    was: {
       ar: "تكدر تلغي خلال أول 12 ساعة من الطلب عبر واتساب. بعدها الطلب غالباً انشحن.",
       en: "You can cancel within the first 12 hours over WhatsApp. After that the order has usually shipped.",
     },
@@ -359,38 +432,11 @@ const FAQ_ANSWERS: readonly CopyChange[] = [
   },
   {
     was: {
-      ar: "كل عطر أصلي ويوصلك مختوم. إذا الختم مفتوح أو العطر مو مثل الوصف، ترجعه للمندوب وما تدفع.",
-      en: "Every perfume is authentic and arrives sealed. If the seal is broken or it isn't as described, hand it back to the courier and pay nothing.",
-    },
-    now: { ar: "كل عطر أصلي ويوصلك مختوم.", en: "Every perfume is authentic and arrives sealed." },
-  },
-  {
-    was: {
-      ar: "كل منتج مختوم ومن موزّع معتمد، وتكدرين تفحصين الباركود والختم بحضور المندوب.",
-      en: "Every product is sealed and from an authorised distributor; check the barcode and seal with the courier present.",
-    },
-    now: {
-      ar: "كل منتج مختوم ومن موزّع معتمد، وتكدرين تتأكدين من الباركود والختم.",
-      en: "Every product is sealed and from an authorised distributor; you can check its barcode and seal.",
-    },
-  },
-  {
-    was: {
-      ar: "لا — كل جهاز مختوم وتفتحه بنفسك بحضور المندوب.",
-      en: "No — every device is sealed and you open it yourself with the courier present.",
-    },
-    now: {
-      ar: "لا — كل جهاز جديد ومختوم، وأنت أول واحد يفتحه.",
-      en: "No — every device is new and sealed; you are the first to open it.",
-    },
-  },
-  {
-    was: {
       ar: "نعم — تدفع كاش للمندوب بعد ما تفتح الطلب وتتأكد من العطر والختم.",
       en: "Yes — you pay the courier in cash after opening the order and checking the perfume and its seal.",
     },
     now: {
-      ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+      ar: "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
       en: "Yes — payment is cash on delivery, with nothing paid up front.",
     },
   },
@@ -400,7 +446,7 @@ const FAQ_ANSWERS: readonly CopyChange[] = [
       en: "Yes — you pay the courier in cash after opening and checking the order.",
     },
     now: {
-      ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+      ar: "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
       en: "Yes — payment is cash on delivery, with nothing paid up front.",
     },
   },
@@ -410,6 +456,46 @@ const FAQ_ANSWERS: readonly CopyChange[] = [
  *  warranty: the answer is left to the store's settings (service-promises),
  *  the warranty question asks what the shop can say. */
 const FAQ_ITEMS: readonly ItemChange[] = [
+  {
+    was: {
+      q_i18n: { ar: "شلون تحافظون على البرودة؟", en: "How do you keep things cold?" },
+      a_i18n: { ar: "المبرّدات توصل بصناديق مبرّدة وبنفس اليوم داخل بغداد.", en: "Chilled items travel in cool boxes and arrive same-day inside Baghdad." },
+    },
+    now: {
+      q_i18n: { ar: "أكدر أعرف تاريخ الانتهاء؟", en: "Can I know the expiry date?" },
+      a_i18n: { ar: "راسلنا على واتساب باسم المنتج ونكلك تاريخه قبل ما تطلب.", en: "Message us the product's name on WhatsApp and we tell you its date before you order." },
+    },
+  },
+  {
+    was: {
+      q_i18n: { ar: "العطور أصلية؟", en: "Are the perfumes authentic?" },
+      a_i18n: { ar: "كل عطر أصلي ويوصلك مختوم. إذا الختم مفتوح أو العطر مو مثل الوصف، ترجعه للمندوب وما تدفع.", en: "Every perfume is authentic and arrives sealed. If the seal is broken or it isn't as described, hand it back to the courier and pay nothing." },
+    },
+    now: {
+      q_i18n: { ar: "شلون أختار عطري؟", en: "How do I choose my perfume?" },
+      a_i18n: { ar: "كلنا شنو تحب على واتساب، ونرشّحلك عطر يناسبك.", en: "Tell us what you like on WhatsApp and we suggest one that suits you." },
+    },
+  },
+  {
+    was: {
+      q_i18n: { ar: "شلون أتأكد إنه أصلي؟", en: "How do I know it is original?" },
+      a_i18n: { ar: "كل منتج مختوم ومن موزّع معتمد، وتكدرين تفحصين الباركود والختم بحضور المندوب.", en: "Every product is sealed and from an authorised distributor; check the barcode and seal with the courier present." },
+    },
+    now: {
+      q_i18n: { ar: "أكدر أسأل عن المكوّنات؟", en: "Can I ask about the ingredients?" },
+      a_i18n: { ar: "أكيد، راسلينا على واتساب باسم المنتج ونبعثلج صورة العلبة.", en: "Of course. Message us the product's name on WhatsApp and we send you a photo of the box." },
+    },
+  },
+  {
+    was: {
+      q_i18n: { ar: "الجهاز مفعّل مسبقاً؟", en: "Is the device pre-activated?" },
+      a_i18n: { ar: "لا — كل جهاز مختوم وتفتحه بنفسك بحضور المندوب.", en: "No — every device is sealed and you open it yourself with the courier present." },
+    },
+    now: {
+      q_i18n: { ar: "أكدر أسأل عن جهاز قبل ما أطلب؟", en: "Can I ask about a device before I order?" },
+      a_i18n: { ar: "أكيد، راسلنا على واتساب باسم الجهاز وسؤالك.", en: "Of course. Message us on WhatsApp with the device's name and your question." },
+    },
+  },
   {
     was: {
       q_i18n: { ar: "شكد يطول التوصيل؟", en: "How long does delivery take?" },
@@ -443,10 +529,10 @@ const FAQ_ITEMS: readonly ItemChange[] = [
       },
     },
     now: {
-      q_i18n: { ar: "الجهاز أصلي؟", en: "Is the device original?" },
+      q_i18n: { ar: "شلون أعرف الجهاز يناسبني؟", en: "How do I know a device suits me?" },
       a_i18n: {
-        ar: "كل جهاز أصلي ويوصلك مختوم بكرتونه.",
-        en: "Every device is original and arrives sealed in its box.",
+        ar: "شوف مواصفاته على صفحته، وإذا محتار راسلنا ونساعدك تختار.",
+        en: "See its specifications on its page. Not sure? Message us and we help you choose.",
       },
     },
   },
@@ -565,6 +651,16 @@ const CONTACT_SUBS: readonly CopyChange[] = [
 const PILLAR_ITEMS: readonly ItemChange[] = [
   {
     was: {
+      title_i18n: { ar: "عطور أصلية", en: "Authentic perfumes" },
+      body_i18n: { ar: "كل عطر أصلي ومختوم، وتتأكد من الختم بحضور المندوب قبل ما تدفع.", en: "Every perfume is authentic and sealed; you check the seal with the courier present before you pay." },
+    },
+    now: {
+      title_i18n: { ar: "اسألنا قبل ما تطلب", en: "Ask us before you order" },
+      body_i18n: { ar: "محتار بين عطرين؟ راسلنا ونساعدك تختار.", en: "Torn between two perfumes? Message us and we help you choose." },
+    },
+  },
+  {
+    was: {
       title_i18n: { ar: "يوصل اليوم", en: "Delivered today" },
       body_i18n: {
         ar: "داخل بغداد يوصل بنفس اليوم، والمحافظات خلال 1–2 يوم.",
@@ -594,17 +690,6 @@ const PILLAR_ITEMS: readonly ItemChange[] = [
   },
 ];
 
-/** Pillar and feature bodies: the door check under a card that is not one. */
-const PILLAR_BODIES: readonly CopyChange[] = [
-  {
-    was: {
-      ar: "كل عطر أصلي ومختوم، وتتأكد من الختم بحضور المندوب قبل ما تدفع.",
-      en: "Every perfume is authentic and sealed; you check the seal with the courier present before you pay.",
-    },
-    now: { ar: "كل عطر أصلي ويوصلك مختوم.", en: "Every perfume is authentic and arrives sealed." },
-  },
-];
-
 /** pillars_grid's own body: fast answers and easy returns. */
 const PILLARS_DEFAULT: readonly CopyChange[] = [
   {
@@ -613,7 +698,7 @@ const PILLARS_DEFAULT: readonly CopyChange[] = [
       en: "From the moment you order to the moment it arrives, our team follows up with you — fast answers, easy returns, and delivery all over Iraq.",
     },
     now: {
-      ar: "من لحظة الطلب إلى لحظة الاستلام، فريقنا يتابع معك، ونوصل لكل محافظات العراق.",
+      ar: "من لحظة ما تطلب لحد ما تستلم، فريقنا يتابع وياك، ونوصل لكل محافظات العراق.",
       en: "From the moment you order to the moment it arrives, our team follows up with you, and we deliver all over Iraq.",
     },
   },
@@ -636,7 +721,7 @@ const PANEL_BODIES: readonly CopyChange[] = [
       en: "No deposit. Pay in cash after the service is done and you are happy.",
     },
     now: {
-      ar: "بدون مقدّم. تدفع كاش بعد ما تنجز الخدمة.",
+      ar: "بدون مقدّم. تدفع كاش بعد ما تخلص الخدمة.",
       en: "No deposit. Pay in cash once the service is done.",
     },
   },
@@ -931,11 +1016,11 @@ export const PROMISE_COPY = {
     nested: { contact: { fields: { sub_i18n: CONTACT_SUBS } } },
   },
   pillars_grid: {
-    items: { items: { body_i18n: [...PILLAR_BODIES, ...PILLARS_DEFAULT] } },
+    items: { items: { body_i18n: PILLARS_DEFAULT } },
     itemSets: { items: PILLAR_ITEMS },
   },
   feature_grid: {
-    items: { items: { body_i18n: [...PILLAR_BODIES, ...FEATURE_DEFAULT] } },
+    items: { items: { body_i18n: FEATURE_DEFAULT } },
     itemSets: { items: PILLAR_ITEMS },
   },
   accordion_richtext: { items: { items: { body_i18n: PANEL_BODIES } }, itemSets: { items: PANELS } },

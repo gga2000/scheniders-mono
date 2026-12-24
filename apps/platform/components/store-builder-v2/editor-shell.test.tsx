@@ -139,6 +139,8 @@ function getBridgeSpies(): MockBridgeSpies {
 }
 
 import { EditorShell } from "./editor-shell";
+// The shell downloads the settings screens on demand; read here once so no test waits for them.
+import "./system-screen-router";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 
 /* ─────────────────────────────────────────────────────────────────── */

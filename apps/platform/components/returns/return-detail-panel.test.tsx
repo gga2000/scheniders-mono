@@ -11,6 +11,7 @@ vi.mock("@/hooks/use-order-reasons", () => ({
     useOrderReasons: () => ({ reasons: [{ id: "r1", label_ar: "رفض العميل" }, { id: "r2", label_ar: "الهاتف مغلق" }] }),
 }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ profile: null, user: null, tenantId: "t1" }) }));
+vi.mock("@/hooks/use-order-serials", () => ({ useOrderSerials: () => ({ data: [] }) }));
 vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => false }) }));
 vi.mock("@/hooks/use-plan-feature", () => ({ usePlanFeature: () => ({ allowed: true }) }));
 vi.mock("@/components/orders/risk-badge", () => ({ RiskBadge: () => null }));

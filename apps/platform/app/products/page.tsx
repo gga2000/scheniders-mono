@@ -813,10 +813,7 @@ function ProductsContent() {
             <div className={cn("min-h-screen p-6 md:p-8", selectedIds.size > 0 && "pb-32 md:pb-32")}>
                 <div className="space-y-6">
                     {/* Page Header */}
-                    <motion.div
-                        initial={{ opacity: 0, y: -20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4, delay: 0.1 }}
+                    <div
                         className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 lg:gap-6 flex-wrap"
                     >
                         <div className="min-w-0 flex-1 space-y-3">
@@ -957,7 +954,7 @@ function ProductsContent() {
                             </button>
                             )}
                         </div>
-                    </motion.div>
+                    </div>
 
                     {/* Mobile Tabs */}
                     <div className="md:hidden flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--card-border)] w-fit max-w-full overflow-x-auto scrollbar-hide">
@@ -1029,10 +1026,7 @@ function ProductsContent() {
 
                             {/* Filters & Search Bar — sticky primary toolbar (constant height, no layout shift) */}
                             <div className="sticky top-0 z-(--z-page-sticky) pt-3 pb-3 bg-background/85 backdrop-blur-md rounded-b-2xl">
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.4, delay: 0.2 }}
+                            <div
                                 className={cn(
                                     "pastel-card px-5 py-3 transition-shadow duration-200",
                                     isFilterStuck ? "shadow-xl" : "shadow-none"
@@ -1107,7 +1101,7 @@ function ProductsContent() {
                                         </div>
                                     </div>
                                 </div>
-                            </motion.div>
+                            </div>
                             </div>
 
                             {/* Active filter pills — scroll naturally below sticky filter bar */}

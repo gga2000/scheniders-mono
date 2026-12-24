@@ -34,7 +34,6 @@ const writtenCopy = {
     hero: { headline: { ar: "عطور زهراء", en: "Zahraa scents" }, sub: { ar: "عطور فرنسية", en: "French scents" }, cta: { ar: "تسوق", en: "Shop" } },
     story: { title: { ar: "قصتنا", en: "Our story" }, body: { ar: "نبيع عطوراً فرنسية أصلية", en: "We sell original French perfume" } },
     about: { title: { ar: "من نحن", en: "About" }, body: { ar: "متجر عطور", en: "A perfume shop" } },
-    founder: { quote: { ar: "نحب العطور", en: "We love scent" } },
     pillars: [1, 2, 3].map((i) => ({ title: { ar: `ميزة ${i}`, en: `Point ${i}` }, body: { ar: "نص", en: "Text" } })),
     trust: [1, 2, 3, 4].map((i) => ({ ar: `ثقة ${i}`, en: `Trust ${i}` })),
     faq: [1, 2, 3].map((i) => ({ q: { ar: `سؤال ${i}`, en: `Q ${i}` }, a: { ar: "جواب", en: "A" } })),

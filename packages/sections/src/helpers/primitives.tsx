@@ -61,11 +61,15 @@ export function ScribbleHeading({
   children,
   color = "butter",
   as: As = "h2",
+  tone = "ink",
   className,
 }: {
   children: ReactNode;
   color?: ScribbleColor;
   as?: "h1" | "h2" | "h3";
+  /** "inherit" on a tinted card: the card pins the text colour that reads
+   *  on its own fill, and ink on a dark kit is the light one. */
+  tone?: "ink" | "inherit";
   className?: string;
 }) {
   return (
@@ -80,7 +84,7 @@ export function ScribbleHeading({
       style={
         {
           ["--scribble-color" as string]: SCRIBBLE_HEX[color],
-          color: "var(--bk-ink, #1a1a1a)",
+          color: tone === "inherit" ? "inherit" : "var(--bk-ink, #1a1a1a)",
           fontFamily: "var(--bk-font-display, inherit)",
         } as CSSProperties
       }
@@ -439,7 +443,7 @@ export function CodCard({
           {title}
         </p>
         {sub && (
-          <p className="font-body text-xs leading-snug" style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}>
+          <p className="font-body text-xs leading-snug">
             {sub}
           </p>
         )}
@@ -461,7 +465,7 @@ export function CodCard({
       <Row
         icon="payments"
         title={t ? "الدفع عند الاستلام" : "Pay cash on delivery"}
-        sub={t ? "آمن ١٠٠٪، بدون رسوم خفية" : "100% secure, no hidden fees"}
+        sub={t ? "تدفع كاش للمندوب وقت الاستلام" : "You pay the courier in cash when it arrives"}
       />
       {doorCheckOn(settings) && (
         <TrustPill
@@ -589,7 +593,7 @@ export function BrandMark({
         )}
         style={{
           backgroundColor: "var(--bk-accent, #ffd84a)",
-          color: "var(--bk-ink, #1a1a1a)",
+          color: "var(--bk-ink-on-accent, var(--bk-ink, #1a1a1a))",
           border:
             "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)",
           borderRadius: "var(--bk-radius-input, 0.75rem)",
@@ -678,15 +682,18 @@ export function SectionHeader({
   title,
   subtitle,
   color = "butter",
+  locale,
   className,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   color?: ScribbleColor;
+  /** The shopper's language: the row starts on its reading side. */
+  locale?: LocaleCode;
   className?: string;
 }) {
   return (
-    <div className={cn("mb-bk-lg", className)}>
+    <div className={cn("mb-bk-lg", locale && cn("flex flex-col", readingAlignClass(locale)), className)}>
       <ScribbleHeading color={color}>{title}</ScribbleHeading>
       {subtitle ? (
         <p

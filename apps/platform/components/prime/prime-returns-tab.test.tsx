@@ -34,9 +34,9 @@ const SUMMARY: PrimeReturnsSummary = {
         { reason: null, parcels: 6 },
     ],
     areas: [
-        { governorate: "ANB", parcels: 58, returned: 14, rate: 24.1, days: 3.5 },
-        { governorate: "BGD", parcels: 514, returned: 39, rate: 7.6, days: 1.2 },
-        { governorate: null, parcels: 3, returned: 0, rate: 0, days: null },
+        { governorate: "ANB", parcels: 58, returned: 14, rate: 24.1, days: 3.5, reasons: [] },
+        { governorate: "BGD", parcels: 514, returned: 39, rate: 7.6, days: 1.2, reasons: [] },
+        { governorate: null, parcels: 3, returned: 0, rate: 0, days: null, reasons: [] },
     ],
 };
 

@@ -16,6 +16,9 @@ import { primeWaitUnit } from "@/lib/prime/sync-health";
 import { usePrimeStatements } from "@/hooks/use-prime-statements";
 import { primeOldestAgeDays, readPrimeBoardList, type PrimeBoardList } from "@/lib/prime/board";
 import { primeNotBack } from "@/lib/prime/not-back";
+import { primeDayClose } from "@/lib/prime/day-close";
+import { primeWaitingPickup } from "@/lib/prime/pickup";
+import { primeWork } from "@/lib/prime/work";
 import type { PrimeTicketDraft } from "@/lib/prime/ticket-drafts";
 import { cn } from "@/lib/utils";
 import { PrimeArrivingCard } from "./prime-arriving-card";
@@ -26,7 +29,9 @@ import { PrimeNotBackCard } from "./prime-not-back-card";
 import { PrimeNotBackList } from "./prime-not-back-list";
 import { PrimeParcelList } from "./prime-parcel-list";
 import { PrimeProblemsTab } from "./prime-problems-tab";
-import { PrimeReturnsTab } from "./prime-returns-tab";
+import { PrimeReturnsView } from "./prime-returns-view";
+import { PrimePickupCard } from "./prime-pickup-card";
+import { PrimeDayCloseCard } from "./prime-day-close-card";
 import { PrimeReviewDialog } from "./prime-review-dialog";
 import { PrimeSavedLogin } from "./prime-saved-login";
 import { PrimeStatementCard } from "./prime-statement-card";
@@ -82,6 +87,8 @@ export function PrimePage() {
     // The returned parcels that never arrived, opened from their card.
     const [notBackOpen, setNotBackOpen] = useState(false);
     const norms = usePrimeAreaNorms(connection.connected && tab === "now");
+    const day = useMemo(() => (data ? primeDayClose(data, primeWork(data, norms).filter((p) => !p.handled).length) : null), [data, norms]);
+    const waitingPickup = useMemo(() => (data ? primeWaitingPickup(data) : { parcels: 0, cash: 0 }), [data]);
     const notBack = useMemo(() => (data ? primeNotBack(data) : []), [data]);
     // The list of parcels, or the last days as batches with what became of each.
     const [view, setView] = useState<"list" | "batches">("list");
@@ -296,17 +303,20 @@ export function PrimePage() {
                                         onOpen={() => setNotBackOpen(true)}
                                     />
                                     {openTickets > 0 && <PrimeTicketsCard tickets={tickets.data?.connected ? tickets.data.tickets : null} onOpen={() => setTab("tickets")} />}
+                                    <PrimePickupCard waiting={waitingPickup} admin={admin} />
+                                    {day && <PrimeDayCloseCard day={day} readAt={data.readAt} />}
                                 </div>
                             </div>
                         </>
                     ))}
                 {tab === "statements" && admin && <PrimeStatementsTab selected={statementId} onSelect={setStatementId} onReview={() => setReviewing(true)} onAskPrime={askPrime} />}
-                {tab === "returns" && <PrimeReturnsTab />}
+                {tab === "returns" && <PrimeReturnsView />}
                 {tab === "tickets" && (
                     <PrimeTicketsTab
                         key={linkedTicket ?? "tickets"}
                         tickets={tickets}
                         turns={turns}
+                        board={data}
                         linkedTicket={linkedTicket}
                         newFor={ticketFor ? { ...ticketFor, order: data?.orders.get(ticketFor.orderId) ?? null } : null}
                         onNew={(orderId, label) => setTicketFor({ orderId, label })}

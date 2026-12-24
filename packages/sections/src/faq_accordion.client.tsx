@@ -40,11 +40,13 @@ export function FaqAccordionRender({
   const [query, setQuery] = useState("");
   if (resolved.length === 0) return null;
 
-  const tintVars = [
-    "var(--bk-decor-a, #7cf0bd)",
-    "var(--bk-accent, #ffd84a)",
-    "var(--bk-decor-c, #9ad8ff)",
-    "var(--bk-decor-b, #c5b6ff)",
+  // Each tint with the ink that reads on it.
+  const onDecor = "var(--bk-ink-on-decor, var(--bk-ink, #1a1a1a))";
+  const tints = [
+    { fill: "var(--bk-decor-a, #7cf0bd)", text: onDecor },
+    { fill: "var(--bk-accent, #ffd84a)", text: "var(--bk-ink-on-accent, var(--bk-ink, #1a1a1a))" },
+    { fill: "var(--bk-decor-c, #9ad8ff)", text: onDecor },
+    { fill: "var(--bk-decor-b, #c5b6ff)", text: onDecor },
   ] as const;
 
   const heading = resolveI18n(props.heading_i18n, locale);
@@ -59,7 +61,7 @@ export function FaqAccordionRender({
   return (
     <Section>
       {heading && (
-        <div data-i18n-field="heading_i18n" className="mb-bk-md">
+        <div data-i18n-field="heading_i18n" className={cn("mb-bk-md", t && "text-right")}>
           <ScribbleHeading color="mint">{heading}</ScribbleHeading>
         </div>
       )}
@@ -92,7 +94,7 @@ export function FaqAccordionRender({
         )}
         {visible.map(({ i, q, a, aField }) => {
           const open = openIdx === i;
-          const tintVar = tintVars[i % tintVars.length];
+          const tint = tints[i % tints.length]!;
           return (
             <BentoCard
               key={`${i}-${q}`}
@@ -104,8 +106,11 @@ export function FaqAccordionRender({
                 type="button"
                 onClick={() => setOpenIdx(open ? null : i)}
                 aria-expanded={open}
-                className="w-full px-4 py-4 flex items-center justify-between gap-3 text-left transition-colors"
-                style={open ? { backgroundColor: tintVar } : undefined}
+                className={cn(
+                  "w-full px-4 py-4 flex items-center justify-between gap-3 transition-colors",
+                  t ? "flex-row-reverse text-right" : "text-left",
+                )}
+                style={open ? { backgroundColor: tint.fill, color: tint.text } : undefined}
               >
                 <span
                   data-i18n-field={`items[${i}].q_i18n`}
@@ -123,10 +128,10 @@ export function FaqAccordionRender({
                     // chip to the card surface so it stays legible ("lit"
                     // state). Not literal white: on a dark kit the chip's ink
                     // glyph is light and vanished against #ffffff.
-                    backgroundColor: open ? "var(--bk-surface-alt, #ffffff)" : tintVar,
+                    backgroundColor: open ? "var(--bk-surface-alt, #ffffff)" : tint.fill,
                     border: "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)",
                     borderRadius: "var(--bk-radius-input, 0.75rem)",
-                    color: "var(--bk-ink, #1a1a1a)",
+                    color: open ? "var(--bk-ink, #1a1a1a)" : tint.text,
                   }}
                 >
                   <MaterialIcon name="add" className="text-xl" />
@@ -135,7 +140,7 @@ export function FaqAccordionRender({
               {open && (
                 <div
                   data-i18n-field={aField}
-                  className="px-4 pb-4 pt-3 font-body text-sm leading-relaxed text-bk-ink-soft"
+                  className={cn("px-4 pb-4 pt-3 font-body text-sm leading-relaxed text-bk-ink-soft", t && "text-right")}
                   style={{ backgroundColor: "var(--bk-surface, #fff7ed)" }}
                 >
                   {a}

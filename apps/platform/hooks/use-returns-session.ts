@@ -34,9 +34,11 @@ export function useReturnsSession(open: boolean) {
     const { tenantId } = useAuth();
     const tenantIdRef = useRef(tenantId);
     useEffect(() => { tenantIdRef.current = tenantId; }, [tenantId]);
-    const findScanned = useCallback((ref: string): Promise<Order | null> => {
+    const findScanned = useCallback(async (ref: string): Promise<Order | null> => {
         const current = tenantIdRef.current;
-        return current ? orderRepository.findByScanRef(current, ref) : Promise.resolve(null);
+        if (!current) return null;
+        // A code that is no order's number may be the serial number of the piece that came back.
+        return (await orderRepository.findByScanRef(current, ref)) ?? orderRepository.findBySerial(current, ref);
     }, []);
 
     const [token] = useState<string>(() => {

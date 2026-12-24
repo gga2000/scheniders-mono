@@ -30,7 +30,7 @@ interface EmployeeDrawerProps {
  */
 export function EmployeeDrawer({ employee, range, isOpen, onClose, onNavigate, hasPrev, hasNext }: EmployeeDrawerProps) {
     const { t } = useLanguage();
-    const { role, profile, tenantId } = useAuth();
+    const { role, tenantId } = useAuth();
     const isAdmin = isAdminRole(role);
     const [tab, setTab] = useState<EmployeeDrawerTab>("activity");
 
@@ -61,7 +61,6 @@ export function EmployeeDrawer({ employee, range, isOpen, onClose, onNavigate, h
                     telegram={isAdmin ? (
                         <TelegramLinkCard
                             userProfileId={employee.userId}
-                            currentAdminId={(profile as { id?: string } | null)?.id}
                             displayName={name}
                         />
                     ) : undefined}

@@ -206,3 +206,8 @@ CREATE TABLE public.shop_feature_overrides (
     ends_at timestamptz NOT NULL,
     closed_at timestamptz
 );
+
+-- Who may export is not what this suite checks: everyone here may.
+CREATE FUNCTION public.has_tenant_permission(p_tenant_id uuid, p_permission text) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT true
+$$;

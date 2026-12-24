@@ -1,3 +1,4 @@
+import { noFormula } from "@/lib/customer-csv";
 import { supabase } from "@/lib/supabase";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { PRODUCT_READ_COLUMNS } from "@/lib/repositories/product-columns";
@@ -239,13 +240,21 @@ async function exportToExcel(vaultData: VaultData, filename: string) {
     XLSX.writeFile(wb, filename);
 }
 
+/** Shoppers type some of these values, and Excel opens the file: text never starts a formula. */
+export function vaultRowsToCsv(XLSX: typeof XLSXTypes, rows: VaultRow[]): string {
+    const safe = rows.map((row) =>
+        Object.fromEntries(Object.entries(row).map(([key, value]) => [key, typeof value === "string" ? noFormula(value) : value])),
+    );
+    return XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(safe));
+}
+
 /**
  * Exports data to CSV logic. We will put them in a zip, or trigger multiple downloads.
  * Multiple downloads is easier without adding JSZip dependency.
  */
 async function exportToCSV(vaultData: VaultData, prefix: string) {
     const XLSX = await loadXlsx();
-    const toCsv = (rows: VaultRow[]) => XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(rows));
+    const toCsv = (rows: VaultRow[]) => vaultRowsToCsv(XLSX, rows);
     const csvOrders = toCsv(toSheetRows("orders", vaultData.data.orders));
     const csvProducts = toCsv(toSheetRows("products", vaultData.data.products));
     const csvCustomers = toCsv(toSheetRows("customers", vaultData.data.customers));

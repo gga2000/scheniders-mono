@@ -277,7 +277,7 @@ function CategoryGridRender({
 
   return (
     <Section>
-      {heading && <SectionHeader title={heading} color="mint" />}
+      {heading && <SectionHeader title={heading} color="mint" locale={locale} />}
       <div className={`grid ${colsClass} gap-bk-sm sm:gap-bk-md`}>
         {items.map((c, i) => {
           const tint = tints[i % tints.length];
@@ -322,8 +322,8 @@ function CategoryGridRender({
                   </>
                 ) : (
                   /* No category image: a designed placeholder (bordered icon
-                     chip + ink name + shop hint) rather than an empty pastel
-                     block. Ink text reads with strong contrast on the pastel. */
+                     chip + name + shop hint) rather than an empty pastel
+                     block. The words take the card's own text colour. */
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
                     <span
                       className="flex h-12 w-12 items-center justify-center transition-transform group-hover:-translate-y-0.5 sm:h-14 sm:w-14"
@@ -338,16 +338,10 @@ function CategoryGridRender({
                     >
                       <MaterialIcon name="storefront" className="text-2xl" />
                     </span>
-                    <p
-                      className="font-display font-black text-base uppercase leading-tight sm:text-lg"
-                      style={{ color: "var(--bk-ink, #1a1a1a)" }}
-                    >
+                    <p className="font-display font-black text-base uppercase leading-tight sm:text-lg">
                       {name}
                     </p>
-                    <span
-                      className="font-label font-bold text-[10px] uppercase tracking-[0.2em]"
-                      style={{ color: "var(--bk-ink-soft, rgba(26,26,26,0.55))" }}
-                    >
+                    <span className="font-label font-bold text-[10px] uppercase tracking-[0.2em]">
                       {locale !== "en" ? "تسوّق الفئة" : "Shop"}
                     </span>
                   </div>

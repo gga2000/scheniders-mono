@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * statement they cannot import.
  */
 const state = vi.hoisted(() => ({
+    meter: { allowed: true, remaining: 1, resetAt: null, retryAfterSeconds: 60 } as Record<string, unknown>,
     allowance: vi.fn(),
     parse: vi.fn(),
 }));
@@ -19,17 +20,19 @@ vi.mock("@/lib/supabase-server", () => ({
 vi.mock("@/lib/auth/require-request-caller", () => ({
     requireRequestCaller: async () => ({ ok: true, userId: "user-1", tenantId: "t1", role: "admin", platformAdmin: false }),
 }));
+vi.mock("@/lib/rate-limit", () => ({ consumeRateLimit: async () => state.meter, rateLimitHeaders: () => ({}) }));
 vi.mock("@/lib/delivery-import/pdf-parser", () => ({ parsePrimeDeliveryPDF: state.parse }));
 
 import { POST } from "./route";
 
 function upload(): Request {
     const form = new FormData();
-    form.set("file", new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], "statement.pdf", { type: "application/pdf" }));
+    form.set("file", new File(["%PDF-1.4\n"], "statement.pdf", { type: "application/pdf" }));
     return new Request("http://x/api/delivery-import/parse", { method: "POST", headers: { Authorization: "Bearer tok" }, body: form });
 }
 
 beforeEach(() => {
+    state.meter = { allowed: true, remaining: 1, resetAt: null, retryAfterSeconds: 60 };
     state.allowance.mockReset();
     state.parse.mockReset();
     state.parse.mockResolvedValue({ header: { receiptNumber: "R1" }, rows: [], footerTotal: 0 });
@@ -60,6 +63,17 @@ describe("POST /api/delivery-import/parse: Start's statements", () => {
     it("refuses (503) without reading when the month cannot be counted", async () => {
         const logged = vi.spyOn(console, "error").mockImplementation(() => {});
         state.allowance.mockReturnValue({ data: null, error: { message: "db down" } });
+        expect((await POST(upload() as never)).status).toBe(503);
+        expect(state.parse).not.toHaveBeenCalled();
+        logged.mockRestore();
+    });
+
+    it("reads nothing past the store's uploads for the hour, or when they cannot be counted (C-04)", async () => {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        state.allowance.mockReturnValue({ data: { kind: "prime_statements", used: 0, limit: null }, error: null });
+        state.meter = { ...state.meter, allowed: false };
+        expect((await POST(upload() as never)).status).toBe(429);
+        state.meter = { ...state.meter, allowed: true, error: "db down" };
         expect((await POST(upload() as never)).status).toBe(503);
         expect(state.parse).not.toHaveBeenCalled();
         logged.mockRestore();

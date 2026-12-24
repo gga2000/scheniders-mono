@@ -6758,6 +6758,7 @@ export type Database = {
           is_filler: boolean
           sell_unit: string | null
           unit_step: number | null
+          track_serials: boolean
           is_supply: boolean
           is_visible: boolean
           license_key_pattern: string | null
@@ -6822,6 +6823,7 @@ export type Database = {
           is_filler?: boolean
           sell_unit?: string | null
           unit_step?: number | null
+          track_serials?: boolean
           is_supply?: boolean
           is_visible?: boolean
           license_key_pattern?: string | null
@@ -6886,6 +6888,7 @@ export type Database = {
           is_filler?: boolean
           sell_unit?: string | null
           unit_step?: number | null
+          track_serials?: boolean
           is_supply?: boolean
           is_visible?: boolean
           license_key_pattern?: string | null
@@ -11615,6 +11618,10 @@ export type Database = {
         Returns: string
       }
       start_qi_auto_refill: { Args: { _tenant_id: string }; Returns: Json }
+      storage_object_readable: {
+        Args: { p_bucket: string; p_name: string; p_owner_id: string }
+        Returns: boolean
+      }
       storage_object_writable: {
         Args: { p_bucket: string; p_name: string; p_owner_id: string }
         Returns: boolean
