@@ -123,10 +123,10 @@ function returnsData(over: Partial<ReturnAnalyticsMetrics>): ReturnAnalyticsMetr
 describe("ReturnBreakdown", () => {
     it("labels the return rate and never ranks a missing reason as the top reason", () => {
         const { container } = inLanguage("ar", <ReturnBreakdown data={returnsData({})} />);
-        expect(container.querySelector("[data-return-rate]")?.textContent).toBe("4.7% من المُسلَّمة");
+        expect(container.querySelector("[data-return-rate]")?.textContent).toBe("4.7% من المسلّمة");
         expect(container.querySelector("[data-return-insight]")?.textContent).toBe("ما انسجّل سبب لأي مرتجع بهاي الفترة");
         expect(container.textContent).toContain("بلا سبب مسجَّل");
-        expect(container.textContent).not.toContain("غير محدد");
+        expect(container.textContent).not.toContain("مو محدد");
     });
 
     it("names the most common recorded reason even when unrecorded ones outnumber it", () => {

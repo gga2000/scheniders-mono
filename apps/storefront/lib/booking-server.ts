@@ -182,11 +182,11 @@ function answerReplay(
  */
 export async function submitBooking(input: unknown, nowMs: number = Date.now()): Promise<BookingResult> {
   const parsed = bookingBodySchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: "بيانات غير صالحة" };
+  if (!parsed.success) return { success: false, error: "المعلومات مو صحيحة. راجعها وجرّب مرة ثانية." };
   const body = parsed.data;
 
   const phone = normalizeIraqiMobile(body.phone);
-  if (!phone) return { success: false, error: "رقم الموبايل غير صالح" };
+  if (!phone) return { success: false, error: "رقم الموبايل مو صحيح." };
   const serviceIds = [...new Set(body.service_ids)];
 
   const svc = createSupabaseServiceClient();
@@ -225,11 +225,11 @@ export async function submitBooking(input: unknown, nowMs: number = Date.now()):
 
   // Same guards as an order: no scripted bookings, capped per IP and phone.
   if (await checkoutIsBot(body.tenant_id)) {
-    return { success: false, error: "تعذر إرسال الحجز. حدّث الصفحة وحاول مرة أخرى." };
+    return { success: false, error: "ما كدرنا ندز الحجز. حدّث الصفحة وجرّب مرة ثانية." };
   }
   const retryAfterSeconds = await checkoutRateLimited(await headers(), body.tenant_id, phone);
   if (retryAfterSeconds !== null) {
-    return { success: false, error: "حجوزات كثيرة خلال وقت قصير. حاول بعد شوية.", retryAfterSeconds };
+    return { success: false, error: "اكو حجوزات هواية بوقت قصير. جرّب مرة ثانية بعد شوية.", retryAfterSeconds };
   }
 
   // The services, from the catalogue: bookable, this store's, its prices.
@@ -246,7 +246,7 @@ export async function submitBooking(input: unknown, nowMs: number = Date.now()):
   for (const id of serviceIds) {
     const p = products.find((x) => x.id === id);
     if (!p || p.status !== "active" || p.is_visible === false || p.is_archived || !isBookableService(p)) {
-      return { success: false, error: "وحدة من الخدمات ما عادت متاحة. حدّث الصفحة." };
+      return { success: false, error: "وحدة من الخدمات ما بقت متوفرة. حدّث الصفحة." };
     }
     items.push({
       product_id: p.id,
@@ -296,7 +296,7 @@ export async function submitBooking(input: unknown, nowMs: number = Date.now()):
     // The exclusion guard: another writer took it between our check and insert.
     if (bookErr.code === "23P01") return taken(await refreshed(svc, body.tenant_id, query, nowMs, settings), body.date);
     console.error("[booking] book_slot failed:", bookErr);
-    return { success: false, error: "ما انحجز. حاول مرة ثانية.", retryable: isTransientDbError(bookErr) };
+    return { success: false, error: "ما كدرنا نثبّت الحجز. جرّب مرة ثانية.", retryable: isTransientDbError(bookErr) };
   }
   const row = booked as { id?: unknown; staff_id?: unknown; replayed?: unknown } | null;
   if (!row || typeof row.id !== "string") {

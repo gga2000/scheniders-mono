@@ -1,8 +1,8 @@
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import type { PrimeWorkKind } from "@/lib/prime/work";
 
-/** What the shop does next about a parcel; `letback` stops the calls and lets Prime bring it back. */
-export type PrimeNextAction = "resend" | "call" | "whatsapp" | "ask" | "letback";
+/** What the shop does next about a parcel; `letback` stops the calls and lets Prime bring it back; `close` marks our order delivered; `fix` opens the order to put its price or pieces right. */
+export type PrimeNextAction = "resend" | "call" | "whatsapp" | "ask" | "letback" | "close" | "fix";
 
 /** Why that step, one line under the row (`prime.next.<why>`). */
 export type PrimeNextWhy =
@@ -25,6 +25,8 @@ export type PrimeNextWhy =
     | "late"
     | "stuck"
     | "notPicked"
+    | "settled"
+    | "amountDiffers"
     | "ask";
 
 export interface PrimeNextStep {
@@ -91,8 +93,9 @@ const ASK_PRIME: Partial<Record<PrimeWorkKind, PrimeNextWhy>> = {
 export function primeNextStep(
     kind: PrimeWorkKind,
     view: PrimeShipmentView,
-    { canResend, hasPhone, today, newAddress = false }: { canResend: boolean; hasPhone: boolean; today: string; newAddress?: boolean },
+    { canResend, hasPhone, today, newAddress = false, amountAgrees = false }: { canResend: boolean; hasPhone: boolean; today: string; newAddress?: boolean; amountAgrees?: boolean },
 ): PrimeNextStep {
+    if (kind === "settle") return amountAgrees ? { action: "close", why: "settled" } : { action: "fix", why: "amountDiffers" };
     const askWhy = ASK_PRIME[kind];
     if (askWhy) return { action: "ask", why: askWhy };
     if (newAddress) return { action: canResend ? "resend" : "ask", why: "addressIn" };

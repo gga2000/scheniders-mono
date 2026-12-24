@@ -199,7 +199,7 @@ describe("POST /api/team/invite — link and phone invites (Fermi A2)", () => {
         insertResult = { error: { message: "team is full", code: "PT402", hint: "TEAM_LIMIT" } };
         const res = await POST(phoneRequest({ phone: "07701234567" }));
         expect(res.status).toBe(402);
-        expect(await res.json()).toMatchObject({ code: "team_limit", error: expect.stringContaining("رقِّ الباقة") });
+        expect(await res.json()).toMatchObject({ code: "team_limit", error: expect.stringContaining("رقّي الباقة") });
     });
 
     it("a second invite for a live pending one says to resend, and writes nothing", async () => {
@@ -224,7 +224,7 @@ describe("POST /api/team/invite — link and phone invites (Fermi A2)", () => {
         pendingRow = { id: "invite-5", expires_at: new Date(Date.now() + 86_400_000).toISOString() };
         const res = await POST(phoneRequest({ phone: "07701234567" }));
         expect(res.status).toBe(409);
-        expect(await res.json()).toMatchObject({ error: expect.stringContaining("إرسال من جديد") });
+        expect(await res.json()).toMatchObject({ error: expect.stringContaining("دز من جديد") });
     });
 
     it("two admins inviting the same person at once: the loser is told to resend", async () => {

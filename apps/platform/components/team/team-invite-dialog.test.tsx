@@ -105,8 +105,8 @@ describe("TeamInviteDialog", () => {
         expect(screen.getByText(/دز رابط انضمام على واتساب أو بالإيميل/)).toBeTruthy();
         expect(screen.getByRole("tab", { name: "رقم واتساب" }).getAttribute("aria-selected")).toBe("true");
         expect(screen.getByRole("tab", { name: "البريد" })).toBeTruthy();
-        expect(await screen.findByText("مستخدم 2 من 5 مقاعد")).toBeTruthy();
-        expect(dialog.textContent).toContain("مستخدم 2 من 5 مقاعد");
+        expect(await screen.findByText("الأماكن المستعملة: 2 من 5")).toBeTruthy();
+        expect(dialog.textContent).toContain("الأماكن المستعملة: 2 من 5");
         expect(db.from).toHaveBeenCalledWith("team_invites");
         expect(db.rpc).toHaveBeenCalledWith("team_seats", { _tenant_id: "store-1" });
     });
@@ -149,7 +149,7 @@ describe("TeamInviteDialog", () => {
         db.seats = { limit: 3, used: 3 };
         renderDialog();
 
-        expect(await screen.findByText(/فريقك تِرس بهاي الباقة/)).toBeTruthy();
+        expect(await screen.findByText(/فريقك مليان بهاي الباقة/)).toBeTruthy();
         fireEvent.change(screen.getByPlaceholderText("0770 123 4567"), { target: { value: "07701234567" } });
         expect(screen.getByRole("button", { name: "إنشاء رابط الانضمام" }).hasAttribute("disabled")).toBe(true);
         expect(screen.getByRole("link", { name: "الباقات" }).getAttribute("href")).toBe("/settings?section=billing");

@@ -8,10 +8,10 @@ interface NewsletterSectionProps {
 }
 
 export default function NewsletterSection({ data, tenantId }: NewsletterSectionProps) {
-  const title = (data.title as string) || "اشترك في نشرتنا البريدية";
+  const title = (data.title as string) || "اشترك بنشرتنا البريدية";
   const description = (data.description as string) || "";
   const buttonText = (data.button_text as string) || "اشتراك";
-  const placeholderText = (data.placeholder_text as string) || "بريدك الإلكتروني";
+  const placeholderText = (data.placeholder_text as string) || "إيميلك";
 
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -70,7 +70,7 @@ export default function NewsletterSection({ data, tenantId }: NewsletterSectionP
 
         {status === "error" && (
           <p className="mt-3 text-sm opacity-80">
-            حدث خطأ، حاول مرة أخرى
+            صار خطأ. جرّب مرة ثانية.
           </p>
         )}
       </div>

@@ -43,7 +43,7 @@ const s = makeSectionFactory(GIFTS_ID);
 /** Gifts' promises: what the gift flow does, and tracking every store has. */
 const TRUST: ContentPack["trust"] = [
     { ar: "كارت بكلامك", en: "A card in your words", ku: "کارت بە قسەی خۆت" },
-    { ar: "نأكد وياك إنت", en: "We confirm with you", ku: "لەگەڵ تۆ پشتڕاستی دەکەینەوە" },
+    { ar: "نأكد وياك انت", en: "We confirm with you", ku: "لەگەڵ تۆ پشتڕاستی دەکەینەوە" },
     { ar: "الدفع بعد التأكيد", en: "Pay after we confirm", ku: "پارەدان دوای پشتڕاستکردنەوە" },
     { ar: "تتابع طلبك برقمه", en: "Track your order", ku: "بەدواداچوونی داواکاری" },
 ];
@@ -57,7 +57,7 @@ const TAGLINE: I18nString = {
 const STORY: ContentPack["story"] = {
     title_i18n: { ar: "منو احنا؟", en: "Who we are", ku: "ئێمە کێین؟" },
     body_i18n: {
-        ar: "متجر ورد وهدايا عراقي. تكتب الكارت بكلامك ونطبعه ويّا الهدية، ونأكد الطلب وياك إنت مو ويا المستلم، حتى تبقى مفاجأة لحد ما توصله.",
+        ar: "متجر ورد وهدايا عراقي. تكتب الكارت بكلامك ونطبعه ويّا الهدية، ونأكد الطلب وياك انت، مو ويا المستلم، حتى تبقى مفاجأة لحد ما توصله.",
         en: "An Iraqi flower and gift shop. You write the card in your own words and we print it with the gift. We confirm the order with you, not with them, so it stays a surprise until it arrives.",
         ku: "فرۆشگایەکی گوڵ و دیاری عێراقین. کارتەکە بە قسەی خۆت دەنووسیت و لەگەڵ دیارییەکە چاپی دەکەین. داواکارییەکە لەگەڵ تۆ پشتڕاست دەکەینەوە نەک لەگەڵ وەرگر، بۆ ئەوەی تا دەگات سەرسوڕهێنەر بمێنێتەوە.",
     },
@@ -76,7 +76,7 @@ const POLICIES: ContentPack["pdp_policies"] = [
     {
         title_i18n: { ar: "الدفع", en: "Payment", ku: "پارەدان" },
         body_i18n: {
-            ar: "ما تدفع شي بالموقع. الدفع بعد ما نأكد الطلب، وطرق الدفع تبيّن لك وإنت ترسل الهدية.",
+            ar: "ما تدفع شي بالموقع. الدفع بعد ما نأكد الطلب، وطرق الدفع تبينلك وانت ترسل الهدية.",
             en: "Nothing is paid on the site. You pay after we confirm the order, and the ways to pay show as you send the gift.",
             ku: "هیچ شتێک لە ماڵپەڕەکە نادەیت. دوای پشتڕاستکردنەوەی داواکاری پارە دەدەیت، و ڕێگاکانی پارەدان لە کاتی ناردنی دیارییەکە دەردەکەون.",
         },
@@ -84,7 +84,7 @@ const POLICIES: ContentPack["pdp_policies"] = [
     {
         title_i18n: { ar: "المفاجأة", en: "The surprise", ku: "سەرسوڕهێنەرەکە" },
         body_i18n: {
-            ar: "نأكد الطلب وياك إنت، مو ويا المستلم. رقمه يروح للمندوب حتى يوصله الهدية.",
+            ar: "نأكد الطلب وياك انت، مو ويا المستلم. رقمه يروح للمندوب حتى يوصله الهدية.",
             en: "We confirm the order with you, not with them. Their number goes to the courier, to reach them with the gift.",
             ku: "داواکارییەکە لەگەڵ تۆ پشتڕاست دەکەینەوە، نەک لەگەڵ وەرگر. ژمارەکەی دەدرێت بە نێردەر بۆ ئەوەی دیارییەکەی پێ بگەیەنێت.",
         },
@@ -95,7 +95,7 @@ const FAQ: PackFaqItem[] = [
     {
         q_i18n: { ar: "المستلم راح يعرف منو أرسلها؟", en: "Will the receiver know who sent it?", ku: "وەرگر دەزانێت کێ ناردوویەتی؟" },
         a_i18n: {
-            ar: "إذا اخترت «بدون اسمي» يكتب على الكارت «من شخص يحبك» بس. ونأكد الطلب وياك إنت، مو وياه.",
+            ar: "إذا اخترت «بدون اسمي» ينكتب على الكارت «من شخص يحبك» بس. ونأكد الطلب وياك انت، مو وياه.",
             en: "If you choose \"Without my name\" the card only says \"From someone who loves you\". We confirm the order with you, not with them.",
             ku: "ئەگەر «بەبێ ناوی من» هەڵبژێریت، تەنها «لە کەسێک کە خۆشی دەوێیت» لەسەر کارتەکە دەنووسرێت. داواکارییەکە لەگەڵ تۆ پشتڕاست دەکەینەوە، نەک لەگەڵ ئەو.",
         },
@@ -103,7 +103,7 @@ const FAQ: PackFaqItem[] = [
     {
         q_i18n: { ar: "شلون أدفع إذا الهدية لغيري؟", en: "How do I pay for a gift to someone else?", ku: "چۆن پارە بدەم ئەگەر دیارییەکە بۆ کەسێکی تر بێت؟" },
         a_i18n: {
-            ar: "تختار وإنت ترسلها، حسب اللي يقبله المحل: تدفع إنت بالتحويل بعد ما نأكد وياك، أو المستلم يدفع للمندوب لما يستلمها.",
+            ar: "تختار وانت ترسلها، حسب اللي يقبله المحل: تدفع انت بالتحويل بعد ما نأكد وياك، أو المستلم يدفع للمندوب لما يستلمها.",
             en: "You choose as you send it, from what the shop accepts: pay by transfer after we confirm with you, or they pay the courier when it arrives.",
             ku: "لە کاتی ناردندا هەڵدەبژێریت، بەپێی ئەوەی فرۆشگاکە وەریدەگرێت: دوای پشتڕاستکردنەوە بە گواستنەوە پارە دەدەیت، یان وەرگر لە کاتی گەیشتن بە نێردەر دەیدات.",
         },
@@ -111,7 +111,7 @@ const FAQ: PackFaqItem[] = [
     {
         q_i18n: { ar: "أكدر أختار يوم التوصيل؟", en: "Can I choose the delivery day?", ku: "دەتوانم ڕۆژی گەیاندن هەڵبژێرم؟" },
         a_i18n: {
-            ar: "إذا المحل محدد أوقات توصيل، تختار يوم التوصيل ووقته وإنت تكتب الهدية.",
+            ar: "إذا المحل محدد أوقات توصيل، تختار يوم التوصيل ووقته وانت تكتب الهدية.",
             en: "If the shop has set delivery times, you pick the day and time while you write the gift.",
             ku: "ئەگەر فرۆشگاکە کاتی گەیاندنی دیاری کردبێت، لە کاتی نووسینی دیارییەکەدا ڕۆژ و کات هەڵدەبژێریت.",
         },
@@ -120,9 +120,9 @@ const FAQ: PackFaqItem[] = [
 
 const ORDER_FAQ: PackFaqItem[] = [
     {
-        q_i18n: { ar: "متى تأكدون الطلب؟", en: "When do you confirm?", ku: "کەی پشتڕاستی دەکەنەوە؟" },
+        q_i18n: { ar: "إيمتى تأكدون الطلب؟", en: "When do you confirm?", ku: "کەی پشتڕاستی دەکەنەوە؟" },
         a_i18n: {
-            ar: "بعد ما يوصلنا طلبك، نأكد وياك إنت العنوان والوقت.",
+            ar: "بعد ما يوصلنا طلبك، نأكد وياك انت العنوان والوقت.",
             en: "Once your order reaches us, we confirm the address and time with you.",
             ku: "دوای ئەوەی داواکارییەکەت دەگات، ناونیشان و کات لەگەڵ تۆ پشتڕاست دەکەینەوە.",
         },
@@ -130,7 +130,7 @@ const ORDER_FAQ: PackFaqItem[] = [
     {
         q_i18n: { ar: "أكدر أغيّر الكارت بعد الطلب؟", en: "Can I change the card after ordering?", ku: "دەتوانم دوای داواکردن کارتەکە بگۆڕم؟" },
         a_i18n: {
-            ar: "نعم، كلنا لمن نأكد وياك، قبل ما نجهّز الهدية.",
+            ar: "إي، قلّنا لما نأكد وياك، قبل ما نجهّز الهدية.",
             en: "Yes, tell us when we confirm with you, before we prepare the gift.",
             ku: "بەڵێ، کاتێک لەگەڵت پشتڕاستی دەکەینەوە پێمان بڵێ، پێش ئامادەکردنی دیارییەکە.",
         },
@@ -138,7 +138,7 @@ const ORDER_FAQ: PackFaqItem[] = [
     {
         q_i18n: { ar: "شلون أتابع طلبي؟", en: "How do I track my order?", ku: "چۆن بەدواداچوون بۆ داواکارییەکەم بکەم؟" },
         a_i18n: {
-            ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب.",
+            ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب.",
             en: "From the order-tracking page with your phone and order number.",
             ku: "لە پەڕەی بەدواداچوونی داواکاری، بە ژمارەی مۆبایل و ژمارەی داواکارییەکەت.",
         },
@@ -206,8 +206,8 @@ const STEPS = [
         body_i18n: { ar: "أو اختار رسالة جاهزة", en: "Or pick a ready message", ku: "یان نامەیەکی ئامادە هەڵبژێرە" },
     },
     {
-        title_i18n: { ar: "قول لمن ومتى", en: "Say who and when", ku: "بڵێ بۆ کێ و کەی" },
-        body_i18n: { ar: "نوصلها، وإنت تختار شلون تدفع", en: "We take it, and you choose how to pay", ku: "دەیگەیەنین، تۆش شێوەی پارەدان هەڵدەبژێریت" },
+        title_i18n: { ar: "قول لمنو وإيمتى", en: "Say who and when", ku: "بڵێ بۆ کێ و کەی" },
+        body_i18n: { ar: "نوصلها، وانت تختار شلون تدفع", en: "We take it, and you choose how to pay", ku: "دەیگەیەنین، تۆش شێوەی پارەدان هەڵدەبژێریت" },
     },
 ];
 
@@ -218,7 +218,7 @@ function buildGifts(): StoreTemplate {
         name_i18n: { en: "Gifts", ar: "هدايا" },
         description_i18n: {
             en: "For flowers and gift boxes: the shopper picks the occasion, writes the card and watches it fill in, says who gets it and when, and chooses who pays. We confirm with the sender, never the receiver.",
-            ar: "للورد وعلب الهدايا: الزبون يختار المناسبة، يكتب الكارت ويشوفه يتعبى، يقول لمن ومتى، ويختار منو يدفع. نأكد ويا المرسل، مو ويا المستلم.",
+            ar: "للورد وعلب الهدايا: الزبون يختار المناسبة، يكتب الكارت ويشوفه يتعبى، يقول لمنو وإيمتى، ويختار منو يدفع. نأكد ويا المرسل، مو ويا المستلم.",
         },
         brand_kit: {
             colors: {
@@ -260,10 +260,10 @@ function buildGifts(): StoreTemplate {
         pages: {
             home: [
                 s("hero_menu", {
-                    title_i18n: { ar: "خلّي الهدية تحچي عنك", en: "Let the gift speak for you", ku: "با دیارییەکە لە جیاتی تۆ قسە بکات" },
-                    highlight_i18n: { ar: "تحچي", en: "speak", ku: "قسە" },
+                    title_i18n: { ar: "خلّي الهدية تحجي عنك", en: "Let the gift speak for you", ku: "با دیارییەکە لە جیاتی تۆ قسە بکات" },
+                    highlight_i18n: { ar: "تحجي", en: "speak", ku: "قسە" },
                     sub_i18n: {
-                        ar: "اختار المناسبة والهدية، واكتب الكارت بكلامك إنت.",
+                        ar: "اختار المناسبة والهدية، واكتب الكارت بكلامك انت.",
                         en: "Pick the occasion and the gift, and write the card in your own words.",
                         ku: "بۆنە و دیارییەکە هەڵبژێرە، کارتەکەش بە قسەی خۆت بنووسە.",
                     },

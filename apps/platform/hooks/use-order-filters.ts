@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { narrowToCode, pickedCodeName, summarizeCodes, type CodeMarks } from "@/lib/orders/code-marks";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
 import { reportOrderError } from "@/lib/order-telemetry";
+import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import type { Order, OrderFilters, FilterPreset } from "@/lib/supabase";
 import {
@@ -117,6 +118,7 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
     });
 
     const { tenantId } = useAuth();
+    const { t } = useLanguage();
     // Saved views paint from localStorage; the server copy can wait for the
     // first orders list (lib/first-load-hold.ts).
     const held = useSideReadsHeld();
@@ -454,7 +456,7 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
 
             if (error) {
                 reportOrderError(error, { operation: "orders-filter-preset-save", tenantId });
-                toast.error("Saved view kept on this device only", "It could not be synced to your account.");
+                toast.error(t("orders.savedView.localOnly"), t("orders.savedView.localOnlyBody"));
                 return;
             }
             if (data) {

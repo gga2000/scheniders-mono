@@ -67,23 +67,23 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     shipping_policy_has_content: {
         message: {
             en: "Shipping policy page is empty — ad platforms require it.",
-            ar: "صفحة سياسة الشحن فاضية — منصات الإعلانات تطلبها.",
+            ar: "صفحة سياسة التوصيل فاضية — منصات الإعلانات تطلبها.",
             ku: "پەڕەی سیاسەتی گەیاندن بەتاڵە — پلاتفۆرمەکانی ڕیکلام پێویستیان پێیەتی.",
         },
-        fix: { en: "Edit shipping policy", ar: "عدّل سياسة الشحن", ku: "سیاسەتی گەیاندن دەستکاری بکە" },
+        fix: { en: "Edit shipping policy", ar: "عدّل سياسة التوصيل", ku: "سیاسەتی گەیاندن دەستکاری بکە" },
         warn: {
             message: {
                 en: "Shipping policy is written from your shop's settings, and you have not read it yet.",
-                ar: "سياسة الشحن مكتوبة من إعدادات متجرك، وبعدك ما قريتها.",
+                ar: "سياسة التوصيل مكتوبة من إعدادات متجرك، وبعدك ما قريتها.",
                 ku: "سیاسەتی گەیاندن لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراوە و هێشتا نەتخوێندۆتەوە.",
             },
-            fix: { en: "Review shipping policy", ar: "راجع سياسة الشحن", ku: "سیاسەتی گەیاندن بپشکنە" },
+            fix: { en: "Review shipping policy", ar: "راجع سياسة التوصيل", ku: "سیاسەتی گەیاندن بپشکنە" },
         },
         reasons: {
             no_section: {
                 message: {
                     en: "Shipping policy page has no «Policy content» section. Add it to read the policy written from your shop's settings and accept it.",
-                    ar: "صفحة سياسة الشحن ما بيها قسم «محتوى السياسة». ضيفه حتى تقرا السياسة المكتوبة من إعدادات متجرك وتعتمدها.",
+                    ar: "صفحة سياسة التوصيل ما بيها قسم «محتوى السياسة». ضيفه حتى تقرا السياسة المكتوبة من إعدادات متجرك وتعتمدها.",
                     ku: "پەڕەی سیاسەتی گەیاندن بەشی «Policy content»ی تێدا نییە. زیادی بکە تا ئەو سیاسەتەی لە ڕێکخستنەکانی فرۆشگاکەتەوە نووسراوە بخوێنیتەوە و پەسەندی بکەیت.",
                 },
                 ...NO_POLICY_SECTION,
@@ -147,17 +147,17 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     contact_phone_set: {
         message: {
             en: "No contact phone in the footer — customers and ad platforms look for one.",
-            ar: "ماكو رقم تلفون بأسفل الموقع — الزباين ومنصات الإعلانات يدوّرون عليه.",
+            ar: "ماكو رقم موبايل بأسفل المتجر — الزباين ومنصات الإعلانات يدوّرون عليه.",
             ku: "ژمارەی تەلەفۆن لە خوارەوەی سایتەکە نییە — کڕیاران و پلاتفۆرمەکانی ڕیکلام بەدوایدا دەگەڕێن.",
         },
-        fix: { en: "Add contact phone", ar: "ضيف رقم التلفون", ku: "ژمارەی تەلەفۆن زیاد بکە" },
+        fix: { en: "Add contact phone", ar: "ضيف رقم الموبايل", ku: "ژمارەی تەلەفۆن زیاد بکە" },
         reasons: {
             // The store has a phone; the footer's lockup has no phone line
             // (the default «Classic dark» one).
             not_in_footer: {
                 message: {
                     en: "Your footer doesn't show your phone number — customers and ad platforms look for one. The «Light panel» and «Boutique» layouts show it.",
-                    ar: "أسفل المتجر ما يطلّع رقم تلفونك — الزباين ومنصات الإعلانات يدوّرون عليه. تخطيط «لوحة فاتحة» و«بوتيك» يطلّعوه.",
+                    ar: "أسفل المتجر ما يطلّع رقم موبايلك — الزباين ومنصات الإعلانات يدوّرون عليه. تخطيط «لوحة فاتحة» و«بوتيك» يطلّعوه.",
                     ku: "خوارەوەی فرۆشگا ژمارەی تەلەفۆنەکەت پیشان نادات — کڕیاران و پلاتفۆرمەکانی ڕیکلام بەدوایدا دەگەڕێن. ڕووکاری «پانێڵی ڕووناک» و «بوتیک» پیشانی دەدەن.",
                 },
                 fix: { en: "Change footer layout", ar: "غيّر تخطيط أسفل المتجر", ku: "ڕووکاری خوارەوەی فرۆشگا بگۆڕە" },
@@ -166,7 +166,7 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
             footer_hidden: {
                 message: {
                     en: "Your footer is hidden, so your phone number doesn't show — customers and ad platforms look for one.",
-                    ar: "أسفل المتجر مخفي، فرقم تلفونك ما يطلع — الزباين ومنصات الإعلانات يدوّرون عليه.",
+                    ar: "أسفل المتجر مخفي، فرقم موبايلك ما يطلع — الزباين ومنصات الإعلانات يدوّرون عليه.",
                     ku: "خوارەوەی فرۆشگا شاراوەیە، بۆیە ژمارەی تەلەفۆنەکەت دەرناکەوێت — کڕیاران و پلاتفۆرمەکانی ڕیکلام بەدوایدا دەگەڕێن.",
                 },
                 fix: { en: "Show footer", ar: "طلّع أسفل المتجر", ku: "خوارەوەی فرۆشگا پیشان بدە" },
@@ -179,7 +179,7 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
             ar: "ماكو رقم واتساب بمتجرك بعد — أغلب الزباين بالعراق يطلبون منه.",
             ku: "هێشتا ژمارەی واتساپ لە فرۆشگاکەت نییە — زۆربەی کڕیارانی عێراق لە ڕێگەیەوە داوا دەکەن.",
         },
-        fix: { en: "Add WhatsApp number", ar: "ضيف رقم الواتساب", ku: "ژمارەی واتساپ زیاد بکە" },
+        fix: { en: "Add WhatsApp number", ar: "ضيف رقم واتساب", ku: "ژمارەی واتساپ زیاد بکە" },
     },
     pixel_or_gtm_configured: {
         message: {
@@ -202,7 +202,7 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     home_meta_title: {
         message: {
             en: "Home page has no title for Google — search results will look broken.",
-            ar: "الصفحة الرئيسية بلا عنوان لجوجل — نتائج البحث راح تطلع ناقصة.",
+            ar: "الصفحة الرئيسية بلا عنوان لكوكل — نتائج البحث راح تطلع ناقصة.",
             ku: "پەڕەی سەرەکی ناونیشانی بۆ گووگڵ نییە — ئەنجامەکانی گەڕان ناتەواو دەردەکەون.",
         },
         fix: { en: "Set home title", ar: "ضيف عنوان الرئيسية", ku: "ناونیشانی سەرەکی دابنێ" },
@@ -210,7 +210,7 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     home_meta_description: {
         message: {
             en: "Home page has no description for Google — it will invent one for you.",
-            ar: "الصفحة الرئيسية بلا وصف لجوجل — راح يألّف واحد من عنده.",
+            ar: "الصفحة الرئيسية بلا وصف لكوكل — راح يألّف واحد من عنده.",
             ku: "پەڕەی سەرەکی وەسفی بۆ گووگڵ نییە — خۆی یەکێک دادەهێنێت.",
         },
         fix: { en: "Set home description", ar: "ضيف وصف الرئيسية", ku: "وەسفی سەرەکی دابنێ" },
@@ -218,7 +218,7 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     every_page_has_meta_title: {
         message: {
             en: "Some pages have no title for Google.",
-            ar: "بعض الصفحات بلا عنوان لجوجل.",
+            ar: "بعض الصفحات بلا عنوان لكوكل.",
             ku: "هەندێک پەڕە ناونیشانیان بۆ گووگڵ نییە.",
         },
         fix: { en: "Review page titles", ar: "راجع عناوين الصفحات", ku: "ناونیشانی پەڕەکان بپشکنە" },
@@ -226,7 +226,7 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     important_pages_indexable: {
         message: {
             en: "An important page is hidden from Google (noindex).",
-            ar: "صفحة مهمة مخفية عن جوجل (noindex).",
+            ar: "صفحة مهمة مخفية عن كوكل.",
             ku: "پەڕەیەکی گرنگ لە گووگڵ شاراوەتەوە (noindex).",
         },
         fix: { en: "Review visibility", ar: "راجع الظهور", ku: "دەرکەوتن بپشکنە" },
@@ -234,7 +234,7 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     images_have_alt_text: {
         message: {
             en: "Some images have no description — Google can't read pictures.",
-            ar: "بعض الصور بلا وصف — جوجل ما يقرا الصور.",
+            ar: "بعض الصور بلا وصف — كوكل ما يقرا الصور.",
             ku: "هەندێک وێنە وەسفیان نییە — گووگڵ ناتوانێت وێنە بخوێنێتەوە.",
         },
         fix: { en: "Add image descriptions", ar: "ضيف أوصاف الصور", ku: "وەسفی وێنەکان زیاد بکە" },
@@ -252,10 +252,10 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     tagline_set: {
         message: {
             en: "No tagline yet — one line about what you sell builds trust.",
-            ar: "ماكو شعار نصي بعد — سطر واحد عن شتبيع يبني الثقة.",
+            ar: "ماكو عبارة تعريفية بعد — سطر واحد عن شتبيع يبني الثقة.",
             ku: "هێشتا دروشم نییە — یەک دێڕ دەربارەی ئەوەی دەیفرۆشیت متمانە دروست دەکات.",
         },
-        fix: { en: "Add tagline", ar: "ضيف الشعار", ku: "دروشم زیاد بکە" },
+        fix: { en: "Add tagline", ar: "ضيف العبارة التعريفية", ku: "دروشم زیاد بکە" },
     },
     logo_uploaded: {
         message: {
@@ -380,17 +380,17 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
         // so only one whose sections are all hidden is empty for shoppers.
         message: {
             en: "Every section on your contact page is hidden, so shoppers see an empty page.",
-            ar: "كل أقسام صفحة الاتصال مخفية، فالزبون يشوف صفحة فاضية.",
+            ar: "كل أقسام صفحة التواصل مخفية، فالزبون يشوف صفحة فاضية.",
             ku: "هەموو بەشەکانی پەڕەی پەیوەندی شاردراونەتەوە، بۆیە کڕیار پەڕەیەکی بەتاڵ دەبینێت.",
         },
-        fix: { en: "Edit contact page", ar: "عدّل صفحة الاتصال", ku: "پەڕەی پەیوەندی دەستکاری بکە" },
+        fix: { en: "Edit contact page", ar: "عدّل صفحة التواصل", ku: "پەڕەی پەیوەندی دەستکاری بکە" },
         reasons: {
             // The store has a number; nothing on the contact page, its
             // header or its footer shows it.
             no_section: {
                 message: {
                     en: "Your store has a number, but nothing on your contact page shows it, so shoppers can't reach you from there.",
-                    ar: "عندك رقم، بس ماكو شي بصفحة الاتصال يطلّعه، فالزبون ما يكدر يتواصل وياك منها.",
+                    ar: "عندك رقم، بس ماكو شي بصفحة التواصل يطلّعه، فالزبون ما يكدر يتواصل وياك منها.",
                     ku: "ژمارەت هەیە، بەڵام هیچ شتێک لە پەڕەی پەیوەندیدا پیشانی نادات، بۆیە کڕیار ناتوانێت لەوێوە پەیوەندیت پێوە بکات.",
                 },
                 fix: { en: "Add a contact card", ar: "ضيف بطاقة تواصل", ku: "کارتی پەیوەندی زیاد بکە" },
@@ -398,7 +398,7 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
             no_number: {
                 message: {
                     en: "No WhatsApp or phone number shows on your store, so shoppers can't reach you from your contact page.",
-                    ar: "ماكو رقم واتساب ولا تلفون يطلع بمتجرك، فالزبون ما يكدر يتواصل وياك من صفحة الاتصال.",
+                    ar: "ماكو رقم واتساب ولا موبايل يطلع بمتجرك، فالزبون ما يكدر يتواصل وياك من صفحة التواصل.",
                     ku: "هیچ ژمارەیەکی واتساپ یان تەلەفۆن لە فرۆشگاکەتدا دەرناکەوێت، بۆیە کڕیار ناتوانێت لە پەڕەی پەیوەندییەوە پەیوەندیت پێوە بکات.",
                 },
                 fix: { en: "Add your number", ar: "ضيف رقمك", ku: "ژمارەکەت زیاد بکە" },
@@ -527,20 +527,20 @@ export function checkCopyFixLabel(
  */
 export const CHECK_PASSED_COPY: Record<string, EditorString> = {
     privacy_policy_has_content: { en: "Privacy policy page is ready.", ar: "صفحة سياسة الخصوصية جاهزة.", ku: "پەڕەی سیاسەتی تایبەتمەندێتی ئامادەیە." },
-    shipping_policy_has_content: { en: "Shipping policy page is ready.", ar: "صفحة سياسة الشحن جاهزة.", ku: "پەڕەی سیاسەتی گەیاندن ئامادەیە." },
+    shipping_policy_has_content: { en: "Shipping policy page is ready.", ar: "صفحة سياسة التوصيل جاهزة.", ku: "پەڕەی سیاسەتی گەیاندن ئامادەیە." },
     returns_policy_has_content: { en: "Returns policy page is ready.", ar: "صفحة سياسة الإرجاع جاهزة.", ku: "پەڕەی سیاسەتی گەڕاندنەوە ئامادەیە." },
     terms_has_content: { en: "Terms & conditions page is ready.", ar: "صفحة الشروط والأحكام جاهزة.", ku: "پەڕەی مەرج و ڕێساکان ئامادەیە." },
-    contact_phone_set: { en: "A contact phone shows on your store.", ar: "رقم تلفون للتواصل ظاهر بمتجرك.", ku: "ژمارەی تەلەفۆنی پەیوەندی لە فرۆشگاکەت دیارە." },
+    contact_phone_set: { en: "A contact phone shows on your store.", ar: "رقم موبايل للتواصل ظاهر بمتجرك.", ku: "ژمارەی تەلەفۆنی پەیوەندی لە فرۆشگاکەت دیارە." },
     whatsapp_number_set: { en: "Your WhatsApp number is set.", ar: "رقم واتساب متجرك مظبوط.", ku: "ژمارەی واتساپی فرۆشگاکەت دانراوە." },
     pixel_or_gtm_configured: { en: "Ad tracking is set up.", ar: "تتبع الإعلانات شغّال.", ku: "شوێنکەوتنی ڕیکلام ڕێکخراوە." },
     og_image_set: { en: "Your store has a share image.", ar: "متجرك إله صورة مشاركة.", ku: "فرۆشگاکەت وێنەی هاوبەشکردنی هەیە." },
-    home_meta_title: { en: "Home page has a title for Google.", ar: "الصفحة الرئيسية إلها عنوان بجوجل.", ku: "پەڕەی سەرەکی ناونیشانی گووگڵی هەیە." },
-    home_meta_description: { en: "Home page has a description for Google.", ar: "الصفحة الرئيسية إلها وصف بجوجل.", ku: "پەڕەی سەرەکی وەسفی گووگڵی هەیە." },
-    every_page_has_meta_title: { en: "Every page has a title for Google.", ar: "كل صفحة إلها عنوان بجوجل.", ku: "هەموو پەڕەیەک ناونیشانی گووگڵی هەیە." },
-    important_pages_indexable: { en: "Your important pages are visible to Google.", ar: "صفحاتك المهمة ظاهرة لجوجل.", ku: "پەڕە گرنگەکانت بۆ گووگڵ دیارن." },
+    home_meta_title: { en: "Home page has a title for Google.", ar: "الصفحة الرئيسية إلها عنوان بكوكل.", ku: "پەڕەی سەرەکی ناونیشانی گووگڵی هەیە." },
+    home_meta_description: { en: "Home page has a description for Google.", ar: "الصفحة الرئيسية إلها وصف بكوكل.", ku: "پەڕەی سەرەکی وەسفی گووگڵی هەیە." },
+    every_page_has_meta_title: { en: "Every page has a title for Google.", ar: "كل صفحة إلها عنوان بكوكل.", ku: "هەموو پەڕەیەک ناونیشانی گووگڵی هەیە." },
+    important_pages_indexable: { en: "Your important pages are visible to Google.", ar: "صفحاتك المهمة ظاهرة لكوكل.", ku: "پەڕە گرنگەکانت بۆ گووگڵ دیارن." },
     images_have_alt_text: { en: "Your images have descriptions.", ar: "صورك إلها أوصاف.", ku: "وێنەکانت وەسفیان هەیە." },
     business_name_set: { en: "Store name is set.", ar: "اسم المتجر مظبوط.", ku: "ناوی فرۆشگا دانراوە." },
-    tagline_set: { en: "Your store has a tagline.", ar: "متجرك إله شعار نصي.", ku: "فرۆشگاکەت دروشمی هەیە." },
+    tagline_set: { en: "Your store has a tagline.", ar: "متجرك إله عبارة تعريفية.", ku: "فرۆشگاکەت دروشمی هەیە." },
     logo_uploaded: { en: "Logo uploaded.", ar: "الشعار مرفوع.", ku: "لۆگۆ بارکراوە." },
     brand_colors_readable: { en: "Your colors are easy to read.", ar: "ألوانك سهلة القراءة.", ku: "ڕەنگەکانت بە ئاسانی دەخوێنرێنەوە." },
     favicon_uploaded: { en: "Browser tab icon uploaded.", ar: "أيقونة تبويب المتصفح مرفوعة.", ku: "ئایکۆنی تابی وێبگەڕ بارکراوە." },
@@ -554,7 +554,7 @@ export const CHECK_PASSED_COPY: Record<string, EditorString> = {
     pdp_has_delivery_promise: { en: "Product pages say when an order arrives.", ar: "صفحات المنتجات تبيّن إيمتى يوصل الطلب.", ku: "پەڕەکانی بەرهەم دەڵێن داواکاری کەی دەگات." },
     cart_has_promo_or_upsell: { en: "Cart page has a promo or upsell.", ar: "صفحة السلة بيها عرض أو منتج إضافي.", ku: "پەڕەی سەبەتە ئۆفەر یان بەرهەمی زیادەی هەیە." },
     at_least_one_testimonial: { en: "Customer reviews show on your store.", ar: "آراء الزباين ظاهرة بمتجرك.", ku: "ڕای کڕیاران لە فرۆشگاکەت دیارە." },
-    contact_page_populated: { en: "Shoppers can reach you from your contact page.", ar: "الزبون يكدر يتواصل وياك من صفحة الاتصال.", ku: "کڕیار دەتوانێت لە پەڕەی پەیوەندییەوە پەیوەندیت پێوە بکات." },
+    contact_page_populated: { en: "Shoppers can reach you from your contact page.", ar: "الزبون يكدر يتواصل وياك من صفحة التواصل.", ku: "کڕیار دەتوانێت لە پەڕەی پەیوەندییەوە پەیوەندیت پێوە بکات." },
     at_least_one_image_per_hero: { en: "Every cover section has an image.", ar: "كل أقسام الغلاف بيها صور.", ku: "هەموو بەشەکانی بەرگ وێنەیان هەیە." },
     every_section_enabled_has_content: { en: "Every visible section has content.", ar: "كل الأقسام الظاهرة بيها محتوى.", ku: "هەموو بەشە دیارەکان ناوەڕۆکیان هەیە." },
     starter_photos_swapped: { en: "Every photo on your store is your own.", ar: "كل الصور بمتجرك صورك انت.", ku: "هەموو وێنەکانی فرۆشگاکەت هی خۆتن." },

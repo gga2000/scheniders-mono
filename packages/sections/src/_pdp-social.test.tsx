@@ -166,7 +166,7 @@ describe("product_reviews — SSR list from product.reviews", () => {
       product: { ...baseProduct, review_count: 12, avg_rating: 4.2 },
     });
     expect(html).toContain("4.2");
-    expect(html).toContain("12 تقييماً");
+    expect(html).toContain("12 تقييم");
     expect(html).not.toContain("data-star-count");
   });
 
@@ -266,7 +266,7 @@ describe("product_grid — bestseller sort, self-exclusion, limit", () => {
       },
     );
     expect(productHrefs(html)).toHaveLength(2);
-    expect(html).toContain("عرض المزيد");
+    expect(html).toContain("شوف أكثر");
     expect(html).toContain("(3)");
   });
 
@@ -287,7 +287,7 @@ describe("product_grid — bestseller sort, self-exclusion, limit", () => {
       },
     );
     expect(productHrefs(html)).toHaveLength(2);
-    expect(html).not.toContain("عرض المزيد");
+    expect(html).not.toContain("شوف أكثر");
   });
 });
 

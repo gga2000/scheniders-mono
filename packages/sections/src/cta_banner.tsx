@@ -204,7 +204,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Call-to-action banner", ar: "لافتة مع زر" },
   description: {
     en: "A wide banner with a heading, a line of text and a button. Optional background image.",
-    ar: "لافتة بعنوان ووصف وزر، ويمكن وضع صورة خلفية لها.",
+    ar: "لافتة بعنوان ووصف وزر، وتكدر تحطلها صورة خلفية.",
   },
   thumbnail: "/sections/cta_banner.svg",
   valid_on: [

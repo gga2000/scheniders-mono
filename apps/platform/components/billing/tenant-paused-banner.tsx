@@ -1,34 +1,20 @@
 "use client";
 
+import { useLanguage } from "@/hooks/use-language";
 import { useTenant } from "@/hooks/use-tenant";
 import { PauseCircle } from "lucide-react";
 
-const BLOCK_LABELS: Record<string, string> = {
-    new_orders: "new orders",
-    new_products: "product changes",
-    team_invites: "team invites",
-    storefront_writes: "storefront edits",
-};
+const BLOCK_KEYS = new Set(["new_orders", "new_products", "team_invites", "storefront_writes"]);
 
-function formatRemaining(pausedUntil: string | null | undefined): string {
-    if (!pausedUntil) return "until further notice";
-    const ms = Date.parse(pausedUntil) - Date.now();
-    if (Number.isNaN(ms) || ms <= 0) return "expiring shortly";
-    const totalMinutes = Math.round(ms / 60000);
-    const days = Math.floor(totalMinutes / (60 * 24));
-    const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-    if (days >= 1) {
-        return hours > 0
-            ? `for ${days}d ${hours}h`
-            : `for ${days} ${days === 1 ? "day" : "days"}`;
-    }
-    if (hours >= 1) {
-        const minutes = totalMinutes % 60;
-        return minutes > 0
-            ? `for ${hours}h ${minutes}m`
-            : `for ${hours} ${hours === 1 ? "hour" : "hours"}`;
-    }
-    return `for ${Math.max(1, totalMinutes)} min`;
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+function formatRemaining(pausedUntil: string | null | undefined, t: Translate): string {
+    if (!pausedUntil) return t("paused.until.notice");
+    const hours = (Date.parse(pausedUntil) - Date.now()) / 3_600_000;
+    if (Number.isNaN(hours) || hours < 1) return t("paused.until.soon");
+    return hours >= 24
+        ? t("paused.until.days", { count: Math.round(hours / 24) })
+        : t("paused.until.hours", { count: Math.round(hours) });
 }
 
 /**
@@ -39,6 +25,7 @@ function formatRemaining(pausedUntil: string | null | undefined): string {
  * guards in `lib/restrictions.ts` are what actually refuse blocked writes.
  */
 export function TenantPausedBanner() {
+    const { t, language } = useLanguage();
     const { data } = useTenant();
 
     if (!data || data.status !== "limited") return null;
@@ -51,21 +38,18 @@ export function TenantPausedBanner() {
         return null;
     }
 
-    const blockedKeys = Object.entries(r.blocks ?? {})
-        .filter(([, on]) => on)
-        .map(([k]) => BLOCK_LABELS[k] ?? k);
-
-    const blockedSummary = blockedKeys.length
-        ? blockedKeys.join(", ")
-        : "some account actions";
+    const blocked = Object.entries(r.blocks ?? {})
+        .filter(([k, on]) => on && BLOCK_KEYS.has(k))
+        .map(([k]) => t(`paused.list.${k}`));
+    const what = blocked.length ? blocked.join(language === "ar" ? "، " : ", ") : t("paused.list.some");
 
     return (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 flex items-center gap-3 text-sm">
             <PauseCircle className="w-4 h-4 shrink-0" />
-            <div className="min-w-0 flex-1">
-                <span className="font-medium">Account limited:</span>{" "}
+            <div dir="auto" className="min-w-0 flex-1 text-left">
+                <span className="font-medium">{t("paused.title")}</span>{" "}
                 <span>
-                    {blockedSummary} are paused {formatRemaining(r.paused_until)}.
+                    {t("paused.line", { what, until: formatRemaining(r.paused_until, t) })}
                 </span>
                 {r.reason ? (
                     <span className="text-amber-800/80"> — {r.reason}</span>

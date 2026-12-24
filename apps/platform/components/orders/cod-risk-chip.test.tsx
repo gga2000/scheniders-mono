@@ -16,9 +16,9 @@ describe("CodRiskChip", () => {
             />,
         );
         const chip = screen.getByTestId("cod-risk-chip");
-        expect(chip.textContent).toContain("طلب مكرر خلال ٢٤ ساعة");
+        expect(chip.textContent).toContain("طلب مكرر خلال 24 ساعة");
         expect(chip.textContent).toContain("+1");
-        expect(chip.getAttribute("title")).toBe("طلب مكرر خلال ٢٤ ساعة · العنوان ناقص");
+        expect(chip.getAttribute("title")).toBe("طلب مكرر خلال 24 ساعة · العنوان ناقص");
     });
 
     it("is a compact marker in a table row, with every reason in the tooltip", () => {

@@ -139,7 +139,7 @@ const ABOUT_BLOCK: SectionInstance = {
   base: {},
 };
 
-const FINDER_HEADING = "لكَّي عطرك";
+const FINDER_HEADING = "خلّينا نلكالك عطرك";
 
 function tenantWith(configure: (v2: StoreConfigV2) => void): Tenant {
   const v2 = emptyStoreConfigV2();

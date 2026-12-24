@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Ellipsis, MapPinned, MessageCircle, MessageSquareText, OctagonX, Phone, RotateCcw, RotateCw, TriangleAlert, Undo2 } from "lucide-react";
+import { Check, Ellipsis, MapPinned, MessageCircle, MessageSquareText, OctagonX, PackageCheck, Pencil, Phone, RotateCcw, RotateCw, TriangleAlert, Undo2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { useLanguage } from "@/hooks/use-language";
 import { usePrimeAddressLink } from "@/hooks/use-prime-address";
-import { usePrimeProblemMark } from "@/hooks/use-prime-shipments";
+import { usePrimeCloseDelivered, usePrimeProblemMark } from "@/hooks/use-prime-shipments";
 import { toast } from "@/hooks/use-toast";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { generateWhatsAppLink } from "@/lib/utils";
@@ -64,7 +64,7 @@ export function PrimeRowActions({
     /** Whole days it has waited, for the message to Prime. */
     days: number;
     view: PrimeShipmentView;
-    order: { id: string; phone: string; customer_name: string; order_id: string; status: string };
+    order: { id: string; phone: string; customer_name: string; order_id: string; status: string; is_return?: boolean };
     canResend: boolean;
     /** The address the customer sent through their link, while it is news. */
     answer?: PrimeAddressAnswer | null;
@@ -73,6 +73,7 @@ export function PrimeRowActions({
 }) {
     const { t, language } = useLanguage();
     const mark = usePrimeProblemMark();
+    const closeDelivered = usePrimeCloseDelivered();
     const addressLink = usePrimeAddressLink();
     const [menu, setMenu] = useState<"closed" | "list" | "warning" | "handled">("closed");
     const [busy, setBusy] = useState(false);
@@ -112,6 +113,19 @@ export function PrimeRowActions({
         }
     };
 
+    const close = async () => {
+        setBusy(true);
+        try {
+            const problemWith = await closeDelivered(order.id);
+            if (problemWith === null) toast.success(t("prime.settle.done", { order: order.order_id }));
+            else toast.error(t(problemWith === "amount_differs" ? "prime.settle.amountDiffers" : "prime.settle.failed"));
+        } catch {
+            toast.error(t("prime.settle.failed"));
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const actions: Record<PrimeNextAction, { icon: ReactNode; label: string; run: () => void; href?: string } | null> = {
         resend: canResend ? { icon: <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.page.newAttempt"), run: onResend } : null,
         call: hasPhone ? { icon: <Phone className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.problems.call"), run: () => undefined, href: `tel:${order.phone}` } : null,
@@ -121,6 +135,8 @@ export function PrimeRowActions({
               ? { icon: <MapPinned className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.address.ask"), run: () => void askAddress() }
               : { icon: <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.problems.whatsapp"), run: whatsapp },
         ask: { icon: <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.page.askPrime"), run: () => onAskPrime(answer ? primeAddressDraft(parcel, answer.address, primeAnswerMap(answer), t) : topic && primeTopicDraft(topic, parcel, t)) },
+        close: { icon: <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />, label: t(order.is_return ? "prime.settle.closeRefund" : "prime.settle.close"), run: () => void close() },
+        fix: { icon: <Pencil className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.settle.fix"), run: () => undefined, href: `/orders?order=${order.id}` },
         letback: problem.handled
             ? null
             : {
@@ -136,7 +152,7 @@ export function PrimeRowActions({
         <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
             {top &&
                 (top.href ? (
-                    <a href={top.href} data-prime-main={chosen} className={main} title={order.phone}>
+                    <a href={top.href} data-prime-main={chosen} className={main} title={chosen === "call" ? order.phone : undefined}>
                         {top.icon}
                         {top.label}
                     </a>

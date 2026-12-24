@@ -56,7 +56,7 @@ const defaultProps: Props = {
     ar: "متجر عراقي. اسألنا عن أي منتج قبل ما تطلب.\n\nالدفع عند الاستلام، والتوصيل لكل المحافظات.",
   },
   accent_image_url: undefined,
-  link_label_i18n: { en: "Read the full story", ar: "اقرأ القصة كاملةً" },
+  link_label_i18n: { en: "Read the full story", ar: "اقرأ القصة كلها" },
   link_href: "/about",
 };
 
@@ -281,7 +281,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Brand story", ar: "قصة العلامة" },
   description: {
     en: "Editorial-style brand origin story with paragraph body and optional accent image.",
-    ar: "قصة علامة بأسلوب تحريري مع نص فقرات وصورة مساندة اختيارية.",
+    ar: "قصة متجرك: فقرات نص، وصورة إذا تحب.",
   },
   thumbnail: "/sections/brand_story.svg",
   valid_on: ["home", "about"],
