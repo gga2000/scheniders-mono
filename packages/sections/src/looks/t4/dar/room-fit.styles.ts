@@ -6,10 +6,10 @@ export const ROOM_FIT_CSS = `
 .t4rf[data-paint=light]{--paint:color-mix(in srgb,var(--bk-surface) 45%,white);--mark:var(--bk-ink)}
 .t4rf h2{font-family:var(--bk-font-display);font-weight:300;font-size:clamp(2.6rem,11.5vw,5.25rem);line-height:1.25;padding:0 1rem 1.5rem;text-wrap:balance}
 .t4rf-stage{position:relative;height:min(24rem,56svh);container-type:size;overflow:hidden}
-.t4rf-room{position:absolute;inset:0;--s:min(100cqw/(var(--wall) + 70),84cqh/285);--half:calc(var(--wall)*var(--s)/2);--floor:15cqh;--top:calc(100% - var(--floor) - 270*var(--s));background:color-mix(in srgb,var(--paint) 55%,white)}
+.t4rf-room{position:absolute;inset:0;--s:min(100cqw/(var(--wall) + 70),84cqh/(var(--tall) + 15));--half:calc(var(--wall)*var(--s)/2);--floor:15cqh;--top:calc(100% - var(--floor) - var(--tall)*var(--s));background:color-mix(in srgb,var(--paint) 55%,white)}
 .t4rf-room::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--paint) 84%,black);clip-path:polygon(0 0,calc(50% - var(--half)) var(--top),calc(50% - var(--half)) calc(100% - var(--floor)),0 100%,0 100%,100% 100%,calc(50% + var(--half)) calc(100% - var(--floor)),calc(50% + var(--half)) var(--top),100% 0,100% 100%,0 100%)}
 .t4rf-room::after{content:"";position:absolute;inset:0;background:linear-gradient(color-mix(in srgb,var(--bk-surface-alt) 82%,black),var(--bk-surface-alt)) 0 100%/100% var(--floor) no-repeat;clip-path:polygon(0 100%,calc(50% - var(--half)) calc(100% - var(--floor)),calc(50% + var(--half)) calc(100% - var(--floor)),100% 100%)}
-.t4rf-back{position:absolute;left:calc(50% - var(--half));width:calc(var(--half)*2);bottom:var(--floor);height:calc(270*var(--s));background:var(--paint);color:var(--mark);transition:background-color .5s}
+.t4rf-back{position:absolute;left:calc(50% - var(--half));width:calc(var(--half)*2);bottom:var(--floor);height:calc(var(--tall)*var(--s));background:var(--paint);color:var(--mark);transition:background-color .5s}
 .t4rf-back i{position:absolute;inset-inline-start:0;bottom:calc(var(--y)*var(--s));padding-inline-start:.9rem;font-style:normal;font-size:.75rem;line-height:1;translate:0 50%;font-variant-numeric:tabular-nums}
 .t4rf-back i::before{content:"";position:absolute;inset-inline-start:0;top:50%;width:.6rem;border-top:1px solid currentColor}
 .t4rf-piece{position:absolute;z-index:1;inset-inline-start:calc(50% + (var(--x) - var(--wall)/2)*var(--s));bottom:calc(var(--floor) - .35rem);width:calc(var(--w)*var(--s));height:calc(var(--h)*var(--s));background:var(--bk-surface);box-shadow:0 .9rem 1rem -.7rem rgb(0 0 0/.55);transition:inset-inline-start .45s cubic-bezier(.2,.8,.2,1);animation:t4rf-in .5s cubic-bezier(.2,.8,.2,1)}
@@ -49,12 +49,20 @@ export const ROOM_FIT_CSS = `
 .t4rf-picks small{font-size:.75em}
 @keyframes t4rf-in{from{opacity:0;transform:translateY(-1.5rem)}}
 @media (min-width:900px){
-.t4rf{display:grid;grid-template-columns:minmax(24rem,1fr) 2fr;grid-template-rows:auto 1fr;padding-top:0}
-.t4rf h2{padding:5rem 2.5rem 0}
-.t4rf-stage{grid-column:2;grid-row:1/span 2;height:auto;min-height:min(46rem,86svh)}
-.t4rf-panel{padding:2rem 2.5rem 2.5rem;align-content:end;min-width:0}
-.t4rf-picks{display:grid;grid-template-columns:repeat(4,1fr);margin-inline:0;padding-inline:0}
-.t4rf-picks button{font-size:.875rem}
+/* the room and its controls side by side, every piece on one row under
+   them, all of it inside one screen */
+.t4rf{display:grid;grid-template-columns:minmax(24rem,1fr) 2fr;grid-template-rows:1fr repeat(4,auto);padding-top:0}
+.t4rf h2{padding:3.5rem 2.5rem 1rem;font-size:clamp(2.75rem,5vw,5.25rem)}
+.t4rf-stage{grid-column:2;grid-row:1/span 4;height:clamp(28rem,100svh - 21rem,46rem)}
+.t4rf-panel{display:contents}
+.t4rf-verdict,.t4rf-slide,.t4rf-paints{margin-inline:2.5rem}
+.t4rf-verdict{font-size:clamp(1.5rem,2.3vw,2.4rem)}
+.t4rf-slide{margin-block:1rem}
+.t4rf-paints{margin-block:0 1.5rem;margin-inline-start:2.15rem}
+.t4rf-picks{grid-column:1/-1;margin:0;padding:1.5rem 2.5rem 2rem;scroll-padding-inline:2.5rem}
+.t4rf-picks li{flex:1 1 8.5rem;max-width:14rem}
+.t4rf-picks a{margin-top:0}
+.t4rf-thumb{aspect-ratio:4/3}
 .t4rf-tape{height:2.1rem;bottom:calc(var(--floor) - 3rem)}
 .t4rf-piece span{font-size:1.0625rem}
 }

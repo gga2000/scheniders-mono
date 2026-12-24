@@ -1,3 +1,4 @@
+import { RTL } from "../shell/base.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
 
 // The product page serves the sweet on its plate; the forms are plain and
@@ -23,7 +24,7 @@ ${photoToEdge(S)}
 ${S}${PDP}>div:has(>[data-section-type=pdp_gallery]){overflow:clip}
 ${S} [data-section-type=pdp_gallery] section{padding:3.25rem 0 3.5rem}
 ${S}${PDP} [data-section-type=pdp_gallery] .bento-card{max-width:none;width:clamp(34rem,calc(100svh - 7rem),50rem);margin-inline:-9rem 0}
-${S}${PDP}:is(:lang(ar),:lang(ckb),:lang(ku)) [data-section-type=pdp_gallery] .bento-card{margin-inline:auto -9rem}
+${S}${PDP}${RTL} [data-section-type=pdp_gallery] .bento-card{margin-inline:auto -9rem}
 ${S}${PDP}>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(5rem,20svh,11rem)}
 ${S} [data-section-type=pdp_info_block] h1{font-size:4.5rem;line-height:1.1}
 }

@@ -24,7 +24,7 @@ export function SiniyaHeader(props: LookHeaderProps) {
       <LookStyle id="menu" css={MENU_CSS} />
       <LookStyle id="product-page" css={PRODUCT_PAGE_CSS} />
       <LookStyle id="siniya" css={SINIYA_CSS + SINIYA_SKIN_CSS} />
-      <header className={cn("t4s-head", chrome.rtl && "[direction:rtl]")}>
+      <header className={cn("t4s-head", chrome.rtl && "[direction:rtl]")} data-t4-rtl={chrome.rtl || undefined}>
         <div className="t4s-bar">
           <div className="t4s-start">
             <button

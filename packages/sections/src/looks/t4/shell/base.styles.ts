@@ -1,5 +1,8 @@
 /** Every page of these looks: the root is any store with one of their headers. */
 export const T4_ROOT = "[data-store-root]:has(:is(.t4d-head,.t4s-head,.t4m-head,.t4w-head,.t4n-head))";
+/** Added to a selector on that root: the page reads from the right. The
+ *  header says so, because `<html lang>` is only right once the page wakes. */
+export const RTL = ":has([data-t4-rtl])";
 
 // The body grows by a floating bar's height and is not the shop's colour, so
 // the page's own colour is let down past its end.
@@ -17,8 +20,8 @@ export const T4_ROOT = "[data-store-root]:has(:is(.t4d-head,.t4s-head,.t4m-head,
 export const BASE_CSS = `
 ${T4_ROOT}{box-shadow:0 7rem 0 var(--bk-surface);caret-color:var(--bk-primary);accent-color:var(--bk-primary)}
 ${T4_ROOT}{--t4-side:left;text-align:var(--t4-side)}
-${T4_ROOT}:is(:lang(ar),:lang(ckb),:lang(ku)){--t4-side:right}
-${T4_ROOT}:is(:lang(ar),:lang(ckb),:lang(ku)) :is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading){direction:rtl}
+${T4_ROOT}${RTL}{--t4-side:right}
+${T4_ROOT}${RTL} :is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading){direction:rtl}
 ${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
 ${T4_ROOT} :is(a,button,input,select,textarea,summary):focus-visible{outline:2.5px solid currentColor;outline-offset:3px}

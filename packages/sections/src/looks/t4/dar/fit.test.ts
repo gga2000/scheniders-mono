@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { spaceLeft, standAt, startWall, WALL_MAX } from "./fit";
+import { spaceLeft, standAt, startWall, wallHeight, WALL_MAX } from "./fit";
 
 describe("room fit", () => {
   it("says how much wall is left, and by how much a piece is too wide", () => {
@@ -11,6 +11,10 @@ describe("room fit", () => {
   });
   it("starts from the corner when they do not fit", () => {
     expect(standAt(100, [{ w: 80 }, { w: 60 }])).toEqual([0, 80]);
+  });
+  it("draws the wall taller only for a taller piece", () => {
+    expect(wallHeight([])).toBe(230);
+    expect(wallHeight([{ h: 74 }, { h: 240 }])).toBe(260);
   });
   it("opens on a wall the pieces fit, inside the slider", () => {
     expect(startWall([{ w: 200 }])).toBe(290);

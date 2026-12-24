@@ -23,6 +23,10 @@ export function startWall(pieces: { w: number }[]): number {
   return Math.min(WALL_MAX, Math.max(ROOM_WALL, wanted));
 }
 
+/** How much of the wall's height is drawn: enough for the 200 cm mark, and
+ *  a hand's width above a taller wardrobe. */
+export const wallHeight = (pieces: { h: number }[]): number => Math.max(230, ...pieces.map((p) => p.h + 20));
+
 /** Where each piece starts along the wall: spread evenly when they fit,
  *  pushed against each other from the first corner when they do not. */
 export function standAt(wall: number, pieces: { w: number }[]): number[] {

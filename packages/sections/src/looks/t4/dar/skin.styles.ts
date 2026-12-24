@@ -1,3 +1,4 @@
+import { RTL } from "../shell/base.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
 
 // The product page, the cart and the order form in the same house: flat
@@ -20,7 +21,7 @@ ${S} [data-catalog-rail] button[aria-pressed=true]{background:none!important;col
 @media (min-width:900px){${S} [data-catalog-grid]>:not(.t4d-grid){margin-inline:2.5rem}}
 @media (min-width:1024px){
 ${S}${PDP}{grid-template-columns:[full-start] minmax(0,1fr) [photo-start] minmax(0,46rem) [photo-end] 5rem [side-start] minmax(0,25rem) [side-end] minmax(2.5rem,1fr) [full-end]}
-${S}${PDP}:is(:lang(ar),:lang(ckb),:lang(ku)){grid-template-columns:[full-start] minmax(2.5rem,1fr) [side-start] minmax(0,25rem) [side-end] 5rem [photo-start] minmax(0,46rem) [photo-end] minmax(0,1fr) [full-end]}
+${S}${PDP}${RTL}{grid-template-columns:[full-start] minmax(2.5rem,1fr) [side-start] minmax(0,25rem) [side-end] 5rem [photo-start] minmax(0,46rem) [photo-end] minmax(0,1fr) [full-end]}
 ${photoToEdge(S)}
 ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S}${PDP} [data-section-type=pdp_gallery] .bento-card{max-width:none;aspect-ratio:auto;height:max(34rem,calc(100svh - 4.5rem))}

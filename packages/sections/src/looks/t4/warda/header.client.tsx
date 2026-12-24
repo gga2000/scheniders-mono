@@ -27,7 +27,7 @@ export function WardaHeader(props: LookHeaderProps) {
       <LookStyle id="menu" css={MENU_CSS} />
       <LookStyle id="product-page" css={PRODUCT_PAGE_CSS} />
       <LookStyle id="warda" css={WARDA_CSS + WARDA_SKIN_CSS} />
-      <header className={cn("t4w-head", chrome.rtl && "[direction:rtl]")} data-mood={mood ?? undefined}>
+      <header className={cn("t4w-head", chrome.rtl && "[direction:rtl]")} data-t4-rtl={chrome.rtl || undefined} data-mood={mood ?? undefined}>
         <div className="t4w-bar">
           <div className="t4w-start">
             <button

@@ -25,7 +25,7 @@ export function DaftarHeader(props: LookHeaderProps) {
       <LookStyle id="menu" css={MENU_CSS} />
       <LookStyle id="product-page" css={PRODUCT_PAGE_CSS} />
       <LookStyle id="daftar" css={DAFTAR_CSS + DAFTAR_SKIN_CSS} />
-      <header className={cn("t4n-head", chrome.rtl && "[direction:rtl]")}>
+      <header className={cn("t4n-head", chrome.rtl && "[direction:rtl]")} data-t4-rtl={chrome.rtl || undefined}>
         <div className="t4n-bar">
           <StoreLink href="/" className="t4n-mark">
             <Logo src={chrome.logo} name={chrome.name} />

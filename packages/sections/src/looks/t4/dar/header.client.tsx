@@ -37,6 +37,7 @@ export function DarHeader(props: LookHeaderProps) {
       <LookStyle id="dar" css={DAR_CSS + DAR_SKIN_CSS} />
       <header
         className={cn("t4d-head", chrome.rtl && "[direction:rtl]")}
+        data-t4-rtl={chrome.rtl || undefined}
         data-over={rooms || undefined}
         data-wall={rooms && !chrome.open ? (wall ?? undefined) : undefined}
       >

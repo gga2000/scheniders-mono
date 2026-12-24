@@ -28,7 +28,7 @@ export function SellaHeader(props: LookHeaderProps) {
       <LookStyle id="menu" css={MENU_CSS} />
       <LookStyle id="product-page" css={PRODUCT_PAGE_CSS} />
       <LookStyle id="sella" css={SELLA_CSS + SELLA_SKIN_CSS} />
-      <header className={cn("t4m-head", chrome.rtl && "[direction:rtl]")}>
+      <header className={cn("t4m-head", chrome.rtl && "[direction:rtl]")} data-t4-rtl={chrome.rtl || undefined}>
         <div className="t4m-valance" aria-hidden="true" />
         <div className="t4m-bar">
           <button

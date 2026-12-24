@@ -10,7 +10,7 @@ import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
 import { t4String } from "../shell/strings";
-import { spaceLeft, standAt, startWall, WALL_MAX, WALL_MIN, type FitPiece } from "./fit";
+import { spaceLeft, standAt, startWall, wallHeight, WALL_MAX, WALL_MIN, type FitPiece } from "./fit";
 import { ROOM_FIT_CSS } from "./room-fit.styles";
 
 const PAINTS = ["accent", "dark", "light"] as const;
@@ -57,7 +57,7 @@ export function RoomFitClient({
     setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id].slice(-MAX_PIECES)));
 
   return (
-    <section className={cn("t4rf", readsRtl(locale) && "[direction:rtl]")} data-paint={paint} style={{ "--wall": wall } as CSSProperties}>
+    <section className={cn("t4rf", readsRtl(locale) && "[direction:rtl]")} data-paint={paint} style={{ "--wall": wall, "--tall": wallHeight(standing) } as CSSProperties}>
       <LookStyle id="room-fit" css={ROOM_FIT_CSS} />
       {heading && <h2 data-i18n-field="heading_i18n">{heading}</h2>}
       <div className="t4rf-stage" aria-hidden="true">
