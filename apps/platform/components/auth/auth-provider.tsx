@@ -92,6 +92,8 @@ async function isSupportViewerSession(): Promise<boolean> {
 const SLOW_READ_MS = 4_000;
 /** The waits between asking again who the user is while the server does not answer; the last one repeats. */
 const ASK_AGAIN_MS = [3_000, 6_000, 12_000, 24_000, 30_000];
+/** The longest of those waits while the person looks at the connection screen instead of their page. */
+const BLOCKED_ASK_AGAIN_MS = 8_000;
 
 /** What this device remembers of `userId`'s access. Blocked storage is reported and remembers nothing. */
 function knownAccessOf(userId: string): KnownAccess | null {
@@ -409,7 +411,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const askThenWait = () => ask()
             .catch((err: unknown) => diag.warn("[Auth] ASK_AGAIN failed, trying later:", err))
             .finally(() => setAskCount((count) => count + 1));
-        const timer = setTimeout(() => void askThenWait(), ASK_AGAIN_MS[Math.min(askCount, ASK_AGAIN_MS.length - 1)]);
+        const wait = ASK_AGAIN_MS[Math.min(askCount, ASK_AGAIN_MS.length - 1)];
+        const timer = setTimeout(() => void askThenWait(), profileLoaded ? wait : Math.min(wait, BLOCKED_ASK_AGAIN_MS));
         const unsubscribe = subscribeConnection(() => {
             if (connectionState() === "online") void askThenWait();
         });
@@ -417,7 +420,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             clearTimeout(timer);
             unsubscribe();
         };
-    }, [connectionLost, askCount, fetchProfile, acceptSession, clearSignIn]);
+    }, [connectionLost, askCount, profileLoaded, fetchProfile, acceptSession, clearSignIn]);
 
     // ── Initialize auth state ──
     useEffect(() => {
