@@ -109,7 +109,7 @@ export function InviteUserModal({ onClose, onUserCreated }: { onClose: () => voi
                         </p>
                     )}
                     <button className="w-full bg-primary text-primary-foreground py-2 rounded-lg" disabled={loading}>
-                        {loading ? t("team.invite.creating") : t("team.invite.create")}
+                        <bdi>{loading ? t("team.invite.creating") : t("team.invite.create")}</bdi>
                     </button>
                 </form>
             </motion.div>

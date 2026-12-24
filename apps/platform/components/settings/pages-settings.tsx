@@ -40,7 +40,7 @@ export function PageSettings() {
         <div className="space-y-6">
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("settings.pages.title")}</h2>
-                <p className="text-muted">{t("settings.pages.subtitle")}</p>
+                <p className="text-muted"><bdi>{t("settings.pages.subtitle")}</bdi></p>
             </div>
 
             <div className="pastel-card overflow-hidden">
@@ -62,7 +62,7 @@ export function PageSettings() {
                                         <p className="font-medium text-foreground">{t(ROUTE_LABEL_KEYS[route])}</p>
                                         {rule.permission && (
                                             <p className="text-xs text-muted-foreground mt-0.5">
-                                                {t("settings.pages.orPermission", { permission: t(`team.perm.${rule.permission}`) })}
+                                                <bdi>{t("settings.pages.orPermission", { permission: t(`team.perm.${rule.permission}`) })}</bdi>
                                             </p>
                                         )}
                                     </td>
@@ -71,7 +71,7 @@ export function PageSettings() {
                                         return (
                                             <td key={role} className="p-3 text-center">
                                                 {open ? (
-                                                    <span className="text-xs font-medium text-(--button-success)">{t("settings.pages.open")}</span>
+                                                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{t("settings.pages.open")}</span>
                                                 ) : (
                                                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                                                         <Lock className="w-3 h-3" />
@@ -91,8 +91,8 @@ export function PageSettings() {
             <div className="flex gap-3 rounded-xl border border-(--card-border) p-4">
                 <Info className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" />
                 <div className="space-y-1 text-xs text-muted-foreground leading-relaxed">
-                    <p>{t("settings.pages.noteOthers")}</p>
-                    <p>{t("settings.pages.noteChange")}</p>
+                    <p><bdi>{t("settings.pages.noteOthers")}</bdi></p>
+                    <p><bdi>{t("settings.pages.noteChange")}</bdi></p>
                 </div>
             </div>
         </div>

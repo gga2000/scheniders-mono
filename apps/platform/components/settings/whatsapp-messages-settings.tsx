@@ -24,7 +24,7 @@ export function WhatsAppMessagesSettings() {
         <div className="space-y-4">
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("settings.nav.messages")}</h2>
-                <p className="text-sm text-muted-foreground">{t("settings.messages.subtitle")}</p>
+                <p className="text-sm text-muted-foreground"><bdi>{t("settings.messages.subtitle")}</bdi></p>
             </div>
 
             <SettingsWithPreview
@@ -49,7 +49,7 @@ export function WhatsAppMessagesSettings() {
                         </div>
                         <h3 className="text-lg font-semibold text-foreground">{t("settings.orders.templates")}</h3>
                     </div>
-                    <p className="mb-4 text-sm text-muted-foreground">{t("settings.orders.templatesHint")}</p>
+                    <p className="mb-4 text-sm text-muted-foreground"><bdi>{t("settings.orders.templatesHint")}</bdi></p>
                     <MessageTemplatesList editor={editor} />
                 </div>
 

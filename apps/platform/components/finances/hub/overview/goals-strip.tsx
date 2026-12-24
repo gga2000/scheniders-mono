@@ -120,7 +120,7 @@ export function GoalsStrip({ data, presetKey }: GoalsStripProps) {
                                 />
                                 {hasGoal && (
                                     <span className="text-[11px] text-muted tabular-nums">
-                                        {t("finances.overview.goals.ofGoal")} <FinanceValue value={it.goal} currency={it.currency} abbreviate className="font-semibold" />
+                                        <bdi>{t("finances.overview.goals.ofGoal")}</bdi> <FinanceValue value={it.goal} currency={it.currency} abbreviate className="font-semibold" />
                                     </span>
                                 )}
                             </div>
@@ -136,7 +136,7 @@ export function GoalsStrip({ data, presetKey }: GoalsStripProps) {
                             </div>
                             <div className="flex items-center justify-between mt-1 text-[11px]">
                                 <span className="text-muted">
-                                    {hasGoal ? t("finances.overview.goals.pct", { pct: pct.toFixed(0) }) : t("finances.overview.goals.none")}
+                                    <bdi>{hasGoal ? t("finances.overview.goals.pct", { pct: pct.toFixed(0) }) : t("finances.overview.goals.none")}</bdi>
                                 </span>
                                 {hasGoal && done && <span className="text-emerald-600 font-semibold">{t("finances.overview.goals.hit")}</span>}
                             </div>

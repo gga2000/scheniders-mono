@@ -47,7 +47,7 @@ export function AddonsCard({ plan, paidMonth, canChange }: { plan: PlanLimitsDat
                 </div>
                 <h3 className="text-base font-semibold text-foreground">{t("addons.title")}</h3>
             </div>
-            <p className="mb-4 text-sm text-muted-foreground">{t(paidMonth ? "addons.subtitle" : "addons.subtitleTrial")}</p>
+            <p className="mb-4 text-sm text-muted-foreground"><bdi>{t(paidMonth ? "addons.subtitle" : "addons.subtitleTrial")}</bdi></p>
 
             <div className="divide-y divide-(--card-border)">
                 {rows.map((row) => (
@@ -63,7 +63,7 @@ export function AddonsCard({ plan, paidMonth, canChange }: { plan: PlanLimitsDat
                     />
                 ))}
             </div>
-            {!canChange && <p className="mt-3 text-xs text-muted-foreground">{t("addons.askOwner")}</p>}
+            {!canChange && <p className="mt-3 text-xs text-muted-foreground"><bdi>{t("addons.askOwner")}</bdi></p>}
 
             {review && <AddonChangeDialog kind={review.kind} quantity={review.quantity} onClose={() => setReview(null)} />}
         </section>
@@ -183,24 +183,24 @@ function AddonChangeDialog({ kind, quantity, onClose }: { kind: AddonKind; quant
                             {t("plans.dialog.loading")}
                         </p>
                     ) : quote.isError ? (
-                        <Warning>{t("plans.dialog.error")}</Warning>
+                        <Warning><bdi>{t("plans.dialog.error")}</bdi></Warning>
                     ) : shownRefusal ? (
                         <Warning>{refusalMessage(shownRefusal, t, language)}</Warning>
                     ) : ready ? (
                         <>
                             <p className="text-sm font-medium text-foreground">
-                                {ready.quantity_to < ready.quantity_from
+                                <bdi>{ready.quantity_to < ready.quantity_from
                                     ? t("addons.dialog.less")
                                     : ready.charge_now_iqd > 0
                                       ? t("addons.dialog.more", { amount: formatIQD(ready.charge_now_iqd) })
-                                      : t("addons.dialog.moreLater")}
+                                      : t("addons.dialog.moreLater")}</bdi>
                             </p>
-                            <p className="text-sm text-foreground">{t("addons.dialog.monthly", { amount: formatIQD(ready.monthly_iqd) })}</p>
+                            <p className="text-sm text-foreground"><bdi>{t("addons.dialog.monthly", { amount: formatIQD(ready.monthly_iqd) })}</bdi></p>
                             {ready.charge_now_iqd > 0 && (
-                                <p className="text-xs text-muted-foreground">{t("plans.dialog.balance", { amount: formatIQD(ready.balance_iqd) })}</p>
+                                <p className="text-xs text-muted-foreground"><bdi>{t("plans.dialog.balance", { amount: formatIQD(ready.balance_iqd) })}</bdi></p>
                             )}
                             {!ready.balance_ok && (
-                                <Warning>{t("plans.dialog.short", { amount: formatIQD(ready.charge_now_iqd - ready.balance_iqd) })}</Warning>
+                                <Warning><bdi>{t("plans.dialog.short", { amount: formatIQD(ready.charge_now_iqd - ready.balance_iqd) })}</bdi></Warning>
                             )}
                         </>
                     ) : null}

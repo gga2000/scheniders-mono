@@ -142,7 +142,7 @@ function ProjectionChart({
         >
             {empty ? (
                 <div className="h-[340px] flex items-center justify-center text-sm text-muted text-center px-6">
-                    {t("finances.forecast.empty")}
+                    <bdi>{t("finances.forecast.empty")}</bdi>
                 </div>
             ) : (
             <div className="h-[340px] -mx-2">
@@ -222,7 +222,7 @@ function CashCoverCard({
                                     tone === "amber" ? "text-amber-600 dark:text-amber-400" :
                                         "text-rose-600 dark:text-rose-400"
                         )}>
-                            {isInfinite ? "—" : t("finances.forecast.cover.daysValue", { count: Math.round(runway.days) })}
+                            <bdi>{isInfinite ? "—" : t("finances.forecast.cover.daysValue", { count: Math.round(runway.days) })}</bdi>
                         </div>
                     </div>
                 </div>
@@ -273,13 +273,13 @@ function ForecastConfidenceCard({
                             {momentumPct >= 0 ? "+" : ""}{momentumPct.toFixed(1)}%
                             {momentumClamped && (
                                 <span className="ml-1 text-[10px] font-normal text-muted">
-                                    {t("finances.forecast.health.raw", { pct: `${rawMomentumPct >= 0 ? "+" : ""}${rawMomentumPct.toFixed(0)}` })}
+                                    <bdi>{t("finances.forecast.health.raw", { pct: `${rawMomentumPct >= 0 ? "+" : ""}${rawMomentumPct.toFixed(0)}` })}</bdi>
                                 </span>
                             )}
                         </span>
                     }
                 />
-                <Row label={t("finances.forecast.health.samples")} value={<span className="text-foreground tabular-nums font-semibold">{t("finances.forecast.health.orders", { count: samples })}</span>} />
+                <Row label={t("finances.forecast.health.samples")} value={<span className="text-foreground tabular-nums font-semibold"><bdi>{t("finances.forecast.health.orders", { count: samples })}</bdi></span>} />
                 <Row
                     label={t("finances.forecast.health.confidence")}
                     value={

@@ -23,19 +23,19 @@ export interface UserPermissionOverride {
 export const ROLE_CONFIG: Record<UserRole, { icon: typeof Shield; color: string }> = {
     super_admin: {
         icon: ShieldCheck,
-        color: "text-rose-400 bg-rose-500/20 border-rose-500/30",
+        color: "text-rose-800 dark:text-rose-400 bg-rose-500/20 border-rose-500/30",
     },
     admin: {
         icon: ShieldCheck,
-        color: "text-amber-400 bg-amber-500/20 border-amber-500/30",
+        color: "text-amber-800 dark:text-amber-400 bg-amber-500/20 border-amber-500/30",
     },
     employee: {
         icon: Shield,
-        color: "text-emerald-400 bg-emerald-500/20 border-emerald-500/30",
+        color: "text-emerald-800 dark:text-emerald-400 bg-emerald-500/20 border-emerald-500/30",
     },
     viewer: {
         icon: Eye,
-        color: "text-blue-400 bg-blue-500/20 border-blue-500/30",
+        color: "text-blue-800 dark:text-blue-400 bg-blue-500/20 border-blue-500/30",
     },
 };
 

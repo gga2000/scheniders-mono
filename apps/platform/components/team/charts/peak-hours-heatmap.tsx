@@ -56,7 +56,7 @@ export function PeakHoursHeatmap({ data, employeeName, className }: PeakHoursHea
                     {employeeName && <span className="text-[#6B6B6B] dark:text-gray-400"> · <bdi>{employeeName}</bdi></span>}
                 </p>
                 <p className="text-xs text-[#6B6B6B] dark:text-gray-400 tabular-nums">
-                    {t("team.charts.activitiesPlural", { count: total })}
+                    <bdi>{t("team.charts.activitiesPlural", { count: total })}</bdi>
                 </p>
             </div>
 
@@ -74,7 +74,7 @@ export function PeakHoursHeatmap({ data, employeeName, className }: PeakHoursHea
                     </div>
                 ))}
             </div>
-            <div className="flex gap-1 mt-2 text-[10px] text-[#9A9A9A] dark:text-gray-500 tabular-nums">
+            <div className="flex gap-1 mt-2 text-[10px] text-[#6F6F6F] dark:text-gray-500 tabular-nums">
                 {hours.map((h) => (
                     <span key={h.hour} className="flex-1 text-center">{h.hour % 3 === 0 ? h.hour : ""}</span>
                 ))}

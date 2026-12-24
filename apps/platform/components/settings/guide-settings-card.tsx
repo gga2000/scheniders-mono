@@ -18,7 +18,7 @@ export function GuideSettingsCard() {
                 </div>
                 <h3 className="text-base font-semibold text-foreground">{t("guide.settings.title")}</h3>
             </div>
-            <p className="mb-4 text-sm text-muted-foreground">{t("guide.settings.body")}</p>
+            <p className="mb-4 text-sm text-muted-foreground"><bdi>{t("guide.settings.body")}</bdi></p>
             <div className="flex flex-wrap gap-2">
                 <Link
                     href="/dashboard?guide=show"

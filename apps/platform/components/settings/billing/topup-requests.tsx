@@ -78,7 +78,7 @@ export function TopupRequests({
                             </div>
                             {added !== null && added !== r.amount_iqd && (
                                 <p className="mt-1 text-xs text-muted-foreground">
-                                    {t("billing.requests.arrived", { asked: formatIQD(r.amount_iqd), amount: formatIQD(added) })}
+                                    <bdi>{t("billing.requests.arrived", { asked: formatIQD(r.amount_iqd), amount: formatIQD(added) })}</bdi>
                                 </p>
                             )}
                             {r.outcome === "rejected" && (

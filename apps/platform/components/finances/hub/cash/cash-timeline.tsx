@@ -28,7 +28,7 @@ export function CashTimeline({ data }: Props) {
         >
             {!hasData ? (
                 <div className="h-48 flex items-center justify-center text-sm text-muted">
-                    {t("finances.cash.timelineEmpty")}
+                    <bdi>{t("finances.cash.timelineEmpty")}</bdi>
                 </div>
             ) : (
                 <div className="h-64 -mx-2">

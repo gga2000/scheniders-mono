@@ -74,7 +74,7 @@ export function BackupPrompt() {
                             <div className="flex flex-col">
                                 <h3 className="text-white font-semibold text-base mb-1">{t("vault.prompt.title", "Monthly Local Backup")}</h3>
                                 <p className="text-sm text-zinc-400 leading-relaxed mb-4">
-                                    {t("vault.prompt.body", "It is the 1st of the month! Please download a raw CSV copy of your entire database directly to your computer.")}
+                                    <bdi>{t("vault.prompt.body", "It is the 1st of the month! Please download a raw CSV copy of your entire database directly to your computer.")}</bdi>
                                 </p>
 
                                 <div className="flex items-center gap-2">
