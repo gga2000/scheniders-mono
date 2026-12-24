@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, CreditCard, Gift, Minus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight, Gift, Minus } from "lucide-react";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
-import { useLanguage } from "@/hooks/use-language";
+import { SummaryCard } from "@/components/finances/summary/summary-card";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useWalletMonth } from "@/hooks/use-wallet-month";
+import { recentMonths } from "@/lib/billing/monthly-invoice";
+import { monthNumber, summarizeWalletMonth } from "@/lib/billing/wallet-months";
 import type { WalletTransaction } from "@/hooks/use-billing";
 import { planName } from "@scheniders/shared/plans";
 import { arabicDay } from "@scheniders/shared/trial-report";
@@ -70,72 +74,132 @@ export function transactionLabel(
     return description || t("billing.tx.other");
 }
 
-/** Rows before «show more»: the card sits under the plans, so the whole log would bury what follows. */
+/** Rows before «show more» inside a month. */
 const FIRST_ROWS = 10;
+/** Months on the card before «older months»: each one is a read of its own. */
+const FIRST_MONTHS = 3;
+const MONTHS_STEP = 3;
+const MONTHS_KEPT = 60;
 
-export function WalletHistory({ transactions }: { transactions: WalletTransaction[] }) {
-    const { t, language } = useLanguage();
-    const [all, setAll] = useState(false);
-    const shown = all ? transactions : transactions.slice(0, FIRST_ROWS);
+/** The wallet month by month: one line each, every movement inside. */
+export function WalletHistory({ tenantId, createdAt }: {
+    tenantId: string;
+    /** When the shop was made: no lines for months before it. */
+    createdAt: string;
+}) {
+    const { t } = useLanguage();
+    const dir = useTextDir();
+    const [count, setCount] = useState(FIRST_MONTHS);
+    const months = recentMonths(new Date(), MONTHS_KEPT, new Date(createdAt));
 
     return (
-        <div className="pastel-card p-6">
-            <div className="flex items-center gap-2 mb-5">
-                <div className="w-8 h-8 rounded-lg bg-(--pastel-mint) flex items-center justify-center">
-                    <CreditCard className="h-4 w-4 text-teal-700" />
-                </div>
-                <h3 className="text-base font-semibold text-foreground">{t("billing.tx.title")}</h3>
+        <SummaryCard title={t("billing.tx.title")} textDir={dir} testId="wallet-history">
+            <div className="divide-y divide-(--card-border)">
+                {months.slice(0, count).map((month, i) => (
+                    <WalletMonthRow key={month} tenantId={tenantId} month={month} current={i === 0} />
+                ))}
             </div>
-
-            {transactions.length === 0 ? (
-                <p className="py-8 text-center text-sm text-muted-foreground">{t("billing.tx.empty")}</p>
-            ) : (
-                <div className="divide-y divide-(--card-border)">
-                    {shown.map((tx) => {
-                        // Free days move no money: no amount, no balance, never the charge's red arrow.
-                        const gift = tx.type === "gift";
-                        const credit = tx.amount_iqd > 0;
-                        const free = !gift && tx.amount_iqd === 0;
-                        return (
-                            <div key={tx.id} className="flex items-center justify-between py-3" data-testid={gift ? "wallet-gift" : undefined}>
-                                <div className="flex min-w-0 items-center gap-3">
-                                    <div className={cn(
-                                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-                                        free ? "bg-(--background)" : gift || credit ? "bg-green-100 dark:bg-green-950/40" : "bg-red-100 dark:bg-red-950/40",
-                                    )}>
-                                        {gift
-                                            ? <Gift className="h-4 w-4 text-green-600" />
-                                            : free
-                                                ? <Minus className="h-4 w-4 text-muted-foreground" />
-                                                : credit
-                                                ? <ArrowUpRight className="h-4 w-4 text-green-600" />
-                                                : <ArrowDownRight className="h-4 w-4 text-red-500" />}
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className={cn("text-sm font-medium text-foreground", !gift && "truncate")}>
-                                            <bdi>{transactionLabel(tx, t, language)}</bdi>
-                                        </p>
-                                        <p className="text-xs text-muted-foreground"><bdi>{formatBillingDate(tx.created_at, language)}</bdi></p>
-                                    </div>
-                                </div>
-                                {!gift && <div className="ms-3 shrink-0 text-end">
-                                    <p className={cn("text-sm font-semibold tabular-nums", free ? "text-muted-foreground" : credit ? "text-green-600" : "text-red-500")}>
-                                        {credit ? formatIQDChange(tx.amount_iqd) : formatIQD(tx.amount_iqd)}
-                                    </p>
-                                    <p className="text-xs tabular-nums text-muted-foreground">
-                                        <bdi>{t("billing.tx.balanceAfter", { amount: formatIQD(tx.balance_after_iqd) })}</bdi>
-                                    </p>
-                                </div>}
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-            {transactions.length > FIRST_ROWS && (
-                <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="mt-3 w-full rounded-lg py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-(--background) hover:text-foreground">
-                    <bdi>{all ? t("billing.tx.showLess") : t("billing.tx.showAll", { count: transactions.length })}</bdi>
+            {months.length > count && (
+                <button type="button" onClick={() => setCount((n) => n + MONTHS_STEP)} className="mt-3 w-full rounded-lg py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-(--background) hover:text-foreground">
+                    <bdi>{t("billing.tx.olderMonths")}</bdi>
                 </button>
             )}
+        </SummaryCard>
+    );
+}
+
+function WalletMonthRow({ tenantId, month, current }: { tenantId: string; month: string; current: boolean }) {
+    const { t } = useLanguage();
+    const [open, setOpen] = useState(false);
+    const [all, setAll] = useState(false);
+    const { data, isError } = useWalletMonth(tenantId, month, current);
+    const summary = useMemo(() => (data ? summarizeWalletMonth(month, data.transactions, data.openingBalance) : null), [data, month]);
+    const rows = useMemo(() => [...(data?.transactions ?? [])].reverse(), [data]);
+    const shown = all ? rows : rows.slice(0, FIRST_ROWS);
+
+    return (
+        <div data-testid={`wallet-month-${month}`}>
+            <button
+                type="button"
+                aria-expanded={open}
+                disabled={rows.length === 0}
+                onClick={() => setOpen((v) => !v)}
+                className="grid w-full grid-cols-[1.25rem_6.5rem_repeat(4,minmax(0,1fr))] items-center gap-3 py-4 text-left max-md:grid-cols-[1.25rem_1fr_1fr]"
+            >
+                <ChevronRight className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-90", rows.length === 0 && "invisible")} aria-hidden="true" />
+                <span className="text-[17px] font-semibold tabular-nums text-foreground max-md:col-span-2">{monthNumber(month)}</span>
+                {summary ? (
+                    <>
+                        <MonthFigure label={t("billing.tx.month.in")} value={formatIQD(summary.moneyIn)} className={summary.moneyIn > 0 ? "text-green-600" : undefined} />
+                        <MonthFigure label={t("billing.tx.month.fees")} value={formatIQD(summary.fees)} />
+                        <MonthFigure label={t("billing.tx.month.orders")} value={summary.orders.toLocaleString("en-US")} />
+                        <MonthFigure label={t(current ? "billing.tx.month.leftNow" : "billing.tx.month.left")} value={formatIQD(summary.left)} />
+                    </>
+                ) : (
+                    <span className="col-span-4 text-sm text-muted-foreground max-md:col-span-2 max-md:col-start-2">
+                        <bdi>{t(isError ? "billing.tx.month.error" : "common.loading")}</bdi>
+                    </span>
+                )}
+            </button>
+            {open && (
+                <div className="mb-3 divide-y divide-(--card-border) border-t border-(--card-border) ps-8">
+                    {shown.map((tx) => <TransactionRow key={tx.id} tx={tx} />)}
+                    {rows.length > FIRST_ROWS && (
+                        <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="w-full py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                            <bdi>{all ? t("billing.tx.showLess") : t("billing.tx.showAll", { count: rows.length })}</bdi>
+                        </button>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function MonthFigure({ label, value, className }: { label: string; value: string; className?: string }) {
+    return (
+        <span className="min-w-0 max-md:even:col-start-3 max-md:odd:col-start-2">
+            <span className="block text-xs text-muted-foreground"><bdi>{label}</bdi></span>
+            <span className={cn("block truncate text-[15px] font-semibold tabular-nums text-foreground", className)}>{value}</span>
+        </span>
+    );
+}
+
+function TransactionRow({ tx }: { tx: WalletTransaction }) {
+    const { t, language } = useLanguage();
+    // Free days move no money: no amount, no balance, never the charge's red arrow.
+    const gift = tx.type === "gift";
+    const credit = tx.amount_iqd > 0;
+    const free = !gift && tx.amount_iqd === 0;
+    return (
+        <div className="flex items-center justify-between py-3" data-testid={gift ? "wallet-gift" : undefined}>
+            <div className="flex min-w-0 items-center gap-3">
+                <div className={cn(
+                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
+                    free ? "bg-(--background)" : gift || credit ? "bg-green-100 dark:bg-green-950/40" : "bg-red-100 dark:bg-red-950/40",
+                )}>
+                    {gift
+                        ? <Gift className="h-4 w-4 text-green-600" />
+                        : free
+                            ? <Minus className="h-4 w-4 text-muted-foreground" />
+                            : credit
+                            ? <ArrowUpRight className="h-4 w-4 text-green-600" />
+                            : <ArrowDownRight className="h-4 w-4 text-red-500" />}
+                </div>
+                <div className="min-w-0">
+                    <p className={cn("text-sm font-medium text-foreground", !gift && "truncate")}>
+                        <bdi>{transactionLabel(tx, t, language)}</bdi>
+                    </p>
+                    <p className="text-xs text-muted-foreground"><bdi>{formatBillingDate(tx.created_at, language)}</bdi></p>
+                </div>
+            </div>
+            {!gift && <div className="ms-3 shrink-0 text-end">
+                <p className={cn("text-sm font-semibold tabular-nums", free ? "text-muted-foreground" : credit ? "text-green-600" : "text-red-500")}>
+                    {credit ? formatIQDChange(tx.amount_iqd) : formatIQD(tx.amount_iqd)}
+                </p>
+                <p className="text-xs tabular-nums text-muted-foreground">
+                    <bdi>{t("billing.tx.balanceAfter", { amount: formatIQD(tx.balance_after_iqd) })}</bdi>
+                </p>
+            </div>}
         </div>
     );
 }

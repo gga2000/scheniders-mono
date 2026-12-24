@@ -1,23 +1,17 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import {
     Receipt, TrendingUp, TrendingDown, Calendar, Tag, Repeat,
     Plus, AlertCircle, Download, Wallet,
 } from "lucide-react";
-import { useExpenses } from "@/hooks/use-expenses";
-import { usePermission } from "@/hooks/use-permission";
-import { PERMISSIONS } from "@/lib/permissions";
+import { useExpensesLedger } from "@/hooks/use-expenses-ledger";
 import { useLanguage } from "@/hooks/use-language";
 import { useExpenseCategoryLabel } from "@/hooks/use-expense-category-label";
-import { useAuth } from "@/components/auth/auth-provider";
-import { readExpenses } from "@/lib/finance/read-expenses";
-import {
-    Expense, ExpenseCategory,
-    expenseCategoryColors, isAutoExpense,
-} from "@/types/expense";
-import { ExpenseFormModal, type ExpenseFormData } from "@/components/finances/expense-form-modal";
+import { type ExpenseCategory, expenseCategoryColors } from "@/types/expense";
+import type { RecurringExpense } from "@/lib/finance/expense-ledger";
+import { ExpenseFormModal } from "@/components/finances/expense-form-modal";
 import { ExpenseList } from "@/components/finances/expense-list";
 import { ExpenseBreakdown } from "@/components/finances/expense-breakdown";
 import { SectionCard } from "@/components/finances/hub/primitives/section-card";
@@ -29,7 +23,6 @@ import { cn } from "@/lib/utils";
 import { PlanLockedTile, PlanTabLock } from "@/components/plans/plan-gate";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
-import { noFormula } from "@/lib/customer-csv";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 
 interface ExpensesTabProps {
@@ -38,81 +31,17 @@ interface ExpensesTabProps {
     dateRangeStrings: { startDate: string; endDate: string };
 }
 
-function fmtDate(d: Date): string {
-    return baghdadDayKey(d);
-}
-
-function diffDays(a: Date, b: Date): number {
-    return Math.max(1, Math.ceil((b.getTime() - a.getTime()) / (24 * 60 * 60 * 1000)));
-}
-
 export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: ExpensesTabProps) {
     const { t } = useLanguage();
-    const { tenantId } = useAuth();
     const categoryLabel = useExpenseCategoryLabel();
     // Start keeps the ledger; the breakdown, the repeating-costs radar and the export are Team's (expenses.pro).
     const expensesPro = usePlanFeature("expenses.pro");
     const showUpgrade = useUpgradeStore((s) => s.show);
-    const { expenses, loading, addExpense, updateExpense, deleteExpense } = useExpenses({
-        startDate: dateRangeStrings.startDate,
-        endDate: dateRangeStrings.endDate,
-    });
-
-    const [prevExpenses, setPrevExpenses] = useState<Expense[]>([]);
-    const [modalOpen, setModalOpen] = useState(false);
-    const [editing, setEditing] = useState<Expense | null>(null);
-    const { can } = usePermission();
-    const canEdit = can(PERMISSIONS.EDIT_FINANCIALS);
-
-    // Fetch previous-period expenses for comparison
-    const prevStartDay = comparePeriod ? fmtDate(comparePeriod.start) : null;
-    const prevEndDay = comparePeriod ? fmtDate(comparePeriod.end) : null;
-    useEffect(() => {
-        if (!tenantId || !prevStartDay || !prevEndDay) return;
-        let cancelled = false;
-        readExpenses(tenantId, { startDate: prevStartDay, endDate: prevEndDay }).then(
-            (rows) => { if (!cancelled) setPrevExpenses(rows); },
-            (err: unknown) => {
-                console.error("Error fetching the previous period's expenses:", err);
-                // Nothing to compare with, rather than another period's rows.
-                if (!cancelled) setPrevExpenses([]);
-            },
-        );
-        return () => { cancelled = true; };
-    }, [tenantId, prevStartDay, prevEndDay]);
+    const { expenses, loading, totals, recurring: recurringGroups, canEdit, form, openAdd, openEdit, remove, exportCsv } =
+        useExpensesLedger({ period, comparePeriod, dateRangeStrings });
 
     const periodStartDay = baghdadDayKey(period.start);
     const periodEndDay = baghdadDayKey(period.end);
-
-    const totals = useMemo(() => {
-        const current = expenses.reduce((s, e) => s + e.amount, 0);
-        const prev = prevStartDay ? prevExpenses.reduce((s, e) => s + e.amount, 0) : 0;
-        const days = diffDays(period.start, period.end);
-        const dailyAvg = current / days;
-
-        const byCategory: Record<ExpenseCategory, number> = {
-            product_cost: 0, packaging: 0, sample_vial: 0,
-            sample_perfume: 0, thank_you_cards: 0, sweets: 0,
-            marketing: 0, shipping: 0, other: 0,
-        };
-        expenses.forEach((e) => { byCategory[e.category] += e.amount; });
-
-        const sortedCats = (Object.keys(byCategory) as ExpenseCategory[])
-            .map((c) => ({ category: c, amount: byCategory[c] }))
-            .sort((a, b) => b.amount - a.amount);
-
-        const top = sortedCats[0] && sortedCats[0].amount > 0 ? sortedCats[0] : null;
-        const topShare = top && current > 0 ? (top.amount / current) * 100 : 0;
-
-        return {
-            current, prev, dailyAvg, byCategory,
-            sortedCategories: sortedCats,
-            topCategory: top,
-            topShare,
-            count: expenses.length,
-            days,
-        };
-    }, [expenses, prevExpenses, prevStartDay, period.start, period.end]);
 
     // Daily series for sparkline
     const dailySeries = useMemo(() => {
@@ -126,96 +55,6 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
         }
         return out;
     }, [expenses, periodStartDay, periodEndDay]);
-
-    // Recurring detection: explicitly flagged + repeated patterns
-    const recurringGroups = useMemo(() => {
-        type Row = {
-            key: string;
-            description: string;
-            category: ExpenseCategory;
-            occurrences: number;
-            totalSpent: number;
-            lastDate: string;
-            isFlagged: boolean;
-        };
-
-        const map = new Map<string, Row>();
-        expenses.forEach((e) => {
-            const desc = (e.description || categoryLabel(e.category)).trim().toLowerCase();
-            const key = `${e.category}::${desc}`;
-            const prev = map.get(key);
-            if (prev) {
-                prev.occurrences += 1;
-                prev.totalSpent += e.amount;
-                if (e.expense_date > prev.lastDate) prev.lastDate = e.expense_date;
-                if (e.is_recurring) prev.isFlagged = true;
-            } else {
-                map.set(key, {
-                    key,
-                    description: e.description || categoryLabel(e.category),
-                    category: e.category,
-                    occurrences: 1,
-                    totalSpent: e.amount,
-                    lastDate: e.expense_date,
-                    isFlagged: e.is_recurring,
-                });
-            }
-        });
-
-        return Array.from(map.values())
-            .filter((r) => r.isFlagged || r.occurrences >= 2)
-            .sort((a, b) => b.totalSpent - a.totalSpent);
-    }, [expenses, categoryLabel]);
-
-    const handleSubmit = async (data: ExpenseFormData) => {
-        const saved = editing ? await updateExpense(editing.id, data) : (await addExpense(data)) !== null;
-        // Throwing keeps the form open with what was typed; the hook already showed the error.
-        if (!saved) throw new Error(t("finances.expense.saveFailed"));
-        setEditing(null);
-        setModalOpen(false);
-    };
-
-    const handleEdit = (expense: Expense) => {
-        if (isAutoExpense(expense)) return;
-        setEditing(expense);
-        setModalOpen(true);
-    };
-
-    const handleDelete = async (id: string) => {
-        if (expenses.some((e) => e.id === id && isAutoExpense(e))) return;
-        if (!confirm(t("finances.expense.confirmDelete"))) return;
-        await deleteExpense(id);
-    };
-
-    const handleExport = () => {
-        const rows = [
-            [
-                t("finances.expense.csv.date"), t("finances.expense.csv.category"),
-                t("finances.expense.csv.description"), t("finances.expense.csv.amount"),
-                t("finances.expense.csv.recurring"), t("finances.expense.csv.notes"),
-            ],
-            ...expenses.map((e) => [
-                e.expense_date,
-                categoryLabel(e.category),
-                noFormula(e.description),
-                e.amount.toString(),
-                e.is_recurring ? t("finances.expense.csv.yes") : t("finances.expense.csv.no"),
-                noFormula(e.notes).replace(/[\n\r]/g, " "),
-            ]),
-        ];
-        const csv = rows
-            .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-            .join("\n");
-        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `expenses_${dateRangeStrings.startDate}_to_${dateRangeStrings.endDate}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-    };
 
     if (loading && expenses.length === 0) {
         return (
@@ -239,7 +78,7 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
                 </div>
                 <div className="flex items-center gap-2">
                     <button
-                        onClick={() => (expensesPro.allowed ? handleExport() : showUpgrade("expenses.pro"))}
+                        onClick={() => (expensesPro.allowed ? exportCsv() : showUpgrade("expenses.pro"))}
                         disabled={expenses.length === 0}
                         className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-[var(--card-bg)] border border-[var(--card-border)] text-foreground hover:border-[var(--ink)] transition-colors disabled:opacity-50"
                     >
@@ -249,7 +88,7 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
                     </button>
                     {canEdit && (
                     <button data-guide="add-expense"
-                        onClick={() => { setEditing(null); setModalOpen(true); }}
+                        onClick={openAdd}
                         className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[var(--ink)] text-white hover:opacity-90 transition-opacity"
                     >
                         <Plus className="w-4 h-4" />
@@ -274,7 +113,6 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
             {expenses.length === 0 ? (
                 <SectionCard
                     icon={Receipt}
-                    accent="amber"
                     title={t("finances.expense.emptyTitle")}
                     subtitle={t("finances.expense.emptySub")}
                 >
@@ -284,7 +122,7 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
                         </p>
                         {canEdit && (
                         <button
-                            onClick={() => { setEditing(null); setModalOpen(true); }}
+                            onClick={openAdd}
                             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-[var(--ink)] text-white hover:opacity-90"
                         >
                             <Plus className="w-4 h-4" />
@@ -302,7 +140,6 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
                         <div className="xl:col-span-3">
                             <SectionCard
                                 icon={Tag}
-                                accent="violet"
                                 title={t("finances.expense.whereTitle")}
                                 subtitle={t("finances.expense.whereSub")}
                             >
@@ -343,14 +180,13 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
 
                     <SectionCard
                         icon={Receipt}
-                        accent="slate"
                         title={t("finances.expense.allTitle")}
                         subtitle={t("finances.expense.allSub")}
                     >
                         <ExpenseList
                             expenses={expenses}
-                            onEdit={handleEdit}
-                            onDelete={handleDelete}
+                            onEdit={openEdit}
+                            onDelete={remove}
                             canEdit={canEdit}
                         />
                     </SectionCard>
@@ -358,11 +194,11 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
             )}
 
             <ExpenseFormModal
-                isOpen={modalOpen}
-                onClose={() => { setModalOpen(false); setEditing(null); }}
-                onSubmit={handleSubmit}
-                expense={editing}
-                mode={editing ? "edit" : "add"}
+                isOpen={form.isOpen}
+                onClose={form.onClose}
+                onSubmit={form.onSubmit}
+                expense={form.expense}
+                mode={form.expense ? "edit" : "add"}
             />
         </div>
     );
@@ -423,16 +259,16 @@ function ExpensesSummaryStrip({
             {/* vs Previous */}
             <div className="relative rounded-2xl border p-4 bg-[var(--card-bg)] border-[var(--card-border)]">
                 <div className="flex items-start justify-between mb-2">
-                    <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", accentBg("violet"))}>
+                    <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", accentBg("slate"))}>
                         {prev > total
-                            ? <TrendingDown className={cn("w-4 h-4", accentText("violet"))} />
-                            : <TrendingUp className={cn("w-4 h-4", accentText("violet"))} />}
+                            ? <TrendingDown className={cn("w-4 h-4", accentText("slate"))} />
+                            : <TrendingUp className={cn("w-4 h-4", accentText("slate"))} />}
                     </div>
                 </div>
                 <div className="text-[11px] font-semibold text-muted uppercase tracking-wider">{t("finances.expense.kpi.prev")}</div>
                 <div className="mt-1">
                     <FinanceValue value={prev} currency="IQD"
-                        className={cn("text-xl leading-none", accentText("violet"))} />
+                        className={cn("text-xl leading-none", accentText("slate"))} />
                 </div>
                 <div className="text-[11px] text-muted mt-1 truncate">
                     {prev > 0 ? t("finances.expense.kpi.sameWindow") : t("finances.expense.kpi.noPrior")}
@@ -532,7 +368,6 @@ function CategoryShareCard({
     return (
         <SectionCard
             icon={Wallet}
-            accent="emerald"
             title={t("finances.expense.share.title")}
             subtitle={t("finances.expense.share.sub")}
         >
@@ -588,24 +423,13 @@ function CategoryShareCard({
 // =============================
 // Recurring Radar
 // =============================
-interface RecurringRow {
-    key: string;
-    description: string;
-    category: ExpenseCategory;
-    occurrences: number;
-    totalSpent: number;
-    lastDate: string;
-    isFlagged: boolean;
-}
-
-function RecurringRadar({ groups }: { groups: RecurringRow[] }) {
+function RecurringRadar({ groups }: { groups: RecurringExpense[] }) {
     const { t } = useLanguage();
     const top = groups.slice(0, 6);
 
     return (
         <SectionCard
             icon={Repeat}
-            accent="cyan"
             title={t("finances.expense.radar.title")}
             subtitle={t("finances.expense.radar.sub")}
         >
@@ -669,8 +493,6 @@ function accentBg(a: string): string {
         case "emerald": return "bg-emerald-500/10";
         case "rose": return "bg-rose-500/10";
         case "amber": return "bg-amber-500/10";
-        case "violet": return "bg-violet-500/10";
-        case "cyan": return "bg-cyan-500/10";
         default: return "bg-slate-500/10";
     }
 }
@@ -679,8 +501,6 @@ function accentText(a: string): string {
         case "emerald": return "text-emerald-600 dark:text-emerald-400";
         case "rose": return "text-rose-600 dark:text-rose-400";
         case "amber": return "text-amber-600 dark:text-amber-400";
-        case "violet": return "text-violet-600 dark:text-violet-400";
-        case "cyan": return "text-cyan-600 dark:text-cyan-400";
         default: return "text-slate-600 dark:text-slate-400";
     }
 }
@@ -689,8 +509,6 @@ function accentFill(a: string): string {
         case "emerald": return "rgba(16,185,129,0.14)";
         case "rose": return "rgba(244,63,94,0.14)";
         case "amber": return "rgba(245,158,11,0.14)";
-        case "violet": return "rgba(139,92,246,0.14)";
-        case "cyan": return "rgba(6,182,212,0.14)";
         default: return "rgba(100,116,139,0.12)";
     }
 }

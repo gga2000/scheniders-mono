@@ -90,18 +90,18 @@ function ScenarioStrip({
                         key={c.label}
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4 ring-1 ring-violet-500/10"
+                        className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4 ring-1 ring-slate-500/10"
                     >
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="w-7 h-7 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+                            <div className="w-7 h-7 rounded-lg bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center">
                                 <Icon className="w-3.5 h-3.5" />
                             </div>
                             <div className="text-[10.5px] uppercase tracking-wider text-muted font-semibold">{c.label}</div>
                         </div>
-                        <FinanceValue value={c.data.likely} abbreviate className="text-2xl font-bold text-foreground tabular-nums block text-left" />
+                        <FinanceValue value={c.data.likely} className="text-2xl font-bold text-foreground tabular-nums block text-left" />
                         <div className="text-[10.5px] text-muted mt-1 flex items-center gap-3">
-                            <span>{t("finances.forecast.worst")} <bdi><FinanceValue value={c.data.worst} abbreviate className="text-rose-600 dark:text-rose-400 inline" /></bdi></span>
-                            <span>{t("finances.forecast.best")} <bdi><FinanceValue value={c.data.best} abbreviate className="text-emerald-600 dark:text-emerald-400 inline" /></bdi></span>
+                            <span>{t("finances.forecast.worst")} <bdi><FinanceValue value={c.data.worst} className="text-rose-600 dark:text-rose-400 inline" /></bdi></span>
+                            <span>{t("finances.forecast.best")} <bdi><FinanceValue value={c.data.best} className="text-emerald-600 dark:text-emerald-400 inline" /></bdi></span>
                         </div>
                     </motion.div>
                 );
@@ -125,7 +125,6 @@ function ProjectionChart({
             title={t("finances.forecast.title")}
             subtitle={t("finances.forecast.sub")}
             icon={TrendingUp}
-            accent="violet"
             action={
                 <span className={cn(
                     "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border",
@@ -157,8 +156,8 @@ function ProjectionChart({
                                 <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
                             </linearGradient>
                             <linearGradient id="histGradient" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.4} />
-                                <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
+                                <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.14} />
+                                <stop offset="95%" stopColor="var(--foreground)" stopOpacity={0} />
                             </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" vertical={false} />
@@ -169,7 +168,7 @@ function ProjectionChart({
                         <Tooltip content={(p) => <FinanceTooltip {...p} />} />
                         <Area type="monotone" dataKey="best" name={t("finances.forecast.series.best")} stroke="#10b981" strokeWidth={1.5} fill="url(#bestGradient)" connectNulls />
                         <Area type="monotone" dataKey="worst" name={t("finances.forecast.series.worst")} stroke="#f43f5e" strokeWidth={1.5} fill="url(#worstGradient)" connectNulls strokeDasharray="3 3" />
-                        <Area type="monotone" dataKey="likely" name={t("finances.forecast.series.likely")} stroke="#8b5cf6" strokeWidth={2} fill="none" connectNulls />
+                        <Area type="monotone" dataKey="likely" name={t("finances.forecast.series.likely")} stroke="var(--foreground)" strokeWidth={2} fill="none" connectNulls />
                         <Area type="monotone" dataKey="historical" name={t("finances.forecast.series.historical")} stroke="#6366f1" strokeWidth={2} fill="url(#histGradient)" />
                     </AreaChart>
                 </ResponsiveContainer>
@@ -194,7 +193,6 @@ function CashCoverCard({
             title={t("finances.forecast.cover.title")}
             subtitle={t("finances.forecast.cover.sub")}
             icon={Wallet}
-            accent={tone === "rose" ? "rose" : tone === "amber" ? "amber" : "emerald"}
         >
             <div className="space-y-4 py-2">
                 <div>
@@ -204,7 +202,7 @@ function CashCoverCard({
                 <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-xl border border-[var(--card-border)] bg-[var(--background)]/40 p-3">
                         <div className="text-[10.5px] uppercase tracking-wider text-muted font-semibold">{t("finances.forecast.cover.burn")}</div>
-                        <FinanceValue value={runway.dailyBurn} abbreviate className="text-xl font-bold text-foreground tabular-nums" />
+                        <FinanceValue value={runway.dailyBurn} className="text-xl font-bold text-foreground tabular-nums" />
                     </div>
                     <div className={cn(
                         "rounded-xl border p-3",
@@ -256,10 +254,9 @@ function ForecastConfidenceCard({
             title={t("finances.forecast.health.title")}
             subtitle={t("finances.forecast.health.sub")}
             icon={Target}
-            accent="cyan"
         >
             <div className="space-y-3 py-1">
-                <Row label={t("finances.forecast.health.baseline")} value={<FinanceValue value={baseline} abbreviate className="text-foreground tabular-nums font-semibold" />} />
+                <Row label={t("finances.forecast.health.baseline")} value={<FinanceValue value={baseline} className="text-foreground tabular-nums font-semibold" />} />
                 <Row
                     label={momentumClamped ? t("finances.forecast.health.momentumCapped") : t("finances.forecast.health.momentum")}
                     value={

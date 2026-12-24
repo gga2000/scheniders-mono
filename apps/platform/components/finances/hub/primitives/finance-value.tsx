@@ -6,7 +6,6 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 interface FinanceValueProps {
     value: number;
     currency?: "IQD" | "USD" | "none";
-    abbreviate?: boolean;
     compact?: boolean;
     signed?: boolean;
     className?: string;
@@ -43,7 +42,6 @@ export function formatFinance(
 export function FinanceValue({
     value,
     currency = "IQD",
-    abbreviate = false,
     compact = false,
     signed = false,
     className,
@@ -51,7 +49,7 @@ export function FinanceValue({
 }: FinanceValueProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
-    const { body, unit: code } = formatFinance(value, { currency, abbreviate, signed, decimals });
+    const { body, unit: code } = formatFinance(value, { currency, signed, decimals });
     // The dinar is written د.ع in Arabic; other currency codes stay as they are.
     const unit = code === "IQD" ? t("common.iqd") : code;
 

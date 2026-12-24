@@ -1,6 +1,5 @@
 "use client";
 
-import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useEffect, useRef } from "react";
 import {
     CheckCircle, Settings, TrendingDown, AlertCircle, Star,
@@ -16,6 +15,7 @@ import { useLanguage } from "@/hooks/use-language";
 import type { EmployeePayrollData, PayrollRecord } from "@/types/salary";
 import type { SalaryConfigHistoryRow } from "@/hooks/use-salary-config";
 import { PayrollAdjustmentModal } from "./payroll-adjustment-modal";
+import { MemberAvatar } from "./member-avatar";
 import { SalaryConfigForm } from "./salary-config-form";
 import { OrderBreakdownModal } from "./order-breakdown-modal";
 import { formatPayrollDate } from "@/lib/payroll-date";
@@ -74,22 +74,6 @@ function useCountUp(target: number, durationMs = 550) {
         return () => cancelAnimationFrame(raf);
     }, [target, reduce, durationMs]);
     return value;
-}
-
-// ─── Avatar ──────────────────────────────────────────────────────────────────
-
-function Avatar({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
-    // First letter of the first two words; brackets and digits ("Hassan (packing)") are skipped.
-    const initials = name.split(/\s+/).map(p => p.match(/\p{L}/u)?.[0] ?? "").join("").toUpperCase().slice(0, 2) || "?";
-
-    if (avatarUrl) {
-        return <ThumbImg size={44} src={avatarUrl} alt={name} className="w-11 h-11 rounded-xl object-cover shrink-0 ring-1 ring-[var(--card-border)]" />;
-    }
-    return (
-        <div role="img" aria-label={name} className="w-11 h-11 rounded-xl bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-center text-foreground font-semibold text-sm shrink-0">
-            <span aria-hidden="true">{initials}</span>
-        </div>
-    );
 }
 
 // ─── Compact ledger line item ────────────────────────────────────────────────
@@ -313,7 +297,7 @@ export function EmployeePayrollCard({
                 {/* ── A. Header — identity ── */}
                 <div className="p-4 pb-3 flex items-start gap-3">
                     <div className="relative shrink-0">
-                        <Avatar name={displayName} avatarUrl={employee.avatarUrl} />
+                        <MemberAvatar name={displayName} avatarUrl={employee.avatarUrl} />
                         {employee.isActive && (
                             <span
                                 role="img"

@@ -23,11 +23,19 @@ body {
    instead of prefers-color-scheme, matching our ThemeProvider config */
 @variant dark (&:where(.dark, .dark *));
 
-/* Fermi red is the merchant app's accent (Ali, 2026-11-28), in place of the
-   shared tokens' neon yellow. Only this app: the staff console keeps its own.
-   Money (--financial) keeps its colour: red would read as a loss. */
+/* The main button in dark mode is the lime of the Finances and Reports tabs on
+   every page (Ali, 2026-12-24), in place of Fermi red (2026-11-28): red now
+   only means a problem. Only this app: the staff console keeps its own. */
 .dark,
 [data-theme='dark'] {
+  --primary: #DCFB3A;
+  --primary-fg: #1C1917;
+  --button-primary: #DCFB3A;
+  --button-primary-hover: #CBE92B;
+}
+
+/* The Orders page keeps the dark look Ali picked for it, red accents included. */
+.dark .orders-page {
   --primary: #E5243B;
   --primary-fg: #FFFFFF;
   --button-primary: #E5243B;
@@ -626,14 +634,14 @@ body {
 
 /* Active tab → neon yellow (only buttons whose background IS --ink, not those that just hover-border it) */
 .dark button[class*="bg-[var(--ink)]"][class*="rounded-lg"] {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
+  background: var(--primary) !important;
+  color: var(--primary-fg) !important;
 }
 
 /* Add Expense button (same precise targeting) */
 .dark button[class*="bg-[var(--ink)]"][class*="rounded-xl"] {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
+  background: var(--primary) !important;
+  color: var(--primary-fg) !important;
 }
 
 /* A button that declares its own disabled look keeps it in dark mode too;
@@ -880,9 +888,9 @@ body {
   border-color: rgba(0, 255, 255, 0.3) !important;
 }
 
-/* Dark mode scrollbar — neon yellow accent on hover */
+/* Dark mode scrollbar */
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #E5243B;
+  background: #6B6B6B;
 }
 
 /* ============================================
@@ -1000,8 +1008,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Active chip → neon yellow in dark mode */
 .dark .customers-page .trust-filter-active {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
+  background: var(--primary) !important;
+  color: var(--primary-fg) !important;
 }
 
 /* Inactive chips → flat charcoal */
@@ -1044,8 +1052,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 }
 
 .dark .customers-page .pagination-btn-active {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
+  background: var(--primary) !important;
+  color: var(--primary-fg) !important;
   border-color: transparent !important;
 }
 
@@ -1106,13 +1114,13 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* FAB → neon yellow */
 .dark .customer-profile .fab-shipment {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
-  box-shadow: 0 0 25px rgba(229, 36, 59, 0.4), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  background: var(--primary) !important;
+  color: var(--primary-fg) !important;
+  box-shadow: 0 0 25px rgba(220, 251, 58, 0.25), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
 }
 
 .dark .customer-profile .fab-shipment:hover {
-  box-shadow: 0 0 35px rgba(229, 36, 59, 0.5), 0 12px 32px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 0 35px rgba(220, 251, 58, 0.35), 0 12px 32px rgba(0, 0, 0, 0.5) !important;
 }
 
 /* ============================================
@@ -1186,8 +1194,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 }
 
 .dark .customer-modal-surface .reason-card-selected {
-  border-color: #E5243B !important;
-  box-shadow: 0 0 12px rgba(229, 36, 59, 0.15) !important;
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 12px rgba(220, 251, 58, 0.15) !important;
 }
 
 /* Live score delta badge */
@@ -1279,12 +1287,12 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Modal primary action buttons → neon yellow */
 .dark .customer-modal-surface .btn-primary {
-  background: #E5243B !important;
-  color: #FFFFFF !important;
+  background: var(--primary) !important;
+  color: var(--primary-fg) !important;
 }
 
 .dark .customer-modal-surface .btn-primary:hover {
-  background: #C81E33 !important;
+  background: var(--button-primary-hover) !important;
 }
 
 /* Modal secondary/cancel buttons */
@@ -1319,8 +1327,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Mobile active indicator — neon yellow */
 .dark .mobile-nav-item div[class*="bg-"][class*="pastel-yellow"] {
-  background: #E5243B !important;
-  box-shadow: 0 0 8px rgba(229, 36, 59, 0.5) !important;
+  background: var(--primary) !important;
+  box-shadow: 0 0 8px rgba(220, 251, 58, 0.4) !important;
 }
 
 /* Mobile "More" bottom sheet */
@@ -1338,8 +1346,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 /* Active nav item in the bottom sheet. A plan's upgrade link keeps Team's
    ink and accent (components/plans/plan-look.ts PLAN_BUTTON). */
 .dark a[class*="bg-"][class*="ink"][class*="rounded-2xl"]:not([data-plan-button]) {
-  background: rgba(229, 36, 59, 0.15) !important;
-  color: #E5243B !important;
+  background: rgba(220, 251, 58, 0.14) !important;
+  color: var(--primary) !important;
 }
 
 /* Inactive nav items in the bottom sheet */
@@ -1433,7 +1441,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Primary Neon (No Contact Yet) */
 .dark .orders-card-surface button[class*="bg-"][class*="primary"] {
-  background: var(--primary) !important;
+  background: #E5243B !important;
   color: #FFFFFF !important;
   box-shadow: 0 0 15px rgba(229, 36, 59, 0.15) !important;
 }
@@ -1729,7 +1737,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Current status ring — neon yellow glow */
 .dark [role="dialog"] button[class*="ring-"][class*="foreground"] {
-  box-shadow: 0 0 0 2px var(--primary), 0 0 8px rgba(229, 36, 59, 0.3) !important;
+  box-shadow: 0 0 0 2px var(--primary), 0 0 8px rgba(220, 251, 58, 0.25) !important;
 }
 
 /* Priority icons hover */

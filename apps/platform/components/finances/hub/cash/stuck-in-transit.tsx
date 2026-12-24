@@ -30,7 +30,6 @@ export function StuckInTransit({ orders }: Props) {
                     : t("finances.cash.stuckSub", { count: orders.length, value: formatAbbrev(totalValue) })
             }
             icon={AlertOctagon}
-            accent={orders.length > 0 ? "rose" : "emerald"}
             action={
                 orders.length > 5 ? (
                     <button
@@ -90,7 +89,6 @@ export function StuckInTransit({ orders }: Props) {
                                 <FinanceValue
                                     value={o.price}
                                     currency="IQD"
-                                    abbreviate
                                     className="text-[13px] text-foreground"
                                 />
                             </div>

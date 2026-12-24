@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { CalendarDays, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { useLanguage } from "@/hooks/use-language";
+import type { ReportDays } from "@/lib/analytics/report-days";
 import { ordersDateLabel } from "@/lib/orders-date-label";
 
 // The Orders picker, loaded when first opened: most visits never change the range.
@@ -12,13 +13,6 @@ const OrdersDatePicker = dynamic(
     () => import("@/components/orders/date-picker/orders-date-picker").then((mod) => ({ default: mod.OrdersDatePicker })),
     { ssr: false },
 );
-
-/** The report's days as the Orders picker speaks them: Baghdad day keys and the pick that named them. */
-export interface ReportDays {
-    from: string;
-    to: string;
-    preset: string | null;
-}
 
 interface ReportsDateChipProps {
     days: ReportDays;

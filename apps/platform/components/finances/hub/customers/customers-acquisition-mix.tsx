@@ -41,7 +41,6 @@ export function CustomersAcquisitionMix({ data }: Props) {
                 title={t("finances.cust.mix.title")}
                 subtitle={t("finances.cust.mix.emptySub")}
                 icon={Users2}
-                accent="cyan"
             >
                 <div className="py-10 text-center text-sm text-muted">
                     <bdi>{t("finances.cust.mix.empty")}</bdi>
@@ -55,17 +54,16 @@ export function CustomersAcquisitionMix({ data }: Props) {
             title={t("finances.cust.mix.title")}
             subtitle={t("finances.cust.mix.sub", { pct: totals.share.toFixed(0) })}
             icon={Users2}
-            accent="cyan"
         >
             <div className="flex flex-wrap gap-4 mb-4">
                 <Stat
-                    color="bg-cyan-500"
+                    color="bg-slate-500"
                     label={t("finances.cust.mix.new")}
                     value={totals.n}
                     share={totals.total > 0 ? (totals.n / totals.total) * 100 : 0}
                 />
                 <Stat
-                    color="bg-violet-500"
+                    color="bg-slate-500"
                     label={t("finances.cust.mix.returning")}
                     value={totals.r}
                     share={totals.total > 0 ? (totals.r / totals.total) * 100 : 0}
@@ -76,12 +74,12 @@ export function CustomersAcquisitionMix({ data }: Props) {
                     <AreaChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                         <defs>
                             <linearGradient id="newGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.55} />
-                                <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.05} />
+                                <stop offset="5%" stopColor="#13a06a" stopOpacity={0.55} />
+                                <stop offset="95%" stopColor="#13a06a" stopOpacity={0.05} />
                             </linearGradient>
                             <linearGradient id="returningGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.55} />
-                                <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.05} />
+                                <stop offset="5%" stopColor="#a8a29e" stopOpacity={0.55} />
+                                <stop offset="95%" stopColor="#a8a29e" stopOpacity={0.05} />
                             </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" vertical={false} />
@@ -104,8 +102,8 @@ export function CustomersAcquisitionMix({ data }: Props) {
                                     {...p}
                                     title={String(p.label ?? "")}
                                     rows={[
-                                        { label: t("finances.cust.mix.tipNew"), value: Number(p.payload?.[0]?.payload?.new_revenue ?? 0), color: "#06b6d4" },
-                                        { label: t("finances.cust.mix.tipReturning"), value: Number(p.payload?.[0]?.payload?.returning_revenue ?? 0), color: "#8b5cf6" },
+                                        { label: t("finances.cust.mix.tipNew"), value: Number(p.payload?.[0]?.payload?.new_revenue ?? 0), color: "#13a06a" },
+                                        { label: t("finances.cust.mix.tipReturning"), value: Number(p.payload?.[0]?.payload?.returning_revenue ?? 0), color: "#a8a29e" },
                                     ]}
                                 />
                             )}
@@ -114,7 +112,7 @@ export function CustomersAcquisitionMix({ data }: Props) {
                             type="monotone"
                             dataKey="new_revenue"
                             stackId="1"
-                            stroke="#06b6d4"
+                            stroke="#13a06a"
                             strokeWidth={2}
                             fill="url(#newGrad)"
                         />
@@ -122,7 +120,7 @@ export function CustomersAcquisitionMix({ data }: Props) {
                             type="monotone"
                             dataKey="returning_revenue"
                             stackId="1"
-                            stroke="#8b5cf6"
+                            stroke="#a8a29e"
                             strokeWidth={2}
                             fill="url(#returningGrad)"
                         />
@@ -140,7 +138,7 @@ function Stat({ color, label, value, share }: { color: string; label: string; va
             <div>
                 <div className="text-[10.5px] text-muted">{label}</div>
                 <div className="flex items-baseline gap-1.5">
-                    <FinanceValue value={value} abbreviate className="text-sm font-semibold tabular-nums" />
+                    <FinanceValue value={value} className="text-sm font-semibold tabular-nums" />
                     <span className="text-[10.5px] text-muted tabular-nums">{share.toFixed(0)}%</span>
                 </div>
             </div>

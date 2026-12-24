@@ -24,8 +24,8 @@ import { SummaryView } from "@/components/finances/summary/summary-view";
 const tabLoading = () => <div className="h-[400px] animate-pulse rounded-2xl bg-[var(--card-bg)]" />;
 
 // The three screens kept from the old page, loaded when their tab is opened.
-const ExpensesTab = dynamic(
-    () => import("@/components/finances/hub/expenses/expenses-tab").then((m) => ({ default: m.ExpensesTab })),
+const ExpensesView = dynamic(
+    () => import("@/components/finances/summary/expenses/expenses-view").then((m) => ({ default: m.ExpensesView })),
     { loading: tabLoading },
 );
 const SalariesTab = dynamic(
@@ -140,7 +140,7 @@ function FinancesContent() {
 
                 {activeTab === "summary" && <SummaryView current={current} previous={previous} onOpenTab={openTab} shopStartDay={shopStartDay} />}
                 {activeTab === "expenses" && (
-                    <ExpensesTab period={period} comparePeriod={compareRange} dateRangeStrings={dateRangeStrings} />
+                    <ExpensesView period={period} comparePeriod={compareRange} dateRangeStrings={dateRangeStrings} />
                 )}
                 {activeTab === "salaries" && <SalariesTab />}
                 {activeTab === "returns" && <ReturnsPanel period={period} compareRange={compareRange} />}

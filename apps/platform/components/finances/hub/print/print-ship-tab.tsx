@@ -147,7 +147,7 @@ export function PrintShipTab() {
             value: 0,
             displayCount: stats.printedNotShippedCount,
             Icon: Package,
-            accent: "violet" as const,
+            accent: "slate" as const,
         },
         {
             id: "in_transit",
@@ -155,7 +155,7 @@ export function PrintShipTab() {
             sublabel: t("finadv.print.road.sub", { count: stats.inTransitCount }),
             value: stats.inTransitValue,
             Icon: Truck,
-            accent: "cyan" as const,
+            accent: "slate" as const,
         },
     ];
 
@@ -255,9 +255,8 @@ export function PrintShipTab() {
                         title={t("finadv.print.week")}
                         subtitle={t("finadv.print.week.sub")}
                         icon={FileText}
-                        accent="violet"
                     >
-                        <div className="text-violet-600 dark:text-violet-400">
+                        <div className="text-slate-600 dark:text-slate-400">
                             <Sparkline
                                 data={stats.sevenDays}
                                 width={420}
@@ -279,7 +278,6 @@ export function PrintShipTab() {
                         title={t("finadv.print.cities")}
                         subtitle={t("finadv.print.cities.sub")}
                         icon={MapPin}
-                        accent="cyan"
                         action={
                             <Link
                                 href="/finances/advanced?tab=cash"
@@ -302,7 +300,7 @@ export function PrintShipTab() {
                                             className="flex items-center justify-between gap-3 py-2.5"
                                         >
                                             <div className="flex items-center gap-2 min-w-0">
-                                                <div className="w-6 h-6 rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+                                                <div className="w-6 h-6 rounded-md bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center shrink-0">
                                                     <MapPin className="w-3 h-3" />
                                                 </div>
                                                 <div className="min-w-0">
@@ -333,7 +331,6 @@ export function PrintShipTab() {
                 title={t("finadv.print.quick")}
                 subtitle={t("finadv.print.quick.sub")}
                 icon={ExternalLink}
-                accent="slate"
             >
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <QuickActionLink
@@ -348,14 +345,14 @@ export function PrintShipTab() {
                         title={t("finadv.print.quick.ship")}
                         sub={t("finadv.print.quick.ship.sub", { count: stats.printedNotShippedCount })}
                         icon={Truck}
-                        accent="violet"
+                        accent="slate"
                     />
                     <QuickActionLink
                         href="/finances/advanced?tab=cash"
                         title={t("finadv.print.quick.cash")}
                         sub={t("finadv.print.road.sub", { count: stats.inTransitCount })}
                         icon={Clock}
-                        accent="cyan"
+                        accent="slate"
                     />
                 </div>
             </SectionCard>
@@ -392,7 +389,7 @@ function QuickActionLink({
     title: string;
     sub: string;
     icon: typeof Printer;
-    accent: "emerald" | "rose" | "amber" | "violet" | "cyan" | "slate";
+    accent: "emerald" | "rose" | "amber" | "slate";
 }) {
     return (
         <Link
@@ -434,10 +431,6 @@ function accentBg(a: string): string {
             return "bg-rose-500/10";
         case "amber":
             return "bg-amber-500/10";
-        case "violet":
-            return "bg-violet-500/10";
-        case "cyan":
-            return "bg-cyan-500/10";
         default:
             return "bg-slate-500/10";
     }
@@ -450,10 +443,6 @@ function accentText(a: string): string {
             return "text-rose-600 dark:text-rose-400";
         case "amber":
             return "text-amber-600 dark:text-amber-400";
-        case "violet":
-            return "text-violet-600 dark:text-violet-400";
-        case "cyan":
-            return "text-cyan-600 dark:text-cyan-400";
         default:
             return "text-slate-600 dark:text-slate-400";
     }

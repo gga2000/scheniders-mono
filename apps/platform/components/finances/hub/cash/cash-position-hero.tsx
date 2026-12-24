@@ -44,7 +44,7 @@ export function CashPositionHero({ data, primeHeld }: Props) {
                 : undefined,
             value: data.cashInTransit,
             Icon: Truck,
-            accent: "cyan" as const,
+            accent: "slate" as const,
             series: floatSeries,
         },
         {
@@ -53,7 +53,7 @@ export function CashPositionHero({ data, primeHeld }: Props) {
             sublabel: t("finances.cash.confirmedSub", { count: data.confirmedCount }),
             value: data.cashConfirmed,
             Icon: Clock,
-            accent: "violet" as const,
+            accent: "slate" as const,
             series: [],
         },
         {
@@ -108,7 +108,6 @@ export function CashPositionHero({ data, primeHeld }: Props) {
                         <FinanceValue
                             value={tile.value}
                             currency="IQD"
-                            abbreviate
                             className={cn("text-[22px] leading-none", valueTone(tile.id, tile.warning))}
                         />
                     </div>
@@ -145,8 +144,6 @@ function accentBg(a: string): string {
         case "emerald": return "bg-emerald-500/10";
         case "rose": return "bg-rose-500/10";
         case "amber": return "bg-amber-500/10";
-        case "violet": return "bg-violet-500/10";
-        case "cyan": return "bg-cyan-500/10";
         default: return "bg-slate-500/10";
     }
 }
@@ -155,8 +152,6 @@ function accentText(a: string): string {
         case "emerald": return "text-emerald-600 dark:text-emerald-400";
         case "rose": return "text-rose-600 dark:text-rose-400";
         case "amber": return "text-amber-600 dark:text-amber-400";
-        case "violet": return "text-violet-600 dark:text-violet-400";
-        case "cyan": return "text-cyan-600 dark:text-cyan-400";
         default: return "text-slate-600 dark:text-slate-400";
     }
 }
@@ -165,8 +160,6 @@ function accentFill(a: string): string {
         case "emerald": return "rgba(16,185,129,0.14)";
         case "rose": return "rgba(244,63,94,0.14)";
         case "amber": return "rgba(245,158,11,0.14)";
-        case "violet": return "rgba(139,92,246,0.14)";
-        case "cyan": return "rgba(6,182,212,0.14)";
         default: return "rgba(100,116,139,0.12)";
     }
 }

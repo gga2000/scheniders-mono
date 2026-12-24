@@ -145,7 +145,7 @@ function HeroTile({
     );
 }
 
-function RefundsTimeline({ data }: { data: ReturnType<typeof useRefundAnalytics> }) {
+export function RefundsTimeline({ data }: { data: ReturnType<typeof useRefundAnalytics> }) {
     const { t, language } = useLanguage();
     const hasData = data.daily.some(d => d.value > 0);
     const series = useMemo(() => {
@@ -158,7 +158,6 @@ function RefundsTimeline({ data }: { data: ReturnType<typeof useRefundAnalytics>
             title={t("finances.refundsTab.trend")}
             subtitle={hasData ? t("finances.refundsTab.trendSub") : t("finances.refundsTab.trendEmptySub")}
             icon={Undo2}
-            accent="rose"
         >
             {!hasData ? (
                 <div className="py-12 text-center text-sm text-muted">
@@ -207,7 +206,6 @@ function RefundReasons({ rows, totalValue }: { rows: ReturnType<typeof useRefund
             title={t("finances.refundsTab.reasons")}
             subtitle={rows.length === 0 ? t("finances.refundsTab.reasonsEmptySub") : rows.length === 1 ? t("finances.refundsTab.reasonsSubOne") : t("finances.refundsTab.reasonsSub", { count: rows.length })}
             icon={AlertTriangle}
-            accent="amber"
         >
             {rows.length === 0 ? (
                 <div className="py-10 text-center text-sm text-muted"><bdi>{t("finances.refundsTab.noRefunds")}</bdi></div>
@@ -256,7 +254,6 @@ function TopRefundedProducts({ rows }: { rows: ReturnType<typeof useRefundAnalyt
             title={t("finances.refundsTab.products")}
             subtitle={rows.length === 0 ? t("finances.refundsTab.productsEmptySub") : t("finances.refundsTab.productsSub")}
             icon={Package}
-            accent="violet"
         >
             {rows.length === 0 ? (
                 <div className="py-10 text-center text-sm text-muted"><bdi>{t("finances.refundsTab.productsEmpty")}</bdi></div>
@@ -270,7 +267,7 @@ function TopRefundedProducts({ rows }: { rows: ReturnType<typeof useRefundAnalyt
                             className="flex items-center justify-between gap-3 rounded-lg border border-[var(--card-border)] bg-[var(--background)]/40 px-3 py-2"
                         >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
-                                <span className="w-7 h-7 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center text-[11px] font-bold tabular-nums shrink-0">
+                                <span className="w-7 h-7 rounded-lg bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center text-[11px] font-bold tabular-nums shrink-0">
                                     {i + 1}
                                 </span>
                                 <div className="min-w-0">
@@ -301,7 +298,6 @@ function RefundsByCity({ rows }: { rows: ReturnType<typeof useRefundAnalytics>["
             title={t("finances.refundsTab.cities")}
             subtitle={rows.length === 0 ? t("finances.refundsTab.citiesEmptySub") : t("finances.refundsTab.citiesSub")}
             icon={MapPin}
-            accent="cyan"
         >
             {rows.length === 0 ? (
                 <div className="py-10 text-center text-sm text-muted"><bdi>{t("finances.refundsTab.citiesEmpty")}</bdi></div>
@@ -317,7 +313,7 @@ function RefundsByCity({ rows }: { rows: ReturnType<typeof useRefundAnalytics>["
                                         initial={{ width: 0 }}
                                         animate={{ width: `${pct}%` }}
                                         transition={{ duration: 0.4 }}
-                                        className="h-full bg-cyan-500/70"
+                                        className="h-full bg-slate-500/70"
                                     />
                                 </div>
                                 <div className="w-24 shrink-0 flex items-center justify-end gap-2 text-[11px] tabular-nums">
@@ -333,7 +329,7 @@ function RefundsByCity({ rows }: { rows: ReturnType<typeof useRefundAnalytics>["
     );
 }
 
-function RefundOrdersTable({ orders }: { orders: ReturnType<typeof useRefundAnalytics>["orders"] }) {
+export function RefundOrdersTable({ orders }: { orders: ReturnType<typeof useRefundAnalytics>["orders"] }) {
     const { t } = useLanguage();
     const [query, setQuery] = useState("");
     const [showAll, setShowAll] = useState(false);
@@ -356,7 +352,6 @@ function RefundOrdersTable({ orders }: { orders: ReturnType<typeof useRefundAnal
             title={t("finances.refundsTab.orders")}
             subtitle={orders.length === 0 ? t("finances.refundsTab.ordersEmptySub") : orders.length === 1 ? t("finances.refundsTab.ordersSubOne") : t("finances.refundsTab.ordersSub", { count: orders.length })}
             icon={Clock}
-            accent="rose"
             action={
                 <div className="relative">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />

@@ -60,12 +60,36 @@ export function GoalsStrip({ data, presetKey }: GoalsStripProps) {
         { key: "orders" as const, label: t("finances.overview.goals.orders"), actual: data.orders_count, goal: goals.orders, currency: "none" as const },
     ], [data, goals, t]);
 
+    // Nothing set and nothing being typed: one line that offers it, not three empty gauges.
+    if (editing === null && items.every((it) => it.goal <= 0)) {
+        return (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-5 py-3.5" data-testid="goals-none">
+                <p className="flex items-center gap-2.5 text-[13px] text-muted">
+                    <Target className="size-4 shrink-0" aria-hidden="true" />
+                    <bdi>{t("finances.overview.goals.noneFor", { period: t(`finances.overview.goals.p.${presetKey}`) })}</bdi>
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                    {items.map((it) => (
+                        <button
+                            key={it.key}
+                            type="button"
+                            onClick={() => { setEditing(it.key); setDraft(""); }}
+                            className="flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-stone-400"
+                        >
+                            <Pencil className="size-3" aria-hidden="true" />
+                            {t("finances.overview.goals.setOne", { name: it.label })}
+                        </button>
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
     return (
         <SectionCard
             title={t("finances.overview.goals.title")}
             subtitle={t("finances.overview.goals.sub", { period: t(`finances.overview.goals.p.${presetKey}`) })}
             icon={Target}
-            accent="cyan"
         >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {items.map((it) => {
@@ -115,12 +139,11 @@ export function GoalsStrip({ data, presetKey }: GoalsStripProps) {
                                 <FinanceValue
                                     value={it.actual}
                                     currency={it.currency}
-                                    abbreviate
                                     className="text-xl text-foreground"
                                 />
                                 {hasGoal && (
                                     <span className="text-[11px] text-muted tabular-nums">
-                                        <bdi>{t("finances.overview.goals.ofGoal")}</bdi> <FinanceValue value={it.goal} currency={it.currency} abbreviate className="font-semibold" />
+                                        <bdi>{t("finances.overview.goals.ofGoal")}</bdi> <FinanceValue value={it.goal} currency={it.currency} className="font-semibold" />
                                     </span>
                                 )}
                             </div>
@@ -129,7 +152,7 @@ export function GoalsStrip({ data, presetKey }: GoalsStripProps) {
                                 <div
                                     className={cn(
                                         "h-full rounded-full transition-all",
-                                        !hasGoal ? "bg-[var(--card-border)]" : done ? "bg-emerald-500" : "bg-cyan-500"
+                                        !hasGoal ? "bg-[var(--card-border)]" : done ? "bg-emerald-500" : "bg-stone-500 dark:bg-stone-400"
                                     )}
                                     style={{ width: `${hasGoal ? Math.min(100, pct) : 0}%` }}
                                 />

@@ -17,13 +17,14 @@ import { calculateKPIs, calculateOrderFunnel, calculateReturnAnalytics } from "@
 import { calculatePeriodComparison } from "@/lib/analytics/source-metrics";
 import { calculateOrderSources } from "@/lib/analytics/order-sources";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
-import { openingReportPreset, reportPresetDays, reportRangeOf } from "@/lib/analytics/report-days";
+import { openingReportPreset, reportDaysFromStored, reportPresetDays, reportRangeOf, storedFromReportDays, type ReportDays } from "@/lib/analytics/report-days";
+import { readStoredPeriod, writeStoredPeriod } from "@/lib/finance/period-store";
 import { exportReportsToCSV, exportReportsToExcel, printOperationalReport } from "@/lib/reports-export";
 import { InfoTip } from "@/components/finances/summary/info-tip";
 import { PlanGate } from "@/components/plans/plan-gate";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { ReportsTabs, isReportsTab, type ReportsTab } from "@/components/reports/reports-tabs";
-import { ReportsDateChip, type ReportDays } from "@/components/reports/reports-date-chip";
+import { ReportsDateChip } from "@/components/reports/reports-date-chip";
 import { ReportsExportMenu } from "@/components/reports/reports-export-menu";
 // The summary is the first screen, so it loads with the page rather than as its own chunk:
 // a chunk arriving after the data pushed the page down (round 15 critic, CLS 0.055).
@@ -68,12 +69,21 @@ function ReportsContent() {
     // Start sees the last 7 days (analytics.history): it opens on them, and an
     // older pick shows the lock in place of the numbers, which are not read.
     const history = usePlanFeature("analytics.history");
-    const [picked, setDays] = useState<ReportDays | null>(null);
-    const days = useMemo(
-        () => picked ?? reportPresetDays(openingReportPreset(history.allowed), language),
-        [picked, history.allowed, language],
-    );
-    const olderLocked = !history.allowed && days.from < addDaysToDayKey(baghdadDayKey(), -6);
+    const oldestOpenDay = history.allowed ? null : addDaysToDayKey(baghdadDayKey(), -6);
+    const [picked, setPicked] = useState<ReportDays | null>(null);
+    // The period picked last, here or on Finances. One Start can't see is left
+    // out, so the page never opens on a lock the merchant didn't ask for.
+    const [shared] = useState(() => reportDaysFromStored(readStoredPeriod(), language));
+    const days = useMemo(() => {
+        if (picked) return picked;
+        if (shared && (oldestOpenDay === null || shared.from >= oldestOpenDay)) return shared;
+        return reportPresetDays(openingReportPreset(history.allowed), language);
+    }, [picked, shared, oldestOpenDay, history.allowed, language]);
+    const setDays = useCallback((next: ReportDays) => {
+        setPicked(next);
+        writeStoredPeriod(storedFromReportDays(next, readStoredPeriod()));
+    }, []);
+    const olderLocked = oldestOpenDay !== null && days.from < oldestOpenDay;
     const dateRange = useMemo(() => reportRangeOf(olderLocked ? reportPresetDays("last7", language) : days), [olderLocked, days, language]);
     const { canReveal } = useFinancialVisibility();
 

@@ -23,7 +23,6 @@ export function RevenueDecomposition({ data }: Props) {
             title={t("finances.decomp.title")}
             subtitle={noPrev ? t("finances.decomp.noPrev") : t("finances.decomp.sub")}
             icon={TrendingUp}
-            accent="emerald"
         >
             {noPrev ? (
                 <div className="py-10 text-center text-sm text-muted">
@@ -96,7 +95,6 @@ function MetricCard({ label, prev, curr, currency = "IQD" }: MetricCardProps) {
                 <FinanceValue
                     value={curr}
                     currency={currency}
-                    abbreviate={currency !== "none"}
                     decimals={currency === "none" ? 0 : undefined}
                     className="text-xl font-bold text-foreground tabular-nums"
                 />
@@ -107,7 +105,6 @@ function MetricCard({ label, prev, curr, currency = "IQD" }: MetricCardProps) {
                 <FinanceValue
                     value={prev}
                     currency={currency}
-                    abbreviate={currency !== "none"}
                     decimals={currency === "none" ? 0 : undefined}
                     className="tabular-nums"
                 />
@@ -136,7 +133,6 @@ function EffectCard({ icon: Icon, label, sublabel, value, tone }: EffectCardProp
                 <FinanceValue
                     value={value}
                     signed
-                    abbreviate
                     className={cn("text-lg font-bold tabular-nums", tone === "emerald" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}
                 />
                 <div className="text-[10.5px] text-muted truncate"><bdi>{sublabel}</bdi></div>

@@ -25,7 +25,6 @@ export function CashTimeline({ data }: Props) {
             title={t("finances.cash.timeline")}
             subtitle={t("finances.cash.timelineSub")}
             icon={LineChart}
-            accent="cyan"
         >
             {!hasData ? (
                 <div className="h-48 flex items-center justify-center text-sm text-muted">
@@ -41,8 +40,8 @@ export function CashTimeline({ data }: Props) {
                                     <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
                                 </linearGradient>
                                 <linearGradient id="floatGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.22} />
-                                    <stop offset="100%" stopColor="#06b6d4" stopOpacity={0} />
+                                    <stop offset="0%" stopColor="#a8a29e" stopOpacity={0.22} />
+                                    <stop offset="100%" stopColor="#a8a29e" stopOpacity={0} />
                                 </linearGradient>
                             </defs>
                             <CartesianGrid stroke="currentColor" strokeOpacity={0.06} vertical={false} />
@@ -75,7 +74,7 @@ export function CashTimeline({ data }: Props) {
                             <Area
                                 type="monotone"
                                 dataKey="float"
-                                stroke="#06b6d4"
+                                stroke="#a8a29e"
                                 strokeWidth={2}
                                 fill="url(#floatGrad)"
                                 name={t("finances.cash.transit")}

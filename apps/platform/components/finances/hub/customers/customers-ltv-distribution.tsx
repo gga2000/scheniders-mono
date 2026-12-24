@@ -23,7 +23,6 @@ export function CustomersLtvDistribution({ buckets }: Props) {
                 title={t("finances.cust.ltvDist.title")}
                 subtitle={t("finances.cust.ltvDist.emptySub")}
                 icon={BarChart3}
-                accent="violet"
             >
                 <div className="py-10 text-center text-sm text-muted">
                     <bdi>{t("finances.cust.ltvDist.empty")}</bdi>
@@ -42,7 +41,6 @@ export function CustomersLtvDistribution({ buckets }: Props) {
                     : t("finances.cust.ltvDist.sub", { count: total, filled });
             })()}
             icon={BarChart3}
-            accent="violet"
         >
             <div className="mb-2 grid grid-cols-[80px_1fr_56px_72px] gap-3 text-[10.5px] uppercase tracking-wider text-muted font-semibold">
                 <div>{t("finances.cust.ltvDist.range")}</div>
@@ -74,7 +72,7 @@ export function CustomersLtvDistribution({ buckets }: Props) {
                             </div>
                             <div className="text-right text-[11px] text-muted tabular-nums">{b.share_pct.toFixed(0)}%</div>
                             <div className="text-right">
-                                <FinanceValue value={b.revenue} abbreviate className="text-[11px] font-medium text-foreground tabular-nums" />
+                                <FinanceValue value={b.revenue} className="text-[11px] font-medium text-foreground tabular-nums" />
                             </div>
                         </motion.div>
                     );
@@ -87,7 +85,7 @@ export function CustomersLtvDistribution({ buckets }: Props) {
 function bucketTone(idx: number, total: number) {
     const pct = idx / Math.max(total - 1, 1);
     if (pct < 0.2) return { bg: "bg-slate-500/30", text: "text-foreground" };
-    if (pct < 0.4) return { bg: "bg-cyan-500/30", text: "text-foreground" };
-    if (pct < 0.7) return { bg: "bg-violet-500/40", text: "text-foreground" };
+    if (pct < 0.4) return { bg: "bg-slate-500/30", text: "text-foreground" };
+    if (pct < 0.7) return { bg: "bg-slate-500/40", text: "text-foreground" };
     return { bg: "bg-emerald-500/40", text: "text-foreground" };
 }

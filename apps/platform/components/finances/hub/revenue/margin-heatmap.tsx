@@ -37,7 +37,6 @@ export function MarginHeatmap({ data }: Props) {
                 title={t("finances.heatmap.title")}
                 subtitle={t("finances.heatmap.emptySub")}
                 icon={Grid3x3}
-                accent="violet"
             >
                 <div className="py-10 text-center text-sm text-muted">
                     <bdi>{t("finances.heatmap.emptyBody")}</bdi>
@@ -51,7 +50,6 @@ export function MarginHeatmap({ data }: Props) {
             title={t("finances.heatmap.title")}
             subtitle={t("finances.heatmap.sub", { count: products.length, periods: buckets.length })}
             icon={Grid3x3}
-            accent="violet"
         >
             <div className="overflow-x-auto -mx-2 px-2">
                 <div className="inline-block min-w-full">
@@ -80,7 +78,7 @@ export function MarginHeatmap({ data }: Props) {
                                     <td className="sticky left-0 z-10 bg-[var(--card-bg)] text-foreground font-medium px-2.5 py-2 truncate max-w-[220px]">
                                         <div className="truncate">{p.name}</div>
                                         <div className="text-[10px] text-muted truncate">
-                                            <FinanceValue value={p.total_revenue} abbreviate className="tabular-nums" /> {t("finances.heatmap.revenueSuffix")}
+                                            <FinanceValue value={p.total_revenue} className="tabular-nums" /> {t("finances.heatmap.revenueSuffix")}
                                         </div>
                                     </td>
                                     <td className="px-2.5 py-2 border-r border-[var(--card-border)] text-right tabular-nums font-semibold text-foreground">

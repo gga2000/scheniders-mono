@@ -57,7 +57,6 @@ export function TopMovers({ data }: TopMoversProps) {
             title={t("finances.overview.movers.title")}
             subtitle={t("finances.overview.movers.sub")}
             icon={Sparkles}
-            accent="amber"
         >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {items.map((it) => {
@@ -83,7 +82,7 @@ export function TopMovers({ data }: TopMoversProps) {
                                         )}
                                     >
                                         {isGain ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                                        <FinanceValue value={it.delta} currency="IQD" abbreviate signed />
+                                        <FinanceValue value={it.delta} currency="IQD" signed />
                                     </span>
                                 )}
                             </div>

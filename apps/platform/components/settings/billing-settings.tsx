@@ -36,7 +36,7 @@ import { WhatsAppUsageCard } from "./billing/whatsapp-usage-card";
 export function BillingSettings() {
     const { t } = useLanguage();
     const { data: tenant, isLoading: tenantLoading } = useTenant();
-    const { wallet, subscription, allPlans, transactions, isLoading, refetch } = useBilling();
+    const { wallet, subscription, allPlans, isLoading, refetch } = useBilling();
     const { requests, paymentDetails } = useWalletTopup();
     const { refresh: refreshQiCard } = useQiSavedCard();
     const inTrial = tenant?.status === "trial";
@@ -241,7 +241,7 @@ export function BillingSettings() {
                 onPrintReceipt={printReceipt}
             />
             {!exempt && tenant && <MonthlyInvoices tenantId={tenant.id} displayId={tenant.display_id} legalName={legalName} createdAt={tenant.created_at} />}
-            <WalletHistory transactions={transactions} />
+            {tenant && <WalletHistory tenantId={tenant.id} createdAt={tenant.created_at} />}
         </div>
     );
 }

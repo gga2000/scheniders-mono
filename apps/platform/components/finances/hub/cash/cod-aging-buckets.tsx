@@ -29,7 +29,6 @@ export function CODAgingBuckets({ buckets, oldestStuckDays }: Props) {
             title={t("finances.cash.aging")}
             subtitle={subtitle}
             icon={Clock3}
-            accent="amber"
         >
             {totalCount === 0 ? (
                 <div className="py-8 text-center text-sm text-muted">
@@ -60,7 +59,6 @@ export function CODAgingBuckets({ buckets, oldestStuckDays }: Props) {
                                         <FinanceValue
                                             value={b.value}
                                             currency="IQD"
-                                            abbreviate
                                             className={cn("text-[13px]", toneText(b.tone))}
                                         />
                                     </div>

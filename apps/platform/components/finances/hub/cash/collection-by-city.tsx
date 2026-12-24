@@ -26,7 +26,6 @@ export function CollectionByCity({ rows }: Props) {
                 title={t("finances.cash.cityTitle")}
                 subtitle={t("finances.cash.cityNone")}
                 icon={MapPin}
-                accent="violet"
             >
                 <div className="py-8 text-center text-sm text-muted">
                     <bdi>{t("finances.cash.cityEmpty")}</bdi>
@@ -40,7 +39,6 @@ export function CollectionByCity({ rows }: Props) {
             title={t("finances.cash.cityTitle")}
             subtitle={t("finances.cash.citySub", { count: rows.length })}
             icon={MapPin}
-            accent="violet"
         >
             <div className="space-y-2">
                 {top.map((r) => {
@@ -70,7 +68,6 @@ export function CollectionByCity({ rows }: Props) {
                                     <FinanceValue
                                         value={r.delivered_value}
                                         currency="IQD"
-                                        abbreviate
                                         className="text-[12px] text-muted"
                                     />
                                 </div>

@@ -123,13 +123,19 @@ vi.mock("@/hooks/use-billing", () => ({
         wallet: { balance_iqd: state.balance, threshold_iqd: 5000, total_charged_iqd: 0, total_topped_up_iqd: 0 },
         subscription: state.sub,
         allPlans: PLANS,
-        transactions: state.transactions,
         isLoading: false,
         refetch: () => undefined,
     }),
     useTrialOrderCount: (enabled: boolean) => ({ data: enabled ? state.trialOrders : undefined }),
 }));
 
+vi.mock("@/hooks/use-wallet-month", () => ({
+    // Newest first in the state, oldest first from the read. Every row sits in the month that is open.
+    useWalletMonth: (_tenant: string, _month: string, current: boolean) => ({
+        data: { transactions: current ? [...state.transactions].reverse() : [], openingBalance: 0 },
+        isError: false,
+    }),
+}));
 vi.mock("@/hooks/use-billing-lock", async (importOriginal) => {
     const real = await importOriginal<typeof import("@/hooks/use-billing-lock")>();
     return { ...real, useBillingLock: () => ({ data: state.lock }) };
@@ -242,6 +248,11 @@ function request(partial: Partial<TopupRequest>): TopupRequest {
 
 function show() {
     return render(<LanguageProvider><BillingSettings /></LanguageProvider>);
+}
+
+/** The wallet history is one line a month: this opens the current one. */
+function openMonth() {
+    fireEvent.click(within(screen.getByTestId("wallet-history")).getAllByRole("button")[0]);
 }
 
 beforeEach(() => {
@@ -381,6 +392,7 @@ describe("BillingSettings", () => {
             tx({ type: "topup", amount_iqd: 25_000, payment_method: "zain_cash", description: "Top-up by Zain Cash" }),
         ];
         show();
+        openMonth();
         expect(screen.getByText("طلب واصل #4370")).toBeTruthy();
         expect(screen.getByText("رسالة واتساب، طلب #4371")).toBeTruthy();
         expect(screen.getByText("واتساب تأكيد، طلب #4372")).toBeTruthy();
@@ -763,6 +775,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
             tx({ id: "g3", type: "gift", amount_iqd: 0, gift_kind: "free_unlock", gift_days: 14, gift_worth_iqd: 0, gift_until: "2026-12-20T10:00:00Z" }),
         ];
         show();
+        openMonth();
         const gifts = screen.getAllByTestId("wallet-gift");
         expect(gifts.map((row) => row.querySelector("bdi")?.textContent)).toEqual([
             "هدية من فيرمي: 7 أيام مجاناً بقيمة ⁧2,100 د.ع⁩، لغاية 10 كانون الأول",
@@ -796,6 +809,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
     it("a top-up our staff took back is named plainly, never with the staff's reason", () => {
         state.transactions = [tx({ type: "adjustment", amount_iqd: -50_000, description: "Taken back: wrong shop", reference_id: "take_back:t1" })];
         show();
+        openMonth();
         expect(screen.getByText("شحن رجعناه")).toBeTruthy();
         expect(screen.queryByText(/wrong shop/)).toBeNull();
     });
@@ -807,6 +821,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
             tx({ amount_iqd: -2500, description: "Add-on extra_member x2 (rest of this month)" }),
         ];
         show();
+        openMonth();
         expect(screen.getByText("رجّعنا رسم الطلب #4370")).toBeTruthy();
         expect(screen.getByText("ترقية إلى الفريق (باقي الشهر)")).toBeTruthy();
         expect(screen.getByText("أعضاء إضافيين بالفريق +2 (باقي الشهر)")).toBeTruthy();

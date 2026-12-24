@@ -3,7 +3,7 @@
 import { PageSkeleton } from "@scheniders/ui/skeletons";
 import { useFinanceOrders } from "@/hooks/use-finance-orders";
 import { useLanguage } from "@/hooks/use-language";
-import { RefundsTab } from "@/components/finances/hub/refunds/refunds-tab";
+import { ReturnsView } from "./returns/returns-view";
 
 interface ReturnsPanelProps {
     period: { start: Date; end: Date };
@@ -11,7 +11,7 @@ interface ReturnsPanelProps {
 }
 
 /**
- * The Returns tab: today's refunds screen, unchanged. It is the only tab that
+ * The Returns tab. It is the only tab that
  * still reads the period's orders, so they load here, when the tab is opened.
  */
 export function ReturnsPanel({ period, compareRange }: ReturnsPanelProps) {
@@ -27,5 +27,5 @@ export function ReturnsPanel({ period, compareRange }: ReturnsPanelProps) {
         );
     }
     if (loading) return <PageSkeleton />;
-    return <RefundsTab orders={orders} period={period} compareRange={compareRange} />;
+    return <ReturnsView orders={orders} period={period} compareRange={compareRange} />;
 }
