@@ -9,6 +9,7 @@ import { setSidebarCollapsed, useHydrated, useSidebarCollapsed } from "@/hooks/u
 import { cn } from "@/lib/utils";
 import { PageGuard } from "@/components/auth/role-guard";
 import { AppPhoneLine } from "@/components/android/app-phone-line";
+import { WaitingPhotos } from "@/components/mobile/product-photos/waiting-photos";
 import { TrialBanner } from "@/components/billing/trial-banner";
 import { TenantPausedBanner } from "@/components/billing/tenant-paused-banner";
 import { PasswordReminderBanner } from "@/components/auth/password-reminder-banner";
@@ -160,6 +161,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     <TenantPausedBanner />
                     <PasswordReminderBanner />
                     <AppPhoneLine />
+                    <WaitingPhotos />
                     <TopBar
                         onMenuClick={() => handleSetMobileMenuOpen(true)}
                         isMobile={isMobile}

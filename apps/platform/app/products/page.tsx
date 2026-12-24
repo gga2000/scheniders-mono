@@ -14,11 +14,13 @@ import { productWriteErrorKey } from "@/lib/product-write-error";
 import { Product, getStockStatus, supabase } from "@/lib/supabase";
 import { productRepository } from "@/lib/repositories/product-repository";
 import { useQuery } from "@tanstack/react-query";
+import { QuietLink } from "@/components/layout/quiet-link";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/layout/page-transition";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import {
+    Camera,
     Search,
     Package,
     ChevronDown,
@@ -907,6 +909,17 @@ function ProductsContent() {
 
                             </div>
                         </div>
+
+                        {/* Phones only: the camera page (components/mobile/product-photos). */}
+                        {canEditProducts && (
+                            <QuietLink
+                                href="/products/photos"
+                                className="flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-[#d91f36] text-lg font-bold text-white md:hidden"
+                            >
+                                <Camera className="h-6 w-6" aria-hidden />
+                                {t("photos.open")}
+                            </QuietLink>
+                        )}
 
                         <div className="flex items-center gap-3 flex-wrap shrink-0">
                             <ExportMenu
