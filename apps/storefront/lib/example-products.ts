@@ -45,8 +45,12 @@ function toProduct(e: ExampleProduct, tenantId: string, locale: LocaleCode, orde
     // A shopper must never see a sale that is not there.
     compare_at_price: live ? null : (e.compare_at_price ?? null),
     image_url: e.image_url,
-    gallery_urls: [],
-    feature_cards: e.features.map((f) => ({ title: pick(f.title_i18n, locale), body: pick(f.body_i18n, locale) })),
+    gallery_urls: e.gallery_urls,
+    feature_cards: e.features.map((f) => ({
+      title: pick(f.title_i18n, locale),
+      body: pick(f.body_i18n, locale),
+      image_url: f.image_url,
+    })),
     stock_quantity: 20,
     reserved_quantity: 0,
     sku: null,

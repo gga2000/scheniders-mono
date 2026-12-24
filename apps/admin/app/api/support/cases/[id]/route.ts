@@ -144,13 +144,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         .from("support_messages")
         .select("id, case_id, sender_kind, sender_name, body, context, created_at")
         .eq("case_id", id)
-        .order("created_at", { ascending: true })
+        // The newest ones, turned back below: oldest first, a long
+        // conversation stopped showing what the owner just wrote.
+        .order("created_at", { ascending: false })
         .limit(500),
       supabase
         .from("support_case_notes")
         .select(SUPPORT_CASE_NOTE_COLUMNS)
         .eq("case_id", id)
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(200),
     ]);
     if (caseRead.error) throw caseRead.error;
@@ -159,7 +161,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (notes.error) throw notes.error;
     const supportCase = supportCaseFromRead(caseRead.data as unknown as SupportCaseRead);
 
-    const rows = (messages.data ?? []) as Omit<SupportMessageRow, "screenshot_url" | "voice_url">[];
+    const rows = ((messages.data ?? []) as Omit<SupportMessageRow, "screenshot_url" | "voice_url">[]).reverse();
     const [shop, shotLinks, voiceLinks] = await Promise.all([
       loadShopCard(supabase, supportCase.tenant_id, id, auth.user.id),
       signPaths(supabase, SUPPORT_SHOT_BUCKET, filePaths(rows, supportCase.tenant_id, "screenshot")),
@@ -175,7 +177,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           voice_url: row.context.voice ? (voiceLinks.get(row.context.voice) ?? null) : null,
         }),
       ),
-      notes: (notes.data ?? []) as SupportCaseNote[],
+      notes: ((notes.data ?? []) as SupportCaseNote[]).reverse(),
       shop,
     });
   } catch (error) {

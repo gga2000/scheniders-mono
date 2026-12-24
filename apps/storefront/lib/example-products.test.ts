@@ -25,12 +25,14 @@ const TEMPLATE = {
 const PUBLIC = join(__dirname, "..", "public");
 
 describe("example products", () => {
-  it("gives every kind of shop four products, each with its photo on disk", () => {
+  it("gives every kind of shop four products, each with its five photos on disk", () => {
     for (const kind of EXAMPLE_PRODUCT_KINDS) {
       const list = exampleProductsFor(kind);
       expect(list).toHaveLength(4);
       for (const e of list) {
-        expect(existsSync(join(PUBLIC, e.image_url))).toBe(true);
+        const photos = [e.image_url, ...e.gallery_urls, ...e.features.map((f) => f.image_url)];
+        expect(new Set(photos).size).toBe(5);
+        for (const url of photos) expect(existsSync(join(PUBLIC, url))).toBe(true);
         expect(Number.isInteger(e.price)).toBe(true);
         expect(e.name_i18n.ar && e.name_i18n.en).toBeTruthy();
         expect(e.description_i18n.ar && e.description_i18n.en).toBeTruthy();
@@ -52,7 +54,9 @@ describe("example products", () => {
     for (const p of ar) {
       expect(p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX)).toBe(true);
       expect(p.tenant_id).toBe("t1");
-      expect(p.feature_cards?.length).toBeGreaterThan(0);
+      expect(p.gallery_urls).toHaveLength(2);
+      expect(p.feature_cards).toHaveLength(2);
+      for (const card of p.feature_cards ?? []) expect(card.image_url).toBeTruthy();
     }
   });
 
