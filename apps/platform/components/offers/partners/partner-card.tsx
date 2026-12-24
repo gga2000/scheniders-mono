@@ -45,7 +45,7 @@ export function PartnerCard({ partner, balance, codes, storeUrl, canEdit, onPay,
                 {orders > 0 && <OutcomeBar counts={{ ...balance, orders }} />}
             </div>
             <div className="flex flex-col gap-3">
-                <dl className="grid grid-cols-4 gap-4">
+                <dl className="grid grid-cols-[0.6fr_1fr_1fr_1.25fr] gap-3">
                     <Figure label={t("offers.pt.delivered")}>{balance.delivered.toLocaleString("en-US")}</Figure>
                     <Figure label={t("offers.pt.earned")}>
                         <MoneyFigure amount={balance.earned} />
@@ -84,7 +84,7 @@ function Figure({ label, lit = false, children }: { label: string; lit?: boolean
     return (
         <div className={cn("flex flex-col gap-1", lit && "-my-2 rounded-2xl bg-[#EFFF00] px-3 py-2 text-[#121212]")}>
             <dt className={cn("text-left text-xs font-semibold", lit ? "text-[#121212]/70" : "text-muted")}>{label}</dt>
-            <dd className="text-left text-xl font-black tabular-nums">{children}</dd>
+            <dd className="text-left text-lg font-black tabular-nums min-[1400px]:text-xl">{children}</dd>
         </div>
     );
 }

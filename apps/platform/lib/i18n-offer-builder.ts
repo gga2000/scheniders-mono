@@ -228,7 +228,7 @@ export const ar: Record<string, string> = {
     "ob.g.scope": "على شنو",
     "ob.g.cond": "بس إذا",
     "ob.g.when": "إيمتى",
-    "ob.g.how": "شلون يوصله",
+    "ob.g.how": "الطريقة",
     "ob.p.how": "شلون ياخذه الزبون؟",
     "ob.guide.how": "يطلع وحده لكل زبون، أو بس بكود أو رابط ترسله انت. وهنا تحدد شكد مرة ينستعمل.",
     "ob.how.auto": "يطلع وحده",

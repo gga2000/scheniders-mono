@@ -150,7 +150,7 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
                     <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_320px]">
                         <div className="flex flex-col gap-6">
                             <Part title={t("offers.pt.n.who")}>
-                                <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("offers.pt.n.handle")}>
+                                <div className="flex flex-wrap gap-1" role="group" aria-label={t("offers.pt.n.handle")}>
                                     {PLATFORMS.map((p) => {
                                         const Icon = PLATFORM_ICONS[p];
                                         return (
@@ -159,7 +159,7 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
                                                 type="button"
                                                 aria-pressed={platform === p}
                                                 onClick={() => setPlatform(p)}
-                                                className={cn("inline-flex h-10 items-center gap-1.5 rounded-full border px-2.5 text-sm font-bold", platform === p ? "border-[#121212] bg-[#EFFF00] text-[#121212]" : "border-[var(--card-border)] text-foreground hover:border-[var(--ink)]/50")}
+                                                className={cn("inline-flex h-10 items-center gap-1 rounded-full border px-2 text-[13px] font-bold", platform === p ? "border-[#121212] bg-[#EFFF00] text-[#121212]" : "border-[var(--card-border)] text-foreground hover:border-[var(--ink)]/50")}
                                                 data-testid={`offer-partner-platform-${p}`}
                                             >
                                                 <Icon className="h-4 w-4" aria-hidden="true" />
