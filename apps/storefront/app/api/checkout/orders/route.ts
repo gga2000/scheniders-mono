@@ -11,6 +11,7 @@ import {
 import { submitCheckout } from "@/app/actions/checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { isDraftViewRequest } from "@/lib/draft-view";
+import { noKeyCookie, offCookie, readVisitorOffers } from "@/lib/offer-key";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -91,6 +92,8 @@ export const checkoutOrderBodySchema = z.object({
   /** The order form's add-on box was on screen: its bump id, counted as
    *  shown for the merchant's Offers page (checked against the order). */
   offer_shown: z.string().uuid().optional(),
+  /** Offers the page counted into the total it showed (see checkout-payload). */
+  offers_shown: z.array(z.string().uuid()).max(20).optional(),
   /** The total the order button showed, delivery included: an order that
    *  comes to more is not placed (`totalChanged`). */
   shown_total: z.number().min(0).optional(),
@@ -161,6 +164,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       loyaltyOrderNumber: data.loyalty_order_number,
       referralCode: data.referral_code,
       ...(data.offer_shown ? { offerShown: data.offer_shown } : {}),
+      ...(data.offers_shown && data.offers_shown.length > 0 ? { offersShown: data.offers_shown } : {}),
       ...(data.shown_total !== undefined ? { shownTotal: data.shown_total } : {}),
       delivery: data.delivery,
       ...(data.gift ? { gift: data.gift } : {}),
@@ -185,7 +189,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       })),
     };
 
-    const result = await submitCheckout(payload);
+    const { dropOffers, ...result } = await submitCheckout(payload);
 
     // A replayed submit — the same idempotency key (EC17) or the soft
     // duplicate guard — answers an order whose purchase and experiment rows
@@ -231,6 +235,16 @@ export async function POST(req: Request): Promise<NextResponse> {
         status: 429,
         headers: { "Retry-After": String(result.retryAfterSeconds) },
       });
+    }
+    // An offer the page showed no longer holds: this browser stops getting
+    // it, and the page reads its prices again (`offersChanged`).
+    if (dropOffers) {
+      const res = NextResponse.json(result, { status: 422 });
+      const jar = await cookies();
+      const { off } = readVisitorOffers(data.tenant_id, (name) => jar.get(name)?.value);
+      if (dropOffers.offerIds.length > 0) res.cookies.set(offCookie([...off, ...dropOffers.offerIds]));
+      if (dropOffers.key) res.cookies.set(noKeyCookie());
+      return res;
     }
     // A platform failure (the database did not answer) is not the order's
     // fault: 503 tells the client the same request — same idempotency key —

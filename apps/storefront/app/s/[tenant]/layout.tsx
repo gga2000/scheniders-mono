@@ -18,6 +18,8 @@ import { resolveV2PageMetadata } from "@/lib/storefront-runtime";
 import { BrokenImageGuard } from "@/components/broken-image-guard";
 import { CartHydrator } from "@/components/cart-hydrator";
 import { HtmlLang } from "@/components/html-lang";
+import { OfferKeyStrip } from "@/components/offer-key-strip";
+import { offerStripFor } from "@/lib/offer-strip";
 import { SchneidersAnalyticsPixels } from "@/components/schneiders/analytics-pixels";
 import { visitorExternalIdHash } from "@/lib/capi-context";
 import { SchneidersNewsletterPopup } from "@/components/schneiders/newsletter-popup";
@@ -219,6 +221,8 @@ export default async function TenantLayout({ params, children }: Props) {
   // The pixel's per-visitor external id; the order's server event sends it too.
   // Draft view and the hub's live preview are the merchant, not a shopper.
   const merchantView = Boolean(tenant.is_draft_view) || (await isQuietViewRequest());
+  // The code or link this shopper came with ("Sara's discount is on").
+  const offerStrip = merchantView ? null : await offerStripFor(tenant.id, currentLocale);
   const visitorExternalId = merchantView ? null : await visitorExternalIdHash(tenant.id);
 
   return (
@@ -297,6 +301,7 @@ export default async function TenantLayout({ params, children }: Props) {
             section (P1-6) — it reads `store_config_v2.enabled_locales` off
             the tenant in the section ctx and `runtime.locale`, so nothing
             floats over page content any more. */}
+        <OfferKeyStrip strip={offerStrip} />
         {children}
       </div>
       <BrokenImageGuard />

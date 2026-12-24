@@ -10,6 +10,11 @@
 // governorates). A price offer with none becomes the product's price on
 // every page; with one, the cart gives it as a discount once the cart
 // meets it. A delivery offer lowers the fee.
+//
+// An offer reaches the shopper by itself, or only with a code or a link
+// (access "key", public.offer_codes). Only such an offer can take one sum off
+// the whole order. Its limits (the first N orders, once per phone) are held
+// by the checkout.
 // =====================================================================
 import { z } from "zod";
 import {
@@ -22,7 +27,9 @@ import {
 } from "@scheniders/shared";
 
 export type ScopeKind = "store" | "group" | "products";
-export type RewardKind = "percent" | "amount" | "fixed_price" | "free_delivery" | "delivery_fee";
+export type RewardKind = "percent" | "amount" | "fixed_price" | "free_delivery" | "delivery_fee" | "order_amount";
+/** By itself, or only with a code or a link. */
+export type OfferAccess = "auto" | "key";
 
 export const builderOfferSchema = z.object({
     id: z.string(),
@@ -33,13 +40,17 @@ export const builderOfferSchema = z.object({
     min_subtotal_iqd: z.number().nullable(),
     min_pieces: z.number().nullable(),
     governorates: z.array(z.string()).nullable(),
-    reward_kind: z.enum(["percent", "amount", "fixed_price", "free_delivery", "delivery_fee"]),
+    reward_kind: z.enum(["percent", "amount", "fixed_price", "free_delivery", "delivery_fee", "order_amount"]),
     reward_value: z.number().nullable(),
     is_active: z.boolean(),
     combines: z.boolean(),
     starts_at: z.string().nullable(),
     ends_at: z.string().nullable(),
     loss_confirmed_at: z.string().nullable(),
+    access: z.enum(["auto", "key"]),
+    max_orders: z.number().nullable(),
+    once_per_phone: z.boolean(),
+    show_left: z.boolean(),
     created_at: z.string(),
 });
 export type BuilderOfferRow = z.infer<typeof builderOfferSchema>;
@@ -66,6 +77,12 @@ export interface OfferDraft {
     startsOn: string | null;
     endsOn: string | null;
     isActive: boolean;
+    access: OfferAccess;
+    /** The first N orders only; null = no end to them. */
+    maxOrders: number | null;
+    oncePerPhone: boolean;
+    /** The store tells shoppers how many are left. */
+    showLeft: boolean;
 }
 
 export const NEW_DRAFT: OfferDraft = {
@@ -81,6 +98,10 @@ export const NEW_DRAFT: OfferDraft = {
     startsOn: null,
     endsOn: null,
     isActive: true,
+    access: "auto",
+    maxOrders: null,
+    oncePerPhone: false,
+    showLeft: false,
 };
 
 const GOVERNORATE_CODES = new Set<string>(IRAQ_GOVERNORATES.map((g) => g.code));
@@ -119,11 +140,18 @@ export function draftFromRow(row: BuilderOfferRow): OfferDraft {
         startsOn: row.starts_at ? baghdadDay(row.starts_at) : null,
         endsOn: row.ends_at ? lastDay(row.ends_at) : null,
         isActive: row.is_active,
+        access: row.access,
+        maxOrders: row.max_orders,
+        oncePerPhone: row.once_per_phone,
+        showLeft: row.show_left,
     };
 }
 
+/** The most orders a limited offer can count to (offers_max_orders_check). */
+export const MAX_ORDERS_LIMIT = 100_000;
+
 /** What the draft is missing before it can be saved; null when ready. */
-export type DraftProblem = "products" | "group" | "value" | "percent" | "dates" | "fixed_high";
+export type DraftProblem = "products" | "group" | "value" | "percent" | "dates" | "fixed_high" | "max_orders";
 
 export function draftProblem(d: OfferDraft, basePrices: readonly number[]): DraftProblem | null {
     if (d.scopeKind === "products" && d.productIds.length === 0) return "products";
@@ -135,6 +163,7 @@ export function draftProblem(d: OfferDraft, basePrices: readonly number[]): Draf
         if (d.rewardKind === "fixed_price" && basePrices.length > 0 && basePrices.every((p) => v >= p)) return "fixed_high";
     }
     if (d.startsOn && d.endsOn && d.endsOn < d.startsOn) return "dates";
+    if (d.maxOrders !== null && (d.maxOrders < 1 || d.maxOrders > MAX_ORDERS_LIMIT)) return "max_orders";
     return null;
 }
 
@@ -154,6 +183,10 @@ export function rowFromDraft(d: OfferDraft, name: string): Omit<BuilderOfferRow,
         combines: true,
         starts_at: d.startsOn ? dayStart(d.startsOn) : null,
         ends_at: d.endsOn ? dayEnd(d.endsOn) : null,
+        access: d.access,
+        max_orders: d.maxOrders,
+        once_per_phone: d.oncePerPhone,
+        show_left: d.showLeft && d.maxOrders !== null,
     };
 }
 
@@ -205,7 +238,12 @@ export function keptByProduct(
               : 0;
     return products
         .map((p) => {
-            const after = reward && !isDeliveryReward(d.rewardKind) ? (offerUnitPrice(reward, p.price) ?? p.price) : p.price;
+            const after =
+                reward?.kind === "order_amount"
+                    ? Math.max(0, p.price - reward.value)
+                    : reward && !isDeliveryReward(d.rewardKind)
+                      ? (offerUnitPrice(reward, p.price) ?? p.price)
+                      : p.price;
             return {
                 id: p.id,
                 name: p.short_name?.trim() || p.name,
@@ -224,9 +262,10 @@ export function draftAsRule(d: OfferDraft) {
     return offerRuleFromRow({ ...row, id: d.id ?? "draft", is_active: true, starts_at: null, ends_at: null } satisfies OfferRow);
 }
 
-/** Does the draft give a price discount only when the cart meets a condition? */
+/** Is the draft's discount taken off in the cart, not on the product's price?
+ *  With a condition, or when only a code or a link opens it. */
 export function isConditionalPrice(d: OfferDraft): boolean {
-    return !isDeliveryReward(d.rewardKind) && (!!d.minSubtotalIqd || (!!d.minPieces && d.minPieces > 1) || d.governorates.length > 0);
+    return !isDeliveryReward(d.rewardKind) && (d.access === "key" || !!d.minSubtotalIqd || (!!d.minPieces && d.minPieces > 1) || d.governorates.length > 0);
 }
 
 /** Where the shopper first meets the offer, for the Offers page's steps:
