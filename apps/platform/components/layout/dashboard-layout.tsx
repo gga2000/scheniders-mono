@@ -19,6 +19,7 @@ import { AmbientBackdrop } from "./ambient-backdrop";
 import { usePageTabTitle } from "@/hooks/use-page-tab-title";
 import { useJustChanged } from "@/hooks/use-just-changed";
 import { PhonePageGate } from "@/components/mobile/shell/phone-page-gate";
+import { hidesPhoneTabBar } from "@/lib/phone-app";
 
 // The phone app's bottom bar (lib/phone-app.ts). Only phones render it, so the
 // computer view never downloads it.
@@ -115,6 +116,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         );
     }
 
+    // Full-screen phone pages (the photo page's shutter) keep the bottom edge for themselves.
+    const phoneBar = isMobile && !hidesPhoneTabBar(pathname ?? "");
+
     const getMainMargin = () => {
         if (!hydrated) return "0px";
         if (isMobile) return "0px";
@@ -156,7 +160,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     style={{
                         marginLeft: getMainMargin(),
                         // Room for the phone app's bottom bar; a computer has none.
-                        paddingBottom: isMobile ? "calc(var(--mobile-nav-height) + var(--safe-area-bottom))" : "0",
+                        paddingBottom: phoneBar ? "calc(var(--mobile-nav-height) + var(--safe-area-bottom))" : "0",
                         // Exposes the sidebar offset to the sticky header so its
                         // surface can bleed full-width behind the floating sidebar.
                         ["--app-sidebar-gutter" as string]: getMainMargin(),
@@ -179,7 +183,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                         </PageGuard>
                     </div>
                 </main>
-                {isMobile && <PhoneTabBar />}
+                {phoneBar && <PhoneTabBar />}
             </div>
         </SidebarContext.Provider>
         </ComputerSetupGate>

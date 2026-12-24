@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPUTER_ONLY_PAGES, COMPUTER_TOOL_KEYS, PHONE_TABS, computerOnlyPage, phoneTabFor } from "@/lib/phone-app";
+import { COMPUTER_ONLY_PAGES, COMPUTER_TOOL_KEYS, PHONE_TABS, computerOnlyPage, hidesPhoneTabBar, phoneTabFor } from "@/lib/phone-app";
 import { translations } from "@/lib/i18n";
 
 describe("phone app map", () => {
@@ -27,6 +27,12 @@ describe("phone app map", () => {
 
     it("never closes the screen shoppers look at", () => {
         expect(computerOnlyPage("/till/customer")).toBeNull();
+    });
+
+    it("hides the bar only on full-screen phone pages", () => {
+        expect(hidesPhoneTabBar("/products/photos")).toBe(true);
+        expect(hidesPhoneTabBar("/products")).toBe(false);
+        expect(hidesPhoneTabBar("/orders")).toBe(false);
     });
 
     it("has every name in both languages", () => {

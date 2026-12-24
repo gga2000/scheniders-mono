@@ -57,3 +57,13 @@ export const COMPUTER_TOOL_KEYS: readonly string[] = [
     "nav.ads",
     "nav.till",
 ];
+
+/**
+ * Phone pages that take the whole screen and put their own main button where
+ * the bottom bar sits (the product photo page's shutter). The bar hides on them.
+ */
+export const PHONE_FULL_SCREEN_PAGES: readonly string[] = ["/products/photos"];
+
+export function hidesPhoneTabBar(pathname: string): boolean {
+    return PHONE_FULL_SCREEN_PAGES.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
