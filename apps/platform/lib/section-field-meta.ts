@@ -99,8 +99,8 @@ const GENERIC_FIELD_LABELS: Record<string, EditorString> = {
     mode: { en: "Mode", ar: "الطريقة", ku: "شێواز" },
     query: { en: "Search query", ar: "كلمة البحث", ku: "پرسی گەڕان" },
     handle: { en: "Handle", ar: "المعرّف", ku: "ناسێنەر" },
-    category_id: { en: "Category", ar: "الفئة", ku: "پۆل" },
-    category_slug: { en: "Category", ar: "الفئة", ku: "پۆل" },
+    category_id: { en: "Category", ar: "التصنيف", ku: "پۆل" },
+    category_slug: { en: "Category", ar: "التصنيف", ku: "پۆل" },
     product_ids: { en: "Chosen products", ar: "المنتجات المختارة", ku: "بەرهەمە هەڵبژێردراوەکان" },
     manual_skus: { en: "Product codes (SKU)", ar: "أكواد المنتجات (SKU)", ku: "کۆدی بەرهەمەکان (SKU)" },
     analytics_tag: { en: "Analytics tag", ar: "وسم التحليلات", ku: "تاگی شیکاری" },
@@ -130,7 +130,7 @@ const GENERIC_FIELD_HELP: Record<string, EditorString> = {
     target_iso: { en: "Date and time the countdown reaches zero.", ar: "التاريخ والوقت اللي يوصل بيه العدّاد للصفر.", ku: "بەروار و کاتی گەیشتنی ژمێرەر بە سفر." },
     discount_code: { en: "The code your customer types at checkout.", ar: "الكود اللي يكتبه زبونك وقت الدفع.", ku: "ئەو کۆدەی کڕیارەکەت لە کاتی پارەداندا دەینووسێت." },
     threshold_iqd: { en: "Offer applies from this order total.", ar: "العرض يشتغل من هذا المجموع وفوق.", ku: "ئۆفەرەکە لەم کۆیەوە دەستپێدەکات." },
-    secondary_cta_value: { en: "Phone number, or category link — depends on the type above.", ar: "رقم موبايل أو رابط فئة — حسب النوع اللي فوق.", ku: "ژمارەی تەلەفۆن یان بەستەری پۆل — بەپێی جۆرەکەی سەرەوە." },
+    secondary_cta_value: { en: "Phone number, or category link — depends on the type above.", ar: "رقم موبايل أو رابط تصنيف — حسب النوع اللي فوق.", ku: "ژمارەی تەلەفۆن یان بەستەری پۆل — بەپێی جۆرەکەی سەرەوە." },
 };
 
 /* ── Promise notes — fields the store reads by the shop's settings ── */
@@ -229,7 +229,7 @@ const ENUM_VALUE_LABELS: Record<string, EditorString> = {
     whatsapp: { en: "WhatsApp", ar: "واتساب", ku: "واتساپ" },
     call: { en: "Call", ar: "اتصال", ku: "پەیوەندی" },
     none: { en: "None", ar: "بدون", ku: "هیچ" },
-    category_link: { en: "Category link", ar: "رابط فئة", ku: "بەستەری پۆل" },
+    category_link: { en: "Category link", ar: "رابط تصنيف", ku: "بەستەری پۆل" },
     grid: { en: "Grid", ar: "شبكة", ku: "تۆڕ" },
     list: { en: "List", ar: "قائمة", ku: "لیست" },
     carousel: { en: "Carousel", ar: "شريط متحرك", ku: "کارۆسێل" },

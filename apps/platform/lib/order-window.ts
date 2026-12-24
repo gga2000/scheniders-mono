@@ -55,6 +55,20 @@ export function addDaysToDayKey(day: string, days: number): string {
     return new Date(Date.parse(`${day}T00:00:00.000Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
+/**
+ * PostgREST `or` filter for "the first non-null of these timestamp columns is
+ * inside [start, end)": the SQL COALESCE(a, b) a sale's day is read with,
+ * written as one branch per column.
+ */
+export function firstNonNullWithin(columns: readonly string[], start: string, end: string): string {
+    return columns
+        .map((col, i) => {
+            const empty = columns.slice(0, i).map((c) => `${c}.is.null`);
+            return `and(${[...empty, `${col}.gte.${start}`, `${col}.lt.${end}`].join(",")})`;
+        })
+        .join(",");
+}
+
 /** The instant a Baghdad calendar day starts. */
 export function baghdadDayStart(day: string): number {
     return Date.parse(`${day}T00:00:00.000Z`) - BAGHDAD_OFFSET_MS;

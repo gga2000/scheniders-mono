@@ -1078,7 +1078,8 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
                                 : (status === "cancelled" || status === "rejected")
                                     ? order.rejection_reason
                                     : undefined,
-                            delivered_at: status === "delivered" ? new Date().toISOString() : order.delivered_at,
+                            // The database keeps the first day between delivered and completed.
+                            delivered_at: status === "delivered" && order.status !== "completed" ? new Date().toISOString() : order.delivered_at,
                             // Deliberately NOT stamping `updated_at` here: a
                             // client-clock value would be compared against real
                             // server timestamps by the realtime dedup and could

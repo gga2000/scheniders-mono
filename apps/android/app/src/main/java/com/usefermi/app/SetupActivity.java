@@ -20,6 +20,7 @@ import androidx.core.app.NotificationManagerCompat;
  */
 public final class SetupActivity extends Activity {
     private static final int REQUEST_NOTIFICATIONS = 1;
+    private static final int REQUEST_THEN_CONTINUE = 2;
 
     private TextView status;
     private Button openSettings;
@@ -35,16 +36,26 @@ public final class SetupActivity extends Activity {
         findViewById(R.id.test_ring).setOnClickListener(v -> testRing());
         openSettings.setOnClickListener(v -> openNotificationSettings());
         findViewById(R.id.continue_button).setOnClickListener(v -> {
-            Device.markSetupDone(this);
-            // Opened exactly as the home screen icon opens it: in a new task.
-            // Without NEW_TASK the TWA launcher restarts itself in one, and the
-            // restarted copy, seeing the first copy not yet gone, takes the TWA
-            // for already open and closes, so the app vanishes instead of
-            // showing the sign-in page.
-            startActivity(new Intent(this, FermiLauncherActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-            finish();
+            // Someone who skips the test ring is still asked: this is the only
+            // screen that asks, and without a yes the phone never rings.
+            if (needsPermissionPrompt()) {
+                requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, REQUEST_THEN_CONTINUE);
+                return;
+            }
+            continueToApp();
         });
+    }
+
+    private void continueToApp() {
+        Device.markSetupDone(this);
+        // Opened exactly as the home screen icon opens it: in a new task.
+        // Without NEW_TASK the TWA launcher restarts itself in one, and the
+        // restarted copy, seeing the first copy not yet gone, takes the TWA
+        // for already open and closes, so the app vanishes instead of
+        // showing the sign-in page.
+        startActivity(new Intent(this, FermiLauncherActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        finish();
     }
 
     @Override
@@ -79,6 +90,8 @@ public final class SetupActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == REQUEST_NOTIFICATIONS) ringOrExplain();
+        // Yes or no, the person asked to go on; the site reminds them when it is off.
+        if (requestCode == REQUEST_THEN_CONTINUE) continueToApp();
     }
 
     private void ringOrExplain() {

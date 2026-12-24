@@ -46,6 +46,8 @@ export async function readReportOrders(client: SupabaseClient, tenantId: string,
             .is("deleted_at", null)
             // Stock taken in person is not a sale: Orders and the dashboard leave it out too.
             .is("take_kind", null)
+            // A test order is never a sale: Finances and the exports leave it out too.
+            .not("is_test", "is", true)
             .neq("status", "pending_checkout")
             .or(inDays)
             // A stable order is what makes offset paging complete.

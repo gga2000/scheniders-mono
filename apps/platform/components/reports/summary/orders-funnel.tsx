@@ -90,7 +90,7 @@ export function OrdersFunnel({ funnel, returns, ordersHref, onOpenReturns }: Ord
     ];
 
     return (
-        <section className="rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)] px-6 py-5" data-testid="orders-funnel">
+        <section className="rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)] px-6 py-5 max-md:px-4" data-testid="orders-funnel">
             <div className="flex items-center gap-2">
                 <h2 className="text-[17px] font-semibold text-foreground">{t("reports.funnel.title")}</h2>
                 <InfoTip text={t("reports.funnel.hint")} textDir={dir} />
@@ -105,7 +105,7 @@ export function OrdersFunnel({ funnel, returns, ordersHref, onOpenReturns }: Ord
                     return (
                         <li
                             key={step.key}
-                            className="grid grid-cols-[112px_minmax(0,1fr)_96px_minmax(0,340px)] items-center gap-4 border-t border-[var(--card-border)] py-2.5 first:border-t-0"
+                            className="grid grid-cols-[112px_minmax(0,1fr)_96px_minmax(0,340px)] items-center gap-4 border-t border-[var(--card-border)] py-2.5 max-md:grid-cols-[84px_minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-2 first:border-t-0"
                             data-step={step.key}
                         >
                             <span className="text-left text-[14px] font-semibold text-foreground" dir={dir}>{step.label}</span>
@@ -118,7 +118,7 @@ export function OrdersFunnel({ funnel, returns, ordersHref, onOpenReturns }: Ord
                                     <span className="ms-1.5 text-[12px] font-medium text-muted" data-share>{Math.round(share)}%</span>
                                 )}
                             </span>
-                            <span className="flex flex-wrap gap-1.5">
+                            <span className="flex flex-wrap gap-1.5 max-md:col-span-3 max-md:empty:hidden">
                                 {step.leaks.map((l) => {
                                     const chip = cn("whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium transition-colors", LEAK_TONE[l.tone]);
                                     return l.status === null ? (

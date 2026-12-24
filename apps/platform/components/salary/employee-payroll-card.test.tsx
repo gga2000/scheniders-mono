@@ -54,6 +54,21 @@ describe("EmployeePayrollCard ledger", () => {
         expect(screen.getByText(/140\.5×1,000/)).toBeTruthy();
     });
 
+    it("a paid period shows what was handed over, not the net (PT-14)", () => {
+        renderCard({
+            ...payrollEmployees[0],
+            overlappingPayroll: { id: "r1", period_start: "2026-10-01", period_end: "2026-10-31", net_salary: 150_001, amount_paid: 0, paid_at: "2026-10-31T10:00:00Z", fullyCovered: true },
+        });
+        expect(screen.queryByText(/150,001/)).toBeNull();
+        expect(screen.getByText(/^0 /)).toBeTruthy();
+    });
+
+    it("says how many orders come from days the last payroll covered (PT-5)", () => {
+        const base = payrollEmployees[0];
+        renderCard({ ...base, calculation: { ...base.calculation, lateOrders: 3 } });
+        expect(screen.getByText(/^3 of them finished after the last payroll/)).toBeTruthy();
+    });
+
     it("translates the role", () => {
         renderCard(payrollEmployees[2]);
         expect(screen.getByText("Employee")).toBeTruthy();

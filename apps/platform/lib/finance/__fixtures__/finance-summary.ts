@@ -18,7 +18,7 @@ export function financeSummaryFixture(over: Partial<FinanceSummary> = {}): Finan
             { category: "other", amount: 15_000 },
         ],
         salaries_paid: 20_000,
-        courier: { prime_fee: 30_000, prime_parcels: 6, file_fee: 0, file_orders: 0 },
+        courier: { prime_fee: 30_000, prime_parcels: 6, file_fee: 0, file_orders: 0, customer_fee: 0, customer_orders: 0, refund_trip_fee: 0, refund_trips: 0 },
         cash: {
             in_transit: { count: 4, amount: 160_000 },
             stuck: { count: 1, amount: 40_000 },

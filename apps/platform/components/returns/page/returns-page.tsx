@@ -238,7 +238,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("returnsPage.title")}</h1>
                     <p className="mt-1 text-sm text-muted">{t("returnsPage.sub")}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 max-md:w-full max-md:flex-col max-md:items-stretch">
                     <span className="whitespace-nowrap text-xs text-muted">{t("returnsPage.fallbackReason")}</span>
                     <ReturnReasonPicker value={fallbackReason} onChange={setFallbackReason} options={reasonOptions} />
                 </div>
@@ -343,8 +343,9 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                 </div>
             )}
 
-            {/* Lanes read in the page's language: right to left in Arabic, parcels moving toward «استلمتها اليوم». */}
-            <div dir={dir} className="grid h-[calc(100vh-21rem)] min-h-[480px] grid-cols-3 gap-4">
+            {/* Lanes read in the page's language: right to left in Arabic, parcels moving toward «استلمتها اليوم».
+                A phone stacks them: three lanes side by side are too narrow to read there. */}
+            <div dir={dir} className="grid grid-cols-1 gap-4 md:h-[calc(100vh-21rem)] md:min-h-[480px] md:grid-cols-3">
                 <ReturnsLane
                     title={t("returnsPage.lane.onTheWay")}
                     hint={prime.connected ? t("returnsPage.lane.onTheWayHint") : undefined}

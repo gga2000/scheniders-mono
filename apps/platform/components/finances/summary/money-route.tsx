@@ -129,7 +129,8 @@ export function MoneyRoute({ summary, delivery }: MoneyRouteProps) {
     // say so here, so the two delivery figures on the page never look like they disagree.
     const part = (key: string) => delivery.parts.find((p) => p.key === key)?.amount ?? 0;
     const returnedFee = part("prime_returned_fee");
-    const bills = part("courier_bills");
+    // What the courier charged to take refunds back is a courier charge too.
+    const bills = part("courier_bills") + part("refund_trip_fee");
     const deliveryNote =
         returnedFee === 0 && bills === 0
             ? null
@@ -325,7 +326,9 @@ export function MoneyRoute({ summary, delivery }: MoneyRouteProps) {
                         <PartRow
                             part="fee"
                             label={t("fin.money.fee")}
-                            tip={[summary.courier.prime_fee > 0 ? t("fin.money.fee.note") : t("fin.money.fee.noteCourier"), deliveryNote]
+                            tip={[summary.courier.prime_fee > 0 ? t("fin.money.fee.note") : t("fin.money.fee.noteCourier"),
+                                summary.courier.customer_fee > 0 ? t("fin.money.fee.customer", { amount: money(summary.courier.customer_fee) }) : null,
+                                deliveryNote]
                                 .filter(Boolean)
                                 .join(" ")}
                             amount={split.fee}

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
 import { renderPdf } from "@/lib/pdf-browser";
 import { withFailureReport } from "@/lib/job-monitor";
+import { baghdadDayKey } from "@/lib/order-window";
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -46,7 +47,7 @@ async function handlePOST(req: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="labels-${new Date().toISOString().slice(0, 10)}.pdf"`,
+        'Content-Disposition': `attachment; filename="labels-${baghdadDayKey()}.pdf"`,
         'Cache-Control': 'no-store, no-cache, must-revalidate',
       },
     });
