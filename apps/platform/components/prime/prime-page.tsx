@@ -21,6 +21,7 @@ import { PrimePipeline } from "./prime-pipeline";
 import { PrimeParcelList } from "./prime-parcel-list";
 import { PrimeProblemsTab } from "./prime-problems-tab";
 import { PrimeReturnsTab } from "./prime-returns-tab";
+import { PrimeReviewDialog } from "./prime-review-dialog";
 import { PrimeSavedLogin } from "./prime-saved-login";
 import { PrimeStatementCard } from "./prime-statement-card";
 import { PrimeStatementsTab } from "./prime-statements-tab";
@@ -79,7 +80,9 @@ export function PrimePage() {
     const refreshPrime = usePrimeRefresh();
     const [refresh, setRefresh] = useState<"idle" | "busy" | "failed">("idle");
     const statements = usePrimeStatements(admin);
-    const unapproved = statements.data?.connected ? statements.data.statements.filter((x) => x.approval === null).length : 0;
+    const payments = statements.data?.connected ? statements.data.statements : [];
+    const waiting = payments.filter((x) => x.approval === null);
+    const [reviewing, setReviewing] = useState(false);
 
     // Days the longest-waiting parcel of each stage has gone without a move at Prime.
     const ages = useMemo(() => {
@@ -113,7 +116,7 @@ export function PrimePage() {
     const tabs: { id: PrimeTab; label: string; count?: number }[] = [
         // The work count shows once, on the work list's title, not on the tab as well.
         { id: "now", label: t("prime.page.tabNow") },
-        ...(admin ? [{ id: "statements" as const, label: t("prime.page.tabStatements"), count: unapproved }] : []),
+        ...(admin ? [{ id: "statements" as const, label: t("prime.page.tabStatements"), count: waiting.length }] : []),
         { id: "returns", label: t("prime.returns.tab"), count: data?.board.lists.returning.length ?? 0 },
         { id: "tickets", label: t("prime.page.tabTickets"), count: openTickets },
     ];
@@ -124,6 +127,11 @@ export function PrimePage() {
         } catch {
             setRefresh("failed");
         }
+    };
+    const openStatement = (id: number) => {
+        setReviewing(false);
+        setStatementId(id);
+        setTab("statements");
     };
     const askPrime = (orderId: string, draft?: string, label?: string) => {
         setTicketFor({ orderId, draft, label });
@@ -203,7 +211,12 @@ export function PrimePage() {
                             >
                                 {item.label}
                                 {!!item.count && (
-                                    <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-black/[0.06] px-1.5 text-xs font-bold text-foreground tabular-nums dark:bg-white/10">
+                                    <span
+                                        className={cn(
+                                            "inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
+                                            tab === item.id ? "bg-white/20 text-white dark:bg-black/10 dark:text-[var(--ink)]" : "bg-black/[0.06] text-foreground dark:bg-white/10",
+                                        )}
+                                    >
                                         {item.count}
                                     </span>
                                 )}
@@ -222,7 +235,7 @@ export function PrimePage() {
                         <div className="h-64 animate-pulse rounded-[22px] bg-[var(--card-bg)]" aria-busy="true" />
                     ) : (
                         <>
-                            <PrimeMoneyStrip onRoad={data.board.cash.on_road} admin={admin} onReview={() => setTab("statements")} />
+                            <PrimeMoneyStrip onRoad={data.board.cash.on_road} admin={admin} onReview={() => setReviewing(true)} onOpenStatement={openStatement} />
                             <PrimePipeline board={data.board} branchName={connection.branchName} selected={list} onSelect={setList} ages={ages} />
                             <div className="flex items-start gap-[18px] max-xl:flex-col max-xl:items-stretch">
                                 <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -251,10 +264,7 @@ export function PrimePage() {
                                 <div className="flex w-[360px] shrink-0 flex-col gap-[18px] empty:hidden max-xl:w-full">
                                     {admin && (
                                         <PrimeStatementCard
-                                            onOpen={(id) => {
-                                                setStatementId(id);
-                                                setTab("statements");
-                                            }}
+                                            onOpen={openStatement}
                                         />
                                     )}
                                     {openTickets > 0 && <PrimeTicketsCard tickets={tickets.data?.connected ? tickets.data.tickets : null} onOpen={() => setTab("tickets")} />}
@@ -262,7 +272,7 @@ export function PrimePage() {
                             </div>
                         </>
                     ))}
-                {tab === "statements" && admin && <PrimeStatementsTab selected={statementId} onSelect={setStatementId} onAskPrime={askPrime} />}
+                {tab === "statements" && admin && <PrimeStatementsTab selected={statementId} onSelect={setStatementId} onReview={() => setReviewing(true)} onAskPrime={askPrime} />}
                 {tab === "returns" && <PrimeReturnsTab />}
                 {tab === "tickets" && (
                     <PrimeTicketsTab
@@ -274,6 +284,7 @@ export function PrimePage() {
                         onNewDone={() => setTicketFor(null)}
                     />
                 )}
+                {reviewing && <PrimeReviewDialog statements={waiting} current={payments} onClose={() => setReviewing(false)} onOpenDetails={openStatement} />}
             </div>
         </div>
     );
