@@ -22,15 +22,21 @@ export interface ExampleProduct {
   compare_at_price?: number;
   description_i18n: I18nString;
   /** The product page's highlight cards. */
-  features: { title_i18n: I18nString; body_i18n: I18nString }[];
-  /** Served by the storefront: /example-products/<kind>-<n>.webp */
+  features: { title_i18n: I18nString; body_i18n: I18nString; image_url: string }[];
+  /** Photos are served by the storefront: /example-products/<kind>-<n>-<shot>.webp */
   image_url: string;
+  /** Two more photos of the same product: in use, and close up. */
+  gallery_urls: string[];
 }
 
 /** Ids start with this so nothing can mistake an example for a stored product. */
 export const EXAMPLE_PRODUCT_ID_PREFIX = "example-";
 
-const img = (kind: string, n: number) => `/example-products/${kind}-${n}.webp`;
+type Shot = "main" | "a" | "b" | "f1" | "f2";
+
+const img = (kind: string, n: number, shot: Shot) => `/example-products/${kind}-${n}-${shot}.webp`;
+
+type Feature = [arTitle: string, arBody: string, enTitle: string, enBody: string];
 
 type Row = [
   ar: string,
@@ -39,7 +45,7 @@ type Row = [
   compare: number | undefined,
   descAr: string,
   descEn: string,
-  features: [arTitle: string, arBody: string, enTitle: string, enBody: string][],
+  features: [Feature, Feature],
 ];
 
 function kind(id: string, rows: [Row, Row, Row, Row]): ExampleProduct[] {
@@ -49,11 +55,13 @@ function kind(id: string, rows: [Row, Row, Row, Row]): ExampleProduct[] {
     price,
     ...(compare ? { compare_at_price: compare } : {}),
     description_i18n: { ar: descAr, en: descEn },
-    features: features.map(([at, ab, et, eb]) => ({
+    features: features.map(([at, ab, et, eb], f) => ({
       title_i18n: { ar: at, en: et },
       body_i18n: { ar: ab, en: eb },
+      image_url: img(id, i + 1, f === 0 ? "f1" : "f2"),
     })),
-    image_url: img(id, i + 1),
+    image_url: img(id, i + 1, "main"),
+    gallery_urls: [img(id, i + 1, "a"), img(id, i + 1, "b")],
   }));
 }
 
