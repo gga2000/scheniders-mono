@@ -1,9 +1,8 @@
 // The two-column product page (Ali picked it 8 Dec 2026): the save bar, the
 // price and stock cards, the store page parts and «خيارات أكثر». Merged into
 // lib/i18n.ts like the other feature files.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     // Bottom bar: one save for every field.
     "productEditor.bar.changed": "You changed {count} things:",
     "productEditor.bar.changed.one": "You changed one thing:",
@@ -226,7 +225,7 @@ const en: Record<string, string> = {
     "productEditor.more.add": "Add an option",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "productEditor.bar.changed": "غيّرت {count} شي:",
     "productEditor.bar.changed.one": "غيّرت شي واحد:",
     "productEditor.bar.changed.two": "غيّرت شغلتين:",
@@ -450,7 +449,3 @@ const ar: Record<string, string> = {
     "productEditor.more.hint": "بس اللي تستعملها",
     "productEditor.more.add": "ضيف خيار",
 };
-
-export function productEditorTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}
