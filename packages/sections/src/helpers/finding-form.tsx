@@ -3,7 +3,7 @@
 // The one short form behind "tell us what you want" and "ask about this
 // product": a line of text and, if the shopper likes, a phone number.
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { normalizeIraqiMobile } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { findingString, type FindingString } from "./finding-strings";
@@ -45,18 +45,24 @@ export function FindingForm({
   onSent: (sent: FindingSent) => void;
 }) {
   const id = useId();
-  const [text, setText] = useState(initialText);
-  const [phone, setPhone] = useState("");
+  // Read when sent, not kept in state: words typed before the page's scripts
+  // are ready count too.
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  // Until the scripts are ready a press would reload the page and lose the text.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<{ field: "text" | "phone" | "form"; key: FindingString } | null>(null);
 
   async function send(event: React.FormEvent): Promise<void> {
     event.preventDefault();
     if (sending) return;
-    const wanted = text.trim();
+    const wanted = (textRef.current?.value ?? "").trim();
+    const phone = (phoneRef.current?.value ?? "").trim();
     if (wanted.length < 2) return setError({ field: "text", key: "tooShort" });
-    const mobile = phone.trim() ? normalizeIraqiMobile(phone) : null;
-    if (phone.trim() && !mobile) return setError({ field: "phone", key: "badPhone" });
+    const mobile = phone ? normalizeIraqiMobile(phone) : null;
+    if (phone && !mobile) return setError({ field: "phone", key: "badPhone" });
     setError(null);
     setSending(true);
     try {
@@ -97,9 +103,9 @@ export function FindingForm({
         <textarea
           id={`${id}-text`}
           rows={2}
-          value={text}
+          ref={textRef}
+          defaultValue={initialText}
           maxLength={maxLength}
-          onChange={(e) => setText(e.target.value)}
           placeholder={words.example ? findingString(words.example, locale) : undefined}
           aria-invalid={error?.field === "text"}
           aria-describedby={error?.field === "text" ? `${id}-text-error` : undefined}
@@ -118,9 +124,8 @@ export function FindingForm({
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          value={phone}
+          ref={phoneRef}
           maxLength={20}
-          onChange={(e) => setPhone(e.target.value)}
           placeholder={findingString("phoneExample", locale)}
           aria-invalid={error?.field === "phone"}
           aria-describedby={error?.field === "phone" ? `${id}-phone-error` : words.phoneNote ? `${id}-phone-note` : undefined}
@@ -136,8 +141,9 @@ export function FindingForm({
       </div>
       <button
         type="submit"
-        disabled={sending}
-        className={cn("min-h-12 w-full px-5 py-3 font-bk-body text-base font-bold disabled:opacity-60", PRESSABLE)}
+        disabled={sending || !ready}
+        aria-busy={sending}
+        className={cn("min-h-12 w-full px-5 py-3 font-bk-body text-base font-bold aria-busy:opacity-60", PRESSABLE)}
         style={{
           backgroundColor: "var(--bk-ink, #1a1a1a)",
           color: "var(--bk-surface, #ffffff)",

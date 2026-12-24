@@ -22,7 +22,7 @@ test("a shopper asks about a product, the shop answers, and the next shopper rea
 
     const page = await people.shopper();
     await page.goto(storeUrl(shop.slug, `/products/${product.id}`));
-    await page.getByRole("button", { name: "اسأل عن المنتج" }).click();
+    await page.getByText("اسأل عن المنتج").click();
     await type(page.getByLabel("سؤالك"), `شكد يثبت؟ رقمي ${phone}`);
     await page.getByRole("button", { name: "دز السؤال" }).click();
     await expect(page.getByText("سؤالك وصل للمتجر، والجواب يطلع هنا.")).toBeVisible();

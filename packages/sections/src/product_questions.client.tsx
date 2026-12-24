@@ -66,7 +66,7 @@ export function ProductQuestionsClient({
   locale: LocaleCode;
 }) {
   const [all, setAll] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const [sentCount, setSentCount] = useState(0);
   const [waiting, setWaiting] = useState<Waiting[]>([]);
 
   useEffect(() => {
@@ -81,7 +81,7 @@ export function ProductQuestionsClient({
     const next = [{ id: sent.id ?? crypto.randomUUID(), text: sent.text }, ...waiting].slice(0, KEPT);
     writeWaiting(productId, next);
     setWaiting(next);
-    setAsking(false);
+    setSentCount((n) => n + 1);
   }
 
   const shown = all ? questions : questions.slice(0, SHOWN_AT_FIRST);
@@ -124,8 +124,18 @@ export function ProductQuestionsClient({
         ))}
       </div>
 
-      {asking ? (
-        <div className="mt-3 p-4" style={CARD_STYLE}>
+      {/* The browser's own fold: it opens on the first press, before the
+          page's scripts are ready on a slow line. A sent question starts a
+          new, closed one. */}
+      <details key={sentCount} className="group mt-3">
+        <summary
+          className={cn("flex min-h-12 w-full cursor-pointer list-none items-center justify-center gap-2 px-4 py-3 font-bk-body text-base font-bold text-bk-ink group-open:hidden [&::-webkit-details-marker]:hidden", readingRowClass(locale), PRESSABLE)}
+          style={{ border: "1.5px solid var(--bk-ink, #1a1a1a)", borderRadius: "var(--bk-radius-input, 0.75rem)" }}
+        >
+          <MaterialIcon name="forum" className="text-xl" />
+          <span>{findingString("ask", locale)}</span>
+        </summary>
+        <div className="p-4" style={CARD_STYLE}>
           <FindingForm
             endpoint="/api/questions"
             payload={{ tenant_id: tenantId, product_id: productId }}
@@ -136,17 +146,7 @@ export function ProductQuestionsClient({
             onSent={onSent}
           />
         </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setAsking(true)}
-          className={cn("mt-3 flex min-h-12 w-full items-center justify-center gap-2 px-4 py-3 font-bk-body text-base font-bold text-bk-ink", readingRowClass(locale), PRESSABLE)}
-          style={{ border: "1.5px solid var(--bk-ink, #1a1a1a)", borderRadius: "var(--bk-radius-input, 0.75rem)" }}
-        >
-          <MaterialIcon name="forum" className="text-xl" />
-          <span>{findingString("ask", locale)}</span>
-        </button>
-      )}
+      </details>
     </Section>
   );
 }
