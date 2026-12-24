@@ -78,17 +78,20 @@ function Notice({ where, text, note, locale, bar, className }: {
 }
 
 /** The notice for one shopper's governorate, or nothing. */
-export function RoadNotice({ settings, governorate, locale, ordered = false, bar, className }: {
+export function RoadNotice({ settings, governorate, locale, ordered = false, barSaysFor, bar, className }: {
   settings: PromiseSettings;
   governorate: string | null | undefined;
   locale: LocaleCode;
   /** The order is already placed: its day is not counted from now. */
   ordered?: boolean;
+  /** The governorate the bar on top of this page already speaks to: not said twice. */
+  barSaysFor?: string | null;
   /** Edge to edge, along the top of the page. */
   bar?: boolean;
   className?: string;
 }) {
-  const notice = roadNoticeFor(settings, governorate);
+  const said = barSaysFor && governorate && resolveGovernorate(barSaysFor)?.code === resolveGovernorate(governorate)?.code;
+  const notice = said ? null : roadNoticeFor(settings, governorate);
   const [shift, setShift] = useState<string | null>(null);
   useEffect(() => {
     setShift(ordered || !governorate ? null : arrivalShift(settings, governorate, new Date(), locale));

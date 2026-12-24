@@ -553,7 +553,7 @@ export function ExpressForm({
             </span>
           </FloatingField>
           {err("governorate_code")}
-          <RoadNotice settings={m.promises} governorate={m.governorate} locale={locale} className="mt-2" />
+          <RoadNotice settings={m.promises} governorate={m.governorate} barSaysFor={m.rememberedGovernorate} locale={locale} className="mt-2" />
         </StageItem>
 
         <StageItem open={addressOpen && !hideRest} late className={text}>

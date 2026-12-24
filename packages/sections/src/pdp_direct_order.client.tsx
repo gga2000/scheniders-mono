@@ -1449,6 +1449,7 @@ export function PdpDirectOrderRender({
           arrivalHours: chosenGovernorate ? etaHours : (usualHours?.max ?? null),
           promises: commerce,
           governorate: chosenGovernorate,
+          rememberedGovernorate: ctx.runtime.governorate,
           reviewCount,
           avgRating,
           form,
@@ -1849,7 +1850,7 @@ export function PdpDirectOrderRender({
                   </select>
                 </IconField>
                 {renderFieldError("governorate_code")}
-                <RoadNotice settings={commerce} governorate={chosenGovernorate} locale={locale} className="mt-2" />
+                <RoadNotice settings={commerce} governorate={chosenGovernorate} barSaysFor={ctx.runtime.governorate} locale={locale} className="mt-2" />
               </div>
 
               <div>

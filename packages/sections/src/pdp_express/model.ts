@@ -93,6 +93,8 @@ export interface ExpressModel {
   /** The settings the road notice under the governorate reads. */
   promises: PromiseSettings;
   governorate: GovernorateCode | null;
+  /** The one the store knew before this visit: the road bar on top speaks to it. */
+  rememberedGovernorate: string | undefined;
   reviewCount: number;
   avgRating: number;
   form: FormState;
