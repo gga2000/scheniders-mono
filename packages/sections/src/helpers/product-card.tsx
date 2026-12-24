@@ -6,6 +6,7 @@ import { resolveSchneidersConfig, SCHNEIDERS_DEFAULTS } from "@scheniders/shared
 import type { LocaleCode, SchneidersConfig } from "@scheniders/shared";
 import { StoreLink } from "./store-context";
 import type { Product } from "../types";
+import { readingRowClass, readingTextClass } from "./reading";
 import { cn } from "./utils";
 import { formatPrice } from "./format";
 import { Sticker, MaterialIcon, WhatsAppIcon } from "./primitives";
@@ -183,8 +184,7 @@ export function SchneidersProductCard({
         </h3>
       </StoreLink>
 
-      <div className="flex items-end justify-between mb-3 mt-auto">
-        <div>
+      <div className={cn("mb-3 mt-auto", readingTextClass(locale))}>
           {onSale && (
             <div className="font-body font-medium text-xs text-bk-ink-soft line-through">
               <bdi>{formatPrice(product.compare_at_price!, locale)}</bdi>
@@ -193,10 +193,9 @@ export function SchneidersProductCard({
           <div className="font-display font-black text-xl text-bk-ink">
             <bdi>{formatPrice(product.price, locale)}</bdi>
           </div>
-        </div>
       </div>
 
-      <div className="flex gap-2 items-center">
+      <div className={cn("flex gap-2 items-center", readingRowClass(locale))}>
         <StoreLink
           href={`/products/${product.slug ?? product.id}`}
           className="flex-grow bento-card-sm font-display font-black text-sm py-2.5 flex justify-center items-center gap-2 uppercase tracking-wide hover:translate-y-[1px] hover:translate-x-[1px] hover:shadow-none active:translate-y-[2px] active:translate-x-[2px] transition-all"

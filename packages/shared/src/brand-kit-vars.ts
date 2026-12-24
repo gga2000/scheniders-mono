@@ -136,6 +136,10 @@ function mix(a: Rgb, b: Rgb, t: number): Rgb {
 const SOFT_INK_MIN_CONTRAST = 4.6;
 /** De-emphasised marks (placeholders, decorative counts): WCAG 1.4.11's 3:1. */
 const FAINT_INK_MIN_CONTRAST = 3;
+/** The edge of a form field against its ground: WCAG 1.4.11's 3:1. */
+const FIELD_EDGE_MIN_CONTRAST = 3;
+/** Text in a brand hue: WCAG AA. */
+const BRAND_TEXT_MIN_CONTRAST = 4.5;
 
 /**
  * The alpha at which `ink`, composited over each of `grounds`, reaches
@@ -418,7 +422,7 @@ export function fontStack(
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
-/* The 40 emitted variable names — exported for tests & debugging       */
+/* The emitted variable names — exported for tests & debugging       */
 /* ─────────────────────────────────────────────────────────────────── */
 
 export const BK_VAR_NAMES = [
@@ -448,6 +452,9 @@ export const BK_VAR_NAMES = [
   "--bk-ink-soft",
   "--bk-ink-faint",
   "--bk-divider",
+  // Colors — a brand hue used AS TEXT, only where it reads (2)
+  "--bk-primary-text",
+  "--bk-accent-on-ink",
   // Typography (6)
   "--bk-font-display",
   "--bk-font-body",
@@ -455,12 +462,13 @@ export const BK_VAR_NAMES = [
   "--bk-font-body-ar",
   "--bk-scale-base",
   "--bk-scale-leading",
-  // Shape (7)
+  // Shape (8)
   "--bk-radius-card",
   "--bk-radius-pill",
   "--bk-radius-input",
   "--bk-border-thickness",
   "--bk-border-thickness-bold",
+  "--bk-field-border",
   "--bk-shadow-card",
   "--bk-shadow-button",
   // Motion (5)
@@ -485,8 +493,7 @@ export type BkVarName = (typeof BK_VAR_NAMES)[number];
  * never throws — malformed colour inputs silently fall back to the
  * corresponding `EMPTY_BRAND_KIT.colors` value.
  *
- * Emits exactly the variables listed in `BK_VAR_NAMES` (34 entries
- * grouped into the documented colour/typography/shape/motion surface).
+ * Emits exactly the variables listed in `BK_VAR_NAMES` (grouped into the documented colour/typography/shape/motion surface).
  */
 export function buildBrandKitVars(
   kit: BrandKit,
@@ -554,6 +561,14 @@ export function buildBrandKitVars(
   const inkSoft = rgba(ink, readableInkAlpha(ink, textGrounds, 0.7, SOFT_INK_MIN_CONTRAST));
   const inkFaint = rgba(ink, readableInkAlpha(ink, textGrounds, 0.38, FAINT_INK_MIN_CONTRAST));
   const divider = rgba(ink, 0.1);
+  // A brand hue as text: kept while it passes AA on the ground it sits on,
+  // else the kit's own readable text colour. A yellow primary makes a fine
+  // button and an unreadable total on cream; a light-ink (dark) kit turns the
+  // ink-filled footer into a pale one, where an amber heading washes out.
+  const primaryText = textGrounds.every((g) => contrastRatio(primary, g) >= BRAND_TEXT_MIN_CONTRAST)
+    ? primaryHex
+    : inkHex;
+  const accentOnInk = contrastRatio(accent, ink) >= BRAND_TEXT_MIN_CONTRAST ? accentHex : surfaceHex;
 
   // Typography
   const latinDisplay = fontStack(kit.typography?.display, "Bricolage Grotesque", "display");
@@ -593,6 +608,13 @@ export function buildBrandKitVars(
   const radiusInputPx = RADIUS_INPUT_PX[radius] ?? RADIUS_INPUT_PX.round;
   const borderPx = BORDER_THICKNESS_PX[borderKey] ?? BORDER_THICKNESS_PX.chunky;
   const borderBoldPx = Math.round(borderPx * 1.33);
+  // A borderless kit still needs its form fields drawn: on a card of the same
+  // surface colour an input without an edge is invisible until it is tapped.
+  // 3:1 is WCAG 1.4.11's floor for the edge of a control.
+  const fieldBorder =
+    borderPx > 0
+      ? "var(--bk-border-thickness) solid var(--bk-ink)"
+      : `1px solid ${rgba(ink, readableInkAlpha(ink, textGrounds, 0.3, FIELD_EDGE_MIN_CONTRAST))}`;
 
   // Motion
   const motionEnabled = kit.motion?.enabled !== false;
@@ -635,6 +657,8 @@ export function buildBrandKitVars(
     "--bk-ink-soft": inkSoft,
     "--bk-ink-faint": inkFaint,
     "--bk-divider": divider,
+    "--bk-primary-text": primaryText,
+    "--bk-accent-on-ink": accentOnInk,
     // Typography
     "--bk-font-display": fontDisplay,
     "--bk-font-body": fontBody,
@@ -648,6 +672,7 @@ export function buildBrandKitVars(
     "--bk-radius-input": `${radiusInputPx}px`,
     "--bk-border-thickness": `${borderPx}px`,
     "--bk-border-thickness-bold": `${borderBoldPx}px`,
+    "--bk-field-border": fieldBorder,
     "--bk-shadow-card": cardShadow(shadowStyle),
     "--bk-shadow-button": buttonShadow(shadowStyle),
     // Motion
