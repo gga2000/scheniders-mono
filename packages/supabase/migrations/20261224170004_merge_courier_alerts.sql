@@ -1,9 +1,9 @@
 -- Merge, courier queue and alerts (order path audit round 1).
 --
 -- C5/B5. merge_orders_atomic joined two sizes of one product into one line and
---     took orders already on the road. Lines join only when they are the same
---     thing at the same price (apps/platform/lib/orders/join-lines.ts), and
---     only orders still in the shop merge. Undo refuses when the kept order
+--     took orders already on the road. Lines join only when nothing but
+--     the quantity differs (20261224162658), and only orders still in the
+--     shop merge. Undo refuses when the kept order
 --     changed since, instead of writing the old lines over the change; undoing
 --     a split does the same.
 -- E4. An order moved back from confirmed or in_transit by hand left a live
@@ -90,6 +90,16 @@ BEGIN
         RAISE EXCEPTION 'An order already sent to the courier cannot be merged' USING ERRCODE = '22023';
     END IF;
 
+    -- One of the two is already paid (prepaid, or a gift its sender pays for)
+    -- and the other is cash at the door: one order cannot be both, so the
+    -- courier would collect the paid part again or not collect the cash part.
+    IF (coalesce(_keep.payment_status IN ('prepaid', 'paid'), false) OR coalesce(_keep.is_gift AND _keep.payer = 'sender', false))
+       IS DISTINCT FROM
+       (coalesce(_archive.payment_status IN ('prepaid', 'paid'), false) OR coalesce(_archive.is_gift AND _archive.payer = 'sender', false)) THEN
+        RAISE EXCEPTION 'merge_paid_mismatch: one of these orders is already paid and the other is cash on delivery'
+            USING ERRCODE = '22023';
+    END IF;
+
     WITH src AS (
         SELECT i.value AS item, 0 AS side, i.ordinality AS pos
           FROM jsonb_array_elements(
@@ -101,20 +111,10 @@ BEGIN
                  CASE WHEN jsonb_typeof(_archive.items) = 'array' THEN _archive.items ELSE '[]'::jsonb END
                ) WITH ORDINALITY AS i(value, ordinality)
     ), keyed AS (
-        -- A line with something of its own (a note, a gift wrap, box pieces, an
-        -- offer, a mark that it came after the order) stays a line of its own.
-        SELECT CASE WHEN nullif(btrim(item->>'note'), '') IS NULL
-                         AND NOT coalesce((nullif(item->'gift_wrap', 'null'::jsonb)) IS NOT NULL AND item->'gift_wrap' <> 'false'::jsonb, false)
-                         AND NOT coalesce(jsonb_typeof(item->'box_pieces') = 'array' AND item->'box_pieces' <> '[]'::jsonb, false)
-                         AND coalesce(nullif(item->'offer', 'null'::jsonb), 'false'::jsonb) = 'false'::jsonb
-                         AND coalesce(nullif(item->'added_after_order', 'null'::jsonb), 'false'::jsonb) = 'false'::jsonb
-                    THEN jsonb_build_array(
-                            coalesce(nullif(item->>'product_id', ''), item->>'sku', item->>'name'),
-                            coalesce(nullif(item->>'variant_id', ''), item->>'variant_name'),
-                            nullif(item->>'price', '')::numeric,
-                            coalesce((item->>'is_open_box')::boolean, false))
-                    ELSE jsonb_build_array(side, pos)
-               END AS merge_key,
+        -- Two lines are the same goods only when nothing but the quantity
+        -- differs (product, size, colour, price, open box, note), the rule
+        -- lib/merge-order-items.ts shows lines by.
+        SELECT jsonb_strip_nulls(item - 'quantity') AS merge_key,
                item, side, pos,
                coalesce(NULLIF(item->>'quantity','')::numeric, 1) AS qty
           FROM src

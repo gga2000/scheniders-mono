@@ -1,35 +1,12 @@
--- Delivery and refund dates owned by the database (order path audit round 1).
+-- Refund and delivery dates kept right by the database (order path audit round 1).
+-- The day stamps themselves (orders_stamp_delivered_at, orders_stamp_refund_paid_at)
+-- came with 20261224162656; this adds what they do not cover.
 --
--- B2. orders.delivered_at was stamped by the browser with the device's clock
---     and never cleared, so an order moved back to the road kept a delivery
---     day. The database stamps it, keeps it between delivered and completed,
---     and clears it when the order opens again. A rejected or returned order
---     keeps it: undoing the return puts the order back as it was.
 -- F1/F6. A refund (is_return) set to delivered or completed closes as
 --     refund_delivered whoever writes it, so the money reaches finances.
--- F1. The server may give the date a refund was really paid (Prime's), when
---     it closes one late. Everyone else gets now().
 -- F11. The original's refunded amount follows the refund's own amount, which
 --     staff can set by hand, and its date follows refund_paid_at.
--- F9. A closed refund is paid money: it cannot go to the trash.
-
-CREATE OR REPLACE FUNCTION public.orders_stamp_delivered_at()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path = public
-AS $function$
-BEGIN
-    IF NEW.status IN ('delivered', 'completed') THEN
-        IF NEW.delivered_at IS NULL
-           AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
-            NEW.delivered_at := now();
-        END IF;
-    ELSIF NEW.status IN ('new', 'contacted', 'no_response', 'suspended', 'confirmed', 'in_transit', 'pending_checkout') THEN
-        NEW.delivered_at := NULL;
-    END IF;
-    RETURN NEW;
-END;
-$function$;
+-- B2. Orders that are open again but still carry an old delivery day lose it.
 
 CREATE OR REPLACE FUNCTION public.orders_refund_closes_as_refund()
 RETURNS trigger
@@ -51,30 +28,6 @@ CREATE TRIGGER aa_orders_refund_closes_as_refund
     FOR EACH ROW
     WHEN (NEW.is_return AND NEW.status IN ('delivered', 'completed'))
     EXECUTE FUNCTION public.orders_refund_closes_as_refund();
-
-CREATE OR REPLACE FUNCTION public.orders_stamp_refund_paid_at()
- RETURNS trigger
- LANGUAGE plpgsql
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-BEGIN
-    IF NEW.status IS DISTINCT FROM 'refund_delivered' THEN
-        NEW.refund_paid_at := NULL;
-    ELSIF TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'refund_delivered' THEN
-        -- The server closes some refunds late and knows the real day (Prime's
-        -- own date). A signed-in user never sets it, and nobody sets a future one.
-        IF NEW.refund_paid_at IS NULL
-           OR (TG_OP = 'UPDATE' AND NEW.refund_paid_at IS NOT DISTINCT FROM OLD.refund_paid_at)
-           OR NEW.refund_paid_at > now()
-           OR auth.role() IS NOT DISTINCT FROM 'authenticated' THEN
-            NEW.refund_paid_at := now();
-        END IF;
-    ELSE
-        NEW.refund_paid_at := OLD.refund_paid_at;
-    END IF;
-    RETURN NEW;
-END;
-$function$;
 
 CREATE OR REPLACE FUNCTION public.refresh_original_refund_state(_original_id uuid)
 RETURNS void
@@ -163,24 +116,8 @@ $$;
 REVOKE ALL ON FUNCTION public.refresh_original_refund_state(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.refresh_original_refund_state(uuid) TO service_role;
 
-CREATE OR REPLACE FUNCTION public.orders_refuse_shipped_trash()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path TO ''
-AS $function$
-BEGIN
-    IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
-       AND OLD.status IN ('in_transit', 'delivered', 'completed', 'refund_delivered')
-       AND NOT NEW.guide_practice THEN
-        RAISE EXCEPTION 'order % has shipped (%): cancel or return it instead of moving it to the trash', OLD.order_id, OLD.status
-            USING ERRCODE = '23514';
-    END IF;
-    RETURN NEW;
-END;
-$function$;
-
 -- 4261102012 is on the road since it was moved back, with the delivery day of
--- its first try. The same repair the trigger now does, for rows already there.
+-- its first try. The stamp only acts on a move; this clears rows moved before it.
 UPDATE public.orders
    SET delivered_at = NULL
  WHERE delivered_at IS NOT NULL
