@@ -440,7 +440,12 @@ export function BulkActionDialog({
                   onChange={setPlanReason}
                   placeholder={t("Why? (each shop's timeline shows it)", "ليش؟ (يطلع بسجل كل متجر)")}
                 />
-                <WillHappen>{planMoveWords(selectedCount, alreadyOn, PLAN_LABELS[selectedPlan], lang)}</WillHappen>
+                <WillHappen>
+                  {planMoveWords(selectedCount, alreadyOn, PLAN_LABELS[selectedPlan], lang)}
+                  {selectedPlan !== "internal" &&
+                    alreadyOn < selectedCount &&
+                    ` ${t("The new plan's price starts with the next charge.", "سعر الباقة الجديدة يبدي من السحب الجاي.")}`}
+                </WillHappen>
               </div>
             )}
 

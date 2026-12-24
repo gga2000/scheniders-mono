@@ -334,6 +334,7 @@ describe("POST /api/bulk suspend, reactivate, change_plan", () => {
     ["suspend", undefined, { _status: "suspended", _plan: null }],
     ["reactivate", undefined, { _status: "active", _plan: null }],
     ["change_plan", { plan: "internal", reason: " Our own test shops " }, { _status: null, _plan: "internal", _reason: "Our own test shops" }],
+    ["change_plan", { plan: "professional", reason: "Owners asked" }, { _status: null, _plan: "professional", _reason: "Owners asked" }],
   ])("%s asks the database once per shop, with the acting admin, never a table write", async (action, params, asked) => {
     rpc.mockResolvedValueOnce(shop(T1)).mockResolvedValueOnce(shop(T2));
     const res = await POST(req({ action, tenant_ids: [T1, T2], params }));
@@ -399,6 +400,7 @@ describe("POST /api/bulk suspend, reactivate, change_plan", () => {
     {},
     { plan: "gold", reason: "Moving them" },
     { plan: 7, reason: "Moving them" },
+    { plan: "enterprise", reason: "Moving them" },
     // Round 19: a plan decides what each shop pays, so bulk asks why, as one shop does.
     { plan: "starter" },
     { plan: "starter", reason: "..." },
