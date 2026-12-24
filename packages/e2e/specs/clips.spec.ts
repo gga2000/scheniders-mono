@@ -160,8 +160,12 @@ test("the merchant picks 8 seconds of a long video, saves, and the store has the
 
     await page.reload();
     await field.getByRole("button", { name: "شيله" }).click();
-    await page.getByRole("button", { name: "احفظ", exact: true }).click();
-    await expect.poll(saved).toBeNull();
+    // Pressed before the product's price tiers and options arrived, «احفظ» keeps the edit and says to try again.
+    await expect(async () => {
+        const save = page.getByRole("button", { name: "احفظ", exact: true });
+        if (await save.isVisible()) await save.click({ timeout: 1_000 });
+        await expect.poll(saved, { timeout: 3_000 }).toBeNull();
+    }).toPass({ timeout: 20_000 });
 });
 
 test("a shop cannot show or write another shop's clip", async () => {
