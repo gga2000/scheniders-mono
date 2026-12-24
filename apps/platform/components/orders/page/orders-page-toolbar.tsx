@@ -430,6 +430,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                             {/* Trash Page Button */}
                                             <Link
                                                 href="/orders/trash"
+                                                prefetch={false}
                                                 title={t("orders.tip.trash")}
                                                 aria-label={t("orders.tip.viewTrash")}
                                                 className="p-2.5 rounded-xl transition-all duration-300 text-muted-foreground hover:bg-red-100/40 hover:text-red-600 flex items-center justify-center"
