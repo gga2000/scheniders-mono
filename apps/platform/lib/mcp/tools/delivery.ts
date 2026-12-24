@@ -49,16 +49,20 @@ function batchDate(): string {
     return `${day}/${month}/${year}`;
 }
 
-/** An original sale that can be refunded or replaced, with what is left of each line. */
-async function originalSale(caller: McpCaller, ref: string) {
+/** A delivered sale, or a delivered replacement, with what is left to take back of each line. */
+async function returnableOrder(caller: McpCaller, ref: string) {
     const order = await findOrder(caller, ref);
-    if (order.is_return || order.is_replacement) {
-        throw new McpToolError(`#${order.order_id} is itself a refund or replacement; start from the original sale.`);
+    if (order.is_return) {
+        throw new McpToolError(`#${order.order_id} is itself a refund; start from the order it refunds.`);
     }
     if (order.status !== "delivered" && order.status !== "completed") {
         throw new McpToolError(`Only a delivered order can be refunded or replaced; #${order.order_id} is ${statusText(order.status)}.`);
     }
     const state = await loadAfterSaleState(caller.db, caller.tenantId, order);
+    if (state.blocked === "old-swap") {
+        throw new McpToolError(`#${order.order_id} is an old replacement with no record of what was paid for its items, so it cannot be refunded or replaced here.`);
+    }
+    if (state.blocked === "split-swap") throw new McpToolError(`#${order.order_id} was split; undo the split first.`);
     return { order, ...state };
 }
 
@@ -209,7 +213,7 @@ export function registerDeliveryTools(server: McpServer): void {
             if (input.customer_keeps && !isAdminRole(caller.role)) {
                 throw new McpToolError("Only an owner or admin can refund without a pickup.");
             }
-            const { order, lines, defaultPickupFee, hasOpenRefund } = await originalSale(caller, input.order);
+            const { order, lines, defaultPickupFee, hasOpenRefund } = await returnableOrder(caller, input.order);
             if (hasOpenRefund) {
                 throw new McpToolError(`A refund of #${order.order_id} is still open; a second one waits until it settles.`);
             }
@@ -267,7 +271,7 @@ export function registerDeliveryTools(server: McpServer): void {
         }),
         async run(caller, input) {
             await requireWriter(caller, PERMISSIONS.CREATE_ORDERS);
-            const { order, lines, defaultPickupFee } = await originalSale(caller, input.order);
+            const { order, lines, defaultPickupFee } = await returnableOrder(caller, input.order);
             const selection = selectLines(order, lines, input.lines);
 
             const out = await Promise.all(

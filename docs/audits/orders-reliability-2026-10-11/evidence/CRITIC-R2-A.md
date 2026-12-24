@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # Critic R2-A (accuracy) — AUDIT 7.5/10
 Every P0 real; no false-positive P0. Not ≥8: REL-A stale at publication (fixed ~22:04–22:07Z by 12 PR merges by gga2000; prod auto-deployed e3329895 READY 22:07Z, dpl_Bw9yQyKk alias schenidersapp.xyz); "Supabase logs = 1 day" false (edge logs from 09-08, postgres from 09-12 queryable) → 09-12 impact measurable; ORD-2 numbers partly wrong; ORD-6 re-promoted to P0 w/o reason; ORD-7 overstated; 3 round-1 defects partly open.
 [Orchestrator verified 2026-10-11: origin/main e3329895 (75 commits after 0cb1b8ca); platform diff = 5 files only (use-store-builder-v2*, use-storefront-url, lib/storefront-url*) → NO orders data-layer/api/middleware/layout/supabase/shared change. All ORD findings stand.]

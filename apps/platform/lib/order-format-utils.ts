@@ -141,24 +141,11 @@ const baghdadNamedDate = new Intl.DateTimeFormat("en-GB", {
     timeZone: BAGHDAD_TIME_ZONE,
 });
 
-const baghdadNamedDayMonth = new Intl.DateTimeFormat("en-GB", {
-    month: "short",
-    day: "numeric",
-    timeZone: BAGHDAD_TIME_ZONE,
-});
-
 export const formatOrderNamedDate = (dateStr: string | Date | undefined | null) => {
     if (!dateStr) return "";
     const date = new Date(dateStr);
     if (isNaN(date.getTime())) return "";
     return baghdadNamedDate.format(date);
-};
-
-export const formatOrderNamedDayMonth = (dateStr: string | Date | undefined | null) => {
-    if (!dateStr) return "";
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return "";
-    return baghdadNamedDayMonth.format(date);
 };
 
 // =============================================

@@ -8,10 +8,6 @@ export const SCENT_NOTES = ["oud", "woody", "fresh", "citrus", "sweet", "vanilla
 export type ScentNote = (typeof SCENT_NOTES)[number];
 export const MAX_NOTES = 6;
 
-export function isScentNote(n: string): n is ScentNote {
-    return (SCENT_NOTES as readonly string[]).includes(n);
-}
-
 function shared(a: readonly string[], b: ReadonlySet<string>): number {
     return a.reduce((n, x) => n + (b.has(x) ? 1 : 0), 0);
 }

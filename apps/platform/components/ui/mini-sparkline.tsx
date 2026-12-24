@@ -52,13 +52,3 @@ export function TrendGlyph({ direction }: { direction: "up" | "down" | "flat" })
   if (direction === "down") return <span className="text-rose-600 text-[10px]">▼</span>;
   return <span className="text-gray-400 text-[10px]">─</span>;
 }
-
-export function trendFromSeries(data: number[]): "up" | "down" | "flat" {
-  if (data.length < 2) return "flat";
-  const first = data[0];
-  const last = data[data.length - 1];
-  const diff = last - first;
-  const threshold = Math.abs(first) * 0.05;
-  if (Math.abs(diff) < threshold) return "flat";
-  return diff > 0 ? "up" : "down";
-}

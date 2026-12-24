@@ -18,7 +18,6 @@ export const en: Record<string, string> = {
     "shield.danger.redRange": "Trust under 50",
     "shield.danger.yellowRange": "Trust 50 to 79",
     "shield.danger.greenRange": "80+ or a new customer",
-    "shield.name": "Shield",
     "shield.ringLabel": "Trust {score} of 100. Open the report.",
     "shield.band.new": "New customer",
     "shield.trust.label": "Trust score",
@@ -51,12 +50,9 @@ export const en: Record<string, string> = {
     "shield.band.red": "High risk",
     "shield.band.yellow": "Call first",
     "shield.band.green": "Low risk",
-    "shield.reviewTitle": "Shield review",
-    "shield.reviewSubtitle": "{name} · {phone}",
 
     "shield.section.network": "Other stores",
     "shield.section.history": "Last orders in other stores, oldest to newest",
-    "shield.section.own": "Your store",
 
     "shield.network.basis": "Based on {outcomes} finished orders in {stores} other stores",
     "shield.network.none": "No other store has enough history with this number yet. Shield shows it once 2 or more other stores have seen it.",

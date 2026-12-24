@@ -52,23 +52,6 @@ export interface FilterState {
     hasVariants: "all" | "yes" | "no";
 }
 
-export const defaultFilterState: FilterState = {
-    searchQuery: "",
-    priceMin: null,
-    priceMax: null,
-    salesMin: null,
-    salesMax: null,
-    stockStatus: "all",
-    showArchived: false,
-    categoryIds: [],
-    productType: [],
-    visibility: "all",
-    tags: [],
-    healthScore: [],
-    abcTier: [],
-    hasVariants: "all",
-};
-
 // --- View Preferences Slice ---
 interface ViewPreferencesSlice {
     viewMode: ViewMode;

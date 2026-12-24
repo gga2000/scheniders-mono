@@ -1,11 +1,6 @@
 /**
- * Iraqi Governorate Address Validation Engine
- * 
- * Validates customer addresses for Iraqi orders by:
- * 1. Recognizing the 19 Iraqi governorates (Arabic, English, Kurdish)
- * 2. Detecting incomplete addresses (governorate only, no area/landmark)
- * 3. Fuzzy matching for typo detection
- * 4. Learning from manual corrections
+ * Iraqi governorates: recognizing them in customer addresses (Arabic, English,
+ * Kurdish, common misspellings) and listing them in pickers.
  */
 
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
@@ -24,25 +19,7 @@ export interface Governorate {
     aliases: string[];  // All variants: Arabic, English, Kurdish, common misspellings
 }
 
-export interface AddressValidation {
-    isValid: boolean;
-    governorate: Governorate | null;
-    confidence: 'high' | 'medium' | 'low';
-    issues: AddressIssue[];
-    suggestedGovernorateCode?: string;
-    originalInput: {
-        city?: string;
-        governorateCode?: string;
-        addressDetails?: string;
-    };
-}
-
-export type AddressIssue =
-    | 'missing_governorate'      // ❌ Can't identify any governorate
-    | 'incomplete_address'       // ⚠️ Only governorate name, no area/details
-    | 'possible_typo';           // 🔍 Found fuzzy match, flag for review
-
-export type AddressStatus = 'valid' | 'incomplete' | 'invalid' | 'needs_review';
+// 🔍 Found fuzzy match, flag for review
 
 // =============================================
 // GOVERNORATE DATABASE - 19 Iraqi Governorates
@@ -366,90 +343,6 @@ export function findExactGovernorate(input: string): Governorate | null {
 }
 
 /**
- * Extract governorate from an address string and return the remaining address
- * 
- * Example: "النجف حي الامير مقابل قاعه عشتار" 
- * Returns: { governorate: Najaf, city: "النجف", remainingAddress: "حي الامير مقابل قاعه عشتار" }
- */
-export function extractAndSeparateGovernorate(fullAddress: string): {
-    governorate: Governorate | null;
-    city: string;
-    remainingAddress: string;
-} {
-    if (!fullAddress || !fullAddress.trim()) {
-        return { governorate: null, city: '', remainingAddress: '' };
-    }
-
-    const trimmedAddress = fullAddress.trim();
-
-    // Try to find a governorate in the address
-    for (const gov of GOVERNORATES) {
-        for (const alias of gov.aliases) {
-            // Check if the address STARTS with this governorate name (case insensitive)
-            const normalizedAlias = normalizeArabicText(alias);
-            const normalizedAddress = normalizeArabicText(trimmedAddress);
-
-            if (normalizedAddress.startsWith(normalizedAlias)) {
-                // Find where the alias appears in the original text (preserving case)
-                // Look for separators after the governorate: space, dash, comma
-                const aliasLength = alias.length;
-
-                // Find the governorate portion in original text
-                let foundIndex = -1;
-                for (let i = 0; i <= trimmedAddress.length - aliasLength; i++) {
-                    const substr = trimmedAddress.substring(i, i + aliasLength);
-                    if (normalizeArabicText(substr) === normalizedAlias) {
-                        foundIndex = i;
-                        break;
-                    }
-                }
-
-                if (foundIndex !== -1) {
-                    const matchedPortion = trimmedAddress.substring(foundIndex, foundIndex + aliasLength);
-                    const afterMatch = trimmedAddress.substring(foundIndex + aliasLength).trim();
-
-                    // Remove leading separators from remaining address
-                    const cleanedRemaining = afterMatch.replace(/^[\s\-،,\/:]+/, '').trim();
-
-                    return {
-                        governorate: gov,
-                        city: matchedPortion,
-                        remainingAddress: cleanedRemaining
-                    };
-                }
-            }
-
-            // Also check if the governorate appears after a separator
-            // e.g., "حي الامير - النجف" (less common but possible)
-            if (normalizedAddress.includes(normalizedAlias)) {
-                // Find where it appears
-                const startIdx = normalizedAddress.indexOf(normalizedAlias);
-
-                // Build the parts
-                const beforeGov = trimmedAddress.substring(0, startIdx).replace(/[\s\-،,\/:]+$/, '').trim();
-                const afterGov = trimmedAddress.substring(startIdx + alias.length).replace(/^[\s\-،,\/:]+/, '').trim();
-
-                // Combine before and after as the remaining address
-                const remaining = [beforeGov, afterGov].filter(Boolean).join(' ');
-
-                return {
-                    governorate: gov,
-                    city: gov.nameAr, // Use the standard Arabic name
-                    remainingAddress: remaining
-                };
-            }
-        }
-    }
-
-    // No governorate found - return the full address as remainingAddress
-    return {
-        governorate: null,
-        city: '',
-        remainingAddress: trimmedAddress
-    };
-}
-
-/**
  * Extract governorate from address text (city, governorate_code, or address_details)
  */
 export function extractGovernorate(
@@ -501,138 +394,6 @@ export function extractGovernorate(
     }
 
     return { governorate: null, confidence: 'low', source: 'none' };
-}
-
-// =============================================
-// ADDRESS COMPLETENESS CHECK
-// =============================================
-
-/**
- * Check if address is complete (has area/details, not just governorate)
- * 
- * SIMPLE RULE: Only flag as incomplete if address_details is EMPTY
- * 
- * Complete examples:
- * - Any city + address_details has content ✅
- * - "بغداد - المنصور" in city field (has area) ✅
- * 
- * Incomplete example:
- * - City = "بغداد" AND address_details is empty ❌
- */
-export function isAddressComplete(
-    city?: string,
-    addressDetails?: string,
-    matchedGovernorate?: Governorate
-): boolean {
-    // If we have address_details with any content, it's complete
-    if (addressDetails && addressDetails.trim().length > 0) {
-        return true;
-    }
-
-    // If city field has content beyond just the governorate name, it's complete
-    // Check if city contains separators or is longer than just the governorate
-    if (city && city.trim().length > 0) {
-        const hasSeparators = /[-،,\/]/.test(city);
-        if (hasSeparators) {
-            return true; // Has multiple parts like "بغداد - المنصور"
-        }
-
-        // If we matched a governorate, check if city is JUST that governorate
-        if (matchedGovernorate) {
-            const normalizedCity = normalizeArabicText(city);
-            // Check if city is exactly one of the governorate aliases
-            for (const alias of matchedGovernorate.aliases) {
-                if (normalizeArabicText(alias) === normalizedCity) {
-                    // City is JUST the governorate name with NO address_details = incomplete
-                    return false;
-                }
-            }
-            // City has more content than just the governorate name
-            return true;
-        }
-
-        // No governorate matched but city has content - assume complete
-        return true;
-    }
-
-    // No city and no address_details = incomplete
-    return false;
-}
-
-// =============================================
-// MAIN VALIDATION FUNCTION
-// =============================================
-
-/**
- * Validate a customer address and return detailed validation result
- */
-export function validateAddress(
-    city?: string,
-    governorateCode?: string,
-    addressDetails?: string
-): AddressValidation {
-    const issues: AddressIssue[] = [];
-
-    // Extract governorate
-    const { governorate, confidence, source } = extractGovernorate(city, governorateCode, addressDetails);
-
-    // Check for missing governorate
-    if (!governorate) {
-        issues.push('missing_governorate');
-        return {
-            isValid: false,
-            governorate: null,
-            confidence: 'low',
-            issues,
-            originalInput: { city, governorateCode, addressDetails }
-        };
-    }
-
-    // Check for fuzzy match (possible typo)
-    if (source.includes('fuzzy') && confidence !== 'high') {
-        issues.push('possible_typo');
-    }
-
-    // Check address completeness
-    const isComplete = isAddressComplete(city, addressDetails, governorate);
-    if (!isComplete) {
-        issues.push('incomplete_address');
-    }
-
-    // Determine if valid
-    const isValid = issues.length === 0;
-
-    return {
-        isValid,
-        governorate,
-        confidence,
-        issues,
-        suggestedGovernorateCode: governorate.code,
-        originalInput: { city, governorateCode, addressDetails }
-    };
-}
-
-/**
- * Get address status from validation result
- */
-export function getAddressStatus(validation: AddressValidation): AddressStatus {
-    if (validation.isValid) {
-        return 'valid';
-    }
-
-    if (validation.issues.includes('missing_governorate')) {
-        return 'invalid';
-    }
-
-    if (validation.issues.includes('incomplete_address')) {
-        return 'incomplete';
-    }
-
-    if (validation.issues.includes('possible_typo')) {
-        return 'needs_review';
-    }
-
-    return 'needs_review';
 }
 
 /**

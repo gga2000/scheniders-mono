@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # Critic R1-A (accuracy verifier) — AUDIT 5/10
 
 Reasons: X3 attribution left open though cheap; compute tier wrong (org FREE plan → Nano shared CPU ≤0.5GB; Vercel Hobby 1h logs); one false claim (X1 bulk Order Date) + two overstated (FLOW-2 persistent hijack refuted; FLOW-1/SRCH "0 orders today → No orders found" = midnight artifact); intrinsic latency inconsistent (1-day window 229 vs 54 → measured 43ms; count 103 → 166ms since PostgREST count evaluates view twice); no separation of in-PG vs edge latency; missed security bypass of margin migration; X4/X5/X6/X8 each closable in one call.

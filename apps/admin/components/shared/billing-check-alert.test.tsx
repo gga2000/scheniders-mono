@@ -2,8 +2,8 @@
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { MoneyIssue } from "@/lib/money-check";
-import { BillingCheckAlert, billingCheckCount, type BillingCheck } from "./billing-check-alert";
+import { moneyFaults, type MoneyIssue } from "@/lib/money-check";
+import { BillingCheckAlert, type BillingCheck } from "./billing-check-alert";
 
 /*
  * Round 21 (UX new 6): the bell said "Month ended, not renewed: <names>",
@@ -80,12 +80,14 @@ describe("the bell's money check lines", () => {
       "The money check found a mismatchDelivered orders with no fee (3): Shop 2, Shop 3Wallets that do not add up (1): Shop 1",
     );
     expect(screen.getByRole("link", { name: "Shop 1" }).getAttribute("href")).toBe(`/merchants/${row(1).tenant_id}`);
-    expect(billingCheckCount(check)).toBe(4);
+    expect(moneyFaults(check.moneyIssues)).toHaveLength(4);
   });
 
   it("leaves a converted lead's free month out of the alarm: the rules give it today", () => {
     const check: BillingCheck = { trialsNotBilled: [], renewalsMissed: [], moneyIssues: [issue(1, "month_from_lead", "sub-1")] };
-    expect(billingCheckCount(check)).toBe(0);
+    expect(moneyFaults(check.moneyIssues)).toEqual([]);
+    render(createElement(BillingCheckAlert, { check }));
+    expect(screen.getByTestId("billing-check-alert").textContent).toBe("");
   });
 
   it("shows the renewal lines and the money lines together", () => {

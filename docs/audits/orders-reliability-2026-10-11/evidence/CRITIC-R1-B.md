@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # Critic R1-B (completeness/root-cause/ranking/benchmark) — AUDIT 5/10, APP (Orders) 2.5/10
 
 Audit 5/10: dense measured evidence; good 09-07→09-11 timeline. Root causes one level short (RC-1 never names single shared live DB for prod+preview+local+agents; DB changes zero-friction vs code gated; parallel sessions rewriting same subsystem). RC-4 = waste not capacity (~6 users → 39GB temp spill). Missed Supabase Free / Vercel Hobby context. Two P0-class gaps missed (NEW-1, NEW-2). RUM (Speed Insights) exists, unused. Not established: error UX, retry layering, bundle, tests/CI, env sharing, user population. Ranking lists symptoms+causes as separate P0s; no unlock sequencing; no verification test per finding.

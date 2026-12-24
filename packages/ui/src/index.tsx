@@ -1,4 +1,3 @@
-export { AnimatedList, AnimatedItem } from "./animated-list";
 export { Badge, type BadgeProps, badgeVariants } from "./badge";
 export { Button, type ButtonProps, buttonVariants } from "./button";
 export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent } from "./card";
@@ -49,22 +48,8 @@ export {
   ChartSkeleton,
   TableSkeleton,
   CustomerCardSkeleton,
-  ModalSkeleton,
-  CustomerSplitPaneSkeleton,
   CustomerProfileSkeleton,
-  NavSkeleton,
   PageSkeleton,
-  LoadingDots,
 } from "./skeletons";
 export { Switch } from "./switch";
-export {
-  Table,
-  TableHeader,
-  TableBody,
-  TableFooter,
-  TableRow,
-  TableHead,
-  TableCell,
-  TableCaption,
-} from "./table";
 export { Textarea, type TextareaProps } from "./textarea";

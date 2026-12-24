@@ -12,6 +12,8 @@ import {
     usePaginatedCustomers, useCustomerDashboardStats, toCustomerRpcArgs, mapCustomerRow,
     type PaginatedCustomerFilters, type PaginatedCustomer, parseCustomerSort,
 } from "@/hooks/use-paginated-customers";
+import { CUSTOMERS_PAGE_LIMIT } from "@/lib/customers/list-read";
+import { CustomersLoading, CustomerCardsLoading, CustomerViewsLoading } from "@/components/customers/customers-loading";
 import { csvDate, csvPhone, downloadCsv, toCsv } from "@/lib/customer-csv";
 import { toast } from "@/hooks/use-toast";
 import { useCustomerUrlState } from "@/hooks/use-customer-url-state";
@@ -44,7 +46,6 @@ import { useNewCardRoom } from "@/hooks/use-card-look";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
 import { baghdadDayKey } from "@/lib/order-window";
 
-const PAGE_LIMIT = 24;
 const EXPORT_PAGE = 1000;
 
 function CustomersPageContent() {
@@ -104,7 +105,7 @@ function CustomersPageContent() {
 
     const filtered = !!(state.search || state.tagId || filters.valueFilter || filters.riskFilter || laneFilter);
 
-    const { data, error, isPending, isError, isFetchNextPageError, isRefetchError, refetch, isRefetching, isFetchingNextPage, fetchNextPage, hasNextPage } = usePaginatedCustomers(PAGE_LIMIT, filters);
+    const { data, error, isPending, isError, isFetchNextPageError, isRefetchError, refetch, isRefetching, isFetchingNextPage, fetchNextPage, hasNextPage } = usePaginatedCustomers(CUSTOMERS_PAGE_LIMIT, filters);
     const { data: stats } = useCustomerDashboardStats();
 
     const allCustomers = useMemo(() => data?.pages.flatMap((p) => p.customers) || [], [data]);
@@ -334,6 +335,8 @@ function CustomersPageContent() {
                         current={{ value: valueFilter, risk: riskFilter, lane: laneFilter }}
                         onSelect={onSegmentSelect}
                     />
+                ) : effectiveView === "cards" ? (
+                    <CustomerViewsLoading />
                 ) : (
                     <div aria-hidden className="h-8" />
                 )}
@@ -371,11 +374,7 @@ function CustomersPageContent() {
                     disabled, isLoading is false, and the page showed "no customers"
                     for about 1.5 s before 4,800 arrived. */}
                 {isPending && effectiveView === "cards" ? (
-                    <div className="flex flex-col gap-3">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                            <div key={i} className="bg-(--card-bg) rounded-[20px] border border-(--card-border) h-36 animate-pulse" />
-                        ))}
-                    </div>
+                    <CustomerCardsLoading />
                 ) : isPending ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                         {Array.from({ length: 8 }).map((_, i) => (
@@ -490,11 +489,7 @@ function CustomersPageContent() {
 
 export default function CustomersPage() {
     return (
-        <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="w-8 h-8 border-2 border-foreground/20 border-t-foreground rounded-full animate-spin" />
-            </div>
-        }>
+        <Suspense fallback={<CustomersLoading />}>
             <CustomersPageContent />
         </Suspense>
     );
