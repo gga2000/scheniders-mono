@@ -46,11 +46,11 @@ export function ReceiptsTab() {
         )}
       </p>
       <StaleLine read={pageRead} what={t("the payments", "الدفعات")} kept="list" />
-      {reads.data ? (
-        <ReceiptReadsTop reads={reads.data} canSwitch={canAddMore} now={now} />
-      ) : (
-        reads.isError && <LoadError compact what={t("the receipts added by themselves", "الوصولات اللي انضافت وحدها")} onRetry={() => reads.refetch()} retrying={reads.isFetching} error={reads.error} />
+      {reads.isError && !reads.data && (
+        <LoadError compact what={t("the receipts added by themselves", "الوصولات اللي انضافت وحدها")} onRetry={() => reads.refetch()} retrying={reads.isFetching} error={reads.error} />
       )}
+      <StaleLine read={reads} what={t("the receipts added by themselves", "الوصولات اللي انضافت وحدها")} kept="list" />
+      {reads.data && <ReceiptReadsTop reads={reads.data} canSwitch={canAddMore} now={now} />}
 
       {isLoading ? (
         <ReceiptsSkeleton />
