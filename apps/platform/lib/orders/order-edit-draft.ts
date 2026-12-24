@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sameValue } from "@/lib/orders/edit-merge";
 import type { DiscountRule } from "@/lib/orders/discount-rule";
 import type { Order } from "@/types/order";
 
@@ -28,24 +29,15 @@ const OrderEditDraftSchema = z.object({
 });
 export type OrderEditDraft = z.infer<typeof OrderEditDraftSchema>;
 
-/** The fields an edit began with, and the order they are of. */
-export interface OrderEditSeed {
-    orderId: string;
-    values: Partial<Order>;
-}
-
 export function orderEditDraftKey(tenantId: string, userId: string, orderId: string): string {
     return `${ORDER_EDIT_DRAFT_PREFIX}${tenantId}:${userId}:${orderId}`;
 }
 
-/** JSON has no `undefined`, so an emptied field is kept as null. */
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
-/** The fields of `form` that differ from `seed`, or null when none does. */
-export function changedFields(seed: Partial<Order>, form: Partial<Order>): Pick<OrderEditDraft, "changes" | "before"> | null {
-    const was = new Map<string, unknown>(Object.entries(seed));
-    const changed = Object.entries(form).filter(([key, value]) => !same(value, was.get(key)));
+/** `changes` beside what the form held for them when the edit began, or null when nothing changed. JSON has no `undefined`, so an emptied field is kept as null. */
+export function keptFields(seed: Partial<Order>, changes: Partial<Order>): Pick<OrderEditDraft, "changes" | "before"> | null {
+    const changed = Object.entries(changes);
     if (changed.length === 0) return null;
+    const was = new Map<string, unknown>(Object.entries(seed));
     return {
         changes: Object.fromEntries(changed.map(([key, value]) => [key, value ?? null])),
         before: Object.fromEntries(changed.map(([key]) => [key, was.get(key) ?? null])),
@@ -59,9 +51,9 @@ export function changedFields(seed: Partial<Order>, form: Partial<Order>): Pick<
  */
 export function standingOf(draft: OrderEditDraft, now: Partial<Order>): "saved" | "unsaved" | "order-changed" {
     const current = new Map<string, unknown>(Object.entries(now));
-    const waiting = Object.entries(draft.changes).filter(([key, value]) => !same(value, current.get(key)));
+    const waiting = Object.entries(draft.changes).filter(([key, value]) => !sameValue(value, current.get(key)));
     if (waiting.length === 0) return "saved";
-    return waiting.every(([key]) => same(draft.before[key], current.get(key))) ? "unsaved" : "order-changed";
+    return waiting.every(([key]) => sameValue(draft.before[key], current.get(key))) ? "unsaved" : "order-changed";
 }
 
 /** The kept edit, or null. One this code cannot read, or too old, is deleted. */

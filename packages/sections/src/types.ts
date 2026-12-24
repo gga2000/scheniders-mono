@@ -22,6 +22,7 @@ import type {
   GiftOccasionId,
   ProductReview,
   StoreConfigV2,
+  LiveOffers,
 } from "@scheniders/shared";
 
 export type { Category } from "@scheniders/shared";
@@ -45,6 +46,8 @@ export interface SectionTenantContact {
 export interface SectionTenant extends Omit<BaseTenant, "plan" | "settings"> {
   store_config?: { contact?: SectionTenantContact | null } | null;
   store_config_v2?: Pick<StoreConfigV2, "commerce" | "enabled_locales"> | null;
+  /** The shop's running offers, as the storefront reads them (helpers/offer-basket). */
+  live_offers?: LiveOffers | null;
 }
 
 export type Tenant = SectionTenant;

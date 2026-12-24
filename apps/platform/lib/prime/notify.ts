@@ -27,6 +27,8 @@ export interface PrimeNoticeOrder {
 
 const PARCEL_NOTICE: Readonly<Record<PrimeAttentionReason, { type: PrimeNoticeType; priority: "normal" | "high" }>> = {
     delivery_returning: { type: "prime.returning", priority: "high" },
+    // The same kind as a return, marked in its payload: the parcel comes back unless someone calls the customer.
+    delivery_attempt_failed: { type: "prime.returning", priority: "normal" },
     delivery_courier_cancelled: { type: "prime.cancelled", priority: "high" },
     delivery_price_changed: { type: "prime.price_changed", priority: "normal" },
     delivery_partial_delivery: { type: "prime.partial", priority: "normal" },
@@ -42,7 +44,7 @@ interface NoticeRow {
     entity_type: string | null;
     entity_id: string | null;
     entity_label: string | null;
-    payload: Record<string, string | number | null>;
+    payload: Record<string, string | number | boolean | null>;
     priority: "normal" | "high";
     group_key: string;
 }
@@ -55,7 +57,7 @@ async function insert(db: ServiceDb, rows: NoticeRow[]): Promise<void> {
     if (error) throw new Error(`Prime notification failed: ${error.message}`);
 }
 
-/** A parcel Prime flagged for a person: coming back, cancelled by Prime, delivered at another price or in part. */
+/** A parcel Prime flagged for a person: a failed attempt, coming back, cancelled by Prime, delivered at another price or in part. */
 export async function noticeParcelFlag(db: ServiceDb, tenantId: string, order: PrimeNoticeOrder, reason: PrimeAttentionReason): Promise<void> {
     const { type, priority } = PARCEL_NOTICE[reason];
     await insert(db, [
@@ -69,7 +71,11 @@ export async function noticeParcelFlag(db: ServiceDb, tenantId: string, order: P
             entity_type: "order",
             entity_id: order.id,
             entity_label: `#${order.orderNumber}`,
-            payload: { customer: order.customerName, city: order.city },
+            payload: {
+                customer: order.customerName,
+                city: order.city,
+                ...(reason === "delivery_attempt_failed" ? { attempt_failed: true } : {}),
+            },
             priority,
             group_key: `${type}:${order.id}`,
         },

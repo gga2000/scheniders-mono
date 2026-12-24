@@ -1,6 +1,6 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { Order } from "@/types/order";
-import { buildStatusUpdate } from "@/lib/orders/status-update";
+import { buildStatusUpdate, keepsReason } from "@/lib/orders/status-update";
 import { resolveStatusForOrder } from "@/lib/order-status-machine";
 import { PRIME_INFO_BATCH, type PrimeClient, type PrimeShipmentInfo } from "@/lib/prime/client";
 import { primeDeliveredAsAsked } from "@/lib/prime/delivered-amount";
@@ -9,6 +9,7 @@ import {
     clearPrimeAttention,
     PRIME_CANCEL_BY_HAND,
     PRIME_SETTLED_REASONS,
+    primeParcelUnwanted,
     primeStatusAction,
     type PrimeAttentionReason,
     withAttention,
@@ -18,12 +19,13 @@ import {
 import { finishDayPatch, primeFinishedAt } from "@/lib/prime/finish-day";
 import { PRIME_RETURNING } from "@/lib/prime/chip-state";
 import { PRIME_HANDED_BACK_STEPS } from "@/lib/prime/track";
+import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 
 /** Orders still out with the courier: the only ones Prime can still change. */
 const OPEN_STATUSES: Order["status"][] = ["confirmed", "in_transit"];
-/** Shipments older than this are left alone (lost causes are a person's job). */
+/** Parcels of closed orders sent longer ago than this are left alone. A parcel whose order is still open is read whatever its age. */
 const LOOKBACK_DAYS = 60;
 /** Shown as who changed the order's status. */
 import { PRIME_ACTOR } from "./actor";
@@ -47,6 +49,7 @@ type NoticeSource = { orders: Pick<Order, "id" | "order_id" | "customer_name" | 
 /** What one parcel's read did: the order it moved (delivered, or flagged for a person and why). */
 type Applied =
     | { kind: "delivered" }
+    /** Prime had finished this refund or replacement before; our order caught up now, which is no news to announce. */
     | { kind: "flagged"; reason: PrimeAttentionReason }
     | { kind: "conflict" | "unchanged" | "moved" };
 
@@ -55,7 +58,7 @@ type SettledRow = {
     orders: Pick<Order, "id" | "status" | "version" | "attention_reasons">;
 };
 
-type RefusedCancelRow = SettledRow & { case_id: number; shipment_status: string | null };
+type RefusedCancelRow = { id: string; case_id: number; shipment_status: string | null; orders: SettledRow["orders"] & Pick<Order, "deleted_at"> };
 
 export interface PrimeSyncOutcome {
     checked: number;
@@ -91,10 +94,10 @@ export async function syncPrimeTenant(
     stepNames: Map<string, string>,
 ): Promise<PrimeSyncOutcome> {
     const since = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString();
-    const rows = await trackedRows(db, tenantId, since);
+    const rows = await trackedRows(db, tenantId);
     const now = new Date().toISOString();
     const read = await readAndApply(db, client, tenantId, rows, stepNames, now);
-    const cleared = await settleClosedOrders(db, tenantId, since);
+    const cleared = await settleClosedOrders(db, tenantId);
     const cancelsSettled = await settleRefusedCancels(db, client, tenantId, stepNames, now);
     const takenInMoved = await readTakenInReturns(db, client, tenantId, since, stepNames, now);
     return { ...read, cleared, cancelsSettled, takenInMoved };
@@ -102,7 +105,7 @@ export async function syncPrimeTenant(
 
 /**
  * The same read for the cases Prime just told us about (its webhook), with
- * the same rules: only this tenant's open orders sent in the last 60 days.
+ * the same rules: only this tenant's open orders.
  */
 export async function syncPrimeCases(
     db: ServiceDb,
@@ -113,7 +116,7 @@ export async function syncPrimeCases(
 ): Promise<ReadCounts> {
     if (caseIds.length === 0) return { checked: 0, delivered: 0, flagged: 0, conflicts: 0 };
     const since = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString();
-    const rows = await trackedRows(db, tenantId, since, caseIds);
+    const rows = await trackedRows(db, tenantId, caseIds);
     const now = new Date().toISOString();
     const counts = await readAndApply(db, client, tenantId, rows, stepNames, now);
     await readTakenInReturns(db, client, tenantId, since, stepNames, now, caseIds);
@@ -148,19 +151,41 @@ export async function announcePrimeDeliveries(db: ServiceDb, tenantId: string, b
     return rows.length;
 }
 
-/** A tenant's shipments whose orders are still out with Prime, optionally only some cases. */
-async function trackedRows(db: ServiceDb, tenantId: string, since: string, caseIds?: readonly number[]): Promise<TrackedRow[]> {
-    let query = db
-        .from("prime_shipments")
-        .select(TRACKED_SELECT)
-        .eq("tenant_id", tenantId)
-        .eq("orders.tenant_id", tenantId)
-        .in("orders.status", OPEN_STATUSES)
-        .gte("sent_at", since);
-    if (caseIds) query = query.in("case_id", [...caseIds]);
-    const { data, error } = await query;
-    if (error) throw new Error(error.message);
-    return data as unknown as TrackedRow[];
+/** Every row of a read, page by page: the API stops at 1,000 rows without an error. */
+async function allRows<Row>(readPage: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>): Promise<Row[]> {
+    const rows = await fetchAllPages<unknown>(async (from, to) => {
+        const { data, error } = await readPage(from, to);
+        if (error) throw new Error(error.message);
+        return { data, error: null };
+    });
+    return rows as Row[];
+}
+
+/** A tenant's shipments whose orders are still out with Prime, however long ago they were sent, optionally only some cases. */
+async function trackedRows(db: ServiceDb, tenantId: string, caseIds?: readonly number[]): Promise<TrackedRow[]> {
+    return allRows<TrackedRow>((from, to) => {
+        const query = db
+            .from("prime_shipments")
+            .select(TRACKED_SELECT)
+            .eq("tenant_id", tenantId)
+            .eq("orders.tenant_id", tenantId)
+            .in("orders.status", OPEN_STATUSES);
+        return (caseIds ? query.in("case_id", [...caseIds]) : query).order("id").range(from, to);
+    });
+}
+
+/** Our order delivered by Prime: a refund is a paid refund, never a sale. */
+async function deliveredPatch(client: PrimeClient, row: TrackedRow, status: string | null): Promise<Partial<Order>> {
+    const order = row.orders;
+    // A sale's plain delivery is stamped by the database as it lands; the
+    // other endings are often read late, so they take Prime's own day.
+    const plain = status === "DELIVERED" && !order.is_return && !order.is_replacement;
+    const day = plain ? {} : finishDayPatch(order, await primeFinishedAt(client, row.case_id));
+    return {
+        ...buildStatusUpdate(resolveStatusForOrder(order, "delivered"), { changedByName: PRIME_ACTOR, keepReason: keepsReason(order) }),
+        ...day,
+        ...clearPrimeAttention(order.attention_reasons),
+    };
 }
 
 /** Reads Prime's status for the rows, applies it, and tells the store about each parcel Prime flagged. */
@@ -212,39 +237,40 @@ async function applyInfo(
 ): Promise<Applied> {
     const status = info.shipmentStatus ?? null;
     const step = info.stepCode ?? null;
-    if (status === row.shipment_status && step === row.step_code) return { kind: "unchanged" };
+    const order = row.orders;
+    const newStatus = status !== row.shipment_status;
+    // Judged on the amount Prime reports now, not on what we sent it.
+    const done = primeDeliveredAsAsked(status, info.receiptAmtIqd, order);
+    const action = done ? ({ kind: "deliver" } as const) : primeStatusAction(status, step);
+    const flags = order.attention_reasons ?? [];
+    if (!newStatus && step === row.step_code) return { kind: "unchanged" };
 
     let result: Applied = { kind: "moved" };
-    if (status !== row.shipment_status) {
-        const order = row.orders;
-        // Judged on the amount Prime reports now, not on what we sent it.
-        const action = primeDeliveredAsAsked(status, info.receiptAmtIqd, order) ? ({ kind: "deliver" } as const) : primeStatusAction(status);
-        let patch: Partial<Order> | null = null;
-        if (action.kind === "deliver") {
-            patch = {
-                ...buildStatusUpdate(resolveStatusForOrder(order, "delivered"), { changedByName: PRIME_ACTOR }),
-                // A sale's plain delivery is stamped by the database as it lands; the
-                // other endings are often read late, so they take Prime's own day.
-                ...(status === "DELIVERED" && !order.is_return && !order.is_replacement ? {} : finishDayPatch(order, await primeFinishedAt(client, row.case_id))),
-                ...clearPrimeAttention(order.attention_reasons),
-            };
-            result = { kind: "delivered" };
-        } else if (action.kind === "flag") {
-            patch = { needs_attention: true, attention_reasons: withPrimeAttention(order.attention_reasons, action.reason) };
-            result = { kind: "flagged", reason: action.reason };
-        }
-        if (patch) {
-            const { data: written, error } = await db
-                .from("orders")
-                .update(patch)
-                .eq("tenant_id", tenantId)
-                .eq("id", order.id)
-                .eq("version", order.version)
-                .in("status", OPEN_STATUSES)
-                .select("id");
-            if (error) throw new Error(error.message);
-            if (!written || written.length === 0) return { kind: "conflict" };
-        }
+    if (newStatus && action.kind === "deliver") result = { kind: "delivered" };
+    else if (action.kind === "flag") {
+        const before = primeStatusAction(row.shipment_status, row.step_code);
+        const sameReason = before.kind === "flag" && before.reason === action.reason;
+        // Raised once: a step or status that says the same thing again is not a new problem.
+        if (!sameReason || (newStatus && !flags.includes(action.reason))) result = { kind: "flagged", reason: action.reason };
+    }
+
+    let patch: Partial<Order> | null = null;
+    if (result.kind === "delivered") {
+        patch = await deliveredPatch(client, row, status);
+    } else if (result.kind === "flagged") {
+        patch = { needs_attention: true, attention_reasons: withPrimeAttention(order.attention_reasons, result.reason) };
+    }
+    if (patch) {
+        const { data: written, error } = await db
+            .from("orders")
+            .update(patch)
+            .eq("tenant_id", tenantId)
+            .eq("id", order.id)
+            .eq("version", order.version)
+            .in("status", OPEN_STATUSES)
+            .select("id");
+        if (error) throw new Error(error.message);
+        if (!written || written.length === 0) return { kind: "conflict" };
     }
 
     const { error } = await db
@@ -277,19 +303,23 @@ function noticeOrder(row: NoticeSource): PrimeNoticeOrder {
  * not one of them: it is raised on a cancelled order (settleRefusedCancels).
  * Version-guarded like every other write; a lost race is retried next run.
  */
-async function settleClosedOrders(db: ServiceDb, tenantId: string, since: string): Promise<number> {
-    const { data, error } = await db
-        .from("prime_shipments")
-        .select("id, orders!inner(id, status, version, attention_reasons)")
-        .eq("tenant_id", tenantId)
-        .eq("orders.tenant_id", tenantId)
-        .not("orders.status", "in", `(${OPEN_STATUSES.join(",")})`)
-        .overlaps("orders.attention_reasons", [...PRIME_SETTLED_REASONS])
-        .gte("sent_at", since);
-    if (error) throw new Error(error.message);
+async function settleClosedOrders(db: ServiceDb, tenantId: string): Promise<number> {
+    // No age limit: an order can be closed long after its parcel was sent, and
+    // one whose flags were dropped is not read again.
+    const rows = await allRows<SettledRow>((from, to) =>
+        db
+            .from("prime_shipments")
+            .select("id, orders!inner(id, status, version, attention_reasons)")
+            .eq("tenant_id", tenantId)
+            .eq("orders.tenant_id", tenantId)
+            .not("orders.status", "in", `(${OPEN_STATUSES.join(",")})`)
+            .overlaps("orders.attention_reasons", [...PRIME_SETTLED_REASONS])
+            .order("id")
+            .range(from, to),
+    );
 
     let cleared = 0;
-    for (const row of data as unknown as SettledRow[]) {
+    for (const row of rows) {
         const patch = clearPrimeAttention(row.orders.attention_reasons);
         if (!patch) continue;
         const { data: written, error: writeError } = await db
@@ -306,11 +336,12 @@ async function settleClosedOrders(db: ServiceDb, tenantId: string, since: string
 }
 
 /**
- * Orders cancelled after Prime already had the parcel carry "cancel with
- * Prime by hand" until the case closes. Their shipments are read here (the
+ * Orders cancelled, or moved back before shipping, after Prime already had the
+ * parcel carry "cancel with Prime by hand" until the case closes. Their shipments are read here (the
  * main sync reads open orders only): once Prime cancels, returns or delivers
  * the parcel, the flag goes. A delivery of a cancelled order is flagged as a
- * wrong status for a person, never applied. A reopened order drops the flag.
+ * wrong status for a person, never applied. An order that is out again drops
+ * the flag and the old refusal, so cancelling it once more is sent to Prime.
  */
 async function settleRefusedCancels(
     db: ServiceDb,
@@ -319,22 +350,27 @@ async function settleRefusedCancels(
     stepNames: Map<string, string>,
     now: string,
 ): Promise<number> {
-    const { data, error } = await db
-        .from("prime_shipments")
-        .select("id, case_id, shipment_status, orders!inner(id, status, version, attention_reasons)")
-        .eq("tenant_id", tenantId)
-        .eq("orders.tenant_id", tenantId)
-        .not("cancel_refused_at", "is", null)
-        .is("cancelled_at", null)
-        .contains("orders.attention_reasons", [PRIME_CANCEL_BY_HAND]);
-    if (error) throw new Error(error.message);
+    const rows = await allRows<RefusedCancelRow>((from, to) =>
+        db
+            .from("prime_shipments")
+            .select("id, case_id, shipment_status, orders!inner(id, status, version, attention_reasons, deleted_at)")
+            .eq("tenant_id", tenantId)
+            .eq("orders.tenant_id", tenantId)
+            .not("cancel_refused_at", "is", null)
+            .is("cancelled_at", null)
+            .contains("orders.attention_reasons", [PRIME_CANCEL_BY_HAND])
+            .order("id")
+            .range(from, to),
+    );
 
-    const rows = data as unknown as RefusedCancelRow[];
     let settled = 0;
-    const stillCancelled = rows.filter((r) => r.orders.status === "cancelled");
+    const stillCancelled = rows.filter((r) => primeParcelUnwanted(r.orders));
     for (const row of rows) {
-        if (row.orders.status === "cancelled") continue;
-        if (await writeOrder(db, tenantId, row.orders, withoutAttention(row.orders.attention_reasons, [PRIME_CANCEL_BY_HAND]))) settled += 1;
+        if (primeParcelUnwanted(row.orders)) continue;
+        if (!(await writeOrder(db, tenantId, row.orders, withoutAttention(row.orders.attention_reasons, [PRIME_CANCEL_BY_HAND])))) continue;
+        settled += 1;
+        const { error: rowError } = await db.from("prime_shipments").update({ cancel_refused_at: null, push_error: null }).eq("tenant_id", tenantId).eq("id", row.id);
+        if (rowError) throw new Error(rowError.message);
     }
 
     const byCase = new Map(stillCancelled.map((r) => [Number(r.case_id), r]));
@@ -343,8 +379,9 @@ async function settleRefusedCancels(
         for (const info of infos) {
             const row = byCase.get(info.caseid);
             if (!row) continue;
-            const action = primeStatusAction(info.shipmentStatus);
-            if (action.kind === "none") continue;
+            const action = primeStatusAction(info.shipmentStatus, info.stepCode);
+            // Still with Prime. A failed attempt is too: the driver holds the parcel and can try again.
+            if (action.kind === "none" || (action.kind === "flag" && action.reason === "delivery_attempt_failed")) continue;
             // The select only reads orders that carry the flag, so there is always one to drop.
             const without = withoutAttention(row.orders.attention_reasons, [PRIME_CANCEL_BY_HAND]);
             if (!without) continue;
@@ -409,20 +446,19 @@ async function readTakenInReturns(
     caseIds?: readonly number[],
 ): Promise<number> {
     const handedBack = [...PRIME_HANDED_BACK_STEPS].join(",");
-    let query = db
-        .from("prime_shipments")
-        .select("id, case_id, shipment_status, step_code, orders!inner(status)")
-        .eq("tenant_id", tenantId)
-        .eq("orders.tenant_id", tenantId)
-        .eq("orders.status", "rejected")
-        .is("cancelled_at", null)
-        .in("shipment_status", RETURN_STATUSES)
-        .or(`step_code.is.null,step_code.not.in.(${handedBack})`)
-        .gte("sent_at", since);
-    if (caseIds) query = query.in("case_id", [...caseIds]);
-    const { data, error } = await query;
-    if (error) throw new Error(error.message);
-    const rows = data as unknown as TakenInRow[];
+    const rows = await allRows<TakenInRow>((from, to) => {
+        const query = db
+            .from("prime_shipments")
+            .select("id, case_id, shipment_status, step_code, orders!inner(status)")
+            .eq("tenant_id", tenantId)
+            .eq("orders.tenant_id", tenantId)
+            .eq("orders.status", "rejected")
+            .is("cancelled_at", null)
+            .in("shipment_status", RETURN_STATUSES)
+            .or(`step_code.is.null,step_code.not.in.(${handedBack})`)
+            .gte("sent_at", since);
+        return (caseIds ? query.in("case_id", [...caseIds]) : query).order("id").range(from, to);
+    });
 
     const byCase = new Map(rows.map((r) => [Number(r.case_id), r]));
     let moved = 0;

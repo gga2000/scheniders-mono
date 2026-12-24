@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-    extractCallbackData,
-    extractPhone,
-    extractResponseText,
-    matchResponse,
-    parseInteraktInbound,
-} from "./interakt-inbound";
+import { acceptsDiscount, extractCallbackData, extractPhone, extractResponseText, isCustomerInteraction, matchResponse, parseInteraktInbound, wantsRedelivery } from "./interakt-inbound";
 
 describe("Interakt inbound payload", () => {
     it("reads a button tap with its order id and phone", () => {
@@ -30,6 +24,15 @@ describe("Interakt inbound payload", () => {
         expect(matchResponse("إلغاء")).toBe("cancelled");
         expect(matchResponse("إلغاء الطلب")).toBe("cancelled");
         expect(extractPhone(p.data)).toBeNull();
+    });
+
+    it("tells the offer's yes and the redelivery ask from other presses", () => {
+        expect(acceptsDiscount("تأكيد بالخصم ✅")).toBe(true);
+        expect(acceptsDiscount("تأكيد ✅")).toBe(false);
+        expect(wantsRedelivery("أعيدوا التوصيل")).toBe(true);
+        expect(wantsRedelivery("تأكيد")).toBe(false);
+        expect(isCustomerInteraction("message_api_clicked")).toBe(true);
+        expect(isCustomerInteraction("message_api_delivered")).toBe(false);
     });
 
     it("reads a non-object body as empty", () => {

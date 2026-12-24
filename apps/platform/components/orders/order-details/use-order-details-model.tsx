@@ -91,12 +91,16 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         isSaving,
         formData,
         setFormData,
-        editSeed,
+        baseline,
         savedFields,
         startEditing,
         handleEdit,
         handleCancel,
         handleSave,
+        changes,
+        conflict,
+        resolveConflict,
+        dismissConflict,
         displayValue,
         updateFormData,
         handleRemoveItem,
@@ -121,9 +125,9 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         discountFollowsItems: !isMobile,
     });
 
-    const { hasUnsavedEdits, broughtBack } = useKeptOrderEdit({ order, open, isEditing, formData, editSeed, discountRule, savedFields, startEditing });
+    const { hasUnsavedEdits, broughtBack } = useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing });
 
-    const primeEdit = usePrimeEditReview({ order, formData, isEditing, handleSave });
+    const primeEdit = usePrimeEditReview({ order, formData: changes, isEditing, handleSave });
 
     const {
         isEditingId,
@@ -406,6 +410,9 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         handleEdit,
         handleCancel,
         handleSave,
+        conflict,
+        resolveConflict,
+        dismissConflict,
         primeEdit,
         displayValue,
         updateFormData,

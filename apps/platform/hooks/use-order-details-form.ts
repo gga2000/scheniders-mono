@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Order, OrderItem } from "@/lib/supabase";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
 import { toast } from "@/hooks/use-toast";
@@ -7,16 +7,35 @@ import { slotToSave } from "@/lib/whatsapp-contact";
 import { FUTURE_ORDER_DATE_CODE, isFutureInstant } from "@/lib/order-date-guard";
 import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } from "@/lib/orders/discount-rule";
 import { discountForTotal, linesForTotal, orderDiscount } from "@/lib/orders/order-total";
-import { OFFER_CHECK } from "@/lib/orders/offer-check";
+import { changedFields, clashingFields, takeFields, withoutFields } from "@/lib/orders/edit-merge";
+import type { CustomerReplyReason } from "@/lib/orders/customer-reply-flags";
 import { withoutAttention } from "@/lib/prime/status-map";
-import type { OrderEditDraft, OrderEditSeed } from "@/lib/orders/order-edit-draft";
+import { ORDER_CONFLICT_CODE } from "@/lib/order-status-guard";
+import { orderRepository } from "@/lib/repositories/order-repository";
+import type { OrderEditDraft } from "@/lib/orders/order-edit-draft";
 import type { PickedOrderLine } from "@/types/order";
 import { addOrJoinLine } from "@/lib/orders/join-lines";
+
+/** Rows that keep moving under a save (sync, colleagues) are tried this often before staff are told. */
+const PRICE_REVIEW: CustomerReplyReason = "reply_discount_check";
+const MAX_SAVE_ATTEMPTS = 3;
+
+const NO_CHANGES: Partial<Order> = {};
+
+/** The save stopped: someone changed the same fields since Edit was pressed. */
+export interface OrderEditConflict {
+    /** The row as it is now. */
+    fresh: Order;
+    /** What staff are about to write. */
+    updates: Partial<Order>;
+    /** The fields both sides changed. */
+    fields: (keyof Order)[];
+}
 
 interface UseOrderDetailsFormProps {
     order: Order | null;
     setOrder: React.Dispatch<React.SetStateAction<Order | null>>;
-    onUpdate: (orderId: string, updates: Partial<Order>) => Promise<{ success: boolean; error?: string; code?: string; data?: Order }>;
+    onUpdate: (orderId: string, updates: Partial<Order>, expectedVersion?: number) => Promise<{ success: boolean; error?: string; code?: string; data?: Order }>;
     t: (key: string) => string;
     /**
      * The wide order window: the discount follows a rule (round the total, a
@@ -32,12 +51,13 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
     const [isEditing, setIsEditing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [formData, setFormData] = useState<Partial<Order>>({});
+    // The row and the form as they were when Edit was pressed: a save sends the difference.
+    const [baseline, setBaseline] = useState<{ order: Order; seed: Partial<Order> } | null>(null);
+    const [conflict, setConflict] = useState<OrderEditConflict | null>(null);
     const [showProductPicker, setShowProductPicker] = useState(false);
     // Field-level error for the order date. Kept out of the toast stream so the
     // merchant sees which control to use, and the rest of the form survives.
     const [orderDateError, setOrderDateError] = useState<string | null>(null);
-    /** What the form held when editing began, and for which order: what differs from it is waiting to be saved. */
-    const [editSeed, setEditSeed] = useState<OrderEditSeed | null>(null);
     // null = no rule: the discount is the stored amount, untouched by line edits.
     const [discountRule, setDiscountRule] = useState<DiscountRule | null>(null);
 
@@ -52,13 +72,17 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
     useEffect(() => {
         setIsEditing(false);
         setFormData({});
+        setBaseline(null);
+        setConflict(null);
         setShowProductPicker(false);
         setOrderDateError(null);
         setDiscountRule(null);
-        setEditSeed(null);
     }, [order?.id]);
 
-    /** What the discount on the saved order takes off its lines, so a price the courier changed survives a line edit (audit OR-8). */
+    /**
+     * What the saved price really takes off the lines, so a price the
+     * courier changed survives a line edit (audit OR-8).
+     */
     const savedDiscount = !order ? 0 : isAfterSale ? Number(order.discount_amount) || 0 : orderDiscount(order);
 
     /** The form's fields for the order as it is saved now. */
@@ -91,8 +115,9 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
     const startEditing = (broughtBack?: Pick<OrderEditDraft, "changes" | "discountRule">) => {
         if (!order) return;
         const seed = savedFields();
-        setEditSeed({ orderId: order.id, values: seed });
         setFormData({ ...seed, ...broughtBack?.changes });
+        setBaseline({ order, seed });
+        setConflict(null);
         setOrderDateError(null);
         const ruleNow = () => inferDiscountRule(savedDiscount, (Number(order.price) || 0) + savedDiscount, Number(order.delivery_fee) || 0);
         setDiscountRule(discountFollowsItems ? broughtBack?.discountRule ?? ruleNow() : null);
@@ -100,95 +125,132 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
     };
     const handleEdit = () => startEditing();
 
-    const handleCancel = () => {
+    const closeForm = () => {
         setIsEditing(false);
         setFormData({});
+        setBaseline(null);
+        setConflict(null);
         setOrderDateError(null);
     };
 
-    const handleSave = async () => {
-        if (!order) return;
-        setIsSaving(true);
+    const handleCancel = closeForm;
 
-        try {
-            const dataToSave = { ...formData };
+    /** Only what staff changed since Edit. */
+    const changes = useMemo(
+        () => (baseline ? changedFields(baseline.order, baseline.seed, formData) : NO_CHANGES),
+        [baseline, formData],
+    );
 
-            // An order cannot have been placed in the future — postponing is
-            // `scheduled_date`. The database enforces this too
-            // (trg_orders_created_at_not_future); failing it here first keeps
-            // the round trip, and the message points at the right control.
-            if (
-                dataToSave.created_at &&
-                dataToSave.created_at !== order.created_at &&
-                isFutureInstant(dataToSave.created_at)
-            ) {
-                setOrderDateError(t("orderDetail.futureDateBlocked"));
-                return;
-            }
-
-            // Only send scheduled_date if it changed, so an untouched schedule
-            // does not write an audit line on every save.
-            if ((dataToSave.scheduled_date ?? null) === (order.scheduled_date ?? null)) {
-                delete (dataToSave as Record<string, unknown>).scheduled_date;
-            }
-
-            // Only send created_at if it was actually changed
-            if (dataToSave.created_at && dataToSave.created_at !== order.created_at) {
-                // Preserve the original date so UI can show "date edited" badge
-                if (!order.original_created_at) {
-                    dataToSave.original_created_at = order.created_at;
-                }
-            } else {
-                delete (dataToSave as Record<string, unknown>).created_at;
-            }
-
-            // Keep the WhatsApp designation consistent with the numbers being
-            // saved: clearing the designated number drops it (or the write fails
-            // `orders_whatsapp_slot_has_number_check`), and a designation this
-            // form could not see is left untouched rather than overwritten.
-            const slot = slotToSave(
-                { phone: order.phone, secondary_phone: order.secondary_phone, whatsapp_contact_slot: order.whatsapp_contact_slot },
-                dataToSave,
-            );
-            if (slot === undefined) {
-                delete (dataToSave as Record<string, unknown>).whatsapp_contact_slot;
-            } else {
-                dataToSave.whatsapp_contact_slot = slot;
-            }
-
-            // Saving the order is the review its «check the offer price» flag asked for.
-            Object.assign(dataToSave, withoutAttention(order.attention_reasons, [OFFER_CHECK]));
-
-            // Remove read-only fields that should never be updated
-            delete (dataToSave as Record<string, unknown>).updated_at;
-            delete (dataToSave as Record<string, unknown>).id;
-
-            const result = await onUpdate(order.id, dataToSave);
-
+    /**
+     * Writes `updates` against the row the form was opened on. A newer change
+     * to other fields is kept: the save goes on top of it. One to the same
+     * fields stops it, and staff choose (`conflict`).
+     */
+    const save = async (updates: Partial<Order>, base: Order) => {
+        let row = base;
+        for (let attempt = 1; ; attempt++) {
+            // Saving the order is the review its «check the price» flag asked for.
+            const saved = { ...updates, ...withoutAttention(row.attention_reasons, [PRICE_REVIEW]) };
+            const result = await onUpdate(base.id, saved, row.version);
             if (result.success) {
                 // Use the server-returned data (with fresh updated_at) if available,
-                // otherwise fall back to merging form data into local state
+                // otherwise fall back to merging the changes into local state
                 setOrder((prev) => {
                     if (!prev) return prev;
                     if (result.data) return result.data;
-                    return { ...prev, ...dataToSave } as Order;
+                    return { ...prev, ...saved } as Order;
                 });
-                setIsEditing(false);
-                setFormData({});
-                setOrderDateError(null);
+                closeForm();
                 toast.success(t("toast.orderUpdated"), t("toast.orderUpdatedDesc"));
-            } else if (result.code === FUTURE_ORDER_DATE_CODE) {
+                return;
+            }
+            if (result.code === FUTURE_ORDER_DATE_CODE) {
                 // Stay in edit mode with every edit intact; only the date is wrong.
                 setOrderDateError(t("orderDetail.futureDateBlocked"));
-            } else {
-                toast.error(t("toast.saveFailed"), result.error || t("orderDetail.saveFailed"));
+                return;
             }
+            const fresh = result.code === ORDER_CONFLICT_CODE ? await orderRepository.findById(base.id) : null;
+            if (!fresh || attempt >= MAX_SAVE_ATTEMPTS) {
+                toast.error(t("toast.saveFailed"), result.error || t("orderDetail.saveFailed"));
+                return;
+            }
+            const fields = clashingFields(base, fresh, updates);
+            if (fields.length > 0) {
+                setConflict({ fresh, updates, fields });
+                return;
+            }
+            row = fresh;
+        }
+    };
+
+    /** Runs one save with the button busy and every failure said. */
+    const saving = async (run: () => Promise<void>) => {
+        setIsSaving(true);
+        try {
+            await run();
         } catch (err) {
             console.error("Save failed with exception:", err);
             toast.error(t("toast.saveFailed"), err instanceof Error ? err.message : t("orderDetail.saveFailed"));
         } finally {
             setIsSaving(false);
         }
+    };
+
+    const handleSave = async () => {
+        if (!baseline) return;
+        const base = baseline.order;
+        const updates = { ...changes };
+
+        // An order cannot have been placed in the future — postponing is
+        // `scheduled_date`. The database enforces this too
+        // (trg_orders_created_at_not_future); failing it here first keeps
+        // the round trip, and the message points at the right control.
+        if (updates.created_at && isFutureInstant(updates.created_at)) {
+            setOrderDateError(t("orderDetail.futureDateBlocked"));
+            return;
+        }
+        // Preserve the original date so UI can show "date edited" badge
+        if (updates.created_at && !base.original_created_at) updates.original_created_at = base.created_at;
+        // A cleared date field is no new order date.
+        if (!updates.created_at) delete updates.created_at;
+
+        // Keep the WhatsApp designation consistent with the numbers being
+        // saved: clearing the designated number drops it (or the write fails
+        // `orders_whatsapp_slot_has_number_check`), and a designation this
+        // form could not see is left untouched rather than overwritten.
+        const slot = slotToSave(
+            { phone: base.phone, secondary_phone: base.secondary_phone, whatsapp_contact_slot: base.whatsapp_contact_slot },
+            formData,
+        );
+        if (slot === undefined || slot === base.whatsapp_contact_slot) delete updates.whatsapp_contact_slot;
+        else updates.whatsapp_contact_slot = slot;
+
+        if (Object.keys(updates).length === 0 && !base.attention_reasons?.includes(PRICE_REVIEW)) {
+            closeForm();
+            return;
+        }
+        await saving(() => save(updates, base));
+    };
+
+    /** The clash is settled: keep the newer values for those fields, or write ours over them. */
+    const resolveConflict = async (keep: "theirs" | "mine") => {
+        if (!conflict || !baseline) return;
+        const { fresh, updates, fields } = conflict;
+        setConflict(null);
+        if (keep === "mine") {
+            setBaseline({ order: fresh, seed: baseline.seed });
+            await saving(() => save(updates, fresh));
+            return;
+        }
+        const rest = withoutFields(updates, fields);
+        if (Object.keys(rest).length === 0) {
+            setOrder(fresh);
+            closeForm();
+            return;
+        }
+        setFormData((prev) => takeFields(prev, fresh, fields));
+        setBaseline({ order: fresh, seed: takeFields(baseline.seed, fresh, fields) });
+        await saving(() => save(rest, fresh));
     };
 
     const displayValue = (key: keyof Order) => {
@@ -308,12 +370,16 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         isSaving,
         formData,
         setFormData,
-        editSeed,
+        baseline,
         savedFields,
         startEditing,
         handleEdit,
         handleCancel,
         handleSave,
+        changes,
+        conflict,
+        resolveConflict,
+        dismissConflict: () => setConflict(null),
         displayValue,
         updateFormData,
         handleRemoveItem,

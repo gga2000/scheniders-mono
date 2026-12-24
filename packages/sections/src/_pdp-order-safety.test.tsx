@@ -112,24 +112,34 @@ afterEach(() => {
 
 describe.each(LAYOUTS)("pdp_direct_order %s — never lose the buyer", (_layout, props) => {
   it("restores what this tab typed after a reload", () => {
-    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, idempotencyKey: null, purchaseEventId: null });
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null });
     const v = mount(props);
     expect(v.name().value).toBe(FILLED.customer_name);
     expect(v.phone().value.replace(/\D/g, "")).toBe(FILLED.phone);
   });
 
   it("resubmits a restored in-flight order with ITS key — a replay, not a second order", async () => {
-    writeOrderDraft(TENANT, PRODUCT, {
-      form: FILLED,
-      idempotencyKey: "restored-key-0001",
-      purchaseEventId: "restored-evt-0001",
+    // The first tap got no answer; the order may exist.
+    const fetchFn = stubFetch(async () => {
+      throw new TypeError("Failed to fetch");
     });
-    const fetchFn = stubFetch(async () => json(200, { success: true, replayed: true, orderNumber: "SH-0001" }));
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null });
+    const before = mount(props);
+    await act(async () => {
+      fireEvent.submit(before.form());
+    });
+    await waitFor(() => expect(orderKeys(fetchFn)).toHaveLength(2));
+    await waitFor(() => expect(before.submit().disabled).toBe(false));
+    const key = orderKeys(fetchFn)[0];
+
+    // The shopper reloads the page and taps again.
+    cleanup();
+    const again = stubFetch(async () => json(200, { success: true, replayed: true, orderNumber: "SH-0001" }));
     const v = mount(props);
     await act(async () => {
       fireEvent.submit(v.form());
     });
-    await waitFor(() => expect(orderKeys(fetchFn)).toEqual(["restored-key-0001"]));
+    await waitFor(() => expect(orderKeys(again)).toEqual([key]));
     // Let the placed order finish here: its clean-up (clearing the draft)
     // must not land in the next test's storage.
     await waitFor(() =>
@@ -137,9 +147,33 @@ describe.each(LAYOUTS)("pdp_direct_order %s — never lose the buyer", (_layout,
     );
   });
 
+  // A7/A8: the old key would be answered with the old address.
+  it("sends a corrected order with a new key after an unanswered one", async () => {
+    const fetchFn = stubFetch(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null });
+    const v = mount(props);
+    const tap = async (posts: number) => {
+      await act(async () => {
+        fireEvent.submit(v.form());
+      });
+      await waitFor(() => expect(orderKeys(fetchFn)).toHaveLength(posts));
+      await waitFor(() => expect(v.submit().disabled).toBe(false));
+    };
+    await tap(2);
+    await tap(4);
+    fireEvent.change(v.name(), { target: { value: "اسم ثاني" } });
+    await tap(6);
+    const keys = orderKeys(fetchFn);
+    expect(new Set(keys.slice(0, 4)).size).toBe(1);
+    expect(keys[4]).not.toBe(keys[0]);
+    expect(keys[5]).toBe(keys[4]);
+  });
+
   it("resends once with the same key after a timeout, then offers the order on WhatsApp", async () => {
     vi.useFakeTimers();
-    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, idempotencyKey: null, purchaseEventId: null });
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null });
     const fetchFn = stubFetch(hanging);
     const v = mount(props);
     await act(async () => {
@@ -169,12 +203,12 @@ describe.each(LAYOUTS)("pdp_direct_order %s — never lose the buyer", (_layout,
     expect(fallback?.textContent).toContain("دز نفس الطلب على واتساب");
     expect(v.submit().disabled).toBe(false);
     // The key survives in the draft: a reload and a tap replays this order.
-    expect(readOrderDraft(TENANT, PRODUCT)?.idempotencyKey).toBe(keys[0]);
+    expect(readOrderDraft(TENANT, PRODUCT)?.orderKey?.key).toBe(keys[0]);
   });
 
   it("ignores a second submit while «نتأكد من طلبك…» — still one attempt and one resend", async () => {
     vi.useFakeTimers();
-    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, idempotencyKey: null, purchaseEventId: null });
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null });
     const fetchFn = stubFetch(hanging);
     const v = mount(props);
     await act(async () => {
@@ -203,7 +237,7 @@ describe.each(LAYOUTS)("pdp_direct_order %s — never lose the buyer", (_layout,
   });
 
   it("clears the draft once the order is placed", async () => {
-    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, idempotencyKey: null, purchaseEventId: null });
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null });
     stubFetch(async () => json(200, { success: true, orderNumber: "SH-0001", orderId: "order-1", total: 23000 }));
     const v = mount(props);
     await act(async () => {
@@ -217,7 +251,7 @@ describe.each(LAYOUTS)("pdp_direct_order %s — never lose the buyer", (_layout,
   });
 
   it("says the order is already in on a duplicate — no Purchase, no thank-you page", async () => {
-    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, idempotencyKey: null, purchaseEventId: null });
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null });
     stubFetch(async () => json(200, { success: true, replayed: true, duplicate: true }));
     const v = mount(props);
     await act(async () => {

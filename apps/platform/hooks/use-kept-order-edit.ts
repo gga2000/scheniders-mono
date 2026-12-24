@@ -2,11 +2,11 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import type { useOrderDetailsForm } from "@/hooks/use-order-details-form";
 import { reportOrderError } from "@/lib/order-telemetry";
-import { changedFields, dropOldOrderEditDrafts, orderEditDraftKey, readOrderEditDraft, standingOf, writeOrderEditDraft } from "@/lib/orders/order-edit-draft";
+import { dropOldOrderEditDrafts, keptFields, orderEditDraftKey, readOrderEditDraft, standingOf, writeOrderEditDraft } from "@/lib/orders/order-edit-draft";
 import { holdPageLock, otherOpenPages, pageId } from "@/lib/page-lock";
 import type { Order } from "@/types/order";
 
-type Form = Pick<ReturnType<typeof useOrderDetailsForm>, "isEditing" | "formData" | "editSeed" | "discountRule" | "savedFields" | "startEditing">;
+type Form = Pick<ReturnType<typeof useOrderDetailsForm>, "isEditing" | "changes" | "baseline" | "discountRule" | "savedFields" | "startEditing">;
 interface UseKeptOrderEditProps extends Form {
     order: Order | null;
     open: boolean;
@@ -18,13 +18,13 @@ interface UseKeptOrderEditProps extends Form {
  * reloaded or died. Saving, «إلغاء» and closing the window end the edit, and
  * its copy with it.
  */
-export function useKeptOrderEdit({ order, open, isEditing, formData, editSeed, discountRule, savedFields, startEditing }: UseKeptOrderEditProps) {
+export function useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing }: UseKeptOrderEditProps) {
     const { user, tenantId } = useAuth();
     const orderId = order?.id;
     const key = user?.id && tenantId && orderId ? orderEditDraftKey(tenantId, user.id, orderId) : null;
 
     // The form holds the last order's edit for one render after the order changed.
-    const edit = isEditing && editSeed !== null && editSeed.orderId === orderId ? changedFields(editSeed.values, formData) : null;
+    const edit = isEditing && baseline !== null && baseline.order.id === orderId ? keptFields(baseline.seed, changes) : null;
 
     /** The copy this window wrote, and the hold on the page's lock that says it is still being typed. */
     const written = useRef<{ key: string; releaseLock: () => void } | null>(null);

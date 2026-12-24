@@ -144,6 +144,7 @@ describe("checkout_form soft", () => {
       "notes",
       "payment_method",
       "phone",
+      "shown_total",
       "subtotal",
       "tenant_id",
     ]);

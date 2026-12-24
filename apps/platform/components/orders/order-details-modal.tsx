@@ -19,6 +19,7 @@ import { OrderEditBroughtBack } from "./order-details/order-edit-brought-back";
 import { OrderDetailsHeaderSection } from "./order-details/order-details-header-section";
 import { OrderDetailsStatusSection } from "./order-details/order-details-status-section";
 import { OrderDetailsFooterSection } from "./order-details/order-details-footer-section";
+import { OrderEditConflictDialog } from "./order-details/order-edit-conflict-dialog";
 import { OrderWindow } from "./order-window/order-window";
 
 export function OrderDetailsModal(props: OrderDetailsModalProps) {
@@ -36,7 +37,7 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
         );
     }
     const m: OrderDetailsView = { ...base, ...buildOrderDetailsActions(base, order), order };
-    const { open, onStatusUpdate, checkOrderIdExists, isMobile, t, PromptComponent, recordContact, isEditing, formData, handleEdit, updateFormData, handleRemoveItem, handleUpdateItemQuantity, handleAddItem, handleProductSelect, showProductPicker, setShowProductPicker, orderDateError, hasUnsavedEdits, closeDialog, getBlacklistEntry, addToBlacklist, removeFromBlacklist, blacklistDialogOpen, setBlacklistDialogOpen, blacklistDialogMode, activeTab, isUpdatingStatus, showSplitDialog, setShowSplitDialog, handleSplitOrder, handleStatusChange, showCreateOrderModal, setShowCreateOrderModal, orderInitialData, setOrderInitialData, createOrder, ContentWrapper, primeEdit, setOrder } = m;
+    const { open, onStatusUpdate, checkOrderIdExists, isMobile, t, PromptComponent, recordContact, isEditing, formData, handleEdit, updateFormData, handleRemoveItem, handleUpdateItemQuantity, handleAddItem, handleProductSelect, showProductPicker, setShowProductPicker, orderDateError, hasUnsavedEdits, closeDialog, getBlacklistEntry, addToBlacklist, removeFromBlacklist, blacklistDialogOpen, setBlacklistDialogOpen, blacklistDialogMode, activeTab, isUpdatingStatus, showSplitDialog, setShowSplitDialog, handleSplitOrder, handleStatusChange, showCreateOrderModal, setShowCreateOrderModal, orderInitialData, setOrderInitialData, createOrder, ContentWrapper, primeEdit, setOrder, conflict, resolveConflict, dismissConflict } = m;
 
     return (
         <>
@@ -45,7 +46,7 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
                 onOpenChange={() => {
                     if (showProductPicker) return;
                     // Escape belongs to the reasons dialog while it is up, not to the window under it.
-                    if (closeDialog.open) return;
+                    if (closeDialog.open || conflict) return;
                     // A stray click beside the wide window, or Escape, must not throw away
                     // an edit in progress: «إلغاء» and the X are the ways out of one.
                     if (!isMobile && hasUnsavedEdits) return;
@@ -180,6 +181,14 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
                     onCreate={createOrder}
                     checkOrderIdExists={checkOrderIdExists}
                     initialData={orderInitialData ?? undefined}
+                />
+            )}
+
+            {conflict && (
+                <OrderEditConflictDialog
+                    conflict={conflict}
+                    onKeep={(side) => void resolveConflict(side)}
+                    onClose={dismissConflict}
                 />
             )}
 
