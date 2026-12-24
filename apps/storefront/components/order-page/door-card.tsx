@@ -1,6 +1,6 @@
 "use client";
 
-import type { LocaleCode } from "@scheniders/shared";
+import { formatHours, type LocaleCode } from "@scheniders/shared";
 import { formatPriceParts } from "@scheniders/sections/helpers/format";
 import { MaterialIcon } from "@scheniders/sections/helpers/primitives";
 import { readingRowClass, readingTextClass } from "@scheniders/sections/helpers/reading";
@@ -18,7 +18,7 @@ export function DoorCard({ order, door, locale, t, onWrong }: { order: OrderPage
   const side = readingTextClass(locale);
   const agreed = [
     ...(door.open_before_paying ? [t(S.doorOpen)] : []),
-    ...(door.exchange_days !== null ? [t(S.doorExchange).replace("{days}", String(door.exchange_days))] : []),
+    ...(door.exchange_days !== null ? [t(S.doorExchange).replace("{time}", formatHours(door.exchange_days * 24, locale))] : []),
   ];
   return (
     <div className="space-y-5">

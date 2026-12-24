@@ -105,3 +105,9 @@ export type SelfConfirmTrust = "known" | "call";
 export function selfConfirmTrust(order: { flagged: boolean; delivered: number }): SelfConfirmTrust {
     return !order.flagged && order.delivered > 0 ? "known" : "call";
 }
+
+/** The address as one line. A shopper who gave no area has the governorate
+ *  stored as the city too: it is said once. */
+export function shopperAddressLine(governorate: string, city: string, details: string): string {
+    return [governorate, city.trim() === governorate ? "" : city, details].filter((part) => part.trim() !== "").join("، ");
+}

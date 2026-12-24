@@ -83,7 +83,7 @@ export function ShopperRequestItem({ order, request, onCancel }: { order: Order;
                 <bdi>{t(`orders.shopperRequest.title.${request.kind}`)}</bdi>
                 {!open && (
                     <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-[11px] font-semibold text-muted">
-                        {t(`orders.shopperRequest.status.${request.status}`)}
+                        {t(request.kind === "problem" ? "orders.shopperRequest.solved" : `orders.shopperRequest.status.${request.status}`)}
                     </span>
                 )}
                 <bdi dir={dir} className="ml-auto text-xs font-normal tabular-nums text-muted">{formatOrderNamedDateTime(request.created_at, language)}</bdi>
@@ -114,10 +114,12 @@ export function ShopperRequestItem({ order, request, onCancel }: { order: Order;
                             onCreated={(id) => settle(true, id)}
                         />
                     ) : request.kind === "cancel" ? (
-                        <button type="button" disabled={busy || !onCancel} onClick={onCancel} className={cn(OW_BTN, "text-rose-700 dark:text-rose-300")}>
-                            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                            {t("orders.shopperRequest.cancelOrder")}
-                        </button>
+                        onCancel && (
+                            <button type="button" disabled={busy} onClick={onCancel} className={cn(OW_BTN, "text-rose-700 dark:text-rose-300")}>
+                                <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t("orders.shopperRequest.cancelOrder")}
+                            </button>
+                        )
                     ) : (
                         <>
                             {request.kind === "not_home" && order.delivery_company === "prime" && (
@@ -128,14 +130,17 @@ export function ShopperRequestItem({ order, request, onCancel }: { order: Order;
                             )}
                             <button type="button" disabled={busy} onClick={() => void settle(true)} className={cn(OW_BTN, "text-emerald-700 dark:text-emerald-300")}>
                                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                {t("orders.shopperRequest.done")}
+                                {t(request.kind === "problem" ? "orders.shopperRequest.solved" : "orders.shopperRequest.done")}
                             </button>
                         </>
                     )}
-                    <button type="button" disabled={busy} onClick={() => void settle(false)} className={OW_BTN}>
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t("orders.shopperRequest.decline")}
-                    </button>
+                    {/* A problem is dealt with, not agreed to or refused. */}
+                    {request.kind !== "problem" && (
+                        <button type="button" disabled={busy} onClick={() => void settle(false)} className={OW_BTN}>
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            {t("orders.shopperRequest.decline")}
+                        </button>
+                    )}
                 </div>
             )}
         </section>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseShopperRequest, selfConfirmTrust } from "./order-page";
+import { parseShopperRequest, selfConfirmTrust, shopperAddressLine } from "./order-page";
 
 describe("selfConfirmTrust", () => {
     it("asks for the call unless the number already received an order here and nothing is flagged", () => {
@@ -24,5 +24,12 @@ describe("parseShopperRequest", () => {
         expect(parseShopperRequest("exchange", { reason: "small" })).toBeNull();
         expect(parseShopperRequest("cancel", { reason: "because" })).toBeNull();
         expect(parseShopperRequest("problem", null)).toBeNull();
+    });
+});
+
+describe("shopperAddressLine", () => {
+    it("says the governorate once and skips what is missing", () => {
+        expect(shopperAddressLine("بغداد", "بغداد", "المنصور")).toBe("بغداد، المنصور");
+        expect(shopperAddressLine("بغداد", "الكرادة", "")).toBe("بغداد، الكرادة");
     });
 });

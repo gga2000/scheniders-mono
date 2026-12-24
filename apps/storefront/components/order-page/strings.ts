@@ -16,7 +16,7 @@ export const S = {
   yourPhone: { ar: "رقمك", en: "Your number" },
   yourAddress: { ar: "عنوانك", en: "Your address" },
   payAtDoor: { ar: "تدفع عند الباب", en: "You pay at the door" },
-  confirm: { ar: "معلوماتي صحيحة، أكّد طلبي", en: "My details are right, confirm" },
+  confirm: { ar: "معلوماتي صحيحة، أكّد", en: "My details are right, confirm" },
   mayCall: { ar: "إذا احتجنا شي، نتصل بيك.", en: "If we need anything, we call you." },
   confirmed: { ar: "أكّدت معلوماتك", en: "You confirmed your details" },
   confirmedBody: { ar: "دا نجهّز طلبك. إذا احتجنا شي، نتصل بيك.", en: "We are preparing it. If we need anything, we call you." },
@@ -46,7 +46,7 @@ export const S = {
   doorInside: { ar: "شنو بالعلبة", en: "In the box" },
   doorAllowed: { ar: "المتجر موافق على", en: "The shop agrees to" },
   doorOpen: { ar: "تفتح العلبة وتتأكد قبل ما تدفع", en: "Open the box and check before you pay" },
-  doorExchange: { ar: "تبدّل خلال {days} يوم من الاستلام", en: "Exchange within {days} days of delivery" },
+  doorExchange: { ar: "تبدّل خلال {time} من الاستلام", en: "Exchange within {time} of delivery" },
   doorWrong: { ar: "الطلب مو مثل الصورة", en: "It is not like the photo" },
 
   // After delivery
@@ -67,6 +67,7 @@ export const S = {
   open: { ar: "وصلت للمتجر، ننتظر الرد", en: "The shop has it, waiting for an answer" },
   done: { ar: "المتجر وافق", en: "The shop agreed" },
   declined: { ar: "المتجر ما كدر", en: "The shop could not" },
+  answered: { ar: "المتجر رد عليك", en: "The shop answered" },
 
   // Read-only and nothing here
   viewOnly: { ar: "حتى تعدّل طلبك، افتح الصفحة من الموبايل اللي طلبت بيه، أو اطلب رابطها من المتجر.", en: "To change your order, open this page on the phone you ordered with, or ask the shop for its link." },

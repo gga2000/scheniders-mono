@@ -25,11 +25,11 @@ export function OrderPageLink({ order }: { order: Order }) {
     const [busy, setBusy] = useState(false);
     if (!tenant?.slug || !can(PERMISSIONS.EDIT_ORDERS) || order.is_return || order.take_kind) return null;
 
-    const withLink = async (use: (url: string) => Promise<void> | void) => {
+    const withLink = async (send: (url: string) => Promise<void> | void) => {
         setBusy(true);
         try {
             const link = await orderPageLinkAction(order.id, await freshAccessToken());
-            if (link.success) await use(`${store}${link.path}`);
+            if (link.success) await send(`${store}${link.path}`);
             else toast.error(t("orders.pageLink.failed"));
         } catch {
             toast.error(t("orders.pageLink.failed"));

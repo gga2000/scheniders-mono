@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { governorateLabel, resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
+import { shopperAddressLine } from "@scheniders/shared/order-page";
 import { formatPrice } from "./helpers/format";
 import { MaterialIcon } from "./helpers/primitives";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
@@ -18,7 +19,7 @@ const STRINGS = {
   phone: { ar: "رقمك", en: "Your number", ku: "ژمارەکەت" },
   address: { ar: "عنوانك", en: "Your address", ku: "ناونیشانەکەت" },
   pay: { ar: "تدفع عند الباب", en: "You pay at the door", ku: "لەبەر دەرگا پارە دەدەیت" },
-  confirm: { ar: "معلوماتي صحيحة، أكّد طلبي", en: "My details are right, confirm", ku: "زانیارییەکانم ڕاستن، دڵنیای دەکەمەوە" },
+  confirm: { ar: "معلوماتي صحيحة، أكّد", en: "My details are right, confirm", ku: "زانیارییەکانم ڕاستن، دڵنیای دەکەمەوە" },
   edit: { ar: "أعدّل معلوماتي", en: "Change my details", ku: "زانیارییەکانم دەگۆڕم" },
   mayCall: { ar: "إذا احتجنا شي، نتصل بيك.", en: "If we need anything, we call you.", ku: "ئەگەر پێویستمان بە شتێک بوو، پەیوەندیت پێوە دەکەین." },
   done: { ar: "أكّدت معلوماتك", en: "You confirmed your details", ku: "زانیارییەکانت دڵنیا کردەوە" },
@@ -105,7 +106,7 @@ export function SelfConfirmStep({ tenantId, orderId, locale }: { tenantId: strin
   }
 
   const address = order.address
-    ? [order.address.governorate ? governorateLabel(order.address.governorate, locale) : "", order.address.city, order.address.details].filter(Boolean).join("، ")
+    ? shopperAddressLine(order.address.governorate ? governorateLabel(order.address.governorate, locale) : "", order.address.city, order.address.details)
     : "";
   return (
     <section data-self-confirm="open" className="mt-bk-md rounded-bk-card border-bk border-bk-ink bg-bk-surface p-4 text-bk-ink">
