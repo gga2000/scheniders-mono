@@ -66,11 +66,11 @@ export function PhoneTabBar() {
                 aria-current={on ? "page" : undefined}
                 aria-label={badge > 0 ? `${t(labelKey)}, ${t("phone.tab.newCount", { count: badge })}` : undefined}
                 className={cn(
-                    "relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-[var(--foreground-muted)] active:scale-95",
+                    "relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-foreground/60 active:scale-95",
                     on && "font-bold text-foreground",
                 )}
             >
-                <span className={cn("relative grid h-8 w-14 place-items-center rounded-full", on && "bg-[var(--nav-accent)] text-[var(--nav-accent-fg)]")}>
+                <span className={cn("relative grid h-8 w-14 place-items-center rounded-full", on && "bg-foreground/10")}>
                     <Icon className="h-[22px] w-[22px]" strokeWidth={on ? 2.3 : 1.9} />
                     {badge > 0 && (
                         <span className="absolute -top-1 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#E5243B] px-1 text-[10px] font-bold leading-none text-white tabular-nums ring-2 ring-[var(--card-bg)]">

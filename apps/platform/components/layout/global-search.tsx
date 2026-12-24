@@ -1,5 +1,6 @@
 "use client";
 
+import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useEffect, useId, useMemo, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -503,6 +504,12 @@ function KeyHint({ text, keyLabel }: { text: string; keyLabel: string }) {
     );
 }
 
+/** The phone top bar's title: the shop, so the bar says where you are and not a number. */
+function PhoneShopName() {
+    const { name } = useTenantBrand();
+    return <span className="max-w-[46vw] truncate ps-1 text-lg font-bold text-foreground"><bdi>{name ?? ""}</bdi></span>;
+}
+
 interface TopBarProps {
     onMenuClick?: () => void;
     isMobile?: boolean;
@@ -560,7 +567,11 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
                             <Menu className="h-5 w-5" aria-hidden="true" />
                         </button>
                     )}
-                    <MerchantCodeBadge />
+                    {/* A phone shows the shop's name here; its number lives in More. `contents` keeps the computer's layout as it was. */}
+                    {isMobile && <PhoneShopName />}
+                    <div className="contents max-md:hidden">
+                        <MerchantCodeBadge />
+                    </div>
                     {/* Desktop only, right of the store number (Ali, 22 Nov). */}
                     <div className="ml-2 hidden shrink-0 md:block">
                         <ChangeRequestButton />

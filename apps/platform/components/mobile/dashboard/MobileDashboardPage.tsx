@@ -1,21 +1,27 @@
 "use client";
 
 import { AlertTriangle, Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { WidgetBoundary } from "@/components/dashboard/widget-boundary";
-import { OrderPipeline } from "@/components/dashboard/widgets/order-pipeline";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { FinancialValue } from "@/components/ui/financial-value";
 import { useAuth } from "@/hooks/use-auth";
 import { useDashboardMetricsQuery } from "@/hooks/use-dashboard-metrics-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
-import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
 import { baghdadHour, ordersDrillQuery } from "@/lib/analytics/dashboard-calculations";
 import { workQueueFromStatusCounts } from "@/lib/analytics/dashboard-work-queue";
 import { cn } from "@/lib/utils";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
+
+/** The stage names the computer's pipeline uses, so a stage reads the same on both. */
+const STAGE_LABEL_KEYS: Record<string, string> = {
+    new: "dashboard.pipeline.new",
+    contacted: "dashboard.pipeline.contacted",
+    confirmed: "dashboard.pipeline.confirmed",
+    in_transit: "dashboard.pipeline.inTransit",
+    delivered: "dashboard.pipeline.delivered",
+    completed: "dashboard.pipeline.completed",
+};
 
 interface Need {
     id: string;
@@ -39,8 +45,6 @@ export function MobileDashboardPage() {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const { profile } = useAuth();
-    const shop = useTenantBrand();
-    const router = useRouter();
     const Chevron = language === "ar" ? ChevronLeft : ChevronRight;
 
     const needs = useMemo<Need[] | undefined>(() => {
@@ -81,12 +85,15 @@ export function MobileDashboardPage() {
     const hour = baghdadHour(new Date());
     const greeting = t(hour < 12 ? "dashboard.greeting.morning" : hour < 18 ? "dashboard.greeting.afternoon" : "dashboard.greeting.evening");
     const today = metrics.todayStrip;
+    // «حالات ثانية» gathers several statuses, so no one Orders chip shows it.
+    const stages = metrics.pipeline.filter((stage) => stage.count > 0 && stage.status in STAGE_LABEL_KEYS);
 
     return (
         <div data-testid="phone-home" dir={dir} className="space-y-4 px-4 pb-6 pt-1">
             <header>
-                <p className="text-sm text-[var(--foreground-muted)]">{greeting}</p>
-                <h1 className="truncate text-[28px] font-bold leading-tight text-foreground">{shop.name ?? profile?.display_name ?? ""}</h1>
+                <h1 className="truncate text-[26px] font-bold leading-tight text-foreground">
+                    {profile?.display_name ? t("dashboard.greeting.withName", { greeting, name: profile.display_name }) : greeting}
+                </h1>
             </header>
 
             {needs === undefined ? (
@@ -119,7 +126,7 @@ export function MobileDashboardPage() {
                                     <span className="min-w-0 flex-1 text-[15px] font-medium leading-snug">{t(need.labelKey)}</span>
                                     <span
                                         className={cn(
-                                            "flex h-10 shrink-0 items-center gap-1 rounded-full px-4 text-sm font-bold",
+                                            "flex h-11 shrink-0 items-center gap-1 rounded-full px-4 text-sm font-bold",
                                             index === 0 ? "bg-[#EFFF00] text-[#111111]" : "bg-white/12 text-white",
                                         )}
                                     >
@@ -137,7 +144,9 @@ export function MobileDashboardPage() {
                 <div className="rounded-3xl bg-[var(--card-bg)] p-4">
                     <p className="text-sm text-[var(--foreground-muted)]">{t("phone.home.ordersToday")}</p>
                     <p className="mt-1 text-[32px] font-bold leading-none text-foreground tabular-nums">{today.ordersToday}</p>
-                    <p className="mt-2 text-xs text-[var(--foreground-muted)]">{t("phone.home.yesterday", { count: today.ordersYesterday })}</p>
+                    {today.ordersYesterday > 0 && (
+                        <p className="mt-2 text-[13px] text-[var(--foreground-muted)]">{t("phone.home.yesterday", { count: today.ordersYesterday })}</p>
+                    )}
                 </div>
                 <div className="rounded-3xl bg-[var(--card-bg)] p-4">
                     <p className="text-sm text-[var(--foreground-muted)]">{t("phone.home.salesToday")}</p>
@@ -145,13 +154,24 @@ export function MobileDashboardPage() {
                 </div>
             </section>
 
-            <WidgetBoundary label="mobile-order-pipeline">
-                <OrderPipeline
-                    stages={metrics.pipeline}
-                    period="all"
-                    onStageClick={(status) => router.push(`/orders?${ordersDrillQuery(status, "all")}`)}
-                />
-            </WidgetBoundary>
+            {stages.length > 0 && (
+                <section aria-labelledby="phone-home-pipeline" className="space-y-2">
+                    <h2 id="phone-home-pipeline" className="px-1 text-sm font-bold text-[var(--foreground-muted)]">{t("phone.home.pipeline")}</h2>
+                    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+                        {stages.map((stage) => (
+                            <QuietLink
+                                key={stage.status}
+                                href={`/orders?${ordersDrillQuery(stage.status, "all")}`}
+                                className="flex min-h-[48px] shrink-0 items-center gap-2 rounded-2xl bg-[var(--card-bg)] px-4 active:scale-[0.98]"
+                            >
+                                <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: stage.color }} />
+                                <span className="text-[15px] font-medium text-foreground">{t(STAGE_LABEL_KEYS[stage.status])}</span>
+                                <span className="text-[17px] font-bold text-foreground tabular-nums">{stage.count}</span>
+                            </QuietLink>
+                        ))}
+                    </div>
+                </section>
+            )}
         </div>
     );
 }
