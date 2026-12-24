@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { QuietLink } from "@/components/layout/quiet-link";
 import { Hourglass } from "lucide-react";
 import { useTenant } from "@/hooks/use-tenant";
 import { useLanguage } from "@/hooks/use-language";
@@ -25,7 +25,7 @@ export function TrialChip() {
     if (daysLeft === null) return null;
     const label = t("billing.trialChip", { left: t("billing.trial.daysLeft", { count: daysLeft }) });
     return (
-        <Link
+        <QuietLink
             href={playApp ? BILLING_SETTINGS_PATH : BILLING_PAY_PATH}
             data-testid="trial-chip"
             title={label}
@@ -36,7 +36,7 @@ export function TrialChip() {
             {/* A phone's bar also holds the menu button, so there the chip shows the days left alone. */}
             <span className="tabular-nums md:hidden">{daysLeft}</span>
             <span className="hidden md:inline">{label}</span>
-        </Link>
+        </QuietLink>
     );
 }
 

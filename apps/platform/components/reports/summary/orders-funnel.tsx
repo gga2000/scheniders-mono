@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { QuietLink } from "@/components/layout/quiet-link";
 import { Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { InfoTip } from "@/components/finances/summary/info-tip";
@@ -124,7 +124,7 @@ export function OrdersFunnel({ funnel, returns, ordersHref, onOpenReturns }: Ord
                                     return l.status === null ? (
                                         <span key={l.key} className={chip} dir={dir} data-leak={l.key}>{l.label}</span>
                                     ) : (
-                                        <Link key={l.key} href={ordersHref(l.status)} className={chip} dir={dir} data-leak={l.key}>{l.label}</Link>
+                                        <QuietLink key={l.key} href={ordersHref(l.status)} className={chip} dir={dir} data-leak={l.key}>{l.label}</QuietLink>
                                     );
                                 })}
                             </span>
