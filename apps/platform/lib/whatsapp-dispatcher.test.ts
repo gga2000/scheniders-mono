@@ -149,16 +149,27 @@ describe("whatsapp-dispatcher in-process dispatch", () => {
 
     it.each(["orders", "app_settings"])("flags the order when reading %s fails, since its one confirmation is already claimed", async (table) => {
         db.errors[table] = { message: "timeout" };
-        expect((await dispatchWhatsAppEvent({ orderId: "uuid-1" })).success).toBe(false);
+        expect(await dispatchWhatsAppEvent({ orderId: "uuid-1" })).toMatchObject({ success: false, retry: true });
         expect(H.send).not.toHaveBeenCalled();
         expect(H.flag).toHaveBeenCalledWith("uuid-1", expect.objectContaining({ success: false }), expect.anything(), expect.anything());
     });
 
     it("flags and logs the order when the send throws before anything goes out", async () => {
         H.send.mockRejectedValue(new Error("wallet read failed"));
-        expect(await dispatchWhatsAppEvent({ orderId: "uuid-1" })).toEqual({ success: false, error: "wallet read failed" });
+        expect(await dispatchWhatsAppEvent({ orderId: "uuid-1" })).toEqual({ success: false, retry: true, error: "wallet read failed" });
         expect(H.flag).toHaveBeenCalledTimes(1);
         expect(db.rows("whatsapp_logs")).toMatchObject([{ status: "failed", order_uuid: "uuid-1" }]);
         expect(order().status).toBe("new");
+    });
+
+    it("does not ask for a retry once Interakt was called: the message may be on its way", async () => {
+        H.send.mockResolvedValue({ success: false, error: "timed out", maybeSent: true });
+        expect(await dispatchWhatsAppEvent({ orderId: "uuid-1" })).toEqual({ success: false, error: "timed out" });
+    });
+
+    it("does not ask for a retry when the message went out but could not be recorded", async () => {
+        db.beforeUpdate.orders = () => { db.errors.orders = { message: "timeout" }; };
+        expect((await triggerImmediateConfirmation("uuid-1")).retry).toBeUndefined();
+        expect(H.send).toHaveBeenCalledTimes(1);
     });
 });

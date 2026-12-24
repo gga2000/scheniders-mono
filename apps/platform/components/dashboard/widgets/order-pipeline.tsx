@@ -25,12 +25,12 @@ export function OrderPipeline({ stages, period, onStageClick }: OrderPipelinePro
 
     // Map pipeline labels to translation keys
     const PIPELINE_LABELS: Record<string, string> = {
-        'new': t("dashboard.pipeline.new"),
-        'contacted': t("dashboard.pipeline.contacted"),
-        'confirmed': t("dashboard.pipeline.confirmed"),
+        'new': t("orders.status.new"),
+        'contacted': t("orders.status.contacted"),
+        'confirmed': t("orders.status.confirmed"),
         'in_transit': t("dashboard.pipeline.inTransit"),
-        'delivered': t("dashboard.pipeline.delivered"),
-        'completed': t("dashboard.pipeline.completed"),
+        'delivered': t("orders.status.delivered"),
+        'completed': t("orders.status.completed"),
         'other': t("dashboard.pipeline.other"),
     };
 

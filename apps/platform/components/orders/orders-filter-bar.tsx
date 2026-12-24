@@ -523,13 +523,13 @@ export function OrdersFilterBar({
                                         onClick={bulkActions.setNew}
                                         className="px-3 py-1.5 rounded-lg bg-orange-200 text-orange-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
                                     >
-                                        {t("orders.bulk.new")}
+                                        {t("orders.status.new")}
                                     </button>
                                     <button
                                         onClick={bulkActions.contacted}
                                         className="px-3 py-1.5 rounded-lg bg-[var(--pastel-yellow)] text-amber-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
                                     >
-                                        {t("orders.bulk.contacted")}
+                                        {t("orders.status.contacted")}
                                     </button>
                                     <button
                                         onClick={bulkActions.inTransit}
@@ -541,13 +541,13 @@ export function OrdersFilterBar({
                                         onClick={bulkActions.completed}
                                         className="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 text-sm font-medium hover:bg-emerald-200 transition-all whitespace-nowrap"
                                     >
-                                        {t("orders.bulk.completed")}
+                                        {t("orders.status.completed")}
                                     </button>
                                     <button
                                         onClick={bulkActions.suspend}
                                         className="px-3 py-1.5 rounded-lg bg-indigo-200 text-indigo-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
                                     >
-                                        {t("orders.bulk.suspended")}
+                                        {t("orders.status.suspended")}
                                     </button>
                                     <button
                                         onClick={bulkActions.noResponse}
