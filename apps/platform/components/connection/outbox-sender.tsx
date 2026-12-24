@@ -5,7 +5,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useConnection } from "@/hooks/use-connection";
 import { useLanguage } from "@/hooks/use-language";
-import { orderKeys } from "@/hooks/use-orders-query";
 import { toast } from "@/hooks/use-toast";
 import { orderWriteErrorMessage } from "@/lib/order-status-guard";
 import { reportOrderError } from "@/lib/order-telemetry";
@@ -55,7 +54,8 @@ export function OutboxSender() {
             if (!lock) return;
             const left = await leftChanges(owner);
             if (left.length === 0) return;
-            const { sendLeftChanges } = await import("@/lib/outbox-send");
+            // Rarely needed, and this component is on every page.
+            const [{ sendLeftChanges }, { orderKeys }] = await Promise.all([import("@/lib/outbox-send"), import("@/hooks/use-orders-query")]);
             const { sent, failed } = await sendLeftChanges(left, Date.now());
             for (const change of failed) {
                 toast({

@@ -46,6 +46,7 @@ vi.mock("@/components/support/support-view-banner", () => ({ SupportViewBanner: 
 vi.mock("@/components/merchant-guide/merchant-guide-host", () => ({ MerchantGuideHost: Nothing }));
 vi.mock("@/components/pwa/pwa-provider", () => ({ PWAProvider: Passthrough }));
 vi.mock("@/components/connection/connection-status", () => ({ ConnectionStatus: Nothing }));
+vi.mock("@/components/connection/outbox-sender", () => ({ OutboxSender: Nothing }));
 vi.mock("@/components/auth/auth-provider", () => ({ AuthProvider: Passthrough }));
 vi.mock("@/components/orders/new-order-alerts", () => ({ NewOrderAlerts: Nothing }));
 vi.mock("@/components/android/app-device-link", () => ({ AppDeviceLink: Nothing }));
