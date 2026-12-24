@@ -1,24 +1,26 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Ellipsis, MessageCircle, MessageSquareText, OctagonX, Phone, RotateCcw, RotateCw, TriangleAlert, Undo2 } from "lucide-react";
+import { Check, Ellipsis, MapPinned, MessageCircle, MessageSquareText, OctagonX, Phone, RotateCcw, RotateCw, TriangleAlert, Undo2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { useLanguage } from "@/hooks/use-language";
+import { usePrimeAddressLink } from "@/hooks/use-prime-address";
 import { usePrimeProblemMark } from "@/hooks/use-prime-shipments";
 import { toast } from "@/hooks/use-toast";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
+import { generateWhatsAppLink } from "@/lib/utils";
+import { primeAnswerMap, type PrimeAddressAnswer } from "@/lib/prime/address-answer";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import { primePostponedDay, type PrimeNextAction, type PrimeNextStep, type PrimeNextWhy } from "@/lib/prime/next-step";
 import { formatPrimeDay } from "@/lib/prime/when";
-import { primeTopicDraft, type PrimeDraftTopic, type PrimeTicketDraft } from "@/lib/prime/ticket-drafts";
+import { primeAddressDraft, primeTopicDraft, type PrimeDraftTopic, type PrimeTicketDraft } from "@/lib/prime/ticket-drafts";
 import type { PrimeWorkItem, PrimeWorkKind } from "@/lib/prime/work";
 import { cn } from "@/lib/utils";
 import { PRIME_WHATSAPP_TEXT, PrimeHandledForm, primeHandledPopover } from "./prime-problem-actions";
 import { PrimeWarningPreview, primeWarningLines, primeWarningPopover } from "./prime-warning-button";
 
-/** The WhatsApp that fits the step: ask for the address, or for a day, else the problem's own text. */
+/** The WhatsApp that fits the step: ask for a day, else the problem's own text. */
 const WHY_TEXT: Partial<Record<PrimeNextWhy, string>> = {
-    address: "prime.problems.wa.address",
     dayLater: "prime.problems.wa.dayLater",
     dayUnknown: "prime.problems.wa.postponed",
 };
@@ -28,6 +30,9 @@ const ASK_TOPIC: Partial<Record<PrimeNextWhy, PrimeDraftTopic>> = { late: "late"
 
 /** Kinds still out with a driver or a branch: Prime can be asked to stop and bring the parcel back. */
 const CAN_STOP: ReadonlySet<PrimeWorkKind> = new Set<PrimeWorkKind>(["failed", "postponed", "late", "stuck"]);
+
+/** Kinds where a better address can still save the delivery. */
+const CAN_ASK_ADDRESS: ReadonlySet<PrimeWorkKind> = new Set<PrimeWorkKind>(["failed", "postponed", "returning"]);
 
 const main =
     "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--ink)] px-4 text-[13px] font-semibold text-white shadow-sm transition-transform hover:scale-[1.02] active:scale-[0.98] dark:bg-white dark:text-[var(--ink)]";
@@ -49,6 +54,7 @@ export function PrimeRowActions({
     view,
     order,
     canResend,
+    answer = null,
     onResend,
     onAskPrime,
 }: {
@@ -60,11 +66,14 @@ export function PrimeRowActions({
     view: PrimeShipmentView;
     order: { id: string; phone: string; customer_name: string; order_id: string; status: string };
     canResend: boolean;
+    /** The address the customer sent through their link, while it is news. */
+    answer?: PrimeAddressAnswer | null;
     onResend: () => void;
     onAskPrime: (draft?: PrimeTicketDraft) => void;
 }) {
     const { t, language } = useLanguage();
     const mark = usePrimeProblemMark();
+    const addressLink = usePrimeAddressLink();
     const [menu, setMenu] = useState<"closed" | "list" | "warning" | "handled">("closed");
     const [busy, setBusy] = useState(false);
     const hasPhone = order.phone !== "";
@@ -86,11 +95,32 @@ export function PrimeRowActions({
         }
     };
 
+    // The chat opens in the click itself and gets its link a moment later: a tab opened after the wait is blocked.
+    const askAddress = async () => {
+        const chat = window.open("", "_blank");
+        setBusy(true);
+        try {
+            const link = await addressLink(order.id);
+            const text = t("prime.problems.wa.addressLink", { name: order.customer_name, order: order.order_id, link });
+            if (chat && !chat.closed) chat.location.href = generateWhatsAppLink(order.phone, text);
+            else openWhatsAppChat(order.phone, text, t);
+        } catch {
+            chat?.close();
+            toast.error(t("prime.address.linkFailed"));
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const actions: Record<PrimeNextAction, { icon: ReactNode; label: string; run: () => void; href?: string } | null> = {
         resend: canResend ? { icon: <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.page.newAttempt"), run: onResend } : null,
         call: hasPhone ? { icon: <Phone className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.problems.call"), run: () => undefined, href: `tel:${order.phone}` } : null,
-        whatsapp: hasPhone ? { icon: <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.problems.whatsapp"), run: whatsapp } : null,
-        ask: { icon: <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.page.askPrime"), run: () => onAskPrime(topic && primeTopicDraft(topic, parcel, t)) },
+        whatsapp: !hasPhone
+            ? null
+            : next.why === "address"
+              ? { icon: <MapPinned className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.address.ask"), run: () => void askAddress() }
+              : { icon: <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.problems.whatsapp"), run: whatsapp },
+        ask: { icon: <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />, label: t("prime.page.askPrime"), run: () => onAskPrime(answer ? primeAddressDraft(parcel, answer.address, primeAnswerMap(answer), t) : topic && primeTopicDraft(topic, parcel, t)) },
         letback: problem.handled
             ? null
             : {
@@ -159,6 +189,21 @@ export function PrimeRowActions({
                                     </button>
                                 );
                             })}
+                            {hasPhone && next.why !== "address" && CAN_ASK_ADDRESS.has(problem.kind) && (
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    data-prime-menu="address"
+                                    className={item}
+                                    onClick={() => {
+                                        setMenu("closed");
+                                        void askAddress();
+                                    }}
+                                >
+                                    <MapPinned className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {t("prime.address.ask")}
+                                </button>
+                            )}
                             {warning && (
                                 <button type="button" role="menuitem" data-prime-warning className={item} onClick={() => setMenu("warning")}>
                                     <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
