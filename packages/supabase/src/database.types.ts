@@ -11539,6 +11539,7 @@ export type Database = {
         }[]
       }
       order_base_id: { Args: { _order_id: string }; Returns: string }
+      order_code_marks: { Args: { _tenant_id: string }; Returns: Json }
       order_search_matches: {
         Args: {
           _address_details: string

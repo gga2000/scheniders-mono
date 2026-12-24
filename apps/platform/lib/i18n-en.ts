@@ -27,6 +27,7 @@ import { en as offersEn } from "@/lib/i18n-offers";
 import { en as offerBuilderEn } from "@/lib/i18n-offer-builder";
 import { en as offerResultsEn } from "@/lib/i18n-offer-results";
 import { en as offerCodesEn } from "@/lib/i18n-offer-codes";
+import { en as orderCodesEn } from "@/lib/i18n-order-codes";
 import { en as packingEn } from "@/lib/i18n-packing";
 import { en as productEditorEn } from "@/lib/i18n-product-editor";
 
@@ -57,6 +58,7 @@ export const en: Record<string, string> = {
     ...offerBuilderEn,
     ...offerResultsEn,
     ...offerCodesEn,
+    ...orderCodesEn,
     ...packingEn,
     ...productEditorEn,
     // ── Navigation ──

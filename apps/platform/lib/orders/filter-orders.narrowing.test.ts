@@ -16,5 +16,6 @@ describe("hasNarrowingFilters (lights the «فلتر» button)", () => {
         expect(hasNarrowingFilters({ priority: "urgent" })).toBe(true);
         expect(hasNarrowingFilters({ adChannel: "instagram" })).toBe(true);
         expect(hasNarrowingFilters({ adCampaign: "c1" })).toBe(true);
+        expect(hasNarrowingFilters({ offerCode: "partner:p1" })).toBe(true);
     });
 });
