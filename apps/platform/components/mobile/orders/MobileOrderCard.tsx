@@ -528,8 +528,8 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                 </div>
             </div>
 
-            {/* What the shopper asked or changed on their own page, to the card's edges */}
-            <div className="-mb-3 -ml-4 -mr-3 empty:hidden">
+            {/* What the shopper asked or changed on their own page */}
+            <div className="flex flex-col gap-2 empty:hidden">
                 <ShopperBand order={order} onOpen={() => onViewDetails(order)} />
             </div>
         </div>

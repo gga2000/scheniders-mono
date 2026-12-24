@@ -535,7 +535,7 @@ export function OrdersFilterBar({
                                         onClick={bulkActions.inTransit}
                                         className="px-3 py-1.5 rounded-lg bg-blue-200 text-blue-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
                                     >
-                                        {t("orders.bulk.inTransit")}
+                                        {t("orders.status.in_transit")}
                                     </button>
                                     <button
                                         onClick={bulkActions.completed}

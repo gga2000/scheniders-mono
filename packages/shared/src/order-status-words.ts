@@ -6,9 +6,8 @@
  * ./refund-words.
  *
  * The staff console typed its own copies of this list until 24 Dec 2026, and
- * neither copy had every status: the missing ones showed their raw code. A
- * screen that writes a status differently on purpose now names only that word,
- * beside its own code, and reads the rest from here.
+ * neither copy had every status: the missing ones showed their raw code. Ali
+ * then chose one word per status on every screen, so no screen has its own.
  */
 export const ORDER_STATUSES = [
   "new",
@@ -34,7 +33,7 @@ export const ORDER_STATUS_WORDS: Readonly<Record<"en" | "ar", Readonly<Record<Or
     new: "New",
     contacted: "Contacted",
     confirmed: "Confirmed",
-    cancelled: "Canceled",
+    cancelled: "Cancelled",
     in_transit: "In transit",
     rejected: "Rejected",
     delivered: "Delivered",

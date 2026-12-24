@@ -220,7 +220,10 @@ function FullOrderCard(props: OrderCardProps) {
                     </>}
                     </div>
                 </div>
-                <ShopperBand order={order} onCancel={() => onCancelWithReason?.(order)} />
+                {/* What the shopper asked or changed on their own page, as tiles inside the card */}
+                <div className={cn("flex flex-col gap-2 empty:hidden", compact === 1 ? "px-2.5 pb-2.5" : "px-4 pb-4")}>
+                    <ShopperBand order={order} onCancel={() => onCancelWithReason?.(order)} />
+                </div>
                 <PrimeBands m={m} />
                 </div>
 

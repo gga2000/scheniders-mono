@@ -124,7 +124,7 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                         <GiftChip isGift={order.is_gift} className="px-1.5" />
                         <OfferChip items={order.items} className="px-1.5" />
                         <TakeChip kind={order.take_kind} className="px-1.5" />
-                        <SelfConfirmedChip order={order} className="px-1.5" />
+                        <SelfConfirmedChip order={order} />
                         <ShopperRequestChip request={order.shopper_request} className="px-1.5" />
                         {isUrgent && <Flame className="w-3 h-3 text-red-500 animate-pulse ml-auto" />}
                         {isHighPriority && !isUrgent && <Flag className="w-3 h-3 text-amber-600 ml-auto" />}

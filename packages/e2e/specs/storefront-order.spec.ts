@@ -1,15 +1,7 @@
 import { storeUrl } from "../src/backend";
-import { orderById, ordersOf, stockOf } from "../src/orders";
+import { fillOrder, orderById, ordersOf, stockOf } from "../src/orders";
 import { addProduct, openShop, uniquePhone } from "../src/shop";
-import { expect, test, type } from "../src/test";
-import type { Page } from "@playwright/test";
-
-async function fillOrder(page: Page, phone: string): Promise<void> {
-    await type(page.getByLabel("رقم الموبايل (يفضّل عليه واتساب)"), phone);
-    await type(page.getByLabel("اسمك"), "علي حسن");
-    await page.getByLabel("المحافظة").selectOption("بغداد");
-    await type(page.getByLabel("المنطقة والشارع"), "المنصور، شارع 14 رمضان");
-}
+import { expect, test } from "../src/test";
 
 test("a shopper orders cash on delivery and the shop gets the order", async ({ people }) => {
     const shop = await openShop();

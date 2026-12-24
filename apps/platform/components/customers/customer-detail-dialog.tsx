@@ -13,7 +13,7 @@ import {
     Package, ChevronDown, User, Home, ShoppingBag, StickyNote, CreditCard, Truck, Clock,
 } from "lucide-react";
 import { cn, formatIQD } from "@/lib/utils";
-import { orderStatusTone } from "@/lib/order-status-labels";
+import { getOrderStatusLabel, orderStatusTone } from "@/lib/order-status-labels";
 import type { Locale } from "@/lib/i18n";
 import { mergeOrderItems, orderUnitCount } from "@/lib/merge-order-items";
 import { supabase } from "@/lib/supabase";
@@ -24,7 +24,7 @@ import { useLanguage } from "@/hooks/use-language";
 import type { PaginatedCustomer } from "@/hooks/use-paginated-customers";
 import {
     averageBasket, displayScore, effectiveSuccessRate, codVerdictKey, firstDeliveryPending, isBlockedCustomer, showsTrustScore,
-    VALUE_META, RISK_META, customerAccent, statusFlags, customerOrderStatusLabel, valueTierKey,
+    VALUE_META, RISK_META, customerAccent, statusFlags, valueTierKey,
 } from "@/lib/customer-reliability";
 import { computeRefundPayout, orderReceipt } from "@/lib/order-money";
 import { ValueIcon, RiskIcon, WHATSAPP_TONE } from "@/components/customers/reliability-pill";
@@ -193,7 +193,7 @@ function OrderCard({ order, defaultOpen, t, locale }: { order: DialogOrder; defa
             <button onClick={() => setOpen((v) => !v)} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-background transition-colors text-left">
                 {/* dir="auto": an Arabic date ("22 آب 2026") lays out as one right-to-left run, day first, inside the LTR row. */}
                 <span dir="auto" className="text-xs text-muted-foreground min-w-24 shrink-0 tabular-nums whitespace-nowrap text-left">{fmtDate(locale, order.created_at)}</span>
-                <span className={cn("text-xs font-bold px-2.5 py-1 rounded-full shrink-0", pillCls)}>{customerOrderStatusLabel(order.status, !!order.is_return, locale)}</span>
+                <span className={cn("text-xs font-bold px-2.5 py-1 rounded-full shrink-0", pillCls)}>{getOrderStatusLabel(order.status, locale, !!order.is_return)}</span>
                 {order.order_id && <span className="font-mono text-xs text-muted-foreground/70 hidden sm:inline">#{order.order_id}</span>}
                 <span dir="auto" className="text-xs text-muted-foreground ml-auto shrink-0 whitespace-nowrap">{itemCount} {t(itemCount === 1 ? "customers.dialog.item" : "customers.dialog.items", itemCount === 1 ? "item" : "items")}</span>
                 <span className="font-mono font-bold text-sm shrink-0 tabular-nums">{formatIQD(receipt.total)}</span>
