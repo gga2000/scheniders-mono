@@ -113,7 +113,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
 
                                         {/* Order Count - Glass Pill */}
                                         <div className="flex items-center gap-3 pl-2 pr-5 py-2 rounded-full bg-white/40 backdrop-blur-md border border-white/20 ring-1 ring-black/5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] orders-toolbar-pill">
-                                            <div className="p-2 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 dark:!bg-none dark:bg-[var(--primary)] text-white dark:text-black shadow-lg shadow-amber-500/30 dark:shadow-[0_0_12px_rgba(229,36,59,0.4)]">
+                                            <div data-pill-icon className="p-2 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 dark:!bg-none dark:bg-[var(--primary)] text-white dark:text-black shadow-lg shadow-amber-500/30 dark:shadow-[0_0_12px_rgba(229,36,59,0.4)]">
                                                 <Package className="w-4 h-4" />
                                             </div>
                                             <div className="flex flex-col leading-none">
@@ -425,6 +425,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                             {/* Trash Page Button */}
                                             <Link
                                                 href="/orders/trash"
+                                                prefetch={false}
                                                 title={t("orders.tip.trash")}
                                                 aria-label={t("orders.tip.viewTrash")}
                                                 className="p-2.5 rounded-xl transition-all duration-300 text-muted-foreground hover:bg-red-100/40 hover:text-red-600 flex items-center justify-center"

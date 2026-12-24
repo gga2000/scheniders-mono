@@ -56,7 +56,7 @@ export function TrialRemindersCard({
   const flip = useMutation({
     mutationFn: async ({ key, on }: { key: TrialReminderKey; on: boolean }) => {
       const answer = await sendJson("/api/trials/reminders", { key, on }, "PUT");
-      if (!answer.ok) throw failureOf(answer.status, answer.data, "Failed to switch the reminder");
+      if (!answer.ok) throw failureOf(answer.status, answer.data, t("Failed to switch the reminder", "ما كدرنا نغيّر التذكير"));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TRIAL_TOOLS_KEY }),
   });
@@ -87,11 +87,11 @@ export function TrialRemindersCard({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-semibold text-foreground">{info.title[lang]}</span>
-                <span className="block truncate text-[13px] text-foreground/60" dir="auto" title={info.says}>
+                <span className="name-dir block truncate text-[13px] text-foreground/60" title={info.says}>
                   {info.when[lang]}
                 </span>
               </span>
-              <span className="shrink-0 text-right text-[13px] tabular-nums text-foreground/60">
+              <span className="name-dir shrink-0 text-[13px] tabular-nums text-foreground/60">
                 {row.sent_30d > 0
                   ? t(`${row.sent_30d} sent · ${row.opened_30d} opened`, `${row.sent_30d} انرسل · ${row.opened_30d} انفتح`)
                   : row.changed_at && !row.is_on

@@ -53,6 +53,8 @@ const REFUSALS: Record<string, { status: number; error: string }> = {
   task_person_not_found: { status: 404, error: "That person is not on the team any more." },
   task_shop_not_found: { status: 404, error: "That shop was not found." },
   task_time_out_of_range: { status: 400, error: "Pick a time within the next 90 days." },
+  repeat_day_missing: { status: 400, error: "Pick the day and the time." },
+  repeat_not_found: { status: 404, error: "This task was already stopped." },
   task_not_found: { status: 404, error: "This task was taken back." },
   task_not_yours: { status: 403, error: "Only the person it is for, or who gave it, can tick it off." },
 };

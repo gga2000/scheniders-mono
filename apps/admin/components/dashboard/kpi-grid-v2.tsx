@@ -3,6 +3,7 @@
 import { DeltaChip } from "@/components/shared/delta-chip";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
 import { Sparkline } from "@/components/shared/sparkline";
+import { formatCount } from "@/lib/format";
 import type { DashboardV2Stats, KpiData } from "@/types/dashboard";
 
 interface KpiGridV2Props {
@@ -29,8 +30,23 @@ const LOADING_LABELS: Record<KpiKey, string> = {
 };
 
 function formatKpiValue(kpi: KpiData): string {
-  const formatted = new Intl.NumberFormat("en-IQ").format(Math.round(kpi.value));
-  return `${kpi.prefix ?? ""}${formatted}${kpi.suffix ?? ""}`;
+  return `${kpi.prefix ?? ""}${formatCount(kpi.value)}${kpi.suffix ?? ""}`;
+}
+
+/** What stands under a number: last month's for a month still going, or what it is out of. */
+function kpiNote(key: KpiKey, kpi: KpiData, kpis: DashboardV2Stats["kpis"]): string | null {
+  switch (key) {
+    case "totalOrders":
+    case "totalRevenue":
+    case "mrr":
+      return `last month: ${formatCount(kpi.previousValue)}`;
+    case "activeRate":
+      return `of ${formatCount(kpis.totalMerchants.value)} shops`;
+    case "avgOrderValue":
+      return "delivered orders";
+    default:
+      return null;
+  }
 }
 
 export function KpiGridV2({ kpis }: KpiGridV2Props) {
@@ -40,7 +56,7 @@ export function KpiGridV2({ kpis }: KpiGridV2Props) {
         const kpi = kpis?.[key];
         if (!kpi) return <NumberCell key={key} label={LOADING_LABELS[key]} value="..." />;
         return (
-          <NumberCell key={key} label={kpi.label} value={formatKpiValue(kpi)} note={<DeltaChip deltaPct={kpi.deltaPct} />}>
+          <NumberCell key={key} label={kpi.label} value={formatKpiValue(kpi)} note={<>{kpis && kpiNote(key, kpi, kpis)}{" "}<DeltaChip deltaPct={kpi.deltaPct} /></>}>
             <div className="mt-2 text-foreground/70">
               <Sparkline data={kpi.sparkline} color="currentColor" height={20} />
             </div>

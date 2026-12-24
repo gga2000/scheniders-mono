@@ -37,7 +37,7 @@ export function MeterRow({
           style={{ width: `${share * 100}%` }}
         />
       </div>
-      <div className="text-sm font-semibold tabular-nums text-foreground">{shown ?? value}</div>
+      <div className="min-w-[3ch] text-right text-sm font-semibold tabular-nums text-foreground">{shown ?? value}</div>
     </div>
   );
 }

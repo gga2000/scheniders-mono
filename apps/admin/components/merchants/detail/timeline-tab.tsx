@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Pencil, StickyNote, Wallet } from "lucide-react";
+import { Loader2, Pencil, PhoneCall, PhoneMissed, StickyNote, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MentionTextarea } from "@/components/shared/mention-textarea";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
@@ -41,7 +41,16 @@ const KIND_ICON: Record<TimelineKind, typeof Wallet> = { money: Wallet, change: 
  * Board m5: one dated list for the shop, newest first, with a note box on
  * top. Money shows the amount and the wallet after; every row says who did it.
  */
-export function TimelineTab({ merchantId, focusNote = false }: { merchantId: string; focusNote?: boolean }) {
+export function TimelineTab({
+  merchantId,
+  focusNote = false,
+  bare = false,
+}: {
+  merchantId: string;
+  focusNote?: boolean;
+  /** Inside a card already: no card of its own. */
+  bare?: boolean;
+}) {
   const queryClient = useQueryClient();
   const lang = useConsoleLang();
   const t = useT();
@@ -97,7 +106,7 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
   }, [timeline.data, filter]);
 
   return (
-    <section className="pastel-card p-5" aria-label={t("Timeline", "السجل")}>
+    <section className={bare ? undefined : "pastel-card p-5"} aria-label={t("Timeline", "السجل")}>
       {canNote && (
         <div className="mb-5 border-b border-[var(--card-border)] pb-5">
           <label htmlFor="shop-note" className="text-[13px] font-semibold text-foreground">
@@ -114,7 +123,7 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
                 "What should colleagues know before they call? Use @ to name someone.",
                 "شنو لازم يعرفون زملائك قبل ما يتصلون؟ اكتب @ حتى تذكر أحد.",
               )}
-              className="bg-transparent px-3 py-2.5 text-[15px] placeholder:text-foreground/45 focus:border-foreground/40 focus:ring-0"
+              className="name-dir bg-transparent px-3 py-2.5 text-[15px] placeholder:text-foreground/60 focus:border-foreground/40 focus:ring-0"
             />
           </div>
           <div className="mt-2 flex items-center justify-between gap-3">
@@ -210,7 +219,7 @@ export function TimelineTab({ merchantId, focusNote = false }: { merchantId: str
 }
 
 function Row({ entry, merchantId, canTakeBack }: { entry: TimelineEntry; merchantId: string; canTakeBack: boolean }) {
-  const Icon = KIND_ICON[entry.kind];
+  const Icon = entry.call ? (entry.call === "no_answer" ? PhoneMissed : PhoneCall) : KIND_ICON[entry.kind];
   const lang = useConsoleLang();
   const t = useT();
   const { title, detail, who } = entryWords(entry, lang);
@@ -226,15 +235,12 @@ function Row({ entry, merchantId, canTakeBack }: { entry: TimelineEntry; merchan
         {detail && (
           <p
             className={cn(
-              "mt-0.5 break-words text-[13px] text-foreground/70",
+              "name-dir mt-0.5 break-words text-[13px] text-foreground/70",
               entry.kind === "note" && "whitespace-pre-wrap text-[15px] text-foreground/85",
             )}
           >
             {detail}
           </p>
-        )}
-        {entry.takeBack && entry.amount !== null && (
-          <TakeBackLater merchantId={merchantId} entry={entry} takeBack={entry.takeBack} canTakeBack={canTakeBack} />
         )}
       </div>
       {entry.amount === 0 ? (
@@ -258,6 +264,11 @@ function Row({ entry, merchantId, canTakeBack }: { entry: TimelineEntry; merchan
         </div>
       ) : (
         <span />
+      )}
+      {entry.takeBack && entry.amount !== null && (
+        <div className="col-span-full mt-2">
+          <TakeBackLater merchantId={merchantId} entry={entry} takeBack={entry.takeBack} canTakeBack={canTakeBack} />
+        </div>
       )}
     </li>
   );

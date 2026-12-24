@@ -312,6 +312,19 @@ describe("buildWaView: answered orders", () => {
         expect(v?.strip).toMatchObject({ line: { kind: "answered", action: "cancelled", by: "person", name: "Karrar" } });
     });
 
+    it("shows a press the order did not follow as what the customer pressed, not as the answer", () => {
+        const press = tap("إلغاء الطلب", "2026-12-06T09:00:00.000Z");
+        const v = view([...confirmation(), tap("تأكيد", "2026-12-06T05:52:00.000Z"), press], {
+            order: { status: "in_transit" },
+            now: "2026-12-06T10:00:00.000Z",
+            changes: [change("confirmed", "whatsapp_bot", "2026-12-06T05:52:01.000Z")],
+        });
+        expect(v?.strip).toMatchObject({ line: { kind: "reply", reply: { key: press.id, action: "cancelled" } } });
+
+        const afterGivingUp = view([...confirmation(), tap("تأكيد", "2026-12-08T09:00:00.000Z")], { order: { status: "no_response" }, now: "2026-12-08T10:00:00.000Z" });
+        expect(afterGivingUp?.strip).toMatchObject({ line: { kind: "reply", reply: { action: "confirmed" } } });
+    });
+
     it("does not credit the system to a person", () => {
         const v = view(confirmation(), { order: { status: "confirmed" }, now: "2026-12-06T09:00:00.000Z", changes: [change("confirmed", "Automation", "2026-12-06T08:20:00.000Z")] });
         expect(v?.strip).toMatchObject({ line: { kind: "answered", by: "system" } });

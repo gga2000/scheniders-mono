@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { getMerchantCode } from "@scheniders/shared";
 import { ProductImportFlow } from "@/components/merchants/import/product-import-flow";
+import { PageHead } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { useCan } from "@/hooks/use-admin-auth";
 import { useMerchantDetail } from "@/hooks/use-merchant-detail";
@@ -44,14 +45,16 @@ export default function ProductImportPage() {
         className="inline-flex items-center gap-1.5 text-[13px] text-foreground/70 transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
-        Back to {data.tenant.business_name}
+        Back to <bdi>{data.tenant.business_name}</bdi>
       </Link>
-      <div>
-        <h1 className="text-xl font-bold text-foreground">Import products</h1>
-        <p className="mt-0.5 text-[13px] text-foreground/70">
-          {data.tenant.business_name} · #{getMerchantCode(data.tenant)} · from the Excel or CSV file the merchant sent. The merchant never sees this page.
-        </p>
-      </div>
+      <PageHead
+        title="Import products"
+        note={
+          <>
+            <bdi>{data.tenant.business_name}</bdi> · #{getMerchantCode(data.tenant)} · from the Excel or CSV file the merchant sent. The merchant never sees this page.
+          </>
+        }
+      />
       {can("import_products") ? (
         <ProductImportFlow shopId={id} shopName={data.tenant.business_name} />
       ) : (

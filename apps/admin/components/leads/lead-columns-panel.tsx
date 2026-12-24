@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { Eye, EyeOff, GripVertical, Lock, ChevronUp, ChevronDown } from "lucide-react";
+import { Eye, EyeOff, Lock, ChevronUp, ChevronDown } from "lucide-react";
 import { LEAD_COLUMN_MAP, type LeadColumnId } from "@/lib/leads-table-columns";
 import type { ResolvedLayout } from "@/lib/leads-table-layout";
 import { cn } from "@/lib/utils";
@@ -35,7 +35,7 @@ export function LeadColumnsPanel({
           align="end"
           className="z-50 w-72 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-2 shadow-xl"
         >
-          <div className="px-2 pt-1 pb-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+          <div className="px-2 pt-1 pb-2 text-xs font-bold text-[var(--muted)]">
             Columns · {visibleCount} shown
           </div>
           <ul className="space-y-0.5 max-h-[60vh] overflow-y-auto">
@@ -53,7 +53,7 @@ export function LeadColumnsPanel({
                   {pinned ? (
                     <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
                   ) : (
-                    <GripVertical className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
+                    <span className="w-3.5 shrink-0" />
                   )}
                   <span
                     className={cn(

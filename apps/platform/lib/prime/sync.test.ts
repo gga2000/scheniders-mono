@@ -19,6 +19,7 @@ function fakeDb(tracked: unknown[], orderUpdateRows = 1, closed: unknown[] = [],
     const from = (table: string) => {
         const call: Call = { table, op: "select", filters: [] };
         calls.push(call);
+        let page: [number, number] = [0, 999];
         const builder = {
             select: () => builder,
             update: (payload: Record<string, unknown>) => {
@@ -39,10 +40,17 @@ function fakeDb(tracked: unknown[], orderUpdateRows = 1, closed: unknown[] = [],
             is: (col: string, v: unknown) => (call.filters.push(["is", col, v]), builder),
             contains: (col: string, v: unknown) => (call.filters.push(["contains", col, v]), builder),
             or: (v: string) => (call.filters.push(["or", "", v]), builder),
+            order: () => builder,
+            range: (from: number, to: number) => {
+                page = [from, to];
+                return builder;
+            },
             then: (resolve: (r: { data: unknown; error: null }) => void) => {
                 if (call.op === "select" && table === "prime_shipments") {
-                    shipmentSelects += 1;
-                    return resolve({ data: [tracked, closed, refusedCancels, takenIn][shipmentSelects - 1] ?? [], error: null });
+                    // A later page belongs to the read before it.
+                    if (page[0] === 0) shipmentSelects += 1;
+                    const rows = [tracked, closed, refusedCancels, takenIn][shipmentSelects - 1] ?? [];
+                    return resolve({ data: rows.slice(page[0], page[1] + 1), error: null });
                 }
                 if (call.op === "update" && table === "orders")
                     return resolve({ data: Array.from({ length: orderUpdateRows }, () => ({ id: "o" })), error: null });
@@ -291,6 +299,114 @@ describe("syncPrimeTenant", () => {
         expect(outcome.cancelsSettled).toBe(1);
         expect(prime.shipmentsInfo).not.toHaveBeenCalled();
         expect(updatesOf(calls, "orders")[0].payload).toEqual({ needs_attention: false, attention_reasons: [] });
+        // The old refusal goes too, or cancelling the order again would never reach Prime.
+        expect(updatesOf(calls, "prime_shipments")[0].payload).toEqual({ cancel_refused_at: null, push_error: null });
+    });
+
+    it("an order moved back to new keeps 'cancel with Prime by hand' while Prime still has the parcel", async () => {
+        const { db, calls } = fakeDb([], 1, [], [refused("new")]);
+        const prime = client([{ caseid: 52176699, shipmentStatus: "ONWAY", stepCode: "ONWAY" }]);
+        expect((await syncPrimeTenant(db, prime, "t1", steps)).cancelsSettled).toBe(0);
+        expect(prime.shipmentsInfo).toHaveBeenCalledWith([52176699]);
+        expect(updatesOf(calls, "orders")).toEqual([]);
+    });
+});
+
+describe("refunds and replacements", () => {
+    const SENT = "2026-10-12T10:00:00.000Z";
+    const trip = (order: Record<string, unknown>, shipment: Record<string, unknown> = {}) => {
+        const base = row();
+        return {
+            ...base,
+            sent_at: SENT,
+            ...shipment,
+            orders: { ...base.orders, price: -40_000, delivery_fee: 5_000, payment_status: "cod", is_replacement: false, ...order },
+        };
+    };
+    const refund = (shipment = {}, over = {}) => trip({ is_return: true, ...over }, shipment);
+    const swap = (shipment = {}, over = {}) => trip({ is_replacement: true, price: 5_000, ...over }, shipment);
+    const partly = (receiptAmtIqd?: number, shipmentStatus = "PART_DELIVERED") => client([{ caseid: 52176640, shipmentStatus, stepCode: "PART_SUCC", receiptAmtIqd }]);
+
+    it.each(["PART_DELIVERED", "DELIVERED_CHANGE_PRICE"])("%s at the expected amount closes a refund", async (status) => {
+        const { db, calls } = fakeDb([refund()]);
+        const outcome = await syncPrimeTenant(db, partly(-35_000, status), "t1", steps);
+        expect(outcome).toMatchObject({ delivered: 1, flagged: 0 });
+        const [update] = updatesOf(calls, "orders");
+        const [shipment] = updatesOf(calls, "prime_shipments");
+        expect(update.payload).toMatchObject({ status: "refund_delivered", last_status_changed_by_name: "Prime" });
+        expect(shipment.payload).toMatchObject({ delivery_unannounced: true });
+        expect(noticesOf(calls)).toEqual([]);
+    });
+
+    it("closes a refund Prime still carries as the 1 IQD placeholder, and a replacement as delivered", async () => {
+        const first = fakeDb([refund()]);
+        await syncPrimeTenant(first.db, partly(1), "t1", steps);
+        expect(updatesOf(first.calls, "orders")[0].payload).toMatchObject({ status: "refund_delivered" });
+
+        const second = fakeDb([swap()]);
+        await syncPrimeTenant(second.db, partly(10_000), "t1", steps);
+        const payload = updatesOf(second.calls, "orders")[0].payload;
+        expect(payload).toMatchObject({ status: "delivered" });
+        expect(payload).not.toHaveProperty("refund_paid_at");
+    });
+
+    it.each([["another amount", -30_000], ["no amount", undefined]])("%s keeps the flag for a person", async (_name, amount) => {
+        const { db, calls } = fakeDb([refund()]);
+        expect(await syncPrimeTenant(db, partly(amount), "t1", steps)).toMatchObject({ delivered: 0, flagged: 1 });
+        expect(updatesOf(calls, "orders")[0].payload).toEqual({ needs_attention: true, attention_reasons: ["delivery_partial_delivery"] });
+    });
+
+    it("a normal sale delivered in part keeps the flag, even at the full amount", async () => {
+        const { db, calls } = fakeDb([trip({ price: 30_000 })]);
+        expect(await syncPrimeTenant(db, partly(35_000), "t1", steps)).toMatchObject({ delivered: 0, flagged: 1 });
+        expect(updatesOf(calls, "orders")[0].payload).not.toHaveProperty("status");
+    });
+});
+
+describe("which parcels are read", () => {
+    it("an open order's parcel whatever its age; only closed orders' parcels have the 60 day limit", async () => {
+        const { db, calls } = fakeDb([]);
+        await syncPrimeTenant(db, client([]), "t1", steps);
+        const selects = calls.filter((c) => c.table === "prime_shipments" && c.op === "select");
+        expect(selects.map((c) => c.filters.some(([op, col]) => op === "gte" && col === "sent_at"))).toEqual([false, false, false, true]);
+    });
+
+    it("every open parcel past the 1,000 rows one answer holds", async () => {
+        const many = Array.from({ length: 1_001 }, (_, i) => ({ ...row(), id: `ps${i}`, case_id: i + 1 }));
+        const read = client([]);
+        await syncPrimeTenant(fakeDb(many).db, read, "t1", steps);
+        const asked = vi.mocked(read.shipmentsInfo).mock.calls.flatMap(([ids]) => ids);
+        expect(asked).toHaveLength(1_001);
+        expect(asked).toContain(1_001);
+    });
+});
+
+describe("what CNCL tells the store", () => {
+    const cncl = (stepCode: string) => client([{ caseid: 52176640, shipmentStatus: "CNCL", stepCode }]);
+
+    it.each([
+        ["RTN_WITHAGENT", "delivery_attempt_failed", { type: "prime.returning", priority: "normal", payload: { customer: "مريم سعد", city: "البصرة", attempt_failed: true } }],
+        ["RTN_INSTORE", "delivery_returning", { type: "prime.returning", priority: "high", payload: { customer: "مريم سعد", city: "البصرة" } }],
+        ["DRAFT", "delivery_courier_cancelled", { type: "prime.cancelled", priority: "high" }],
+    ])("at step %s: %s", async (step, reason, notice) => {
+        const { db, calls } = fakeDb([row()]);
+        await syncPrimeTenant(db, cncl(step), "t1", steps);
+        expect(updatesOf(calls, "orders")[0].payload).toEqual({ needs_attention: true, attention_reasons: [reason] });
+        expect(noticesOf(calls)).toEqual([expect.objectContaining(notice)]);
+    });
+
+    it("a failed attempt that then goes back to the warehouse is told as coming back", async () => {
+        const { db, calls } = fakeDb([row({ shipment_status: "CNCL", step_code: "RTN_WITHAGENT", attention_reasons: ["delivery_attempt_failed"] })]);
+        await syncPrimeTenant(db, cncl("RTN_INSTORE"), "t1", steps);
+        expect(updatesOf(calls, "orders")[0].payload).toEqual({ needs_attention: true, attention_reasons: ["delivery_returning"] });
+    });
+
+    it("Prime renaming a return it already told us about is not told twice", async () => {
+        const { db, calls } = fakeDb([row({ shipment_status: "CNCL", step_code: "RTN_INSTORE", attention_reasons: ["delivery_returning"] })]);
+        await syncPrimeTenant(db, client([{ caseid: 52176640, shipmentStatus: "FAILED_DELIVER_RETURNED_TO_SENDER", stepCode: "RTN_WITH_PICKUPAGENT" }]), "t1", steps);
+        expect(updatesOf(calls, "orders")).toEqual([]);
+        expect(noticesOf(calls)).toEqual([]);
+        expect(updatesOf(calls, "prime_shipments")[0].payload).toMatchObject({ shipment_status: "FAILED_DELIVER_RETURNED_TO_SENDER" });
     });
 });
 

@@ -3,6 +3,8 @@
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import { SubscriptionCard } from "./subscription-card";
 import { BillingLockCard } from "./billing-lock-card";
+import { MessageCircle, Phone } from "lucide-react";
+import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
 import { CopyableText } from "@/components/shared/copyable-text";
 import { formatDay } from "@/lib/format";
 
@@ -16,6 +18,9 @@ interface OverviewTabProps {
   walletIqd: number;
 }
 
+const ICON_LINK =
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--card-border)] transition-colors hover:bg-foreground/[0.05]";
+
 const LOCALE_LABEL = { currency: "Currency", language: "Language", timezone: "Time zone" } as const;
 /** The shop's language code in words; an unknown code stays as it is. */
 const LANGUAGE_NAME: Record<string, string> = { ar: "Arabic", en: "English", ku: "Kurdish" };
@@ -28,6 +33,7 @@ export function OverviewTab({
   canForceUnlock,
   walletIqd,
 }: OverviewTabProps) {
+  const number = ownerWhatsAppNumber(tenant.contact_phone);
   const settings = tenant.settings ?? {};
   const locale = (["currency", "language", "timezone"] as const)
     .map((key) => ({ key, value: settings[key] }))
@@ -72,6 +78,23 @@ export function OverviewTab({
               <dt className="text-[13px] text-foreground/70">{row.label}</dt>
               <dd className="mt-1 text-[15px] font-medium text-foreground">
                 {row.copyable && row.value ? <CopyableText value={row.value} /> : row.value || "None"}
+                {row.label === "Phone" && number && (
+                  <span className="ml-2 inline-flex gap-1.5 align-middle">
+                    <a href={`tel:+${number}`} aria-label="Call the owner" title="Call the owner" className={ICON_LINK}>
+                      <Phone className="h-4 w-4" aria-hidden />
+                    </a>
+                    <a
+                      href={`https://wa.me/${number}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="WhatsApp the owner"
+                      title="WhatsApp the owner"
+                      className={`${ICON_LINK} text-emerald-700 dark:text-emerald-300`}
+                    >
+                      <MessageCircle className="h-4 w-4" aria-hidden />
+                    </a>
+                  </span>
+                )}
               </dd>
             </div>
           ))}

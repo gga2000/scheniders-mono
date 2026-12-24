@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { QuietLink } from "@/components/layout/quiet-link";
 import { ArrowUpRight, MapPin, PackageX, PhoneMissed, PhoneOff, Tag, type LucideIcon } from "lucide-react";
 import { formatWhole } from "@/components/finances/summary/money";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -62,14 +62,14 @@ export function ReportsAlerts({ flags, noResponse, ordersHref }: ReportsAlertsPr
         // The setup guide's reports stop points here.
         <div className="grid gap-3 lg:grid-cols-2" data-testid="reports-alerts" data-guide="attention-flags">
             {alerts.map(({ key, icon: Icon, text, href, action }) => (
-                <Link key={key} href={href} className={BANNER} data-alert={key}>
+                <QuietLink key={key} href={href} className={BANNER} data-alert={key}>
                     <Icon className="size-[18px] shrink-0" aria-hidden="true" />
                     <span className="min-w-0 flex-1 text-left text-[13.5px] font-medium leading-relaxed" dir={dir}>{text}</span>
                     <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[13px] font-semibold underline underline-offset-4">
                         {action}
                         <ArrowUpRight className="size-3.5" aria-hidden="true" />
                     </span>
-                </Link>
+                </QuietLink>
             ))}
         </div>
     );

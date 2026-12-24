@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Flame, Heart, Package, ScanLine, TrendingDown, Wind, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
@@ -355,7 +356,7 @@ function QuickKey({ product, onPick }: { product: TillProduct; onPick: (el: HTML
         >
             <span ref={ref} className="relative block h-[60px] w-[60px] shrink-0 overflow-hidden rounded-xl bg-[var(--card-border)]/25">
                 {product.image_url ? (
-                    <img src={product.image_url} alt="" loading="lazy" className={cn("h-full w-full object-cover")} />
+                    <ThumbImg size={60} src={product.image_url} alt="" loading="lazy" className={cn("h-full w-full object-cover")} />
                 ) : (
                     <span className="flex h-full items-center justify-center text-muted">
                         <Package className="h-5 w-5" aria-hidden="true" />
@@ -386,7 +387,8 @@ function ProductCard({ product, compact, onPick }: { product: TillProduct; compa
         >
             <span ref={photo} className={cn("relative block w-full overflow-hidden bg-[var(--card-border)]/25", compact ? "aspect-[16/9]" : "aspect-[4/3]")}>
                 {product.image_url ? (
-                    <img
+                    <ThumbImg
+                        size={260}
                         src={product.image_url}
                         alt=""
                         loading="lazy"

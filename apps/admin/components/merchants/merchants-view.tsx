@@ -47,7 +47,7 @@ import {
   DELAY_CHILDREN,
 } from "@/lib/animation-constants";
 import { useShopWindow } from "@/store/use-shop-window";
-import { Building2, Loader2, SlidersHorizontal, CheckSquare, Columns3, RefreshCw, Minimize2, X } from "lucide-react";
+import { Building2, Loader2, SlidersHorizontal, CheckSquare, Columns3, RefreshCw, Minimize2, Minus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT } from "@/lib/console-lang";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
@@ -242,12 +242,12 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
               {allSelected && (
                 <div className="absolute inset-0 bg-linear-to-br from-violet-500 to-purple-600 opacity-100" />
               )}
-              <CheckSquare
-                className={cn(
-                  "w-3.5 h-3.5 z-10 transition-transform duration-300",
-                  selectedMerchants.size > 0 ? "scale-100" : "scale-0"
-                )}
-              />
+              {/* A line while only some are picked: a tick would say the whole page is. */}
+              {allSelected ? (
+                <CheckSquare className="w-3.5 h-3.5 z-10" aria-hidden />
+              ) : (
+                selectedMerchants.size > 0 && <Minus className="w-3.5 h-3.5 z-10" strokeWidth={3} aria-hidden />
+              )}
             </button>
           )}
 
@@ -303,15 +303,15 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
           onSelectAll={handleSelectAll}
         />
       ) : (
-      <div className="sticky top-2 z-20 rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-[0_8px_32px_-12px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_-12px_rgba(0,0,0,0.4)] p-5 merchants-toolbar-group">
+      <div className="sticky top-2 z-20 rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-[0_8px_32px_-12px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_-12px_rgba(0,0,0,0.4)] p-4 merchants-toolbar-group">
         <MerchantFilterBarV2
           toolbar={
-            <div className="flex items-stretch gap-3 flex-wrap" data-merchants-toolbar>
+            <div className="flex items-stretch gap-2 flex-wrap" data-merchants-toolbar>
               <ToolbarGroup label={t("View", "العرض")}>
                 <SavedViewsMenu />
                 <ToolbarDivider />
                 <MerchantsViewSwitch bare />
-                {viewMode !== "cards" && (
+                {viewMode === "table" && (
                   <>
                     <ToolbarDivider />
                     <MerchantDensityToggle density={density} onChange={setDensity} bare />
@@ -322,13 +322,12 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
                     hiddenColumns={hiddenColumns}
                     onToggle={toggleColumn}
                     onReset={resetColumns}
-                    bare
                   />
                 )}
               </ToolbarGroup>
 
-              <ToolbarGroup label={t("Filter", "الفلتر")} className="flex-1 min-w-[22rem]">
-                <MerchantSearchField size="compact" placeholder={t("Name, email, slug, or ID", "الاسم، الإيميل، الرابط أو الرقم")} className="flex-1 min-w-0" />
+              <ToolbarGroup label={t("Filter", "الفلتر")} className="flex-1 min-w-[16.5rem]">
+                <MerchantSearchField size="compact" placeholder={t("Search", "الاسم أو الرقم")} className="flex-1 min-w-0" />
                 <ToolbarIconButton
                   icon={SlidersHorizontal}
                   label={t("Advanced filters", "فلاتر متقدمة")}
@@ -439,6 +438,7 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.15 }}
+                className="[&>div]:h-full"
               >
                 <MerchantCard
                   merchant={merchant}

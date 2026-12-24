@@ -235,10 +235,11 @@ SELECT pg_temp.check(NOT pg_temp.has('settled', 6, 4), '10 and still open for th
 INSERT INTO public.orders (id, tenant_id, status, is_return, original_order_id, created_at) VALUES
   (pg_temp.o(20), '10000000-0000-4000-8000-000000000001', 'refunded', true, pg_temp.o(2), now() + interval '1 hour'),
   (pg_temp.o(21), '10000000-0000-4000-8000-000000000001', 'refund_failed', true, pg_temp.o(2), now() + interval '1 hour'),
+  (pg_temp.o(24), '10000000-0000-4000-8000-000000000001', 'cancelled', true, pg_temp.o(2), now() + interval '1 hour'),
   (pg_temp.o(22), '10000000-0000-4000-8000-000000000001', 'refunded', true, pg_temp.o(2), now() - interval '5 days'),
   (pg_temp.o(23), '10000000-0000-4000-8000-000000000001', 'refunded', true, pg_temp.o(4), now() + interval '1 hour');
 SELECT pg_temp.check(pg_temp.has('returned', 6, 20), '11 a return after payday shows');
-SELECT pg_temp.check(NOT pg_temp.has('returned', 6, 21) AND NOT pg_temp.has('returned', 6, 22), '11 not a failed one, not one from before the payroll');
+SELECT pg_temp.check(NOT pg_temp.has('returned', 6, 21) AND NOT pg_temp.has('returned', 6, 24) AND NOT pg_temp.has('returned', 6, 22), '11 not a failed one, not one from before the payroll');
 SELECT pg_temp.check(NOT pg_temp.has('returned', 6, 23) AND NOT pg_temp.has('returned', 8, 23), '11 not for an order they were not paid for');
 INSERT INTO public.till_clock VALUES
   ('10000000-0000-4000-8000-000000000001', pg_temp.e(8), (pg_temp.d(3) + time '01:00') AT TIME ZONE 'Asia/Baghdad', NULL),

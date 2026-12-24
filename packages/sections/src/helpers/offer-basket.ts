@@ -17,16 +17,20 @@ import {
   type LiveOffers,
   type OfferBasketDiscount,
 } from "@scheniders/shared";
+import type { SectionTenant } from "../types";
+
+/** Typed, so a tenant that lost `live_offers` on the way here is noticed. */
+type OfferTenant = Pick<SectionTenant, "live_offers"> | null | undefined;
 
 /** The live offers a store page carries; null when none. */
-export function liveOffersOf(tenant: unknown): LiveOffers | null {
-  const live = (tenant as { live_offers?: LiveOffers | null } | null | undefined)?.live_offers;
+export function liveOffersOf(tenant: OfferTenant): LiveOffers | null {
+  const live = tenant?.live_offers;
   return live && live.rules.length > 0 ? live : null;
 }
 
 /** The `offers` part of a delivery basket for these cart lines. */
 export function offerBasket(
-  tenant: unknown,
+  tenant: OfferTenant,
   items: ReadonlyArray<{ product_id: string; price: number; quantity: number }>,
 ): DeliveryBasket["offers"] {
   const live = liveOffersOf(tenant);
@@ -45,7 +49,7 @@ export function offerBasket(
  * the shopper picked, or null before they pick one.
  */
 export function offerDiscount(
-  tenant: unknown,
+  tenant: OfferTenant,
   items: ReadonlyArray<{ product_id: string; price: number; quantity: number; gift_wrap?: boolean; gift_wrap_price?: number }>,
   governorate: string | null | undefined,
 ): OfferBasketDiscount {

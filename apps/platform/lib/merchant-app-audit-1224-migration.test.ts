@@ -47,8 +47,9 @@ describe("what staff see and move", () => {
     it("the returns desk takes at most what the order holds and records what left the shelf", () => {
         const body = live("process_return");
         expect(body).toMatch(/> v_ordered THEN\s+RAISE/);
-        expect(body).toContain("-v_taken, 0, 'return:write_off'");
-        expect(body).toContain("-v_taken, qty, 'return:open_box'");
+        // The shelf and the ledger move by the same exact figures, so an undo gives back what was taken.
+        expect(body.match(/stock_quantity\s+= coalesce\(stock_quantity, 0\) \+ d_stock/g)).toHaveLength(2);
+        expect(body).toMatch(/_order_id, 0, d_stock, d_open_box,\s+'return:'/);
     });
 
     it("pausing an admin spends a step-up grant", () => {

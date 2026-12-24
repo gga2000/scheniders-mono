@@ -5,6 +5,11 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { CartItem, DiscountCode } from "@scheniders/shared";
 import { GIFT_WRAP_LINE_KEY, priceOrderLines } from "@scheniders/shared";
+import { adoptUnitPrice } from "./adopt-price";
+
+/** The most units of one line the checkout accepts. The cart stops there, so
+ *  a shopper never builds an order the server must refuse. */
+export const MAX_LINE_QUANTITY = 100;
 
 interface CartState {
   items: CartItem[];
@@ -47,7 +52,8 @@ interface CartState {
  * price it has: there is nothing to recompute from, and guessing would be
  * worse than leaving a stale line for the server to correct.
  */
-function repriced(item: CartItem, quantity: number): CartItem {
+function repriced(item: CartItem, wanted: number): CartItem {
+  const quantity = Math.min(wanted, MAX_LINE_QUANTITY);
   if (typeof item.base_price !== "number") return { ...item, quantity };
   return {
     ...item,
@@ -70,6 +76,19 @@ function repriced(item: CartItem, quantity: number): CartItem {
 /** The wrap price per unit already in a line's price. */
 function wrapOf(item: CartItem): number {
   return item.gift_wrap === true ? Math.max(0, item.gift_wrap_price ?? 0) : 0;
+}
+
+/** The line at the unit price the server charges for it. What the line keeps
+ *  to reprice itself (its base price and quantity breaks) is corrected too,
+ *  or the next quantity change would bring the stale price back. */
+function withServerPrice(item: CartItem, price: number): CartItem {
+  if (typeof item.base_price !== "number") return { ...item, price };
+  const { base, tiers } = adoptUnitPrice(
+    { base: item.base_price, tiers: item.price_tiers },
+    item.quantity,
+    Math.max(0, price - wrapOf(item)),
+  );
+  return { ...item, price, base_price: base, ...(tiers ? { price_tiers: [...tiers] } : {}) };
 }
 
 /** The line as wrapped (`wrapPrice` a number) or unwrapped (null). */
@@ -138,73 +157,90 @@ const serverSafeStorage = createJSONStorage<CartState>(() => {
   };
 });
 
+/**
+ * Reads the saved cart in, unless that has happened. Every change to the cart
+ * does this first: a button can answer a tap before <CartHydrator> has run, and
+ * a change made to the still empty cart would be saved over the shopper's own.
+ */
+export function loadSavedCart(): void {
+  if (!useCart.persist.hasHydrated()) void useCart.persist.rehydrate();
+}
+
 export const useCart = create<CartState>()(
   persist(
-    (set, get) => ({
-      items: [],
-      governorate: null,
-      setGovernorate: (code) => set({ governorate: code }),
-      couponCode: null,
-      coupon: null,
-      setCoupon: (coupon) => set({ coupon, couponCode: coupon?.code ?? null }),
-      addItem: (item) =>
-        set((state) => {
-          const existing = state.items.find((i) =>
-            sameLine(i, item.product_id, item.variant_id, item.line_key),
-          );
-          if (existing) {
-            // Adding more of something already in the cart can cross a
-            // quantity break, so the line is repriced at its new total rather
-            // than keeping the price the first unit was added at.
+    (setLoaded, get) => {
+      const set: typeof setLoaded = (change) => {
+        loadSavedCart();
+        setLoaded(change);
+      };
+      return {
+        items: [],
+        governorate: null,
+        setGovernorate: (code) => set({ governorate: code }),
+        couponCode: null,
+        coupon: null,
+        setCoupon: (coupon) => set({ coupon, couponCode: coupon?.code ?? null }),
+        addItem: (item) =>
+          set((state) => {
+            const existing = state.items.find((i) =>
+              sameLine(i, item.product_id, item.variant_id, item.line_key),
+            );
+            if (existing) {
+              // Adding more of something already in the cart can cross a
+              // quantity break, so the line is repriced at its new total rather
+              // than keeping the price the first unit was added at.
+              return {
+                items: state.items.map((i) =>
+                  i === existing ? repriced(i, i.quantity + item.quantity) : i,
+                ),
+              };
+            }
             return {
-              items: state.items.map((i) =>
-                i === existing ? repriced(i, i.quantity + item.quantity) : i,
-              ),
+              items: [...state.items, item.quantity > MAX_LINE_QUANTITY ? repriced(item, item.quantity) : item],
             };
-          }
-          return { items: [...state.items, item] };
-        }),
-      removeItem: (productId, variantId, lineKey) =>
-        set((state) => ({
-          items: state.items.filter((i) => !sameLine(i, productId, variantId, lineKey)),
-        })),
-      removeProduct: (productId) =>
-        set((state) => ({
-          items: state.items.filter((i) => i.product_id !== productId),
-        })),
-      updateQuantity: (productId, variantId, qty, lineKey) =>
-        set((state) => ({
-          items: state.items
-            .map((i) => (sameLine(i, productId, variantId, lineKey) ? repriced(i, Math.max(0, qty)) : i))
-            .filter((i) => i.quantity > 0),
-        })),
-      setGiftWrap: (productId, variantId, lineKey, wrapPrice) =>
-        set((state) => {
-          const line = state.items.find((i) => sameLine(i, productId, variantId, lineKey));
-          // A box line has its own key; wrapping is for plain lines only.
-          if (!line || line.box_pieces) return state;
-          const next = withGiftWrap(line, wrapPrice);
-          const twin = state.items.find((i) => i !== line && sameLine(i, productId, variantId, next.line_key));
-          if (twin) {
-            return {
-              items: state.items
-                .filter((i) => i !== line)
-                .map((i) => (i === twin ? repriced(i, i.quantity + line.quantity) : i)),
-            };
-          }
-          return { items: state.items.map((i) => (i === line ? next : i)) };
-        }),
-      updatePrice: (productId, variantId, price, lineKey) =>
-        set((state) => ({
-          items: state.items.map((i) =>
-            sameLine(i, productId, variantId, lineKey) ? { ...i, price: Math.max(0, Math.round(price)) } : i,
-          ),
-        })),
-      clearCart: () => set({ items: [] }),
-      getTotal: () =>
-        get().items.reduce((sum, item) => sum + item.price * item.quantity, 0),
-      getItemCount: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
-    }),
+          }),
+        removeItem: (productId, variantId, lineKey) =>
+          set((state) => ({
+            items: state.items.filter((i) => !sameLine(i, productId, variantId, lineKey)),
+          })),
+        removeProduct: (productId) =>
+          set((state) => ({
+            items: state.items.filter((i) => i.product_id !== productId),
+          })),
+        updateQuantity: (productId, variantId, qty, lineKey) =>
+          set((state) => ({
+            items: state.items
+              .map((i) => (sameLine(i, productId, variantId, lineKey) ? repriced(i, Math.max(0, qty)) : i))
+              .filter((i) => i.quantity > 0),
+          })),
+        setGiftWrap: (productId, variantId, lineKey, wrapPrice) =>
+          set((state) => {
+            const line = state.items.find((i) => sameLine(i, productId, variantId, lineKey));
+            // A box line has its own key; wrapping is for plain lines only.
+            if (!line || line.box_pieces) return state;
+            const next = withGiftWrap(line, wrapPrice);
+            const twin = state.items.find((i) => i !== line && sameLine(i, productId, variantId, next.line_key));
+            if (twin) {
+              return {
+                items: state.items
+                  .filter((i) => i !== line)
+                  .map((i) => (i === twin ? repriced(i, i.quantity + line.quantity) : i)),
+              };
+            }
+            return { items: state.items.map((i) => (i === line ? next : i)) };
+          }),
+        updatePrice: (productId, variantId, price, lineKey) =>
+          set((state) => ({
+            items: state.items.map((i) =>
+              sameLine(i, productId, variantId, lineKey) ? withServerPrice(i, Math.max(0, Math.round(price))) : i,
+            ),
+          })),
+        clearCart: () => set({ items: [] }),
+        getTotal: () =>
+          get().items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+        getItemCount: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
+      };
+    },
     {
       name: "scheniders-cart",
       storage: serverSafeStorage,

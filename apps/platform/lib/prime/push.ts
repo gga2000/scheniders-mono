@@ -3,10 +3,11 @@ import type { Order } from "@/types/order";
 import { COURIER_SHEET_COLUMNS, type CourierSheetOrder } from "@/lib/shipping/courier-sheets";
 import { isPrimeUnreachable, PRIME_ERROR, PrimeApiError, type PrimeClient } from "@/lib/prime/client";
 import { buildPrimeShipment, primeShipmentHash, primeUpdateFields, type PrimeMerchant } from "@/lib/prime/shipment-payload";
-import { PRIME_CANCEL_BY_HAND, PRIME_EDIT_REFUSED, primeTakesEdits, withAttention, withoutAttention } from "@/lib/prime/status-map";
+import { PRIME_CANCEL_BY_HAND, PRIME_EDIT_REFUSED, primeParcelUnwanted, primeStatusAction, primeTakesEdits, withAttention, withoutAttention } from "@/lib/prime/status-map";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 
+const QUEUED_ORDER_COLUMNS = `${COURIER_SHEET_COLUMNS}, status, version, attention_reasons, deleted_at`;
 /** Queue entries handled per tenant per run; the rest wait for the next run (5 minutes). */
 const PUSH_BATCH = 100;
 /** This many unreachable answers in a row and the rest of the queue waits for the next run. */
@@ -21,6 +22,7 @@ type QueuedRow = {
     id: string;
     case_id: number;
     shipment_status: string | null;
+    step_code: string | null;
     pushed_hash: string | null;
     push_needed_at: string | null;
     cancel_needed_at: string | null;
@@ -32,7 +34,7 @@ export interface PrimePushOutcome {
     updated: number;
     /** Queue entries that needed no call (nothing Prime holds changed, or Prime is done with the parcel). */
     unchanged: number;
-    /** Shipments Prime deleted because the order was cancelled. */
+    /** Shipments Prime deleted because the order was cancelled or moved back before shipping. */
     cancelled: number;
     /** Edits or cancellations Prime would not take; the order is flagged for a person. */
     refused: number;
@@ -47,8 +49,8 @@ type OneResult = Exclude<keyof PrimePushOutcome, "deferred"> | "unreachable";
 /**
  * Send staff changes to Prime: the queue the order trigger fills
  * (trg_orders_prime_queue). An edit to an order Prime still delivers
- * replaces the shipment's details; a cancelled or deleted order deletes the
- * shipment. What Prime will not take flags the order for a person. A queue
+ * replaces the shipment's details; an order that was cancelled, deleted or
+ * moved back before shipping (new, contacted…) deletes the shipment. What Prime will not take flags the order for a person. A queue
  * entry is cleared only if no newer change arrived while it was being sent,
  * so a change made mid-run goes out on the next one. Once Prime stops
  * answering, the rest of the queue waits for the next run; a change stuck
@@ -63,7 +65,7 @@ export async function pushPrimeChanges(
     const { data, error } = await db
         .from("prime_shipments")
         .select(
-            `id, case_id, shipment_status, pushed_hash, push_needed_at, cancel_needed_at, orders!inner(${COURIER_SHEET_COLUMNS}, status, version, attention_reasons, deleted_at)`,
+            `id, case_id, shipment_status, step_code, pushed_hash, push_needed_at, cancel_needed_at, orders!inner(${QUEUED_ORDER_COLUMNS})`,
         )
         .eq("tenant_id", tenantId)
         .eq("orders.tenant_id", tenantId)
@@ -92,13 +94,16 @@ export async function pushPrimeChanges(
     return outcome;
 }
 
-async function pushOne(db: ServiceDb, client: PrimeClient, tenantId: string, merchant: PrimeMerchant, row: QueuedRow): Promise<OneResult> {
+async function pushOne(db: ServiceDb, client: PrimeClient, tenantId: string, merchant: PrimeMerchant, queued: QueuedRow): Promise<OneResult> {
+    // Deleting a parcel cannot be undone, and the queue was read before the
+    // entries ahead of this one were sent: act on the order as it is now.
+    const row = queued.cancel_needed_at ? { ...queued, orders: await currentOrder(db, tenantId, queued.orders) } : queued;
     const order = row.orders;
-    const closedByStaff = order.status === "cancelled" || order.deleted_at != null;
+    const unwanted = primeParcelUnwanted(order);
 
     if (row.cancel_needed_at) {
-        if (closedByStaff) return cancelOne(db, client, tenantId, row);
-        // Reopened before the cancellation went out: nothing to delete, and nothing to cancel by hand.
+        if (unwanted) return cancelOne(db, client, tenantId, row);
+        // Out again before the cancellation went out: nothing to delete, and nothing to cancel by hand.
         const unflagged = await writeAttention(db, tenantId, order, withoutAttention(order.attention_reasons, [PRIME_CANCEL_BY_HAND]));
         if (!unflagged) return "conflicts";
         await saveRow(db, row, { cancel_needed_at: null }, "cancel_needed_at");
@@ -106,8 +111,10 @@ async function pushOne(db: ServiceDb, client: PrimeClient, tenantId: string, mer
     }
     if (!row.push_needed_at) return "unchanged";
 
+    const failedAttempt = primeStatusAction(row.shipment_status, row.step_code);
+    const awaitsResend = failedAttempt.kind === "flag" && failedAttempt.reason === "delivery_attempt_failed" && primeTakesEdits(order.status, null);
     // A closed order, or a parcel Prime has finished with (delivered, returned…), takes no edits.
-    if (closedByStaff || !primeTakesEdits(order.status, row.shipment_status)) {
+    if (unwanted || !(awaitsResend || primeTakesEdits(order.status, row.shipment_status))) {
         await saveRow(db, row, { push_needed_at: null }, "push_needed_at");
         return "unchanged";
     }
@@ -121,6 +128,8 @@ async function pushOne(db: ServiceDb, client: PrimeClient, tenantId: string, mer
     const fields = primeUpdateFields(built.payload);
     const hash = primeShipmentHash(fields);
     if (hash !== row.pushed_hash) {
+        // After a failed attempt Prime takes changes only with a resend, which a person asks for (lib/prime/resend).
+        if (awaitsResend) return refuse(db, tenantId, row, PRIME_EDIT_REFUSED, "skip:needs_resend", { push_needed_at: null }, "push_needed_at");
         try {
             await client.updateShipment(Number(row.case_id), fields);
         } catch (err) {
@@ -137,7 +146,25 @@ async function pushOne(db: ServiceDb, client: PrimeClient, tenantId: string, mer
     return hash === row.pushed_hash ? "unchanged" : "updated";
 }
 
+/** The queued order as it is in the database now. */
+async function currentOrder(db: ServiceDb, tenantId: string, queued: QueuedOrder): Promise<QueuedOrder> {
+    const { data, error } = await db.from("orders").select(QUEUED_ORDER_COLUMNS).eq("tenant_id", tenantId).eq("id", queued.id).single();
+    if (error) throw new Error(error.message);
+    return data as unknown as QueuedOrder;
+}
+
+/** Order statuses that close the order for good: its deleted case stays on record. The others can ship again. */
+const CLOSED_FOR_GOOD: ReadonlySet<string> = new Set(["cancelled", "rejected"]);
+
 async function cancelOne(db: ServiceDb, client: PrimeClient, tenantId: string, row: QueuedRow): Promise<OneResult> {
+    const canShipAgain = row.orders.deleted_at == null && !CLOSED_FOR_GOOD.has(row.orders.status);
+    const action = primeStatusAction(row.shipment_status, row.step_code);
+    const cancelled = row.orders.deleted_at != null || row.orders.status === "cancelled";
+    if (!cancelled && action.kind !== "none" && !(action.kind === "flag" && action.reason === "delivery_attempt_failed")) {
+        // Prime already delivered it, cancelled it or is bringing it back: there is no parcel to stop.
+        await saveRow(db, row, { cancel_needed_at: null, push_needed_at: null }, "cancel_needed_at");
+        return "unchanged";
+    }
     try {
         await client.deleteShipment(Number(row.case_id));
     } catch (err) {
@@ -155,6 +182,12 @@ async function cancelOne(db: ServiceDb, client: PrimeClient, tenantId: string, r
     // A cancellation that waited out an outage was flagged meanwhile; Prime has it now.
     const unflagged = await writeAttention(db, tenantId, row.orders, withoutAttention(row.orders.attention_reasons, [PRIME_CANCEL_BY_HAND]));
     if (!unflagged) return "conflicts";
+    if (canShipAgain) {
+        // As a pull back does: with no case on record the desk hands the order over afresh.
+        const { error } = await db.from("prime_shipments").delete().eq("tenant_id", tenantId).eq("id", row.id);
+        if (error) throw new Error(error.message);
+        return "cancelled";
+    }
     await saveRow(db, row, { cancelled_at: new Date().toISOString(), cancel_needed_at: null, push_needed_at: null, push_error: null }, "cancel_needed_at");
     return "cancelled";
 }

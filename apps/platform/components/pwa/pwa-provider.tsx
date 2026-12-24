@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { registerServiceWorker, PWAInstallBanner, OfflineIndicator } from "@/lib/pwa";
+import { registerServiceWorker, PWAInstallBanner } from "@/lib/pwa";
 
 export function PWAProvider({ children }: { children: React.ReactNode }) {
     useEffect(() => {
@@ -14,7 +14,6 @@ export function PWAProvider({ children }: { children: React.ReactNode }) {
             {children}
             {/* PWA Install Banner hidden — uncomment when ready to ship */}
             {/* <PWAInstallBanner /> */}
-            <OfflineIndicator />
         </>
     );
 }

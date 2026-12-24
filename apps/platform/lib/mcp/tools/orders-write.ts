@@ -15,7 +15,7 @@ import {
     stripLeadingGovernorate,
 } from "@/lib/mcp/orders";
 import { iqd, itemsText, orderLine, statusText } from "@/lib/mcp/format";
-import { buildStatusUpdate } from "@/lib/orders/status-update";
+import { buildStatusUpdate, keepsReason } from "@/lib/orders/status-update";
 import { orderDiscount, pricePatch } from "@/lib/orders/order-total";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { classifyTransition, resolveStatusForOrder } from "@/lib/order-status-machine";
@@ -155,7 +155,7 @@ async function changeOrderStatus(
 
     const { data, error } = await caller.db
         .from("orders")
-        .update(buildStatusUpdate(status, { rejectionReason: reason, changedByName: actorName(caller) }))
+        .update(buildStatusUpdate(status, { rejectionReason: reason, changedByName: actorName(caller), keepReason: keepsReason(order) }))
         .eq("tenant_id", caller.tenantId)
         .eq("id", order.id)
         .eq("version", order.version)

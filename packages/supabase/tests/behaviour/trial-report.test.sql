@@ -134,9 +134,10 @@ BEGIN
                   "whatsapp_utility": 3, "whatsapp_marketing": 1}' THEN
         RAISE EXCEPTION 'on trial, counts: %', a;
     END IF;
-    -- 100,000 less 30,000 goods, 5,000 refunds, 10,000 salaries, 4,000 + 3,000 + 1,000
-    -- courier (2,000 of it paid by the customers, 500 more for a refund's trip), and 7,000 ads + 2,000 courier bills + 1,500 rent; the 50,000 of stock bought is not a cost.
-    IF (a->>'profit_iqd')::numeric <> 38000 THEN
+    -- 100,000 less 30,000 goods, 5,000 refunds, 10,000 salaries, 4,000 + 3,000
+    -- courier (2,000 of it paid by the customers, 500 more for a refund's trip; the 1,000 on
+    -- returned parcels is the customers' too), and 7,000 ads + 2,000 courier bills + 1,500 rent; the 50,000 of stock bought is not a cost.
+    IF (a->>'profit_iqd')::numeric <> 39000 THEN
         RAISE EXCEPTION 'on trial, profit: %', a->>'profit_iqd';
     END IF;
     -- Start's 9,000 a month plus one extra team member at 5,000.

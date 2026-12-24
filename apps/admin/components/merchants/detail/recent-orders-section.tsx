@@ -120,7 +120,7 @@ export function RecentOrdersSection({ merchantId, limit = 5 }: RecentOrdersSecti
             return (
               <li key={o.id} className="flex items-center gap-4 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-medium text-foreground" title={o.customer_name ?? noName}>
+                  <p className="name-dir truncate text-[15px] font-medium text-foreground" title={o.customer_name ?? noName}>
                     {o.customer_name ?? noName}
                   </p>
                   <p className="truncate text-[13px] text-foreground/70" title={line}>

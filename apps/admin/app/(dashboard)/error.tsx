@@ -30,7 +30,7 @@ export default function DashboardError({
         <button
           type="button"
           onClick={reset}
-          className="px-4 py-2 rounded-xl bg-[#1E1E1E] text-white text-sm font-semibold hover:bg-[#2D2D2D] transition-all"
+          className="px-4 py-2 rounded-xl bg-[#1E1E1E] text-white text-sm font-semibold hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E] dark:hover:bg-white/90 transition-all"
         >
           Try again
         </button>

@@ -6,6 +6,7 @@ import { HeroCell, HeroStrip, PageHead, Panel, ToneChip } from "@/components/sha
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatCount, formatIQD } from "@/lib/format";
 import { EDITABLE_PLANS, cellKey, planWord, type ApplyAnswer, type PendingChange, type PlanBoard } from "@/lib/plan-control";
+import { changeCount, shopCount } from "./counts";
 import { InkButton, QuietButton } from "./plan-buttons";
 import { CellEditor, HistoryCard, ReviewCard, type DryRun } from "./plan-side";
 import { PlansMatrix, type PlanCell } from "./plans-matrix";
@@ -56,6 +57,7 @@ export function PlansView({
   const [refusal, setRefusal] = useState<string | null>(null);
   const [undoing, setUndoing] = useState(false);
   const [undoAnswer, setUndoAnswer] = useState<ApplyAnswer | null>(null);
+  const [undoFailed, setUndoFailed] = useState<string | null>(null);
   const [savedNote, setSavedNote] = useState<string | null>(null);
 
   const changes = [...pending.values()];
@@ -76,6 +78,12 @@ export function PlansView({
     });
   };
 
+  // The answer never came, or was not one we know: the prices may have changed.
+  const maybeSaved = t(
+    "It may have been saved. Reload the page and look before trying again.",
+    "ممكن انحفظ. حدّث الصفحة وشوف قبل ما تجرّب مرة ثانية.",
+  );
+
   const save = async (reason: string) => {
     setSaving(true);
     setRefusal(null);
@@ -84,8 +92,10 @@ export function PlansView({
       if (answer.success) {
         setPending(new Map());
         setSide({ mode: "idle" });
-        setSavedNote(t(`Saved ${changes.length} changes.`, `انحفظ ${changes.length} تغيير.`));
+        setSavedNote(t(`Saved ${changeCount(changes.length, t)}.`, `انحفظ ${changeCount(changes.length, t)}.`));
       } else setRefusal(actions.refusal(answer));
+    } catch {
+      setRefusal(maybeSaved);
     } finally {
       setSaving(false);
     }
@@ -93,18 +103,24 @@ export function PlansView({
 
   const askUndo = async (id: number) => {
     setUndoing(true);
+    setUndoFailed(null);
     try {
       setUndoAnswer(await actions.undoCheck(id));
+    } catch {
+      setUndoFailed(t("Could not check what undoing would touch. Try again.", "ما كدرنا نشوف شنو يلمس الإلغاء. جرّب مرة ثانية."));
     } finally {
       setUndoing(false);
     }
   };
   const confirmUndo = async (id: number) => {
     setUndoing(true);
+    setUndoFailed(null);
     try {
       const answer = await actions.undo(id);
       setUndoAnswer(answer.success ? null : answer);
       if (answer.success) setSavedNote(t("The change was undone.", "انلغى التغيير."));
+    } catch {
+      setUndoFailed(maybeSaved);
     } finally {
       setUndoing(false);
     }
@@ -117,8 +133,8 @@ export function PlansView({
       <PageHead
         title={t("Plans and prices", "الخطط والأسعار")}
         note={t(
-          "What each plan costs and holds. A new price reaches each shop at its next renewal. The landing page's prices are typed by hand: change them there too.",
-          "شكد تكلف كل خطة وشنو بيها. السعر الجديد يوصل كل متجر بتجديده الجاي. أسعار صفحة الهبوط مكتوبة بالإيد: غيّرها هناك هم.",
+          "What each plan costs and holds. The landing page's prices are typed by hand: change them there too.",
+          "شكد تكلف كل خطة وشنو بيها. أسعار صفحة الهبوط مكتوبة بالإيد: غيّرها هناك هم.",
         )}
       >
         <ToneChip tone="violet" icon={Lock}>
@@ -137,13 +153,13 @@ export function PlansView({
           label={t("Right now", "هسه")}
           value={
             changes.length > 0
-              ? t(changes.length === 1 ? "1 change not saved" : `${changes.length} changes not saved`, `${changes.length} تغيير بعده ما انحفظ`)
-              : t(`${formatCount(shopsOnPlans)} shops on 3 plans`, `${formatCount(shopsOnPlans)} متجر على 3 خطط`)
+              ? t(`${changeCount(changes.length, t)} not saved`, `${changeCount(changes.length, t)} ما انحفظ بعد`)
+              : t(`${shopCount(shopsOnPlans, t)} on 3 plans`, `${shopCount(shopsOnPlans, t)} على 3 خطط`)
           }
           note={
-            <span dir="auto">{savedNote ??
+            <span className="name-dir">{savedNote ??
             (feeWaiting > 0
-              ? t(`${formatCount(feeWaiting)} shops still pay an older fee until their renewal.`, `${formatCount(feeWaiting)} متجر بعدهم يدفعون الرسم القديم لحد تجديدهم.`)
+              ? t(`On an older fee until the next renewal: ${shopCount(feeWaiting, t)}.`, `على الرسم القديم لحد التجديد الجاي: ${shopCount(feeWaiting, t)}.`)
               : t("Every shop pays today's prices.", "كل المتاجر تدفع أسعار اليوم."))}</span>
           }
           noteTone={savedNote ? "good" : "plain"}
@@ -154,13 +170,13 @@ export function PlansView({
             label={planWord(plan.plan, lang)}
             value={formatCount(plan.base_price_iqd)}
             valueTitle={formatIQD(plan.base_price_iqd)}
-            note={<span dir="auto">{t(`IQD a month · ${formatCount(plan.shops)} shops`, `دينار بالشهر · ${formatCount(plan.shops)} متجر`)}</span>}
+            note={<span className="name-dir">{t(`IQD/mo · ${shopCount(plan.shops, t)}`, `IQD بالشهر · ${shopCount(plan.shops, t)}`)}</span>}
           />
         ))}
         <HeroCell
           label={t("Trying a tool", "دتجرب أداة")}
           value={formatCount(trying)}
-          note={<span dir="auto">{trying > 0 ? t("shops, each until its end date", "متجر، كل واحد لحد تاريخه") : t("No shop now", "ولا متجر هسه")}</span>}
+          note={<span className="name-dir">{trying > 0 ? t(trying === 1 ? "shop now" : "shops now", "كل متجر لحد تاريخه") : t("No shop now", "ولا متجر هسه")}</span>}
         />
       </HeroStrip>
 
@@ -211,6 +227,7 @@ export function PlansView({
               nowMs={nowMs}
               undoing={undoing}
               undoCheck={undoAnswer}
+              failed={undoFailed}
               onUndo={(id) => void askUndo(id)}
               onConfirmUndo={(id) => void confirmUndo(id)}
               onClose={() => setSide({ mode: "idle" })}
@@ -218,10 +235,10 @@ export function PlansView({
           ) : (
             <Panel title={t("How a change goes out", "شلون يطلع التغيير")} aside={<SlidersHorizontal className="h-4 w-4 text-foreground/50" aria-hidden />}>
               <ol className="space-y-2 text-[13px] text-foreground/75">
-                <li dir="auto">{t("1. Click any cell: price, fee, limit or tool.", "1. دوس على أي خانة: سعر، رسم، حد أو أداة.")}</li>
-                <li dir="auto">{t("2. The card says how many shops it touches.", "2. الكارت يكلك شكد متجر يلمس.")}</li>
-                <li dir="auto">{t("3. Changes wait at the bottom; save them together with a reason.", "3. التغييرات تنتظر جوه؛ احفظها سوا ويا السبب.")}</li>
-                <li dir="auto">{t("4. Prices reach each shop at its next renewal. Tools and limits change now.", "4. الأسعار توصل كل متجر بتجديده الجاي. الأدوات والحدود تتغير هسه.")}</li>
+                <li className="name-dir">{t("1. Click any cell: price, fee, limit or tool.", "1. دوس على أي خانة: سعر، رسم، حد أو أداة.")}</li>
+                <li className="name-dir">{t("2. The card says how many shops it touches.", "2. الكارت يكلك شكد متجر يلمس.")}</li>
+                <li className="name-dir">{t("3. Changes wait at the bottom; save them together with a reason.", "3. التغييرات تنتظر جوه؛ احفظها سوا ويا السبب.")}</li>
+                <li className="name-dir">{t("4. Prices reach each shop at its next renewal. Tools and limits change now.", "4. الأسعار توصل كل متجر بتجديده الجاي. الأدوات والحدود تتغير هسه.")}</li>
               </ol>
             </Panel>
           )}
@@ -234,11 +251,10 @@ export function PlansView({
           <div className="flex w-full max-w-[720px] items-center gap-3 rounded-full bg-[#1E1E1E] py-2 pl-5 pr-2 text-white shadow-2xl shadow-black/30">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#EFFF00]" aria-hidden />
             <p
-              dir="auto"
-              className="min-w-0 flex-1 truncate text-[14px]"
+              className="name-dir min-w-0 flex-1 truncate text-[14px]"
               title={t("Nothing changes until you save", "ما يتغير شي لحد ما تحفظ")}
             >
-              {t(changes.length === 1 ? "1 change waiting" : `${changes.length} changes waiting`, `${changes.length} تغيير ينتظر`)}
+              {t(`${changeCount(changes.length, t)} waiting`, `${changeCount(changes.length, t)} بالانتظار`)}
               <span className="text-white/60"> · {t("nothing changes until you save", "ما يتغير شي لحد ما تحفظ")}</span>
             </p>
             <button type="button" onClick={() => setPending(new Map())} className="rounded-full px-3 py-2 text-[13px] font-semibold text-white/70 hover:text-white">

@@ -58,6 +58,17 @@ describe("orders coming in", () => {
     expect(judgeOrders(orders({ usual_hour: 6, last_order_at: minutesBefore(night, 300) }), night).state).toBe("ok");
   });
 
+  it("still needs a look after a whole day with no order, in a quiet hour and at night", () => {
+    // The stop of 17 Dec: every hour the usual fell under 2 an hour, the part read as running again.
+    const quiet = judgeOrders(orders({ usual_hour: 1.5, last_order_at: minutesBefore(now, 24 * 60) }), now);
+    expect(quiet).toMatchObject({ state: "warn", detail: { code: "orders_quiet", minutes: 1440 } });
+    const night = baghdad(4);
+    expect(judgeOrders(orders({ usual_hour: 0, last_order_at: minutesBefore(night, 3000) }), night).state).toBe("warn");
+    expect(judgeOrders(orders({ usual_hour: 1.5, last_order_at: minutesBefore(now, 24 * 60 - 1) }), now).state).toBe("ok");
+    // In a busy hour the same stop stays red.
+    expect(judgeOrders(orders({ usual_hour: 2, last_order_at: minutesBefore(now, 3000) }), now).state).toBe("down");
+  });
+
   it("needs a look when no order came in 29 days", () => {
     expect(judgeOrders(orders(), now)).toMatchObject({ state: "warn", detail: { code: "orders_none" } });
   });
@@ -170,6 +181,17 @@ describe("words", () => {
     const detail: CheckDetail = { code: "orders_stopped", minutes: 52, lastHour: 0, usualHour: 4 };
     expect(factLine(detail, "en")).toBe("no order for 52 min, usually 4 an hour");
     expect(factLine(detail, "ar")).toContain("52");
+  });
+
+  it("writes a long stop in hours, then as the day of the last order", () => {
+    const now = baghdad(20);
+    const stopped = (minutes: number): CheckDetail => ({ code: "orders_stopped", minutes, lastHour: 0, usualHour: 2 });
+    expect(factLine(stopped(200), "en", now)).toBe("no order for 3 h, usually 2 an hour");
+    expect(factLine(stopped(200), "ar", now)).toBe("ماكو طلب من 3 ساعات، والعادة 2 بالساعة");
+    expect(factLine(stopped(3 * 1440), "en", now)).toBe("no order since Sun 13 Dec, usually 2 an hour");
+    const quiet: CheckDetail = { code: "orders_quiet", at: minutesBefore(now, 3 * 1440), minutes: 3 * 1440, lastHour: 0, usualHour: 0 };
+    expect(factLine(quiet, "en", now)).toBe("no order since Sun 13 Dec");
+    expect(factLine(quiet, "ar", now)).toBe("ماكو طلب من الأحد 13 كانون الأول");
   });
 });
 

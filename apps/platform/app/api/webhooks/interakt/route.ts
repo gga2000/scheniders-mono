@@ -1,189 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ORDER_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import {
     INTERAKT_DELIVERY_STATUSES,
     recordWhatsAppDeliveryReceipt,
 } from "@/lib/whatsapp-delivery-receipts";
-import { maskIraqiMobile } from "@scheniders/shared";
-import { formatPhoneToStandard } from "@/lib/order-utils";
 import { env } from "@/lib/env";
 import { constantTimeEqual } from "@/lib/webhook-auth";
-import { sharedSenderAllows } from "@/lib/interakt";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
-import { acceptWhatsAppOffer } from "@/lib/whatsapp-offer";
-import {
-    acceptsOffer,
-    extractCallbackData,
-    extractPhone,
-    extractResponseText,
-    matchResponse,
-    parseInteraktInbound,
-    type InteraktInbound,
-} from "@/lib/interakt-inbound";
+import { isCustomerInteraction, parseInteraktInbound } from "@/lib/interakt-inbound";
+import { handleCustomerReply } from "@/lib/interakt-reply";
+import type { InteraktScope } from "@/lib/interakt-scope";
 import { withFailureReport } from "@/lib/job-monitor";
 
 let _supabaseAdmin: ReturnType<typeof createSupabaseServiceClient> | null = null;
 const supabaseAdmin = () => (_supabaseAdmin ??= createSupabaseServiceClient());
 
+/** This address names no shop: only the order says which one a delivery is about. */
+const SCOPE: InteraktScope = { kind: "shared", homeTenantId: null };
+
 /**
- * Interakt Inbound Webhook Endpoint
- *
- * Handles incoming webhooks from Interakt when customers interact
- * with WhatsApp template messages (button clicks, text replies).
+ * Interakt inbound webhook of the shared number, without a shop in its address.
  *
  * URL: POST /api/webhooks/interakt
  *
- * Webhook Types:
- * - "message_received"    → Customer sent a text or tapped a quick reply
- * - "message_api_clicked" → Customer tapped a button from a template sent via API
+ * - "message_received"    a customer wrote, or tapped a quick reply
+ * - "message_api_clicked" a customer tapped a template's button
+ * - "message_api_*"       delivery receipts
  *
- * Flow:
- * 1. Customer taps "تأكيد ✅"  → Order status → confirmed
- *    "تأكيد بالخصم"            → confirmed at the price the offer quoted (lib/whatsapp-offer)
- * 2. Customer taps "إلغاء ❌"  → Order status → cancelled
- * 3. Any other reply            → No status change (team handles manually)
+ * What a reply does to the order is lib/interakt-reply, shared with
+ * /api/webhooks/interakt/[tenantId], the address the number posts to today.
  */
-
-
-/**
- * Find the order by UUID (from callback_data) or by phone number
- */
-async function findOrder(
-    callbackData: string | null,
-    phone: string | null
-): Promise<{ id: string; order_id: string; status: string; tenant_id: string | null } | null> {
-    // Strategy 1: Direct lookup by UUID from callback_data
-    if (callbackData) {
-        const { data, error } = await supabaseAdmin()
-            .from("orders")
-            .select("id, order_id, status, tenant_id")
-            .eq("id", callbackData)
-            .single();
-
-        // Only stores allowed on the shared WhatsApp number send from it, so a
-        // reply to it can only concern their orders.
-        if (!error && data && sharedSenderAllows(data.tenant_id)) {
-            return data;
-        }
-        console.warn(`[Interakt Webhook] callback_data UUID not found: ${callbackData}`);
-    }
-
-    // Strategy 2: Find the most recent "contacted" order for this phone.
-    //
-    // This route carries no tenant in its URL and runs under the service role,
-    // so this lookup spans EVERY tenant. "Most recent contacted order for this
-    // phone" is only a safe answer while exactly one merchant is waiting on that
-    // number; with two, a customer replying "نعم" to one merchant could confirm
-    // the other merchant's order. 160 phone numbers already exist under more
-    // than one tenant, though none currently has a `contacted` order in more
-    // than one — so this is a latent hazard, not a live one.
-    //
-    // It cannot be tenant-scoped here, because the tenant is genuinely unknown:
-    // that is what /api/webhooks/interakt/[tenantId] is for. What it CAN do is
-    // refuse to guess. Ambiguity resolves to "no match", which leaves the order
-    // for a human, instead of silently confirming the wrong merchant's.
-    // The phone comes from the webhook body, so only a plain number is used
-    // to look up orders, and it is passed as values, never spliced into a filter.
-    if (phone && /^\+?\d{7,15}$/.test(phone)) {
-        // Normalize the phone for matching
-        const standardPhone = formatPhoneToStandard(phone);
-
-        const { data, error } = await supabaseAdmin()
-            .from("orders")
-            .select("id, order_id, status, tenant_id")
-            .eq("status", "contacted")
-            .in("phone", [standardPhone, phone])
-            .order("created_at", { ascending: false })
-            .limit(5);
-
-        const mine = (data ?? []).filter((o) => sharedSenderAllows(o.tenant_id));
-        if (!error && mine.length > 0) {
-            const tenants = new Set(mine.map(o => o.tenant_id));
-            if (tenants.size > 1) {
-                console.error(
-                    `[Interakt Webhook] Refusing to guess: phone ${maskIraqiMobile(phone) ?? "unknown"} has contacted orders in ${tenants.size} tenants`,
-                );
-                return null;
-            }
-            return mine[0];
-        }
-        console.warn(`[Interakt Webhook] No contacted order found for phone: ${maskIraqiMobile(phone) ?? "unknown"}`);
-    }
-
-    return null;
-}
-
-/**
- * Update order status and log the WhatsApp interaction
- */
-async function updateOrderStatus(
-    orderId: string,
-    orderIdDisplay: string,
-    tenantId: string,
-    newStatus: "confirmed" | "cancelled",
-    phone: string | null,
-    payload: InteraktInbound
-): Promise<{ success: true; updated: boolean } | { success: false; error: string }> {
-    // Only while the order is still `contacted`: a second tap, or staff moving the
-    // order on since it was read, must not be overwritten by this reply.
-    const { data: moved, error: updateError } = await supabaseAdmin()
-        .from("orders")
-        .update({
-            status: newStatus,
-            updated_at: new Date().toISOString(),
-            ...(newStatus === "cancelled" ? { cancelled_at: new Date().toISOString() } : {}),
-        })
-        .eq("id", orderId)
-        .eq("tenant_id", tenantId)
-        .eq("status", "contacted")
-        .select("id");
-
-    if (updateError) {
-        console.error(`[Interakt Webhook] Failed to update order ${orderIdDisplay}:`, updateError);
-        return { success: false, error: updateError.message };
-    }
-    if (!moved || moved.length === 0) return { success: true, updated: false };
-
-    // Log status change in order_status_history
-    await supabaseAdmin().from("order_status_history").insert({
-        order_id: orderId,
-        from_status: "contacted",
-        to_status: newStatus,
-        changed_by: "whatsapp_bot",
-        // Both history and whatsapp_logs are tenant-scoped by RLS: a row
-        // without the order's tenant is invisible to the merchant (NEW-P1-17).
-        tenant_id: tenantId,
-        notes: `الزبون جاوب على واتساب: ${newStatus === "confirmed" ? "تأكيد" : "إلغاء"}`,
-    });
-
-    // Log to whatsapp_logs (non-critical — don't fail if logging fails)
-    try {
-        await supabaseAdmin().from("whatsapp_logs").insert({
-            order_id: orderIdDisplay,
-            order_uuid: orderId,
-            tenant_id: tenantId,
-            phone: phone || "unknown",
-            // The reply answers an order message; logged under today's name.
-            template_name: ORDER_TEMPLATES.confirmation,
-            direction: "inbound",
-            status: "received",
-            payload: payload as unknown as Record<string, unknown>,
-        });
-    } catch (logErr) {
-        console.warn("[Interakt Webhook] Failed to log to whatsapp_logs:", logErr);
-    }
-
-    console.log(
-        `[Interakt Webhook] ✅ Order ${orderIdDisplay} status updated: contacted → ${newStatus}`
-    );
-
-    return { success: true, updated: true };
-}
-
-// =============================================
-// ROUTE HANDLERS
-// =============================================
-
 async function handlePost(request: NextRequest) {
     try {
         // 1. Verify webhook secret — mandatory.
@@ -208,32 +53,17 @@ async function handlePost(request: NextRequest) {
 
         // 2. Parse payload
         const payload = parseInteraktInbound(await request.json());
-
-        // 3. Handle delivery status webhooks
         const webhookType = payload.type || payload.eventType || "";
 
+        // 3. Delivery receipts
         const mappedStatus = INTERAKT_DELIVERY_STATUSES[webhookType];
-
-        // If it's a delivery status event, log it to whatsapp_logs. OBS-3: the
-        // row written here used to carry no message id and a hardcoded template
-        // name, so it could be counted but never joined to the send.
         if (mappedStatus) {
-            await recordWhatsAppDeliveryReceipt(payload, mappedStatus);
-            console.log(`[Interakt Webhook] 📊 Delivery status: ${mappedStatus}`);
-
-            return NextResponse.json(
-                { success: true, message: `Delivery status "${webhookType}" logged` },
-                { status: 200 }
-            );
+            await recordWhatsAppDeliveryReceipt(payload, mappedStatus, SCOPE);
+            return NextResponse.json({ success: true, message: `Delivery status "${webhookType}" logged` });
         }
 
-        // 4. Only process customer interaction types beyond this point
-        if (
-            webhookType !== "message_received" &&
-            webhookType !== "message_api_clicked" &&
-            !webhookType.toLowerCase().includes("button") &&
-            !webhookType.toLowerCase().includes("click")
-        ) {
+        // 4. Only customer interactions beyond this point
+        if (!isCustomerInteraction(webhookType)) {
             // Record that an unrecognised type arrived: its type only, never the
             // customer's phone, name or message.
             const { error: debugLogError } = await supabaseAdmin().from("whatsapp_logs").insert({
@@ -247,115 +77,16 @@ async function handlePost(request: NextRequest) {
             });
             if (debugLogError) console.warn("[Interakt Webhook] Failed to log unrecognised type:", debugLogError.message);
 
-            return NextResponse.json(
-                { success: true, message: `Webhook type "${webhookType}" acknowledged` },
-                { status: 200 }
-            );
+            return NextResponse.json({ success: true, message: `Webhook type "${webhookType}" acknowledged` });
         }
 
-        // 4. Extract response text
-        const responseText = extractResponseText(payload.data);
-
-        if (!responseText) {
-            console.error(`[Interakt Webhook] ⚠️ No response text found in payload`);
-            return NextResponse.json(
-                { success: true, message: "No actionable text in message" },
-                { status: 200 }
-            );
-        }
-
-        // 5. Match response to action
-        const action = matchResponse(responseText);
-        console.log(`[Interakt Webhook] Matched action: ${action || "none"}`);
-
-        if (!action) {
-            // Customer sent something other than confirm/cancel
-            // Leave for team to handle manually
-            console.error(
-                `[Interakt Webhook] Unmatched response from ${maskIraqiMobile(payload.data?.customer?.phone_number) ?? "unknown"}`
-            );
-            return NextResponse.json(
-                { success: true, message: "Response does not match confirm/cancel — manual handling required" },
-                { status: 200 }
-            );
-        }
-
-        // 6. Find the order
-        const callbackData = extractCallbackData(payload.data);
-        const phone = extractPhone(payload.data);
-
-        const order = await findOrder(callbackData, phone);
-
-        if (!order || !order.tenant_id) {
-            console.warn(
-                `[Interakt Webhook] No matching order found. callback_data: ${callbackData}, phone: ${maskIraqiMobile(phone) ?? "unknown"}`
-            );
-            return NextResponse.json(
-                { success: false, error: "No matching order found" },
-                { status: 404 }
-            );
-        }
-
-        console.log(`[Interakt Webhook] ✅ Found order: ${order.order_id} (UUID: ${order.id}, current status: ${order.status})`);
-
-        // A yes to a discount offer also carries the offer's price.
-        if (acceptsOffer(responseText)) {
-            const taken = await acceptWhatsAppOffer(supabaseAdmin(), { order, tenantId: order.tenant_id, phone, payload });
-            return NextResponse.json({
-                success: true,
-                message: taken.outcome ? `Offer on ${order.order_id}: ${taken.outcome}` : "Offer was already handled",
-                order_id: order.order_id,
-                ...(taken.confirmed ? { new_status: "confirmed" } : {}),
-            });
-        }
-
-        // 7. Only update if order is in "contacted" status
-        if (order.status !== "contacted") {
-            console.log(
-                `[Interakt Webhook] Order ${order.order_id} is already "${order.status}", skipping update`
-            );
-            return NextResponse.json(
-                {
-                    success: true,
-                    message: `Order already in "${order.status}" status`,
-                    order_id: order.order_id,
-                },
-                { status: 200 }
-            );
-        }
-
-        // 8. Update order status
-        const result = await updateOrderStatus(
-            order.id,
-            order.order_id,
-            order.tenant_id,
-            action,
-            phone,
-            payload
-        );
-
-        if (!result.success) {
-            return NextResponse.json(
-                { success: false, error: result.error },
-                { status: 500 }
-            );
-        }
-        if (!result.updated) {
-            return NextResponse.json(
-                { success: true, message: "Order was already handled", order_id: order.order_id },
-                { status: 200 }
-            );
-        }
-
-        return NextResponse.json(
-            {
-                success: true,
-                message: `Order ${order.order_id} updated to ${action}`,
-                order_id: order.order_id,
-                new_status: action,
-            },
-            { status: 200 }
-        );
+        // 5. The customer's reply
+        const result = await handleCustomerReply(supabaseAdmin(), payload, {
+            scope: SCOPE,
+            signed: true,
+            typed: webhookType === "message_received",
+        });
+        return NextResponse.json(result.body, { status: result.status });
     } catch (error) {
         console.error("[Interakt Webhook] Error:", error);
         return NextResponse.json(

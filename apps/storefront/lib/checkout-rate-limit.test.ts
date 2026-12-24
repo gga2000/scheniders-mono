@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+const { rpc, bucket } = vi.hoisted(() => ({ rpc: vi.fn(), bucket: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
-  createSupabaseServiceClient: () => ({ rpc }),
+  createSupabaseServiceClient: () => ({
+    rpc,
+    from: () => ({ select: () => ({ eq: (_column: string, key: string) => ({ maybeSingle: () => bucket(key) }) }) }),
+  }),
 }));
 
 import {
   checkoutRateLimited,
+  countPlacedOrder,
   CHECKOUT_LIMIT_PER_IP,
   CHECKOUT_LIMIT_PER_PHONE,
   CHECKOUT_WINDOW_SECONDS_PER_IP,
@@ -27,27 +31,38 @@ function calls(): LimiterArgs[] {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  bucket.mockResolvedValue({ data: null, error: null });
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 describe("checkoutRateLimited", () => {
-  it("consumes one IP bucket and one hashed (tenant, phone) bucket", async () => {
+  it("counts the attempt against the address and only reads the phone's hour", async () => {
     rpc.mockResolvedValue(verdict(true));
     const r = await checkoutRateLimited(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }), TENANT, PHONE);
     expect(r).toBeNull();
-    const [ip, phone] = calls();
-    expect(ip).toEqual({ _key: "checkout:ip:203.0.113.7", _limit: CHECKOUT_LIMIT_PER_IP, _window_seconds: CHECKOUT_WINDOW_SECONDS_PER_IP });
+    // A12: an outage or a moved price must not use up the shopper's tries.
+    expect(calls()).toEqual([
+      { _key: "checkout:ip:203.0.113.7", _limit: CHECKOUT_LIMIT_PER_IP, _window_seconds: CHECKOUT_WINDOW_SECONDS_PER_IP },
+    ]);
+    expect(bucket).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts a placed order in the hashed (tenant, phone) bucket the read asks", async () => {
+    rpc.mockResolvedValue(verdict(true));
+    await countPlacedOrder(TENANT, PHONE);
+    const [phone] = calls();
     expect(phone._key).toMatch(/^checkout:phone:[0-9a-f]{32}$/);
     expect(phone._key).not.toContain("7701234567");
     expect(phone).toMatchObject({ _limit: CHECKOUT_LIMIT_PER_PHONE, _window_seconds: CHECKOUT_WINDOW_SECONDS_PER_PHONE });
+    await checkoutRateLimited(new Headers(), TENANT, PHONE);
+    expect(bucket).toHaveBeenCalledWith(phone._key);
   });
 
   it("keys the phone per tenant and on its last ten digits", async () => {
-    rpc.mockResolvedValue(verdict(true));
     await checkoutRateLimited(new Headers(), TENANT, "07701234567");
     await checkoutRateLimited(new Headers(), TENANT, "+964 770 123 4567");
     await checkoutRateLimited(new Headers(), "0e0e0e0e-b5a6-4789-8f12-cd34ef567890", "07701234567");
-    const keys = calls().map((c) => c._key);
+    const keys = bucket.mock.calls.map((c) => c[0]);
     expect(keys[0]).toBe(keys[1]);
     expect(keys[2]).not.toBe(keys[0]);
   });
@@ -61,21 +76,25 @@ describe("checkoutRateLimited", () => {
   });
 
   it("skips the IP bucket when the edge gave no address", async () => {
-    rpc.mockResolvedValue(verdict(true));
     await checkoutRateLimited(new Headers(), TENANT, PHONE);
-    expect(calls().map((c) => c._key.split(":")[1])).toEqual(["phone"]);
+    expect(calls()).toEqual([]);
   });
 
-  it("returns the longest wait when a bucket is exhausted", async () => {
-    rpc.mockImplementation(async (_fn: string, args: LimiterArgs) =>
-      args._key.startsWith("checkout:ip:") ? verdict(true) : verdict(false, 1800));
-    const r = await checkoutRateLimited(new Headers({ "x-real-ip": "198.51.100.4" }), TENANT, PHONE);
+  it("returns the wait once the phone's placed orders fill its hour", async () => {
+    rpc.mockResolvedValue(verdict(true));
+    const spent = (n: number) => ({ data: { request_count: n, window_start: new Date(Date.now() - 1_800_000).toISOString() }, error: null });
+    const headers = new Headers({ "x-real-ip": "198.51.100.4" });
+    bucket.mockResolvedValue(spent(CHECKOUT_LIMIT_PER_PHONE - 1));
+    expect(await checkoutRateLimited(headers, TENANT, PHONE)).toBeNull();
+    bucket.mockResolvedValue(spent(CHECKOUT_LIMIT_PER_PHONE));
+    const r = await checkoutRateLimited(headers, TENANT, PHONE);
     expect(r).toBeGreaterThan(1790);
     expect(r).toBeLessThanOrEqual(1800);
   });
 
   it("lets the order through when the limiter is down (fail-open)", async () => {
     rpc.mockResolvedValue({ data: null, error: { message: "down" } });
+    bucket.mockResolvedValue({ data: null, error: { message: "down" } });
     expect(await checkoutRateLimited(new Headers({ "x-real-ip": "198.51.100.4" }), TENANT, PHONE)).toBeNull();
     expect(console.error).toHaveBeenCalled();
   });

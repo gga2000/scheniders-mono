@@ -7,6 +7,7 @@ import {
 } from "@scheniders/shared";
 import { cachedRead } from "./cached-read";
 import { createSupabaseServiceClient, type ReadHealth } from "./supabase/server";
+import { DbReadError } from "./transient-db-error";
 
 // =====================================================================
 // Price tests on the storefront.
@@ -22,9 +23,7 @@ import { createSupabaseServiceClient, type ReadHealth } from "./supabase/server"
 
 const VISITOR_COOKIE = "sb_vid";
 
-/** A failed read answers "no test": the shopper sees and pays the catalogue
- *  price, which the checkout honours, instead of a broken page. The failure
- *  is logged, and `health` keeps it out of the 60 s cache. */
+/** Throws DbReadError when the tests or the plan could not be read. */
 async function readRunningTests(tenantId: string, health?: ReadHealth): Promise<RunningPriceTest[]> {
   const db = createSupabaseServiceClient(health);
   // Price tests are a Business tool (price.tests): when the shop may not use
@@ -34,11 +33,8 @@ async function readRunningTests(tenantId: string, health?: ReadHealth): Promise<
     db.from("price_tests").select("id, product_id, arms").eq("tenant_id", tenantId).eq("status", "running"),
     db.rpc("tenant_has_feature", { p_tenant_id: tenantId, p_key: "price.tests" }),
   ]);
-  if (error || shopError) {
-    console.error("[price-tests] read failed:", error ?? shopError);
-    if (health) health.failed = true;
-    return [];
-  }
+  const failed = error ?? shopError;
+  if (failed) throw new DbReadError(`price tests read failed: ${failed.message}`, failed.code ?? null);
   if (open !== true) return [];
   return (data ?? []).flatMap((row) => {
     const arms = priceTestArmsSchema.safeParse(row.arms);
@@ -50,14 +46,29 @@ async function readRunningTests(tenantId: string, health?: ReadHealth): Promise<
   });
 }
 
+/** For pages: a failed read answers "no test", so the shopper sees the
+ *  catalogue price instead of a broken page. The failure is logged, and
+ *  `health` keeps it out of the 60 s cache. */
+async function runningTestsOrNone(tenantId: string, health: ReadHealth): Promise<RunningPriceTest[]> {
+  try {
+    return await readRunningTests(tenantId, health);
+  } catch (e) {
+    if (!(e instanceof DbReadError)) throw e;
+    console.error("[price-tests]", e.message);
+    health.failed = true;
+    return [];
+  }
+}
+
 /** Running tests of the store, cached 60 s (pages and beacons). */
 export function runningPriceTests(tenantId: string): Promise<RunningPriceTest[]> {
   return cachedRead(["price-tests", tenantId], { revalidate: 60, tags: ["price-tests"] }, (health) =>
-    readRunningTests(tenantId, health),
+    runningTestsOrNone(tenantId, health),
   );
 }
 
-/** Running tests read fresh from the database (checkout charges by them). */
+/** Running tests read fresh from the database (checkout charges by them).
+ *  Throws DbReadError when they could not be read. */
 export function runningPriceTestsFresh(tenantId: string): Promise<RunningPriceTest[]> {
   return readRunningTests(tenantId);
 }

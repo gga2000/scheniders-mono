@@ -28,6 +28,21 @@ BEGIN
             RAISE EXCEPTION 'FAIL shop %: profit %, want %', r.n, v_got, r.want;
         END IF;
     END LOOP;
+    -- A 6,000 code on the order: the customer paid 24,000 for the product.
+    UPDATE public.orders SET price = 24000 WHERE id = '00000000-0000-4000-8000-000000000003';
+    v_got := (public.price_test_report('00000000-0000-4000-8000-000000000003') #>> '{orders,0,profit_if_delivered}')::integer;
+    IF v_got IS DISTINCT FROM 14000 THEN RAISE EXCEPTION 'FAIL discounted order: profit %, want 14000', v_got; END IF;
+    -- Shared with another product by value: 45,000 paid for lines of 60,000.
+    UPDATE public.orders SET price = 45000, items = items || '[{"quantity": 1, "price": 30000}]' WHERE id = '00000000-0000-4000-8000-000000000003';
+    v_got := (public.price_test_report('00000000-0000-4000-8000-000000000003') #>> '{orders,0,profit_if_delivered}')::integer;
+    IF v_got IS DISTINCT FROM 12500 THEN RAISE EXCEPTION 'FAIL shared discount: profit %, want 12500', v_got; END IF;
+    -- Refused at the door: a courier's fee is the shop's cost, Prime's is the customer's.
+    v_got := (public.price_test_report('00000000-0000-4000-8000-000000000003') #>> '{orders,0,loss_if_refused}')::integer;
+    IF v_got IS DISTINCT FROM 5000 THEN RAISE EXCEPTION 'FAIL refused, other courier: loss %, want 5000', v_got; END IF;
+    INSERT INTO public.prime_shipments (order_id, tenant_id, shipment_charge)
+    SELECT o.id, o.tenant_id, 5000 FROM public.orders o WHERE o.id = '00000000-0000-4000-8000-000000000003';
+    v_got := (public.price_test_report('00000000-0000-4000-8000-000000000003') #>> '{orders,0,loss_if_refused}')::integer;
+    IF v_got IS DISTINCT FROM 0 THEN RAISE EXCEPTION 'FAIL refused with Prime: loss %, want 0', v_got; END IF;
     IF has_function_privilege('anon', 'public.price_test_report(uuid)', 'EXECUTE') THEN
         RAISE EXCEPTION 'FAIL anon may run the report';
     END IF;
