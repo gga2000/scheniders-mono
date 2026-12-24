@@ -12,7 +12,7 @@ import { useFinanceSummary } from "@/hooks/use-finance-summary";
 import { useHydrated } from "@/hooks/use-sidebar-collapsed";
 import { useTenant } from "@/hooks/use-tenant";
 import { useTenantHasOrders } from "@/hooks/use-tenant-has-orders";
-import { FinancesFirstRunPreview } from "@/components/first-run/previews";
+import { FinancesFirstRunPreview } from "@/components/first-run/previews-on-demand";
 import { baghdadDayKey, toBaghdadDayKey } from "@/lib/order-window";
 import { summaryCsvTable } from "@/lib/finance/summary-export";
 import { PeriodPicker } from "@/components/finances/hub/period-picker";

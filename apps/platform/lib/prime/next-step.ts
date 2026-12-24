@@ -9,6 +9,7 @@ export type PrimeNextWhy =
     | "twice"
     | "refused"
     | "address"
+    | "addressIn"
     | "phoneOff"
     | "messaged"
     | "noAnswer"
@@ -83,16 +84,18 @@ const ASK_PRIME: Partial<Record<PrimeWorkKind, PrimeNextWhy>> = {
 
 /**
  * The one step that fits the parcel best and why (delivery page idea w1).
+ * A new address the customer just sent comes first: the parcel can go out with it.
  * A step that cannot be done (no phone, Prime takes no resend) falls back to
  * sending again, then to asking Prime.
  */
 export function primeNextStep(
     kind: PrimeWorkKind,
     view: PrimeShipmentView,
-    { canResend, hasPhone, today }: { canResend: boolean; hasPhone: boolean; today: string },
+    { canResend, hasPhone, today, newAddress = false }: { canResend: boolean; hasPhone: boolean; today: string; newAddress?: boolean },
 ): PrimeNextStep {
     const askWhy = ASK_PRIME[kind];
     if (askWhy) return { action: "ask", why: askWhy };
+    if (newAddress) return { action: canResend ? "resend" : "ask", why: "addressIn" };
     const step = stepForReason(kind, view, today);
     const possible = step !== null && (step.action === "resend" ? canResend : step.action === "call" || step.action === "whatsapp" ? hasPhone : true);
     if (step && possible) return step;
