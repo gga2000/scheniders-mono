@@ -403,6 +403,27 @@ export function usePrimeProblemMark() {
     );
 }
 
+const closeAnswer = z.object({ success: z.boolean(), error: z.string().optional() });
+
+/** Marks an order Prime delivered in part or at another price as delivered. Resolves with why it was refused, or null. */
+export function usePrimeCloseDelivered() {
+    const { tenantId } = useAuth();
+    const queryClient = useQueryClient();
+    return useCallback(
+        async (orderId: string): Promise<string | null> => {
+            const res = await authedFetch("/api/prime/close-delivered", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ orderId }),
+            });
+            const answer = closeAnswer.parse(await res.json().catch(() => ({ success: false })));
+            await queryClient.invalidateQueries({ queryKey: primeShipmentsKey(tenantId) });
+            return answer.success ? null : (answer.error ?? "failed");
+        },
+        [tenantId, queryClient],
+    );
+}
+
 /**
  * Sends the failed-delivery WhatsApp to one order's customer now (POST
  * /api/prime/failed-notice/send); refreshes the Prime views after, so the
