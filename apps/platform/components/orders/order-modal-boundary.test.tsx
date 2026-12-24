@@ -1,7 +1,8 @@
 /// <reference types="vitest/globals" />
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { act, render as renderBare, screen, cleanup } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const reportOrderError = vi.fn();
 const toastError = vi.fn();
@@ -14,7 +15,18 @@ vi.mock("@/hooks/use-toast", () => ({
     toast: { error: (...args: unknown[]) => toastError(...args) },
 }));
 
+const page = vi.hoisted(() => ({ quiet: [] as (() => void)[] }));
+vi.mock("@/lib/page-quiet", () => ({
+    whenPageQuiet: (_client: unknown, run: () => void) => {
+        page.quiet.push(run);
+        return () => {};
+    },
+}));
+
 import { OrderModalBoundary, withOrderModalBoundary } from "./order-modal-boundary";
+
+const render = (ui: React.ReactElement) =>
+    renderBare(ui, { wrapper: ({ children }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider> });
 
 function Exploding(): React.ReactElement {
     throw new Error("modal blew up");
@@ -29,6 +41,7 @@ function Working({ open }: { open?: boolean; onClose?: () => void }) {
 let consoleError: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+    page.quiet = [];
     reportOrderError.mockClear();
     toastError.mockClear();
     consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -92,6 +105,22 @@ describe("withOrderModalBoundary", () => {
     it("passes props through to the wrapped modal", () => {
         const Bounded = withOrderModalBoundary("Working", Working);
         render(<Bounded open />);
+        expect(screen.getByText("modal is open: true")).toBeTruthy();
+    });
+
+    it("leaves a closed modal out until the page is quiet, so its code does not race the orders", () => {
+        const Bounded = withOrderModalBoundary("Working", Working);
+        render(<Bounded open={false} />);
+        expect(screen.queryByText(/modal is open/)).toBeNull();
+
+        act(() => page.quiet.forEach((run) => run()));
+        expect(screen.getByText("modal is open: false")).toBeTruthy();
+    });
+
+    it("does not make an opened modal wait for the page", () => {
+        const Bounded = withOrderModalBoundary("Working", Working);
+        const { rerender } = render(<Bounded open={false} />);
+        rerender(<Bounded open />);
         expect(screen.getByText("modal is open: true")).toBeTruthy();
     });
 
