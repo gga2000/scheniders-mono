@@ -22,7 +22,7 @@ export const WORLD_PAGES_CSS = `
 .t4wp-world::after{bottom:0;background:linear-gradient(transparent,color-mix(in srgb,black 34%,transparent))}
 .t4wp-goods::after{top:0;background:linear-gradient(color-mix(in srgb,black 30%,transparent),transparent)}
 .t4wp-world img{object-fit:cover;object-position:50% 100%}
-.t4wp-world h2{position:relative;z-index:2;padding:clamp(.4rem,1.8svh,1.4rem) 1.1rem 0;font-family:var(--bk-font-display);font-weight:900;font-size:clamp(2.8rem,min(17vw,9.6svh),6.5rem);line-height:1.2;white-space:nowrap}
+.t4wp-world h2{position:relative;z-index:2;padding:clamp(.8rem,2.6svh,1.75rem) 1.1rem 0;font-family:var(--bk-font-display);font-weight:900;font-size:clamp(2.8rem,min(17vw,9.6svh),6.5rem);line-height:1.2;white-space:nowrap}
 .t4wp-goods{display:flex;flex-direction:column;padding:1.35rem 1.1rem calc(.9rem + env(safe-area-inset-bottom,0px))}
 .t4wp-row{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
 .t4wp-row>:nth-child(n+3){display:none}
@@ -47,7 +47,7 @@ export const WORLD_PAGES_CSS = `
 .t4wp-goods::after{inset-inline-start:0;background:linear-gradient(to left,transparent,color-mix(in srgb,black 26%,transparent))}
 .t4wp[data-rtl] .t4wp-world::after{background:linear-gradient(to left,transparent,color-mix(in srgb,black 30%,transparent))}
 .t4wp[data-rtl] .t4wp-goods::after{background:linear-gradient(to right,transparent,color-mix(in srgb,black 26%,transparent))}
-.t4wp-world h2{padding:clamp(1.5rem,5svh,4rem) clamp(2rem,4vw,5rem) 0;font-size:clamp(4rem,min(8.4vw,15svh),10rem)}
+.t4wp-world h2{padding:clamp(2rem,6.5svh,4.5rem) clamp(2rem,4vw,5rem) 0;font-size:clamp(4rem,min(8.4vw,15svh),10rem)}
 .t4wp-goods{padding:clamp(1.5rem,4svh,3rem) clamp(2.5rem,5vw,6rem) clamp(1.25rem,3svh,2.25rem)}
 .t4wp-row{grid-auto-rows:minmax(0,1fr);gap:clamp(1rem,2.4svh,1.75rem) 1.75rem}
 .t4wp-row>:nth-child(n+3){display:flex}

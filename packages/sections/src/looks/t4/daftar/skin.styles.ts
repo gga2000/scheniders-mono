@@ -10,7 +10,7 @@ const S = "[data-store-root]:has(.t4n-head)";
 const LIST_CSS = `
 ${S} [data-section-type=product_grid]:has(.t4n-world){overflow-x:clip}
 ${S} [data-section-type=product_grid]:has(.t4n-world)>section{padding-top:0}
-.t4n-world{position:relative;isolation:isolate;height:84vw;max-height:26rem;margin:0 calc(50% - 50vw) 1.75rem;padding:.75rem 1.1rem 0!important;background:var(--tone);color:${INK}}
+.t4n-world{position:relative;isolation:isolate;height:84vw;max-height:26rem;margin:0 calc(50% - 50vw) 1.75rem;padding:1.35rem 1.1rem 0!important;background:var(--tone);color:${INK}}
 .t4n-world[data-text=light]{color:white}
 .t4n-world img{z-index:-1;object-fit:cover;object-position:50% 100%}
 ${S} [data-catalog-rail] button{font-size:1rem}
