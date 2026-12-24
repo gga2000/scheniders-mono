@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-06-12. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Store Builder — SOTA "Grabs" + Edge-Case Sweep (2026-06-12)
 
 16-agent sweep (8 competitor lenses + 8 edge-case lenses, grounded in live code) → 210 raw findings, deduped + prioritized below. Benchmarks: Shopify OS2.0/Magic/Flow, Framer, Webflow, Wix Studio, Builder.io, Plasmic, Webstudio, Replo, Shogun, Intelligems, Hostinger/Hocoos/Durable AI, Klaviyo, Figma/Notion. Tuned for the Iraq COD market.

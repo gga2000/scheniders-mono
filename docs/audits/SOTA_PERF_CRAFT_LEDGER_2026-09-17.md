@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-17. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # SOTA Performance & Craft Ledger — 2026-09-17
 
 **Audited tree:** `origin/main` @ `3c0f0cb3` (production), in read-only worktree `/Users/ali/scheniders-mono-sotaperf`.
