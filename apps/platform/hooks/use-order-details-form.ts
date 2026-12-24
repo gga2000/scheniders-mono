@@ -9,6 +9,7 @@ import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } fr
 import { discountForTotal, linesForTotal, orderDiscount } from "@/lib/orders/order-total";
 import { OFFER_CHECK } from "@/lib/orders/offer-check";
 import { withoutAttention } from "@/lib/prime/status-map";
+import type { OrderEditDraft, OrderEditSeed } from "@/lib/orders/order-edit-draft";
 import type { PickedOrderLine } from "@/types/order";
 import { addOrJoinLine } from "@/lib/orders/join-lines";
 
@@ -35,6 +36,8 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
     // Field-level error for the order date. Kept out of the toast stream so the
     // merchant sees which control to use, and the rest of the form survives.
     const [orderDateError, setOrderDateError] = useState<string | null>(null);
+    /** What the form held when editing began, and for which order: what differs from it is waiting to be saved. */
+    const [editSeed, setEditSeed] = useState<OrderEditSeed | null>(null);
     // null = no rule: the discount is the stored amount, untouched by line edits.
     const [discountRule, setDiscountRule] = useState<DiscountRule | null>(null);
 
@@ -52,14 +55,16 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         setShowProductPicker(false);
         setOrderDateError(null);
         setDiscountRule(null);
+        setEditSeed(null);
     }, [order?.id]);
 
-    const handleEdit = () => {
-        if (!order) return;
-        // What the saved price really takes off the lines, so a price the
-        // courier changed survives a line edit (audit OR-8).
-        const discount = isAfterSale ? Number(order.discount_amount) || 0 : orderDiscount(order);
-        setFormData({
+    /** What the discount on the saved order takes off its lines, so a price the courier changed survives a line edit (audit OR-8). */
+    const savedDiscount = !order ? 0 : isAfterSale ? Number(order.discount_amount) || 0 : orderDiscount(order);
+
+    /** The form's fields for the order as it is saved now. */
+    const savedFields = (): Partial<Order> => {
+        if (!order) return {};
+        return {
             customer_name: order.customer_name,
             phone: formatPhoneForDisplay(order.phone),
             secondary_phone: formatPhoneForDisplay(order.secondary_phone) || "",
@@ -69,7 +74,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
             notes: order.notes || "",
             internal_notes: order.internal_notes || "",
             price: order.price,
-            discount_amount: discount,
+            discount_amount: savedDiscount,
             payment_status: order.payment_status || "cod",
             delivery_slot: order.delivery_slot || undefined,
             is_gift: order.is_gift ?? false,
@@ -79,13 +84,21 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
             items: isAfterSale ? [...(order.items ?? [])] : linesForTotal(order.items ?? [], Number(order.price) || 0),
             created_at: order.created_at,
             scheduled_date: order.scheduled_date ?? null,
-        });
+        };
+    };
+
+    /** Start editing; `broughtBack` is an earlier edit of this order whose page was gone before it was saved. */
+    const startEditing = (broughtBack?: Pick<OrderEditDraft, "changes" | "discountRule">) => {
+        if (!order) return;
+        const seed = savedFields();
+        setEditSeed({ orderId: order.id, values: seed });
+        setFormData({ ...seed, ...broughtBack?.changes });
         setOrderDateError(null);
-        setDiscountRule(discountFollowsItems
-            ? inferDiscountRule(discount, (Number(order.price) || 0) + discount, Number(order.delivery_fee) || 0)
-            : null);
+        const ruleNow = () => inferDiscountRule(savedDiscount, (Number(order.price) || 0) + savedDiscount, Number(order.delivery_fee) || 0);
+        setDiscountRule(discountFollowsItems ? broughtBack?.discountRule ?? ruleNow() : null);
         setIsEditing(true);
     };
+    const handleEdit = () => startEditing();
 
     const handleCancel = () => {
         setIsEditing(false);
@@ -295,6 +308,9 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         isSaving,
         formData,
         setFormData,
+        editSeed,
+        savedFields,
+        startEditing,
         handleEdit,
         handleCancel,
         handleSave,
