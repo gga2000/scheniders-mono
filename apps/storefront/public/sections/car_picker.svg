@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Which car do you have section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#b9dcf2"/>
+  <rect x="0" y="118" width="320" height="34" fill="#8a7a6d"/>
+  <rect x="60" y="18" width="236" height="34" rx="8" fill="#0b1a30"/>
+  <path d="M40 126 62 98H130L156 116 176 120V140H40Z" fill="#6aa7d0"/>
+  <path d="M92 98H104L98 140H86ZM110 98H122L116 140H104Z" fill="#ff6a13"/>
+  <circle cx="68" cy="140" r="12" fill="#0b1a30"/>
+  <circle cx="150" cy="140" r="12" fill="#0b1a30"/>
+  <rect x="24" y="152" width="272" height="34" rx="8" fill="#eef7fc" stroke="#0b1a30" stroke-width="3"/>
+  <rect x="284" y="153" width="11" height="32" fill="#123a78"/>
+  <rect x="180" y="163" width="90" height="12" rx="5" fill="#0b1a30"/>
+  <rect x="38" y="163" width="44" height="12" rx="5" fill="#0b1a30"/>
+  <rect x="98" y="153" width="3" height="32" fill="#0b1a30"/>
+</svg>

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { resolveGovernorate } from "@scheniders/shared";
-import { isOrderStatus, ORDER_STATUS_WORDS, type OrderStatusKey } from "@scheniders/shared/order-status-words";
+import { isOrderStatus, ORDER_STATUS_WORDS } from "@scheniders/shared/order-status-words";
 import type { Tone } from "@/components/shared/kit";
 import { dayOf } from "./baghdad-day";
 import type { ConsoleLang } from "./console-lang";
@@ -52,25 +52,9 @@ export const GROUP_META: Readonly<Record<OrderChip, { en: string; ar: string; to
   returns: { en: "Returns", ar: "استرجاع", tone: "grey" },
 };
 
-/**
- * The words are the merchant app's own (@scheniders/shared/order-status-words).
- * These English ones still differ here; the Arabic ones are all the merchant's.
- */
-const OWN_STATUS_WORDS_EN: Partial<Record<OrderStatusKey, string>> = {
-  in_transit: "With courier",
-  return_pending: "Coming back",
-  rejected: "Refused",
-  cancelled: "Cancelled",
-  no_response: "No answer",
-  suspended: "On hold",
-  refund_delivered: "Refunded",
-};
-
-/** The order's own status in words. */
+/** The order's own status, in the words of the shop's Orders page. */
 export function statusWords(status: string, lang: ConsoleLang): string {
-  if (!isOrderStatus(status)) return status;
-  const own = lang === "en" ? OWN_STATUS_WORDS_EN[status] : undefined;
-  return own ?? ORDER_STATUS_WORDS[lang][status];
+  return isOrderStatus(status) ? ORDER_STATUS_WORDS[lang][status] : status;
 }
 
 export function groupTone(group: string): Tone {

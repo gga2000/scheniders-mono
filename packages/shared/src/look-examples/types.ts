@@ -8,15 +8,15 @@ import type { I18nString } from "../types/store-config-v2";
  * live in apps/storefront/public/example-products/looks/<template id>/.
  */
 export interface LookExample extends Omit<ExampleProduct, "features" | "gallery_urls"> {
-  /** The product page's highlight cards; a photo on one is optional. */
+  /** A feature's own photo is optional here: a look may draw its features as text. */
   features: (Omit<ExampleProduct["features"][number], "image_url"> & { image_url?: string })[];
   /** More photos of the same product, the main one left out. */
   gallery_urls?: string[];
   colours?: { label_i18n: I18nString; hex: string }[];
   /** Sizes as the shop writes them ("M", "40"). */
   sizes?: string[];
-  /** The piece's outer size seen from the front, for looks that draw it. */
-  dimensions?: PieceSize;
+  /** Outer size, for looks that draw products to scale. */
+  size_cm?: PieceSize;
 }
 
 export const lookExampleImage = (templateId: string, name: string) =>

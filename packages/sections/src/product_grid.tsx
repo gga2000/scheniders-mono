@@ -749,21 +749,26 @@ function ProductGridRender({
               href={props.see_all_href}
               data-i18n-field="see_all_label_i18n"
               className={cn(
-                "inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold",
+                "inline-flex min-h-11 items-center gap-2",
+                look?.moreClassName ?? "rounded-full px-5 py-2 text-sm font-bold",
                 PRESSABLE,
                 // The directions' own grids point onward the reading way:
                 // the arrow after the words, pointing left in Arabic.
                 seeAllRtl && "[direction:rtl]",
               )}
-              style={{
-                backgroundColor: "var(--bk-surface, #ffffff)",
-                color: "var(--bk-ink, #1a1a1a)",
-                fontFamily: "var(--bk-font-body, inherit)",
-                boxShadow:
-                  "var(--bk-shadow-card, 0 4px 16px rgb(26 26 26 / 0.08))",
-              }}
+              style={
+                look?.moreClassName
+                  ? undefined
+                  : {
+                      backgroundColor: "var(--bk-surface, #ffffff)",
+                      color: "var(--bk-ink, #1a1a1a)",
+                      fontFamily: "var(--bk-font-body, inherit)",
+                      boxShadow:
+                        "var(--bk-shadow-card, 0 4px 16px rgb(26 26 26 / 0.08))",
+                    }
+              }
             >
-              <span className="underline underline-offset-4">
+              <span className={look?.moreClassName ? undefined : "underline underline-offset-4"}>
                 {seeAllLabel ?? chromeString("see_all", locale)}
               </span>
               <MaterialIcon name={seeAllRtl ? "arrow_back" : "arrow_forward"} className="text-base" />

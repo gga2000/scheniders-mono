@@ -22,8 +22,8 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships twelve directions, then the looks, with unique ids", () => {
-        // The looks (sections/src/looks) come five to a family, after the rest.
+    it("ships the twelve directions, then the looks, with unique ids", () => {
+        // The looks (sections/src/looks) come after them all, five to a family.
         expect(STORE_TEMPLATES).toHaveLength(12 + LOOK_TEMPLATES.length);
         expect(STORE_TEMPLATES.slice(12)).toEqual(LOOK_TEMPLATES);
         const ids = STORE_TEMPLATES.map((t) => t.id);

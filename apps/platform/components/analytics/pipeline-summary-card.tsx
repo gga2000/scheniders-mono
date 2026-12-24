@@ -77,7 +77,7 @@ export function PipelineSummaryCard({ pipeline }: PipelineSummaryCardProps) {
                     delay={0}
                 />
                 <StatusBox
-                    label={t("dashboard.pipeline.inTransit")}
+                    label={t("orders.status.in_transit")}
                     count={inTransitCount}
                     total={orderCount}
                     colorTheme="blue"

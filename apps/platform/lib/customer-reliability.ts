@@ -17,11 +17,10 @@
 // =============================================
 
 import type { TrustTier } from '@/types/customer';
-import type { Locale } from '@/lib/i18n';
 import { pageTexts } from '@/lib/page-texts';
 import { baghdadMonthKey, formatBaghdadShortDate } from '@/lib/customer-format';
 import {
-    ORDER_STATUS_TONE, REFUND_ORDER_STATUS_LABELS, getOrderStatusLabel, orderStatusTone, type OrderStatusKey,
+    ORDER_STATUS_TONE, orderStatusTone, type OrderStatusKey,
 } from '@/lib/order-status-labels';
 
 // ───────────────────────── VALUE axis ─────────────────────────
@@ -338,26 +337,6 @@ const TRUST_EVENT_ORDER_STATUS: Record<string, OrderStatusKey> = {
 /** Icon tone for a score event: the order-status tone for an order outcome, neutral for anything else. */
 export function trustEventTone(eventType: string): string {
     return orderStatusTone(TRUST_EVENT_ORDER_STATUS[eventType] ?? null);
-}
-
-/**
- * The customers pages call each outcome by one word wherever it appears: the
- * order pill, the outcome flag, the score event and the order-outcomes line.
- * Where that word differs from the shared order table these override it here
- * only; the Orders page keeps the shared table's wording until its own design
- * review changes it.
- */
-const CUSTOMER_STATUS_WORDING: Record<Locale, Partial<Record<OrderStatusKey, string>>> = {
-    // A purchase on its way back is counted by the "1 returned" flag, so its pill says the same word.
-    en: { cancelled: 'Cancelled', return_pending: 'Returned' },
-    ar: { cancelled: 'ملغاة', no_response: 'بلا رد', return_pending: 'راجعة' },
-};
-
-/** An order status as the customer drawer and profile print it (see CUSTOMER_STATUS_WORDING). */
-export function customerOrderStatusLabel(status: string, isReturn: boolean, locale: Locale): string {
-    const key = status.toLowerCase() as OrderStatusKey;
-    const refund = isReturn ? REFUND_ORDER_STATUS_LABELS[locale][key] : undefined;
-    return refund ?? CUSTOMER_STATUS_WORDING[locale][key] ?? getOrderStatusLabel(status, locale, isReturn);
 }
 
 /**

@@ -392,9 +392,10 @@ UPDATE public.orders
    SET is_return = true, original_order_id = (SELECT b.id FROM public.orders b WHERE b.order_id = 'B1')
  WHERE order_id = 'B2';
 
--- Zainab: one new order today, at the first shop.
+-- Zainab: one new order today, at the first shop. Never before midnight in Baghdad: a minute ago can be yesterday.
 INSERT INTO public.orders (tenant_id, order_id, customer_name, phone, city, governorate_code, price, status, created_at) VALUES
-    ('a0000000-0000-0000-0000-00000000000a', 'A3', 'زينب', '07801234567', 'Basra', 'BAS', 45000, 'new', now() - interval '1 minute'),
+    ('a0000000-0000-0000-0000-00000000000a', 'A3', 'زينب', '07801234567', 'Basra', 'BAS', 45000, 'new',
+     greatest(now() - interval '1 minute', date_trunc('day', now(), 'Asia/Baghdad'))),
     -- Hassan: cancelled at the second shop.
     ('b0000000-0000-0000-0000-00000000000b', 'B3', 'حسن', '07505556666', 'Erbil', 'ERB', 12000, 'cancelled', now() - interval '2 days');
 

@@ -130,3 +130,18 @@ export async function addProduct(shop: Shop, { name = "عطر الاختبار",
     );
     return { id: product.id, name, price, stock };
 }
+
+interface StoreSettings {
+    commerce?: { shipping?: object; [part: string]: unknown };
+    [part: string]: unknown;
+}
+
+/** Changes the shop's published store settings, as publishing from the store editor does. */
+export async function changeStore(shop: Shop, change: (saved: StoreSettings) => StoreSettings): Promise<void> {
+    const saved: { store_config_v2: StoreSettings } = await rows(db.from("tenants").select("store_config_v2").eq("id", shop.id).single());
+    await rows(db.from("tenants").update({ store_config_v2: change(saved.store_config_v2) }).eq("id", shop.id).select("id"));
+}
+
+/** One delivery fee for the whole country. */
+export const setDeliveryFee = (shop: Shop, fee: number): Promise<void> =>
+    changeStore(shop, (saved) => ({ ...saved, commerce: { ...saved.commerce, shipping: { default_rate: { fee_iqd: fee } } } }));

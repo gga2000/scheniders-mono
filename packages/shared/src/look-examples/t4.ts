@@ -28,7 +28,7 @@ function set(templateId: string, rows: Row[], sizes: Record<string, [number, num
       body_i18n: { ar: ab, en: eb },
     })),
     image_url: lookExampleImage(templateId, photo),
-    ...(sizes[photo] ? { dimensions: { width_cm: sizes[photo][0], depth_cm: null, height_cm: sizes[photo][1] } } : {}),
+    ...(sizes[photo] ? { size_cm: { width_cm: sizes[photo][0], depth_cm: null, height_cm: sizes[photo][1] } } : {}),
   }));
 }
 
