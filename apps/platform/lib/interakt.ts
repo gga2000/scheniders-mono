@@ -23,7 +23,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { ORDER_TEMPLATES, WHATSAPP_TEMPLATES, type PlatformWhatsAppTemplate, type WhatsAppCategory, type WhatsAppTemplate } from "@scheniders/shared/whatsapp-templates";
 import { CUSTOM_TEMPLATE_LANGUAGE, customTemplateVariables, type CustomTemplateField } from "@scheniders/shared/whatsapp-custom-templates";
 import { z } from "zod";
-import { PROVIDER_TIMEOUT_MS, requestNeverSent } from "@/lib/request-never-sent";
+import { PROVIDER_TIMEOUT_MS, failedAnswerMaybeSent, requestNeverSent } from "@/lib/request-never-sent";
 
 // =============================================
 // TYPES
@@ -759,6 +759,7 @@ async function postTemplate(apiKey: string, body: InteraktTemplateBody, label: s
                     success: false,
                     error: `Interakt API returned invalid response (HTTP ${response.status})`,
                     statusCode: response.status,
+                    maybeSent: failedAnswerMaybeSent(response.status, false),
                 };
             }
 
@@ -771,6 +772,7 @@ async function postTemplate(apiKey: string, body: InteraktTemplateBody, label: s
                     success: false,
                     error: interaktErrorMessage(data) || `HTTP ${response.status}`,
                     statusCode: response.status,
+                    maybeSent: failedAnswerMaybeSent(response.status, true),
                 };
             }
 

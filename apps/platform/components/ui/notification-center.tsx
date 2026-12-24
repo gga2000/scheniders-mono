@@ -1,6 +1,7 @@
 "use client";
 
 import { useToast } from "@/hooks/use-toast";
+import { useLanguage } from "@/hooks/use-language";
 import { Bell, CheckCircle2, AlertCircle, AlertTriangle, Info, Clock, Loader2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { cn } from "@/lib/utils";
@@ -8,6 +9,7 @@ import { formatDistanceToNow } from "date-fns";
 
 export function NotificationCenter() {
     const { inbox } = useToast();
+    const { t } = useLanguage();
     const unreadCount = inbox.length; // Simplified for now, could be tracked explicitly
 
     const getIcon = (variant: string = "default") => {
@@ -33,7 +35,11 @@ export function NotificationCenter() {
     return (
         <Popover>
             <PopoverTrigger asChild>
-                <button className="relative w-[34px] h-[34px] flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition-all border border-transparent hover:border-white/10">
+                <button
+                    type="button"
+                    aria-label={unreadCount > 0 ? t("nav.recentActivityCount", { count: unreadCount }) : t("nav.recentActivity")}
+                    className="relative w-[34px] h-[34px] flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition-all border border-transparent hover:border-white/10"
+                >
                     <Bell className="w-4 h-4" />
                     {unreadCount > 0 && (
                         <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.6)]" />

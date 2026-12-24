@@ -109,6 +109,9 @@ export function PricePlate({
 }) {
   const paidInk = colorLock ? "var(--bk-ink)" : PAID_INK;
   const onSale = compareAt !== null && compareAt > price && discountPct !== null;
+  // The row's words name a discount («السعر بعد الخصم»), so a full-price
+  // product shows its price alone.
+  const showPriceLabel = onSale && Boolean(priceLabel);
   const paid = formatPriceParts(price, locale);
   const rtl = readsRtl(locale);
   const saving = onSale && compareAt !== null ? (compareAt - price) * qty : 0;
@@ -170,12 +173,12 @@ export function PricePlate({
               className="flex shrink-0 items-baseline gap-1 whitespace-nowrap font-bk-display font-black leading-none tabular-nums"
               style={{ color: onSale ? paidInk : "var(--bk-ink)" }}
             >
-              <span className={PAID_SIZE_FALLBACK} style={{ fontSize: paidSize(paid.amount, Boolean(priceLabel)) }}>
+              <span className={PAID_SIZE_FALLBACK} style={{ fontSize: paidSize(paid.amount, showPriceLabel) }}>
                 {paid.amount}
               </span>
               <span className="text-[14px] font-bold">{paid.currency}</span>
             </bdi>
-            {priceLabel && (
+            {showPriceLabel && (
               <span className={labelCls} style={labelStyle} data-i18n-field="price_label_i18n">
                 {priceLabel}
               </span>

@@ -3,7 +3,7 @@
 
 import { HighlightedText } from "@scheniders/ui/highlighted-text";
 
-import { formatIQD, cn } from "@/lib/utils";
+import { formatIQD, cn, getBaseOrderId } from "@/lib/utils";
 import { validatePhoneDetailed } from "@/lib/order-utils";
 import { getStatusColor, getStatusBadgeStyle } from "@/lib/order-format-utils";
 
@@ -63,6 +63,7 @@ export function UltraCompactCard(props: OrderCardProps) {
                     <div className="pl-2 flex items-center justify-center flex-shrink-0">
                         <input
                             type="checkbox"
+                            aria-label={t("orders.select.order", { order: getBaseOrderId(order.order_id) })}
                             checked={isSelected}
                             onChange={(e) => {
                                 e.stopPropagation();

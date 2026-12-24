@@ -35,12 +35,19 @@ async function handlePost(
 
     try {
         // Validate tenant has active Interakt integration
-        const { data: integration } = await supabaseAdmin()
+        const { data: integration, error: integrationError } = await supabaseAdmin()
             .from("tenant_integrations")
             .select("credentials, is_active")
             .eq("tenant_id", tenantId)
             .eq("provider", "interakt")
-            .single();
+            .maybeSingle();
+        // A 500 makes Interakt deliver again: refused with a 403, the
+        // customer's tap would be lost for good. An address that is not a
+        // shop id (22P02) is simply no such shop.
+        if (integrationError && integrationError.code !== "22P02") {
+            console.error(`[Interakt Webhook] Integration read failed for tenant ${tenantId}:`, integrationError);
+            return NextResponse.json({ success: false, error: "Integration read failed" }, { status: 500 });
+        }
 
         if (!integration?.is_active) {
             return NextResponse.json({ error: "Integration not active" }, { status: 403 });

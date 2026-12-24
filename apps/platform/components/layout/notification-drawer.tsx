@@ -7,6 +7,7 @@
 
 import { useMemo, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { FocusReturnContent } from "@scheniders/ui/focus-return";
 import { ArrowUp, Bell, Loader2, Search, X } from "lucide-react";
 import { useNotificationFeed } from "@/hooks/use-notification-feed";
 import { useNotificationAttention, useNotificationFacets } from "@/hooks/use-notification-center";
@@ -108,7 +109,7 @@ export function NotificationDrawer({ open, onOpenChange, initialKind = "all" }: 
                     className="fixed inset-0 bg-black/30 data-[state=open]:animate-fade-in"
                     style={{ zIndex: "var(--z-header-overlay)" }}
                 />
-                <DialogPrimitive.Content
+                <FocusReturnContent
                     aria-describedby={undefined}
                     className="fixed inset-y-0 right-0 flex w-[min(800px,100vw)] flex-col border-l border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl outline-none"
                     style={{ zIndex: "var(--z-header-overlay)" }}
@@ -290,7 +291,7 @@ export function NotificationDrawer({ open, onOpenChange, initialKind = "all" }: 
                             )}
                         </div>
                     </div>
-                </DialogPrimitive.Content>
+                </FocusReturnContent>
             </DialogPrimitive.Portal>
         </DialogPrimitive.Root>
     );

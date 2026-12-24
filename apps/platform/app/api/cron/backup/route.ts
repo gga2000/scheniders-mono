@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireCronAuth } from "@/lib/cron-auth";
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from '@/lib/env';
+import { supabaseServerFetch } from '@scheniders/shared/supabase-fetch';
 import { autoBackupFoldersToPrune } from '@/lib/vault-retention';
 import { shopsWithFeature } from '@/lib/plan-gate';
 import { generateBackupCsv, type CsvRow } from '@/lib/backup-csv';
@@ -17,6 +18,8 @@ if (!serviceRoleKey) {
 const BATCH_CHUNK_SIZE = 1000;
 const MAX_RETRY_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1000;
+/** Whole rows, 1000 at a time: a page of them needs longer to arrive than a screen's read. */
+const PAGE_TIMEOUT_MS = 30_000;
 
 /**
  * A readable reason for a failed dataset.
@@ -116,7 +119,9 @@ async function runScheduled(request: Request) {
         if (!serviceRoleKey) {
             return NextResponse.json({ error: 'SUPABASE_SERVICE_ROLE_KEY not configured' }, { status: 500 });
         }
-        const supabase = createClient(supabaseUrl, serviceRoleKey);
+        const supabase = createClient(supabaseUrl, serviceRoleKey, {
+            global: { fetch: supabaseServerFetch(PAGE_TIMEOUT_MS) },
+        });
 
         // `customers` is not a table and never has been — the customer record is
         // derived, and `mv_customer_metrics` is what the app itself reads.

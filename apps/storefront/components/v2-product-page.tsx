@@ -11,6 +11,7 @@
 
 import { summarizeDelivery, withRoadNow, withOfferPrice, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
 import { getTenantPublicStats, listApprovedReviews, listProducts } from "@/lib/queries";
+import { optionalPart } from "@/lib/catalog-lookup";
 import { liveOffers } from "@/lib/store-offers";
 import { buildRuntimeContext } from "@/lib/storefront-runtime";
 import type { Category, Product, ProductVariant, Tenant } from "@/lib/types";
@@ -54,7 +55,7 @@ export async function V2ProductPage({
   // P1-13: approved reviews ride in on the product so product_reviews
   // renders its list in the SSR HTML (the client fetch is revalidation only).
   const [related, reviews, publicStats, offers] = await Promise.all([
-    listProducts(tenant.id, { limit: 24, withAttributes: true }),
+    optionalPart(listProducts(tenant.id, { limit: 24, withAttributes: true }), []),
     listApprovedReviews(tenant.id, product.id),
     getTenantPublicStats(tenant.id),
     liveOffers(tenant.id),

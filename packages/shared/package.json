@@ -41,7 +41,9 @@
     "./refund-words": "./src/refund-words.ts",
     "./same-origin": "./src/same-origin.ts",
     "./service-promises": "./src/service-promises.ts",
-    "./road-notice": "./src/road-notice.ts"
+    "./road-notice": "./src/road-notice.ts",
+    "./focus-trap": "./src/focus-trap.ts",
+    "./supabase-fetch": "./src/supabase-fetch.ts"
   },
   "scripts": {
     "test": "vitest run"

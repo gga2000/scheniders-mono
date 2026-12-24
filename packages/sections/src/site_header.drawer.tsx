@@ -29,7 +29,7 @@ import { chromeString } from "./helpers/chrome-strings";
 import { LocaleSwitch } from "./helpers/locale-switch";
 import { readsRtl } from "./helpers/reading";
 import { formatCount } from "./helpers/format";
-import type { NavLink } from "./site_header.menu";
+import { MenuCloseForReader, type NavLink } from "./site_header.menu";
 
 /** One category row in the drawer, already resolved for the locale. */
 export interface DrawerCategory {
@@ -249,6 +249,7 @@ export function MenuDrawer({
           )}
         </div>
       </div>
+      <MenuCloseForReader locale={locale} onClose={onClose} />
     </div>
   );
 }

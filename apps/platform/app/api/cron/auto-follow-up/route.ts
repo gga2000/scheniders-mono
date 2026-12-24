@@ -11,6 +11,7 @@ import { automationFollowUpStamp } from "@/lib/follow-up-state";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { withFailureReport } from "@/lib/job-monitor";
 import { shopHasFeature } from "@/lib/plan-gate";
+import { writeOrReport } from "@/lib/write-or-report";
 
 let _supabaseAdmin: ReturnType<typeof createSupabaseServiceClient> | null = null;
 const supabaseAdmin = () => (_supabaseAdmin ??= createSupabaseServiceClient());
@@ -25,6 +26,10 @@ export const maxDuration = 30;
  * reminder some hours after the order, the discount some hours after the
  * reminder). Verifies the order is still in "contacted" status, and that the
  * shop still sends this message, before sending.
+ *
+ * QStash delivers again after a 500, so 500 is answered only while nothing can
+ * have reached the customer: a failed read or queueing, or a send Interakt
+ * refused. A send that may have gone out keeps its claim and answers 200.
  */
 async function runFollowUp(request: Request) {
     // Verify QStash signature
@@ -65,9 +70,13 @@ async function runFollowUp(request: Request) {
         .from("orders")
         .select(ORDER_READ_COLUMNS)
         .eq("id", orderUuid)
-        .single();
+        .maybeSingle();
 
-    if (fetchErr || !order) {
+    if (fetchErr) {
+        console.error(`[Auto Follow-up] Order ${orderUuid} read failed:`, fetchErr);
+        return NextResponse.json({ success: false, error: "Order read failed" }, { status: 500 });
+    }
+    if (!order) {
         console.error("[Auto Follow-up] Order not found:", orderUuid);
         return NextResponse.json({ skipped: true, reason: "order_not_found" });
     }
@@ -87,12 +96,18 @@ async function runFollowUp(request: Request) {
     if (!plan.allowed) return NextResponse.json({ skipped: true, reason: "plan_has_no_auto_whatsapp" });
 
     // Check the shop's automatic sending (the main switch, then this message's own)
-    const { data: settingsRow } = await supabaseAdmin()
+    const { data: settingsRow, error: settingsErr } = await supabaseAdmin()
         .from("app_settings")
         .select("value")
         .eq("key", AUTO_SEND_SETTINGS_KEY)
         .eq("tenant_id", order.tenant_id)
         .maybeSingle();
+    if (settingsErr) {
+        // Without the shop's settings the defaults would apply: wrong hours,
+        // or a message the shop switched off.
+        console.error(`[Auto Follow-up] Settings read failed for order ${orderUuid}:`, settingsErr);
+        return NextResponse.json({ success: false, error: "Settings read failed" }, { status: 500 });
+    }
     const settings = parseAutoSendSettings(settingsRow?.value);
 
     if (!settings.enabled) {
@@ -133,7 +148,8 @@ async function runFollowUp(request: Request) {
         const confirmationSentAt = new Date(order.last_contacted_at ?? order.created_at);
         const instead = firstFollowUpAfterConfirmation(settings, confirmationSentAt);
         if (instead?.templateType === "discount") {
-            await scheduleFollowUpInWindow({ orderUuid, templateType: "discount", earliest: instead.earliest, window });
+            const queued = await scheduleFollowUpInWindow({ orderUuid, templateType: "discount", earliest: instead.earliest, window });
+            if (!queued) return notQueued("discount");
         }
         return NextResponse.json({ skipped: true, reason: "reminders_disabled" });
     }
@@ -150,7 +166,8 @@ async function runFollowUp(request: Request) {
     // fire late or retry, so the window is re-checked here and the send is
     // re-queued for the next opening instead of going out at night.
     if (!isInsideWindow(new Date(), window)) {
-        await scheduleFollowUpInWindow({ orderUuid, templateType, earliest: new Date(), window });
+        const queued = await scheduleFollowUpInWindow({ orderUuid, templateType, earliest: new Date(), window });
+        if (!queued) return notQueued(templateType);
         return NextResponse.json({ skipped: true, reason: "outside_window" });
     }
 
@@ -225,13 +242,15 @@ async function runFollowUp(request: Request) {
             return NextResponse.json({ skipped: true, reason: "send_outcome_unknown" });
         }
 
-        // 3. Rollback the claim on failure, unless staff contacted the customer meanwhile
-        const { error: rollbackErr } = await supabaseAdmin()
-            .from("orders")
-            .update({ contact_count: contactCount })
-            .eq("id", orderUuid)
-            .eq("contact_count", newContactCount);
-        if (rollbackErr) console.error(`[Auto Follow-up] Claim not undone for ${order.order_id}:`, rollbackErr);
+        // 3. Undo the claim, unless staff contacted the customer meanwhile, so QStash's retry can send
+        await writeOrReport(
+            supabaseAdmin()
+                .from("orders")
+                .update({ contact_count: contactCount, last_contacted_at: order.last_contacted_at ?? null })
+                .eq("id", orderUuid)
+                .eq("contact_count", newContactCount),
+            `follow-up claim release of order ${orderUuid}`,
+        );
 
         // 4. Flag order for manual review
         await flagOrderForWhatsAppFailure(orderUuid, result, order.order_id, order.phone);
@@ -274,6 +293,11 @@ async function runFollowUp(request: Request) {
         orderNumber: order.order_id,
         newContactCount,
     });
+}
+
+/** Nothing was sent or claimed yet, so QStash may deliver this callback again. */
+function notQueued(templateType: "reminder" | "discount") {
+    return NextResponse.json({ success: false, error: `Could not queue the ${templateType}` }, { status: 500 });
 }
 
 export const POST = withFailureReport("auto-follow-up", runFollowUp);
