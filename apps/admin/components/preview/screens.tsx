@@ -5,6 +5,7 @@ import { GrowSample } from "./grow-sample";
 import { Package3Sample } from "./package-3-sample";
 import { PlansSample } from "./plans-sample";
 import { StatusSample } from "./status-sample";
+import { SetupSample } from "@/components/setup/setup-sample";
 import { MyWorkSample } from "@/components/my-work/my-work-sample";
 import { WhoCanDoWhatSample } from "@/components/team/who-can-do-what-sample";
 import { StaffTextsSample, TrialToolsSample } from "./trial-tools-sample";
@@ -46,6 +47,13 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     pkg: "Package 4",
     note: "Noor's Wednesday: one late call, two chats, three shops in trouble, a receipt, the day ring and the team.",
     render: () => <MyWorkSample />,
+  },
+  {
+    key: "setup",
+    title: "Set-up calls",
+    pkg: "Round 1",
+    note: "Noor on the phone with a new perfume shop: products and logo done, delivery prices next. Save prices and Send work on this page only.",
+    render: () => <SetupSample />,
   },
   {
     key: "who-can-do-what",

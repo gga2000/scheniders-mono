@@ -1,10 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { ConsoleLangProvider, useMerchantsLang } from "@/lib/console-lang";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 import type { GoalAnswer } from "@/lib/grow";
 import type { MyWork } from "@/lib/my-work";
+import type { StaffRepeat } from "@/lib/staff-repeats";
 import { MyWorkView } from "./my-work-view";
+import { GiveTaskDialog } from "./give-task-dialog";
+import { RepeatsPanel } from "./repeats-panel";
 
 /*
  * An invented Wednesday for the Previews page (build plan base): Noor's day
@@ -100,20 +104,28 @@ export const SAMPLE_WORK: MyWork = {
     ],
     team: { [NOOR]: 2, [uid(2)]: 1, [uid(3)]: 0 },
   },
+  alerts_on: [NOOR, uid(3)],
 };
 
 /** An invented goal: 6 of 20 paying shops by 1 Feb 2027. */
 export const SAMPLE_GOAL: GoalAnswer = { goal: { target: 20, by: "2027-02-01", hidden: false }, paying_now: 6, paying_4w_ago: 2 };
 
+const SAMPLE_REPEATS: StaffRepeat[] = [
+  { id: uid(401), title: "Check yesterday's receipts", note: null, every: "day", weekday: null, monthday: null, at: "10:00", to_id: NOOR, to_name: "Noor", to_active: true, last_done_at: at(1380) },
+  { id: uid(402), title: "Look at the new stores", note: null, every: "week", weekday: 0, monthday: null, at: "11:00", to_id: uid(2), to_name: "Karrar", to_active: true, last_done_at: null },
+];
+
 export function MyWorkSample() {
   const [lang, setLang] = useMerchantsLang();
+  const [giveTo, setGiveTo] = useState<string | null>(null);
   return (
     <ConsoleLangProvider lang={lang}>
       <div lang={lang} className="space-y-4">
         <div className="flex justify-end">
           <MerchantsLangSwitch lang={lang} onChange={setLang} />
         </div>
-        <MyWorkView work={SAMPLE_WORK} now={new Date(NOW)} personId={NOOR} goal={SAMPLE_GOAL} onGiveTask={() => undefined} />
+        <MyWorkView work={SAMPLE_WORK} now={new Date(NOW)} personId={NOOR} goal={SAMPLE_GOAL} onGiveTask={setGiveTo} repeats={<RepeatsPanel repeats={SAMPLE_REPEATS} now={new Date(NOW)} stoppingId={null} onStop={() => undefined} />} />
+        <GiveTaskDialog personId={giveTo} people={SAMPLE_WORK.team.map((m) => ({ id: m.id, name: m.name }))} onClose={() => setGiveTo(null)} />
       </div>
     </ConsoleLangProvider>
   );

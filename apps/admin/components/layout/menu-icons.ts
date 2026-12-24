@@ -19,6 +19,7 @@ import {
   MessageCircle,
   MessageSquareText,
   PackageCheck,
+  PhoneCall,
   ReceiptText,
   Settings,
   SlidersHorizontal,
@@ -53,6 +54,7 @@ export const MENU_ICONS: Record<MenuIcon, LucideIcon> = {
 export const PAGE_ICONS: Readonly<Record<string, LucideIcon>> = {
   "/merchants": Store,
   "/trials": Hourglass,
+  "/setup": PhoneCall,
   "/paying": BadgeCheck,
   "/health": HeartPulse,
   "/delivered-rate": PackageCheck,

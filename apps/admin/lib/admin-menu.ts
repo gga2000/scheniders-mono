@@ -70,6 +70,8 @@ export const MENU: readonly MenuSection[] = [
     links: [
       { label: "All merchants", href: "/merchants" },
       { label: "Trials", href: "/trials" },
+      // Round 1 (24 Dec 2026): set a new shop up with the owner on the phone.
+      { label: "Set-up calls", href: "/setup", needs: "set_up_shops" },
       { label: "Paying shops", href: "/paying" },
       { label: "Shops at risk", href: "/health" },
       // Fermi B12 item 6: about the fees we are owed, so admins only, as its read (api/delivered-rate-watch).
