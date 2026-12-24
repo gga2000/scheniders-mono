@@ -33,10 +33,8 @@ import { reportError } from "@/lib/report-error";
  */
 export default function GlobalError({
     error,
-    reset,
 }: {
     error: Error & { digest?: string };
-    reset: () => void;
 }) {
     useEffect(() => {
         reportError(error, { tags: { boundary: "global-error" } });
@@ -79,8 +77,10 @@ export default function GlobalError({
                             {error.digest}
                         </p>
                     )}
+                    {/* A full load: the root layout is what broke, so nothing in the
+                        page is worth keeping. */}
                     <button
-                        onClick={reset}
+                        onClick={() => window.location.reload()}
                         style={{
                             padding: "0.625rem 1.5rem",
                             borderRadius: "0.75rem",

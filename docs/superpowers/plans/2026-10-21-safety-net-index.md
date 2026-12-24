@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-21. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../../README.md).
+
 # PDP order safety net — plan index
 
 **Spec:** docs/superpowers/specs/2026-10-21-pdp-order-safety-net-design.md

@@ -16,7 +16,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // denial test checks that a refusal is not retried.
 
 // Capture exactly what gets handed to supabase insert()/update().
-const insertSpy = vi.fn<(rows: Record<string, unknown>[]) => void>();
+const insertSpy = vi.fn<(row: Record<string, unknown>) => void>();
 const updateSpy = vi.fn<(patch: Record<string, unknown>) => void>();
 // Rows the UPDATE reports back; RLS that hides the row makes this empty.
 let updatedRows: { id: string; updated_at?: string }[] = [{ id: "prod-1" }];
@@ -33,11 +33,11 @@ vi.mock("@/lib/supabase", () => ({
             return rpcResult;
         },
         from: () => ({
-            insert: (rows: Record<string, unknown>[]) => {
-                insertSpy(rows);
+            insert: (row: Record<string, unknown>) => {
+                insertSpy(row);
                 return {
                     select: () => ({
-                        single: async () => ({ data: { id: "new-id", ...rows[0] }, error: null }),
+                        single: async () => ({ data: row, error: null }),
                     }),
                 };
             },
@@ -117,7 +117,7 @@ describe("productRepository SKU persistence", () => {
         );
 
         expect(insertSpy).toHaveBeenCalledTimes(1);
-        const row = insertSpy.mock.calls[0][0][0];
+        const row = insertSpy.mock.calls[0][0];
         expect(row.sku).toBe("envoy");
         expect(row.tenant_id).toBe("tenant-1");
         expect(row.is_archived).toBe(false);

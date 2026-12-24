@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
-import { STORE_OVERVIEW_MAX_DAYS, storeOverviewSchema, type StoreOverviewRaw } from "@/lib/analytics/store-overview";
+import { readStoreOverview, storeOverviewKey, type StoreOverviewRaw } from "@/lib/analytics/store-overview";
 
 /**
  * Visitors / orders / sales per Baghdad day from the first-party storefront log:
@@ -14,15 +14,10 @@ import { STORE_OVERVIEW_MAX_DAYS, storeOverviewSchema, type StoreOverviewRaw } f
 export function useStoreOverview() {
     const { tenantId } = useAuth();
     return useQuery<StoreOverviewRaw>({
-        queryKey: ["storefront-overview", tenantId, STORE_OVERVIEW_MAX_DAYS],
+        queryKey: storeOverviewKey(tenantId),
         queryFn: async () => {
             if (!tenantId) throw new Error("store overview requested without a tenant");
-            const { data, error } = await supabase.rpc("get_store_overview", {
-                _tenant_id: tenantId,
-                _days: STORE_OVERVIEW_MAX_DAYS,
-            });
-            if (error) throw error;
-            return storeOverviewSchema.parse(data ?? {});
+            return readStoreOverview(supabase, tenantId);
         },
         enabled: !!tenantId,
         staleTime: 60 * 1000,

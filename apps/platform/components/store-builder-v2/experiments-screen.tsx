@@ -20,6 +20,7 @@ import {
     useState,
     type ReactElement,
 } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import {
     AlertCircle,
     BarChart3,
@@ -116,10 +117,6 @@ export function classifyVerdict(input: VerdictInput): ExperimentVerdict {
     if (input.significant && input.uplift_pct > 0) return "winning";
     if (input.significant && input.uplift_pct < 0) return "losing";
     return "learning";
-}
-
-export function canPromoteWinner(input: VerdictInput): boolean {
-    return classifyVerdict(input) === "winning" && input.orders >= 100;
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -808,6 +805,7 @@ function ExperimentEditor({
         [experiment.status, onPatch],
     );
 
+    const modalRef = useModalFocus<HTMLElement>(true);
     // Focus moves into the sheet so Escape and screen readers land here,
     // matching the «عرض» viewer.
     const sheetRef = useRef<HTMLElement>(null);
@@ -863,8 +861,10 @@ function ExperimentEditor({
     return (
         <div
             data-testid="experiment-editor"
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
+            aria-labelledby="experiment-editor-title"
             onMouseDown={(e) => {
                 // A press on the dimmed backdrop, not the sheet, closes it.
                 if (e.target === e.currentTarget) onClose();
@@ -887,7 +887,7 @@ function ExperimentEditor({
                 className="flex w-full max-w-2xl flex-col border-l border-(--card-border) bg-(--card-bg) shadow-xl outline-none"
             >
                 <header className="flex items-center justify-between border-b border-(--card-border) px-5 py-3">
-                    <h3 className="text-left! text-base font-bold tracking-tight">
+                    <h3 id="experiment-editor-title" className="text-left! text-base font-bold tracking-tight">
                         {t(isNew ? STRINGS.advanced_chrome.exp_editor_title_new : STRINGS.advanced_chrome.exp_editor_title, locale)}
                     </h3>
                     <button
@@ -1179,6 +1179,7 @@ function ExperimentViewer({
 
     const controlId = experiment.arms[0]?.id ?? null;
 
+    const modalRef = useModalFocus<HTMLElement>(true);
     // Focus moves into the sheet so Escape and screen readers land here.
     const sheetRef = useRef<HTMLElement>(null);
     useEffect(() => {
@@ -1188,6 +1189,7 @@ function ExperimentViewer({
     return (
         <div
             data-testid="experiment-viewer"
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="experiment-viewer-title"

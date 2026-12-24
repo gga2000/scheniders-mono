@@ -103,7 +103,6 @@ export function useRealtimeQuery<T extends { id: string }>({
 
         const subscriptionId = Math.random().toString(36).substring(7);
         diag.log(`[Diag:RT] SUBSCRIBE table=${table} id=${subscriptionId}`);
-        let hasEverConnected = false;
         let wasDisconnected = false;
 
         // Create a batcher for this subscription
@@ -150,17 +149,19 @@ export function useRealtimeQuery<T extends { id: string }>({
                 });
             })
             .subscribe((status, err) => {
-                diag.log(`[Diag:RT] STATUS table=${table} status=${status} hasEverConnected=${hasEverConnected} wasDisconnected=${wasDisconnected}${err ? ` err=${err}` : ''}`);
+                diag.log(`[Diag:RT] STATUS table=${table} status=${status} wasDisconnected=${wasDisconnected}${err ? ` err=${err}` : ''}`);
                 if (status === "SUBSCRIBED") {
-                    if (hasEverConnected && wasDisconnected) {
+                    if (wasDisconnected) {
                         diag.log(`[Diag:RT] RECONNECT table=${table} — triggering refetch`);
-                        // True reconnection — flush any pending events and trigger refetch
+                        // The connection was down (or its first join was refused or timed
+                        // out), so changes may have been missed: flush any pending events
+                        // and trigger refetch
                         batcher.flush();
                         onReconnectRef.current?.();
                     }
-                    hasEverConnected = true;
                     wasDisconnected = false;
-                } else if (status === "CHANNEL_ERROR" || status === "CLOSED") {
+                } else {
+                    // CHANNEL_ERROR, TIMED_OUT and CLOSED all mean nothing arrives.
                     wasDisconnected = true;
                 }
             });

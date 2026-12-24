@@ -44,9 +44,11 @@ vi.mock("@/components/helper/helper-host", () => ({ HelperHost: Nothing }));
 vi.mock("@/components/support/support-host", () => ({ SupportHost: Nothing }));
 vi.mock("@/components/plans/upgrade-panel-host", () => ({ UpgradePanelHost: Nothing }));
 vi.mock("@/components/support/support-view-banner", () => ({ SupportViewBanner: Nothing }));
+vi.mock("@/components/day-brief/day-brief-host", () => ({ DayBriefHost: Nothing }));
 vi.mock("@/components/merchant-guide/merchant-guide-host", () => ({ MerchantGuideHost: Nothing }));
 vi.mock("@/components/pwa/pwa-provider", () => ({ PWAProvider: Passthrough }));
 vi.mock("@/components/connection/connection-status", () => ({ ConnectionStatus: Nothing }));
+vi.mock("@/components/connection/outbox-sender", () => ({ OutboxSender: Nothing }));
 vi.mock("@/components/auth/auth-provider", () => ({ AuthProvider: Passthrough }));
 vi.mock("@/components/orders/new-order-alerts", () => ({ NewOrderAlerts: Nothing }));
 vi.mock("@/components/android/app-device-link", () => ({ AppDeviceLink: Nothing }));
@@ -99,7 +101,7 @@ describe("platform root document", () => {
 
     it("global error boundary sets <html lang> and no dir", () => {
         const tag = htmlOpeningTag(
-            renderToStaticMarkup(<GlobalError error={new Error("boom")} reset={() => undefined} />),
+            renderToStaticMarkup(<GlobalError error={new Error("boom")} />),
         );
         expect(tag).toMatch(/\slang="ar"/);
         expect(tag).not.toMatch(/\sdir=/);

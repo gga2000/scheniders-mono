@@ -3,9 +3,11 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { ThumbImg } from "@scheniders/ui/thumb-img";
+import fs from "node:fs";
+import path from "node:path";
+import { ThumbImg, isOptimizableImage } from "@scheniders/ui/thumb-img";
 
-const UPLOAD = "https://abc.supabase.co/storage/v1/object/public/product-images/products/a.webp";
+const UPLOAD = "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/product-images/products/a.webp";
 const picture = () => screen.getByAltText("photo") as HTMLImageElement;
 
 afterEach(cleanup);
@@ -21,7 +23,7 @@ describe("ThumbImg", () => {
     });
 
     it("shows a picture on another host, or a local preview, as it is", () => {
-        for (const src of ["https://elsewhere.example/a.jpg", "blob:http://app.test/1"]) {
+        for (const src of ["https://elsewhere.example/a.jpg", UPLOAD.replace("sduvpgqwhxragxtxztur", "another"), "blob:http://app.test/1"]) {
             render(<ThumbImg src={src} size={48} alt="photo" />);
             expect(picture().getAttribute("src")).toBe(src);
             expect(picture().getAttribute("srcset")).toBeNull();
@@ -37,5 +39,14 @@ describe("ThumbImg", () => {
         expect(onError).not.toHaveBeenCalled();
         fireEvent.error(picture());
         expect(onError).toHaveBeenCalledTimes(1);
+    });
+
+    // A host the component calls resizable that Next refuses shows a broken picture first.
+    it.each(["platform", "admin"])("agrees with the hosts %s may resize", (app) => {
+        const config = fs.readFileSync(path.resolve(__dirname, `../../../${app}/next.config.ts`), "utf8");
+        const block = /remotePatterns:\s*\[([\s\S]*?)\n\s*\],/.exec(config)?.[1] ?? "";
+        const hosts = [...block.matchAll(/hostname:\s*"([^"]+)"/g)].map(([, host]) => host);
+        expect(hosts).toHaveLength(2);
+        for (const host of hosts) expect(isOptimizableImage(`https://${host}/storage/v1/object/public/a.jpg`), host).toBe(true);
     });
 });

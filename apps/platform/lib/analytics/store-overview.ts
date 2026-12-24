@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { pctChange } from "@/lib/analytics/dashboard-bento";
 import { PERIOD_DAYS, type DateRangeKey } from "@/lib/analytics/dashboard-calculations";
@@ -113,4 +114,15 @@ export function storeOverviewMetrics(raw: StoreOverviewRaw, range: DateRangeKey 
             series: sparkDays.map(pick),
         };
     });
+}
+
+export function storeOverviewKey(tenantId: string | null) {
+    return ["storefront-overview", tenantId, STORE_OVERVIEW_MAX_DAYS] as const;
+}
+
+/** The storefront log's days, read as the client's user (the dashboard's hook and the first-load read, lib/boot/read.ts). */
+export async function readStoreOverview(client: SupabaseClient, tenantId: string): Promise<StoreOverviewRaw> {
+    const { data, error } = await client.rpc("get_store_overview", { _tenant_id: tenantId, _days: STORE_OVERVIEW_MAX_DAYS });
+    if (error) throw error;
+    return storeOverviewSchema.parse(data ?? {});
 }

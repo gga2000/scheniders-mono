@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
@@ -32,6 +33,7 @@ export function BulkCategoryConfirmDialog({
     previewNames,
     onConfirmed,
 }: BulkCategoryConfirmDialogProps) {
+    const modalRef = useModalFocus<HTMLElement>(open);
     const { t } = useLanguage();
     const queryClient = useQueryClient();
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -89,8 +91,10 @@ export function BulkCategoryConfirmDialog({
 
                     {/* Panel */}
                     <motion.div
+                        ref={modalRef}
                         role="dialog"
                         aria-modal="true"
+                        aria-labelledby="bulk-category-confirm-title"
                         className="relative w-full max-w-md bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl shadow-2xl overflow-hidden"
                         initial={{ opacity: 0, scale: 0.95, y: -10 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -103,7 +107,7 @@ export function BulkCategoryConfirmDialog({
                                     <FolderOpen className="w-5 h-5 text-[var(--foreground)]" />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <h2 className="text-base font-semibold text-[var(--foreground)]">
+                                    <h2 id="bulk-category-confirm-title" className="text-base font-semibold text-[var(--foreground)]">
                                         {t("products.bulkCategory.confirmTitle", { count, targetName: targetCategoryName })}
                                     </h2>
                                     <p className="mt-1 text-sm text-muted">

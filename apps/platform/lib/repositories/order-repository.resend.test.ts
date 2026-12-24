@@ -89,6 +89,15 @@ describe("an order save on a weak line", () => {
 });
 
 describe("a status change on a weak line", () => {
+    it("knows the write a closed page had landed, and not the same change by somebody else", async () => {
+        H.writes = [REFUSED_BY_VERSION, REFUSED_BY_VERSION];
+        H.read = { data: row({ status: "contacted", last_status_changed_by_name: "Noor" }), error: null };
+        expect(await finish(orderRepository.updateStatus("o1", "contacted", undefined, "Noor", undefined, 1)))
+            .toMatchObject({ status: "fulfilled", value: { status: "contacted" } });
+        expect(await finish(orderRepository.updateStatus("o1", "contacted", undefined, "Karrar", undefined, 1)))
+            .toMatchObject({ status: "rejected", reason: { message: "CONFLICT_DETECTED" } });
+    });
+
     it("outlasts a cut of several tries", async () => {
         H.writes = [NO_ANSWER, NO_ANSWER, NO_ANSWER, { data: row({ status: "contacted" }), error: null }];
         const result = await finish(orderRepository.updateStatus("o1", "contacted", undefined, undefined, undefined, 1));

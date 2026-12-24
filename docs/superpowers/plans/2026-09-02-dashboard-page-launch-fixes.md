@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-02. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../../README.md).
+
 # Dashboard Page Launch Fixes — Round 1 (SEC-D1) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.

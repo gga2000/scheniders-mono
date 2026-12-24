@@ -7,6 +7,7 @@ import { HighlightedText } from "@scheniders/ui/highlighted-text";
 import { governorateNumber } from "@/lib/address-validator";
 import { addressParts } from "@/lib/orders/address-area";
 import { cn } from "@/lib/utils";
+import { CustomerReplyFlag } from "../customer-reply-flag";
 import { WhatsAppUnsentFlag } from "../whatsapp-unsent-flag";
 import type { OrderCardModel } from "../use-order-card-model";
 
@@ -55,6 +56,7 @@ export function NewCardAddress({ m, inline = false }: { m: OrderCardModel; inlin
                 </div>
                 <div className="flex flex-shrink-0 items-center gap-1.5 empty:hidden">
                     {addressWarning}
+                    <CustomerReplyFlag order={order} t={t} size="small" />
                     <WhatsAppUnsentFlag order={order} t={t} onConfirmByHand={confirmByHand} size="small" />
                 </div>
             </div>
@@ -116,6 +118,7 @@ export function NewCardAddress({ m, inline = false }: { m: OrderCardModel; inlin
             </div>
             <div className="flex w-max items-center gap-1.5 empty:hidden">
                 {addressWarning}
+                <CustomerReplyFlag order={order} t={t} size="small" />
                 <WhatsAppUnsentFlag order={order} t={t} onConfirmByHand={confirmByHand} size="small" />
             </div>
         </div>

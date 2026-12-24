@@ -17,3 +17,15 @@ export const balooArabic = localFont({
         },
     ],
 });
+
+// The same face, digits and the few signs numbers carry (. , : % + - K M),
+// cut from the Latin file usefermi.com serves: 7 KB instead of 35. For big
+// numbers, as in the hill chart (@scheniders/ui/hill-chart).
+export const balooDigits = localFont({
+    src: "./baloo/digits.woff2",
+    weight: "400 800",
+    display: "swap",
+    variable: "--font-fermi-digits",
+    adjustFontFallback: false,
+    declarations: [{ prop: "unicode-range", value: "U+0025, U+002B-003A, U+004B, U+004D, U+2212" }],
+});

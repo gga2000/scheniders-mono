@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { reportError } from "@/lib/report-error";
+import { useLanguage } from "@/hooks/use-language";
 import { AlertTriangle, RefreshCw, ArrowLeft } from "lucide-react";
 
 /**
@@ -14,11 +15,14 @@ import { AlertTriangle, RefreshCw, ArrowLeft } from "lucide-react";
  */
 export default function StoreEditError({
     error,
-    reset,
+    retry,
 }: {
     error: Error & { digest?: string };
-    reset: () => void;
+    /** Fetches the page from the server again. `reset` only redraws what the
+     *  browser already has, so after a server failure it did nothing. */
+    retry: () => void;
 }) {
+    const { t } = useLanguage();
     useEffect(() => {
         console.error("Store builder error:", error);
         reportError(error, { tags: { area: "store-builder" } });
@@ -30,29 +34,28 @@ export default function StoreEditError({
                 <AlertTriangle className="h-8 w-8 text-rose-600" />
             </div>
 
-            <h2 className="mb-2 text-xl font-bold text-foreground">
-                The editor hit a snag
+            <h2 dir="auto" className="mb-2 text-xl font-bold text-foreground">
+                {t("storeEdit.error.title")}
             </h2>
 
-            <p className="mb-6 max-w-md text-muted-foreground">
-                Your work is safe — your draft is auto-saved. Reload the editor to
-                pick up where you left off.
+            <p dir="auto" className="mb-6 max-w-md text-muted-foreground">
+                {t("storeEdit.error.body")}
             </p>
 
             <div className="flex items-center gap-3">
                 <button
-                    onClick={reset}
+                    onClick={retry}
                     className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                 >
                     <RefreshCw className="h-4 w-4" />
-                    Reload editor
+                    {t("storeEdit.error.retry")}
                 </button>
                 <Link
                     href="/store"
                     className="flex items-center gap-2 rounded-xl border border-border px-4 py-2 font-medium text-foreground transition-colors hover:bg-muted/40"
                 >
                     <ArrowLeft className="h-4 w-4" />
-                    Back to store
+                    {t("storeEdit.error.back")}
                 </Link>
             </div>
         </div>

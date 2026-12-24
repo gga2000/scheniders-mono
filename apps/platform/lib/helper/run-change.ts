@@ -7,7 +7,7 @@ import { logHelperChange } from "@/lib/helper/caller";
 import { issueProposal, openProposal, spendProposal } from "@/lib/helper/proposal";
 
 /** Marks the change in the stock history and on the expense. */
-const NOTE = "مساعد فيرمي";
+const NOTE = "بيمو";
 
 const refuse = (error: HelperRunError): HelperRunReply => ({ ok: false, error });
 

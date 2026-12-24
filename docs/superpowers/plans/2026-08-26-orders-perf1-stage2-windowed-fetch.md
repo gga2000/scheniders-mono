@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-08-26. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../../README.md).
+
 # PERF-1 Stage 2 — Windowed order fetch (the 4 MB deletion) — Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans.

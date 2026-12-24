@@ -4,7 +4,7 @@ import { useStaffTexts } from "@/hooks/use-staff-texts";
 import { AlertTriangle, CheckCircle2, CircleSlash, Lock, MessageCircle, Phone, Wallet } from "lucide-react";
 import type { ShopStatusLine } from "@/lib/shop-status";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
-import { reminderLink, type DeskShop } from "@/lib/subscription-desk";
+import { askState, reminderLink, type DeskShop } from "@/lib/subscription-desk";
 import { ASK, ASK_AR } from "@/components/merchants/subscriptions/shop-actions";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, useT } from "@/lib/console-lang";
@@ -37,7 +37,7 @@ export function ShopWindowVerdict({ line, tone, desk, phone, shopName, canAddMon
   const number = ownerWhatsAppNumber(phone);
   const t = useT();
   const lang = useConsoleLang();
-  const ask = desk ? (lang === "ar" ? ASK_AR : ASK)[desk.state] : undefined;
+  const ask = desk ? (lang === "ar" ? ASK_AR : ASK)[askState(desk)] : undefined;
   const { overrides } = useStaffTexts();
   const whatsapp = desk ? reminderLink(desk, overrides) : number ? `https://wa.me/${number}` : null;
   // The headline is what happens next when something is due; else what the shop is.

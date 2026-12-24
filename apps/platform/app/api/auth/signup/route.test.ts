@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createUser = vi.fn();
 const tableInserts: { table: string; row: Record<string, unknown> }[] = [];
+const tableUpdates: { table: string; row: Record<string, unknown> }[] = [];
+/** Errors by table, for the inserts, updates and upserts that are awaited as they are. */
+const tableErrors = new Map<string, { message: string }>();
 const tableUpserts: { table: string; rows: unknown; options?: unknown }[] = [];
 const consumeRateLimit = vi.fn();
 const verifyTurnstile = vi.fn();
@@ -19,7 +22,11 @@ function table(name: string) {
     };
     chain.upsert = (rows: unknown, options?: unknown) => {
         tableUpserts.push({ table: name, rows, options });
-        return Promise.resolve({ error: null });
+        return Promise.resolve({ error: tableErrors.get(name) ?? null });
+    };
+    chain.update = (row: Record<string, unknown>) => {
+        tableUpdates.push({ table: name, row });
+        return chain;
     };
     chain.select = () => chain;
     chain.eq = () => chain;
@@ -27,7 +34,7 @@ function table(name: string) {
         Promise.resolve(
             (name === "tenants" && tenantResults.shift()) || { data: { id: "tenant-1", slug: "shop" }, error: null },
         );
-    chain.then = (resolve: (v: { error: null }) => unknown) => resolve({ error: null });
+    chain.then = (resolve: (v: { error: { message: string } | null }) => unknown) => resolve({ error: tableErrors.get(name) ?? null });
     return chain;
 }
 
@@ -75,6 +82,8 @@ vi.mock("next/server", async (importOriginal) => ({
 import { AuthApiError, AuthWeakPasswordError } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
 import { POST } from "./route";
+import { reportOrderError } from "@/lib/order-telemetry";
+import { BUSINESS_TYPE_IDS } from "@/lib/business-types";
 import { signupWaitTicketMatches } from "@/lib/signup-wait";
 
 function request(body: Record<string, unknown>, headers: Record<string, string> = { "x-forwarded-for": "203.0.113.9" }) {
@@ -92,6 +101,8 @@ describe("POST /api/auth/signup", () => {
         vi.clearAllMocks();
         tableInserts.length = 0;
         tableUpserts.length = 0;
+        tableUpdates.length = 0;
+        tableErrors.clear();
         tenantResults.length = 0;
         slugs.mockResolvedValueOnce("shop").mockResolvedValueOnce("shop-1").mockResolvedValue("shop-2");
         consumeRateLimit.mockResolvedValue({ allowed: true, remaining: 9, resetAt: null, retryAfterSeconds: 0 });
@@ -258,6 +269,50 @@ describe("POST /api/auth/signup", () => {
         tableInserts.length = 0;
         await POST(request(base, { "x-forwarded-for": "203.0.113.11", cookie: "fermi_first=garbage" }));
         expect(tableInserts.find((i) => i.table === "tenants")?.row).toMatchObject({ signup_source: "direct", signup_detail: null });
+    });
+
+    it.each([[], ...BUSINESS_TYPE_IDS.map((id) => [id])])("makes the categories the new store's home tiles open (%s)", async (...types) => {
+        const res = await POST(request({ ...base, business_types: types }));
+        expect(res.status).toBe(201);
+        const upsert = tableUpserts.find((u) => u.table === "categories");
+        const rows = upsert?.rows as { slug: string; tenant_id: string; is_visible: boolean }[];
+        expect(rows.every((c) => c.tenant_id === "tenant-1" && c.is_visible)).toBe(true);
+        // Already there: left as it is.
+        expect(upsert?.options).toEqual({ onConflict: "tenant_id,slug", ignoreDuplicates: true });
+
+        const config = JSON.stringify(tableInserts.find((i) => i.table === "tenants")?.row.store_config_v2);
+        const linked = [...config.matchAll(/"\/categories\/([^"/?#]+)"/g)].map((m) => m[1]);
+        expect(linked.length).toBeGreaterThan(0);
+        expect(rows.map((c) => c.slug)).toEqual(expect.arrayContaining(linked));
+    });
+
+    it("keeps the store when its categories could not be saved, and reports it", async () => {
+        tableErrors.set("categories", { message: "timeout" });
+        const res = await POST(request(base));
+        expect(res.status).toBe(201);
+        expect((await res.json()).setup_errors).toEqual(["categories: timeout"]);
+        expect(reportOrderError).toHaveBeenCalledWith(expect.any(Error), { operation: "signup-starter-categories", tenantId: "tenant-1" });
+    });
+
+    it("marks and reports a half-made shop, with a marker the database has", async () => {
+        tableErrors.set("subscriptions", { message: "timeout" });
+        tenantResults.push({ data: { id: "tenant-1", slug: "shop", metadata: { kept: 1 } }, error: null });
+        const res = await POST(request(base));
+        expect(res.status).toBe(201);
+        expect(await res.json()).toMatchObject({ partial_failure: true });
+        const [update] = tableUpdates;
+        // The status enum has no "incomplete": that update was refused, unread.
+        expect(update.row).not.toHaveProperty("status");
+        expect(update.row.metadata).toMatchObject({ kept: 1, signup_incomplete: { error: "subscription: timeout" } });
+        expect(reportOrderError).toHaveBeenCalledWith(expect.any(Error), { operation: "signup-setup-incomplete", tenantId: "tenant-1" });
+    });
+
+    it("reports when the mark itself could not be saved", async () => {
+        tableErrors.set("wallet", { message: "timeout" });
+        tableErrors.set("tenants", { message: "read only" });
+        const res = await POST(request(base));
+        expect((await res.json()).setup_errors).toEqual(["wallet: timeout", "tenants.metadata: read only"]);
+        expect(reportOrderError).toHaveBeenCalledWith(expect.any(Error), { operation: "signup-mark-incomplete", tenantId: "tenant-1" });
     });
 
     it("refuses a trade that is not on the list", async () => {

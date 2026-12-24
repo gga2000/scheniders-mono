@@ -22,6 +22,7 @@ export type Database = {
           consent_text_version: string | null
           created_at: string
           customer_name: string | null
+          delivery_fee_iqd: number | null
           governorate: string | null
           id: string
           items: Json
@@ -42,6 +43,7 @@ export type Database = {
           consent_text_version?: string | null
           created_at?: string
           customer_name?: string | null
+          delivery_fee_iqd?: number | null
           governorate?: string | null
           id?: string
           items?: Json
@@ -62,6 +64,7 @@ export type Database = {
           consent_text_version?: string | null
           created_at?: string
           customer_name?: string | null
+          delivery_fee_iqd?: number | null
           governorate?: string | null
           id?: string
           items?: Json
@@ -2554,6 +2557,32 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "customer_whitelist_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      day_brief_seen: {
+        Row: {
+          day: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          day: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          day?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_brief_seen_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -10499,6 +10528,7 @@ export type Database = {
           visitors: number
         }[]
       }
+      alert_delivery_problems: { Args: { p_now?: string }; Returns: Json }
       apply_store_config_v2_patch: {
         Args: {
           p_is_draft: boolean
@@ -10554,6 +10584,7 @@ export type Database = {
           _city?: string
           _consent_text_version?: string
           _customer_name?: string
+          _delivery_fee_iqd?: number
           _governorate?: string
           _items: Json
           _locale?: string
@@ -10938,6 +10969,12 @@ export type Database = {
           month: string
         }[]
       }
+      day_brief_facts: {
+        Args: { p_now?: string; p_tenant_id: string }
+        Returns: Json
+      }
+      get_day_brief: { Args: { p_tenant_id: string }; Returns: Json }
+      mark_day_brief_seen: { Args: { p_tenant_id: string }; Returns: undefined }
       get_dashboard_metrics:
         | { Args: { p_range?: string }; Returns: Json }
         | { Args: { p_range: string; p_tenant_id: string }; Returns: Json }

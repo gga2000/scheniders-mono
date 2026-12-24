@@ -1,0 +1,36 @@
+// The day brief's strings: the card on the first open of the day
+// (components/day-brief). Merged into lib/i18n-ar.ts; English is in
+// i18n-day-brief.en.ts.
+
+export const ar: Record<string, string> = {
+    "dayBrief.open": "ملخص الصباح",
+    "dayBrief.openFailed": "الملخص ما انفتح. جرّب مرة ثانية.",
+    "dayBrief.night.owner": "وانت نايم إجاك",
+    "dayBrief.night.team": "بالليل إجانا",
+    "dayBrief.yesterday.line": "البارحة إجانا",
+    "dayBrief.orders": "{count} طلب",
+    "dayBrief.orders.one": "طلب واحد",
+    "dayBrief.orders.two": "طلبين",
+    "dayBrief.orders.few": "{count} طلبات",
+    "dayBrief.work.line": "هاي الشغلات",
+    "dayBrief.work.big": "تنتظرك اليوم",
+    "dayBrief.calm.line": "الوضع هادئ لهسه",
+    "dayBrief.calm.big": "ماكو شي ينتظرك",
+    "dayBrief.hour.am": "{hour} ص",
+    "dayBrief.hour.pm": "{hour} م",
+    "dayBrief.chart": "الطلبات بالساعة",
+    "dayBrief.yesterday": "البارحة",
+    "dayBrief.yesterday.orders": "طلب",
+    "dayBrief.yesterday.orders.few": "طلبات",
+    "dayBrief.yesterday.delivered": "وصلت",
+    "dayBrief.yesterday.sales": "المبيعات د.ع",
+    "dayBrief.sales.show": "إظهار المبيعات",
+    "dayBrief.sales.hide": "إخفاء المبيعات",
+    "dayBrief.waiting": "تنتظر تأكيدك",
+    "dayBrief.waiting.go": "أكّدها",
+    "dayBrief.toPack": "جاهزة للتغليف",
+    "dayBrief.toPack.go": "جهّزها",
+    "dayBrief.returns": "مرتجعات وصلت",
+    "dayBrief.returns.one": "مرتجع وصل",
+    "dayBrief.returns.go": "استلمها",
+};

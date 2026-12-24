@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-06. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Scheniders Signature — State-of-the-Art Audit & Upgrade Plan
 
 **Date:** 2026-09-06 · **Template:** `scheniders_signature` (`apps/platform/lib/store-templates/scheniders-signature.ts`) · **Live ground truth:** https://scheniders-storefront.vercel.app (tenant `scheniders-iraq`, published `store_config_v2` rev 19, no draft) · **Author:** Claude (audit only — no code or config changed).

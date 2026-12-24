@@ -2,16 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest } from "@/lib/api-auth";
-import { lockedBecause } from "@/lib/billing-lock-label";
-import { monthOf } from "@/lib/baghdad-day";
+import { lastDaysStart, monthOf } from "@/lib/baghdad-day";
 import { monthsEnding } from "@/lib/console-stats";
 import { everyRow } from "@/lib/every-row";
-import { formatIQD } from "@/lib/format";
 import { CUSTOMER_SHOP } from "@/lib/customer-shops";
 import { effectiveStatus } from "@/lib/effective-status";
+import { RISK_LISTED_FROM, riskReasons, riskScore, type ShopAtRisk } from "@/lib/shops-at-risk";
+import { CALL_OUTCOMES } from "@/lib/support";
 
 interface TenantRow {
   id: string;
+  display_id: number | null;
+  /** The owner's phone, in full for every active admin, as Subscriptions and Trials show it. */
+  contact_phone: string | null;
   business_name: string;
   plan: string;
   status: string;
@@ -32,6 +35,14 @@ interface WalletRow {
   threshold_iqd: number;
 }
 
+/** A call staff logged (support_calls), whichever screen it was logged from. */
+const callRowSchema = z.object({
+  tenant_id: z.string(),
+  admin_name: z.string(),
+  outcome: z.enum(CALL_OUTCOMES),
+  created_at: z.string(),
+});
+
 export async function GET(request: NextRequest) {
   const auth = await requireAdminFromRequest(request);
   if (auth instanceof NextResponse) return auth;
@@ -45,11 +56,11 @@ export async function GET(request: NextRequest) {
 
     // Every list is read to its last row and a failed read throws: a short or
     // empty list here would say "no shops at risk" when the truth is unknown.
-    const [tenants, wallets, ordersResult, locksResult] = await Promise.all([
+    const [tenants, wallets, ordersResult, locksResult, callRows] = await Promise.all([
       everyRow<TenantRow>((from, to) =>
         supabase
           .from("tenants")
-          .select("id, business_name, plan, status, restrictions, city, created_at, staff_health_parts")
+          .select("id, display_id, contact_phone, business_name, plan, status, restrictions, city, created_at, staff_health_parts")
           // The demo store and prospect stores (lib/customer-shops) are never shops at risk.
           .match(CUSTOMER_SHOP)
           .order("id")
@@ -71,6 +82,18 @@ export async function GET(request: NextRequest) {
         .gte("created_at", twentyFourHoursAgo),
       // The same lock rule as the Merchants list and the shop page.
       supabase.rpc("admin_locked_shops"),
+      // Every call logged today, on the Baghdad day, newest first: one read
+      // for the whole list. A failed one fails the page: "nobody called" when
+      // the truth is unknown gets a shop called twice.
+      everyRow<unknown>((from, to) =>
+        supabase
+          .from("support_calls")
+          .select("tenant_id, admin_name, outcome, created_at")
+          .gte("created_at", lastDaysStart(1, now))
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to)
+      ),
     ]);
 
     if (ordersResult.error) throw ordersResult.error;
@@ -80,6 +103,12 @@ export async function GET(request: NextRequest) {
 
     // Build lookup maps
     const tenantMap = new Map(tenants.map((t) => [t.id, t]));
+    const calledToday = new Map<string, ShopAtRisk["called_today"]>();
+    for (const call of z.array(callRowSchema).parse(callRows)) {
+      if (!calledToday.has(call.tenant_id)) {
+        calledToday.set(call.tenant_id, { by: call.admin_name, at: call.created_at, outcome: call.outcome });
+      }
+    }
     const walletMap = new Map(wallets.map((w) => [w.tenant_id, w]));
 
     // ---------------------------------------------------------------------------
@@ -98,61 +127,35 @@ export async function GET(request: NextRequest) {
     // Risk Scoring
     // ---------------------------------------------------------------------------
 
-    const riskIndicators: {
-      tenant_id: string;
-      business_name: string;
-      risk_score: number;
-      reasons: string[];
-      balance_iqd: number;
-      plan: string;
-    }[] = [];
+    const riskIndicators: ShopAtRisk[] = [];
 
     for (const tenant of tenants) {
       // A cancelled shop has already left: it is no longer at risk of leaving.
       if (tenant.status === "cancelled") continue;
-      let riskScore = 0;
-      const reasons: string[] = [];
-
       const wallet = walletMap.get(tenant.id);
-
-      // +3 if the wallet is under its alert amount. Said in the Merchants
-      // page's words ("Wallet under 5,000 IQD"), with this wallet's amount.
-      if (wallet && wallet.balance_iqd < wallet.threshold_iqd) {
-        riskScore += 3;
-        reasons.push(`Wallet under ${formatIQD(wallet.threshold_iqd)}`);
-      }
-
-      // +2 if no real order in the 30 Baghdad days that end today: the orders
-      // the health score counts, never the plan's usage counter, which misses
-      // store checkout orders and keeps removed ones.
-      if (tenant.staff_health_parts.orders === 0) {
-        riskScore += 2;
-        reasons.push("No orders in 30 days");
-      }
-
-      // +2 if suspended
-      if (tenant.status === "suspended") {
-        riskScore += 2;
-        reasons.push("On hold");
-      }
-
-      // +3 if locked: the shop cannot take orders until it pays.
-      const lock = locked[tenant.id];
-      if (lock) {
-        riskScore += 3;
-        reasons.push(lockedBecause(lock));
-      }
-
-      if (riskScore >= 3) {
-        riskIndicators.push({
-          tenant_id: tenant.id,
-          business_name: tenant.business_name,
-          risk_score: riskScore,
-          reasons,
-          balance_iqd: wallet?.balance_iqd ?? 0,
-          plan: tenant.plan,
-        });
-      }
+      // No orders: no real order in the 30 Baghdad days that end today, the
+      // orders the health score counts, never the plan's usage counter, which
+      // misses store checkout orders and keeps removed ones.
+      const reasons = riskReasons({
+        status: tenant.status,
+        wallet,
+        orders: tenant.staff_health_parts.orders,
+        lock: locked[tenant.id],
+      });
+      const score = riskScore(reasons);
+      if (score < RISK_LISTED_FROM) continue;
+      riskIndicators.push({
+        tenant_id: tenant.id,
+        display_id: tenant.display_id,
+        business_name: tenant.business_name,
+        plan: tenant.plan,
+        risk_score: score,
+        reasons,
+        balance_iqd: wallet?.balance_iqd ?? 0,
+        threshold_iqd: wallet?.threshold_iqd ?? 0,
+        owner_phone: tenant.contact_phone?.trim() || null,
+        called_today: calledToday.get(tenant.id) ?? null,
+      });
     }
 
     // Sort by risk score descending
