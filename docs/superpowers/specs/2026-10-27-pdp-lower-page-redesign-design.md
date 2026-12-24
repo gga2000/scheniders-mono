@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-10-27. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # PDP lower-page redesign (express product page) — design
 
 Date: 2026-10-27 (written 2026-10-28, revised 2026-10-28 after two spec reviews) · Tenant: scheniders-iraq ·

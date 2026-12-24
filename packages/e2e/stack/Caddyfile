@@ -2,12 +2,22 @@
 	admin off
 	auto_https off
 }
+# A new connection for every request. The API closes a connection it finds idle,
+# and a request the gateway sends down one at that moment is lost with an empty
+# 502: a sign-up then leaves a shop without a wallet, one run in several.
+(backend) {
+	reverse_proxy localhost:{args[0]} {
+		transport http {
+			keepalive off
+		}
+	}
+}
 :54321 {
 	handle_path /rest/v1/* {
-		reverse_proxy localhost:54323
+		import backend 54323
 	}
 	handle_path /auth/v1/* {
-		reverse_proxy localhost:54324
+		import backend 54324
 	}
 	# Storage says nothing about other origins itself; the hosted gateway does it, so a browser can upload.
 	handle_path /storage/v1/* {
@@ -19,13 +29,13 @@
 			respond 204
 		}
 		handle {
-			reverse_proxy localhost:54325
+			import backend 54325
 		}
 	}
 	# up.sh waits on this: the API has read the schema and answers through the gateway.
 	handle /ready {
 		rewrite * /plan_limits?limit=1
-		reverse_proxy localhost:54323
+		import backend 54323
 	}
 	# Vercel's bot check asks here for its verdict (OVERRIDE_BOTID_SERVER_URL).
 	handle /bot-protection/* {

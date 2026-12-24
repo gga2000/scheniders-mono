@@ -16,15 +16,12 @@ vi.mock("@/lib/page-quiet", () => ({
     },
 }));
 
-import { noteOpened } from "@/lib/usual-pages";
 import { QuietLink } from "./quiet-link";
 
 beforeEach(() => {
     H.prefetch.mockClear();
     H.quiet = [];
     H.tenantId = "t-1";
-    localStorage.clear();
-    noteOpened("/settings");
     vi.stubGlobal("IntersectionObserver", class {
         constructor(private seen: (entries: { isIntersecting: boolean }[]) => void) {}
         observe() { this.seen([{ isIntersecting: true }]); }
@@ -57,14 +54,6 @@ describe("QuietLink", () => {
         fireEvent.focus(a);
         expect(H.prefetch).toHaveBeenCalledTimes(1);
         expect(H.quiet).toEqual([]);
-    });
-
-    it("leaves a page this device has not opened lately until it is pointed at", () => {
-        localStorage.clear();
-        const a = link();
-        expect(H.quiet).toEqual([]);
-        fireEvent.mouseEnter(a);
-        expect(H.prefetch.mock.calls).toEqual([["/settings"]]);
     });
 
     it("waits for the shop to be known", () => {

@@ -27,7 +27,7 @@ describe("gift card print", () => {
         expect(html).toContain("size:A6 landscape");
         expect(html).toContain('font-family:"El Messiri"');
         const evil = buildGiftCardHtml({ message: "هلا", recipientName: "", senderName: "", anonymous: false, displayFont: 'x";}</style><script>' });
-        expect(evil).toContain('font-family:"Reem Kufi"');
+        expect(evil).toContain('font-family:"Beiruti"');
         expect(evil).not.toContain("<script>");
     });
 

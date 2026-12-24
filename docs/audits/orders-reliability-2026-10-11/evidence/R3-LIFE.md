@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # R3 — ORDER LIFECYCLE & DATA INTEGRITY (read-only; DB reads 2026-10-10 22:43–23:08Z; scratch r3-life/c5_enumeration.csv)
 LOG RETENTION: postgres + edge logs queryable back to ≥2026-07-15 (06-07 empty) — NOT 1 day.
 
