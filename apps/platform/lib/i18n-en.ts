@@ -6172,6 +6172,8 @@ export const en: Record<string, string> = {
     "settings.biz.save": "Save changes",
     "settings.biz.planName": "{plan} plan",
     "settings.biz.trialLeft": "{count} days left in trial",
+    "settings.biz.trialLeft.zero": "Trial ends today",
+    "settings.biz.trialLeft.one": "1 day left in trial",
     "settings.biz.slug": "Store link",
     "settings.biz.info": "Business info",
     "settings.biz.name": "Business name",

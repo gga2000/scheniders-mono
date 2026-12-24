@@ -17,6 +17,7 @@ import { useSettingsAttention, useStoreSnapshot } from "@/hooks/use-settings-att
 import { readSetting, useSettings } from "@/hooks/use-settings";
 import { useTenant } from "@/hooks/use-tenant";
 import { useWaseetAccess } from "@/hooks/use-waseet-access";
+import { trialDaysLeft } from "@/lib/billing/trial-days";
 import { settingsHref, type SettingsSectionId } from "@/lib/settings-sections";
 import type { SettingsAttentionItem } from "@/lib/settings-attention";
 import { supabase } from "@/lib/supabase";
@@ -38,11 +39,6 @@ function useActiveMemberCount() {
             return count ?? 0;
         },
     });
-}
-
-function trialDaysLeft(trialEndsAt: string | null): number | null {
-    if (!trialEndsAt) return null;
-    return Math.max(0, Math.ceil((new Date(trialEndsAt).getTime() - Date.now()) / 86_400_000));
 }
 
 const hour = (h: number) => `${String(h === 24 ? 0 : h).padStart(2, "0")}:00`;
@@ -82,7 +78,7 @@ export function SettingsOverview() {
     const planLine = tenant
         ? [
               t("settings.biz.planName", { plan: planName(tenant.plan, language) }),
-              days !== null ? t("settings.biz.trialLeft", { count: days }) : t(`settings.biz.status.${tenant.status}`, tenant.status),
+              days !== null ? t("settings.biz.trialLeft", { count: Math.max(0, days) }) : t(`settings.biz.status.${tenant.status}`, tenant.status),
               lock?.balance_iqd == null
                   ? null
                   : lock.balance_iqd < 0

@@ -7,7 +7,8 @@ import { useLanguage } from "@/hooks/use-language";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { isBillingExempt } from "@/lib/billing-exempt";
 import { BILLING_PAY_PATH, BILLING_SETTINGS_PATH } from "@/lib/billing/lock-routes";
-import { daysUntil } from "@/components/settings/billing/billing-format";
+import { hasPassed } from "@/components/settings/billing/billing-format";
+import { trialDaysLeft } from "@/lib/billing/trial-days";
 
 /**
  * The trial countdown in the top bar (handoff A1): always in view while the
@@ -21,6 +22,8 @@ export function TrialChip() {
     const { data: tenant } = useTenant();
     const playApp = usePlayApp();
     if (!tenant || tenant.status !== "trial" || isBillingExempt(tenant.plan) || !tenant.trial_ends_at) return null;
+    // Once the trial has ended the lock line takes over.
+    if (hasPassed(tenant.trial_ends_at)) return null;
     const daysLeft = trialDaysLeft(tenant.trial_ends_at);
     if (daysLeft === null) return null;
     const label = t("billing.trialChip", { left: t("billing.trial.daysLeft", { count: daysLeft }) });
@@ -38,9 +41,4 @@ export function TrialChip() {
             <span className="hidden md:inline">{label}</span>
         </Link>
     );
-}
-
-/** Whole days left in a running trial (today counts as one), or null once it has ended. */
-function trialDaysLeft(trialEndsAt: string): number | null {
-    return Date.parse(trialEndsAt) > Date.now() ? daysUntil(trialEndsAt) : null;
 }

@@ -5,7 +5,8 @@ import { planName } from "@scheniders/shared/plans";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { PlanLimitsData, SubscriptionData } from "@/hooks/use-billing";
-import { daysUntil, formatBillingDate, hasPassed } from "./billing-format";
+import { trialDaysLeft } from "@/lib/billing/trial-days";
+import { formatBillingDate, hasPassed } from "./billing-format";
 
 const STATUS_STYLE: Record<string, string> = {
     trial: "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
@@ -50,7 +51,7 @@ export function PlanCard({
     // 0 = no order cap: the trial ends on its date only (handoff A1).
     const trialCap = plan?.trial_order_cap ?? 0;
 
-    const daysLeft = trialEndsAt ? daysUntil(trialEndsAt) : null;
+    const daysLeft = trialDaysLeft(trialEndsAt);
 
     return (
         <div className="pastel-card p-6" data-testid="billing-plan-card">
