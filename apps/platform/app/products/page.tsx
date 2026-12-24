@@ -53,7 +53,6 @@ import { FilterBottomSheet } from "@/components/products/filter-bottom-sheet";
 import { ProductDeleteDialog } from "@/components/products/product-delete-dialog";
 import { BulkActionsBar } from "@/components/products/bulk-actions-bar";
 import { ExportMenu } from "@/components/products/export-menu";
-import { AbcTierProvider } from "@/components/products/abc-tier-context";
 import { exportToCSV, exportToExcel, printProductReport } from "@/lib/export-utils";
 import { PageSkeleton, TableSkeleton } from "@scheniders/ui/skeletons";
 
@@ -1173,7 +1172,6 @@ function ProductsContent() {
                                     )}
                                 </div>
                             ) : viewMode === "grid" ? (
-                                <AbcTierProvider products={products}>
                                 <VirtualizedProductGrid
                                     products={filteredProducts}
                                     selectedIds={selectedIds}
@@ -1191,9 +1189,7 @@ function ProductsContent() {
                                     groupByCategory={gridGroupByCategory}
                                     categories={categories || []}
                                 />
-                                </AbcTierProvider>
                             ) : viewMode === "list" ? (
-                                <AbcTierProvider products={products}>
                                 <VirtualizedProductList
                                     products={filteredProducts}
                                     selectedIds={selectedIds}
@@ -1208,9 +1204,7 @@ function ProductsContent() {
                                     onVisibilityToggle={handleVisibilityToggle}
                                     onReorder={sortBy === "displayOrder" && canEditProducts ? handleReorder : undefined}
                                 />
-                                </AbcTierProvider>
                             ) : viewMode === "category" ? (
-                                <AbcTierProvider products={products}>
                                 <CategoryGroupedView
                                     products={filteredProducts}
                                     categories={categories || []}
@@ -1224,7 +1218,6 @@ function ProductsContent() {
                                     onDelete={canManageProducts ? handleDeleteProduct : undefined}
                                     onVisibilityToggle={handleVisibilityToggle}
                                 />
-                                </AbcTierProvider>
                             ) : viewMode === "kanban" ? (
                                 <KanbanStockBoard
                                     products={filteredProducts}

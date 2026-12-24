@@ -92,54 +92,6 @@ export function generateOrderId(
 // ORDER VALIDATION
 // =============================================
 
-/**
- * Check if an order has valid required fields
- */
-export function isValidOrder(order: Partial<Order>): boolean {
-    return !!(
-        order.customer_name &&
-        order.phone &&
-        order.items &&
-        order.items.length > 0
-    );
-}
-
-/**
- * Get validation errors for an order
- */
-export function getOrderValidationErrors(order: Partial<Order>): string[] {
-    const errors: string[] = [];
-
-    if (!order.customer_name?.trim()) {
-        errors.push("Customer name is required");
-    }
-
-    if (!order.phone?.trim()) {
-        errors.push("Phone number is required");
-    }
-
-    if (!order.items || order.items.length === 0) {
-        errors.push("At least one item is required");
-    }
-
-    return errors;
-}
-
 // =============================================
 // STATUS UTILITIES
 // =============================================
-
-/**
- * Check if an order is in a final state (delivered, rejected, completed, cancelled)
- */
-export function isOrderFinal(status: Order["status"]): boolean {
-    return ["delivered", "rejected", "completed", "cancelled"].includes(status);
-}
-
-/**
- * Check if an order is active (not archived and not in final state)
- */
-export function isOrderActive(order: Order): boolean {
-    return !order.is_archived && !isOrderFinal(order.status);
-}
-
