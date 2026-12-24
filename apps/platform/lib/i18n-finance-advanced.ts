@@ -1,8 +1,7 @@
 // Strings of the advanced Finances tabs «Profit analysis» and «Print & ship»,
 // merged into both dictionaries like the Finances summary strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "finadv.orders": "{count} orders",
     "finadv.orders.one": "1 order",
     "finadv.margin": "{pct} margin",
@@ -110,7 +109,7 @@ const en: Record<string, string> = {
     "finadv.print.old.sub": "Print it now so it is not late to the customer.",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "finadv.orders": "{count} طلب",
     "finadv.orders.one": "طلب واحد",
     "finadv.orders.two": "طلبين",
@@ -232,7 +231,3 @@ const ar: Record<string, string> = {
     "finadv.print.old": "أقدم طلب بدون ملصق صارله {n} ساعة ينتظر.",
     "finadv.print.old.sub": "اطبعه هسه حتى ما يتأخر على الزبون.",
 };
-
-export function financeAdvancedTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

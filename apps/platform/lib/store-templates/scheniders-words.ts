@@ -93,13 +93,6 @@ export const SCHENIDERS_WORDS: ContentPack = {
             en: "Scheniders is a perfume house from Baghdad. We hand-pick from the world's finest houses and wear-test every scent ourselves before it reaches you. Every order ships with a free tester to try with the courier present; if it isn't for you, return it within a week for a full refund. Cash on delivery, to every governorate.",
         },
     },
-    founder: {
-        quote_i18n: {
-            ar: "نجرّب كل عطر بأنفسنا قبل ما يوصلكم — العطر اللي ما يثبت طول اليوم ما يدخل المتجر.",
-            en: "We wear-test every perfume ourselves before it reaches you — a scent that fades through the day never makes the store.",
-        },
-        role_i18n: { ar: "المؤسِّس", en: "Founder" },
-    },
     pillars: [
         {
             title_i18n: { ar: "الجودة الفائقة", en: "Superior quality" },

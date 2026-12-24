@@ -22,7 +22,7 @@ export const giftsPack: ContentPack = {
     },
     match: [/flower|florist|gift|bouquet|balloon|ورد|زهور|هدايا|هدية|باقات|بالون/i],
     hero: {
-        headline_i18n: { ar: "خلّي الهدية تحچي عنك", en: "Let the gift speak for you" },
+        headline_i18n: { ar: "خلّي الهدية تحجي عنك", en: "Let the gift speak for you" },
         sub_i18n: {
             ar: "اختار المناسبة والهدية، ونوصلها لباب البيت.",
             en: "Pick the occasion and the gift, and we bring it to the door.",
@@ -42,13 +42,6 @@ export const giftsPack: ContentPack = {
             ar: "ميلاد، مولود، تخرج، أو بس حتى تفرّح أحد: اختار الهدية ونوصلها.",
             en: "A birthday, a new baby, a graduation, or just to make someone smile: pick the gift and we bring it.",
         },
-    },
-    founder: {
-        quote_i18n: {
-            ar: "الهدية مو بس شي يوصل، هي كلمة توصل.",
-            en: "A gift is not just a parcel that arrives; it is a word that arrives.",
-        },
-        role_i18n: { ar: "المؤسِّس", en: "Founder" },
     },
     pillars: [
         {
@@ -106,7 +99,7 @@ export const giftsPack: ContentPack = {
         {
             q_i18n: { ar: "شلون أتابع طلبي؟", en: "How do I track my order?" },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب.",
+                ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب.",
                 en: "From the order-tracking page with your phone and order number.",
             },
         },
@@ -149,9 +142,9 @@ export const giftsPack: ContentPack = {
         feature_title_i18n: { ar: "شنو بيها؟", en: "What is in it?" },
     },
     bestsellers: {
-        eyebrow_i18n: { ar: "الأكثر إهداءً", en: "Most gifted" },
-        heading_i18n: { ar: "هدايا يحبونها", en: "Gifts people love" },
-        sub_i18n: { ar: "اللي ينطلب أكثر للمناسبات", en: "What is chosen most for occasions" },
+        eyebrow_i18n: { ar: "من متجرنا", en: "From our store" },
+        heading_i18n: { ar: "هدايا تفرّح", en: "Gifts that delight" },
+        sub_i18n: { ar: "اختار الهدية ونوصلها لباب البيت", en: "Pick the gift and we bring it to the door" },
     },
     spotlights: [
         { slug: "bouquets", name_i18n: { ar: "باقات", en: "Bouquets" } },
@@ -209,18 +202,18 @@ export const giftsPack: ContentPack = {
         },
     ],
     gift_messages: [
-        { occasion: "birthday", text_i18n: { ar: "كل سنة وإنت أحلى، عيد ميلاد سعيد.", en: "Happy birthday, every year sweeter.", ku: "ساڵت پیرۆز، هەموو ساڵێک جوانتر." } },
+        { occasion: "birthday", text_i18n: { ar: "كل سنة وانت أحلى، عيد ميلاد سعيد.", en: "Happy birthday, every year sweeter.", ku: "ساڵت پیرۆز، هەموو ساڵێک جوانتر." } },
         { occasion: "birthday", text_i18n: { ar: "عسى أيامك كلها ورد.", en: "May all your days bloom.", ku: "با هەموو ڕۆژەکانت گوڵ بن." } },
         { occasion: "baby", text_i18n: { ar: "ألف مبروك المولود، يتربى بعزّكم.", en: "Congratulations on the new baby.", ku: "پیرۆز بێت منداڵە نوێیەکە." } },
         { occasion: "baby", text_i18n: { ar: "الحمد لله على السلامة، نوّر البيت.", en: "So glad you are both well. Welcome, little one.", ku: "سوپاس بۆ خوا بۆ سەلامەتی، ماڵەکەتان ڕووناک بوو." } },
-        { occasion: "grad", text_i18n: { ar: "مبروك التخرج، تعبك ما راح.", en: "Congratulations, all that work paid off.", ku: "دەرچوونت پیرۆز بێت، ماندووبوونت بە فیڕۆ نەچوو." } },
+        { occasion: "grad", text_i18n: { ar: "مبروك التخرج، تعبك ما راح بلاش.", en: "Congratulations, all that work paid off.", ku: "دەرچوونت پیرۆز بێت، ماندووبوونت بە فیڕۆ نەچوو." } },
         { occasion: "grad", text_i18n: { ar: "فخورين بيك، والجاي أحلى.", en: "So proud of you. The best is ahead.", ku: "شانازیت پێوە دەکەین، داهاتوو جوانترە." } },
-        { occasion: "love", text_i18n: { ar: "آسف، وإنت تستاهل كل الورد.", en: "I'm sorry. You deserve every flower.", ku: "ببورە، تۆ شایەنی هەموو گوڵێکیت." } },
+        { occasion: "love", text_i18n: { ar: "آسف، وانت تستاهل كل الورد.", en: "I'm sorry. You deserve every flower.", ku: "ببورە، تۆ شایەنی هەموو گوڵێکیت." } },
         { occasion: "love", text_i18n: { ar: "بس حبيت أذكّرك إنك غالي.", en: "Just reminding you how dear you are.", ku: "تەنها ویستم بیرت بخەمەوە کە چەند خۆشەویستیت." } },
         { occasion: "wedding", text_i18n: { ar: "ألف مبروك، بالرفاه والبنين.", en: "Congratulations, wishing you a lifetime together.", ku: "پیرۆز بێت، ژیانێکی خۆش بەیەکەوە." } },
-        { occasion: "eid", text_i18n: { ar: "عيدكم مبارك، وكل عام وإنتم بخير.", en: "Eid Mubarak, may every year find you well.", ku: "جەژنتان پیرۆز بێت." } },
-        { occasion: "mother", text_i18n: { ar: "كل عام وإنتِ تاج راسي يمّه.", en: "Happy Mother's Day, Mum.", ku: "ڕۆژی دایکان پیرۆز بێت دایکە." } },
-        { occasion: "thanks", text_i18n: { ar: "شكراً على كل شي، ما أنساها.", en: "Thank you for everything. I won't forget it.", ku: "سوپاس بۆ هەموو شتێک، لەبیری ناکەم." } },
+        { occasion: "eid", text_i18n: { ar: "عيدكم مبارك، وكل عام وانتم بخير.", en: "Eid Mubarak, may every year find you well.", ku: "جەژنتان پیرۆز بێت." } },
+        { occasion: "mother", text_i18n: { ar: "كل عام وانتي تاج راسي يمّه.", en: "Happy Mother's Day, Mum.", ku: "ڕۆژی دایکان پیرۆز بێت دایکە." } },
+        { occasion: "thanks", text_i18n: { ar: "شكراً على كل شي، ما أنساها إلك.", en: "Thank you for everything. I won't forget it.", ku: "سوپاس بۆ هەموو شتێک، لەبیری ناکەم." } },
         { occasion: "get_well", text_i18n: { ar: "سلامتك، ألف لا بأس عليك.", en: "Get well soon.", ku: "خوا شیفات بدات، زوو چاک ببیتەوە." } },
     ],
 };

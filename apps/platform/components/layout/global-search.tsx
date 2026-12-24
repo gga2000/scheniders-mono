@@ -312,7 +312,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
         <div ref={containerRef} className="relative w-full max-w-2xl">
             {/* Search Bar */}
             <div className={cn(
-                "flex items-center gap-3 bg-(--card-bg) rounded-full border border-(--card-border) px-4 py-2.5 transition-all",
+                "flex items-center gap-3 max-xl:gap-2 bg-(--card-bg) rounded-full border border-(--card-border) px-4 max-xl:px-2.5 py-2.5 transition-all",
                 isOpen && "ring-2 ring-(--pastel-yellow) border-transparent shadow-lg"
             )}>
                 {/* Search Icon */}

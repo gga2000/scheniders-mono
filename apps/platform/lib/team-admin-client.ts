@@ -56,3 +56,22 @@ export async function changeMemberRole(userId: string, role: UserRole, stepUpTok
     const body: unknown = await res.json().catch(() => null);
     return { ok: false, reason: asksForStepUp(body) ? "step_up" : "failed" };
 }
+
+export type ActiveChange = { ok: true } | { ok: false; reason: "step_up" | "full" | "failed" };
+
+/**
+ * Pauses a member or brings them back (POST /api/team/member-active);
+ * pausing an admin answers step_up_required until the proof comes.
+ */
+export async function setMemberActive(tenantId: string, userId: string, active: boolean, stepUpToken?: string): Promise<ActiveChange> {
+    const res = await authedFetch("/api/team/member-active", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withStepUpToken({ tenantId, userId, active }, stepUpToken)),
+    });
+    if (res.ok) return { ok: true };
+    const body: unknown = await res.json().catch(() => null);
+    if (asksForStepUp(body)) return { ok: false, reason: "step_up" };
+    const refusal = refusalReply.safeParse(body);
+    return { ok: false, reason: refusal.success && refusal.data.code === "team_full" ? "full" : "failed" };
+}

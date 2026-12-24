@@ -133,9 +133,6 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
             case "about_spotlight":
                 Object.assign(b, { title_i18n: pack.about.title_i18n, body_i18n: pack.about.body_i18n });
                 break;
-            case "founder_note":
-                Object.assign(b, { quote_i18n: pack.founder.quote_i18n, founder_role_i18n: pack.founder.role_i18n });
-                break;
             case "pillars_grid":
                 Object.assign(b, pageId === "about" ? H.pillars_about : H.pillars);
                 b.items = zipItems(b.items, pillarsFor(pageId as PageId).map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })));

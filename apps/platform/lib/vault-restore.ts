@@ -17,7 +17,7 @@ export const PRODUCT_RESTORE_COLUMNS: readonly string[] = [
     "status", "status_before_archive", "tag_color", "sku", "barcode", "slug", "is_visible", "display_order",
     "category_id", "lightfunnels_aliases", "is_supply", "product_type", "weight", "dimensions_json",
     "duration_minutes", "booking_enabled", "download_url", "file_size", "license_key_pattern",
-    "short_name", "bestseller_rank", "is_filler", "sell_unit", "unit_step", "brand", "size_ml", "display_name", "gender", "created_at",
+    "short_name", "bestseller_rank", "is_filler", "sell_unit", "unit_step", "track_serials", "brand", "size_ml", "display_name", "gender", "created_at",
     "stock_quantity", "open_box_quantity",
 ];
 

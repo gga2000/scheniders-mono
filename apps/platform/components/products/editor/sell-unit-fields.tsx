@@ -1,6 +1,7 @@
 "use client";
 
 import { SELL_UNITS, UNIT_STEPS, formatAmount, type SellUnit } from "@scheniders/shared";
+import { Switch } from "@scheniders/ui/switch";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { rescaleForUnit } from "@/lib/products/sell-unit-edit";
@@ -25,7 +26,8 @@ const chip = (on: boolean) =>
  * «تنباع بـ»: by the piece (every product so far), or by the kilo, metre or
  * litre with the smallest amount the shop sells (many-item board, idea 18).
  * Picking one keeps the kilo price and the kilos on the shelf as typed;
- * the stored numbers are whole steps (lib/products/sell-unit-edit.ts).
+ * the stored numbers are whole steps (lib/products/sell-unit-edit.ts). By the
+ * piece, a phone or device can also ask for each piece's serial number.
  */
 export function SellUnitFields({ formData, updateField, lockedReason }: SellUnitFieldsProps) {
     const { t, language } = useLanguage();
@@ -69,6 +71,15 @@ export function SellUnitFields({ formData, updateField, lockedReason }: SellUnit
             <p dir={textDir} className="mt-2 text-left text-xs text-muted">
                 {lockedReason ?? (unit ? t("sellUnit.hint", { step: formatAmount(step ?? 1, unit, lang), unit: t(`sellUnit.${unit}`) }) : t("sellUnit.pieceHint"))}
             </p>
+            {!unit && (
+                <div className="mt-3 flex items-start justify-between gap-3 border-t border-[var(--card-border)] pt-3">
+                    <label htmlFor="product-track-serials" dir={textDir} className="min-w-0 cursor-pointer text-left">
+                        <span className="block text-[13px] font-semibold text-foreground">{t("serials.track")}</span>
+                        <span className="mt-0.5 block text-xs text-muted">{t("serials.trackHint")}</span>
+                    </label>
+                    <Switch id="product-track-serials" checked={formData.track_serials} onCheckedChange={(next) => updateField("track_serials", next)} />
+                </div>
+            )}
         </div>
     );
 }

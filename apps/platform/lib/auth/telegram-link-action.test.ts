@@ -83,19 +83,19 @@ beforeEach(() => {
 
 describe("generateTelegramLinkCodeAction (F-087)", () => {
     it("refuses a deactivated admin minting a code for an active employee", async () => {
-        const result = await generateTelegramLinkCodeAction("staff-a", TENANT, undefined, callAs("deactivated-admin-a"));
+        const result = await generateTelegramLinkCodeAction("staff-a", TENANT, callAs("deactivated-admin-a"));
         expect(result.success).toBe(false);
         expect(inserted).toEqual([]);
     });
 
     it("refuses an active admin minting a code for a deactivated user", async () => {
-        const result = await generateTelegramLinkCodeAction("deactivated-staff-a", TENANT, undefined, callAs("admin-a"));
+        const result = await generateTelegramLinkCodeAction("deactivated-staff-a", TENANT, callAs("admin-a"));
         expect(result.success).toBe(false);
         expect(inserted).toEqual([]);
     });
 
     it("lets an active admin mint a code for an active employee", async () => {
-        const result = await generateTelegramLinkCodeAction("staff-a", TENANT, undefined, callAs("admin-a"));
+        const result = await generateTelegramLinkCodeAction("staff-a", TENANT, callAs("admin-a"));
         expect(result.success).toBe(true);
         expect(inserted).toHaveLength(1);
         expect(inserted[0]).toMatchObject({ table: "telegram_link_codes", user_profile_id: "staff-a", tenant_id: TENANT });

@@ -2,57 +2,61 @@
 // the app loads only the language in use (components/providers/language-provider.tsx).
 
 import { orderStatusTranslations } from "@/lib/order-status-labels";
-import { teamTranslations } from "@/lib/i18n-team";
-import { orderHistoryTranslations } from "@/lib/i18n-order-history";
-import { orderWhatsAppTranslations } from "@/lib/i18n-order-whatsapp";
-import { autoSendTranslations } from "@/lib/i18n-auto-send";
-import { shieldTranslations } from "@/lib/i18n-shield";
-import { stepUpTranslations } from "@/lib/i18n-step-up";
-import { tillTranslations } from "@/lib/i18n-till";
-import { guideTranslations } from "@/lib/i18n-guide";
-import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
-import { androidAppTranslations } from "@/lib/i18n-android-app";
-import { manyItemsTranslations } from "@/lib/i18n-many-items";
-import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
-import { financeAdvancedTranslations } from "@/lib/i18n-finance-advanced";
-import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
-import { adsTranslations } from "@/lib/i18n-ads";
-import { planTranslations } from "@/lib/i18n-plans";
-import { planGateTranslations } from "@/lib/i18n-plan-gates";
-import { whatsappTranslations } from "@/lib/i18n-whatsapp";
-import { shipExportTranslations } from "@/lib/i18n-ship-export";
-import { bookingsTranslations } from "@/lib/i18n-bookings";
-import { notificationCenterTranslations } from "@/lib/i18n-notification-center";
-import { offersTranslations } from "@/lib/i18n-offers";
-import { packingTranslations } from "@/lib/i18n-packing";
-import { productEditorTranslations } from "@/lib/i18n-product-editor";
+import { ar as teamAr } from "@/lib/i18n-team";
+import { ar as orderHistoryAr } from "@/lib/i18n-order-history";
+import { ar as orderWhatsAppAr } from "@/lib/i18n-order-whatsapp";
+import { ar as autoSendAr } from "@/lib/i18n-auto-send";
+import { ar as shieldAr } from "@/lib/i18n-shield";
+import { ar as stepUpAr } from "@/lib/i18n-step-up";
+import { ar as tillAr } from "@/lib/i18n-till";
+import { ar as guideAr } from "@/lib/i18n-guide";
+import { ar as computerSetupAr } from "@/lib/i18n-computer-setup";
+import { ar as androidAppAr } from "@/lib/i18n-android-app";
+import { ar as manyItemsAr } from "@/lib/i18n-many-items";
+import { ar as financeSummaryAr } from "@/lib/i18n-finance-summary";
+import { ar as financeAdvancedAr } from "@/lib/i18n-finance-advanced";
+import { ar as reportsSummaryAr } from "@/lib/i18n-reports-summary";
+import { ar as adsAr } from "@/lib/i18n-ads";
+import { ar as planAr } from "@/lib/i18n-plans";
+import { ar as planGateAr } from "@/lib/i18n-plan-gates";
+import { ar as whatsappAr } from "@/lib/i18n-whatsapp";
+import { ar as shipExportAr } from "@/lib/i18n-ship-export";
+import { ar as bookingsAr } from "@/lib/i18n-bookings";
+import { ar as notificationCenterAr } from "@/lib/i18n-notification-center";
+import { ar as offersAr } from "@/lib/i18n-offers";
+import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
+import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
+import { ar as packingAr } from "@/lib/i18n-packing";
+import { ar as productEditorAr } from "@/lib/i18n-product-editor";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
-    ...teamTranslations("ar"),
-    ...orderHistoryTranslations("ar"),
-    ...orderWhatsAppTranslations("ar"),
-    ...autoSendTranslations("ar"),
-    ...shieldTranslations("ar"),
-    ...stepUpTranslations("ar"),
-    ...tillTranslations("ar"),
-    ...guideTranslations("ar"),
-    ...computerSetupTranslations("ar"),
-    ...androidAppTranslations("ar"),
-    ...manyItemsTranslations("ar"),
-    ...financeSummaryTranslations("ar"),
-    ...financeAdvancedTranslations("ar"),
-    ...reportsSummaryTranslations("ar"),
-    ...adsTranslations("ar"),
-    ...planTranslations("ar"),
-    ...planGateTranslations("ar"),
-    ...whatsappTranslations("ar"),
-    ...shipExportTranslations("ar"),
-    ...bookingsTranslations("ar"),
-    ...notificationCenterTranslations("ar"),
-    ...offersTranslations("ar"),
-    ...packingTranslations("ar"),
-    ...productEditorTranslations("ar"),
+    ...teamAr,
+    ...orderHistoryAr,
+    ...orderWhatsAppAr,
+    ...autoSendAr,
+    ...shieldAr,
+    ...stepUpAr,
+    ...tillAr,
+    ...guideAr,
+    ...computerSetupAr,
+    ...androidAppAr,
+    ...manyItemsAr,
+    ...financeSummaryAr,
+    ...financeAdvancedAr,
+    ...reportsSummaryAr,
+    ...adsAr,
+    ...planAr,
+    ...planGateAr,
+    ...whatsappAr,
+    ...shipExportAr,
+    ...bookingsAr,
+    ...notificationCenterAr,
+    ...offersAr,
+    ...offerBuilderAr,
+    ...offerResultsAr,
+    ...packingAr,
+    ...productEditorAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",
@@ -6702,6 +6706,80 @@ export const ar: Record<string, string> = {
     "prime.notBack.askAll": "تذكرة وحدة عن الكل",
     "prime.notBack.arrived": "وصل، استلمه",
     "prime.notBack.primeSaysBack": "برايم تكول رجع إلك",
+    "prime.turn.waiting": "ينتظر برايم",
+    "prime.tickets.unread": "بيها رد جديد",
+    "prime.facts.place": "وين صار",
+    "prime.facts.since": "آخر حركة",
+    "prime.facts.cash": "المبلغ",
+    "prime.facts.city": "المحافظة",
+    "prime.returns.earlierLook": "ارجع للشكل السابق",
+    "prime.returns.newLook": "افتح الشكل الجديد",
+    "prime.desk.delivered": "يوصل للزبون · آخر 30 يوم",
+    "prime.desk.better": "أحسن بـ {n} نقطة من الشهر اللي قبله",
+    "prime.desk.worse": "أقل بـ {n} نقطة من الشهر اللي قبله",
+    "prime.desk.map": "خريطة التوصيل حسب المحافظة",
+    "prime.desk.arrives": "يوصل",
+    "prime.desk.parcels": "{count} طرد",
+    "prime.desk.parcels.two": "طردين",
+    "prime.desk.parcels.few": "{count} طرود",
+    "prime.desk.parcels.many": "{count} طرد",
+    "prime.desk.areaReturned": "رجع {returned} من {total}",
+    "prime.desk.areaDays": "يوصل بـ {n} يوم بالمعدل",
+    "prime.desk.legend.good": "93% وفوق",
+    "prime.desk.legend.ok": "85 إلى 93%",
+    "prime.desk.legend.warn": "80 إلى 85%",
+    "prime.desk.legend.bad": "80% وجوّه",
+    "prime.desk.legend.little": "طرود قليلة",
+    "prime.products.title": "أي منتج يرجع أكثر",
+    "prime.products.product": "المنتج",
+    "prime.products.finished": "طلع",
+    "prime.products.returned": "رجع",
+    "prime.products.reason": "أكثر سبب",
+    "prime.products.high": "يرجع هواي",
+    "prime.months.title": "نسبة الواصل بآخر ستة أشهر",
+    "prime.months.delivered": "وصل",
+    "prime.months.returned": "رجع",
+    "prime.months.hint": "وصل {delivered} ورجع {returned}",
+    "prime.dayClose.title": "إغلاق اليوم",
+    "prime.dayClose.handed": "تسلّم لبرايم",
+    "prime.dayClose.delivered": "وصل",
+    "prime.dayClose.back": "رجع",
+    "prime.dayClose.left": "باقي",
+    "prime.dayClose.cash": "نقد اليوم {amount} د.ع",
+    "prime.dayClose.copy": "انسخ",
+    "prime.dayClose.copied": "انتسخ ملخص اليوم",
+    "prime.pickup.title": "نادي مندوب برايم",
+    "prime.pickup.none": "ماكو طرود تنتظر المندوب.",
+    "prime.pickup.waiting": "{count} طرد ينتظر المندوب · {cash} د.ع",
+    "prime.pickup.waiting.one": "طرد واحد ينتظر المندوب · {cash} د.ع",
+    "prime.pickup.waiting.two": "طردين ينتظرون المندوب · {cash} د.ع",
+    "prime.pickup.waiting.few": "{count} طرود تنتظر المندوب · {cash} د.ع",
+    "prime.pickup.waiting.many": "{count} طرد ينتظر المندوب · {cash} د.ع",
+    "prime.pickup.open": "أرقام برايم والرسالة",
+    "prime.pickup.intro": "رسالة جاهزة بأرقام اليوم. دزها واتساب أو انسخها.",
+    "prime.pickup.message": "الرسالة",
+    "prime.pickup.template": "السلام عليكم، عدد الطرود الجاهزة للاستلام {count}، ومجموع مبالغها {cash} د.ع. رجاءً دزوا المندوب اليوم. {shop}",
+    "prime.pickup.numbers": "أرقام برايم",
+    "prime.pickup.edit": "عدّل",
+    "prime.pickup.noNumbers": "ما ضفت أي رقم بعد. اضغط عدّل وضيف رقم الفرع أو المندوب.",
+    "prime.pickup.noNumbersMember": "ماكو أرقام بعد. مدير المتجر يكدر يضيفها.",
+    "prime.pickup.whatsapp": "دزها واتساب",
+    "prime.pickup.copy": "انسخ الرسالة",
+    "prime.pickup.copied": "انتسخت الرسالة",
+    "prime.pickup.name.branch": "الفرع",
+    "prime.pickup.name.driver": "مندوب الاستلام",
+    "prime.pickup.name.accounts": "الحسابات",
+    "prime.pickup.contactName": "الاسم",
+    "prime.pickup.contactPhone": "الرقم",
+    "prime.pickup.remove": "شيل الرقم",
+    "prime.pickup.add": "ضيف رقم",
+    "prime.pickup.wording": "نص الرسالة كل مرة",
+    "prime.pickup.wordingHint": "{count} عدد الطرود، {cash} المبلغ، {shop} اسم متجرك. تنكتب وحدها.",
+    "prime.pickup.badNumber": "اكو رقم أو اسم مو صحيح. راجعهم وجرّب مرة ثانية.",
+    "prime.pickup.saveFailed": "ما كدرنا نحفظ الأرقام. جرّب مرة ثانية.",
+    "prime.pickup.saved": "انحفظت الأرقام",
+    "prime.pickup.save": "حفظ",
+    "prime.pickup.saving": "دا نحفظ…",
     "prime.turn.shop": "بانتظار ردّك",
     "prime.turn.prime": "ينتظر برايم من {count} يوم",
     "prime.turn.prime.two": "ينتظر برايم من يومين",
@@ -7235,6 +7313,7 @@ export const ar: Record<string, string> = {
     "billing.trial.ordersUsed.few": "{used} من {count} طلبات",
     "billing.trial.ordersUsed.many": "{used} من {count} طلب",
     "billing.trial.note": "التجربة تخلص بعد {days} أيام أو {cap} طلب، يا هو الأسبق. بعدها ينخصم {amount} من محفظتك للشهر الأول.",
+    "billing.trial.noteEnded": "تجربتك المجانية خلصت. شهرك الأول يبدي أول ما ينخصم {amount} من محفظتك.",
     "billing.trial.noteNoCap": "تجربتك مجانية {days} أيام على باقة الفريق كاملة، بلا حد للطلبات. بعدها ينخصم {amount} من محفظتك للشهر الأول.",
     "billing.period.next": "التجديد القادم",
     "billing.period.nextNote": "ينخصم {amount} من محفظتك يوم {date}",
@@ -7737,6 +7816,10 @@ export const ar: Record<string, string> = {
     "common.edit": "تعديل",
     "common.close": "إغلاق",
     "common.loading": "دا نحمّل...",
+    "auth.missing.title": "حسابك بعده مو مربوط بمتجر",
+    "auth.missing.body": "دخلت بهذا الإيميل، بس ما لكينا متجر عليه.",
+    "auth.missing.help": "إذا تشتغل ويا متجر، اطلب من صاحبه يدزلك دعوة من صفحة الفريق. وإذا النت ضعيف، جرّب مرة ثانية.",
+    "auth.missing.signOut": "اطلع وادخل بحساب ثاني",
     "auth.denied.title": "ما عندك صلاحية لهاي الصفحة",
     "auth.denied.body": "حسابك ما يكدر يفتحها. اطلب من صاحب المتجر يعطيك صلاحية من صفحة الفريق.",
     "auth.denied.back": "رجوع للطلبات",

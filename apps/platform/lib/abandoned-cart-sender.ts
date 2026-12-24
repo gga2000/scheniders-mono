@@ -8,7 +8,7 @@
  */
 
 import { env, providerBaseUrls } from "./env";
-import { formatPhoneForInterakt, sharedSenderAllows, type SendTemplateResult } from "./interakt";
+import { formatPhoneForInterakt, productText, sharedSenderAllows, type SendTemplateResult } from "./interakt";
 import { SHOP_DAILY_CAP_REACHED, takeDailySendSlot, whatsappSendRefusal } from "./whatsapp-wallet";
 import { cartItemsSubtotal, type AbandonedCartItem } from "@scheniders/shared";
 import { WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
@@ -49,7 +49,7 @@ function sanitizeVar(value: string): string {
 
 function itemsList(items: AbandonedCartItem[]): string {
   return items
-    .map((i) => (i.quantity > 1 ? `${i.name} × ${i.quantity}` : i.name))
+    .map((i) => (i.quantity > 1 ? `${productText(i.name)} × ${i.quantity}` : productText(i.name)))
     .join("، ");
 }
 

@@ -61,7 +61,7 @@ describe("menu template", () => {
             expect(WEIGHT_COMPLETE_FONTS.has(f ?? ""), f).toBe(true);
         }
         expect(colors.surface).toBe("#fff9ef");
-        expect(colors.primary).toBe("#5f7f22");
+        expect(colors.primary).toBe("#5b7a20");
     });
 
     it("is what a food seller starts from", () => {

@@ -193,18 +193,18 @@ describe("video_block — the schema stays additive", () => {
 });
 
 describe("hero_video — the background film", () => {
-  it("falls back to the gradient when no film is set", () => {
+  it("falls back to a plain dark panel when no film is set", () => {
     const html = hero({ video_url: "" });
     expect(html).not.toContain("<video");
-    expect(html).toContain("bg-gradient-to-br");
+    expect(html).toContain("background-color:var(--bk-on-decor, #1a1a1a)");
   });
 
-  it("falls back to the gradient for a YouTube link", () => {
+  it("falls back to a plain dark panel for a YouTube link", () => {
     // A player with its own chrome cannot sit behind a headline, and the
     // previous version rendered it as a <video src> that plays nothing.
     const html = hero({ video_url: "https://youtu.be/dQw4w9WgXcQ" });
     expect(html).not.toContain("<video");
-    expect(html).toContain("bg-gradient-to-br");
+    expect(html).toContain("background-color:var(--bk-on-decor, #1a1a1a)");
   });
 
   it("plays a direct file behind the headline", () => {

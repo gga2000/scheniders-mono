@@ -13,11 +13,6 @@
 import type { PageId, SectionInstance, StoreConfigV2 } from "@scheniders/shared";
 import { getManifestEntry } from "@/lib/sections-manifest";
 import { rehashSections } from "@/lib/section-ids";
-import { kineticInkTemplate } from "./kinetic-ink";
-import { auroraGlassTemplate } from "./aurora-glass";
-import { cobaltBroadsheetTemplate } from "./cobalt-broadsheet";
-import { chromeNightTemplate } from "./chrome-night";
-import { sunbleachTemplate } from "./sunbleach";
 import { signatureDirection } from "./scheniders-signature";
 import { softLightTemplate } from "./soft-light";
 import { originalTemplate } from "./scheniders-original";
@@ -60,11 +55,6 @@ export const STORE_TEMPLATES: StoreTemplate[] = [
     giftsTemplate,
     kidsTemplate,
     bookingTemplate,
-    kineticInkTemplate,
-    auroraGlassTemplate,
-    cobaltBroadsheetTemplate,
-    chromeNightTemplate,
-    sunbleachTemplate,
     signatureDirection,
     ...LOOK_TEMPLATES,
 ];
@@ -78,11 +68,11 @@ export const STORE_TEMPLATES: StoreTemplate[] = [
  * seeding an empty store.
  */
 export const LEGACY_TEMPLATE_ALIAS: Record<string, string> = {
-    sale_page: "sunbleach",
-    product_launch: "aurora_glass",
-    brand_story: "cobalt_broadsheet",
-    iraqi_market_landing: "kinetic_ink",
-    minimal_catalog: "chrome_night",
+    sale_page: "souq",
+    product_launch: "one_product",
+    brand_story: "scheniders_original",
+    iraqi_market_landing: "scheniders_original",
+    minimal_catalog: "boutique",
 };
 
 /** Resolve a template id, following the legacy alias map. */

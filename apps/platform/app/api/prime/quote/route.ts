@@ -6,9 +6,13 @@ import { isPrimeUnreachable, PrimeApiError } from "@/lib/prime/client";
 import { loadPrimeLink } from "@/lib/prime/connection";
 import { primeStateOf } from "@/lib/prime/district";
 import { primeFeeQuote } from "@/lib/prime/desk-preview";
+import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { withFailureReport } from "@/lib/job-monitor";
 
 export const dynamic = "force-dynamic";
+
+/** Price checks one store may make in a minute: a few people typing orders at once. */
+const QUOTE_LIMIT = 60;
 
 const bodySchema = z.object({
     city: z.string().trim().max(100).default(""),
@@ -29,6 +33,12 @@ async function handlePOST(request: NextRequest) {
 
     const parsed = bodySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
+
+    // Every new amount is a live call on the one Prime login all stores share.
+    const limit = await consumeRateLimit(`prime-quote:${caller.tenantId}`, QUOTE_LIMIT, 60);
+    if (!limit.allowed) {
+        return NextResponse.json({ success: false, error: "Too many price checks. Wait a minute." }, { status: 429, headers: rateLimitHeaders(limit, QUOTE_LIMIT) });
+    }
 
     const link = await loadPrimeLink(createSupabaseServiceClient(), caller.tenantId);
     if (!link) return NextResponse.json({ success: true, connected: false });

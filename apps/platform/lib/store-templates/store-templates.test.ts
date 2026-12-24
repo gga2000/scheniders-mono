@@ -22,20 +22,10 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships the seventeen directions, then the looks, with unique ids", () => {
-        // Eighth: One Product (T1), the first of the "how the store sells"
-        // templates. Ninth: Souq (T4), search-first for shops with many products.
-        // Tenth: Beauty (T3), each product on its own colour.
-        // Eleventh: Boutique (T2), clothing picked by colour and size.
-        // Twelfth: Menu (T6), one scrolling menu for food sellers.
-        // Thirteenth: Showroom (T5), furniture shown in a room and to size.
-        // Fourteenth: Gifts (T8), a card written for someone else.
-        // Fifteenth: Kids (T9), sizes picked by the child's age.
-        // Sixteenth: Booking (T10), a time instead of a parcel.
-        // Seventeenth (and first): the original store, the sign-up default.
-        // Then the looks (sections/src/looks), five to a family, after them all.
-        expect(STORE_TEMPLATES).toHaveLength(17 + LOOK_TEMPLATES.length);
-        expect(STORE_TEMPLATES.slice(17)).toEqual(LOOK_TEMPLATES);
+    it("ships twelve directions, then the looks, with unique ids", () => {
+        // The looks (sections/src/looks) come five to a family, after the rest.
+        expect(STORE_TEMPLATES).toHaveLength(12 + LOOK_TEMPLATES.length);
+        expect(STORE_TEMPLATES.slice(12)).toEqual(LOOK_TEMPLATES);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -207,7 +197,7 @@ describe("store templates", () => {
 
 describe("getStoreTemplate", () => {
     it("resolves by id", () => {
-        expect(getStoreTemplate("kinetic_ink")?.id).toBe("kinetic_ink");
+        expect(getStoreTemplate("souq")?.id).toBe("souq");
     });
 
     it("resolves legacy page-template ids through the alias map", () => {

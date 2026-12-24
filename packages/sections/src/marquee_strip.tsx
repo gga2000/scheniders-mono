@@ -60,12 +60,12 @@ const BG_CLASS: Record<z.infer<typeof stripBg>, string> = {
   // Enum keys are schema values; "white" means the kit's card surface,
   // which is dark on a dark kit — so it pins ink, never literal white.
   white: "bg-bk-surface-alt text-bk-ink",
-  mint: "bg-bk-secondary",
+  mint: "bg-bk-secondary text-bk-on-secondary",
   butter: "bg-bk-accent text-bk-on-accent",
-  lilac: "bg-bk-decor-b",
-  sky: "bg-bk-decor-c",
+  lilac: "bg-bk-decor-b text-bk-on-decor",
+  sky: "bg-bk-decor-c text-bk-on-decor",
   pink: "bg-bk-primary text-bk-on-primary",
-  cream: "bg-bk-surface",
+  cream: "bg-bk-surface text-bk-ink",
 };
 
 function MarqueeStrip({
@@ -96,7 +96,7 @@ function MarqueeStrip({
           <span className="font-label font-bold text-xs sm:text-sm uppercase tracking-[0.2em]">
             {m}
           </span>
-          <span aria-hidden="true" className="text-bk-primary">
+          <span aria-hidden="true" className="opacity-50">
             ★
           </span>
         </span>
