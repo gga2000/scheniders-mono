@@ -1,14 +1,14 @@
 {
-  "_comment": "JavaScript a first visit downloads per page, gzipped KB. Set on 24 Dec 2026 about 6% above the size measured that day (login 789, orders 979, products 852, new product 932, customers 832, finances 810, dashboard 885, settings 917, store editor 1167). Raising a number is a decision: say why in the commit.",
+  "_comment": "JavaScript a first visit downloads per page, gzipped KB. Set on 24 Dec 2026 about 6% above the size measured that day (/login 535, /dashboard 561, /orders 745, /products 604, /products/new 690, /customers 561, /finances 563, /settings 689, /store/edit 915). Raising a number is a decision: say why in the commit.",
   "first_load_gzip_kb": {
-    "/login": 840,
-    "/dashboard": 940,
-    "/orders": 1040,
-    "/products": 905,
-    "/products/new": 990,
-    "/customers": 885,
-    "/finances": 860,
-    "/settings": 975,
-    "/store/edit": 1240
+    "/login": 565,
+    "/dashboard": 595,
+    "/orders": 790,
+    "/products": 640,
+    "/products/new": 730,
+    "/customers": 595,
+    "/finances": 595,
+    "/settings": 730,
+    "/store/edit": 970
   }
 }
