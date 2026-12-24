@@ -35,6 +35,8 @@ const TRIAL_PLAN = 'growth';
 // cap is generous for people and still stops scripted tenant creation.
 const SIGNUP_LIMIT = 10;
 const SIGNUP_WINDOW_SECONDS = 60 * 60;
+/** Requests of any kind from one address. Iraqi carriers put many people behind one, so only real tries spend SIGNUP_LIMIT. */
+const REQUEST_LIMIT = 100;
 
 const optionalText = z.string().trim().max(200).optional().transform((v) => v || null);
 
@@ -98,20 +100,25 @@ const UNIQUE_VIOLATION = '23505';
 // Creates a new tenant + user account
 // =============================================
 
+/** The 429 answer when this key is over its hourly limit, else null. */
+async function overSignupLimit(key: string, max: number): Promise<NextResponse | null> {
+    const limit = await consumeRateLimit(key, max, SIGNUP_WINDOW_SECONDS);
+    if (limit.error) {
+        // Fails open so signup keeps working, but never silently.
+        reportOrderError(new Error(`Rate limiter unavailable: ${limit.error}`), { operation: 'signup-rate-limit' });
+    }
+    if (limit.allowed) return null;
+    return NextResponse.json(
+        { error: `Too many sign-up attempts. Try again in ${limit.retryAfterSeconds}s.` },
+        { status: 429, headers: rateLimitHeaders(limit, max) },
+    );
+}
+
 async function handlePOST(request: NextRequest) {
     try {
         const ip = requestIp(request);
-        const limit = await consumeRateLimit(`signup:${ip}`, SIGNUP_LIMIT, SIGNUP_WINDOW_SECONDS);
-        if (limit.error) {
-            // Fails open so signup keeps working, but never silently.
-            reportOrderError(new Error(`Rate limiter unavailable: ${limit.error}`), { operation: 'signup-rate-limit' });
-        }
-        if (!limit.allowed) {
-            return NextResponse.json(
-                { error: `Too many sign-up attempts. Try again in ${limit.retryAfterSeconds}s.` },
-                { status: 429, headers: rateLimitHeaders(limit, SIGNUP_LIMIT) },
-            );
-        }
+        const flooded = await overSignupLimit(`signup-request:${ip}`, REQUEST_LIMIT);
+        if (flooded) return flooded;
 
         const parsed = signupSchema.safeParse(await request.json().catch(() => null));
         if (!parsed.success) {
@@ -141,6 +148,10 @@ async function handlePOST(request: NextRequest) {
                 { status: 403 },
             );
         }
+        // Counted only now: an empty or robot request must not use up the
+        // tries of everyone else behind the same address.
+        const tooMany = await overSignupLimit(`signup:${ip}`, SIGNUP_LIMIT);
+        if (tooMany) return tooMany;
         const plan = TRIAL_PLAN;
 
         const adminClient = createSupabaseServiceClient();

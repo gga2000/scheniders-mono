@@ -19,6 +19,7 @@ import { trackPixel } from "./pixels";
 import { MaterialIcon } from "./primitives";
 import { souqString } from "./souq-strings";
 import { QuantityNumber } from "./quantity-number";
+import { useEarlyTap } from "./use-early-tap";
 import { cn, PRESSABLE } from "./utils";
 
 export function CatalogCardAdd({
@@ -58,6 +59,8 @@ export function CatalogCardAdd({
     );
   };
 
+  const earlyTap = useEarlyTap(add);
+
   const round =
     "flex h-11 w-11 shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -66,6 +69,7 @@ export function CatalogCardAdd({
       <button
         type="button"
         data-catalog-add
+        {...earlyTap}
         onClick={add}
         aria-label={souqString("add_named", locale, { name: product.name })}
         className={cn(round, PRESSABLE)}
