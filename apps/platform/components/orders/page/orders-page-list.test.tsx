@@ -8,6 +8,8 @@ vi.mock("@/components/orders/order-search-banner", () => ({ OrderSearchBanner: (
 vi.mock("@/components/ui/empty-states", () => ({ EmptyState: () => <div>no matching orders</div> }));
 vi.mock("@/components/orders/virtualized-order-list", () => ({ VirtualizedOrderList: () => <div>order cards</div> }));
 vi.mock("@/components/orders/virtualized-order-table", () => ({ VirtualizedOrderTable: () => <div>order table</div> }));
+// The deferred downloads need a query client and have their own tests; the list does not wait for them.
+vi.mock("@/hooks/use-warm-when-quiet", () => ({ useWarmWhenQuiet: () => undefined }));
 vi.mock("@/components/orders/prime-handled-fold", () => ({ PrimeHandledFold: () => null }));
 vi.mock("@/hooks/use-prime-queues", () => ({
     usePrimeQueueHandledIds: () => new Set<string>(),
@@ -57,6 +59,16 @@ describe("orders list under a search", () => {
     it("still says nothing matched after a search that answered with no orders", () => {
         render(<OrdersPageList m={model({})} />);
         expect(screen.getByText("no matching orders")).toBeTruthy();
+    });
+});
+
+describe("the table view", () => {
+    afterEach(cleanup);
+
+    it("arrives on demand, with placeholders until its code is in", async () => {
+        render(<OrdersPageList m={model({ viewMode: "table" })} />);
+        expect(screen.queryByText("order table")).toBeNull();
+        expect(await screen.findByText("order table")).toBeTruthy();
     });
 });
 
