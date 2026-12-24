@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import type { PrimeCallCheck } from "@/lib/prime/call-check-load";
 import type { Order } from "@/types/order";
 import { authedFetch } from "@/lib/authed-fetch";
+import { createBatchedAsk } from "@/lib/batch-asks";
 
 const fixReason = z.enum(["no_governorate", "bad_phone", "no_value", "bad_receipt", "amount_out_of_range"]);
 
@@ -38,53 +39,18 @@ export const PRIME_CALL_ORDER_STATUSES: ReadonlySet<string> = new Set(["new", "c
 /** Cards that mount together (a screen of the list) share one request, up to the route's limit. */
 const BATCH_MAX = 100;
 
-type Pending = { resolve: (check: PrimeCallCheck | null) => void; reject: (err: unknown) => void };
-
-/**
- * Gathers the call checks asked for in the same moment into one POST, so a
- * screen of cards is one request rather than one per card.
- */
-function createBatcher() {
-    let queue = new Map<string, Pending[]>();
-    let token: string | null = null;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-
-    async function flush(ids: string[], waiting: Map<string, Pending[]>) {
-        try {
-            const res = await authedFetch("/api/prime/call-check", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ orderIds: ids }),
-            });
-            if (!res.ok) throw new Error(`Prime call check failed: ${res.status}`);
-            const answer = answerSchema.parse(await res.json());
-            const byId = new Map(answer.connected ? answer.checks.map((c) => [c.orderId, c]) : []);
-            for (const id of ids) for (const p of waiting.get(id) ?? []) p.resolve(byId.get(id) ?? null);
-        } catch (err) {
-            for (const id of ids) for (const p of waiting.get(id) ?? []) p.reject(err);
-        }
-    }
-
-    function run() {
-        timer = null;
-        const waiting = queue;
-        const auth = token;
-        queue = new Map();
-        if (!auth) return;
-        const ids = [...waiting.keys()];
-        for (let i = 0; i < ids.length; i += BATCH_MAX) void flush(ids.slice(i, i + BATCH_MAX), waiting);
-    }
-
-    return (orderId: string, auth: string) =>
-        new Promise<PrimeCallCheck | null>((resolve, reject) => {
-            if (token !== null && token !== auth && queue.size > 0) run();
-            token = auth;
-            queue.set(orderId, [...(queue.get(orderId) ?? []), { resolve, reject }]);
-            timer ??= setTimeout(run, 30);
-        });
+async function loadChecks(orderIds: string[]): Promise<Map<string, PrimeCallCheck>> {
+    const res = await authedFetch("/api/prime/call-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderIds }),
+    });
+    if (!res.ok) throw new Error(`Prime call check failed: ${res.status}`);
+    const answer = answerSchema.parse(await res.json());
+    return new Map(answer.connected ? answer.checks.map((c) => [c.orderId, c]) : []);
 }
 
-const load = createBatcher();
+const load = createBatchedAsk<PrimeCallCheck | null>({ max: BATCH_MAX, missing: null, load: loadChecks });
 
 /**
  * The confirmation call's Prime check for one card (POST /api/prime/call-check):

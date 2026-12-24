@@ -26,14 +26,20 @@ export interface NewPurchaseOrder {
     lines: NewPurchaseOrderLine[];
 }
 
+/** The same, with the save's own id: a repeat with the same id returns the first save. */
+interface PurchaseOrderRequest extends NewPurchaseOrder {
+    requestId: string;
+}
+
 const createdSchema = z.array(
     z.object({ id: z.string(), po_number: z.string(), total_cost: z.coerce.number() })
 );
 
 export async function createPurchaseOrder(
-    po: NewPurchaseOrder
+    po: PurchaseOrderRequest
 ): Promise<{ id: string; poNumber: string; totalCost: number }> {
-    const { data, error } = await supabase.rpc("create_purchase_order", {
+    const { data, error } = await supabase.rpc("create_purchase_order_once", {
+        p_request_id: po.requestId,
         p_tenant_id: po.tenantId,
         p_supplier_name: po.supplierName,
         p_items: po.lines.map((line) => ({
@@ -49,7 +55,7 @@ export async function createPurchaseOrder(
     });
     if (error) throw error;
     const [created] = createdSchema.parse(data);
-    if (!created) throw new Error("create_purchase_order returned no row");
+    if (!created) throw new Error("create_purchase_order_once returned no row");
     return { id: created.id, poNumber: created.po_number, totalCost: created.total_cost };
 }
 

@@ -22,7 +22,7 @@ const H = vi.hoisted(() => {
         holdSupportRead: false,
         failSupportRead: false,
         channels: [] as string[],
-        renders: [] as Array<{ tenantId: string | null; profileLoaded: boolean; supportView: unknown }>,
+        renders: [] as Array<{ tenantId: string | null; profileLoaded: boolean; supportView: unknown; connectionLost: boolean }>,
     };
     let authCallback: ((event: string, session: unknown) => void) | null = null;
 
@@ -96,8 +96,8 @@ import { AuthProvider, useAuth } from "@/components/auth/auth-provider";
 import { useTenantPresence } from "./use-tenant-presence";
 
 function Runtime() {
-    const { tenantId, profileLoaded, supportView } = useAuth();
-    H.S.renders.push({ tenantId, profileLoaded, supportView });
+    const { tenantId, profileLoaded, supportView, connectionLost } = useAuth();
+    H.S.renders.push({ tenantId, profileLoaded, supportView, connectionLost });
     useTenantPresence();
     return null;
 }
@@ -141,7 +141,9 @@ describe("presence and the auth provider's load order", () => {
         H.S.supportViewer = true;
         H.S.failSupportRead = true;
         mount();
-        await waitFor(() => expect(H.S.renders.at(-1)).toMatchObject({ tenantId: TENANT, profileLoaded: true, supportView: null }));
+        // A read that failed is asked again; until it answers, nothing is loaded.
+        await waitFor(() => expect(H.S.renders.at(-1)).toMatchObject({ tenantId: TENANT, connectionLost: true }));
+        expect(H.S.renders.some((r) => r.profileLoaded)).toBe(false);
         expect(H.S.channels).toEqual([]);
     });
 

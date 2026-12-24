@@ -60,11 +60,6 @@ export function StatementDetail({ line, summary, onOpenTab, averaged }: Statemen
                 return t("fin.detail.delivery.customer", { n: formatWhole(summary.courier.customer_orders), count: summary.courier.customer_orders });
             case "refund_trip_fee":
                 return t("fin.detail.delivery.refund_trips", { n: formatWhole(summary.courier.refund_trips), count: summary.courier.refund_trips });
-            case "prime_returned_fee":
-                return t("fin.detail.delivery.prime_returned", {
-                    n: formatWhole(summary.failed.prime_returned_parcels),
-                    count: summary.failed.prime_returned_parcels,
-                });
             default:
                 return t("fin.detail.delivery.bills");
         }

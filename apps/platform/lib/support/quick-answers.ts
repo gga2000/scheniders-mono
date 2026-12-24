@@ -198,7 +198,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
             en: "On the Customers page press Select, tick the customers, then press WhatsApp message.",
         },
         href: "/customers",
-        words: ["رساله لكل", "للزباين", "رساله جماعيه", "رسائل", "لكل الزباين", "كل الزبائن", "حمله", "broadcast", "message all", "campaign"],
+        words: ["رساله لكل", "رساله للزباين", "للزباين", "رساله جماعيه", "رسائل", "لكل الزباين", "كل الزبائن", "حمله", "broadcast", "message all", "campaign"],
     },
     {
         id: "offers",

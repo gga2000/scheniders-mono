@@ -19,6 +19,8 @@ import { reportOrderError } from "@/lib/order-telemetry";
  */
 const afterSaleInputSchema = z
     .object({
+        /** The save's own id: sent again with the same one, it returns the order the first made. */
+        requestId: z.uuid().optional(),
         kind: z.enum(["refund", "replacement"]),
         originalOrderId: z.uuid(),
         lines: z
@@ -89,6 +91,25 @@ async function actorName(supabase: ReturnType<typeof createSupabaseServiceClient
     return (profile as { display_name: string | null } | null)?.display_name ?? null;
 }
 
+/** The order an earlier try of this request made, or null when none landed. */
+async function savedAfterSaleOrder(
+    supabase: ReturnType<typeof createSupabaseServiceClient>,
+    tenantId: string,
+    requestId: string,
+): Promise<AfterSaleResult | null> {
+    const { data, error } = await supabase
+        .from("write_requests")
+        .select("result")
+        .eq("tenant_id", tenantId)
+        .eq("request_id", requestId)
+        .eq("kind", "after_sale_order")
+        .maybeSingle();
+    if (error) return { success: false, error: error.message };
+    if (!data) return null;
+    const earlier = createdSchema.parse((data as { result: unknown }).result);
+    return { success: true, orderId: earlier.id, orderNumber: earlier.order_id };
+}
+
 /**
  * Creates a refund (RTN-) or replacement (RPL-) order from a delivered sale.
  * The service role is used because create_after_sale_order is granted to it
@@ -117,12 +138,19 @@ export async function createAfterSaleOrder(actor: AfterSaleActor, input: AfterSa
         throw e;
     }
 
+    const supabase = createSupabaseServiceClient();
+
+    // A repeat whose first try landed is answered from it, before the limits:
+    // that very order may have been the last one the plan allows.
+    if (req.requestId) {
+        const earlier = await savedAfterSaleOrder(supabase, tenantId, req.requestId);
+        if (earlier) return earlier;
+    }
+
     // Refund and replacement orders count toward the plan and charge the
     // wallet like any other order (Ali, 2026-10-29).
     const limitCheck = await canCreateOrder(tenantId);
     if (!limitCheck.allowed) return { success: false, error: limitCheck.reason ?? "Order limit reached" };
-
-    const supabase = createSupabaseServiceClient();
 
     const [changedBy, { data: tenant }] = await Promise.all([
         actorName(supabase, actor),
@@ -137,7 +165,7 @@ export async function createAfterSaleOrder(actor: AfterSaleActor, input: AfterSa
         : null;
     const notes = [courierNote, req.notes].filter((n): n is string => !!n).join("\n") || null;
 
-    const { data, error } = await supabase.rpc("create_after_sale_order", {
+    const order = {
         _tenant_id: tenantId,
         _original_order_id: req.originalOrderId,
         _kind: req.kind,
@@ -150,7 +178,10 @@ export async function createAfterSaleOrder(actor: AfterSaleActor, input: AfterSa
         _notes: notes,
         _changed_by_name: changedBy,
         _set_amount: req.amount,
-    });
+    };
+    const { data, error } = req.requestId
+        ? await supabase.rpc("create_after_sale_order_once", { _request_id: req.requestId, ...order })
+        : await supabase.rpc("create_after_sale_order", order);
     if (error) return { success: false, error: error.message };
 
     const created = createdSchema.safeParse(data);

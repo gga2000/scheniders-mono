@@ -11,6 +11,7 @@ import { HelperHost } from "@/components/helper/helper-host";
 import { SupportHost } from "@/components/support/support-host";
 import { UpgradePanelHost } from "@/components/plans/upgrade-panel-host";
 import { MerchantGuideHost } from "@/components/merchant-guide/merchant-guide-host";
+import { ConnectionStatus } from "@/components/connection/connection-status";
 import { PWAProvider } from "@/components/pwa/pwa-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { NewOrderAlerts } from "@/components/orders/new-order-alerts";
@@ -136,6 +137,7 @@ export default function RootLayout({
                         {/* Inside the language provider so toast chrome
                             (the close button's name) follows the app language. */}
                         <Toaster />
+                        <ConnectionStatus />
                         </MotionProvider>
                       </LanguageProvider>
                     </FinancialVisibilityProvider>

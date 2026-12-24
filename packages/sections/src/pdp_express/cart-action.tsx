@@ -21,7 +21,7 @@
 
 import { cn, pixelContentsFromItems } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
-import { useCart } from "../helpers/cart-store";
+import { loadSavedCart, useCart } from "../helpers/cart-store";
 import { trackPixel } from "../helpers/pixels";
 import { MaterialIcon } from "../helpers/primitives";
 import { useEarlyTap } from "../helpers/use-early-tap";
@@ -53,6 +53,7 @@ export function useExpressCartAdd(
       return;
     }
     const variant = m.chosen.variant;
+    loadSavedCart();
     const inCart = cartQuantityOf(useCart.getState().items, m.product.id, variant?.id ?? null);
     const qty = Math.min(m.qty, m.maxQty - inCart);
     if (qty <= 0) {

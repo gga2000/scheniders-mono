@@ -114,13 +114,15 @@ function StockCard({ card, onOpenPage }: { card: Card<"stock">; onOpenPage: () =
     const { t, language } = useLanguage();
     const amount = ({ available, soldBy }: Card<"stock">["rows"][number]) =>
         soldBy ? formatAmount(amountOf(available, soldBy.step), soldBy.unit, language) : available;
+    // Kept left to right inside the Arabic words, or a minus lands on the wrong side.
+    const isolated = (row: Card<"stock">["rows"][number]) => `\u2066${amount(row)}\u2069`;
     return (
         <div className={BOX}>
             {card.rows.map((row, i) => (
                 <Link key={i} href={row.href} onClick={onOpenPage} className={ROW}>
                     <span dir="auto" className="min-w-0 flex-1 text-left truncate font-medium">{row.name}</span>
                     <span dir="auto" className={cn("shrink-0 tabular-nums", row.low ? "font-bold text-red-600 dark:text-red-400" : "text-muted")}>
-                        {t("helper.stock.left", { count: amount(row) })}
+                        {t("helper.stock.left", { count: isolated(row) })}
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
                 </Link>
