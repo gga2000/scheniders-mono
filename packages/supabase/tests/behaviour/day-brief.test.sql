@@ -118,6 +118,28 @@ END;
 $rls$;
 RESET ROLE;
 
+-- The server reads a shop's facts itself (a phone alert); the member's two
+-- functions still ask who the person is, even from the server.
+SET LOCAL ROLE service_role;
+DO $server$
+DECLARE
+    shop constant uuid := '00000000-0000-0000-0000-0000000000a1';
+    refused boolean := false;
+BEGIN
+    IF (public.day_brief_facts(shop, '2026-12-24 08:30+03')->>'to_pack')::int <> 2 THEN RAISE EXCEPTION 'the server cannot read the facts'; END IF;
+    PERFORM set_config('test.uid', '', true);
+    BEGIN PERFORM public.get_day_brief(shop); EXCEPTION WHEN insufficient_privilege THEN refused := true; END;
+    IF NOT refused THEN RAISE EXCEPTION 'a brief without a person'; END IF;
+    refused := false;
+    BEGIN PERFORM public.mark_day_brief_seen(shop); EXCEPTION WHEN insufficient_privilege THEN refused := true; END;
+    IF NOT refused THEN RAISE EXCEPTION 'seen without a person'; END IF;
+    PERFORM set_config('test.uid', '00000000-0000-0000-0000-0000000000b2', true);
+    PERFORM public.mark_day_brief_seen(shop);
+    IF NOT (public.get_day_brief(shop)->>'seen')::boolean THEN RAISE EXCEPTION 'seen not kept'; END IF;
+END;
+$server$;
+RESET ROLE;
+
 DO $grants$
 BEGIN
     IF has_table_privilege('authenticated', 'public.day_brief_seen', 'INSERT, UPDATE, DELETE') THEN RAISE EXCEPTION 'a member may write the seen table'; END IF;

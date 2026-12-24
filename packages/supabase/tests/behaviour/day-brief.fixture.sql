@@ -46,3 +46,5 @@ CREATE TABLE public.prime_shipments (
     resent_at timestamptz,
     status_changed_at timestamptz
 );
+
+GRANT SELECT ON public.tenants, public.orders, public.prime_shipments TO service_role;
