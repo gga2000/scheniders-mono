@@ -16,6 +16,15 @@ BEGIN
   IF p_got IS DISTINCT FROM p_want THEN RAISE EXCEPTION 'FAIL %: got %, want %', p_label, p_got, p_want; END IF;
 END $$;
 
+CREATE FUNCTION pg_temp.refused(p_sql text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  BEGIN
+    EXECUTE p_sql;
+  EXCEPTION WHEN insufficient_privilege THEN RETURN;
+  END;
+  RAISE EXCEPTION 'FAIL not refused: %', p_sql;
+END $$;
+
 \set A '00000000-0000-4000-8000-0000000000a1'
 \set B '00000000-0000-4000-8000-0000000000b2'
 \set P '10000000-0000-4000-8000-000000000001'
@@ -184,6 +193,30 @@ SELECT public.t_order('07714000000', 9000, public.t_key(:'COMAR', 0)) FROM gener
 SELECT pg_temp.eq((SELECT string_agg(concat_ws('|', flag, n, of_total, phone), ';' ORDER BY flag) FROM public.offer_code_flags(:'A') WHERE code_id = :'COMAR'),
                   'phone|3|07714000000;refused|5|13', 'refused orders and a repeated phone');
 SELECT pg_temp.eq((SELECT string_agg(flag, ';') FROM public.offer_code_flags(:'A') WHERE code_id = :'CSARA'), 'own', 'her own order');
+
+-- The store's server is the service role: it reads the codes and places the
+-- order, and it is no member, so the merchant's pages refuse it. ------------------------
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.eq((SELECT public.create_storefront_order(
+    jsonb_build_object('order_id', 'T-SERVER', 'phone', '07715000000', 'price', 9000, 'delivery_fee', 5000, 'items', '[]'::jsonb,
+                       'offer_key', public.t_key(:'COMAR', 0)), :'A', '{}'::uuid[], 10)->>'id') IS NOT NULL, true, 'the server places an order with a code');
+SELECT pg_temp.eq(public.store_offer_key(:'A', 'two') IS NOT NULL, true, 'the server reads a code');
+SELECT pg_temp.eq((SELECT count(*) FROM public.offers_left(:'A')) > 0, true, 'and what is left');
+SELECT pg_temp.eq(public.offer_used(:'A', :'LIM2', NULL, 2) <= 2, true, 'and an offer''s orders, up to its limit');
+SELECT pg_temp.eq(public.offer_code_used(:'A', :'COMAR', '07714000000', NULL) >= 0, true, 'and a code''s');
+SELECT pg_temp.eq(public.partner_commission('percent', 10, 9000), 900::numeric, 'the money rule, as the service role');
+SELECT pg_temp.eq((SELECT commission FROM public.offer_code_orders(:'A') WHERE phone = '07715000000'), 900::numeric, 'the order''s commission, as the service role');
+SET LOCAL test.member_of = '';
+SET LOCAL test.can = '';
+SELECT pg_temp.refused($$SELECT public.offer_code_stats('00000000-0000-4000-8000-0000000000a1')$$);
+SELECT pg_temp.refused($$SELECT public.offer_limit_counts('00000000-0000-4000-8000-0000000000a1')$$);
+SELECT pg_temp.refused($$SELECT public.offer_code_flags('00000000-0000-4000-8000-0000000000a1')$$);
+SELECT pg_temp.refused($$SELECT public.partner_balances('00000000-0000-4000-8000-0000000000a1')$$);
+SELECT pg_temp.refused($$SELECT public.partner_statement_orders('00000000-0000-4000-8000-0000000000a1', '60000000-0000-4000-8000-000000000001')$$);
+SELECT pg_temp.refused($$SELECT public.record_partner_payment('00000000-0000-4000-8000-0000000000a1', gen_random_uuid(), '60000000-0000-4000-8000-000000000001', 1, current_date)$$);
+SELECT pg_temp.refused($$SELECT public.void_partner_payment('00000000-0000-4000-8000-0000000000a1', '80000000-0000-4000-8000-000000000001')$$);
+ROLLBACK;
 
 -- Who may do what. ----------------------------------------------------------------------------------
 SELECT set_config('test.can', 'products.edit', false);
