@@ -4,7 +4,8 @@
 // A dark room, full screen, whose lights flicker on: one photo of the
 // setup, one line set very large on the dark part of it, and one way in.
 // It slides under the header. With no photo of its own it opens on the
-// first product in stock, lit the same way.
+// first product in stock. A product photo is rarely taken in the dark, so
+// it stands beside the line, under a line of light, never behind the words.
 // =====================================================================
 
 import { z } from "zod";
@@ -17,7 +18,7 @@ import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { NIGHTDESK_ID } from "../ids";
 import { flow, showable, starterPhoto } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { NIGHT_PARTS } from "./css";
 
@@ -46,7 +47,9 @@ const CTA = "inline-flex min-h-14 items-center gap-3 px-7 font-bk-body text-[17p
 
 function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const photo = props.image_url.trim() || starterPhoto(ctx.products, NIGHTDESK_ID) || showable(ctx.products)[0]?.image_url;
+  const scene = props.image_url.trim() || starterPhoto(ctx.products, NIGHTDESK_ID);
+  const photo = scene || showable(ctx.products)[0]?.image_url;
+  const beside = Boolean(photo) && !scene;
   const headline = resolveI18n(props.headline_i18n, locale).trim();
   if (!photo && !headline) return null;
   const sub = resolveI18n(props.sub_i18n, locale).trim();
@@ -61,14 +64,19 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   return (
     <section className={cn("relative -mt-16 h-[100svh] max-h-[1000px] min-h-[600px] overflow-hidden bg-bk-surface lg:-mt-20", flow(locale))}>
       <Paint look="nightdesk" css={NIGHT_PARTS} />
-      <div className="nd-on absolute inset-0">
-        <Pic src={photo} alt="" mode="fill" priority sizes="100vw" className="object-[50%_100%] lg:object-[50%_82%]" />
-      </div>
-      <div className="nd-shade absolute inset-x-0 bottom-0 h-3/5" aria-hidden="true" />
-      <div className="nd-up relative mx-auto flex h-full max-w-[96rem] flex-col justify-between px-5 pb-8 pt-28 lg:px-10 lg:pb-14 lg:pt-32">
-        <div>
+      {!beside && (
+        <>
+          <div className="nd-on absolute inset-0">
+            <Pic src={photo} alt="" mode="fill" priority sizes="100vw" className="object-[50%_100%] lg:object-[50%_82%]" />
+          </div>
+          {!isCutOut(photo) && <div className="nd-shade-top absolute inset-0" aria-hidden="true" />}
+          <div className="nd-shade absolute inset-x-0 bottom-0 h-3/5" aria-hidden="true" />
+        </>
+      )}
+      <div className={cn("relative mx-auto flex h-full max-w-[96rem] flex-col px-5 pb-8 pt-28 lg:px-10 lg:pb-14 lg:pt-32", beside ? "lg:pe-[52%]" : "justify-between")}>
+        <div className="nd-up">
           {headline && (
-            <h1 data-i18n-field="headline_i18n" className="max-w-[8ch] text-balance font-bk-display text-[clamp(72px,23vw,240px)] font-bold leading-[1.02] text-bk-ink lg:text-[clamp(120px,15vw,230px)]">
+            <h1 data-i18n-field="headline_i18n" className={cn("max-w-[8ch] text-balance font-bk-display text-[clamp(72px,23vw,240px)] font-bold leading-[1.02] text-bk-ink lg:text-[clamp(120px,15vw,230px)]", beside && "lg:text-[clamp(96px,11vw,176px)]")}>
               {headline}
             </h1>
           )}
@@ -78,7 +86,16 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
             </p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
+        {beside && (
+          <div className="relative -mx-5 -mb-8 mt-7 min-h-0 flex-1 lg:absolute lg:bottom-0 lg:end-0 lg:top-20 lg:m-0 lg:w-[50%]">
+            <span aria-hidden="true" className="nd-beam absolute inset-x-0 top-0 z-[1] h-[3px] lg:inset-y-0 lg:end-auto lg:start-0 lg:h-auto lg:w-[3px]" />
+            <div className="nd-on absolute inset-0 overflow-hidden">
+              <Pic src={photo} alt="" mode="fill" priority sizes="(max-width:1024px) 100vw, 50vw" />
+            </div>
+            <div className="nd-shade absolute inset-0 lg:hidden" aria-hidden="true" />
+          </div>
+        )}
+        <div className={cn("nd-up flex flex-wrap items-center gap-x-7 gap-y-2", beside && "absolute inset-x-5 bottom-8 lg:static lg:mt-auto")}>
           {cta &&
             (props.cta_href.startsWith("#") ? (
               <a href={props.cta_href} data-i18n-field="cta_label_i18n" className={CTA}>
