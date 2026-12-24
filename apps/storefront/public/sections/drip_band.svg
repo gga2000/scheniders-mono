@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Dripping band section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#c8d68f"/>
+  <path d="M0 0H320V130C306 130 308 168 296 168S286 130 270 130 262 150 250 150 240 130 222 130 214 186 200 186 188 130 168 130 160 156 148 156 138 130 120 130 112 176 98 176 88 130 68 130 58 148 46 148 38 130 20 130 0 130 0 130Z" fill="#3b1224" stroke="none" stroke-width="0"/>
+  <rect x="24" y="24" width="110" height="84" rx="6" fill="#d98d2b"/>
+  <rect x="170" y="40" width="126" height="16" rx="5" fill="#f2a81d"/>
+  <rect x="200" y="66" width="96" height="10" rx="5" fill="#c8d68f"/>
+</svg>

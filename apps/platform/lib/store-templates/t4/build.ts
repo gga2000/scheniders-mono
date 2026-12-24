@@ -1,0 +1,123 @@
+// The pages every t4 shop shares: browsing, the product page, the story
+// pages, the cart and the order form. Each look draws them its own way
+// (`look_id`, its page skin); its home page is its own, in its own file.
+
+import type { I18nString, SectionInstance } from "@scheniders/shared";
+import type { StoreTemplate } from "../types";
+import type { ContentPack } from "../content-packs/types";
+import { trustIcon } from "../content-packs";
+import { commercePages, makeSectionFactory, storyPages, type SectionFactory } from "../common";
+import { ADD_TO_CART, FAQ, MAY_LIKE, ORDER_FAQ, POLICIES, TRUST } from "./words";
+
+export interface T4Look {
+    id: string;
+    name_i18n: StoreTemplate["name_i18n"];
+    description_i18n: I18nString;
+    brand_kit: StoreTemplate["brand_kit"];
+    /** The trade's own categories and attributes; its words are replaced. */
+    pack: ContentPack;
+    tagline: I18nString;
+    story: ContentPack["story"];
+    shopLabel: I18nString;
+    /** The home page, top to bottom. */
+    home: (s: SectionFactory, grid: (overrides?: Record<string, unknown>) => SectionInstance) => SectionInstance[];
+    /** Extra sections: a cart bar while browsing, a gift button on the product page … */
+    browseExtras?: (s: SectionFactory) => SectionInstance[];
+    productExtras?: (s: SectionFactory) => SectionInstance[];
+    productPhoto?: "square" | "portrait";
+    showSearch?: boolean;
+}
+
+export function buildT4(look: T4Look): StoreTemplate {
+    const s = makeSectionFactory(look.id);
+
+    // No trade's pack can promise a check, a date or a return window here:
+    // the shop's own words are only what every store does.
+    const adaptPack = (pack: ContentPack): ContentPack => ({
+        ...pack,
+        story: look.story,
+        trust: TRUST,
+        trust_bottom: TRUST,
+        pdp_policies: POLICIES,
+        faq: FAQ,
+        faq_orders: ORDER_FAQ,
+        tagline_i18n: look.tagline,
+    });
+    const pack = adaptPack(look.pack);
+
+    const grid = (overrides: Record<string, unknown> = {}) =>
+        s("product_grid", {
+            mode: "auto",
+            look_id: look.id,
+            // The look draws the card; the style name only says that this
+            // grid's heading is the template's own (applyContentPack).
+            card_style: "catalog",
+            query: { sort: "newest", limit: 10, sold_out_last: true },
+            ...overrides,
+        });
+    const catalogue = (overrides: Record<string, unknown> = {}) =>
+        grid({
+            query: { sort: "newest", limit: 48, sold_out_last: true },
+            heading_i18n: undefined,
+            catalog_controls: true,
+            catalog_page_size: 15,
+            ...overrides,
+        });
+    const extras = () => look.browseExtras?.(s) ?? [];
+    const trust = () =>
+        s("trust_strip", {
+            style: "soft",
+            wide: "row",
+            pills: TRUST.map((label_i18n) => ({ label_i18n, icon: trustIcon(label_i18n) })),
+        });
+
+    return {
+        id: look.id,
+        version: 1,
+        name_i18n: look.name_i18n,
+        description_i18n: look.description_i18n,
+        brand_kit: look.brand_kit,
+        adaptPack,
+        globals: {
+            // No bar above the header: it would sit on the look's own opening.
+            promo_bar: { ...s("announcement_bar"), enabled: false },
+            header: s("site_header", {
+                look_id: look.id,
+                show_search: look.showSearch ?? false,
+                show_cart: true,
+                sticky: true,
+            }),
+            footer: s("site_footer", { look_id: look.id, layout: "info_panel", tagline_i18n: look.tagline }),
+        },
+        pages: {
+            home: look.home(s, grid),
+            category: [catalogue(), ...extras()],
+            product: [
+                s("pdp_gallery", {
+                    layout: "stacked",
+                    show_zoom: true,
+                    show_thumbnails: true,
+                    aspect: look.productPhoto ?? "square",
+                    stage_tint: false,
+                    look: "plain",
+                }),
+                s("pdp_info_block", { layout: "calm", show_stock_urgency: false, show_5_star_rating: false, show_sku: false }),
+                s("pdp_variants", { layout: "axes" }),
+                s("pdp_add_to_cart", { primary_label_i18n: ADD_TO_CART, show_quantity_picker: true, sticky_on_mobile: true }),
+                ...(look.productExtras?.(s) ?? []),
+                s("accordion_richtext", {
+                    layout: "quiet",
+                    heading_i18n: undefined,
+                    column: true,
+                    items: POLICIES.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
+                }),
+                grid({ query: { sort: "newest", limit: 4, sold_out_last: true, same_category: true }, heading_i18n: MAY_LIKE }),
+            ],
+            ...storyPages(s, pack, { link: { label_i18n: look.shopLabel, href: "/products" }, faq: [...FAQ, ...ORDER_FAQ] }),
+            ...commercePages(s, { lookId: look.id, trust: TRUST }),
+            cart: [s("cart_line_items", { style: "soft" }), s("cart_summary", { style: "soft" }), trust(), s("sticky_cta_bar", { style: "soft" })],
+            checkout: [s("checkout_form", { style: "soft" }), s("checkout_order_summary", { style: "soft" }), trust()],
+            search: [catalogue({ catalog_search: true }), ...extras()],
+        },
+    };
+}
