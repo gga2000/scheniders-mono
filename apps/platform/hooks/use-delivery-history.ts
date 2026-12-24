@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useLanguage } from "@/hooks/use-language";
 import { useToast } from "@/hooks/use-toast";
 import type { DeliveryImport } from "@/types/delivery-import";
 import { authedFetch, readApiJson, type ApiReply } from "@/lib/authed-fetch";
@@ -7,6 +8,7 @@ import { authedFetch, readApiJson, type ApiReply } from "@/lib/authed-fetch";
 export function useDeliveryHistory() {
     const { session } = useAuth();
     const { toast } = useToast();
+    const { t } = useLanguage();
 
     const [imports, setImports] = useState<DeliveryImport[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -61,8 +63,8 @@ export function useDeliveryHistory() {
 
                 toast({
                     variant: "success",
-                    title: "Import Completed",
-                    description: `${result.data.updatedCount} orders marked as completed`,
+                    title: t("deliveryImport.toast.closed"),
+                    description: t("deliveryImport.toast.closedBody", { count: result.data.updatedCount }),
                 });
 
                 await fetchImports();
@@ -70,12 +72,12 @@ export function useDeliveryHistory() {
                 const msg = err instanceof Error ? err.message : "Failed to complete import";
                 toast({
                     variant: "error",
-                    title: "Error",
+                    title: t("deliveryImport.toast.closeFailed"),
                     description: msg,
                 });
             }
         },
-        [session, toast, fetchImports]
+        [session, toast, t, fetchImports]
     );
 
     const rollbackImport = useCallback(
@@ -99,8 +101,10 @@ export function useDeliveryHistory() {
 
                 toast({
                     variant: "success",
-                    title: "Import undone",
-                    description: `${result.data.restored} orders restored${result.data.changedSince > 0 ? `, ${result.data.changedSince} left as they are (changed after the import)` : ""}`,
+                    title: t("deliveryImport.toast.undone"),
+                    description: result.data.changedSince > 0
+                        ? t("deliveryImport.toast.undoneKept", { count: result.data.restored, kept: result.data.changedSince })
+                        : t("deliveryImport.toast.undoneBody", { count: result.data.restored }),
                 });
 
                 await fetchImports();
@@ -108,12 +112,12 @@ export function useDeliveryHistory() {
                 const msg = err instanceof Error ? err.message : "Failed to roll back import";
                 toast({
                     variant: "error",
-                    title: "Undo failed",
+                    title: t("deliveryImport.toast.undoFailed"),
                     description: msg,
                 });
             }
         },
-        [session, toast, fetchImports]
+        [session, toast, t, fetchImports]
     );
 
     return {

@@ -24,7 +24,7 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  label_i18n: { ar: "محتار؟ احچي ويانه", en: "Not sure? Talk to us", ku: "دڵنیا نیت؟ قسەمان لەگەڵ بکە" },
+  label_i18n: { ar: "محتار؟ احجي ويانا", en: "Not sure? Talk to us", ku: "دڵنیا نیت؟ قسەمان لەگەڵ بکە" },
 };
 
 function AskPillRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {

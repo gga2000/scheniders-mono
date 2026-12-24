@@ -11,6 +11,7 @@ import {
 } from "@scheniders/ui/dialog";
 import { Textarea } from "@scheniders/ui/textarea";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
 import { useOrderReasons } from "@/hooks/use-order-reasons";
 import { isFallbackReason, type OrderReason } from "@/lib/order-reasons";
@@ -64,6 +65,7 @@ export function RefundSheet({
 }: RefundSheetProps) {
     const isMobile = useIsMobile();
     const { t, language } = useLanguage();
+    const errorText = useErrorText();
     const { reasons } = useOrderReasons("refund", { enabledOnly: true, enabled: open });
 
     const [quantities, setQuantities] = useState<Record<number, number>>({});
@@ -296,7 +298,7 @@ export function RefundSheet({
                                 </div>
                             )}
                         </dl>
-                        {error && <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+                        {error && <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-400">{errorText(error)}</p>}
                         <button
                             type="button"
                             onClick={handleSubmit}

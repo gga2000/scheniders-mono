@@ -16,6 +16,8 @@ export const dynamic = "force-dynamic";
 // by these.
 const IP_LIMIT = 5;
 const PHONE_LIMIT = 3;
+/** Requests of any kind from one address: only those past the CAPTCHA spend IP_LIMIT, so a robot cannot use up its neighbours' codes. */
+const REQUEST_LIMIT = 100;
 const WINDOW_SECONDS = 60 * 60;
 /** The switch is read on every signup page load. */
 const SWITCH_LIMIT = 60;
@@ -54,14 +56,9 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
  */
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const ip = requestIp(request);
-    const byIp = await consumeRateLimit(`signup-code:ip:${ip}`, IP_LIMIT, WINDOW_SECONDS);
-    if (byIp.error) reportOrderError(new Error(`Rate limiter unavailable: ${byIp.error}`), { operation: "signup-code-rate-limit" });
-    if (!byIp.allowed) {
-        return NextResponse.json(
-            { success: false, error: "too_many", retry_after: byIp.retryAfterSeconds },
-            { status: 429, headers: rateLimitHeaders(byIp, IP_LIMIT) },
-        );
-    }
+    const requests = await consumeRateLimit(`signup-code-request:${ip}`, REQUEST_LIMIT, WINDOW_SECONDS);
+    if (requests.error) reportOrderError(new Error(`Rate limiter unavailable: ${requests.error}`), { operation: "signup-code-rate-limit" });
+    if (!requests.allowed) return tooMany(requests.retryAfterSeconds);
 
     const parsed = sendSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ success: false, error: "bad_phone" }, { status: 422 });
@@ -79,6 +76,15 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
             return NextResponse.json({ success: false, error: "captcha_unavailable" }, { status: 503 });
         }
         return NextResponse.json({ success: false, error: "captcha_failed" }, { status: 403 });
+    }
+
+    const byIp = await consumeRateLimit(`signup-code:ip:${ip}`, IP_LIMIT, WINDOW_SECONDS);
+    if (byIp.error) reportOrderError(new Error(`Rate limiter unavailable: ${byIp.error}`), { operation: "signup-code-rate-limit" });
+    if (!byIp.allowed) {
+        return NextResponse.json(
+            { success: false, error: "too_many", retry_after: byIp.retryAfterSeconds },
+            { status: 429, headers: rateLimitHeaders(byIp, IP_LIMIT) },
+        );
     }
 
     const wait = await signupCodeWait(db, phone);

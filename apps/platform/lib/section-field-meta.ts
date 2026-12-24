@@ -75,17 +75,17 @@ const GENERIC_FIELD_LABELS: Record<string, EditorString> = {
     secondary_cta_label: { en: "Second button text", ar: "نص الزر الثاني", ku: "دەقی دوگمەی دووەم" },
     secondary_cta_value: { en: "Second button destination", ar: "وجهة الزر الثاني", ku: "ئامانجی دوگمەی دووەم" },
     whatsapp_label: { en: "WhatsApp button text", ar: "نص زر واتساب", ku: "دەقی دوگمەی واتساپ" },
-    wa_number: { en: "WhatsApp number", ar: "رقم الواتساب", ku: "ژمارەی واتساپ" },
-    whatsapp_number: { en: "WhatsApp number", ar: "رقم الواتساب", ku: "ژمارەی واتساپ" },
-    phone: { en: "Phone number", ar: "رقم الهاتف", ku: "ژمارەی تەلەفۆن" },
+    wa_number: { en: "WhatsApp number", ar: "رقم واتساب", ku: "ژمارەی واتساپ" },
+    whatsapp_number: { en: "WhatsApp number", ar: "رقم واتساب", ku: "ژمارەی واتساپ" },
+    phone: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی تەلەفۆن" },
     email: { en: "Email", ar: "البريد الإلكتروني", ku: "ئیمەیڵ" },
 
     placeholder: { en: "Placeholder text", ar: "النص التوضيحي داخل الحقل", ku: "دەقی ڕوونکەرەوە" },
     success_message: { en: "Success message", ar: "رسالة النجاح", ku: "پەیامی سەرکەوتن" },
 
     columns: { en: "Columns", ar: "الأعمدة", ku: "ستوونەکان" },
-    cols_mobile: { en: "Columns on phones", ar: "الأعمدة على الهاتف", ku: "ستوونەکان لە مۆبایل" },
-    cols_desktop: { en: "Columns on desktop", ar: "الأعمدة على الحاسوب", ku: "ستوونەکان لە کۆمپیوتەر" },
+    cols_mobile: { en: "Columns on phones", ar: "الأعمدة على الموبايل", ku: "ستوونەکان لە مۆبایل" },
+    cols_desktop: { en: "Columns on desktop", ar: "الأعمدة على الكمبيوتر", ku: "ستوونەکان لە کۆمپیوتەر" },
     layout: { en: "Layout", ar: "التخطيط", ku: "ڕووکار" },
     align: { en: "Alignment", ar: "المحاذاة", ku: "ڕیزکردن" },
     density: { en: "Density", ar: "الكثافة", ku: "چڕی" },
@@ -97,7 +97,7 @@ const GENERIC_FIELD_LABELS: Record<string, EditorString> = {
     source: { en: "Products source", ar: "مصدر المنتجات", ku: "سەرچاوەی بەرهەمەکان" },
     sort: { en: "Sort by", ar: "الترتيب حسب", ku: "ڕیزکردن بەپێی" },
     mode: { en: "Mode", ar: "الطريقة", ku: "شێواز" },
-    query: { en: "Search query", ar: "استعلام البحث", ku: "پرسی گەڕان" },
+    query: { en: "Search query", ar: "كلمة البحث", ku: "پرسی گەڕان" },
     handle: { en: "Handle", ar: "المعرّف", ku: "ناسێنەر" },
     category_id: { en: "Category", ar: "الفئة", ku: "پۆل" },
     category_slug: { en: "Category", ar: "الفئة", ku: "پۆل" },
@@ -121,16 +121,16 @@ const GENERIC_FIELD_HELP: Record<string, EditorString> = {
     badge: { en: "Write {pct} where the discount should appear, e.g. “Up to {pct} off”. It shows your biggest real discount when “Offer badge” below is set to “Biggest discount”.", ar: "اكتب {pct} وين تريد يطلع الخصم، مثل «خصم لحد {pct}». يطلع بيه أكبر خصم حقيقي لما تختار «أكبر خصم» بـ«شارة العرض» جوّه.", ku: "{pct} بنووسە لەو شوێنەی داشکاندنەکە دەردەکەوێت، وەک «تا {pct} داشکاندن». گەورەترین داشکاندنی ڕاستەقینە پیشان دەدات کاتێک «گەورەترین داشکاندن» لە «نیشانەی ئۆفەر» لە خوارەوە هەڵدەبژێریت." },
     eyebrow: { en: "Optional — e.g. your store name or “New”.", ar: "اختياري — مثلاً اسم متجرك أو «جديد».", ku: "ئارەزوومەندانە — بۆ نموونە ناوی فرۆشگاکەت یان «نوێ»." },
     cta_href: { en: "The page the button opens.", ar: "الصفحة اللي يفتحها الزر.", ku: "ئەو پەڕەیەی دوگمەکە دەیکاتەوە." },
-    image_alt: { en: "Describe the image in a few words — helps Google find you.", ar: "صف الصورة بكلمات قليلة — يساعد غوغل على إيجادك.", ku: "بە چەند وشەیەک وێنەکە وەسف بکە — یارمەتی گووگڵ دەدات بتدۆزێتەوە." },
-    manual_skus: { en: "Comma-separated product codes from your Products page.", ar: "أكواد منتجات مفصولة بفواصل من صفحة المنتجات.", ku: "کۆدی بەرهەمەکان بە کۆما جیاکراوە لە پەڕەی بەرهەمەکان." },
+    image_alt: { en: "Describe the image in a few words — helps Google find you.", ar: "اوصف الصورة بكلمات قليلة، حتى كوكل يلكاك.", ku: "بە چەند وشەیەک وێنەکە وەسف بکە — یارمەتی گووگڵ دەدات بتدۆزێتەوە." },
+    manual_skus: { en: "Comma-separated product codes from your Products page.", ar: "أكواد المنتجات من صفحة المنتجات، بيناتها فواصل.", ku: "کۆدی بەرهەمەکان بە کۆما جیاکراوە لە پەڕەی بەرهەمەکان." },
     analytics_tag: { en: "Optional — a name for tracking clicks on this section.", ar: "اختياري — اسم لتتبّع النقرات على هذا القسم.", ku: "ئارەزوومەندانە — ناوێک بۆ شوێنکەوتنی کلیکەکان لەم بەشە." },
-    limit: { en: "Maximum number of products shown in this section.", ar: "أقصى عدد منتجات يظهر في هذا القسم.", ku: "زۆرترین ژمارەی بەرهەم کە لەم بەشەدا دەردەکەوێت." },
+    limit: { en: "Maximum number of products shown in this section.", ar: "أقصى عدد منتجات يطلع بهذا القسم.", ku: "زۆرترین ژمارەی بەرهەم کە لەم بەشەدا دەردەکەوێت." },
     overlay_opacity: { en: "Higher = darker image, easier-to-read text.", ar: "أعلى = صورة أغمق ونص أوضح.", ku: "بەرزتر = وێنەی تاریکتر و دەقی ڕوونتر." },
-    countdown_to_iso: { en: "Date and time the countdown reaches zero.", ar: "تاريخ ووقت وصول العدّاد إلى الصفر.", ku: "بەروار و کاتی گەیشتنی ژمێرەر بە سفر." },
-    target_iso: { en: "Date and time the countdown reaches zero.", ar: "تاريخ ووقت وصول العدّاد إلى الصفر.", ku: "بەروار و کاتی گەیشتنی ژمێرەر بە سفر." },
+    countdown_to_iso: { en: "Date and time the countdown reaches zero.", ar: "التاريخ والوقت اللي يوصل بيه العدّاد للصفر.", ku: "بەروار و کاتی گەیشتنی ژمێرەر بە سفر." },
+    target_iso: { en: "Date and time the countdown reaches zero.", ar: "التاريخ والوقت اللي يوصل بيه العدّاد للصفر.", ku: "بەروار و کاتی گەیشتنی ژمێرەر بە سفر." },
     discount_code: { en: "The code your customer types at checkout.", ar: "الكود اللي يكتبه زبونك وقت الدفع.", ku: "ئەو کۆدەی کڕیارەکەت لە کاتی پارەداندا دەینووسێت." },
-    threshold_iqd: { en: "Offer applies from this order total.", ar: "يسري العرض ابتداءً من هذا المجموع.", ku: "ئۆفەرەکە لەم کۆیەوە دەستپێدەکات." },
-    secondary_cta_value: { en: "Phone number, or category link — depends on the type above.", ar: "رقم هاتف أو رابط فئة — حسب النوع أعلاه.", ku: "ژمارەی تەلەفۆن یان بەستەری پۆل — بەپێی جۆرەکەی سەرەوە." },
+    threshold_iqd: { en: "Offer applies from this order total.", ar: "العرض يشتغل من هذا المجموع وفوق.", ku: "ئۆفەرەکە لەم کۆیەوە دەستپێدەکات." },
+    secondary_cta_value: { en: "Phone number, or category link — depends on the type above.", ar: "رقم موبايل أو رابط فئة — حسب النوع اللي فوق.", ku: "ژمارەی تەلەفۆن یان بەستەری پۆل — بەپێی جۆرەکەی سەرەوە." },
 };
 
 /* ── Promise notes — fields the store reads by the shop's settings ── */
@@ -307,7 +307,7 @@ export function knownEnumValueLabel(value: string, locale: LocaleCode): string |
  * «الافتراضي» would not say it: an unset `metric` shows no live number.
  */
 const ENUM_DEFAULT_LABELS: Record<string, Record<LocaleCode, string>> = {
-    metric: { en: "No live number", ar: "بدون رقم حي", ku: "بێ ژمارەی زیندوو" },
+    metric: { en: "No live number", ar: "بدون رقم مباشر", ku: "بێ ژمارەی زیندوو" },
 };
 
 export function resolveEnumDefaultLabel(fieldKey: string, locale: LocaleCode): string | null {

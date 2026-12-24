@@ -125,7 +125,7 @@ export const DEFAULT_NARRATIVES: Readonly<Record<CustomerOrderStage, Required<Pi
       "We contacted you on your number to confirm the order. Get back to us so we can continue.",
     ),
     next_i18n: ar("ما وصلك شي منّا؟ تواصل ويانا على {contact}.", "Nothing from us? Reach us on {contact}."),
-    cta: { kind: "whatsapp", label_i18n: ar("راسلنا على واتساب", "Message us on WhatsApp") },
+    cta: { kind: "whatsapp", label_i18n: ar("راسلنا واتساب", "Message us on WhatsApp") },
   },
   confirmed: {
     title_i18n: ar("طلبك مؤكد ✓", "Order confirmed ✓"),
@@ -134,7 +134,7 @@ export const DEFAULT_NARRATIVES: Readonly<Record<CustomerOrderStage, Required<Pi
   shipped: {
     title_i18n: ar("طلبك بالطريق", "On its way"),
     body_i18n: ar(
-      "المندوب راح يتصل بيك قبل ما يوصل. خلي التلفون قريب منك.",
+      "المندوب راح يتصل بيك قبل ما يوصل. خلي الموبايل قريب منك.",
       "The courier will call before arriving. Keep your phone close.",
     ),
     next_i18n: ar("تدفع نقداً عند الاستلام.", "You pay cash on delivery."),
@@ -152,7 +152,7 @@ export const DEFAULT_NARRATIVES: Readonly<Record<CustomerOrderStage, Required<Pi
       "طلبك محفوظ. راجعنا حتى نكمله.",
       "Your order is saved. Get back to us so we can complete it.",
     ),
-    cta: { kind: "whatsapp", label_i18n: ar("راجعنا على واتساب", "Reach us on WhatsApp") },
+    cta: { kind: "whatsapp", label_i18n: ar("راسلنا واتساب", "Reach us on WhatsApp") },
   },
   on_hold: {
     title_i18n: ar("طلبك موقّف هسه", "Your order is on hold"),
@@ -161,16 +161,16 @@ export const DEFAULT_NARRATIVES: Readonly<Record<CustomerOrderStage, Required<Pi
   },
   cancelled: {
     title_i18n: ar("تم إلغاء الطلب", "Order cancelled"),
-    body_i18n: ar("إذا كان بالغلط أو تريد تعيده، إحنا هنا.", "If that was a mistake or you'd like to reorder, we're here."),
+    body_i18n: ar("إذا كان بالغلط أو تريد تعيده، احنا هنا.", "If that was a mistake or you'd like to reorder, we're here."),
     cta: { kind: "reorder", label_i18n: ar("اطلب من جديد", "Order again") },
   },
   returning: {
     title_i18n: ar("الطلب راجع إلنا", "Coming back to us"),
     body_i18n: ar(
-      "ما تم استلامه. إذا بعدك تريده، راجعنا ونرتّب توصيل ثاني.",
+      "الطلب ما انستلم. إذا بعدك تريده، راجعنا ونرتّب توصيل ثاني.",
       "It wasn't received. If you still want it, get back to us and we'll arrange another delivery.",
     ),
-    cta: { kind: "whatsapp", label_i18n: ar("أريد إعادة التوصيل", "Redeliver, please") },
+    cta: { kind: "whatsapp", label_i18n: ar("أريد توصيل ثاني", "Redeliver, please") },
   },
   refunded: {
     title_i18n: ar("تم إرجاع المبلغ", "Refund completed"),

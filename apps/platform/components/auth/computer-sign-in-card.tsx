@@ -185,7 +185,7 @@ export function ComputerSignInCard({ tone }: { tone: "dark" | "light" }) {
             <div dir={dir} className="min-w-0 flex-1 text-left">
                 <p id="computer-sign-in-title" className={cn("flex items-center gap-1.5 text-[15px] font-semibold", dark ? "text-white" : "text-[#1E1E1E]")}>
                     <Smartphone className={cn("h-4 w-4 shrink-0", dark ? "text-[#E5243B]" : "text-[#1E1E1E]")} aria-hidden />
-                    {t("computerSignIn.title")}
+                    <bdi>{t("computerSignIn.title")}</bdi>
                 </p>
                 <p role="status" className={cn("mt-1.5 text-[13px] leading-relaxed", dark ? "text-[#C9C4B8]" : "text-[#8A847A]")}>
                     {message}

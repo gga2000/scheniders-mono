@@ -52,11 +52,11 @@ const defaultProps: Props = {
   eyebrow_i18n: undefined,
   title_i18n: { en: "Who we are", ar: "منو احنا؟" },
   paragraphs_i18n: {
-    en: "An Iraqi store that picks its own products and checks every order before it leaves.\n\nCash on delivery, to every governorate.",
-    ar: "متجر عراقي نختار منتجاتنا بأنفسنا ونفحص كل طلب قبل ما يطلع.\n\nالدفع عند الاستلام، والتوصيل لكل المحافظات.",
+    en: "An Iraqi store. Ask us about any product before you order.\n\nCash on delivery, to every governorate.",
+    ar: "متجر عراقي. اسألنا عن أي منتج قبل ما تطلب.\n\nالدفع عند الاستلام، والتوصيل لكل المحافظات.",
   },
   accent_image_url: undefined,
-  link_label_i18n: { en: "Read the full story", ar: "اقرأ القصة كاملةً" },
+  link_label_i18n: { en: "Read the full story", ar: "اقرأ القصة كلها" },
   link_href: "/about",
 };
 
@@ -109,7 +109,7 @@ function BrandStory({
   return (
     <Section>
       <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-bk-md items-start">
-        <div className="max-w-2xl">
+        <div className={cn("flex max-w-2xl flex-col", readingAlignClass(locale), readsRtl(locale) && "lg:justify-self-end")}>
           {eyebrow && (
             <div className="mb-bk-sm">
               <Sticker bg="mint" rotate={-2} size="sm">
@@ -157,39 +157,30 @@ function BrandStory({
             />
           ) : (
             /* No accent image: a designed editorial panel (brand mark +
-               business name + eyebrow) instead of an empty gradient block. */
-            <>
-              <div className="absolute inset-0 bg-gradient-to-br from-bk-decor-b via-bk-decor-c/50 to-bk-secondary/50" />
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
-                <span
-                  className="flex h-14 w-14 items-center justify-center"
-                  style={{
-                    backgroundColor: "var(--bk-surface, #ffffff)",
-                    color: "var(--bk-ink, #1a1a1a)",
-                    border:
-                      "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)",
-                    borderRadius: "var(--bk-radius-pill, 9999px)",
-                    boxShadow: "var(--bk-shadow-button, 2px 2px 0px 0px #1a1a1a)",
-                  }}
-                >
-                  <MaterialIcon name="auto_awesome" className="text-2xl" />
+               business name + eyebrow) instead of an empty block. */
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
+              <span
+                className="flex h-14 w-14 items-center justify-center"
+                style={{
+                  backgroundColor: "var(--bk-surface, #ffffff)",
+                  color: "var(--bk-ink, #1a1a1a)",
+                  border:
+                    "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)",
+                  borderRadius: "var(--bk-radius-pill, 9999px)",
+                  boxShadow: "var(--bk-shadow-button, 2px 2px 0px 0px #1a1a1a)",
+                }}
+              >
+                <MaterialIcon name="auto_awesome" className="text-2xl" />
+              </span>
+              <p className="font-display font-black text-2xl uppercase leading-tight sm:text-3xl">
+                {name}
+              </p>
+              {eyebrow && (
+                <span className="font-label font-bold text-[11px] uppercase tracking-[0.25em]">
+                  {eyebrow}
                 </span>
-                <p
-                  className="font-display font-black text-2xl uppercase leading-tight sm:text-3xl"
-                  style={{ color: "var(--bk-ink, #1a1a1a)" }}
-                >
-                  {name}
-                </p>
-                {eyebrow && (
-                  <span
-                    className="font-label font-bold text-[11px] uppercase tracking-[0.25em]"
-                    style={{ color: "var(--bk-ink-soft, rgba(26,26,26,0.7))" }}
-                  >
-                    {eyebrow}
-                  </span>
-                )}
-              </div>
-            </>
+              )}
+            </div>
           )}
         </BentoCard>
       </div>
@@ -290,7 +281,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Brand story", ar: "قصة العلامة" },
   description: {
     en: "Editorial-style brand origin story with paragraph body and optional accent image.",
-    ar: "قصة علامة بأسلوب تحريري مع نص فقرات وصورة مساندة اختيارية.",
+    ar: "قصة متجرك: فقرات نص، وصورة إذا تحب.",
   },
   thumbnail: "/sections/brand_story.svg",
   valid_on: ["home", "about"],

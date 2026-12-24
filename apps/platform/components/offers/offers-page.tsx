@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, Clock, FlaskConical, Gift, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, TrendingUp, Undo2, Users, Wand2 } from "lucide-react";
+import { CalendarDays, ChartNoAxesColumn, Clock, FlaskConical, Gift, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, TrendingUp, Undo2, Users, Wand2 } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useLanguage } from "@/hooks/use-language";
@@ -371,7 +371,7 @@ export function OffersPage() {
     };
 
     return (
-        <div className="min-h-screen w-full px-6 pb-8 pt-4" data-testid="offers-page">
+        <div className="bidi-text min-h-screen w-full px-6 pb-8 pt-4" data-testid="offers-page">
             <div className="flex w-full flex-col gap-5">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
@@ -404,6 +404,10 @@ export function OffersPage() {
                                     data-testid="offers-pause-switch"
                                 />
                             </label>
+                            <Link href="/offers/results" className={QUIET_BTN} data-testid="offers-results-link">
+                                <ChartNoAxesColumn className="h-4 w-4" aria-hidden="true" />
+                                {t("offers.res.link")}
+                            </Link>
                             {canSeeMoney && (priceTests.data?.length ?? 0) > 0 && (
                                 <Link href="/offers/price-tests" className={QUIET_BTN} data-testid="offers-price-test">
                                     <FlaskConical className="h-4 w-4" aria-hidden="true" />

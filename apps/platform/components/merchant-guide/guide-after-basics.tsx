@@ -4,15 +4,21 @@
 // GuideAfterBasics — everything the guide shows once the basics are done
 // =====================================================================
 // In order: a phase in progress (First order, or a walk-through phase);
-// else this page's one-time offer; else the «دليلك» corner list.
+// else this page's one-time offer; else the «دليلك» corner list. Through
+// the trial, the day's step (daily/) comes over all of it once a day.
 // =====================================================================
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { AnimatePresence } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { useTrialOrderCount } from "@/hooks/use-billing";
 import { useLanguage } from "@/hooks/use-language";
 import { useMetaAdsConnection } from "@/hooks/use-meta-ads";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
+import { useTenant } from "@/hooks/use-tenant";
+import { toast } from "@/hooks/use-toast";
+import type { DailyStep } from "@/lib/merchant-guide/daily";
 import { firstOrderView, type FirstOrderRecord } from "@/lib/merchant-guide/first-order";
 import type { GuideLocale } from "@/lib/merchant-guide/script";
 import {
@@ -29,17 +35,25 @@ import {
     type TourPhaseId,
     type TourRecord,
 } from "@/lib/merchant-guide/tours";
+import { DailyStrip } from "./daily/daily-strip";
+import { useDailySteps } from "./daily/use-daily-steps";
 import { GuideFirstOrder } from "./guide-first-order";
 import { GuideList, type GuideListItem } from "./guide-list";
 import { GuideNote } from "./guide-note";
 import { GuideTourSteps } from "./guide-tour";
 import { GuideValueMeter } from "./guide-value-meter";
-import type { GuideAnswers, GuidePhases } from "./use-merchant-guide-data";
+import type { GuideAnswers, GuidePhases } from "@/lib/merchant-guide/progress";
+import { usePracticeOrderActions } from "./use-merchant-guide-data";
+
+// Film and all, only when a card is due.
+const DailyCard = dynamic(() => import("./daily/daily-card").then((m) => m.DailyCard), { ssr: false });
 
 const FIRST_ORDER = { id: "first_order", labelKey: "guide.phase.firstOrder", minutes: 4 } as const;
 
 export function GuideAfterBasics({
     tenantId,
+    userId,
+    openedAt,
     answers,
     phases,
     locale,
@@ -50,6 +64,9 @@ export function GuideAfterBasics({
     saving,
 }: {
     tenantId: string;
+    userId: string;
+    /** When the basics were finished. */
+    openedAt: string | null;
     answers: GuideAnswers;
     phases: GuidePhases;
     locale: GuideLocale;
@@ -67,6 +84,8 @@ export function GuideAfterBasics({
     const ads = useMetaAdsConnection();
     // Real orders so far (practice orders are never billable), for the meter in «دليلك».
     const ordersQ = useTrialOrderCount(true);
+    const { data: tenant } = useTenant();
+    const practice = usePracticeOrderActions(tenantId);
     const [now] = useState(() => Date.now());
     const facts: GuideShopFacts = {
         staff: answers.staff === true,
@@ -88,77 +107,29 @@ export function GuideAfterBasics({
     // The till console shows only its own phase.
     const onTill = pathname === "/till";
 
-    // 1. First order, in progress or offered on Orders.
     const fo = phases.first_order;
     const foView = firstOrderView(fo, null, null, pathname.startsWith("/orders"), now);
-    if (!onTill && (tourActive(fo) || foView.kind === "offer")) {
-        return (
-            <GuideFirstOrder
-                tenantId={tenantId}
-                record={fo}
-                locale={locale}
-                soundOn={soundOn}
-                onToggleSound={onToggleSound}
-                pillLeft={pillLeft}
-                onPatch={patchFirstOrder}
-            />
-        );
-    }
-
-    // 2. A walk-through phase in progress.
     const active = phasesShown.find((p) => tourActive(phases[p.id]) && (!onTill || p.id === "till"));
-    if (active) {
-        const stops = phaseStops(active, facts);
-        const record = phases[active.id];
-        if (nextTourStop(stops, record)) {
-            return (
-                <GuideTourSteps
-                    key={active.id}
-                    label={t(active.labelKey)}
-                    stops={stops}
-                    record={record}
-                    locale={locale}
-                    soundOn={soundOn}
-                    onToggleSound={onToggleSound}
-                    pillLeft={pillLeft}
-                    saving={saving}
-                    onSee={(stop) => setTour(active.id, seeStop(stops, record, stop.id, now_iso()))}
-                />
-            );
-        }
-    }
+    const activeStops = active ? phaseStops(active, facts) : [];
+    const walking = active && nextTourStop(activeStops, phases[active.id]) ? active : null;
+    const tourOf = (id: TourPhaseId): boolean => {
+        const phase = TOUR_PHASES.find((p) => p.id === id);
+        return !!phase && tourDone(phaseStops(phase, facts), phases[id]);
+    };
 
-    // 3. This page's one-time offer.
-    const pageOffer = primeKnown ? tourOfferFor(pathname, phases, facts) : null;
-    const offer = pageOffer && shown(pageOffer) ? pageOffer : null;
-    if (offer) {
-        return (
-            <GuideNote
-                key={offer.id}
-                line="tour.offer"
-                title={`${t(offer.labelKey)} · ${t("guide.list.minutes", { count: offer.minutes })}`}
-                locale={locale}
-                soundOn={soundOn}
-                onToggleSound={onToggleSound}
-                pillLeft={pillLeft}
-                testId="merchant-guide-offer"
-                primary={{ label: t("guide.fo.start"), onClick: () => setTour(offer.id, { started_at: now_iso(), seen: [] }) }}
-                secondary={{ label: t("guide.fo.later"), onClick: () => setTour(offer.id, { ...phases[offer.id], later_at: now_iso() }) }}
-            />
-        );
-    }
+    const daily = useDailySteps({
+        enabled: !onTill && !phases.list_hidden_at,
+        tenantId,
+        userId,
+        openedAt,
+        done: { order: !!fo?.done_at || (ordersQ.data ?? 0) > 0, delivery: tourOf("courier"), look: tourOf("look") },
+        loading: ordersQ.isPending,
+        // Which stops the Prime tour has isn't known until Prime answers; one left open counts as being walked meanwhile.
+        busy: tourActive(fo) || walking !== null || (!primeKnown && tourActive(phases.prime)),
+    });
+    // While the day's step is up or about to be, the page's own offers wait their turn.
+    const holdOffers = daily.waiting || daily.card !== null;
 
-    // 4. The corner list.
-    if (phases.list_hidden_at || onTill) return null;
-    const items: GuideListItem[] = [
-        { ...FIRST_ORDER, done: !!fo?.done_at },
-        ...phasesShown.map((p) => ({
-            id: p.id,
-            labelKey: p.labelKey,
-            minutes: p.minutes,
-            done: tourDone(phaseStops(p, facts), phases[p.id]),
-        })),
-    ];
     const pick = (id: string): void => {
         if (id === FIRST_ORDER.id) {
             // A fresh offer on Orders; «يلا» there makes the practice orders.
@@ -172,13 +143,148 @@ export function GuideAfterBasics({
         setTour(phase.id, { started_at: now_iso(), seen: [] });
         if (first) router.push(first.href);
     };
+
+    const startPractice = async (): Promise<void> => {
+        try {
+            await practice.start();
+        } catch {
+            toast.error(t("guide.fo.startFailed"));
+            return;
+        }
+        daily.close();
+        onPhases({ ...phases, first_order: { started_at: now_iso(), seen: [] } });
+        router.push("/orders");
+    };
+    const goToStep = (step: DailyStep): void => {
+        if (step === "order") {
+            void startPractice();
+            return;
+        }
+        daily.close();
+        if (step === "products") router.push("/products/new");
+        if (step === "delivery") pick("courier");
+        if (step === "look") pick("look");
+    };
+    const putStepOff = (step: DailyStep): void => {
+        daily.close();
+        // Orders has its own offer of the same practice: one «بعدين» answers both.
+        if (step === "order") patchFirstOrder({ later_at: now_iso() });
+    };
+
+    const onPage = (): ReactNode => {
+        // 1. First order, in progress or offered on Orders.
+        if (!onTill && (tourActive(fo) || (!holdOffers && foView.kind === "offer"))) {
+            return (
+                <GuideFirstOrder
+                    tenantId={tenantId}
+                    record={fo}
+                    locale={locale}
+                    soundOn={soundOn}
+                    onToggleSound={onToggleSound}
+                    pillLeft={pillLeft}
+                    onPatch={patchFirstOrder}
+                />
+            );
+        }
+
+        // 2. A walk-through phase in progress.
+        if (walking) {
+            const record = phases[walking.id];
+            return (
+                <GuideTourSteps
+                    key={walking.id}
+                    label={t(walking.labelKey)}
+                    stops={activeStops}
+                    record={record}
+                    locale={locale}
+                    soundOn={soundOn}
+                    onToggleSound={onToggleSound}
+                    pillLeft={pillLeft}
+                    saving={saving}
+                    onSee={(stop) => setTour(walking.id, seeStop(activeStops, record, stop.id, now_iso()))}
+                />
+            );
+        }
+
+        // 3. This page's one-time offer.
+        const pageOffer = primeKnown && !holdOffers ? tourOfferFor(pathname, phases, facts) : null;
+        const offer = pageOffer && shown(pageOffer) ? pageOffer : null;
+        if (offer) {
+            return (
+                <GuideNote
+                    key={offer.id}
+                    line="tour.offer"
+                    title={`${t(offer.labelKey)} · ${t("guide.list.minutes", { count: offer.minutes })}`}
+                    locale={locale}
+                    soundOn={soundOn}
+                    onToggleSound={onToggleSound}
+                    pillLeft={pillLeft}
+                    testId="merchant-guide-offer"
+                    primary={{ label: t("guide.fo.start"), onClick: () => setTour(offer.id, { started_at: now_iso(), seen: [] }) }}
+                    secondary={{ label: t("guide.fo.later"), onClick: () => setTour(offer.id, { ...phases[offer.id], later_at: now_iso() }) }}
+                />
+            );
+        }
+
+        // 4. The corner list.
+        if (phases.list_hidden_at || onTill) return null;
+        const items: GuideListItem[] = [
+            { ...FIRST_ORDER, done: !!fo?.done_at },
+            ...phasesShown.map((p) => ({
+                id: p.id,
+                labelKey: p.labelKey,
+                minutes: p.minutes,
+                done: tourDone(phaseStops(p, facts), phases[p.id]),
+            })),
+        ];
+        return (
+            <GuideList
+                items={items}
+                left={pillLeft}
+                onPick={pick}
+                onHide={() => onPhases({ ...phases, list_hidden_at: now_iso() })}
+                streak={daily.view?.streak}
+                header={(closeList) => (
+                    <>
+                        {daily.view && (
+                            <DailyStrip
+                                view={daily.view}
+                                onOpen={() => {
+                                    closeList();
+                                    daily.open();
+                                }}
+                            />
+                        )}
+                        <GuideValueMeter orders={ordersQ.data ?? 0} band={answers.orders} />
+                    </>
+                )}
+            />
+        );
+    };
+
     return (
-        <GuideList
-            items={items}
-            left={pillLeft}
-            onPick={pick}
-            onHide={() => onPhases({ ...phases, list_hidden_at: now_iso() })}
-            header={<GuideValueMeter orders={ordersQ.data ?? 0} band={answers.orders} />}
-        />
+        <>
+            {onPage()}
+            <AnimatePresence>
+                {daily.card && daily.view && (
+                    <DailyCard
+                        key="daily"
+                        card={daily.card}
+                        view={daily.view}
+                        photos={daily.shop?.photos ?? []}
+                        slug={tenant?.slug ?? ""}
+                        tenantId={tenantId}
+                        orders={ordersQ.data ?? 0}
+                        starting={practice.starting}
+                        onGo={goToStep}
+                        onLater={putStepOff}
+                        onShared={daily.markShared}
+                        onRung={daily.recheck}
+                        onMore={daily.open}
+                        onClose={daily.close}
+                    />
+                )}
+            </AnimatePresence>
+        </>
     );
 }

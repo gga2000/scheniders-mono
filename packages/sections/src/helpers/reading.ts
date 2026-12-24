@@ -14,3 +14,15 @@ export function readsRtl(locale: LocaleCode): boolean {
 export function readingAlignClass(locale: LocaleCode): string {
   return readsRtl(locale) ? "items-end text-right" : "items-start text-left";
 }
+
+/** A row whose first child leads: on the right for Arabic and Kurdish, on the
+ *  left for English (a label and its amount, an icon and its line). */
+export function readingRowClass(locale: LocaleCode): string {
+  return readsRtl(locale) ? "flex-row-reverse" : "flex-row";
+}
+
+/** Text on the reading edge. For labels and spans: the storefront's plaintext
+ *  bidi rule already puts a paragraph there, never a label. */
+export function readingTextClass(locale: LocaleCode): string {
+  return readsRtl(locale) ? "text-right" : "text-left";
+}

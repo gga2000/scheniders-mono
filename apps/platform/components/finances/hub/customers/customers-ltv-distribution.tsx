@@ -26,7 +26,7 @@ export function CustomersLtvDistribution({ buckets }: Props) {
                 accent="violet"
             >
                 <div className="py-10 text-center text-sm text-muted">
-                    {t("finances.cust.ltvDist.empty")}
+                    <bdi>{t("finances.cust.ltvDist.empty")}</bdi>
                 </div>
             </SectionCard>
         );
@@ -44,6 +44,12 @@ export function CustomersLtvDistribution({ buckets }: Props) {
             icon={BarChart3}
             accent="violet"
         >
+            <div className="mb-2 grid grid-cols-[80px_1fr_56px_72px] gap-3 text-[10.5px] uppercase tracking-wider text-muted font-semibold">
+                <div>{t("finances.cust.ltvDist.range")}</div>
+                <div>{t("finances.cust.ltvDist.customers")}</div>
+                <div className="text-right">{t("finances.cust.ltvDist.share")}</div>
+                <div className="text-right">{t("finances.cust.ltvDist.revenue")}</div>
+            </div>
             <div className="space-y-2">
                 {buckets.map((b, i) => {
                     const widthPct = (b.count / maxCount) * 100;
@@ -53,7 +59,7 @@ export function CustomersLtvDistribution({ buckets }: Props) {
                             key={b.label}
                             initial={{ opacity: 0, x: -8 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.04, duration: 0.22 }}
+                            transition={{ duration: 0.22 }}
                             className="grid grid-cols-[80px_1fr_56px_72px] items-center gap-3 text-[12px]"
                         >
                             <div className="text-[11px] text-muted font-semibold tabular-nums">{b.label}</div>
@@ -73,12 +79,6 @@ export function CustomersLtvDistribution({ buckets }: Props) {
                         </motion.div>
                     );
                 })}
-            </div>
-            <div className="mt-3 grid grid-cols-[80px_1fr_56px_72px] gap-3 text-[10.5px] uppercase tracking-wider text-muted font-semibold">
-                <div>{t("finances.cust.ltvDist.range")}</div>
-                <div>{t("finances.cust.ltvDist.customers")}</div>
-                <div className="text-right">{t("finances.cust.ltvDist.share")}</div>
-                <div className="text-right">{t("finances.cust.ltvDist.revenue")}</div>
             </div>
         </SectionCard>
     );

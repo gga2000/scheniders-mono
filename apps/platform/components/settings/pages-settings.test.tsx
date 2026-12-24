@@ -20,12 +20,12 @@ describe("PageSettings", () => {
 
     it("finances: admin only, plus anyone given the financial permission", () => {
         render(<LanguageProvider><PageSettings /></LanguageProvider>);
-        expect(cells("/finances")).toEqual(["يفتحها", "مغلقة", "مغلقة"]);
+        expect(cells("/finances")).toEqual(["يفتحها", "ما يفتحها", "ما يفتحها"]);
         expect(screen.getByTestId("page-row-/finances").textContent).toContain("عرض البيانات المالية");
     });
 
     it("printing: staff yes, viewer no", () => {
         render(<LanguageProvider><PageSettings /></LanguageProvider>);
-        expect(cells("/printing")).toEqual(["يفتحها", "يفتحها", "مغلقة"]);
+        expect(cells("/printing")).toEqual(["يفتحها", "يفتحها", "ما يفتحها"]);
     });
 });

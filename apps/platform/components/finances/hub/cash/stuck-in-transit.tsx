@@ -37,14 +37,14 @@ export function StuckInTransit({ orders }: Props) {
                         onClick={() => setExpanded((x) => !x)}
                         className="text-[11px] font-medium text-muted hover:text-foreground transition-colors"
                     >
-                        {expanded ? t("finances.cash.showLess") : t("finances.cash.showAll", { count: orders.length })}
+                        <bdi>{expanded ? t("finances.cash.showLess") : t("finances.cash.showAll", { count: orders.length })}</bdi>
                     </button>
                 ) : undefined
             }
         >
             {orders.length === 0 ? (
                 <div className="py-8 text-center text-sm text-muted">
-                    {t("finances.cash.stuckEmpty")}
+                    <bdi>{t("finances.cash.stuckEmpty")}</bdi>
                 </div>
             ) : (
                 <div className="space-y-1.5">
@@ -116,7 +116,7 @@ function AgePill({ days, unit }: { days: number; unit: string }) {
         : "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30";
     return (
         <div className={cn("shrink-0 w-14 text-center px-2 py-1 rounded-lg border text-[11px] font-bold tabular-nums", tone)}>
-            {days} {unit}
+            <bdi>{days} {unit}</bdi>
         </div>
     );
 }

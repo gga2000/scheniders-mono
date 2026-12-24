@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { GUIDE_LINES } from "@/lib/merchant-guide/script";
 import type { FoundationStatus } from "@/lib/merchant-guide/foundation";
 import { GuideFindProduct } from "./guide-find-product";
-import type { GuideTourRecord } from "./use-merchant-guide-data";
+import type { GuideTourRecord } from "@/lib/merchant-guide/progress";
 
 const nav = vi.hoisted(() => ({ pathname: "/products/new", push: vi.fn() }));
 

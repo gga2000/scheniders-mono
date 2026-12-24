@@ -1,11 +1,9 @@
 import type { PrimeStatementRow } from "@/lib/prime/statement";
 import { primeCollectDiffers, primeFeeDiffers } from "@/lib/prime/statement";
+import { PRIME_TICKET_SUBJECT, primeFitTicket, type PrimeTicketDraft } from "@/lib/prime/ticket-drafts";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 type DraftRow = Pick<PrimeStatementRow, "caseId" | "receipt" | "primeCollect" | "primeFee" | "ours" | "kind">;
-
-/** The longest message Prime's ticket takes (app/api/prime/tickets). */
-export const PRIME_TICKET_MAX_CHARS = 1000;
 
 const amount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
@@ -29,15 +27,10 @@ function parcelLines(row: DraftRow, t: Translate): string[] {
  * is not ours, our number beside theirs. What does not fit in a ticket is
  * counted on the last line, never cut in the middle.
  */
-export function primeDifferencesDraft(rows: readonly DraftRow[], paymentId: number, t: Translate): string {
+export function primeDifferencesDraft(rows: readonly DraftRow[], paymentId: number, t: Translate): PrimeTicketDraft {
     const parcels = rows.filter((r) => r.kind === "different").map((r) => parcelLines(r, t).join("\n"));
     const head = t("prime.diffTicket.head", { payment: paymentId, count: parcels.length });
-    const foot = t("prime.diffTicket.foot");
-    const draft = (shown: number) =>
-        [head, ...parcels.slice(0, shown), ...(shown < parcels.length ? [t("prime.diffTicket.more", { count: parcels.length - shown })] : []), foot].join("\n");
-    let shown = parcels.length;
-    while (shown > 0 && draft(shown).length > PRIME_TICKET_MAX_CHARS) shown -= 1;
-    return draft(shown);
+    return { text: primeFitTicket(head, parcels, t("prime.diffTicket.foot"), t), subject: PRIME_TICKET_SUBJECT.amount };
 }
 
 /** The parcel the ticket about a whole statement hangs on: Prime opens tickets on a parcel it can place, a differing one first. */

@@ -6,6 +6,7 @@ import { reportOrderError } from "@/lib/order-telemetry";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordIsWeak } from "@/lib/password-policy";
 import { recordPasswordStrength } from "@/lib/password-reminder";
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
+import { provisionInvitedUserIfNeeded, recordMailboxProven } from "@/lib/team-provisioning";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
 import { isSupportViewer, refuseCrossSiteWrite, SUPPORT_VIEWER_ACCOUNT } from "@/lib/auth/own-page-write";
 import { allowPasswordWrite, reportRefusedPasswordWrite, withdrawPasswordWrite } from "@/lib/auth/password-write";
@@ -86,6 +87,41 @@ async function removePasskeysAfterReset(service: ServiceClient, userId: string):
     return z.array(z.object({ id: z.string() })).parse(data).length;
 }
 
+/**
+ * The mailbox's owner alone knows the password now, so the team invites
+ * waiting on this email can be taken (lib/team-provisioning.ts). The password
+ * is already changed: a failure is reported, and the invite's own link still
+ * works.
+ */
+async function takeWaitingInvites(service: ServiceClient, user: SignedInSession["user"], email: string, byInvite: boolean): Promise<void> {
+    try {
+        await recordMailboxProven(service, user.id, email);
+        await provisionInvitedUserIfNeeded({
+            id: user.id,
+            email,
+            name: null,
+            emailConfirmed: Boolean(user.email_confirmed_at),
+            mailbox: "new_password",
+            byInvite,
+        });
+    } catch (error) {
+        reportOrderError(error, { operation: "password-invites" });
+    }
+}
+
+/**
+ * The phones and browsers this account's order alerts go to are dropped with
+ * the rest: whoever held the account may have added theirs, and an alert names
+ * the customer. The owner's own phone links itself again the next time its
+ * app is opened signed in, and a browser's bell says "off" until turned on.
+ */
+async function dropAlertDevicesAfterReset(service: ServiceClient, userId: string): Promise<void> {
+    for (const table of ["app_devices", "chat_push_subscriptions"] as const) {
+        const { error } = await service.from(table).delete().eq("user_id", userId);
+        if (error) reportOrderError(new Error(`${table} not dropped after a password reset: ${error.message}`), { operation: "password-reset-devices" });
+    }
+}
+
 type PasswordAnswer = Awaited<ReturnType<SessionClient["auth"]["updateUser"]>>;
 
 /**
@@ -143,7 +179,10 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     if (!proof) return NextResponse.json({ success: false, code: STEP_UP_REQUIRED }, { status: 403 });
 
     const recovered = proof.via === "recovery";
-    if (recovered) await signOutOthersBeforeReset(client);
+    // Both links were opened in the account's mailbox; whoever else holds the
+    // account (a thief, or the admin who made the login) loses it here.
+    const byMailbox = recovered || proof.via === "invite";
+    if (byMailbox) await signOutOthersBeforeReset(client);
 
     // The database stores the new password only with this server's
     // permission, for this session (lib/auth/password-write.ts), written once
@@ -182,7 +221,11 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         return NextResponse.json({ success: false, code: "failed", error: error.message }, { status: 400 });
     }
 
-    const passkeysRemoved = recovered ? await removePasskeysAfterReset(service, user.id) : 0;
+    const passkeysRemoved = byMailbox ? await removePasskeysAfterReset(service, user.id) : 0;
+
+    if (byMailbox) await dropAlertDevicesAfterReset(service, user.id);
+
+    if (byMailbox && user.email) await takeWaitingInvites(service, user, user.email, proof.via === "invite");
 
     // The password is changed: a reminder that could not be saved is the
     // team's to fix, never a reason to tell the owner it failed.

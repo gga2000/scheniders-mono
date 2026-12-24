@@ -180,7 +180,7 @@ describe("every section seeded with a promise reads it as today's words", () => 
     const read = shown("hero_split", { subtitle_i18n: sub });
     expect(read.subtitle_i18n).toEqual({
       ar: "مختوم وأصلي، وبسعر واضح",
-      en: "Sealed devices with their full specifications, delivered to your door and paid on arrival.",
+      en: "Compare and choose at your own pace, delivered to your door and paid on arrival.",
     });
   });
 
@@ -354,7 +354,7 @@ describe("a store seeded before the rewrite, at render", () => {
       title_i18n: { ar: "أجهزة أصلية، بضمان", en: "Original devices, with warranty" },
       subtitle_i18n: { ar: "عرض خاص لهذا الأسبوع" },
     }, undefined);
-    expect(hero).toContain("أجهزة أصلية ومختومة");
+    expect(hero).toContain("جهازك، بمواصفات واضحة");
     expect(hero).not.toContain("بضمان");
     expect(hero).toContain("عرض خاص لهذا الأسبوع");
 

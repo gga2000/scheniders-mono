@@ -80,11 +80,11 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
         >
             {data.missing_cost_units > 0 && (
                 <p className="mb-3 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-600">
-                    {t("finances.pnl.missingCost", { count: data.missing_cost_units })}
+                    <bdi>{t("finances.pnl.missingCost", { count: data.missing_cost_units })}</bdi>
                 </p>
             )}
             <div className="space-y-2">
-                {steps.map((s, i) => {
+                {steps.map((s) => {
                     const barPct = (Math.abs(s.value) / maxAbs) * 100;
                     const toneClass = toneFor(s);
                     const toneBar = toneBarFor(s);
@@ -94,7 +94,6 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
                             key={s.id}
                             initial={{ opacity: 0, x: -8 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.03 }}
                             className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:flex"
                         >
                             <div className={cn("sm:w-44 sm:shrink-0 text-[13px] font-medium", toneClass)}>

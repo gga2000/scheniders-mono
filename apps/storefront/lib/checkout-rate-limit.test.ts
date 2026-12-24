@@ -52,6 +52,14 @@ describe("checkoutRateLimited", () => {
     expect(keys[2]).not.toBe(keys[0]);
   });
 
+  it("counts one phone once however the tenant id is written", async () => {
+    rpc.mockResolvedValue(verdict(true));
+    await checkoutRateLimited(new Headers(), TENANT, PHONE);
+    await checkoutRateLimited(new Headers(), TENANT.toUpperCase(), PHONE);
+    const [a, b] = calls().map((c) => c._key);
+    expect(a).toBe(b);
+  });
+
   it("skips the IP bucket when the edge gave no address", async () => {
     rpc.mockResolvedValue(verdict(true));
     await checkoutRateLimited(new Headers(), TENANT, PHONE);

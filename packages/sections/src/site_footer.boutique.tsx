@@ -37,7 +37,7 @@ import { chromeString } from "./helpers/chrome-strings";
 
 /** Chrome strings for the boutique footer (every entry carries ku). */
 const STRINGS = {
-  reachUs: { en: "Talk to us", ar: "تحب تحچي ويانا؟", ku: "دەتەوێت قسە لەگەڵمان بکەیت؟" },
+  reachUs: { en: "Talk to us", ar: "تحب تحجي ويانا؟", ku: "دەتەوێت قسە لەگەڵمان بکەیت؟" },
   whatsapp: { en: "WhatsApp", ar: "واتساب", ku: "واتسئاپ" },
   call: { en: "Call us", ar: "اتصل بينا", ku: "پەیوەندیمان پێوە بکە" },
   address: { en: "Address", ar: "العنوان", ku: "ناونیشان" },
@@ -128,7 +128,7 @@ export function BoutiqueFooter({
             </p>
           </div>
           {tagline && (
-            <p className="max-w-sm font-bk-body text-sm leading-relaxed text-bk-on-secondary/70">
+            <p className="max-w-sm font-bk-body text-sm leading-relaxed text-bk-on-secondary/80">
               {tagline}
             </p>
           )}
@@ -166,7 +166,7 @@ export function BoutiqueFooter({
                   <MaterialIcon name="call" className="text-lg" />
                   <span className={cn("flex flex-col leading-tight", rtl ? "items-end" : "items-start")}>
                     {t("call", locale)}
-                    <bdi className="text-[11px] font-medium tabular-nums opacity-70">
+                    <bdi className="text-[11px] font-medium tabular-nums opacity-80">
                       {formatIraqiPhoneDisplay(phone)}
                     </bdi>
                   </span>
@@ -221,7 +221,7 @@ export function BoutiqueFooter({
           <dl className={cn("mt-9 flex items-start gap-3 lg:mt-0", row)}>
             <MaterialIcon name="location_on" className="mt-0.5 text-xl text-bk-primary" />
             <div className={cn("min-w-0 flex-1", text)}>
-              <dt className="font-bk-body text-xs font-bold text-bk-on-secondary/60">
+              <dt className="font-bk-body text-xs font-bold text-bk-on-secondary/75">
                 {t("address", locale)}
               </dt>
               <dd className="font-bk-body text-sm leading-relaxed">{address}</dd>
@@ -305,7 +305,7 @@ export function BoutiqueFooter({
                 <div className={cn("flex items-center gap-3 px-4 py-3.5", row)}>
                   <MaterialIcon name="apartment" className="shrink-0 text-xl text-bk-primary" />
                   <div className={cn("min-w-0 flex-1", text)}>
-                    <dt className="font-bk-body text-xs font-bold text-bk-on-secondary/60">
+                    <dt className="font-bk-body text-xs font-bold text-bk-on-secondary/75">
                       {t("legalName", locale)}
                     </dt>
                     <dd className="mt-0.5 font-bk-display text-base font-black leading-snug">
@@ -318,7 +318,7 @@ export function BoutiqueFooter({
                 <div className={cn("flex items-center gap-3 px-4 py-3.5", row)}>
                   <MaterialIcon name="verified" className="shrink-0 text-xl text-bk-primary" />
                   <div className={cn("min-w-0 flex-1", text)}>
-                    <dt className="font-bk-body text-xs font-bold text-bk-on-secondary/60">
+                    <dt className="font-bk-body text-xs font-bold text-bk-on-secondary/75">
                       {t("license", locale)}
                     </dt>
                     <dd className="mt-0.5 font-bk-body text-base font-bold tabular-nums tracking-wide">
@@ -331,7 +331,7 @@ export function BoutiqueFooter({
           )}
         </div>
         </div>
-        <p className="mt-4 text-balance text-center font-bk-body text-xs leading-relaxed text-bk-on-secondary/55 lg:mt-8">
+        <p className="mt-4 text-balance text-center font-bk-body text-xs leading-relaxed text-bk-on-secondary/75 lg:mt-8">
           {rights}
         </p>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { CustomersFirstRunPreview } from "@/components/first-run/previews";
+import { CustomersFirstRunPreview } from "@/components/first-run/previews-on-demand";
 import { useState, useMemo, useCallback, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -288,7 +288,7 @@ function CustomersPageContent() {
             : "";
 
     return (
-        <div className={cn("customers-page min-h-screen px-6 md:px-8 pt-4 pb-8 bg-background", selected.size > 0 && "pb-28")}>
+        <div className={cn("bidi-text customers-page min-h-screen px-6 md:px-8 pt-4 pb-8 bg-background", selected.size > 0 && "pb-28")}>
             <div className="max-w-[1920px] mx-auto space-y-3">
                 {/* Header: title, the store-wide figures, export */}
                 <motion.div

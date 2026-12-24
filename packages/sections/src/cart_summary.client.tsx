@@ -31,8 +31,8 @@ import { CenteredSectionHeader, ChunkyButton, ChunkyLink, WhatsAppButton } from 
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { useStoreBase } from "./helpers/store-context";
 import { formatPrice } from "./helpers/format";
-import { useCart } from "./helpers/cart-store";
-import { readsRtl } from "./helpers/reading";
+import { useCart, useCartHydrated } from "./helpers/cart-store";
+import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import {
   ReceiptRow,
   SOFT_FIELD,
@@ -41,7 +41,7 @@ import {
   SoftPrimaryBody,
   SoftWhatsappLink,
 } from "./helpers/soft-commerce";
-import { cn } from "./helpers/utils";
+import { FIELD_BORDER, cn } from "./helpers/utils";
 import { whatsappCartLink } from "./helpers/whatsapp";
 import { cs, deliveryRangeText } from "./cart_checkout.strings";
 import type { ClientSectionContext } from "./_types";
@@ -67,6 +67,7 @@ export function CartSummaryRender({
   const t = locale !== "en";
   const base = useStoreBase();
   const items = useCart((s) => s.items);
+  const cartLoaded = useCartHydrated();
   const subtotal = useCart((s) => s.getTotal());
   const couponCode = useCart((s) => s.couponCode);
   const coupon = useCart((s) => s.coupon);
@@ -80,6 +81,7 @@ export function CartSummaryRender({
   >(couponCode ? "applied" : "idle");
 
   const empty = items.length === 0;
+  const line = cn("flex justify-between", readingRowClass(locale));
   const commerce = (
     ctx.tenant as { store_config_v2?: StoreConfigV2 | null } | undefined
   )?.store_config_v2?.commerce;
@@ -112,6 +114,10 @@ export function CartSummaryRender({
   const total = subtotal - offerAmount - discountAmount + (delivery.known ? delivery.fee_iqd : 0);
   /** The default style's chrome: Arabic in every locale but English. */
   const chrome: LocaleCode = t ? "ar" : "en";
+
+  // Nothing in the cart: the empty state above already says it and leads to
+  // the products. A bill of zeros and a dead button under it only confuse.
+  if (cartLoaded && empty) return null;
 
   async function applyPromo(): Promise<void> {
     const typed = promoCode.trim();
@@ -214,13 +220,14 @@ export function CartSummaryRender({
       >
         <CenteredSectionHeader
           as="h2"
-          align="start"
+          align="reading"
+          locale={locale}
           title={heading}
           titleField="heading_i18n"
           className="mb-bk-md"
         />
         <dl className="space-y-bk-xs font-body text-sm tabular-nums">
-          <div className="flex justify-between">
+          <div className={line}>
             <dt className="text-bk-ink-soft">
               {t ? "المجموع الفرعي" : "Subtotal"}
             </dt>
@@ -228,7 +235,7 @@ export function CartSummaryRender({
               <bdi>{formatPrice(subtotal, locale)}</bdi>
             </dd>
           </div>
-          <div className="flex justify-between">
+          <div className={line}>
             <dt className="text-bk-ink-soft">{t ? "التوصيل" : "Delivery"}</dt>
             <dd className="font-display font-black text-bk-ink">
               {!delivery.known ? (
@@ -252,7 +259,7 @@ export function CartSummaryRender({
             </dd>
           </div>
           {(!delivery.known || eta) && (
-            <div className="-mt-1 text-xs text-bk-ink-soft" data-delivery-note>
+            <div className={cn("-mt-1 text-xs text-bk-ink-soft", readingTextClass(locale))} data-delivery-note>
               {[
                 delivery.known ? null : cs("deliveryVaries", chrome),
                 eta
@@ -267,7 +274,7 @@ export function CartSummaryRender({
             </div>
           )}
           {offerAmount > 0 && (
-            <div className="flex justify-between" data-offer-discount>
+            <div className={line} data-offer-discount>
               <dt className="text-bk-ink-soft">{t ? "خصم العرض" : "Offer"}</dt>
               <dd className="font-display font-black text-bk-success">
                 <bdi>−{formatPrice(offerAmount, locale)}</bdi>
@@ -275,7 +282,7 @@ export function CartSummaryRender({
             </div>
           )}
           {discountAmount > 0 && (
-            <div className="flex justify-between">
+            <div className={line}>
               <dt className="text-bk-ink-soft">
                 {t ? "الخصم" : "Discount"}
                 {discount ? ` (${discount.code})` : ""}
@@ -286,7 +293,7 @@ export function CartSummaryRender({
             </div>
           )}
           <div
-            className="flex justify-between pt-bk-xs"
+            className={cn(line, "pt-bk-xs")}
             style={{ borderTop: DASHED_DIVIDER }}
           >
             <dt className="font-display font-black bk-caps text-bk-ink">
@@ -297,7 +304,7 @@ export function CartSummaryRender({
                 </span>
               )}
             </dt>
-            <dd className="font-display font-black text-xl text-bk-primary">
+            <dd className="font-display font-black text-xl text-bk-primary-text">
               <bdi>{formatPrice(total, locale)}</bdi>
             </dd>
           </div>
@@ -306,11 +313,14 @@ export function CartSummaryRender({
           <div className="mt-bk-md space-y-bk-xs">
             <label
               htmlFor="cart-promo-input"
-              className="block font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft"
+              className={cn(
+                "block font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft",
+                readingTextClass(locale),
+              )}
             >
               {t ? "كود الخصم" : "Promo code"}
             </label>
-            <div className="flex gap-bk-xs">
+            <div className={cn("flex gap-bk-xs", readingRowClass(locale))}>
               <input
                 id="cart-promo-input"
                 type="text"
@@ -327,7 +337,7 @@ export function CartSummaryRender({
                 className="flex-1 min-w-0 px-3 py-2 font-body text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
                 style={{
                   backgroundColor: "var(--bk-surface, #ffffff)",
-                  border: INK_BORDER,
+                  border: FIELD_BORDER,
                   borderRadius: "var(--bk-radius-input, 0.75rem)",
                   color: "var(--bk-ink, #1a1a1a)",
                 }}

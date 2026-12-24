@@ -1,9 +1,8 @@
 // The two-column product page (Ali picked it 8 Dec 2026): the save bar, the
 // price and stock cards, the store page parts and «خيارات أكثر». Merged into
 // lib/i18n.ts like the other feature files.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     // Bottom bar: one save for every field.
     "productEditor.bar.changed": "You changed {count} things:",
     "productEditor.bar.changed.one": "You changed one thing:",
@@ -226,7 +225,7 @@ const en: Record<string, string> = {
     "productEditor.more.add": "Add an option",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "productEditor.bar.changed": "غيّرت {count} شي:",
     "productEditor.bar.changed.one": "غيّرت شي واحد:",
     "productEditor.bar.changed.two": "غيّرت شغلتين:",
@@ -262,7 +261,7 @@ const ar: Record<string, string> = {
     "productEditor.field.photos": "الصور",
     "productEditor.field.name": "الاسم",
     "productEditor.field.price": "السعر",
-    "productEditor.field.stock": "المخزن",
+    "productEditor.field.stock": "المخزون",
     "productEditor.field.compareAt": "قبل الخصم",
     "productEditor.field.cost": "الكلفة",
     "productEditor.field.alert": "التنبيه",
@@ -324,20 +323,20 @@ const ar: Record<string, string> = {
     "productEditor.photos.dragCancel": "لغيت. الصورة رجعت لمكانها.",
     "productEditor.example": "مثلاً {n}",
 
-    "productEditor.stock.title": "المخزن",
-    "productEditor.stock.qty": "الكمية بالمخزن",
+    "productEditor.stock.title": "المخزون",
+    "productEditor.stock.qty": "الكمية بالمخزون",
     "productEditor.stock.alert": "ينبّهك عند {n}",
     "productEditor.stock.alertLabel": "نبّهني لما توصل",
     "productEditor.stock.available": "متاح {n}",
     "productEditor.stock.reserved": "محجوز لطلبات {n}",
     "productEditor.stock.pieces": "قطعة",
     "productEditor.stock.store": "بالمتجر يبين",
-    "productEditor.stock.shelf": "مثل المخزن",
+    "productEditor.stock.shelf": "مثل المخزون",
     "productEditor.stock.own": "رقم خاص",
     "productEditor.stock.out": "خلصان",
     "productEditor.stock.ownNumber": "الرقم اللي يبين بالمتجر",
-    "productEditor.stock.shelfHint": "الزبون يشوف {n} ويظل يطلب حتى لو خلص المخزن",
-    "productEditor.stock.shelfHintNew": "الزبون يشوف الكمية ويظل يطلب حتى لو خلص المخزن",
+    "productEditor.stock.shelfHint": "الزبون يشوف {n} ويظل يطلب حتى لو خلص المخزون",
+    "productEditor.stock.shelfHintNew": "الزبون يشوف الكمية ويظل يطلب حتى لو خلص المخزون",
     "productEditor.stock.ownHint": "المتجر يبين {n} ويبيع على هالرقم",
     "productEditor.stock.outHint": "الزبون يشوفه خلصان وما يكدر يطلبه",
 
@@ -369,7 +368,7 @@ const ar: Record<string, string> = {
     "pageParts.remove": "شيله",
     "pageParts.removeFrom": "شيله من «{name}»",
     "pageParts.removeAll": "شيله من كل المتجر",
-    "pageParts.removed.title": "أجزاء مشالة",
+    "pageParts.removed.title": "أجزاء انشالت",
     "pageParts.removed.hint": "اللي مكتوب بيها محفوظ.",
     "pageParts.restore": "رجّعه",
     "pageParts.removedToast": "انشال «{name}»",
@@ -388,7 +387,7 @@ const ar: Record<string, string> = {
     "pageParts.kind.description": "النص الأساسي",
     "pageParts.kind.cards": "بطاقات بصور",
     "pageParts.kind.specs": "حقول",
-    "pageParts.kind.choices": "اختيارات بسعر ومخزن",
+    "pageParts.kind.choices": "اختيارات بسعر ومخزون",
     "pageParts.kind.text": "نص",
     "pageParts.kind.list": "قائمة",
     "pageParts.kind.table": "جدول",
@@ -406,11 +405,11 @@ const ar: Record<string, string> = {
     "pageParts.addMenu.backTo": "رجوع",
     "pageParts.addMenu.add": "ضيف",
     "pageParts.placedByDesign": "مكانه بالمتجر حسب التصميم",
-    "pageParts.choicesPinned": "يطلع لكل منتج بي مقاسات",
+    "pageParts.choicesPinned": "يطلع لكل منتج بيه مقاسات",
     "pageParts.fixedEmpty": "النص الثابت ما يصير فارغ، فبقى القديم. ما تريده؟ شيل الجزء.",
     "pageParts.view": "شوف",
     "pageParts.scope.count.zero": "ماكو منتجات",
-    "pageParts.addMenu.same": "«{name}» مشال. ترجّعه ويا اللي مكتوب بيه؟",
+    "pageParts.addMenu.same": "«{name}» انشال من قبل. ترجّعه ويا اللي مكتوب بيه؟",
     "pageParts.addMenu.sameElsewhere": "«{name}» موجود لتصنيفات ثانية. تخليه يطلع هنا هم؟",
     "pageParts.addMenu.showHere": "خليه يطلع هنا",
     "pageParts.addMenu.elsewhere": "يطلع لتصنيفات ثانية",
@@ -450,7 +449,3 @@ const ar: Record<string, string> = {
     "productEditor.more.hint": "بس اللي تستعملها",
     "productEditor.more.add": "ضيف خيار",
 };
-
-export function productEditorTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

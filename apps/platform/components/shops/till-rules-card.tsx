@@ -61,7 +61,7 @@ export function TillRulesCard() {
 
 function RulesError() {
     const { t } = useLanguage();
-    return <p className="text-sm text-muted">{t("till.rules.loadFailed")}</p>;
+    return <p className="text-sm text-muted"><bdi>{t("till.rules.loadFailed")}</bdi></p>;
 }
 
 function RulesForm({ initial }: { initial: TillRules }) {
@@ -97,7 +97,7 @@ function RulesForm({ initial }: { initial: TillRules }) {
     return (
         <form onSubmit={submit} className="flex flex-col gap-1">
             <h2 className="text-lg font-bold text-foreground">{t("till.rules.title")}</h2>
-            <p className="mb-3 text-sm text-muted">{t("till.rules.subtitle")}</p>
+            <p className="mb-3 text-sm text-muted"><bdi>{t("till.rules.subtitle")}</bdi></p>
 
             {NUMBER_RULES.map(({ key, unit }) => (
                 <label key={key} className="flex items-center justify-between gap-4 border-t border-[var(--card-border)] py-3">
@@ -140,7 +140,7 @@ function RulesForm({ initial }: { initial: TillRules }) {
                     disabled={!dirty || save.isPending}
                     className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-40 dark:bg-[#E5243B] dark:text-white"
                 >
-                    {save.isPending ? t("till.shops.saving") : t("till.rules.save")}
+                    <bdi>{save.isPending ? t("till.shops.saving") : t("till.rules.save")}</bdi>
                 </button>
             </div>
         </form>

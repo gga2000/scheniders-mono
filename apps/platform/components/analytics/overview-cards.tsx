@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { ProfitSummary, PipelineSummary } from "@/types/expense";
 import { cn, formatIQD } from "@/lib/utils";
+import { useLanguage } from "@/hooks/use-language";
 
 interface OverviewCardsProps {
     profitSummary: ProfitSummary;
@@ -70,60 +71,62 @@ function Kpi({ icon: Icon, label, value, sub, tone, delay, hero }: KpiProps) {
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted leading-tight">{label}</span>
             </div>
             <p className={cn("text-lg font-bold tabular-nums", VALUE[tone])}>{value}</p>
-            <p className="text-xs text-muted">{sub}</p>
+            <p className="text-xs text-muted"><bdi>{sub}</bdi></p>
         </motion.div>
     );
 }
 
 export function OverviewCards({ profitSummary, pipelineSummary }: OverviewCardsProps) {
+    const { t } = useLanguage();
     const cogsPercent = profitSummary.totalRevenue > 0
         ? (profitSummary.totalCOGS / profitSummary.totalRevenue) * 100
         : 0;
     const gross = profitSummary.grossProfit;
     const operating = profitSummary.operatingProfit;
     const net = profitSummary.netProfit;
+    const margin = (pct: number) => t("finadv.margin", { pct: `${pct.toFixed(1)}%` });
 
     return (
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Kpi
-                icon={DollarSign} label="Revenue" tone="neutral" delay={0}
+                icon={DollarSign} label={t("finadv.sales")} tone="neutral" delay={0}
                 value={formatIQD(profitSummary.totalRevenue)}
-                sub={`${profitSummary.orderCount} delivered`}
+                sub={t("finadv.sales.sub", { count: profitSummary.orderCount })}
             />
             <Kpi
-                icon={Package} label="COGS" tone="neutral" delay={0.03}
+                icon={Package} label={t("finadv.cogs")} tone="neutral" delay={0.03}
                 value={formatIQD(profitSummary.totalCOGS)}
-                sub={`${cogsPercent.toFixed(1)}% of revenue`}
+                sub={t("finadv.cogs.sub", { pct: `${cogsPercent.toFixed(1)}%` })}
             />
             <Kpi
-                icon={gross >= 0 ? TrendingUp : TrendingDown} label="Gross Profit" tone={profitTone(gross)} delay={0.06}
+                icon={gross >= 0 ? TrendingUp : TrendingDown} label={t("finadv.gross")} tone={profitTone(gross)} delay={0.06}
                 value={formatIQD(gross)}
-                sub={`${profitSummary.grossProfitMargin.toFixed(1)}% margin`}
+                sub={margin(profitSummary.grossProfitMargin)}
             />
             <Kpi
-                icon={Layers} label="Operational" tone="neutral" delay={0.09}
+                icon={Layers} label={t("finadv.ops")} tone="neutral" delay={0.09}
                 value={formatIQD(profitSummary.totalOperationalCost)}
-                sub="Delivery · packaging · vials"
+                sub={t("finadv.ops.sub")}
             />
             <Kpi
-                icon={operating >= 0 ? TrendingUp : TrendingDown} label="Operating Profit" tone={profitTone(operating)} delay={0.12}
+                icon={operating >= 0 ? TrendingUp : TrendingDown} label={t("finadv.operating")} tone={profitTone(operating)} delay={0.12}
                 value={formatIQD(operating)}
-                sub={`${profitSummary.operatingProfitMargin.toFixed(1)}% margin`}
+                sub={margin(profitSummary.operatingProfitMargin)}
             />
             <Kpi
-                icon={Wallet} label="Total Costs" tone="neutral" delay={0.15}
+                icon={Wallet} label={t("finadv.totalCosts")} tone="neutral" delay={0.15}
                 value={formatIQD(profitSummary.totalCost)}
-                sub={profitSummary.marketingCost > 0 ? "Incl. marketing" : "No marketing yet"}
+                sub={profitSummary.marketingCost > 0 ? t("finadv.withMarketing") : t("finadv.noMarketing")}
             />
             <Kpi
-                icon={net >= 0 ? TrendingUp : TrendingDown} label="Net Profit" tone={profitTone(net)} delay={0.18} hero
+                icon={net >= 0 ? TrendingUp : TrendingDown} label={t("finadv.net")} tone={profitTone(net)} delay={0.18} hero
                 value={formatIQD(net)}
-                sub={`${profitSummary.netProfitMargin.toFixed(1)}% margin`}
+                sub={margin(profitSummary.netProfitMargin)}
             />
             <Kpi
-                icon={Target} label="In Transit" tone="warn" delay={0.21}
+                icon={Target} label={t("finadv.pipe.title")} tone="warn" delay={0.21}
                 value={String(pipelineSummary.orderCount)}
-                sub={`${formatIQD(pipelineSummary.potentialRevenue)} upside`}
+                sub={t("finadv.road.sub", { amount: formatIQD(pipelineSummary.potentialRevenue) })}
             />
         </div>
     );

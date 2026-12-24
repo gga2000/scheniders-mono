@@ -147,14 +147,14 @@ export function StaffAlertsSettings() {
         return `0${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
     };
 
-    if (loading) return <div className="text-sm text-muted-foreground">{t("common.loading")}</div>;
+    if (loading) return <div className="text-sm text-muted-foreground"><bdi>{t("common.loading")}</bdi></div>;
 
     return (
         <div className="space-y-6" data-setting="staff-alerts">
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("settings.staff.title")}</h2>
                 <p className="text-sm text-muted-foreground">
-                    {t("settings.staff.subtitle")}
+                    <bdi>{t("settings.staff.subtitle")}</bdi>
                 </p>
             </div>
 
@@ -168,7 +168,7 @@ export function StaffAlertsSettings() {
                         <div>
                             <h3 className="text-base font-semibold text-foreground">{t("settings.staff.alerts")}</h3>
                             <p className="text-xs text-muted-foreground">
-                                {t("settings.staff.alertsHint")}
+                                <bdi>{t("settings.staff.alertsHint")}</bdi>
                             </p>
                         </div>
                     </div>
@@ -177,7 +177,7 @@ export function StaffAlertsSettings() {
                         disabled={togglingEnabled}
                         className={
                             "relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-50 " +
-                            (config.enabled ? "bg-amber-500" : "bg-muted")
+                            (config.enabled ? "bg-amber-500" : "bg-(--foreground-muted)/50")
                         }
                         aria-pressed={config.enabled}
                     >
@@ -222,7 +222,7 @@ export function StaffAlertsSettings() {
                     </div>
                     <div className="space-y-1.5">
                         <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                            {t("settings.staff.name")}
+                            <bdi>{t("settings.staff.name")}</bdi>
                         </label>
                         <input
                             type="text"
@@ -253,17 +253,17 @@ export function StaffAlertsSettings() {
                 )}
 
                 <p className="mt-3 text-xs text-muted-foreground">
-                    {t("settings.staff.normalized")}
+                    <bdi>{t("settings.staff.normalized")}</bdi>
                 </p>
             </div>
 
             {/* Registered staff list */}
             <div className="pastel-card p-6">
                 <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-base font-semibold text-foreground">
+                    <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
                         {t("settings.staff.list")}
                         {config.numbers.length > 0 && (
-                            <span className="ml-2 text-xs font-semibold text-amber-700 bg-(--pastel-yellow) px-2 py-0.5 rounded-full">
+                            <span className="text-xs font-semibold text-amber-700 bg-(--pastel-yellow) px-2 py-0.5 rounded-full">
                                 {config.numbers.length}
                             </span>
                         )}
@@ -277,7 +277,7 @@ export function StaffAlertsSettings() {
                         </div>
                         <p className="font-semibold text-foreground">{t("settings.staff.empty")}</p>
                         <p className="text-sm text-muted-foreground mt-1">
-                            {t("settings.staff.emptyHint")}
+                            <bdi>{t("settings.staff.emptyHint")}</bdi>
                         </p>
                     </div>
                 ) : (

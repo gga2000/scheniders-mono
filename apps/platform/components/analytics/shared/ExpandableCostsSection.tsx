@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Receipt } from "lucide-react";
+import { useLanguage } from "@/hooks/use-language";
 import { cn, formatIQD } from "@/lib/utils";
 
 interface CostItem {
@@ -19,6 +20,7 @@ interface ExpandableCostsSectionProps {
 }
 
 export function ExpandableCostsSection({ totalCosts, costs, delay = 0.15 }: ExpandableCostsSectionProps) {
+    const { t } = useLanguage();
     const [isExpanded, setIsExpanded] = useState(false);
 
     return (
@@ -37,9 +39,9 @@ export function ExpandableCostsSection({ totalCosts, costs, delay = 0.15 }: Expa
                         <Receipt className="w-3.5 h-3.5 text-rose-700 dark:text-rose-400" />
                     </div>
                     <div className="text-left">
-                        <span className="text-sm font-medium text-foreground">Total Costs</span>
+                        <span className="text-sm font-medium text-foreground">{t("finadv.totalCosts")}</span>
                         <p className="text-[11px] text-muted mt-0.5">
-                            {isExpanded ? `${costs.length} categories` : "Click to view breakdown"}
+                            <bdi>{isExpanded ? t("finadv.costs.kinds", { count: costs.length }) : t("finadv.costs.open")}</bdi>
                         </p>
                     </div>
                 </div>

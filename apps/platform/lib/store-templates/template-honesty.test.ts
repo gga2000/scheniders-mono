@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getManifestEntry } from "@/lib/sections-manifest";
 import { PAGE_TEMPLATES } from "@/lib/page-templates";
 import { STORE_TEMPLATES } from "./index";
+import { CONTENT_PACKS } from "./content-packs";
 import { signatureDirection } from "./scheniders-signature";
 
 /*
@@ -42,6 +43,32 @@ describe("template honesty", () => {
         const founder = getManifestEntry("founder_note")?.defaultProps as { quote_i18n: { ar?: string; en?: string } };
         expect(founder.quote_i18n.ar ?? "").toBe("");
         expect(founder.quote_i18n.en ?? "").toBe("");
+    });
+
+    it("no store template puts words in the owner's mouth or names a press outlet", () => {
+        for (const tpl of STORE_TEMPLATES) {
+            for (const s of Object.values(tpl.pages).flat()) {
+                expect(["founder_note", "logo_strip"], `${tpl.id} → ${s.type}`).not.toContain(s.type);
+            }
+        }
+        expect((getManifestEntry("logo_strip")?.defaultProps as { logos: unknown[] }).logos).toEqual([]);
+    });
+
+    it("no trade pack claims what a new shop never told us: authentic, sealed, checked or best-selling goods, a crowd, a deadline", () => {
+        const CLAIM =
+            /authentic|original|(?:and|arrives) sealed|sealed (?:devices|perfumes)|authorised|best.sell|most.ordered|most.booked|in high demand|limited time|handpick|we check|checks every|roasted this week|known suppliers|أصلي|مختوم|معتمد|مبيعاً|طلب كبير|لفترة محدودة|وقت محدود|تنفحص|نفحص|موردين معروفين|محمصة هذا/i;
+        for (const pack of CONTENT_PACKS) {
+            const { hero, story, about, pillars, trust, faq, bestsellers, pdp, tagline_i18n, description_i18n } = pack;
+            const words = JSON.stringify({ hero, story, about, pillars, trust, faq, bestsellers, pdp, tagline_i18n, description_i18n });
+            expect(CLAIM.exec(words)?.[0], pack.id).toBeUndefined();
+        }
+    });
+
+    it("a banner added in the editor starts with no discount and no deadline", () => {
+        for (const type of ["promo_banner", "cta_banner"]) {
+            const text = JSON.stringify(getManifestEntry(type)?.defaultProps);
+            expect(text, type).not.toMatch(/\d+\s*[%٪]|limited time|وقت محدود|before it's gone|قبل أن تنتهي/i);
+        }
     });
 
     it("a countdown card has no deadline until the merchant sets one", () => {

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import { Product } from "@/lib/supabase";
 import { cn, formatCount, formatIQD, maskIQD } from "@/lib/utils";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
@@ -267,18 +266,14 @@ export function MarginHeatmapView({
 
       {/* Heatmap Grid */}
       <div className="grid auto-rows-[80px] grid-cols-2 gap-1.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
-        {filteredAndSorted.map(({ product, margin }, index) => {
+        {filteredAndSorted.map(({ product, margin }) => {
           const colorClass = getMarginColor(margin);
           const textColor = getMarginTextColor(margin);
           const tileSize = getTileSize(product);
 
           return (
-            <motion.button
+            <button
               key={product.id}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: Math.min(index * 0.01, 0.5), duration: 0.2 }}
-              whileHover={{ scale: 1.05, zIndex: 10 }}
               onClick={() => onViewDetails(product)}
               className={cn(
                 "group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-lg p-2 text-start transition-shadow hover:shadow-lg",
@@ -346,7 +341,7 @@ export function MarginHeatmapView({
                   )}
                 </div>
               </div>
-            </motion.button>
+            </button>
           );
         })}
       </div>

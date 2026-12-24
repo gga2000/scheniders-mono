@@ -27,7 +27,7 @@ export function RevenueDecomposition({ data }: Props) {
         >
             {noPrev ? (
                 <div className="py-10 text-center text-sm text-muted">
-                    {t("finances.decomp.enable")}
+                    <bdi>{t("finances.decomp.enable")}</bdi>
                 </div>
             ) : (
                 <>
@@ -139,7 +139,7 @@ function EffectCard({ icon: Icon, label, sublabel, value, tone }: EffectCardProp
                     abbreviate
                     className={cn("text-lg font-bold tabular-nums", tone === "emerald" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}
                 />
-                <div className="text-[10.5px] text-muted truncate">{sublabel}</div>
+                <div className="text-[10.5px] text-muted truncate"><bdi>{sublabel}</bdi></div>
             </div>
         </div>
     );
@@ -187,7 +187,7 @@ function WaterfallBridge({ data }: { data: Decomp }) {
                         key={i}
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.06, duration: 0.3 }}
+                        transition={{ duration: 0.3 }}
                         className="flex-1 flex flex-col items-center justify-end gap-1.5 min-w-0"
                     >
                         <div className="text-[10px] font-semibold text-foreground/80 tabular-nums whitespace-nowrap">

@@ -359,7 +359,7 @@ describe("telegram webhook: /whoami", () => {
         state.tables.user_profiles = [{ id: USER, is_active: true, display_name: "سارة", role: "admin" }];
         state.tables.tenants = [{ id: TENANT, business_name: "lm", identity_name: "بيت <الحقائب> & هدايا" }];
         await POST(update("/whoami"));
-        expect(state.sent.at(-1)).toContain("في متجر <b>بيت &lt;الحقائب&gt; &amp; هدايا</b>");
+        expect(state.sent.at(-1)).toContain("بمتجر <b>بيت &lt;الحقائب&gt; &amp; هدايا</b>");
     });
 
     it("falls back to the sign-up name when the live store has none", async () => {
@@ -367,7 +367,7 @@ describe("telegram webhook: /whoami", () => {
         linkTelegramUser();
         state.tables.tenants = [{ id: TENANT, business_name: "lm", identity_name: null }];
         await POST(update("/whoami"));
-        expect(state.sent.at(-1)).toContain("في متجر <b>lm</b>");
+        expect(state.sent.at(-1)).toContain("بمتجر <b>lm</b>");
     });
 });
 
@@ -493,7 +493,7 @@ describe("telegram webhook: the customer's phone", () => {
         state.extract.mockResolvedValueOnce(readOff({ customer_name: "زينب علي", phone: "0770000003" }));
         await POST(photo());
         const summary = state.edited.at(-1) ?? "";
-        expect(summary).toContain("<b>الهاتف:</b> 0770000003");
+        expect(summary).toContain("<b>الموبايل:</b> 0770000003");
         expect(summary).toContain("⚠️ الرقم ناقص رقم واحد، تأكد منه وصلّحه");
         expect(summary).toContain("دز رقم الزبون الصحيح، مثل <code>07701234567</code>، وبعدين اختار المنتج.");
     });
@@ -504,7 +504,7 @@ describe("telegram webhook: the customer's phone", () => {
         state.extract.mockResolvedValueOnce(readOff({ customer_name: "زينب علي", phone: "07700000003" }));
         await POST(photo());
         const summary = state.edited.at(-1) ?? "";
-        expect(summary).toContain("<b>الهاتف:</b> 07700000003");
+        expect(summary).toContain("<b>الموبايل:</b> 07700000003");
         expect(summary).not.toContain("⚠️");
         expect(summary).not.toContain("دز رقم الزبون الصحيح");
     });
@@ -525,7 +525,7 @@ describe("telegram webhook: the customer's phone", () => {
         state.extract.mockResolvedValueOnce(readOff({ customer_name: "زينب علي", phone: "07700000003", secondary_phone: "077012345678" }));
         await POST(photo());
         const summary = state.edited.at(-1) ?? "";
-        expect(summary).toContain("<b>هاتف ثاني:</b> 077012345678\n⚠️ الرقم بيه رقم زايد، تأكد منه وصلّحه");
+        expect(summary).toContain("<b>موبايل ثاني:</b> 077012345678\n⚠️ الرقم بيه رقم زايد، تأكد منه وصلّحه");
         expect(summary).not.toContain("دز رقم الزبون الصحيح");
     });
 
@@ -558,7 +558,7 @@ describe("telegram webhook: the customer's phone", () => {
         // Only this store's row of this order.
         expect(saved?.filters).toEqual([["id", 7], ["tenant_id", TENANT]]);
         expect(state.sent.at(-1)).toContain("✅ انحفظ رقم الزبون.");
-        expect(state.sent.at(-1)).toContain("<b>الهاتف:</b> 07700000003");
+        expect(state.sent.at(-1)).toContain("<b>الموبايل:</b> 07700000003");
         expect(state.sent.at(-1)).not.toContain("⚠️");
 
         await POST(update("1"));

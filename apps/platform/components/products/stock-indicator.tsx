@@ -149,7 +149,7 @@ export function StockIndicator({
                 <span className={sizeStyles.text}>
                     {t(labelKey)}
                     {/* The count alone: "53/10" read as 53 out of 10. The alert level lives in the tooltip. */}
-                    {shownQuantity !== undefined && <bdi> ({shownQuantity})</bdi>}
+                    {shownQuantity !== undefined && <>{" "}<bdi>({shownQuantity})</bdi></>}
                 </span>
             )}
         </div>

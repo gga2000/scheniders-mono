@@ -141,9 +141,6 @@ function MiniCard({
     return (
         <motion.div
             layout
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
             onClick={() => onViewDetails(product)}
             className={cn(
                 "bg-[var(--card-bg)] rounded-xl border border-[var(--card-border)] p-3 cursor-pointer",
@@ -229,12 +226,9 @@ export function KanbanStockBoard({
                 "scrollbar-thin scrollbar-thumb-[var(--card-border)] scrollbar-track-transparent"
             )}
         >
-            {columnData.map((col, colIndex) => (
-                <motion.div
+            {columnData.map((col) => (
+                <div
                     key={col.key}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: colIndex * 0.05 }}
                     className={cn(
                         "flex-shrink-0 w-[300px] md:flex-1 md:min-w-[260px] snap-center",
                         "flex flex-col rounded-2xl border border-[var(--card-border)] bg-[var(--background)] overflow-hidden"
@@ -292,7 +286,7 @@ export function KanbanStockBoard({
                             ))
                         )}
                     </div>
-                </motion.div>
+                </div>
             ))}
         </div>
     );

@@ -93,7 +93,7 @@ import {
     slotForSectionId,
     type SitewideSlot,
 } from "./sitewide-parts";
-import { SystemScreenRouter } from "./system-screen-router";
+import { LazyPart } from "@/components/layout/lazy-part";
 import { EditorToolbar } from "./editor-toolbar";
 import {
     DraftRecoveryBanner,
@@ -119,6 +119,9 @@ import {
 
 /** A tenant passed without its tracker numbers: the preview shows the
  *  lines a store with no number shows. */
+/** Every settings screen (~145 kB): downloaded when the first one opens. */
+const loadSystemScreens = () => import("./system-screen-router").then((m) => m.SystemScreenRouter);
+
 const NO_TRACKING_CHANNELS: Pick<TrackerChannels, "call" | "whatsapp"> = { call: null, whatsapp: null };
 
 export interface EditorShellTenant {
@@ -380,6 +383,11 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         set_mode_intro_open(false);
         setPreference(PREFERENCE_KEYS.EDITOR_MODE_INTRO_SEEN, true, 0);
     }, [setPreference]);
+    // Moving on to a page or a screen answers the intro too; left open, it
+    // sat on top of every screen's title.
+    const leave_mode_intro = useCallback((): void => {
+        if (mode_intro_open) dismiss_mode_intro();
+    }, [mode_intro_open, dismiss_mode_intro]);
     // A new shop doing the basics with the setup guide stays in Simple, sees
     // only the screens the basics need, and gets one voice: the guide.
     const setupMode = useGuideSetupActive();
@@ -800,6 +808,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
 
     const handleSelectSetting = useCallback(
         (id: SettingsSectionId): void => {
+            leave_mode_intro();
             // Health is hosted inside the Inspector rail's Health tab.
             // Clicking "Health" in the page tree just switches the rail
             // tab — no full-screen replacement.
@@ -844,7 +853,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 void _exhaustive;
             }
         },
-        [],
+        [leave_mode_intro],
     );
 
     const handleCloseSystemScreen = useCallback((): void => {
@@ -853,10 +862,11 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
 
     const handleSelectPage = useCallback(
         (page: Parameters<typeof builder.set_active_page>[0]): void => {
+            leave_mode_intro();
             set_system_screen(null);
             builder.set_active_page(page);
         },
-        [builder],
+        [builder, leave_mode_intro],
     );
 
     // Author a custom page's sections in the canvas (E4). Exits any system
@@ -1704,24 +1714,29 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // The open settings screen, shared by the desktop canvas and the phone view.
     const systemScreenView =
         system_screen === null ? null : (
-            <SystemScreenRouter
-                screen={system_screen}
-                builder={builder}
-                tenantId={tenant.id}
-                trackingChannels={tenant.tracking_channels ?? NO_TRACKING_CHANNELS}
-                onClose={handleCloseSystemScreen}
-                onBrandKitChange={handleBrandKitChange}
-                onSelectCustomPage={handleSelectCustomPage}
-                onI18nSelectPage={(page) => {
-                    set_system_screen(null);
-                    builder.set_active_page(page);
+            <LazyPart
+                load={loadSystemScreens}
+                when
+                props={{
+                    screen: system_screen,
+                    builder,
+                    tenantId: tenant.id,
+                    trackingChannels: tenant.tracking_channels ?? NO_TRACKING_CHANNELS,
+                    onClose: handleCloseSystemScreen,
+                    onBrandKitChange: handleBrandKitChange,
+                    onSelectCustomPage: handleSelectCustomPage,
+                    onI18nSelectPage: (page) => {
+                        set_system_screen(null);
+                        builder.set_active_page(page);
+                    },
+                    onI18nSelectSection: (page, section_id) => {
+                        set_system_screen(null);
+                        builder.set_active_page(page);
+                        set_selected_section_id(section_id);
+                        set_editing_section_id(section_id);
+                    },
                 }}
-                onI18nSelectSection={(page, section_id) => {
-                    set_system_screen(null);
-                    builder.set_active_page(page);
-                    set_selected_section_id(section_id);
-                    set_editing_section_id(section_id);
-                }}
+                onFail={handleCloseSystemScreen}
             />
         );
 

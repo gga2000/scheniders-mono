@@ -7,8 +7,8 @@ import {
 } from "@scheniders/shared/font-stack";
 
 // The storefront's self-hosted brand faces. The woff2 files beside this
-// module are the exact subset files Google Fonts serves for these families
-// (fetched from fonts.gstatic.com with the user agent next/font/google uses),
+// module are the subset files Google Fonts serves for these families, made
+// smaller by scripts/trim-brand-fonts.py with no visible change (fetched from fonts.gstatic.com with the user agent next/font/google uses),
 // committed with each family's OFL licence. They used to be downloaded by
 // next/font/google during `next build`, where one failed fetch failed the
 // build, so CI failed at random.
@@ -27,6 +27,12 @@ import {
 // Each subset file is a variable font covering every weight. It is listed
 // once per weight because that is what Google's CSS declares, so weight
 // matching (Cairo has no 500, for example) is unchanged.
+//
+// Noto's and Plex's Arabic subsets are two faces: `arabic-core` has the
+// letters, digits and marks of Arabic, Kurdish and Persian, and the full file
+// beside it covers only the characters the core lacks, so a store page almost
+// never downloads it. The core range is written in the trim script too
+// (brand-fonts.test.ts compares them).
 //
 // Nothing is preloaded. This module is mounted by the root layout, so a
 // preload here is sent on EVERY store page whatever that store's brand kit
@@ -210,6 +216,18 @@ const notoSansArabicMath = localFont({
   adjustFontFallback: false,
   declarations: [{ prop: "unicode-range", value: "U+0302-0303, U+0305, U+0307-0308, U+0310, U+0312, U+0315, U+031A, U+0326-0327, U+032C, U+032F-0330, U+0332-0333, U+0338, U+033A, U+0346, U+034D, U+0391-03A1, U+03A3-03A9, U+03B1-03C9, U+03D1, U+03D5-03D6, U+03F0-03F1, U+03F4-03F5, U+2016-2017, U+2034-2038, U+203C, U+2040, U+2043, U+2047, U+2050, U+2057, U+205F, U+2070-2071, U+2074-209F, U+20D0-20DC, U+20E1, U+20E5-20EF, U+2100-2112, U+2114-2115, U+2117-2121, U+2123-214F, U+2190, U+2192, U+2194-21AE, U+21B0-21E5, U+21F1-21F2, U+21F4-2211, U+2213-2214, U+2216-22FF, U+2308-230B, U+2310, U+2319, U+231C-2321, U+2336-237A, U+237C, U+2395, U+239B-23B7, U+23D0, U+23DC-23E1, U+2474-2475, U+25AF, U+25B3, U+25B7, U+25BD, U+25C1, U+25CA, U+25CC, U+25FB, U+266D-266F, U+27C0-27FF, U+2900-2AFF, U+2B0E-2B11, U+2B30-2B4C, U+2BFE, U+3030, U+FF5B, U+FF5D, U+1D400-1D7FF, U+1EE00-1EEFF" }],
 });
+const notoSansArabicArabicCore = localFont({
+  src: [
+    { path: "./noto-sans-arabic/arabic-core.woff2", weight: "400" },
+    { path: "./noto-sans-arabic/arabic-core.woff2", weight: "500" },
+    { path: "./noto-sans-arabic/arabic-core.woff2", weight: "600" },
+    { path: "./noto-sans-arabic/arabic-core.woff2", weight: "700" },
+  ],
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0600-0605, U+060C, U+061B-061C, U+061F, U+0621-0655, U+0660-0671, U+0679, U+067E, U+0686, U+0688, U+0691-0692, U+0695, U+0698, U+06A4, U+06A9, U+06AF, U+06B5, U+06BA, U+06BE, U+06C0-06C3, U+06C6-06C8, U+06CA-06CB, U+06CC, U+06CE, U+06D2-06D5, U+06F0-06F9, U+200C-200E, U+2010-2011" }],
+});
 const notoSansArabicArabic = localFont({
   src: [
     { path: "./noto-sans-arabic/arabic.woff2", weight: "400" },
@@ -220,7 +238,7 @@ const notoSansArabicArabic = localFont({
   display: "swap",
   preload: false,
   adjustFontFallback: false,
-  declarations: [{ prop: "unicode-range", value: "U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1" }],
+  declarations: [{ prop: "unicode-range", value: "U+0606-060B, U+060D-061A, U+061D-061E, U+0620, U+0656-065F, U+0672-0678, U+067A-067D, U+067F-0685, U+0687, U+0689-0690, U+0693-0694, U+0696-0697, U+0699-06A3, U+06A5-06A8, U+06AA-06AE, U+06B0-06B4, U+06B6-06B9, U+06BB-06BD, U+06BF, U+06C4-06C5, U+06C9, U+06CD, U+06CF-06D1, U+06D6-06EF, U+06FA-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1" }],
 });
 
 
@@ -265,6 +283,18 @@ const plexArabicCyrillicExt = localFont({
   adjustFontFallback: false,
   declarations: [{ prop: "unicode-range", value: "U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F" }],
 });
+const plexArabicArabicCore = localFont({
+  src: [
+    { path: "./ibm-plex-sans-arabic/arabic-core-400.woff2", weight: "400" },
+    { path: "./ibm-plex-sans-arabic/arabic-core-500.woff2", weight: "500" },
+    { path: "./ibm-plex-sans-arabic/arabic-core-600.woff2", weight: "600" },
+    { path: "./ibm-plex-sans-arabic/arabic-core-700.woff2", weight: "700" },
+  ],
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0600-0605, U+060C, U+061B-061C, U+061F, U+0621-0655, U+0660-0671, U+0679, U+067E, U+0686, U+0688, U+0691-0692, U+0695, U+0698, U+06A4, U+06A9, U+06AF, U+06B5, U+06BA, U+06BE, U+06C0-06C3, U+06C6-06C8, U+06CA-06CB, U+06CC, U+06CE, U+06D2-06D5, U+06F0-06F9, U+200C-200E, U+2010-2011" }],
+});
 const plexArabicArabic = localFont({
   src: [
     { path: "./ibm-plex-sans-arabic/arabic-400.woff2", weight: "400" },
@@ -275,7 +305,7 @@ const plexArabicArabic = localFont({
   display: "swap",
   preload: false,
   adjustFontFallback: false,
-  declarations: [{ prop: "unicode-range", value: "U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1" }],
+  declarations: [{ prop: "unicode-range", value: "U+0606-060B, U+060D-061A, U+061D-061E, U+0620, U+0656-065F, U+0672-0678, U+067A-067D, U+067F-0685, U+0687, U+0689-0690, U+0693-0694, U+0696-0697, U+0699-06A3, U+06A5-06A8, U+06AA-06AE, U+06B0-06B4, U+06B6-06B9, U+06BB-06BD, U+06BF, U+06C4-06C5, U+06C9, U+06CD, U+06CF-06D1, U+06D6-06EF, U+06FA-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1" }],
 });
 const readexProLatin = localFont({
   src: [
@@ -339,9 +369,10 @@ const brandFamilies: Record<`--${string}`, readonly SelfHostedFontFace[]> = {
     notoSansArabicLatinExt,
     notoSansArabicSymbols,
     notoSansArabicMath,
+    notoSansArabicArabicCore,
     notoSansArabicArabic,
   ],
-  "--font-plex-arabic": [plexArabicLatin, plexArabicLatinExt, plexArabicCyrillicExt, plexArabicArabic],
+  "--font-plex-arabic": [plexArabicLatin, plexArabicLatinExt, plexArabicCyrillicExt, plexArabicArabicCore, plexArabicArabic],
   "--font-readex-pro": [readexProLatin, readexProLatinExt, readexProVietnamese, readexProArabic],
 };
 

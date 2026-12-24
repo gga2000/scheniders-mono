@@ -97,15 +97,15 @@ export function CustomTemplateEditor({ purpose, startBody, startsFromFermi, pric
         <Dialog open onOpenChange={(open) => !open && !request.isPending && onClose()}>
             <DialogContent className="max-w-4xl" data-testid="custom-wa-editor">
                 <DialogHeader>
-                    <DialogTitle>{t("customWa.editor.title", { message })}</DialogTitle>
-                    <DialogDescription>{startsFromFermi ? t("customWa.editor.startFrom") : t("customWa.editor.fixed")}</DialogDescription>
+                    <DialogTitle><bdi>{t("customWa.editor.title", { message })}</bdi></DialogTitle>
+                    <DialogDescription><bdi>{startsFromFermi ? t("customWa.editor.startFrom") : t("customWa.editor.fixed")}</bdi></DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-6 md:grid-cols-[1fr_300px]">
                     <div className="space-y-3">
                         <div>
                             <p className="text-sm font-medium text-foreground">{t("customWa.editor.fields")}</p>
-                            <p className="text-xs text-muted-foreground">{t("customWa.editor.fieldsHint")}</p>
+                            <p className="text-xs text-muted-foreground"><bdi>{t("customWa.editor.fieldsHint")}</bdi></p>
                             <div className="mt-2 flex flex-wrap gap-1.5">
                                 {customTemplateFields(purpose).map((field) => (
                                     <button
@@ -137,7 +137,7 @@ export function CustomTemplateEditor({ purpose, startBody, startsFromFermi, pric
                                 {problem ? t(`customWa.problem.${problem}`, { max: CUSTOM_TEMPLATE_MAX_CHARS }) : null}
                             </p>
                             <p className={chars > CUSTOM_TEMPLATE_MAX_CHARS ? "shrink-0 text-rose-600" : "shrink-0 text-muted-foreground"}>
-                                {t("customWa.editor.chars", { count: chars, max: CUSTOM_TEMPLATE_MAX_CHARS })}
+                                <bdi>{t("customWa.editor.chars", { count: chars, max: CUSTOM_TEMPLATE_MAX_CHARS })}</bdi>
                             </p>
                         </div>
                     </div>
@@ -148,21 +148,21 @@ export function CustomTemplateEditor({ purpose, startBody, startsFromFermi, pric
                             <p className="text-xs text-muted-foreground">{t("customWa.editor.sample")}</p>
                         </div>
                         <WhatsAppPreview purpose={purpose} text={fillCustomTemplate(body, SAMPLE_VALUES)} />
-                        {startsFromFermi && <p className="text-xs text-muted-foreground">{t("customWa.editor.fixed")}</p>}
+                        {startsFromFermi && <p className="text-xs text-muted-foreground"><bdi>{t("customWa.editor.fixed")}</bdi></p>}
                     </div>
                 </div>
 
                 <div className="space-y-3 border-t border-(--card-border) pt-4">
                     {short ? (
                         <p className="text-sm text-amber-700 dark:text-amber-300">
-                            {t("customWa.editor.short", { balance: formatIQD(balanceIqd ?? 0), price })}{" "}
+                            <bdi>{t("customWa.editor.short", { balance: formatIQD(balanceIqd ?? 0), price })}</bdi>{" "}
                             <Link href={BILLING_PAY_PATH} className="font-semibold underline underline-offset-2">
                                 {t("customWa.editor.topUp")}
                             </Link>
                         </p>
                     ) : (
                         <p className="text-sm text-muted-foreground">
-                            {t("customWa.editor.payNote", { price, balance: balanceIqd === null ? "…" : formatIQD(balanceIqd) })}
+                            <bdi>{t("customWa.editor.payNote", { price, balance: balanceIqd === null ? "…" : formatIQD(balanceIqd) })}</bdi>
                         </p>
                     )}
                     <div className="flex gap-2">
@@ -173,7 +173,7 @@ export function CustomTemplateEditor({ purpose, startBody, startsFromFermi, pric
                             className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-foreground py-2.5 text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50"
                         >
                             {request.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                            {request.isPending ? t("customWa.editor.paying") : t("customWa.editor.pay", { price })}
+                            <bdi>{request.isPending ? t("customWa.editor.paying") : t("customWa.editor.pay", { price })}</bdi>
                         </button>
                         <button
                             type="button"

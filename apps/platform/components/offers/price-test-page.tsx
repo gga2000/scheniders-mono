@@ -36,7 +36,7 @@ export function PriceTestPage() {
     );
 
     return (
-        <div className="min-h-screen p-6 md:p-8" data-testid="price-test-page">
+        <div className="bidi-text min-h-screen p-6 md:p-8" data-testid="price-test-page">
             <div className="mx-auto flex max-w-[1280px] flex-col gap-5">
                 <header className="flex flex-col gap-1">
                     <Link href="/offers" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted hover:text-foreground">

@@ -358,7 +358,7 @@ describe("the product page of a store that left it empty", () => {
     const { html } = visit(undefined);
     expect(html).toContain(plainProduct.name);
     expect(html).toContain(String(plainProduct.image_url));
-    expect(html).toContain("أضف إلى السلة");
+    expect(html).toContain("أضف للسلة");
   });
 
   it("says the delivery time the shop set, and none before it sets one, as store health says", () => {

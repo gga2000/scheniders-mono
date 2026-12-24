@@ -357,7 +357,7 @@ function SalariesTool() {
                 <div className="px-4 py-3 bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-200 dark:border-emerald-800 rounded-xl">
                     <div className="flex items-center justify-between mb-1.5">
                         <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                            {t("payroll.processing")} {bulkPayProgress.done} / {bulkPayProgress.total}
+                            <bdi>{t("payroll.processing")}</bdi> {bulkPayProgress.done} / {bulkPayProgress.total}
                         </span>
                         <span className="text-xs text-emerald-600">{Math.round((bulkPayProgress.done / bulkPayProgress.total) * 100)}%</span>
                     </div>
@@ -401,7 +401,7 @@ function SalariesTool() {
             {activeSubTab === "current" && (
                 <div className="space-y-4">
                     {salariesFailed ? (
-                        <p role="alert" className="py-12 text-center text-sm text-rose-600">{t("payroll.loadFailed")}</p>
+                        <p role="alert" className="py-12 text-center text-sm text-rose-600"><bdi>{t("payroll.loadFailed")}</bdi></p>
                     ) : isLoading ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                             {[1, 2, 3].map(i => (
@@ -452,7 +452,7 @@ function SalariesTool() {
                             {/* Unhide chips — shown when showHidden is on */}
                             {showHidden && hiddenEmployeeIds.size > 0 && (
                                 <div className="col-span-full flex flex-wrap gap-2 pt-2 border-t border-[var(--card-border)]">
-                                    <span className="text-xs text-muted self-center">{t("payroll.hidden.label")}</span>
+                                    <span className="text-xs text-muted self-center"><bdi>{t("payroll.hidden.label")}</bdi></span>
                                     {[...hiddenEmployeeIds].map(id => {
                                         const emp = employeePayrollData.find(d => d.employee.id === id);
                                         const name = emp?.employee.displayName || emp?.employee.email.split("@")[0] || id;
@@ -590,7 +590,7 @@ function BulkPayAllDialog({
                             </div>
                             <div>
                                 <h2 className="text-lg font-bold text-foreground">{t("payroll.bulk.title")}</h2>
-                                <p className="text-xs text-muted">{t("payroll.bulk.summary", { count: employees.length, total: formatIqdNumber(total), currency: iqd })}</p>
+                                <p className="text-xs text-muted"><bdi>{t("payroll.bulk.summary", { count: employees.length, total: formatIqdNumber(total), currency: iqd })}</bdi></p>
                             </div>
                         </div>
                     </div>
@@ -635,7 +635,7 @@ function BulkPayAllDialog({
                         </div>
 
                         <p className="text-xs text-muted bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 rounded-xl p-3">
-                            {t("payroll.bulk.warning", { count: employees.length })}
+                            <bdi>{t("payroll.bulk.warning", { count: employees.length })}</bdi>
                         </p>
 
                         <div className="flex gap-3">
@@ -647,7 +647,7 @@ function BulkPayAllDialog({
                                 className="flex-1 px-4 py-3 bg-emerald-500 text-white rounded-xl font-medium hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
                             >
                                 <CheckCircle className="w-4 h-4" />
-                                {t("payroll.bulk.submit", { count: employees.length })}
+                                <bdi>{t("payroll.bulk.submit", { count: employees.length })}</bdi>
                             </button>
                         </div>
                     </div>

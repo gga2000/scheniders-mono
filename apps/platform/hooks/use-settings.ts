@@ -5,24 +5,8 @@ import { supabase } from "@/lib/supabase";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
+import { appSettingsKey, DEFAULT_SETTINGS, readAppSettings } from "@/lib/frame-reads";
 import { parseAutoSendSettings, type AutoSendSettings } from "@/lib/auto-send-settings";
-
-export interface AppSetting {
-    key: string;
-    value: unknown;
-    description?: string;
-    updated_at?: string;
-    updated_by?: string;
-    tenant_id?: string;
-}
-
-// Default settings fallback. Only keys something in the app reads live here:
-// the Settings page used to save store_profile, delivery_fees, inventory_rules,
-// auto_archive, quick_actions and notification_settings, but no page, label or
-// checkout ever read them, so they were removed with the page rebuild.
-const DEFAULT_SETTINGS: Record<string, unknown> = {
-    print_settings: { fragile_warning: false, no_open_warning: false },
-};
 
 // Stored as free JSON per tenant: a field of the wrong type reads as unset, and
 // fields a form does not know are kept so saving it does not drop them.
@@ -96,28 +80,13 @@ export function useSettings() {
     const queryClient = useQueryClient();
     const { tenantId } = useAuth();
 
-    const queryKey = ["app-settings", tenantId];
+    const queryKey = appSettingsKey(tenantId);
 
     const { data: settings = DEFAULT_SETTINGS, isLoading: loading, isSuccess: loaded, error, refetch } = useQuery({
         queryKey,
-        queryFn: async () => {
-            // RLS returns every shop the user belongs to (and a look-only
-            // support view's shop too), so keep to the open shop: otherwise the
-            // last shop's row wins for each key.
-            const { data, error: fetchError } = await supabase
-                .from("app_settings")
-                .select("*")
-                .eq("tenant_id", tenantId);
-
-            if (fetchError) throw fetchError;
-
-            const settingsMap: Record<string, unknown> = { ...DEFAULT_SETTINGS };
-            if (data) {
-                data.forEach((row: AppSetting) => {
-                    settingsMap[row.key] = row.value;
-                });
-            }
-            return settingsMap;
+        queryFn: () => {
+            if (!tenantId) throw new Error("No active tenant");
+            return readAppSettings(supabase, tenantId);
         },
         enabled: !!tenantId,
         staleTime: 1000 * 60 * 60,

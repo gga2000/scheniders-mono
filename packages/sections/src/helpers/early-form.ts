@@ -1,0 +1,109 @@
+// =====================================================================
+// Early form input: what a shopper does before the page's scripts run
+// =====================================================================
+// The server paints the order form seconds before its JavaScript arrives on a
+// slow phone link. Until then a tap on "order" was a plain browser submit:
+// the page reloaded, the typed details were lost and the phone number landed
+// in the address bar. Text typed early stayed on screen, but the form's own
+// state never heard of it.
+//
+// The root layout runs `earlyFormScript()` in <head>. It remembers the fields
+// typed into and the form submitted, and stops the reload. When the form
+// comes alive, `useEarlyFormInput` (use-early-form-input.ts) hands both over.
+//
+// An "add to cart" button spreads `useEarlyTap(add)` (use-early-tap.ts): a tap
+// before the scripts run is remembered the same way and adds once they do.
+//
+// A form with an `action` (the search boxes) works without JavaScript and is
+// left alone.
+// =====================================================================
+
+/** On a form whose submit is waiting for the page's scripts; the storefront's
+ *  globals.css dims its button. */
+export const EARLY_SUBMIT_ATTR = "data-early-submit";
+
+/** Holds an add-to-cart button's id, so an early tap on it can be found. */
+export const EARLY_TAP_ATTR = "data-early-tap";
+/** On such a button while its tap is waiting; dimmed like a waiting order. */
+export const EARLY_TAPPED_ATTR = "data-early-tapped";
+
+export type EarlyField = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+interface EarlyFormRecord {
+  fields: EarlyField[];
+  live: HTMLFormElement[];
+  /** By button id: true while a tap waits, false once the button is alive. */
+  taps: Record<string, boolean>;
+}
+
+declare global {
+  interface Window {
+    __earlyForm?: EarlyFormRecord;
+  }
+}
+
+/**
+ * Self-contained on purpose: `earlyFormScript` serialises it into the page,
+ * so it may not use anything declared outside its own body. ES5 only.
+ */
+export function recordEarlyForms(attr: string, tapAttr: string, tappedAttr: string): void {
+  const record: EarlyFormRecord = { fields: [], live: [], taps: {} };
+  window.__earlyForm = record;
+
+  function onTyped(event: Event): void {
+    const field = event.target as EarlyField;
+    if (!field.form || record.live.indexOf(field.form) !== -1) return;
+    if (record.fields.indexOf(field) === -1) record.fields.push(field);
+  }
+  document.addEventListener("input", onTyped, true);
+
+  document.addEventListener(
+    "submit",
+    function (event: Event): void {
+      const form = event.target as HTMLFormElement;
+      if (form.hasAttribute("action")) return;
+      event.preventDefault();
+      if (record.live.indexOf(form) === -1) form.setAttribute(attr, "");
+    },
+    true,
+  );
+
+  document.addEventListener(
+    "click",
+    function (event: Event): void {
+      const button = (event.target as Element).closest("[" + tapAttr + "]");
+      const id = button && button.getAttribute(tapAttr);
+      if (!button || !id || record.taps[id] === false) return;
+      record.taps[id] = true;
+      button.setAttribute(tappedAttr, "");
+    },
+    true,
+  );
+}
+
+/** The inline script for the document head. */
+export function earlyFormScript(): string {
+  return `(${recordEarlyForms.toString()})(${[EARLY_SUBMIT_ATTR, EARLY_TAP_ATTR, EARLY_TAPPED_ATTR].map((attr) => JSON.stringify(attr)).join(",")});`;
+}
+
+/** Marks the form alive and returns what happened to it before that. */
+export function takeEarlyInput(form: HTMLFormElement): { fields: EarlyField[]; submitted: boolean } {
+  const record = window.__earlyForm;
+  if (!record || record.live.includes(form)) return { fields: [], submitted: false };
+  record.live.push(form);
+  const fields = record.fields.filter((field) => field.form === form);
+  record.fields = record.fields.filter((field) => field.form !== form);
+  const submitted = form.hasAttribute(EARLY_SUBMIT_ATTR);
+  form.removeAttribute(EARLY_SUBMIT_ATTR);
+  return { fields, submitted };
+}
+
+/** Marks the button alive and says whether it was tapped before that. */
+export function takeEarlyTap(id: string): boolean {
+  const taps = window.__earlyForm?.taps;
+  if (!taps) return false;
+  const tapped = taps[id] === true;
+  taps[id] = false;
+  if (tapped) document.querySelector(`[${EARLY_TAP_ATTR}="${id}"]`)?.removeAttribute(EARLY_TAPPED_ATTR);
+  return tapped;
+}

@@ -49,7 +49,7 @@ describe("ProductsFinanceTab", () => {
                 ]}
             />,
         );
-        expect(screen.getByText("اقتصاديات كل منتج")).toBeTruthy();
+        expect(screen.getByText("ربح وكلفة كل منتج")).toBeTruthy();
         expect(screen.getByText("منتج واحد مباع")).toBeTruthy();
         const row = screen.getByText("SH-1").closest("tr");
         expect(row).not.toBeNull();

@@ -1,3 +1,4 @@
+import { noFormula } from "@/lib/customer-csv";
 import { supabase } from "@/lib/supabase";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { PRODUCT_READ_COLUMNS } from "@/lib/repositories/product-columns";
@@ -26,7 +27,7 @@ import {
 import { VaultError, type VaultProgress } from "./vault-progress";
 import { fromSheetRows, toSheetRows } from "./vault-sheets";
 import { vaultFileSchema, type VaultData, type VaultRow } from "./vault-schema";
-import * as XLSX from "xlsx";
+import type * as XLSXTypes from "xlsx";
 
 export type ExportFormat = "vault" | "excel" | "csv";
 
@@ -175,10 +176,10 @@ export async function generateVaultBackup(
         downloadBlob(blob, names.vault);
     } else if (format === "excel") {
         if (onProgress) onProgress({ step: "excel" });
-        exportToExcel(vaultData, names.excel);
+        await exportToExcel(vaultData, names.excel);
     } else if (format === "csv") {
         if (onProgress) onProgress({ step: "csv" });
-        exportToCSV(vaultData, names.csvPrefix);
+        await exportToCSV(vaultData, names.csvPrefix);
     }
 }
 
@@ -216,10 +217,14 @@ const EXTRA_SHEET_NAMES: Record<ExtraTable, string> = {
     customer_notes: "CustomerNotes",
 };
 
+/** The spreadsheet library (~135 kB): only an Excel or CSV backup needs it. */
+const loadXlsx = (): Promise<typeof XLSXTypes> => import("xlsx");
+
 /**
  * Exports data to an Excel file with multiple sheets
  */
-function exportToExcel(vaultData: VaultData, filename: string) {
+async function exportToExcel(vaultData: VaultData, filename: string) {
+    const XLSX = await loadXlsx();
     const wb = XLSX.utils.book_new();
 
     const sheet = (rows: VaultRow[]) => XLSX.utils.json_to_sheet(rows);
@@ -235,12 +240,21 @@ function exportToExcel(vaultData: VaultData, filename: string) {
     XLSX.writeFile(wb, filename);
 }
 
+/** Shoppers type some of these values, and Excel opens the file: text never starts a formula. */
+export function vaultRowsToCsv(XLSX: typeof XLSXTypes, rows: VaultRow[]): string {
+    const safe = rows.map((row) =>
+        Object.fromEntries(Object.entries(row).map(([key, value]) => [key, typeof value === "string" ? noFormula(value) : value])),
+    );
+    return XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(safe));
+}
+
 /**
  * Exports data to CSV logic. We will put them in a zip, or trigger multiple downloads.
  * Multiple downloads is easier without adding JSZip dependency.
  */
-function exportToCSV(vaultData: VaultData, prefix: string) {
-    const toCsv = (rows: VaultRow[]) => XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(rows));
+async function exportToCSV(vaultData: VaultData, prefix: string) {
+    const XLSX = await loadXlsx();
+    const toCsv = (rows: VaultRow[]) => vaultRowsToCsv(XLSX, rows);
     const csvOrders = toCsv(toSheetRows("orders", vaultData.data.orders));
     const csvProducts = toCsv(toSheetRows("products", vaultData.data.products));
     const csvCustomers = toCsv(toSheetRows("customers", vaultData.data.customers));
@@ -282,6 +296,7 @@ export async function parseVaultFile(file: File, password?: string): Promise<Vau
 
         return validateVaultData(decryptedData);
     } else if (kind === "excel") {
+        const XLSX = await loadXlsx();
         const arrayBuffer = await file.arrayBuffer();
         const wb = XLSX.read(arrayBuffer, { type: "array" });
 

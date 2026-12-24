@@ -9,6 +9,7 @@ import {
   offerShownPrice,
   computeDiscount,
   findActiveDiscount,
+  discountCodeKey,
   discountRedemption,
   stackDiscounts,
   computeBundleDiscounts,
@@ -48,7 +49,7 @@ import { currentVisitorKey, runningPriceTestsFresh, visitorPrices } from "@/lib/
 import { liveOffersFresh } from "@/lib/store-offers";
 import { recordPriceTestOrder } from "@/lib/price-test-events";
 import { recordOfferEvents, type OfferEvent } from "@/lib/offer-events";
-import { orderOfferRows, recordOrderOffers, type LineOfferHit } from "@/lib/order-offers";
+import { orderOfferRows, recordCodeSaving, recordOrderOffers, type LineOfferHit } from "@/lib/order-offers";
 import { checkoutRateLimited } from "@/lib/checkout-rate-limit";
 import { checkoutIsBot } from "@/lib/checkout-bot-check";
 import { submitCheckoutPayloadSchema, type SubmitCheckoutPayload } from "@/lib/checkout-payload";
@@ -367,7 +368,7 @@ export async function submitCheckout(
     const schedule = parseDeliverySchedule(tenant.store_config_v2?.commerce?.delivery_schedule);
     const option = schedule ? findDeliveryOption(schedule, payload.delivery, new Date()) : null;
     if (!option) {
-      return { success: false, error: "موعد التوصيل اللي اخترته ما عاد متاح. اختر موعد ثاني." };
+      return { success: false, error: "موعد التوصيل اللي اخترته ما بقى متوفر. اختار موعد ثاني." };
     }
     delivery = { date: option.date, slot: option.from };
   }
@@ -1260,6 +1261,16 @@ export async function submitCheckout(
       delivery: { offerId: deliveryOffer.offerId, saved: baseDeliveryFee - deliveryFee },
     });
     if (offerRows.length > 0) after(() => recordOrderOffers(supabase, offerRows));
+    // The code's own part of the discount, for the same results.
+    if (discount && couponDefinition) {
+      const codeUse = {
+        tenantId: tenant.id,
+        orderId: createdRowId,
+        codeLower: discountCodeKey(couponDefinition.code),
+        saved: couponApplied,
+      };
+      after(() => recordCodeSaving(supabase, codeUse));
+    }
   }
   const heldMinutes = dealHoldMinutes(openDeals);
   if (typeof createdRowId === "string" && heldMinutes !== null) {

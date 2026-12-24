@@ -8,12 +8,16 @@ import { usePrimeProblemMark } from "@/hooks/use-prime-shipments";
 import { toast } from "@/hooks/use-toast";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
-import type { PrimeProblem, PrimeProblemKind } from "@/lib/prime/problems";
+import type { PrimeProblem } from "@/lib/prime/problems";
+import type { PrimeWorkKind } from "@/lib/prime/work";
 import { cn } from "@/lib/utils";
 import { PrimeWarningButton } from "./prime-warning-button";
 
 /** The problem's kind chip on the Prime page's work list. Three tones only: red when the parcel may be lost, amber while it waits, grey for the rest. */
-export const PRIME_PROBLEM_CHIP: Record<PrimeProblemKind, string> = {
+export const PRIME_PROBLEM_CHIP: Record<PrimeWorkKind, string> = {
+    not_picked: "bg-[#FEF3E2] text-[#8A4B00] dark:bg-amber-400/15 dark:text-amber-200",
+    settle: "bg-[#F1EFEA] text-[#4A4A4A] dark:bg-white/10 dark:text-white/70",
+    late: "bg-[#FEF3E2] text-[#8A4B00] dark:bg-amber-400/15 dark:text-amber-200",
     failed: "bg-[#FBEAE8] text-[#8F1D13] dark:bg-rose-500/15 dark:text-rose-200",
     confirm: "bg-[#FEF3E2] text-[#8A4B00] dark:bg-amber-400/15 dark:text-amber-200",
     returning: "bg-[#FBEAE8] text-[#8F1D13] dark:bg-rose-500/15 dark:text-rose-200",
@@ -23,7 +27,10 @@ export const PRIME_PROBLEM_CHIP: Record<PrimeProblemKind, string> = {
 };
 
 /** What the WhatsApp button says to the customer, per problem. */
-export const PRIME_WHATSAPP_TEXT: Record<PrimeProblemKind, string> = {
+export const PRIME_WHATSAPP_TEXT: Record<PrimeWorkKind, string> = {
+    not_picked: "prime.problems.wa.generic",
+    settle: "prime.problems.wa.generic",
+    late: "prime.problems.wa.generic",
     failed: "prime.problems.wa.failed",
     confirm: "prime.problems.wa.generic",
     returning: "prime.problems.wa.failed",
@@ -94,7 +101,7 @@ export function PrimeProblemActions({
 }
 
 /** What the customer said on the call; one tap marks the parcel handled with it as the note. */
-const CALL_RESULTS = ["answered", "noAnswer", "tomorrow"] as const;
+export const PRIME_CALL_RESULTS = ["answered", "noAnswer", "tomorrow"] as const;
 
 /** "Handled" with an optional note (who called, what the customer said); on a handled row, takes the mark off. */
 function HandledButton({ orderId, handled }: { orderId: string; handled: boolean }) {
@@ -172,7 +179,7 @@ export function PrimeHandledForm({ orderId, onDone }: { orderId: string; onDone:
                     {t("prime.problems.afterCall")}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                    {CALL_RESULTS.map((key) => (
+                    {PRIME_CALL_RESULTS.map((key) => (
                         <button
                             key={key}
                             type="button"

@@ -93,7 +93,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Marquee Hero", ar: "غلاف متحرّك" },
   description: {
     en: "Bold scrolling marquee headline above a primary CTA.",
-    ar: "عنوان جريء متحرّك فوق زر دعوة رئيسي.",
+    ar: "عنوان كبير متحرّك وتحته زر رئيسي.",
   },
   thumbnail: "/sections/hero_marquee.svg",
   valid_on: ["home"],

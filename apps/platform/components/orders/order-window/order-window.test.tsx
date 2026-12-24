@@ -94,10 +94,10 @@ describe("order window: status row", () => {
 describe("order window: footer", () => {
     it("offers the confirmation template only on a new order", () => {
         renderRow("footer", view({ status: "new" }));
-        expect(screen.getByText("دز قالب التأكيد")).toBeTruthy();
+        expect(screen.getByText("دز رسالة التأكيد")).toBeTruthy();
         cleanup();
         renderRow("footer", view({ status: "confirmed" }));
-        expect(screen.queryByText("دز قالب التأكيد")).toBeNull();
+        expect(screen.queryByText("دز رسالة التأكيد")).toBeNull();
         expect(screen.getByText("افتح واتساب")).toBeTruthy();
     });
 
@@ -112,7 +112,7 @@ describe("order window: footer", () => {
 
     it("hides delete when the page gave the window no way to delete", () => {
         renderRow("footer", view({ status: "new" }));
-        expect(screen.queryByText("امسح الطلب")).toBeNull();
+        expect(screen.queryByText("احذف الطلب")).toBeNull();
     });
 
     it("while editing, says when something is unsaved and saves through the Prime check", () => {

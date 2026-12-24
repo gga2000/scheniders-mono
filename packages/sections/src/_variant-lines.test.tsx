@@ -77,12 +77,12 @@ describe("products sold by variant", () => {
 
   it("add-to-cart cannot add until a variant is chosen", () => {
     const html = renderSection(pdp_add_to_cart as never, withVariants);
-    expect(html).toContain("اختر الخيار");
+    expect(html).toContain("اختار الخيار");
     // The add button is disabled while no variant is chosen…
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*shopping_bag/);
     // …and a plain product needs no choice and stays addable.
     const plain = renderSection(pdp_add_to_cart as never, base);
-    expect(plain).not.toContain("اختر الخيار");
+    expect(plain).not.toContain("اختار الخيار");
     expect(plain).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*shopping_bag/);
   });
 

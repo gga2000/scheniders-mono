@@ -6,6 +6,7 @@ import { resolveSchneidersConfig, SCHNEIDERS_DEFAULTS } from "@scheniders/shared
 import type { LocaleCode, SchneidersConfig } from "@scheniders/shared";
 import { StoreLink } from "./store-context";
 import type { Product } from "../types";
+import { readingRowClass, readingTextClass } from "./reading";
 import { cn } from "./utils";
 import { formatPrice } from "./format";
 import { Sticker, MaterialIcon, WhatsAppIcon } from "./primitives";
@@ -13,6 +14,7 @@ import { whatsappOrderLink } from "./whatsapp";
 import { isBoxProduct } from "./box";
 import { cardName } from "./product-name";
 import { useCart } from "./cart-store";
+import { useEarlyTap } from "./use-early-tap";
 
 type Tint = "mint" | "lilac" | "butter" | "sky" | "pink" | "cream";
 
@@ -114,6 +116,7 @@ export function SchneidersProductCard({
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1500);
   }
+  const earlyTap = useEarlyTap(quickAdd);
 
   return (
     <article className={cn("bento-card bg-bk-surface-alt p-4 relative flex flex-col", className)}>
@@ -165,7 +168,7 @@ export function SchneidersProductCard({
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-bk-ink-faint font-display font-bold text-sm uppercase">
-            {t ? "لا توجد صورة" : "No image"}
+            {t ? "ماكو صورة" : "No image"}
           </div>
         )}
         {!inStock && (
@@ -183,8 +186,7 @@ export function SchneidersProductCard({
         </h3>
       </StoreLink>
 
-      <div className="flex items-end justify-between mb-3 mt-auto">
-        <div>
+      <div className={cn("mb-3 mt-auto", readingTextClass(locale))}>
           {onSale && (
             <div className="font-body font-medium text-xs text-bk-ink-soft line-through">
               <bdi>{formatPrice(product.compare_at_price!, locale)}</bdi>
@@ -193,10 +195,9 @@ export function SchneidersProductCard({
           <div className="font-display font-black text-xl text-bk-ink">
             <bdi>{formatPrice(product.price, locale)}</bdi>
           </div>
-        </div>
       </div>
 
-      <div className="flex gap-2 items-center">
+      <div className={cn("flex gap-2 items-center", readingRowClass(locale))}>
         <StoreLink
           href={`/products/${product.slug ?? product.id}`}
           className="flex-grow bento-card-sm font-display font-black text-sm py-2.5 flex justify-center items-center gap-2 uppercase tracking-wide hover:translate-y-[1px] hover:translate-x-[1px] hover:shadow-none active:translate-y-[2px] active:translate-x-[2px] transition-all"
@@ -210,7 +211,7 @@ export function SchneidersProductCard({
             fontFamily: "var(--bk-font-display, inherit)",
           }}
         >
-          {t ? "اشترِ الآن" : "Buy Now"}
+          {t ? "اطلب الآن" : "Buy Now"}
         </StoreLink>
         {/* Quick-add sends one variant-less unit, which a product sold by
             variant cannot be bought as (the checkout refuses it), nor a box
@@ -221,13 +222,14 @@ export function SchneidersProductCard({
           type="button"
           onClick={quickAdd}
           disabled={!inStock}
+          {...earlyTap}
           aria-label={
             justAdded
               ? t
-                ? "أُضيف إلى السلة"
+                ? "انضاف للسلة"
                 : "Added to cart"
               : t
-                ? "أضف إلى السلة"
+                ? "أضف للسلة"
                 : "Add to cart"
           }
           className="bento-card-sm bg-bk-surface-alt p-2.5 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"

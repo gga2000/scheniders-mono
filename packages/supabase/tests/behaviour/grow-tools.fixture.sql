@@ -15,8 +15,6 @@ ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS guide_practice boolean;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS take_kind text;
 
-CREATE TABLE public.prime_shipments (order_id uuid NOT NULL);
-
 CREATE TABLE public.notifications (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL,

@@ -39,6 +39,14 @@ export const AppDeviceLinkSchema = z.object({
 });
 export type AppDeviceLink = z.infer<typeof AppDeviceLinkSchema>;
 
+/**
+ * Body of POST /api/app/devices. `confirmed`: the phone is new to this person
+ * and either the app itself opened the page or they said yes to linking it.
+ */
+export const AppDeviceLinkRequestSchema = AppDeviceLinkSchema.extend({
+    confirmed: z.boolean().default(false),
+});
+
 const FRAGMENT_KEY = "fermi-app";
 
 /**

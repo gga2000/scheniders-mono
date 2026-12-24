@@ -7,20 +7,32 @@ import { useLanguage } from "@/hooks/use-language";
 import { PrimeConnect } from "./prime-connect";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
 import { usePrimeBoard, type PrimeBoardData } from "@/hooks/use-prime-board";
-import { usePrimeTickets } from "@/hooks/use-prime-tickets";
+import { usePrimeTicketTurns, usePrimeTickets, type PrimeTicketView } from "@/hooks/use-prime-tickets";
+import { usePrimeAreaNorms } from "@/hooks/use-prime-returns";
+import { usePrimeAddressAnswers } from "@/hooks/use-prime-address";
 import { usePrimeRefresh } from "@/hooks/use-prime-refresh";
 import { isAdminRole } from "@/lib/permissions";
 import { primeLastChecked } from "@/lib/prime/track";
 import { primeWaitUnit } from "@/lib/prime/sync-health";
 import { usePrimeStatements } from "@/hooks/use-prime-statements";
 import { primeOldestAgeDays, readPrimeBoardList, type PrimeBoardList } from "@/lib/prime/board";
+import { primeNotBack } from "@/lib/prime/not-back";
+import { primeDayClose } from "@/lib/prime/day-close";
+import { primeWaitingPickup } from "@/lib/prime/pickup";
+import { primeWork } from "@/lib/prime/work";
+import type { PrimeTicketDraft } from "@/lib/prime/ticket-drafts";
 import { cn } from "@/lib/utils";
+import { PrimeArrivingCard } from "./prime-arriving-card";
 import { PrimeDayBatches } from "./prime-day-batches";
 import { PrimeMoneyStrip } from "./prime-money-strip";
 import { PrimePipeline } from "./prime-pipeline";
+import { PrimeNotBackCard } from "./prime-not-back-card";
+import { PrimeNotBackList } from "./prime-not-back-list";
 import { PrimeParcelList } from "./prime-parcel-list";
 import { PrimeProblemsTab } from "./prime-problems-tab";
-import { PrimeReturnsTab } from "./prime-returns-tab";
+import { PrimeReturnsView } from "./prime-returns-view";
+import { PrimePickupCard } from "./prime-pickup-card";
+import { PrimeDayCloseCard } from "./prime-day-close-card";
 import { PrimeReviewDialog } from "./prime-review-dialog";
 import { PrimeSavedLogin } from "./prime-saved-login";
 import { PrimeStatementCard } from "./prime-statement-card";
@@ -28,6 +40,7 @@ import { PrimeStatementsTab } from "./prime-statements-tab";
 import { PrimeTicketsCard } from "./prime-tickets-card";
 import { PrimeTicketsTab } from "./prime-tickets-tab";
 
+const NO_TICKETS: readonly PrimeTicketView[] = [];
 const PRIME_TABS = ["now", "statements", "returns", "tickets"] as const;
 export type PrimeTab = (typeof PRIME_TABS)[number];
 
@@ -57,6 +70,7 @@ export function PrimePage() {
     const connection = usePrimeConnection();
     const { data, isPending, isError } = usePrimeBoard(connection.connected);
     const tickets = usePrimeTickets(connection.connected);
+    const turns = usePrimeTicketTurns(tickets.data?.connected ? tickets.data.tickets : NO_TICKETS);
     // The home page's Prime cards and the Prime notifications link straight to a list or a tab.
     const params = useSearchParams();
     // The old «المشاكل» tab is the work list on the Now tab now; a link to it lands there.
@@ -71,12 +85,19 @@ export function PrimePage() {
         setTab(linkedTab);
     }
     const [list, setList] = useState<PrimeBoardList>(linkedList ?? "needs");
+    // The returned parcels that never arrived, opened from their card.
+    const [notBackOpen, setNotBackOpen] = useState(false);
+    const norms = usePrimeAreaNorms(connection.connected && tab === "now");
+    const day = useMemo(() => (data ? primeDayClose(data, primeWork(data, norms).filter((p) => !p.handled).length) : null), [data, norms]);
+    const waitingPickup = useMemo(() => (data ? primeWaitingPickup(data) : { parcels: 0, cash: 0 }), [data]);
+    const notBack = useMemo(() => (data ? primeNotBack(data) : []), [data]);
     // The list of parcels, or the last days as batches with what became of each.
     const [view, setView] = useState<"list" | "batches">("list");
     const [statementId, setStatementId] = useState<number | null>(null);
     // «اسأل برايم» on an orders-page card links here with the order to ask about.
     const linkedAsk = params.get("ask");
-    const [ticketFor, setTicketFor] = useState<{ orderId: string; draft?: string; label?: string } | null>(linkedAsk ? { orderId: linkedAsk } : null);
+    const [ticketFor, setTicketFor] = useState<{ orderId: string; draft?: PrimeTicketDraft; label?: string } | null>(linkedAsk ? { orderId: linkedAsk } : null);
+    const answers = usePrimeAddressAnswers(connection.connected);
     const refreshPrime = usePrimeRefresh();
     const [refresh, setRefresh] = useState<"idle" | "busy" | "failed">("idle");
     const statements = usePrimeStatements(admin);
@@ -113,12 +134,14 @@ export function PrimePage() {
     const late = connection.syncLateMinutes === null ? null : primeWaitUnit(connection.syncLateMinutes);
     const minutesAgo = data && lastRead !== null ? Math.max(0, Math.round((data.readAt - lastRead) / 60_000)) : null;
     const openTickets = tickets.data?.connected ? tickets.data.tickets.filter((x) => x.open).length : 0;
+    // Only the tickets where Prime answered and the shop has not: the ones waiting on Prime need nobody here.
+    const ticketsOnUs = [...turns.values()].filter((turn) => turn.waitsOn === "shop").length;
     const tabs: { id: PrimeTab; label: string; count?: number }[] = [
         // The work count shows once, on the work list's title, not on the tab as well.
         { id: "now", label: t("prime.page.tabNow") },
         ...(admin ? [{ id: "statements" as const, label: t("prime.page.tabStatements"), count: waiting.length }] : []),
         { id: "returns", label: t("prime.returns.tab"), count: data?.board.lists.returning.length ?? 0 },
-        { id: "tickets", label: t("prime.page.tabTickets"), count: openTickets },
+        { id: "tickets", label: t("prime.page.tabTickets"), count: ticketsOnUs },
     ];
     const refreshNow = async () => {
         setRefresh("busy");
@@ -133,7 +156,12 @@ export function PrimePage() {
         setStatementId(id);
         setTab("statements");
     };
-    const askPrime = (orderId: string, draft?: string, label?: string) => {
+    const openList = (next: PrimeBoardList) => {
+        setNotBackOpen(false);
+        setView("list");
+        setList(next);
+    };
+    const askPrime = (orderId: string, draft?: PrimeTicketDraft, label?: string) => {
         setTicketFor({ orderId, draft, label });
         setTab("tickets");
     };
@@ -236,14 +264,18 @@ export function PrimePage() {
                     ) : (
                         <>
                             <PrimeMoneyStrip onRoad={data.board.cash.on_road} admin={admin} onReview={() => setReviewing(true)} onOpenStatement={openStatement} />
-                            <PrimePipeline board={data.board} branchName={connection.branchName} selected={list} onSelect={setList} ages={ages} />
+                            <PrimePipeline board={data.board} branchName={connection.branchName} selected={list} onSelect={openList} ages={ages} />
                             <div className="flex items-start gap-[18px] max-xl:flex-col max-xl:items-stretch">
                                 <div className="flex min-w-0 flex-1 flex-col gap-3">
-                                    {view === "list" && list === "needs" ? (
+                                    {notBackOpen ? (
+                                        <PrimeNotBackList parcels={notBack} data={data} onBack={() => setNotBackOpen(false)} onAskPrime={askPrime} />
+                                    ) : view === "list" && list === "needs" ? (
                                         <PrimeProblemsTab
                                             data={data}
-                                            onAskPrime={(orderId) => askPrime(orderId)}
+                                            norms={norms}
+                                            onAskPrime={askPrime}
                                             tickets={tickets.data?.connected ? tickets.data.tickets : undefined}
+                                            answers={answers}
                                             calm={{
                                                 checkedMinutesAgo: minutesAgo,
                                                 oldest: !ages.on_road ? null : { orderNumber: oldestOrderNumber(data, "on_road"), days: ages.on_road },
@@ -267,17 +299,27 @@ export function PrimePage() {
                                             onOpen={openStatement}
                                         />
                                     )}
+                                    <PrimeArrivingCard data={data} onOpen={() => openList("arriving_today")} />
+                                    <PrimeNotBackCard
+                                        parcels={notBack}
+                                        goods={notBack.reduce((sum, p) => sum + (data.orders.get(p.orderId)?.price ?? 0), 0)}
+                                        onOpen={() => setNotBackOpen(true)}
+                                    />
                                     {openTickets > 0 && <PrimeTicketsCard tickets={tickets.data?.connected ? tickets.data.tickets : null} onOpen={() => setTab("tickets")} />}
+                                    <PrimePickupCard waiting={waitingPickup} admin={admin} />
+                                    {day && <PrimeDayCloseCard day={day} readAt={data.readAt} />}
                                 </div>
                             </div>
                         </>
                     ))}
                 {tab === "statements" && admin && <PrimeStatementsTab selected={statementId} onSelect={setStatementId} onReview={() => setReviewing(true)} onAskPrime={askPrime} />}
-                {tab === "returns" && <PrimeReturnsTab />}
+                {tab === "returns" && <PrimeReturnsView />}
                 {tab === "tickets" && (
                     <PrimeTicketsTab
                         key={linkedTicket ?? "tickets"}
                         tickets={tickets}
+                        turns={turns}
+                        board={data}
                         linkedTicket={linkedTicket}
                         newFor={ticketFor ? { ...ticketFor, order: data?.orders.get(ticketFor.orderId) ?? null } : null}
                         onNew={(orderId, label) => setTicketFor({ orderId, label })}

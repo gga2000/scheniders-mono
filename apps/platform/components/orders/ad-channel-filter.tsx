@@ -59,7 +59,7 @@ export function AdChannelFilter({ summary, selected, onSelect, className, counts
                 // The number is the size of the list this chip opens (the view
                 // with no channel pinned), like every other count on the page.
                 // How many of those carry a channel is disclosed in the title.
-                title={countsHidden ? undefined : `${attributed} من ${total} طلب في هذا العرض تحمل قناة إعلانية`}
+                title={countsHidden ? undefined : `${attributed} من ${total} طلب بهاي القائمة إلها قناة إعلانية`}
                 className={cn(CHIP, isAll ? CHIP_ACTIVE : CHIP_IDLE)}
             >
                 <span>كل القنوات</span>

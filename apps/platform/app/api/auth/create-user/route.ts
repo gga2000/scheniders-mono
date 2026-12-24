@@ -10,6 +10,7 @@ import {
 import { tenantMemberRoleFor } from "@/lib/tenant-member-role";
 import { withFailureReport } from "@/lib/job-monitor";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
+import { teamAddRefusal } from "@/lib/team-invite-limit";
 import { isTeamLimitError, teamLimitResponse } from "@/lib/team-invites";
 import { bearerStepUpSession, withSpentProof } from "@/lib/auth/step-up";
 import { adminStepUpRequired, proofToGiveRole } from "@/lib/auth/step-up-admin";
@@ -43,12 +44,12 @@ async function handlePOST(request: Request) {
         const authHeader = request.headers.get('Authorization');
         const token = authHeader?.replace('Bearer ', '');
         if (!token) {
-            return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
+            return NextResponse.json({ error: "سجّل دخول من جديد وجرّب مرة ثانية." }, { status: 401 });
         }
 
         const { user, error: authError } = await verifyAccessToken(token);
         if (authError || !user) {
-            return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
+            return NextResponse.json({ error: "سجّل دخول من جديد وجرّب مرة ثانية." }, { status: 401 });
         }
 
         const supabaseAdmin = createSupabaseServiceClient();
@@ -61,7 +62,7 @@ async function handlePOST(request: Request) {
                     ? "كلمة المرور لازم تكون 8 أحرف على الأقل"
                     : field === "role"
                       ? "Invalid role"
-                      : "البريد الإلكتروني وكلمة المرور مطلوبان";
+                      : "اكتب البريد الإلكتروني وكلمة المرور";
             return NextResponse.json({ error: message }, { status: 400 });
         }
         const { email: normalizedEmail, password, role, tenantId, step_up_token: stepUpToken } = parsed.data;
@@ -85,7 +86,7 @@ async function handlePOST(request: Request) {
         // Check tenant-scoped admin role (not global user_profiles.role), from
         // an active membership AND an active profile (F-087).
         if ((await activeTenantRole(user.id, resolvedTenantId)) !== "admin") {
-            return NextResponse.json({ error: "هذا الإجراء بس للمسؤولين" }, { status: 403 });
+            return NextResponse.json({ error: "هذا الشي بس لمدير المتجر" }, { status: 403 });
         }
 
         // Tenant pause guard — blocks team invites when admin has paused the merchant.
@@ -113,6 +114,9 @@ async function handlePOST(request: Request) {
             return teamLimitResponse();
         }
 
+        const tooMany = await teamAddRefusal(resolvedTenantId, normalizedEmail);
+        if (tooMany) return tooMany;
+
         // A login made as admin is a new admin of the store: the admin making
         // it proves it is them first (lib/auth/step-up-admin.ts).
         const proof = await proofToGiveRole(supabaseAdmin, bearerStepUpSession(request, user.id), role ?? "employee", stepUpToken);
@@ -122,7 +126,7 @@ async function handlePOST(request: Request) {
         );
     } catch (err) {
         console.error("[create-user] unexpected error:", err);
-        return NextResponse.json({ error: "صار خطأ مو متوقع" }, { status: 500 });
+        return NextResponse.json({ error: "صار خطأ مو متوقع. جرّب مرة ثانية." }, { status: 500 });
     }
 }
 
@@ -156,7 +160,7 @@ async function createMember(supabaseAdmin: ServiceClient, member: NewMember): Pr
 
     const newUserId = data.user?.id;
     if (!newUserId) {
-        return NextResponse.json({ error: "صار خطأ مو متوقع" }, { status: 500 });
+        return NextResponse.json({ error: "صار خطأ مو متوقع. جرّب مرة ثانية." }, { status: 500 });
     }
 
     const profileRole = role ?? "employee";
@@ -196,7 +200,7 @@ async function createMember(supabaseAdmin: ServiceClient, member: NewMember): Pr
             console.error("[create-user] rollback failed:", rollbackError.message);
         }
         if (isTeamLimitError(memberError)) return teamLimitResponse();
-        return NextResponse.json({ error: "ما كدرنا نسوّي المستخدم. جرّب مرة ثانية." }, { status: 500 });
+        return NextResponse.json({ error: "ما كدرنا نضيف العضو. جرّب مرة ثانية." }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, userId: newUserId });

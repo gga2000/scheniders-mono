@@ -40,7 +40,7 @@ export function MarginHeatmap({ data }: Props) {
                 accent="violet"
             >
                 <div className="py-10 text-center text-sm text-muted">
-                    {t("finances.heatmap.emptyBody")}
+                    <bdi>{t("finances.heatmap.emptyBody")}</bdi>
                 </div>
             </SectionCard>
         );
@@ -69,7 +69,7 @@ export function MarginHeatmap({ data }: Props) {
                                         key={b.key}
                                         className="text-right text-muted font-semibold px-2 py-2 whitespace-nowrap min-w-[72px]"
                                     >
-                                        {bucketLabel(b.key, b.ts)}
+                                        <bdi>{bucketLabel(b.key, b.ts)}</bdi>
                                     </th>
                                 ))}
                             </tr>
@@ -102,7 +102,7 @@ export function MarginHeatmap({ data }: Props) {
             </div>
 
             <div className="flex items-center gap-3 mt-4 px-1 text-[11px] text-muted">
-                <span>{t("finances.heatmap.margin")}</span>
+                <span><bdi>{t("finances.heatmap.margin")}</bdi></span>
                 <LegendChip color="bg-rose-500/20 text-rose-700 dark:text-rose-300" label="≤ 0%" />
                 <LegendChip color="bg-amber-500/20 text-amber-700 dark:text-amber-300" label="1–15%" />
                 <LegendChip color="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" label="15–35%" />

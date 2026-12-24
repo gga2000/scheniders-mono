@@ -92,7 +92,7 @@ import { uniqueCopyValue } from "@/lib/unique-copy-value";
 import { normalizeArabicText } from "@/lib/order-filter-utils";
 import { clearsCompareAt } from "@/lib/utils/bulk-price";
 import { useProductStore, type ViewMode } from "@/store/use-product-store";
-import { ProductsFirstRunPreview } from "@/components/first-run/previews";
+import { ProductsFirstRunPreview } from "@/components/first-run/previews-on-demand";
 
 export default function ProductsPage() {
     return (
@@ -787,7 +787,7 @@ function ProductsContent() {
 
     if (loading || (pending && !error)) {
         return (
-            <div className="min-h-screen bg-[var(--background)]" aria-busy="true" aria-label={t("products.loading")}>
+            <div className="bidi-text min-h-screen bg-[var(--background)]" aria-busy="true" aria-label={t("products.loading")}>
                 <ProductsPageSkeleton />
             </div>
         );
@@ -795,7 +795,7 @@ function ProductsContent() {
 
     if (error) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
+            <div className="bidi-text min-h-screen flex items-center justify-center">
                 <div className="pastel-card max-w-md p-8 text-center">
                     <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/10">
                         <AlertTriangle className="h-7 w-7 text-rose-600 dark:text-rose-400" aria-hidden />
@@ -816,13 +816,10 @@ function ProductsContent() {
 
     return (
         <PageTransition>
-            <div className={cn("min-h-screen p-6 md:p-8", selectedIds.size > 0 && "pb-32 md:pb-32")}>
+            <div className={cn("bidi-text min-h-screen p-6 md:p-8", selectedIds.size > 0 && "pb-32 md:pb-32")}>
                 <div className="space-y-6">
                     {/* Page Header */}
-                    <motion.div
-                        initial={{ opacity: 0, y: -20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4, delay: 0.1 }}
+                    <div
                         className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 lg:gap-6 flex-wrap"
                     >
                         <div className="min-w-0 flex-1 space-y-3">
@@ -960,7 +957,7 @@ function ProductsContent() {
                             </button>
                             )}
                         </div>
-                    </motion.div>
+                    </div>
 
                     {/* Mobile Tabs */}
                     <div className="md:hidden flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--card-border)] w-fit max-w-full overflow-x-auto scrollbar-hide">
@@ -1032,10 +1029,7 @@ function ProductsContent() {
 
                             {/* Filters & Search Bar — sticky primary toolbar (constant height, no layout shift) */}
                             <div className="sticky top-0 z-(--z-page-sticky) mb-3 pt-3 pb-3 bg-background/85 backdrop-blur-md rounded-b-2xl">
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.4, delay: 0.2 }}
+                            <div
                                 className={cn(
                                     "pastel-card px-5 py-3 transition-shadow duration-200",
                                     isFilterStuck ? "shadow-xl" : "shadow-none"
@@ -1111,7 +1105,7 @@ function ProductsContent() {
                                         </div>
                                     </div>
                                 </div>
-                            </motion.div>
+                            </div>
                             </div>
 
                             {/* Active filter pills — scroll naturally below sticky filter bar */}

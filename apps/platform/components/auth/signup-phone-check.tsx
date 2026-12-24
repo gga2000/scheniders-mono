@@ -237,7 +237,7 @@ export function SignupPhoneCheck({
                         </button>
                     </p>
                     <label htmlFor="signup-code" className="sr-only">
-                        {t("signup.code.label")}
+                        <bdi>{t("signup.code.label")}</bdi>
                     </label>
                     <div className="flex items-center gap-2">
                         <input
@@ -261,7 +261,7 @@ export function SignupPhoneCheck({
                             data-testid="signup-code-resend"
                             className={`${LINK} ms-auto`}
                         >
-                            {waitSeconds > 0 ? t("signup.code.resendIn", { seconds: waitSeconds }) : t("signup.code.resend")}
+                            <bdi>{waitSeconds > 0 ? t("signup.code.resendIn", { seconds: waitSeconds }) : t("signup.code.resend")}</bdi>
                         </button>
                     </div>
                 </div>

@@ -23,7 +23,7 @@ export function BillingLockPay({ lock, compact = false }: { lock: BillingLock; c
 
     if (playApp) return null;
     if (!lock.can_pay) {
-        return <p className={cn("text-xs", compact ? "opacity-90" : "text-muted-foreground")}>{t("billing.lock.askOwner")}</p>;
+        return <p className={cn("text-xs", compact ? "opacity-90" : "text-muted-foreground")}><bdi>{t("billing.lock.askOwner")}</bdi></p>;
     }
 
     const canCover = lock.balance_iqd !== null && lock.balance_iqd >= lock.price_iqd;
@@ -60,7 +60,7 @@ export function BillingLockPay({ lock, compact = false }: { lock: BillingLock; c
             className={cn(base, "inline-flex items-center justify-center gap-2 bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-60")}
         >
             {pay.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wallet className="w-4 h-4" />}
-            {t("billing.lock.payFromWallet", { amount: formatIQD(lock.price_iqd) })}
+            <bdi>{t("billing.lock.payFromWallet", { amount: formatIQD(lock.price_iqd) })}</bdi>
         </button>
     );
 }
