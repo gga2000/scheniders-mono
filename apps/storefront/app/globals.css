@@ -136,9 +136,10 @@ dd,
   font-variation-settings: "FILL" 1;
 }
 
-/* The order was tapped before the page's scripts arrived; it is sent as soon
-   as they do (sections helpers/early-form.ts). */
-form[data-early-submit] [type="submit"] {
+/* The order, or "add to cart", was tapped before the page's scripts arrived; it
+   goes through as soon as they do (sections helpers/early-form.ts). */
+form[data-early-submit] [type="submit"],
+[data-early-tapped] {
   opacity: 0.6;
 }
 

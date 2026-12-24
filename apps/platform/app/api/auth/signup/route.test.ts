@@ -129,7 +129,21 @@ describe("POST /api/auth/signup", () => {
         const res = await POST(request(base));
         expect(res.status).toBe(429);
         expect(createUser).not.toHaveBeenCalled();
-        expect(consumeRateLimit.mock.calls[0][0]).toBe("signup:203.0.113.9");
+        expect(consumeRateLimit.mock.calls[0][0]).toBe("signup-request:203.0.113.9");
+    });
+
+    it("stops the eleventh real try, and lets empty or robot requests spend none of the ten", async () => {
+        const keys = () => consumeRateLimit.mock.calls.map((call) => call[0]);
+        expect((await POST(request({}))).status).toBe(400);
+        verifyTurnstile.mockResolvedValueOnce({ ok: false, reason: "rejected" });
+        expect((await POST(request(base))).status).toBe(403);
+        expect(keys()).toEqual(["signup-request:203.0.113.9", "signup-request:203.0.113.9"]);
+
+        consumeRateLimit.mockImplementation(async (key: string) => ({
+            allowed: !key.startsWith("signup:"), remaining: 0, resetAt: new Date(), retryAfterSeconds: 60,
+        }));
+        expect((await POST(request(base))).status).toBe(429);
+        expect(createUser).not.toHaveBeenCalled();
     });
 
     it("checks the captcha token with the client IP before creating any account", async () => {
