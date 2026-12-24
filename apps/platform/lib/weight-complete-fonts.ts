@@ -39,7 +39,6 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     "Space Grotesk",
     // Arabic
     "Alexandria",
-    "Alyamama",
     "Baloo Bhaijaan 2",
     "Beiruti",
     "Cairo",

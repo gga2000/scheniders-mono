@@ -58,6 +58,7 @@ export const WORLD_PAGES_CSS = `
 .t4wp-all{align-self:center;min-width:16rem;min-height:3.25rem;margin-top:1.5rem;padding-inline:2rem}
 }
 @media (max-height:520px) and (orientation:landscape){
+.t4wp-world h2{padding-top:.25rem}
 .t4wp-goods{padding:.75rem 1.25rem}
 .t4wp-row{gap:1rem}
 .t4wp-row>:nth-child(n+3){display:none}
