@@ -166,7 +166,7 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
           disabled={waitTitle !== undefined}
           title={waitTitle}
           className={cn(
-            "px-3 py-1 rounded-full text-xs font-black flex items-center gap-1 transition-all cursor-pointer hover:scale-105 active:scale-95 disabled:cursor-wait disabled:opacity-60 disabled:hover:scale-100",
+            "px-3 max-[1360px]:px-2 py-1 rounded-full text-xs font-black flex items-center gap-1 transition-all cursor-pointer hover:scale-105 active:scale-95 disabled:cursor-wait disabled:opacity-60 disabled:hover:scale-100",
             planBadgeStyle(plan)
           )}
         >
@@ -186,7 +186,7 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "rounded-xl border-[var(--card-border)] bg-[var(--card-bg)] shadow-xl",
-          next ? "w-72 p-3" : "w-36 py-1"
+          next ? "w-72 p-3" : "w-56 py-1"
         )}
       >
         {next ? (
@@ -232,7 +232,7 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
                   : "hover:bg-foreground/[0.04]"
               )}
             >
-              <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold", opt.color)}>
+              <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold whitespace-nowrap", opt.color)}>
                 {opt.label}
               </span>
               <span className="flex-1" />

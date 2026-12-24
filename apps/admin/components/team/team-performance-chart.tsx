@@ -9,6 +9,9 @@ import { formatDateKey } from "@/lib/format";
 import { addDays, dayOf } from "@/lib/baghdad-day";
 import { useLiveTick } from "@/hooks/use-live-tick";
 
+/** Steps on the chart's scale. */
+const STEPS = 4;
+
 interface TeamPerformanceChartProps {
   employeeId?: string;
   actions?: StaffAction[];
@@ -51,53 +54,39 @@ export function TeamPerformanceChart({
     };
   }, [chartData]);
 
-  const maxCount = useMemo(() => {
-    return Math.max(...chartData.map((d) => d.count), 1);
-  }, [chartData]);
-
-  // Compute Y-axis scale ticks
-  const yTicks = useMemo(() => {
-    if (maxCount <= 5) {
-      return Array.from({ length: maxCount + 1 }, (_, i) => i);
-    }
-    const step = Math.ceil(maxCount / 4);
-    const ticks: number[] = [];
-    for (let i = 0; i <= maxCount; i += step) {
-      ticks.push(i);
-    }
-    if (ticks[ticks.length - 1] < maxCount) {
-      ticks.push(maxCount);
-    }
-    return ticks;
-  }, [maxCount]);
+  // Four equal steps, so the top of the scale is a label too.
+  const step = Math.max(1, Math.ceil(Math.max(...chartData.map((d) => d.count)) / STEPS));
+  const top = step * STEPS;
+  const ticks = Array.from({ length: STEPS + 1 }, (_, i) => i * step);
 
   return (
     <div className="space-y-4">
       {/* Summary Cards */}
       <NumberStrip columns={3}>
-        <NumberCell label="Actions, last 14 days" value={stats.total} />
-        <NumberCell label="Actions a day, last 14 days" value={stats.avg} />
+        <NumberCell label="Steps, last 14 days" value={stats.total} />
+        <NumberCell label="Steps a day, last 14 days" value={stats.avg} />
         <NumberCell label="Busiest day, last 14 days" value={stats.mostActiveDay
               ? `${stats.mostActiveDay.label} (${stats.mostActiveDay.count})`
-              : "---"} />
+              : "None yet"} />
       </NumberStrip>
 
       {/* Bar Chart */}
       <div className="pastel-card p-5">
         <div className="flex items-center gap-2 mb-5">
           <BarChart3 className="w-4 h-4 text-foreground/70" />
-          <h3 className="font-bold text-foreground text-sm">
-            Daily Activity (Last 14 Days)
+          <h3 className="text-[15px] font-semibold text-foreground">
+            Steps a day, last 14 days
           </h3>
         </div>
 
         <div className="flex">
-          {/* Y-axis labels */}
-          <div className="flex flex-col justify-between pr-3 py-1" style={{ height: 200 }}>
-            {[...yTicks].reverse().map((tick) => (
+          {/* Y-axis labels, each at its own height */}
+          <div className="relative w-8 shrink-0" style={{ height: 200 }}>
+            {ticks.map((tick) => (
               <span
                 key={tick}
-                className="text-xs text-foreground/70 text-right tabular-nums leading-none"
+                className="absolute right-3 translate-y-1/2 text-xs leading-none tabular-nums text-foreground/70"
+                style={{ bottom: `${(tick / top) * 100}%` }}
               >
                 {tick}
               </span>
@@ -105,14 +94,18 @@ export function TeamPerformanceChart({
           </div>
 
           {/* Chart area */}
-          <div className="flex-1">
+          <div className="relative flex-1">
+            <div className="pointer-events-none absolute inset-x-0 top-0" style={{ height: 200 }} aria-hidden="true">
+              {ticks.map((tick) => (
+                <div key={tick} className="absolute inset-x-0 border-t border-foreground/10" style={{ bottom: `${(tick / top) * 100}%` }} />
+              ))}
+            </div>
             <div
               className="flex items-end gap-1 sm:gap-2"
               style={{ height: 200 }}
             >
               {chartData.map((day, i) => {
-                const heightPct =
-                  maxCount > 0 ? (day.count / maxCount) * 100 : 0;
+                const heightPct = (day.count / top) * 100;
                 const isHovered = hoveredIndex === i;
                 const isToday = i === chartData.length - 1;
 
@@ -127,7 +120,7 @@ export function TeamPerformanceChart({
                     {/* Tooltip */}
                     {isHovered && (
                       <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-foreground text-[var(--card-bg)] px-2 py-1 rounded-lg text-xs font-semibold whitespace-nowrap z-10 shadow-lg">
-                        {day.count} action{day.count !== 1 ? "s" : ""}
+                        {day.count} step{day.count !== 1 ? "s" : ""}
                       </div>
                     )}
 

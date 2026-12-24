@@ -42,6 +42,14 @@ describe("per-tenant documents on a store's own domain", () => {
     });
 });
 
+describe("a file no store has", () => {
+    it("answers Meta's /meta.json with an empty 404 instead of the not-found page", async () => {
+        const res = proxy(new NextRequest(new URL(`https://${STORE}/meta.json`), { headers: { host: STORE } }));
+        expect(res.status).toBe(404);
+        expect(await res.text()).toBe("");
+    });
+});
+
 describe("path-based stores are unaffected", () => {
     it("leaves an already-prefixed document alone", () => {
         // `/s/<tenant>/sitemap.xml` already names its tenant, so there is

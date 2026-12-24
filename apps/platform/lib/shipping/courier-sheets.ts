@@ -5,6 +5,7 @@ import { extractGovernorate } from "@/lib/address-validator";
 import { doorCashAmounts } from "@/lib/order-money";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { baghdadDayKey } from "@/lib/order-window";
 
 /**
  * The courier upload sheets (Prime and Al-Waseet), as plain rows. The orders
@@ -158,7 +159,7 @@ export function governorateNameAr(
     return extractGovernorate(order.city, undefined, order.address_details).governorate?.nameAr || "";
 }
 
-const today = () => new Date().toISOString().split("T")[0];
+const today = () => baghdadDayKey();
 
 /** Prime upload sheet. Matches the exact column structure of PrimeUploadSample.xlsx. */
 export function primeSheet(orders: CourierSheetOrder[]): CourierSheet {

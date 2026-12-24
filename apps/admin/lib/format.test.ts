@@ -8,7 +8,9 @@ describe("formatIQD", () => {
     expect(formatIQD(43_800)).toBe("43,800 IQD");
     expect(formatIQD(0)).toBe("0 IQD");
     expect(formatIQD(1_250_000)).toBe("1,250,000 IQD");
-    expect(formatIQD(-5_000)).toBe("-5,000 IQD");
+    // The unseen left-to-right mark in front keeps the minus on its number inside an Arabic line.
+    expect(formatIQD(-5_000)).toBe("\u200E-5,000 IQD");
+    expect(formatIQD(-0.2)).toBe("0 IQD");
   });
 
   it("rounds a fraction away", () => {

@@ -28,6 +28,8 @@ CREATE TABLE public.orders (
     price numeric,
     delivery_fee numeric,
     payment_status text,
+    is_gift boolean,
+    payer text,
     items jsonb DEFAULT '[]'::jsonb,
     item_unit_costs numeric[],
     delivered_at timestamptz,
@@ -120,6 +122,14 @@ CREATE TABLE public.payroll_records (
     paid_at timestamptz,
     amount_paid numeric,
     net_salary numeric
+);
+
+CREATE TABLE public.salary_advances (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL,
+    amount numeric,
+    carried_from_payroll_id uuid,
+    created_at timestamptz NOT NULL DEFAULT now()
 );
 
 -- Stubs. The caller is set per test with set_config('test.member_of' / 'test.admin_of' / ...).

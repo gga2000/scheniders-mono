@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
  */
 
 const ROOT = join(__dirname, "..");
-const NAME = /\b(business_name|merchant_name|name_ar)\b/;
+/** The fields a shop, customer, product or staff name comes in, however the row spells it. */
+const NAME = /\b(business_name|businessName|shop_name|shopName|merchant_name|merchantName|name_ar|full_name|fullName|display_name|displayName|customer_name|customerName|product_name|owner_name|ownerName|\w+\.name)\b/;
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -28,7 +29,8 @@ function sourceFiles(dir: string): string[] {
  * while an attribute such as `onClick={() => …}` may hold a `>`.
  */
 function cutNames(source: string): string[] {
-  return [...source.matchAll(/>\s*\{[^}]*?\b(?:business_name|merchant_name|name_ar)\b/g)].flatMap((match) => {
+  return [...source.matchAll(/>\s*\{([^}]*)\}/g)].flatMap((match) => {
+    if (!NAME.test(match[1])) return [];
     const tag = source.slice(source.lastIndexOf("<", match.index), match.index + 1);
     return /\btruncate\b/.test(tag) ? [tag] : [];
   });

@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Check, ChevronRight, CircleCheck, type LucideIcon } from "lucide-react";
 import { planName } from "@scheniders/shared/plans";
 import { useAuth } from "@/components/auth/auth-provider";
+import { trialCalendarDaysLeft } from "@/components/settings/billing/billing-format";
 import { feesAtAGlance, governorateFees, useStoreShipping } from "@/components/settings/delivery-fees-summary";
 import { SETTINGS_SECTION_ICONS } from "@/components/settings/settings-icons";
 import { useBillingLock } from "@/hooks/use-billing-lock";
@@ -17,7 +18,6 @@ import { useSettingsAttention, useStoreSnapshot } from "@/hooks/use-settings-att
 import { readSetting, useSettings } from "@/hooks/use-settings";
 import { useTenant } from "@/hooks/use-tenant";
 import { useWaseetAccess } from "@/hooks/use-waseet-access";
-import { trialDaysLeft } from "@/lib/billing/trial-days";
 import { settingsHref, type SettingsSectionId } from "@/lib/settings-sections";
 import type { SettingsAttentionItem } from "@/lib/settings-attention";
 import { supabase } from "@/lib/supabase";
@@ -74,7 +74,7 @@ export function SettingsOverview() {
           ].filter(Boolean).join(sep)
         : null;
 
-    const days = tenant?.status === "trial" ? trialDaysLeft(tenant.trial_ends_at) : null;
+    const days = tenant?.status === "trial" ? trialCalendarDaysLeft(tenant.trial_ends_at) : null;
     const planLine = tenant
         ? [
               t("settings.biz.planName", { plan: planName(tenant.plan, language) }),

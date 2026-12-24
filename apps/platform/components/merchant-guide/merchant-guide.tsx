@@ -51,6 +51,7 @@ import {
     type FoundationStep,
 } from "@/lib/merchant-guide/foundation";
 import { FOUNDATION_LABELS, STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
+import type { GuideAnswers } from "@/lib/merchant-guide/progress";
 import type { OrdersBand } from "@/lib/merchant-guide/value";
 import { ownerNameGuess } from "@/lib/merchant-guide/welcome-path";
 import { LazyPart } from "@/components/layout/lazy-part";
@@ -74,7 +75,6 @@ import {
     useGuideProgress,
     useGuideShop,
     useSaveGuideProgress,
-    type GuideAnswers,
     type GuidePatch,
 } from "./use-merchant-guide-data";
 

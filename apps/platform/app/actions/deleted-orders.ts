@@ -2,6 +2,7 @@
 
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { revalidatePath } from "next/cache";
+import { isSecondRefundViolation } from "@/lib/order-status-guard";
 import type { Order } from "@/types/order";
 
 type SessionClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
@@ -62,7 +63,7 @@ export async function restoreDeletedOrder(orderId: string) {
 
     if (error) {
         console.error("Failed to restore order:", error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, takenBack: isSecondRefundViolation(error) };
     }
     // RLS filters a row the caller may not touch instead of raising, so an
     // empty result is a refusal (or an order already restored), not a success.
@@ -100,7 +101,7 @@ export async function restoreDeletedOrders(orderIds: string[]) {
 
     if (error) {
         console.error("Failed to restore orders:", error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, takenBack: isSecondRefundViolation(error) };
     }
 
     revalidatePath("/orders");

@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Gift as GiftIcon, Loader2, Lock, Search } from "lucide-react";
+import { Gift as GiftIcon, Lock, Search } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { hasPermission } from "@/lib/admin-permissions";
@@ -24,7 +25,9 @@ import {
 } from "@/lib/gift-desk";
 import { giftWhat } from "@/lib/gift-words";
 import { NEEDS_MONEY_KEY } from "@/lib/needs-money";
+import { EmptyState, SkeletonRows, TABLE_HEAD } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
+import { ShopNameLink } from "@/components/shared/shop-name-link";
 import { StaleLine } from "@/components/shared/stale-line";
 import { FieldInput } from "@/components/merchants/detail/action-ui";
 import { GiveFreeDays } from "@/components/payments/give-free-days";
@@ -70,8 +73,8 @@ export function GiveTab() {
     <div data-testid="give-tab" className="space-y-4">
       <p className="text-[13px] text-foreground/70 max-w-2xl">
         {t(
-          "Free days for a shop: a longer trial, free days on its month, or a free unlock. Each is written in the shop's wallet as a gift with what it is worth, and the reason stays with the team.",
-          "أيام مجانية لمتجر: تجربة أطول، أو أيام مجانية على شهره، أو فتح ببلاش. كل وحدة تنكتب بمحفظة المتجر كهدية مع شكد تسوى، والسبب يبقى عند الفريق.",
+          "A longer trial, free days on the month, or a free unlock. The shop sees it in its wallet as a gift; the reason stays with the team.",
+          "تجربة أطول، أو أيام مجانية على الشهر، أو فتح ببلاش. المتجر يشوفها بمحفظته كهدية، والسبب يبقى عند الفريق.",
         )}
       </p>
 
@@ -98,9 +101,7 @@ export function GiveTab() {
       {isError && !data ? (
         <LoadError compact what={t("the gifts", "الهدايا")} shows="page" onRetry={() => refetch()} retrying={isFetching} error={error} />
       ) : isLoading || !data ? (
-        <div className="flex items-center justify-center py-16 text-foreground/70">
-          <Loader2 className="w-5 h-5 animate-spin" />
-        </div>
+        <SkeletonRows count={6} row="h-11" />
       ) : (
         <>
           {data.searched !== null && !data.shop && (
@@ -119,7 +120,11 @@ export function GiveTab() {
           <section className="space-y-2" aria-label={t("Latest gifts", "آخر الهدايا")}>
             <h2 className="text-[15px] font-semibold text-foreground">{t("Latest gifts", "آخر الهدايا")}</h2>
             {data.recent.length === 0 ? (
-              <p className="text-[13px] text-foreground/70">{t("No free days given yet.", "ماكو أيام مجانية انطت بعد.")}</p>
+              <div className="pastel-card">
+                <EmptyState icon={GiftIcon} title={t("No free days given yet.", "ماكو أيام مجانية انطت بعد.")}>
+                  {t("Find a shop by its number to give the first.", "دوّر على متجر برقمه حتى تنطي أول وحدة.")}
+                </EmptyState>
+              </div>
             ) : (
               <GiftTable gifts={data.recent} withShop />
             )}
@@ -140,7 +145,7 @@ function ShopGive({ shop, can, reread }: { shop: GiftShop; can: (action: AdminAc
     <div className="space-y-3" data-testid="give-shop">
       <div className="pastel-card p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={`/merchants/${shop.tenant_id}`} dir="auto" className="text-[15px] font-semibold text-foreground hover:underline">
+          <Link href={`/merchants/${shop.tenant_id}`} className="name-dir text-[15px] font-semibold text-foreground hover:underline">
             {shop.business_name ?? t("Shop", "متجر")}
           </Link>
           {shop.display_id !== null && <span className="text-xs text-foreground/70 tabular-nums">#{shop.display_id}</span>}
@@ -206,30 +211,27 @@ function GiftTable({ gifts, withShop = false }: { gifts: ReadonlyArray<Gift | Re
     <div className="pastel-card overflow-x-auto p-0">
       <table className="w-full text-sm" data-testid={withShop ? "gifts-latest" : "gifts-shop"}>
         <thead>
-          <tr className="text-left text-xs text-foreground/70">
-            {withShop && <th className="px-4 py-2.5 font-medium">{t("Shop", "المتجر")}</th>}
-            <th className="px-4 py-2.5 font-medium">{t("Gave", "الهدية")}</th>
-            <th className="px-4 py-2.5 text-right font-medium">{t("Worth", "تسوى")}</th>
-            <th className="px-4 py-2.5 font-medium">{t("Until", "لحد")}</th>
-            <th className="px-4 py-2.5 font-medium">{t("By", "منو")}</th>
-            <th className="px-4 py-2.5 font-medium">{t("Reason", "السبب")}</th>
-            <th className="px-4 py-2.5 font-medium">{t("When", "شوكت")}</th>
+          <tr>
+            {withShop && <th className={TABLE_HEAD}>{t("Shop", "المتجر")}</th>}
+            <th className={TABLE_HEAD}>{t("Gave", "الهدية")}</th>
+            <th className={cn(TABLE_HEAD, "text-right")}>{t("Worth", "تسوى")}</th>
+            <th className={TABLE_HEAD}>{t("Until", "لحد")}</th>
+            <th className={TABLE_HEAD}>{t("By", "منو")}</th>
+            <th className={TABLE_HEAD}>{t("Reason", "السبب")}</th>
+            <th className={TABLE_HEAD}>{t("When", "شوكت")}</th>
           </tr>
         </thead>
         <tbody>
           {gifts.map((gift) => (
             <tr key={gift.id} className="border-t border-[var(--card-border)] align-top" data-testid="gift-row">
               {withShop && "tenant_id" in gift && (
-                <td className="px-4 py-2.5">
-                  <Link href={`/merchants/${gift.tenant_id}`} dir="auto" className="font-medium text-foreground hover:underline">
-                    {gift.business_name ?? t("Shop", "متجر")}
-                  </Link>
-                  {gift.display_id !== null && <span className="ml-1.5 text-xs text-foreground/70 tabular-nums">#{gift.display_id}</span>}
+                <td className="max-w-64 px-4 py-2.5">
+                  <ShopNameLink id={gift.tenant_id} name={gift.business_name ?? t("Shop", "متجر")} displayId={gift.display_id} />
                 </td>
               )}
               <td className="px-4 py-2.5 text-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <GiftIcon className="h-3.5 w-3.5 text-foreground/70" aria-hidden />
+                <span className="inline-flex items-start gap-1.5">
+                  <GiftIcon className="mt-[3px] h-3.5 w-3.5 shrink-0 text-foreground/70" aria-hidden />
                   {capitalised(giftWhat(gift.kind, gift.days, lang))}
                 </span>
               </td>
@@ -237,7 +239,7 @@ function GiftTable({ gifts, withShop = false }: { gifts: ReadonlyArray<Gift | Re
               <td className="px-4 py-2.5 whitespace-nowrap">{formatDay(gift.until, new Date(), lang)}</td>
               <td className="px-4 py-2.5 text-foreground/80">{gift.by}</td>
               <td className="px-4 py-2.5 text-foreground/80">
-                {gift.reason ? <bdi>{gift.reason}</bdi> : <span className="text-foreground/50">{t("None", "ماكو")}</span>}
+                {gift.reason ? <span className="name-dir block">{gift.reason}</span> : <span className="text-foreground/50">{t("None", "ماكو")}</span>}
               </td>
               <td className="px-4 py-2.5 whitespace-nowrap text-foreground/70">{formatWhen(gift.created_at, new Date(), lang)}</td>
             </tr>

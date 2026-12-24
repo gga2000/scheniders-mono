@@ -1,8 +1,10 @@
 // supabase/functions/send-staff-push/index.ts
 //
-// Web-push sender for the staff console. Six messages (worded in payload.ts):
+// Web-push sender for the staff console. Eight messages (worded in payload.ts):
 //   - "a merchant wrote to support": from the `trg_support_notify_staff`
-//     trigger on `public.support_messages` (merchant messages only);
+//     trigger on `public.support_messages` (merchant messages only), to the
+//     shop's support person first; from `public.support_ring_team()` to the
+//     rest when nobody answered in 2 minutes;
 //   - "a merchant has waited past 5 minutes" (kind "late"): from
 //     `public.support_alert_late()`, run every minute by pg_cron, to the
 //     supervisor;
@@ -16,7 +18,11 @@
 //     9 AM morning brief and the status page's test alert, from
 //     `public.system_status_push()`, to super admins;
 //   - a task given on My work (kind "task"): from
-//     `public.admin_staff_task_add()`, to the person it is for.
+//     `public.admin_staff_task_add()`, to the person it is for;
+//   - a call due (kind "call"): from `public.staff_calls_ring()`, every minute,
+//     to the shop's support person;
+//   - the day's list at 9 AM (kind "day"): from `public.staff_day_list()`, to
+//     each person with something waiting.
 // All call with an `Authorization: Bearer <EDGE_PUSH_SECRET>` header and have
 // already picked the recipients (staff with at least one device in
 // `admin_push_subscriptions`); this function only builds the message, delivers

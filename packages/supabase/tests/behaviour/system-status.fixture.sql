@@ -72,9 +72,21 @@ CREATE TABLE public.notification_deliveries (
 
 CREATE TABLE public.wallet_topup_requests (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid,
     amount_iqd integer NOT NULL,
     outcome text,
     decided_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.wallet_transactions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL,
+    type text NOT NULL,
+    amount_iqd numeric NOT NULL,
+    payment_method text,
+    reference_id text,
+    created_by uuid,
     created_at timestamptz NOT NULL DEFAULT now()
 );
 

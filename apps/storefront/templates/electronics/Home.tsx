@@ -29,10 +29,10 @@ export default function ElectronicsHome({ tenant, products, categories }: Templa
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-8 items-center">
           <div>
             <h1 className="text-5xl md:text-6xl font-bold mb-4 leading-tight">
-              {hero?.title ?? "أحدث التقنيات بين يديك"}
+              {hero?.title ?? "آخر الأجهزة بين إيديك"}
             </h1>
             <p className="text-xl text-zinc-300 mb-8">
-              {hero?.subtitle ?? "إلكترونيات أصلية وضمان موثوق"}
+              {hero?.subtitle ?? "إلكترونيات أصلية وبضمان تثق بيه"}
             </p>
             <a
               href="#products"
@@ -66,7 +66,7 @@ export default function ElectronicsHome({ tenant, products, categories }: Templa
     about: about?.enabled ? (
       <section key="about" className="py-16 border-t border-zinc-800">
         <div className="max-w-4xl mx-auto px-4 text-center">
-          <h2 className="text-3xl font-bold mb-6">{about.title || "من نحن"}</h2>
+          <h2 className="text-3xl font-bold mb-6">{about.title || "منو احنا"}</h2>
           <AboutBody className="text-zinc-400 leading-relaxed text-lg prose prose-sm max-w-none prose-invert" body={about.body} />
         </div>
       </section>

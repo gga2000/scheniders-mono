@@ -46,7 +46,7 @@ function ChangeRequestTag({ requestedAt, solved, now }: { requestedAt: string; s
       )}
     >
       <Lightbulb className="h-3 w-3" />
-      {solved ? t("Change", "تغيير") : `${t("Change", "تغيير")} · ${clock.label}`}
+      <span className="name-dir">{solved ? t("Change", "تغيير") : `${t("Change", "تغيير")} · ${clock.label}`}</span>
     </span>
   );
 }
@@ -88,7 +88,7 @@ export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyL
             )}
           >
             <div data-row="name" className="flex items-center justify-between gap-2">
-              <span dir="auto" className="min-w-0 truncate text-sm font-semibold text-foreground">
+              <span className="name-dir min-w-0 truncate text-sm font-semibold text-foreground">
                 {c.tenants?.business_name ?? t("Unknown shop", "متجر مو معروف")}
               </span>
               {c.status === "waiting_us" && c.waiting_since ? (
@@ -99,7 +99,7 @@ export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyL
                   )}
                 >
                   <Clock className="h-3 w-3" />
-                  {formatWait(c.waiting_since, now, lang)}
+                  <span className="name-dir">{formatWait(c.waiting_since, now, lang)}</span>
                 </span>
               ) : c.status === "solved" ? (
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-foreground/70">
@@ -116,19 +116,23 @@ export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyL
               {c.change_requested_at && (
                 <ChangeRequestTag requestedAt={c.change_requested_at} solved={c.status === "solved"} now={now} />
               )}
-              <p dir="auto" className="min-w-0 truncate text-[13px] text-foreground-muted">
-                {c.last_sender_kind === "staff" ? t("Team: ", "الفريق: ") : ""}
+              {c.last_sender_kind === "staff" && (
+                <span className="shrink-0 text-[13px] text-foreground/70">{t("Team:", "الفريق:")}</span>
+              )}
+              <p className="name-dir min-w-0 truncate text-[13px] text-foreground-muted" title={c.last_message_preview ?? undefined}>
                 {c.last_message_preview}
               </p>
             </div>
             <div className="flex items-center justify-between gap-2 text-xs text-foreground/70">
-              <span dir="auto" className="min-w-0 truncate">
-                {c.opened_by_name}
-                {c.tenants?.display_id ? ` · #${c.tenants.display_id}` : ""}
+              <span className="flex min-w-0 items-baseline gap-1.5">
+                <span className="name-dir min-w-0 truncate" title={c.opened_by_name}>
+                  {c.opened_by_name}
+                </span>
+                {c.tenants?.display_id ? <span className="shrink-0 tabular-nums">#{c.tenants.display_id}</span> : null}
               </span>
-              <span className="shrink-0">
-                {c.started_by === "staff" ? t("We wrote first · ", "احنا كتبنا أول · ") : ""}
-                {c.owner_name ?? t("No owner", "ماله مسؤول")}
+              <span className="flex shrink-0 items-baseline gap-2">
+                {c.started_by === "staff" && <span>{t("We wrote first", "احنا كتبنا أول")}</span>}
+                <span className="name-dir font-medium">{c.owner_name ?? t("No owner", "ماله مسؤول")}</span>
               </span>
             </div>
           </button>

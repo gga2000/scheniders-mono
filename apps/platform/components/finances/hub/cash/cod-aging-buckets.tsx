@@ -37,7 +37,7 @@ export function CODAgingBuckets({ buckets, oldestStuckDays }: Props) {
                 </div>
             ) : (
                 <div className="space-y-2.5">
-                    {buckets.map((b, i) => {
+                    {buckets.map((b) => {
                         const pctCount = totalCount > 0 ? (b.count / totalCount) * 100 : 0;
                         const pctValue = totalValue > 0 ? (b.value / totalValue) * 100 : 0;
                         return (
@@ -45,7 +45,6 @@ export function CODAgingBuckets({ buckets, oldestStuckDays }: Props) {
                                 key={b.id}
                                 initial={{ opacity: 0, x: -6 }}
                                 animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: i * 0.04 }}
                             >
                                 <div className="flex items-baseline justify-between gap-3 mb-1.5">
                                     <div className="flex items-baseline gap-2 min-w-0">
@@ -70,7 +69,7 @@ export function CODAgingBuckets({ buckets, oldestStuckDays }: Props) {
                                     <motion.div
                                         initial={{ width: 0 }}
                                         animate={{ width: `${pctCount}%` }}
-                                        transition={{ duration: 0.5, delay: i * 0.04 + 0.1, ease: "easeOut" }}
+                                        transition={{ duration: 0.5, ease: "easeOut" }}
                                         className={cn("absolute inset-y-0 left-0 rounded-full", toneBar(b.tone))}
                                     />
                                 </div>

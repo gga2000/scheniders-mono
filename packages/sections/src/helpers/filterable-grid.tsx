@@ -174,7 +174,7 @@ export function FilterableProductGrid({
           onClick={togglePrice}
           activeBg="var(--bk-primary, #ff5a8a)"
         >
-          {t ? "أقل من ٥٠ ألف" : "Under 50K"}
+          {t ? "أقل من 50 ألف" : "Under 50K"}
         </FilterChip>
         {anyFilter && (
           <button
@@ -191,7 +191,7 @@ export function FilterableProductGrid({
       {filtered.length === 0 ? (
         <BentoCard bg="cream" size="md" className="p-bk-xl text-center">
           <p className="font-display font-black uppercase text-base mb-bk-xs">
-            {t ? "لا توجد منتجات مطابقة" : "No products match"}
+            {t ? "ماكو منتجات مطابقة" : "No products match"}
           </p>
           <button
             type="button"
@@ -199,7 +199,7 @@ export function FilterableProductGrid({
             className="font-label font-bold text-sm underline"
             style={{ color: "var(--bk-primary, #ff5a8a)" }}
           >
-            {t ? "مسح عوامل التصفية" : "Clear filters"}
+            {t ? "مسح الفلاتر" : "Clear filters"}
           </button>
         </BentoCard>
       ) : (
@@ -237,7 +237,7 @@ export function FilterableProductGrid({
                 size="lg"
                 onClick={() => setVisible((v) => v + PAGE_SIZE)}
               >
-                {t ? "عرض المزيد" : "Load more"}
+                {t ? "شوف أكثر" : "Load more"}
               </ChunkyButton>
             )}
             <p className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-ink-soft">

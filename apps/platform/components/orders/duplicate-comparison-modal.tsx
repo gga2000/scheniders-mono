@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -250,20 +251,10 @@ export function DuplicateComparisonModal({
 
     const mergedItemsPreview = useMemo(() => {
         if (!mergeTarget) return null;
-        const allItems: { name: string; quantity: number; price: number }[] = [];
-        currentOrder.items?.forEach((item) => {
-            const existing = allItems.find((i) => i.name === item.name);
-            if (existing) existing.quantity += item.quantity;
-            else allItems.push({ ...item });
-        });
-        mergeTarget.items?.forEach((item) => {
-            const existing = allItems.find((i) => i.name === item.name);
-            if (existing) existing.quantity += item.quantity;
-            else allItems.push({ ...item });
-        });
+        // The lines and the money exactly as merge_orders_atomic writes them.
         return {
-            items: allItems,
-            total: allItems.reduce((sum, i) => sum + i.price * i.quantity, 0),
+            items: mergeOrderItems([...(currentOrder.items ?? []), ...(mergeTarget.items ?? [])]),
+            total: (Number(currentOrder.price) || 0) + (Number(mergeTarget.price) || 0),
         };
     }, [currentOrder, mergeTarget]);
 
@@ -656,7 +647,7 @@ export function DuplicateComparisonModal({
                                                                     )
                                                             )}>
                                                                 {item.image_url ? (
-                                                                    <img loading="lazy" decoding="async" src={item.image_url} alt={item.name}
+                                                                    <ThumbImg size={28} loading="lazy" decoding="async" src={item.image_url} alt={item.name}
                                                                         className="w-7 h-7 rounded-md object-cover" />
                                                                 ) : (
                                                                     <div className="w-7 h-7 rounded-md bg-gray-200 dark:bg-[#333333] flex items-center justify-center flex-shrink-0">

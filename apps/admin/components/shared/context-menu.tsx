@@ -13,6 +13,7 @@ import {
 import { storeAddress } from "@scheniders/shared/store-address";
 import { EASE_CHROME } from "@/lib/animation-constants";
 import { shopFormHref } from "@/lib/shop-actions";
+import { useT } from "@/lib/console-lang";
 import { useCan } from "@/hooks/use-admin-auth";
 import type { AdminAction } from "@/types/admin";
 
@@ -46,17 +47,18 @@ export function MerchantContextMenu({
 }: ContextMenuProps) {
   const router = useRouter();
   const can = useCan();
+  const t = useT();
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const allItems: ContextMenuItem[] = [
     {
-      label: "View Details",
+      label: t("Open shop page", "افتح صفحة المتجر"),
       icon: <ExternalLink className="w-3.5 h-3.5" />,
       action: () => router.push(`/merchants/${merchantId}`),
     },
     {
-      label: "Top Up Wallet",
+      label: t("Add money", "اشحن المحفظة"),
       icon: <Wallet className="w-3.5 h-3.5" />,
       action: () => router.push(shopFormHref(merchantId, "money")),
       needs: "top_up_wallet",
@@ -64,21 +66,21 @@ export function MerchantContextMenu({
     ...(freeDays
       ? [
           {
-            label: "Give free days",
+            label: t("Give free days", "انطي أيام مجانية"),
             icon: <Clock className="w-3.5 h-3.5" />,
             action: () => router.push(shopFormHref(merchantId, "days")),
           },
         ]
       : []),
     {
-      label: "Copy Slug",
+      label: t("Copy link name", "انسخ اسم الرابط"),
       icon: <Copy className="w-3.5 h-3.5" />,
       action: () => {
         navigator.clipboard.writeText(merchantSlug);
       },
     },
     {
-      label: "Open Storefront",
+      label: t("Open the store", "افتح المتجر"),
       icon: <Globe className="w-3.5 h-3.5" />,
       action: () => window.open(`https://${storeAddress(merchantSlug)}`, "_blank", "noopener,noreferrer"),
     },

@@ -6,7 +6,7 @@ import type { TrialReportFacts } from "@scheniders/shared/trial-report";
 import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useTeamSize } from "@/hooks/use-team-size";
-import { trialDaysLeft } from "@/lib/billing/trial-days";
+import { trialCalendarDaysLeft } from "@/components/settings/billing/billing-format";
 import { BILLING_SETTINGS_PATH, choosePlanHref } from "@/lib/billing/lock-routes";
 import { PLAN_BUTTON, PLAN_BUTTON_SOFT } from "@/components/plans/plan-look";
 
@@ -22,7 +22,7 @@ export function trialClock(facts: Pick<TrialReportFacts, "trial_ends_at" | "elap
     const end = Date.parse(facts.trial_ends_at);
     if (Number.isNaN(end)) return null;
     const remaining = Math.max(0, (end - now) / DAY_MS);
-    return { left: Math.max(0, trialDaysLeft(facts.trial_ends_at, now) ?? 0), total: Math.round(facts.elapsed_days + remaining) };
+    return { left: Math.max(0, trialCalendarDaysLeft(facts.trial_ends_at, now) ?? 0), total: Math.round(facts.elapsed_days + remaining) };
 }
 
 /**

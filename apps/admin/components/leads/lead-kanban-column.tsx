@@ -7,9 +7,10 @@ import {
   LEAD_STATUS_UI,
   LEAD_PRIORITY_CONFIG,
   LEAD_TIER_CONFIG,
-  PLATFORM_CONFIG,
 } from "@/types/leads";
-import { GripVertical, Users } from "lucide-react";
+import { GripVertical, Pencil, Users } from "lucide-react";
+import { PlatformChip } from "./lead-chips";
+import { shortCount } from "./leads-count";
 
 // ── Kanban Card (compact inline card for kanban view) ──────────────────
 
@@ -26,12 +27,6 @@ function KanbanCard({
 }) {
   const tierConfig = LEAD_TIER_CONFIG[lead.tier];
   const priorityConfig = LEAD_PRIORITY_CONFIG[lead.priority];
-  const platformConfig = PLATFORM_CONFIG[lead.platform];
-
-  const formattedFollowers =
-    lead.follower_count >= 1000
-      ? `${(lead.follower_count / 1000).toFixed(lead.follower_count >= 10000 ? 0 : 1)}K`
-      : String(lead.follower_count);
 
   return (
     <div
@@ -63,16 +58,13 @@ function KanbanCard({
       </h4>
 
       {/* Platform + Tier dot row */}
-      <div className="flex items-center gap-2 mb-2">
-        <span
-          className="px-1.5 py-0.5 rounded text-xs font-medium"
-          style={{
-            backgroundColor: `${platformConfig.color}15`,
-            color: platformConfig.color,
-          }}
-        >
-          {platformConfig.label}
-        </span>
+      <div className="flex flex-wrap items-center gap-2 mb-2">
+        {lead.is_draft && (
+          <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-bold text-[var(--ink-amber)]">
+            <Pencil className="h-2.5 w-2.5" /> Draft
+          </span>
+        )}
+        <PlatformChip platform={lead.platform} size="sm" />
         <div className="flex items-center gap-1">
           <div
             className="w-2 h-2 rounded-full"
@@ -86,14 +78,14 @@ function KanbanCard({
       {/* Followers row */}
       <div className="flex items-center gap-1 mb-2 text-xs text-[var(--muted)]">
         <Users className="w-3 h-3" />
-        <span className="font-medium text-[var(--foreground)]">{formattedFollowers}</span>
+        <span className="font-medium text-[var(--foreground)]">{shortCount(lead.follower_count)}</span>
         <span>followers</span>
       </div>
 
       {/* Score bar (thin) */}
       <div className="mb-1.5">
         <div className="flex items-center justify-between mb-0.5">
-          <span className="text-xs text-[var(--muted)] uppercase tracking-wider">
+          <span className="text-xs text-[var(--muted)]">
             Score
           </span>
           {/* The number in text colour: tier colours on white read at 1.2 to 1.8:1. The bar keeps the tier. */}
@@ -162,7 +154,7 @@ export function LeadKanbanColumn({
         "flex flex-col w-[280px] min-w-[280px] flex-shrink-0 rounded-xl overflow-hidden transition-all duration-200",
         "bg-[color-mix(in_srgb,var(--card-bg),transparent_30%)]",
         "border border-[var(--card-border)]",
-        isDropTarget && isValidTarget && "ring-2 ring-[var(--primary)] border-[var(--primary)] shadow-[0_0_20px_rgba(var(--primary-rgb,99,102,241),0.15)]",
+        isDropTarget && isValidTarget && "ring-2 ring-foreground border-foreground",
         isDropTarget && !isValidTarget && "ring-2 ring-red-500 border-red-500"
       )}
       style={{
@@ -198,7 +190,7 @@ export function LeadKanbanColumn({
             className={cn(
               "absolute inset-0 z-10 flex items-center justify-center rounded-b-xl pointer-events-none",
               isValidTarget
-                ? "bg-[var(--primary)]/[0.06]"
+                ? "bg-foreground/[0.06]"
                 : "bg-red-500/[0.06]"
             )}
           >
@@ -206,11 +198,11 @@ export function LeadKanbanColumn({
               className={cn(
                 "px-3 py-1.5 rounded-lg text-xs font-semibold",
                 isValidTarget
-                  ? "bg-[var(--primary)] text-[var(--primary-fg)]"
+                  ? "bg-foreground text-background"
                   : "bg-red-500 text-white"
               )}
             >
-              {isValidTarget ? "Drop here" : "Invalid transition"}
+              {isValidTarget ? "Drop here" : "Not from here"}
             </div>
           </div>
         )}

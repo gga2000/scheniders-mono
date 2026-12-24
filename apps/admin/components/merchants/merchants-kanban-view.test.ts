@@ -41,14 +41,14 @@ describe("MerchantsKanbanView words", () => {
   });
 
   it("marks our own shop as never billed on its card", () => {
-    expect(html).toContain('title="Internal (no billing)">I<');
-    expect(html).toContain('title="Start">S<');
+    expect(html).toContain('title="Internal (no billing)">Internal<');
+    expect(html).toContain('title="Start">Start<');
   });
 
   // A Team shop broke the whole Pipeline view for every staff member: the
   // console's labels knew only Start and Internal (round 18, data new 1).
   it("names every plan the product sells, in the merchant's words", () => {
-    expect(html).toContain('title="Team">T<');
-    expect(html).toContain('title="Business">B<');
+    expect(html).toContain('title="Team">Team<');
+    expect(html).toContain('title="Business">Business<');
   });
 });

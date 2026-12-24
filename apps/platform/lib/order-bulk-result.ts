@@ -64,23 +64,11 @@ export function classifyBulkFailure(error: unknown): BulkFailureReason {
     return "unknown";
 }
 
+type Translate = (key: string, values: Record<string, string | number>) => string;
+
 /** Human wording for one reason, given how many rows it accounts for. */
-export function describeBulkFailureReason(reason: BulkFailureReason, count: number): string {
-    const orders = count === 1 ? "order" : "orders";
-    switch (reason) {
-        case "conflict":
-            return `${count} ${orders} changed by someone else — reload and try again`;
-        case "permission":
-            return `${count} ${orders} you do not have permission to change`;
-        case "missing":
-            return `${count} ${orders} no longer exist`;
-        case "network":
-            return `${count} ${orders} failed to reach the server`;
-        case "exchanged":
-            return `${count} ${orders} delivered with an exchange or return — keep ${count === 1 ? "it" : "them"} delivered and record the outcome on the exchange or return order`;
-        default:
-            return `${count} ${orders} failed for an unexpected reason`;
-    }
+export function describeBulkFailureReason(reason: BulkFailureReason, count: number, t: Translate): string {
+    return t(`bulkFail.reason.${reason}`, { count });
 }
 
 /** How an order is referred to in a message: its order number, else the name. */
@@ -99,14 +87,14 @@ export function formatFailedOrderList(
 ): string {
     const named = ids.slice(0, limit).map((id) => labelForOrder(id, orders));
     const remaining = ids.length - named.length;
-    return remaining > 0 ? `${named.join(", ")} +${remaining} more` : named.join(", ");
+    return remaining > 0 ? `${named.join(", ")} +${remaining}` : named.join(", ");
 }
 
 export type BulkFailureSummary = {
     total: number;
     /** Counts per reason, most common first. */
     byReason: { reason: BulkFailureReason; count: number }[];
-    /** One-line headline, e.g. "3 of 10 orders were not updated". */
+    /** One-line headline, e.g. "Not updated: 3 of 10". */
     title: string;
     /** Reasons plus the affected order references. */
     description: string;
@@ -124,7 +112,7 @@ export function summarizeBulkFailures(
     failures: readonly BulkFailure[],
     orders: readonly BulkOrderLabel[],
     attempted: number,
-    verb: string = "updated",
+    t: Translate,
 ): BulkFailureSummary {
     const counts = new Map<BulkFailureReason, number>();
     for (const failure of failures) {
@@ -140,15 +128,14 @@ export function summarizeBulkFailures(
     const retryableIds = failures
         .filter((failure) => !FINAL_REASONS.has(classifyBulkFailure(failure.error)))
         .map((failure) => failure.id);
-    const noun = failures.length === 1 ? "order" : "orders";
-    const reasons = byReason.map(({ reason, count }) => describeBulkFailureReason(reason, count));
+    const reasons = byReason.map(({ reason, count }) => describeBulkFailureReason(reason, count, t)).join(" ");
     const list = formatFailedOrderList(failedIds, orders);
 
     return {
         total: failures.length,
         byReason,
-        title: `${failures.length} of ${attempted} ${noun} were not ${verb}`,
-        description: list ? `${reasons.join("; ")}. Affected: ${list}` : reasons.join("; "),
+        title: t("bulkFail.title", { failed: failures.length, count: attempted }),
+        description: list ? `${reasons} ${t("bulkFail.orders", { list })}` : reasons,
         failedIds,
         retryableIds,
     };

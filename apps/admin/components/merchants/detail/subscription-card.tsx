@@ -13,7 +13,7 @@ import { isStaffReason } from "@/lib/billing-lock-tools";
 import { effectiveStatus } from "@/lib/effective-status";
 import { renewalOffWords, renewalOnWords, renewalWords, shopActionKey, type RenewalOnFacts } from "@/lib/shop-actions";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
-import { ConfirmButton, PanelFields, useRereadShop, useWriteFailed } from "./action-ui";
+import { ConfirmButton, PanelFields, ReasonFirst, useRereadShop, useWriteFailed } from "./action-ui";
 import { postJson } from "@/lib/send-json";
 
 interface SubscriptionCardProps {
@@ -24,6 +24,8 @@ interface SubscriptionCardProps {
   billingLock: MerchantDetail["billingLock"];
   /** What the wallet holds now, said before renewal turns on. */
   walletIqd: number;
+  /** Inside a card already: no card of its own. */
+  bare?: boolean;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,7 +48,7 @@ function periodDays(subscription: { current_period_start: string; current_period
  * charges a shop that renewal off locked, within the hour (round 21, UX new
  * 2). It waits while another write on this shop runs (UX new 3).
  */
-export function SubscriptionCard({ merchantId, tenant, subscription, billingLock, walletIqd }: SubscriptionCardProps) {
+export function SubscriptionCard({ merchantId, tenant, subscription, billingLock, walletIqd, bare = false }: SubscriptionCardProps) {
   const t = useT();
   const lang = useConsoleLang();
   const now = new Date(useLiveTick(60_000));
@@ -90,7 +92,7 @@ export function SubscriptionCard({ merchantId, tenant, subscription, billingLock
   // Our own shop is never billed: its month and renewal switch mean nothing.
   if (tenant.plan === "internal") {
     return (
-      <section className="pastel-card p-5" aria-label={t("Trial and month", "التجربة والشهر")}>
+      <section className={bare ? undefined : "pastel-card p-5"} aria-label={t("Trial and month", "التجربة والشهر")}>
         <dl>
           <Fact label={t("Monthly fee", "الاشتراك الشهري")}>{t("None: our own shop is never billed.", "ماكو: متجرنا ما تنسحب منه فلوس أبداً.")}</Fact>
         </dl>
@@ -109,7 +111,7 @@ export function SubscriptionCard({ merchantId, tenant, subscription, billingLock
   };
 
   return (
-    <section className="pastel-card p-5" aria-label={t("Trial and month", "التجربة والشهر")}>
+    <section className={bare ? undefined : "pastel-card p-5"} aria-label={t("Trial and month", "التجربة والشهر")}>
       <dl className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-3">
         {trialEnd && (
           <Fact label={t("Trial ends", "التجربة تخلص")}>
@@ -179,6 +181,7 @@ export function SubscriptionCard({ merchantId, tenant, subscription, billingLock
                 <span className="mb-2 block text-[13px] leading-snug text-foreground/75">
                   {stopping ? renewalOffWords(facts, now, lang) : renewalOnWords(facts, now, lang)}
                 </span>
+                <ReasonFirst reason={why} />
                 <span className="flex gap-2">
                   <ConfirmButton
                     tone={stopping ? "stop" : "go"}
@@ -226,7 +229,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 /** "in 3 days" beside a date (Baghdad days, as Trials counts), amber when it is under a day away. */
 function When({ end, now, soon, lang }: { end: string; now: Date; soon: boolean; lang: ConsoleLang }) {
   return (
-    <span className={cn("ml-2 text-[13px] font-medium", soon ? "text-[var(--ink-amber)]" : "text-foreground/70")}>
+    <span className={cn("ml-2 inline-block text-[13px] font-medium", soon ? "text-[var(--ink-amber)]" : "text-foreground/70")}>
       {formatUntilDay(end, now, lang)}
     </span>
   );

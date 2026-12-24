@@ -9,15 +9,18 @@ import { planLabel } from "@/types/admin";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { ShopTray } from "./shop-actions";
-import { lastSeen, orderLines, ownerLine, setupLine, shopFacts, storeLine, TEXT_TONE } from "./shop-facts";
+import { cityName } from "@/lib/shop-city";
+import { lastSeen, orderLines, ownerLine, setupLine, shopFacts, shortDay, storeLine, TEXT_TONE } from "./shop-facts";
 import { StatePill, TONE } from "./state-pill";
 
-const LABEL = "text-xs uppercase tracking-wider text-foreground/60";
+const LABEL = "text-xs text-foreground/60";
 const QUIET = "text-xs text-foreground/70";
 /** The one quiet tag on the card: shop number, plan, staff member. */
 const TAG = "rounded-md border border-transparent bg-foreground/[0.06] px-1.5 py-0.5 text-xs font-semibold text-foreground/80";
 /** One line of a zone: every line is this tall, so the same fact sits at the same height on every card. */
 const ROW = "flex h-5 min-w-0 items-center gap-1.5";
+/** A line with two facts: on a narrow card the second drops under the first instead of printing over the orders. */
+const PAIR = "h-auto min-h-5 flex-wrap @min-[1100px]:h-5 @min-[1100px]:flex-nowrap";
 
 /** States with no clock running: the day the shop joined already says all there is. */
 const NO_CLOCK: ReadonlySet<DeskShop["state"]> = new Set(["internal", "on_hold", "left"]);
@@ -82,7 +85,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
   const tone = STATE_FACTS[shop.state].tone;
   const clock = `${facts.clock.label} ${facts.clock.value}`;
   const paid = shop.paying_since
-    ? t(`Paying since ${formatDay(shop.paying_since)}`, `يدفع من ${formatDay(shop.paying_since, now, lang).split(" ").slice(1).join(" ")}`)
+    ? t(`Paying since ${shortDay(shop.paying_since, now)}`, `يدفع من ${shortDay(shop.paying_since, now, lang)}`)
     : shop.fees_30d > 0
       ? t(`Fees paid ${formatCount(Math.round(shop.fees_30d))} IQD`, `دفع رسوم ${formatCount(Math.round(shop.fees_30d))} IQD`)
       : null;
@@ -106,11 +109,11 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
 
       <div className="flex min-w-0 flex-1 items-start gap-3 py-4 pl-2 pr-4 @min-[1180px]:gap-4">
         {/* Who */}
-        <div className="w-[212px] shrink-0 @min-[1180px]:w-[240px]">
+        <div className="w-[196px] shrink-0 @min-[1100px]:w-[212px] @min-[1180px]:w-[240px]">
           <div className="flex items-center gap-2.5">
             <ShopMark shop={shop} />
             <div className="min-w-0">
-              <h3 dir="auto" className="truncate text-left text-[17px] font-bold leading-tight text-foreground" title={shop.name ?? undefined}>
+              <h3 className="name-dir truncate text-left text-[17px] font-bold leading-tight text-foreground" title={shop.name ?? undefined}>
                 {shop.name ?? t("Unnamed shop", "متجر بلا اسم")}
               </h3>
               <div className="mt-1 flex items-center gap-1.5">
@@ -135,7 +138,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
         {/* How to reach the shop, then how far it got */}
         <div className="min-w-0 flex-1">
           <div className="space-y-1">
-            <p className={cn(ROW, "gap-x-3 text-sm text-foreground")}>
+            <p className={cn(ROW, PAIR, "gap-x-3 text-sm text-foreground")}>
               {shop.phone ? (
                 <Fact icon={Phone} className="shrink-0 font-semibold tabular-nums">{shop.phone}</Fact>
               ) : (
@@ -143,7 +146,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
               )}
               {shop.city && (
                 <Fact icon={MapPin}>
-                  <span dir="auto" className="truncate" title={shop.city}>{shop.city}</span>
+                  <span className="name-dir truncate" title={shop.city}>{cityName(shop.city, lang)}</span>
                 </Fact>
               )}
             </p>
@@ -154,12 +157,12 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
             </p>
           </div>
           <div className="mt-2.5 space-y-1">
-            <p className={cn(ROW, "gap-x-3 text-xs font-semibold text-foreground")}>
+            <p className={cn(ROW, PAIR, "gap-x-3 text-xs font-semibold text-foreground")}>
               <Fact icon={Package} className={cn("shrink-0", TEXT_TONE[setup.products.tone])}>{setup.products.text}</Fact>
               <Fact icon={Users} className="shrink-0">{setup.people}</Fact>
             </p>
-            <p className={cn(ROW, "text-xs font-semibold", TEXT_TONE[seen.tone])}>
-              <Fact icon={Eye}>{seen.text}</Fact>
+            <p className={cn(ROW, PAIR, "text-xs font-semibold", TEXT_TONE[seen.tone])}>
+              <Fact icon={Eye}><span>{seen.text}</span></Fact>
             </p>
             {shop.prime_linked && (
               <p className={cn(ROW, "text-xs font-semibold text-foreground")}>
@@ -170,7 +173,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
         </div>
 
         {/* Orders */}
-        <div className="w-[108px] shrink-0">
+        <div className="w-[92px] shrink-0 @min-[1100px]:w-[108px]">
           <p className={cn(ROW, LABEL, lang === "ar" && "tracking-normal")}>{t("Orders 30d", "طلبات 30 يوم")}</p>
           <div className="flex h-8 items-center gap-2">
             <p className="text-xl font-bold tracking-tight tabular-nums text-foreground">{formatCount(shop.orders_30d)}</p>
@@ -202,7 +205,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
           <p className="flex h-8 items-center justify-end text-xl font-bold tracking-tight tabular-nums text-foreground">{facts.charge.value}</p>
           <div className="mt-1 space-y-1">
             <p className={cn(ROW, "justify-end text-xs font-semibold tabular-nums text-foreground")}>
-              <Fact icon={Wallet}>{t("Wallet", "المحفظة")} {formatCount(Math.round(shop.wallet_iqd))}</Fact>
+              <Fact icon={Wallet}><span className="name-dir">{t("Wallet", "المحفظة")} <bdi>{formatCount(Math.round(shop.wallet_iqd))}</bdi></span></Fact>
             </p>
             {facts.cover && (
               <p className={cn(ROW, "justify-end text-xs font-semibold", TEXT_TONE[facts.cover.tone])}>
@@ -211,7 +214,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
             )}
             {paid && (
               <p className={cn(ROW, QUIET, "justify-end tabular-nums")}>
-                <span className="truncate" title={paid}>{paid}</span>
+                <span className="truncate" title={shop.paying_since ? t(`Paying since ${formatDay(shop.paying_since, now)}`, `يدفع من ${formatDay(shop.paying_since, now, lang)}`) : paid}>{paid}</span>
               </p>
             )}
           </div>

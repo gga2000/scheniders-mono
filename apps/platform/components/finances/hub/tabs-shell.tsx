@@ -97,7 +97,7 @@ export function TabsShell({ activeTab, onChange }: TabsShellProps) {
                             aria-selected={active}
                             onClick={() => onChange(g.tabs[0])}
                             className={cn(
-                                "relative -mb-px flex items-center gap-1.5 px-4 py-3 text-sm font-semibold whitespace-nowrap transition-colors",
+                                "relative -mb-px flex items-center gap-1.5 px-4 max-xl:px-3 py-3 text-sm font-semibold whitespace-nowrap transition-colors",
                                 active ? "text-foreground" : "text-muted hover:text-foreground"
                             )}
                         >

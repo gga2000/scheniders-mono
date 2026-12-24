@@ -21,6 +21,18 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
   transpilePackages: ["@scheniders/shared", "@scheniders/supabase", "@scheniders/ui"],
+  // Staff and shop pictures are uploads of any size; ThumbImg asks for them at
+  // the size they are shown. Only our own public storage goes through here.
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "*.supabase.co",
+        pathname: "/storage/v1/object/public/**",
+      },
+      { protocol: "https", hostname: "images.unsplash.com" },
+    ],
+  },
   experimental: {
     optimizePackageImports: [
       "lucide-react",

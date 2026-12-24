@@ -20,7 +20,9 @@ import { type Order } from "@/types";
 import { CACHE_PRESETS } from '@/lib/query-config';
 import { diag } from "@/lib/diag";
 import { perfTrace } from "@/lib/perf-trace";
-import { attachRiskData, orderRepository } from "@/lib/repositories/order-repository";
+import { orderRepository } from "@/lib/repositories/order-repository";
+import { attachRiskData } from "@/lib/orders/window-read";
+import { takeBootOrders } from "@/lib/boot/orders-take";
 import { readPersistedBook, writePersistedBook } from "@/lib/orders/persisted-book";
 import { useAuth } from "@/components/auth/auth-provider";
 import { toast } from "@/hooks/use-toast";
@@ -520,6 +522,24 @@ export async function restoreOrdersBook(
     return rows.length;
 }
 
+/**
+ * Start the list from the one the server read while the page's code was
+ * downloading (lib/boot/orders.ts). Like a restored copy, it covers the window
+ * and is complete up to its mark. False when there is none for this window.
+ */
+export async function seedFromBootOrders(
+    queryClient: QueryClient,
+    want: { userId: string; tenantId: string; windowKey: string },
+): Promise<boolean> {
+    const list = await takeBootOrders(want);
+    if (!list) return false;
+    coverage(queryClient);
+    markListLoaded(queryClient, want.windowKey, list.mark);
+    queryClient.setQueryData(orderKeys.lists(), dedupeById(resolveStaleContacted(list.rows)));
+    perfTrace.markRepeat("orders:boot-list", { rows: list.rows.length });
+    return true;
+}
+
 /** How long a catch-up waits for the realtime batcher before falling back to a full read. */
 const BATCHER_WAIT_MS = 3000;
 
@@ -815,18 +835,21 @@ export function useOrdersQuery(window: OrderWindow = null, filtersSettled = true
         void (async () => {
             const cachedAlready = queryClient.getQueryData(orderKeys.lists()) !== undefined;
             let restoredRows = 0;
+            // The list the server read during this page load comes first: it is
+            // asked for only when the device holds no copy.
+            const booted = !cachedAlready && userId !== null && await seedFromBootOrders(queryClient, { userId, tenantId, windowKey: key });
             // The saved book is keyed to the user: without one there is none to read.
-            if (!cachedAlready && userId) {
+            if (!cachedAlready && !booted && userId) {
                 restoredRows = await restoreOrdersBook(queryClient, { userId, tenantId, windowKey: key });
                 if (restoredRows > 0) restoredUnverified.current = true;
             }
             if (cancelled) return;
             // A list kept in memory or restored covers its window; anything
             // else is left to the query's own fetch or the coverage reconciler.
-            if ((cachedAlready || restoredRows > 0) && listCovers(getLoadedWindowKey(queryClient), key)) {
+            if ((cachedAlready || booted || restoredRows > 0) && listCovers(getLoadedWindowKey(queryClient), key)) {
                 const verify = restoredUnverified.current;
                 restoredUnverified.current = false;
-                pendingCatchUp.current = { source: verify ? "restore" : "remount", verify };
+                pendingCatchUp.current = { source: verify ? "restore" : booted ? "boot" : "remount", verify };
             }
             perfTrace.markRepeat('orders:snapshot-checked', { cachedAlready, restoredRows });
             setSnapshotChecked(true);
@@ -1055,7 +1078,8 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
                                 : (status === "cancelled" || status === "rejected")
                                     ? order.rejection_reason
                                     : undefined,
-                            delivered_at: status === "delivered" ? new Date().toISOString() : order.delivered_at,
+                            // The database keeps the first day between delivered and completed.
+                            delivered_at: status === "delivered" && order.status !== "completed" ? new Date().toISOString() : order.delivered_at,
                             // Deliberately NOT stamping `updated_at` here: a
                             // client-clock value would be compared against real
                             // server timestamps by the realtime dedup and could

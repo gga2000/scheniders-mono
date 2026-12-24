@@ -17,8 +17,8 @@ export const en: Record<string, string> = {
     "finadv.totalCosts": "Total costs",
     "finadv.withMarketing": "Marketing included",
     "finadv.noMarketing": "No marketing yet",
-    "finadv.net": "Net profit",
-    "finadv.net.sub": "Sales minus all costs",
+    "finadv.net": "Profit from orders (estimate)",
+    "finadv.net.sub": "By order day, with your set cost per order and your ads. Before salaries, real courier fees, refunds and other expenses: the net profit is in the Overview.",
     "finadv.road.sub": "{amount} if all arrive",
 
     "finadv.pipe.title": "Not delivered yet",
@@ -128,8 +128,8 @@ export const ar: Record<string, string> = {
     "finadv.totalCosts": "مجموع التكاليف",
     "finadv.withMarketing": "وياها التسويق",
     "finadv.noMarketing": "بعد ماكو تسويق",
-    "finadv.net": "صافي الربح",
-    "finadv.net.sub": "المبيعات ناقص كل التكاليف",
+    "finadv.net": "ربح الطلبات (تقديري)",
+    "finadv.net.sub": "حسب يوم الطلب، بكلفة الطلب اللي حددتها وياها الإعلانات. قبل الرواتب وأجور المندوب الفعلية والاسترجاعات وباقي المصاريف: صافي الربح بالنظرة العامة.",
     "finadv.road.sub": "{amount} إذا وصلت كلها",
 
     "finadv.pipe.title": "بعدها ما تسلّمت",

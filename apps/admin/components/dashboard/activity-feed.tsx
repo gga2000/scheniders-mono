@@ -4,7 +4,13 @@ import { Activity, Inbox } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { formatWhen } from "@/lib/format";
+import { TONE } from "@/components/shared/kit";
+import { stepTone } from "@/lib/activity-kinds";
+import { cn } from "@/lib/utils";
 import { staffActionText, staffLogSummary } from "@/lib/staff-actions";
+
+/** Home shows the newest few; "View all" opens the log. */
+const ROWS = 8;
 
 interface ActivityFeedProps {
   activities: Array<{
@@ -17,24 +23,9 @@ interface ActivityFeedProps {
     admin_label: string | null;
     actor_email: string | null;
   }>;
+  /** The shops' names by id: the log row holds only the id. */
+  shopNames?: ReadonlyMap<string, string>;
   isLoading?: boolean;
-}
-
-function getActionColor(action: string): string {
-  const lower = action.toLowerCase();
-  if (lower.includes("login") || lower.includes("auth") || lower.includes("sign")) {
-    return "#A6C8FF"; // blue
-  }
-  if (lower.includes("create") || lower.includes("add") || lower.includes("new")) {
-    return "#C0EBA6"; // green
-  }
-  if (lower.includes("update") || lower.includes("edit") || lower.includes("change") || lower.includes("modify")) {
-    return "#FBE38E"; // amber
-  }
-  if (lower.includes("delete") || lower.includes("remove") || lower.includes("suspend") || lower.includes("cancel")) {
-    return "#F4C7CF"; // rose
-  }
-  return "#D1D5DB"; // gray
 }
 
 function SkeletonRow() {
@@ -52,16 +43,18 @@ function SkeletonRow() {
   );
 }
 
-export function ActivityFeed({ activities, isLoading }: ActivityFeedProps) {
+export function ActivityFeed({ activities, shopNames, isLoading }: ActivityFeedProps) {
   const items = useMemo(() => {
-    return activities.map((activity) => ({
+    return activities.slice(0, ROWS).map((activity) => ({
       ...activity,
-      color: getActionColor(activity.action),
+      tone: stepTone(activity.action, activity.details),
+      actor: activity.admin_label ?? activity.actor_email,
+      shop: activity.tenant_id ? shopNames?.get(activity.tenant_id) ?? null : null,
       text: staffActionText(activity.action, activity.details),
       relativeTime: formatWhen(activity.created_at),
       summary: staffLogSummary(activity.action, activity.details),
     }));
-  }, [activities]);
+  }, [activities, shopNames]);
 
   return (
     <div className="pastel-card p-5 md:p-6">
@@ -71,7 +64,7 @@ export function ActivityFeed({ activities, isLoading }: ActivityFeedProps) {
           <div className="w-8 h-8 rounded-xl bg-[var(--pastel-mint)]/40 flex items-center justify-center">
             <Activity className="w-4 h-4 text-[var(--ink-teal)]" />
           </div>
-          <h3 className="font-bold text-foreground text-sm">Recent Activity</h3>
+          <h3 className="font-bold text-foreground text-sm">Recent activity</h3>
         </div>
         <Link
           href="/activity"
@@ -92,7 +85,7 @@ export function ActivityFeed({ activities, isLoading }: ActivityFeedProps) {
         <div className="flex flex-col items-center justify-center py-12 text-foreground/70">
           <Inbox className="h-10 w-10 mb-3" />
           <p className="text-sm font-medium">No activity yet</p>
-          <p className="text-xs mt-1">Actions performed in the admin panel will appear here.</p>
+          <p className="text-xs mt-1">What staff do in the console shows here.</p>
         </div>
       ) : (
         <div>
@@ -103,10 +96,7 @@ export function ActivityFeed({ activities, isLoading }: ActivityFeedProps) {
             >
               {/* Dot */}
               <div className="mt-1.5 flex-shrink-0">
-                <div
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: item.color }}
-                />
+                <div className={cn("h-2 w-2 rounded-full", TONE[item.tone].solid)} />
               </div>
 
               {/* Content */}
@@ -114,10 +104,24 @@ export function ActivityFeed({ activities, isLoading }: ActivityFeedProps) {
                 <p className="text-sm text-foreground">
                   <span className="font-semibold">{item.text}</span>
                 </p>
-                {item.summary && (
-                  <p className="text-xs text-foreground/70 mt-0.5 truncate" title={item.summary}>
-                    {item.summary}
-                  </p>
+                {(item.actor || item.shop || item.summary) && (
+                  <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5 text-xs text-foreground/70">
+                    {item.actor && <span className="name-dir max-w-[30%] shrink-0 truncate font-semibold" title={item.actor}>{item.actor}</span>}
+                    {item.shop && item.tenant_id && (
+                      <>
+                        {item.actor && <span aria-hidden>{"\u00b7"}</span>}
+                        <Link href={`/merchants/${item.tenant_id}`} title={item.shop} className="name-dir max-w-[40%] shrink-0 truncate underline-offset-2 hover:text-foreground hover:underline">
+                          {item.shop}
+                        </Link>
+                      </>
+                    )}
+                    {item.summary && (
+                      <>
+                        {(item.actor || item.shop) && <span aria-hidden>{"\u00b7"}</span>}
+                        <p className="name-dir min-w-0 truncate" title={item.summary}>{item.summary}</p>
+                      </>
+                    )}
+                  </div>
                 )}
               </div>
 

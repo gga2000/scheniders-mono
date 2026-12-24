@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useIsMutating } from "@tanstack/react-query";
-import { History, Loader2, X } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
+import { History, X } from "lucide-react";
 import { getMerchantCode } from "@scheniders/shared";
 import { Dialog, DialogDescription, DialogTitle, DialogWindowContent } from "@scheniders/ui/dialog";
 import { useMerchantDetail, type MerchantDetail } from "@/hooks/use-merchant-detail";
@@ -30,7 +30,8 @@ import { cn } from "@/lib/utils";
 import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT } from "@/lib/console-lang";
 import { ShopWindowHeader } from "./shop-window-header";
 import { ShopWindowVerdict } from "./shop-window-verdict";
-import { ShopWindowOverview } from "./shop-window-overview";
+import { nextShortCharge, ShopWindowOverview } from "./shop-window-overview";
+import { shopInLists, ShopWindowSkeleton } from "./shop-window-skeleton";
 import { OwnerCard, PinnedNoteCard, ShopFactsCard } from "./shop-window-rail";
 import { ShopWindowForm, type RailForm } from "./shop-window-forms";
 import { ShopWindowFooter } from "./shop-window-footer";
@@ -51,6 +52,21 @@ const TAB_AR: Readonly<Record<Tab, string>> = {
   Team: "الفريق",
   Setup: "التجهيز",
 };
+
+/** Full screen gives the timeline its own column from this width; below it, the timeline stays a tab. */
+const COLUMN_WIDTH = "(min-width: 1500px)";
+
+function useRoomForColumn(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const query = window.matchMedia(COLUMN_WIDTH);
+      query.addEventListener("change", changed);
+      return () => query.removeEventListener("change", changed);
+    },
+    () => window.matchMedia(COLUMN_WIDTH).matches,
+    () => false,
+  );
+}
 
 /** The window hangs from the top and never moves when a tab changes; full screen fills the page. */
 const FRAME =
@@ -120,14 +136,9 @@ function ShopWindowBody({
   const { data, isLoading, isError, error, refetch, isFetching } = read;
   const close = useShopWindow((s) => s.close);
   const t = useT();
+  const queryClient = useQueryClient();
 
-  if (isLoading || (!data && !isError)) {
-    return (
-      <WindowMessage onClose={close} title={t("Opening the shop", "دا نفتح المتجر…")}>
-        <Loader2 className="h-8 w-8 animate-spin text-foreground/70" aria-hidden />
-      </WindowMessage>
-    );
-  }
+  if (isLoading || (!data && !isError)) return <ShopWindowSkeleton shop={shopInLists(queryClient, shopId)} onClose={close} />;
   if (!data) {
     return (
       <WindowMessage onClose={close} title={t("This shop", "هذا المتجر")}>
@@ -199,6 +210,7 @@ function ShopWindowLoaded({
         : { state: "loading" };
   const t = useT();
   const lang = useConsoleLang();
+  const timelineColumn = useRoomForColumn() && full;
 
   const [tab, setTab] = useState<Tab>("Overview");
   const [focusNote, setFocusNote] = useState(false);
@@ -220,6 +232,7 @@ function ShopWindowLoaded({
   const facts: ShopFacts = {
     status: tenant.status,
     locked: !!data.billingLock?.locked,
+    ordersNeedAdmin: data.billingLock?.reason === "unpaid" && !data.canForceUnlock,
     subscriptionRunning: isSubscriptionRunning(subscription?.status),
     demo: tenant.is_demo,
     prospect: tenant.is_prospect === true,
@@ -256,9 +269,9 @@ function ShopWindowLoaded({
     openForm(action);
   };
 
-  // In full screen the timeline has its own column, so its tab is not needed twice.
-  const tabs = full ? TABS.filter((name) => name !== "Timeline") : TABS;
-  const shown: Tab = full && tab === "Timeline" ? "Overview" : tab;
+  // With its own column the timeline needs no tab.
+  const tabs = timelineColumn ? TABS.filter((name) => name !== "Timeline") : TABS;
+  const shown: Tab = timelineColumn && tab === "Timeline" ? "Overview" : tab;
   const count: Partial<Record<Tab, string>> = {
     Orders: orderCount.toLocaleString("en-US"),
     Team: String(activeTeam),
@@ -305,7 +318,7 @@ function ShopWindowLoaded({
       >
         {/* The four facts, across the window under the band: they stay in view while the tabs scroll. */}
         <section className="col-span-full" aria-label={t("Four facts", "أربع معلومات")}>
-          <ShopWindowFacts read={factsRead} now={now} />
+          <ShopWindowFacts read={factsRead} now={now} shortCharge={nextShortCharge(data, now)} />
         </section>
 
         {/* Left: the shop's cards, under tabs. */}
@@ -370,7 +383,7 @@ function ShopWindowLoaded({
           )}
           {shown === "Orders" && <RecentOrdersSection merchantId={shopId} limit={20} />}
           {shown === "Timeline" && <TimelineTab merchantId={shopId} focusNote={focusNote} />}
-          {shown === "Usage" && <UsageTab usage={usage} planLimits={data.planLimits} />}
+          {shown === "Usage" && <UsageTab usage={usage} planLimits={data.planLimits} inWindow />}
           {shown === "Team" && <TeamTab team={team} />}
           {shown === "Setup" && (
             <OnboardingChecklist
@@ -387,7 +400,7 @@ function ShopWindowLoaded({
         </div>
 
         {/* Side: the open form first, then who to call and what to know. */}
-        <aside className="flex min-h-0 flex-col gap-3 min-[1140px]:overflow-y-auto min-[1140px]:pr-1" data-testid="shop-window-rail">
+        <aside className="-m-1 flex min-h-0 flex-col gap-3 p-1 min-[1140px]:overflow-y-auto" data-testid="shop-window-rail">
           {form && (form !== "money" || can("top_up_wallet")) && (
             <ShopWindowForm
               form={form}
@@ -418,14 +431,14 @@ function ShopWindowLoaded({
         </aside>
 
         {/* Full screen, wide: the whole timeline beside the facts, to read while on a call. */}
-        {full && (
+        {timelineColumn && (
           <section
             aria-label={t("Timeline", "السجل")}
             data-testid="shop-window-timeline"
-            className={cn(SW_CARD, "hidden min-h-0 flex-col px-[18px] py-3.5 min-[1500px]:flex min-[1500px]:overflow-y-auto")}
+            className={cn(SW_CARD, "flex min-h-0 flex-col overflow-y-auto px-[18px] py-3.5")}
           >
             <SectionTitle icon={History} tint="timeline">{t("Timeline", "السجل")}</SectionTitle>
-            <TimelineTab merchantId={shopId} focusNote={focusNote} />
+            <TimelineTab merchantId={shopId} focusNote={focusNote} bare />
           </section>
         )}
       </div>

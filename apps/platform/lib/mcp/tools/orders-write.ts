@@ -16,6 +16,7 @@ import {
 } from "@/lib/mcp/orders";
 import { iqd, itemsText, orderLine, statusText } from "@/lib/mcp/format";
 import { buildStatusUpdate } from "@/lib/orders/status-update";
+import { orderDiscount, pricePatch } from "@/lib/orders/order-total";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { classifyTransition, resolveStatusForOrder } from "@/lib/order-status-machine";
 import { createOrderForTenant } from "@/lib/order-service";
@@ -317,13 +318,19 @@ export function registerOrderWriteTools(server: McpServer): void {
             if (changesMoney) {
                 const items = input.items ? await buildOrderItems(caller, input.items, order.items ?? []) : (order.items ?? []);
                 const itemsTotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-                const discount = input.discount ?? order.discount_amount ?? 0;
+                const afterSale = Boolean(order.is_return || order.is_replacement);
+                const discount = input.discount ?? (afterSale ? (order.discount_amount ?? 0) : orderDiscount(order));
                 if (discount > itemsTotal) {
                     throw new McpToolError(`The discount (${iqd(discount)}) is more than the items total (${iqd(itemsTotal)}).`);
                 }
                 if (changesItems) next.items = items;
-                if (input.discount !== undefined) next.discount_amount = discount;
-                next.price = input.price ?? itemsTotal - discount;
+                if (input.price !== undefined) {
+                    Object.assign(next, pricePatch({ ...order, items }, input.price));
+                } else {
+                    if (!afterSale || input.discount !== undefined) next.discount_amount = discount;
+                    next.price = itemsTotal - discount;
+                }
+                if (next.discount_amount === (order.discount_amount ?? 0)) delete next.discount_amount;
             }
 
             const describe = (key: string, value: unknown): string =>

@@ -77,7 +77,7 @@ describe("growth, last 7 days against the 7 before", () => {
   it("compares orders and merchant sales over equal windows", () => {
     const [orders, sales] = calculateGrowthMetrics(dashboardStats(), tenants);
     expect(orders).toMatchObject({ label: "Orders", current: 40, previous: 50, deltaPct: -20 });
-    expect(sales).toMatchObject({ label: "Merchant Sales", current: 1_200_000, previous: 1_500_000, isFinancial: true });
+    expect(sales).toMatchObject({ label: "Shop sales", current: 1_200_000, previous: 1_500_000, isFinancial: true });
   });
 
   it("counts new merchants by Baghdad day", () => {
@@ -88,12 +88,12 @@ describe("growth, last 7 days against the 7 before", () => {
       tenant(SHOP_C, { created_at: "2026-04-01T09:00:00Z" }),
     ];
     const merchants = calculateGrowthMetrics(dashboardStats(), signups)[2];
-    expect(merchants).toMatchObject({ label: "New Merchants", current: 1, previous: 1 });
+    expect(merchants).toMatchObject({ label: "New shops", current: 1, previous: 1 });
   });
 
   it("shows delivered over delivered plus refused", () => {
     const rate = calculateGrowthMetrics(dashboardStats(), tenants)[3];
-    expect(rate).toMatchObject({ label: "Delivery Rate", current: 90, previous: 75, unit: "%" });
+    expect(rate).toMatchObject({ label: "Delivered rate", current: 90, previous: 75, unit: "%" });
   });
 
   it("shows no delivery rate on a sample too small to mean anything", () => {

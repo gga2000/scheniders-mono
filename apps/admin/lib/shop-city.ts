@@ -1,4 +1,5 @@
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
+import type { ConsoleLang } from "./console-lang";
 
 /*
  * A shop's city is what the merchant typed at sign-up or in Settings:
@@ -93,4 +94,12 @@ export function readShopCity(asked: string | null): { governorate?: ShopGovernor
 export function shopGovernorate(city: string | null | undefined): ShopGovernorate | undefined {
   if (!city) return undefined;
   return SHOP_GOVERNORATES.find((g) => g.regex.test(city));
+}
+
+/** A shop's city as the page writes it: the governorate's name in its language, or what the merchant typed. */
+export function cityName(city: string, lang: ConsoleLang): string {
+  const governorate = shopGovernorate(city);
+  if (!governorate) return city.trim();
+  if (lang === "en") return governorate.name;
+  return IRAQ_GOVERNORATES.find((g) => g.oms_code === governorate.code)?.name ?? governorate.name;
 }

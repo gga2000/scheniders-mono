@@ -34,7 +34,7 @@ export function MerchantsRollupStrip() {
     iconWrap: string;
   }> = [
     {
-      label: t("Total Wallet", "مجموع المحافظ"),
+      label: t("Total wallet", "مجموع المحافظ"),
       // Every shop but the cancelled and the suspended (stats route), paused ones too.
       // "on hold", the word this page's filter, board and status menu use.
       sublabel: t("not cancelled or on hold", "بدون اللي طلعوا والموقوفين"),
@@ -50,7 +50,7 @@ export function MerchantsRollupStrip() {
       // list price. Add-ons and a plan waiting for the next payment are not in
       // it, so a shop page's "Next charge" can be more.
       label: t("Plan prices", "أسعار الباقات"),
-      sublabel: t("active shops, list price a month", "المتاجر الفعّالة، السعر الأصلي بالشهر"),
+      sublabel: t("active shops, list price a month", "السعر الأصلي بالشهر"),
       value: !data ? "—" : formatCount(planPrices),
       suffix: "IQD",
       icon: Repeat,
@@ -71,7 +71,7 @@ export function MerchantsRollupStrip() {
     },
     {
       label: t("Active", "فعّال"),
-      sublabel: undefined,
+      sublabel: data ? t(`${formatCount(data.on_trial)} on trial`, `${formatCount(data.on_trial)} بالتجربة`) : undefined,
       value: !data ? "—" : String(activeCount),
       suffix: data ? t(`of ${total}`, `من ${total}`) : undefined,
       icon: CheckCircle2,
@@ -117,7 +117,7 @@ export function MerchantsRollupStrip() {
                 >
                   {tile.value}
                   {tile.suffix && (
-                    <span className="text-xs font-bold text-foreground/70 ml-1">
+                    <span className="text-xs font-bold text-foreground/70 mx-1">
                       {tile.suffix}
                     </span>
                   )}

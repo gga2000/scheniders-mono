@@ -1,0 +1,7 @@
+{
+  "_comment": "JavaScript a first visit downloads per page, gzipped KB. Set on 24 Dec 2026 about 6% above the size measured that day (home 533, merchants 595). Raising a number is a decision: say why in the commit.",
+  "first_load_gzip_kb": {
+    "/": 565,
+    "/merchants": 630
+  }
+}

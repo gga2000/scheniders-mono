@@ -13,12 +13,12 @@ import { useBillingLock } from "@/hooks/use-billing-lock";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { BILLING_SETTINGS_PATH, isOpenWhileLocked } from "@/lib/billing/lock-routes";
 import { BillingLockPay, billingLockMessage } from "./billing-lock-pay";
-import { trialDaysLeft } from "@/lib/billing/trial-days";
-import { hasPassed } from "@/components/settings/billing/billing-format";
+import { hasPassed, trialCalendarDaysLeft } from "@/components/settings/billing/billing-format";
 import { savedTimeText } from "@/components/merchant-guide/saved-time";
 
 /** Orders left in the trial at which the banner starts warning. */
 const ORDERS_LEFT_WARNING = 10;
+
 export function TrialBanner() {
     const router = useRouter();
     const { t } = useLanguage();
@@ -65,7 +65,7 @@ export function TrialBanner() {
     // The other lines stay off settings: the billing section is where they point.
     if (pathname?.includes("/settings")) return null;
 
-    const daysLeft = trialDaysLeft(tenant.trial_ends_at);
+    const daysLeft = trialCalendarDaysLeft(tenant.trial_ends_at);
     const isTrialExpired = tenant.status === "trial" && !!tenant.trial_ends_at && hasPassed(tenant.trial_ends_at);
     const isSuspended = tenant.status === "suspended";
     const isCancelled = tenant.status === "cancelled";

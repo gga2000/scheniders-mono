@@ -235,7 +235,8 @@ export type AdminAction =
   | "take_back_money"
   | "change_owner_login"
   | "view_all_stores"
-  | "give_staff_tasks";
+  | "give_staff_tasks"
+  | "set_up_shops";
 
 // Merchant table column definitions
 export type MerchantColumnId =
@@ -257,7 +258,7 @@ export const MERCHANT_COLUMNS: MerchantColumn[] = [
   { id: "orders", label: "Orders, 30 days" },
   { id: "health", label: "Health" },
   { id: "revenue", label: "Our fees, 30 days" },
-  { id: "lastActive", label: "Last Active" },
+  { id: "lastActive", label: "Last active" },
   { id: "tags", label: "Tags" },
   { id: "sparkline", label: "Trend" },
   { id: "actions", label: "Actions" },

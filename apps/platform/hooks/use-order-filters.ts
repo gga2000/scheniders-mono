@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useMemo, useDeferredValue, useRef, useLayoutEffect, useEffect } from "react";
+import { sideRead } from "@/lib/side-read";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
 import { reportOrderError } from "@/lib/order-telemetry";
+import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import type { Order, OrderFilters, FilterPreset } from "@/lib/supabase";
 import {
@@ -114,6 +116,7 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
     });
 
     const { tenantId } = useAuth();
+    const { t } = useLanguage();
     // Saved views paint from localStorage; the server copy can wait for the
     // first orders list (lib/first-load-hold.ts).
     const held = useSideReadsHeld();
@@ -123,20 +126,15 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
         let cancelled = false;
 
         (async () => {
-            const { data, error } = await supabase
-                .from("filter_presets")
-                .select("id, name, filters, page, created_by, created_at")
-                .eq("page", "orders")
-                .order("created_at", { ascending: true });
-
-            if (cancelled) return;
-            if (error) {
+            let remote: FilterPreset[];
+            try {
+                remote = await sideRead("orderViews", tenantId);
+            } catch (error) {
                 // Keep whatever localStorage gave us rather than blanking the list.
-                reportOrderError(error, { operation: "orders-filter-presets-load", tenantId });
+                if (!cancelled) reportOrderError(error, { operation: "orders-filter-presets-load", tenantId });
                 return;
             }
-
-            const remote = (data ?? []) as FilterPreset[];
+            if (cancelled) return;
 
             // One-time lift of pre-existing local views into the shared table.
             const local = loadFilterPresetsFromStorage();
@@ -423,7 +421,7 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
 
             if (error) {
                 reportOrderError(error, { operation: "orders-filter-preset-save", tenantId });
-                toast.error("Saved view kept on this device only", "It could not be synced to your account.");
+                toast.error(t("orders.savedView.localOnly"), t("orders.savedView.localOnlyBody"));
                 return;
             }
             if (data) {

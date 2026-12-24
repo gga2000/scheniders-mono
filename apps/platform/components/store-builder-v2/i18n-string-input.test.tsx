@@ -30,7 +30,7 @@ describe("I18nStringInput — tuck-away", () => {
         expect(screen.queryByTestId("i18n-input-input-en")).toBeNull();
         expect(screen.queryByTestId("i18n-input-input-ku")).toBeNull();
         const toggle = screen.getByTestId("i18n-input-translations-toggle");
-        expect(toggle.textContent).toContain("الإنجليزية كاملة");
+        expect(toggle.textContent).toContain("الإنكليزية كاملة");
         expect(toggle.textContent).toContain("الكردية كاملة");
     });
 
@@ -44,7 +44,7 @@ describe("I18nStringInput — tuck-away", () => {
             />,
         );
         const toggle = screen.getByTestId("i18n-input-translations-toggle");
-        expect(toggle.textContent).toContain("الإنجليزية مو مترجمة");
+        expect(toggle.textContent).toContain("الإنكليزية مو مترجمة");
         expect(toggle.textContent).toContain("الكردية مو مترجمة");
     });
 
@@ -147,7 +147,7 @@ describe("I18nStringInput — store languages", () => {
             </EditorStoreLocalesProvider>,
         );
         const toggle = screen.getByTestId("i18n-input-translations-toggle");
-        expect(toggle.textContent).toContain("الإنجليزية مو مترجمة");
+        expect(toggle.textContent).toContain("الإنكليزية مو مترجمة");
         expect(toggle.textContent).not.toContain("الكردية");
     });
 

@@ -100,7 +100,8 @@ export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
 
       <PopoverContent
         side="top"
-        align="end"
+        align="start"
+        collisionPadding={16}
         sideOffset={6}
         aria-label={t("Quick note", "ملاحظة سريعة")}
         onClick={(e) => e.stopPropagation()}
@@ -119,6 +120,7 @@ export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
               onSubmit={handleSubmit}
               placeholder={t("Add a quick note... @ to mention", "ضيف ملاحظة سريعة... @ حتى تأشّر على أحد")}
               rows={2}
+              className="placeholder:text-foreground/60"
               autoFocus={open}
             />
             <button
@@ -160,7 +162,7 @@ export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
                 key={note.id}
                 className="px-3 py-2 border-b border-[var(--card-border)] last:border-0"
               >
-                <p className="text-xs text-foreground line-clamp-2">{note.content}</p>
+                <p className="name-dir text-xs text-foreground line-clamp-2">{note.content}</p>
                 <span className="text-xs text-foreground/70 mt-0.5 block">
                   {formatWhen(note.created_at, new Date(), lang)}
                 </span>

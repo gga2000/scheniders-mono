@@ -50,7 +50,7 @@ const defaultProps: Props = {
   title_i18n: { en: "Our story", ar: "قصتنا" },
   body_i18n: {
     en: "We started with a simple idea: products we are proud of, and service that makes shopping easier.\nEvery item is picked with care and delivered to your door across all of Iraq.",
-    ar: "بدأنا بفكرة بسيطة: منتجات نعتز بيها وخدمة تخلي التسوق أسهل.\nنختار كل منتج بعناية ونوصله لباب بيتك بكل محافظات العراق.",
+    ar: "بدينا بفكرة بسيطة: منتجات نعتز بيها وخدمة تخلي التسوق أسهل.\nنختار كل منتج بعناية ونوصله لباب بيتك بكل محافظات العراق.",
   },
   cta_label_i18n: { en: "Learn more", ar: "تعرف أكثر" },
   cta_href: "/about",
@@ -333,7 +333,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "About spotlight", ar: "بطاقة من نحن" },
   description: {
     en: "Full-bleed photo band with a centered card: title, multi-line body, and a pill CTA.",
-    ar: "شريط بصورة كاملة العرض وبطاقة في المنتصف تحتوي عنواناً ونصاً متعدد الأسطر وزراً.",
+    ar: "صورة على كل العرض، وبنصها بطاقة بيها عنوان ونص وزر.",
   },
   thumbnail: "/sections/about_spotlight.svg",
   valid_on: ["home", "about"],

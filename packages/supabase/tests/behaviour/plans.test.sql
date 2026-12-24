@@ -474,3 +474,67 @@ SELECT pg_temp.check(pg_temp.raised($$SELECT public.till_branch_status('a0000000
 SELECT pg_temp.check(NOT has_function_privilege('anon', 'public.till_branch_status(uuid)', 'EXECUTE')
                      AND has_function_privilege('authenticated', 'public.till_branch_status(uuid)', 'EXECUTE'),
                      'till: signed-in callers only');
+
+-- 19. An upgrade pays its 30-day price for the days left, however long the
+-- period is (money audit B8): 3 free days, and a paid month plus 30 free days.
+SELECT set_config('test.role', '', false);
+INSERT INTO public.tenants (id, plan, status, trial_ends_at) VALUES
+  ('a0000000-0000-4000-8000-000000000031', 'starter', 'active', NULL),
+  ('a0000000-0000-4000-8000-000000000032', 'starter', 'active', NULL),
+  ('a0000000-0000-4000-8000-000000000033', 'growth', 'active', NULL);
+INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start, current_period_end, pending_plan) VALUES
+  ('a0000000-0000-4000-8000-000000000031', 'starter', 'active', now(), now() + interval '3 days', NULL),
+  ('a0000000-0000-4000-8000-000000000032', 'starter', 'active', now() - interval '15 days', now() + interval '45 days', NULL),
+  ('a0000000-0000-4000-8000-000000000033', 'growth', 'active', now() - interval '30 days 10 hours', now() - interval '10 hours', NULL);
+INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES
+  ('a0000000-0000-4000-8000-000000000031', 100000),
+  ('a0000000-0000-4000-8000-000000000032', 100000),
+  ('a0000000-0000-4000-8000-000000000033', 100000);
+SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000031');
+SELECT pg_temp.check((SELECT (r->>'charge_now_iqd')::numeric = 1600 FROM public.change_plan('a0000000-0000-4000-8000-000000000031', 'growth', false) r),
+                     'an upgrade on 3 free days pays 3 of 30 days: 1,600, not 16,000');
+SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000032');
+SELECT pg_temp.check((SELECT (r->>'charge_now_iqd')::numeric = 24000 FROM public.change_plan('a0000000-0000-4000-8000-000000000032', 'growth', false) r),
+                     'an upgrade with 45 days left pays 45 days: 24,000');
+
+-- 20. A price change between a month's end and its renewal run. The month
+-- started at the old price, so that is what it costs (B16), as its order fee
+-- already was; and the shop is told the fee it pays, not the list's (B14).
+INSERT INTO public.plan_price_history (plan, base_price_iqd, order_price_iqd, valid_from)
+SELECT plan, base_price_iqd, order_price_iqd, now() - interval '100 days' FROM public.plan_limits WHERE plan = 'growth';
+UPDATE public.plan_limits SET base_price_iqd = 29000, order_price_iqd = 70 WHERE plan = 'growth';
+INSERT INTO public.plan_price_history (plan, base_price_iqd, order_price_iqd, valid_from) VALUES ('growth', 29000, 70, now() - interval '2 hours');
+SELECT pg_temp.check((SELECT r->>'outcome' = 'renewed' AND (r->>'charged')::numeric = 25000
+                        FROM public.renew_subscription_core(
+                               (SELECT id FROM public.subscriptions WHERE tenant_id = 'a0000000-0000-4000-8000-000000000033'),
+                               (SELECT current_period_end FROM public.subscriptions WHERE tenant_id = 'a0000000-0000-4000-8000-000000000033')) r),
+                     'a month that began before the price rose costs the old price');
+SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000033');
+SELECT pg_temp.check((SELECT r->>'kind' = 'keep' AND (r->>'order_fee_iqd')::numeric = 55 AND (r->>'monthly_iqd')::numeric = 29000
+                        FROM public.change_plan('a0000000-0000-4000-8000-000000000033', 'growth', false) r),
+                     'this month''s order fee is still 55; 29,000 is the next month''s price');
+SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000031');
+SELECT pg_temp.check((SELECT r->>'kind' = 'upgrade' AND (r->>'order_fee_iqd')::numeric = 70
+                        FROM public.change_plan('a0000000-0000-4000-8000-000000000031', 'growth', false) r),
+                     'a month that began after the change pays the new fee');
+
+-- 21. As the renewal job and the staff console call them: with the service
+-- role's own rights.
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.check(public.plan_base_price_at('growth', now()) = 29000 AND public.plan_base_price_at('growth', now() - interval '3 hours') = 25000
+                     AND public.subscription_price_at('a0000000-0000-4000-8000-000000000033', 'growth', now() - interval '3 hours') = 25000,
+                     'service role: a plan''s price on a day');
+SELECT pg_temp.check((SELECT r->>'error' = 'Subscription not found'
+                        FROM public.renew_subscription_core(gen_random_uuid(), now()) r),
+                     'service role: the renewal runs');
+RESET ROLE;
+SELECT pg_temp.as_admin('a0000000-0000-4000-8000-000000000033');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.check((SELECT r->>'kind' = 'upgrade' FROM public.change_plan('a0000000-0000-4000-8000-000000000033', 'professional', false) r),
+                     'a shop''s admin reads a plan quote as a merchant login');
+RESET ROLE;
+SELECT pg_temp.check(public.subscription_month_left(jsonb_populate_record(NULL::public.subscriptions,
+                       jsonb_build_object('current_period_end', now() + interval '45 days')), now()) = 1.5,
+                     '45 days left are a month and a half, whatever the period''s length');
+ROLLBACK;
