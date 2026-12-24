@@ -25,7 +25,7 @@
  * Presets (store templates, brand themes) are checked against this list by
  * their tests; merchants can still pick any family in the editor.
  *
- * Left out on purpose: Reem Kufi, which the owner banned from every design.
+ * The font the owner banned never goes here (banned-font.guard.test.ts).
  */
 export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     // Latin
