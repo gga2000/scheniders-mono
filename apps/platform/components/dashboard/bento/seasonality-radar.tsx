@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useReducedMotion } from "framer-motion";
-import { useElementSize } from "@/hooks/use-element-size";
+import { useElementSize } from "@scheniders/ui/use-element-size";
 import { easeOutCubic, radarPath, radarPoint, radarShape } from "./chart-geometry";
 import type { TooltipContent } from "./chart-tooltip";
 

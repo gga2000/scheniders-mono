@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-17. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Scheniders — State-of-the-Art Platform Audit
 
 **Date:** 2026-09-17 · **Branch:** `feat/notifications-overhaul` · **Live project:** `sduvpgqwhxragxtxztur`

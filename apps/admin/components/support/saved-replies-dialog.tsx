@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { FocusReturnContent } from "@scheniders/ui/focus-return";
 import { Loader2, MessageSquareText, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAddSavedReply, useChangeSavedReply, useRemoveSavedReply, useSavedReplies } from "@/hooks/use-saved-replies";
@@ -101,7 +102,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" />
         {/* A portal leaves the page's wrapper, so the pop-up carries its language itself. */}
-        <Dialog.Content lang={lang} className="fixed left-1/2 top-1/2 z-50 flex max-h-[88vh] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--background)] shadow-2xl">
+        <FocusReturnContent lang={lang} className="fixed left-1/2 top-1/2 z-50 flex max-h-[88vh] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--background)] shadow-2xl">
           <div className="flex items-start justify-between gap-3 border-b border-[var(--card-border)] px-5 py-4">
             <div>
               <Dialog.Title className="text-base font-bold text-foreground">{t("Saved replies", "الردود المحفوظة")}</Dialog.Title>
@@ -198,8 +199,8 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                     value={draft.title}
                     onChange={(event) => setDraft({ ...draft, title: event.target.value })}
                     maxLength={40}
-                    placeholder={t("Button name, e.g. Ask order number", "اسم الزر، مثلاً اسأل رقم الطلب")}
-                    aria-label={t("Button name", "اسم الزر")}
+                    placeholder={t("Name in the menu, e.g. Ask order number", "الاسم بالقائمة، مثلاً اسأل رقم الطلب")}
+                    aria-label={t("Name in the menu", "الاسم بالقائمة")}
                     className={input}
                   />
                   <input
@@ -254,7 +255,7 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
               </button>
             )}
           </div>
-        </Dialog.Content>
+        </FocusReturnContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

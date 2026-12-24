@@ -359,11 +359,12 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                         onPointerDown={(e) => e.stopPropagation()}
                         onPointerUp={(e) => e.stopPropagation()}
                         className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pastel-yellow)] disabled:cursor-default"
-                        aria-label={t("products.stockAdjust.title")}
                         // A product sold in sizes changes stock size by size: on its page or in the stock count.
                         disabled={!canEdit || product.stock_by_size || !!product.sell_unit}
                         title={product.stock_by_size ? t("products.stock.bySizeHint") : undefined}
                     >
+                        {/* Said before the state and the number the button shows, which are the rest of its name. */}
+                        <span className="sr-only">{t("products.stockAdjust.title")}</span>
                         <StockIndicator
                             status={stockStatus}
                             quantity={availableStock}

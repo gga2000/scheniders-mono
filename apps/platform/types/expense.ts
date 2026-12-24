@@ -37,19 +37,6 @@ export function isAutoExpense(expense: Pick<Expense, "source">): boolean {
     return expense.source != null && expense.source !== "";
 }
 
-// Category labels for display
-export const expenseCategoryLabels: Record<ExpenseCategory, string> = {
-    product_cost: 'Product Cost',
-    packaging: 'Packaging',
-    sample_vial: 'Sample Vial',
-    sample_perfume: 'Sample Perfume',
-    thank_you_cards: 'Thank You Cards',
-    sweets: 'Sweets',
-    marketing: 'Marketing',
-    shipping: 'Shipping',
-    other: 'Other',
-};
-
 // Category colors for charts
 export const expenseCategoryColors: Record<ExpenseCategory, string> = {
     product_cost: '#f59e0b',

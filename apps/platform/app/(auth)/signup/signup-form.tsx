@@ -38,6 +38,7 @@ import { governorateLabel, IRAQ_GOVERNORATES, isValidIraqiMobile, normalizeIraqi
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { BUSINESS_TYPES, type BusinessTypeId } from "@/lib/business-types";
 import type { SignupHandover } from "@/lib/signup-handover";
+import { FIRST_PAGE, sendSignupConfirmMail } from "@/lib/signup-confirm-mail";
 import { supabase } from "@/lib/supabase";
 import { AuthCaptcha, useAuthCaptcha } from "@/components/auth/auth-captcha";
 import { SignupPhoneCheck, useSignupPhoneCodeSwitch } from "@/components/auth/signup-phone-check";
@@ -115,14 +116,6 @@ const FIELD_IDS: Record<SignupField, string> = {
     password: "signup-password",
     phone: "signup-phone",
 };
-
-/**
- * The first page a new owner sees, the same one the confirm email opens
- * (packages/supabase/templates/confirm-signup.html). The welcome to the setup
- * guide pops up there; it never shows on the store wizard (/store/onboarding),
- * where /store sends a brand-new shop (Ali, 3 Dec).
- */
-const FIRST_PAGE = "/orders";
 
 /** How the page left open after sign-up asks whether the email was confirmed elsewhere. */
 const WAIT_FAST_EVERY_MS = 4_000;
@@ -271,11 +264,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
      */
     const sendConfirmMail = async (address: string): Promise<boolean> => {
         const captchaToken = await captcha.fresh();
-        const { error: resendError } = await supabase.auth.resend({
-            type: "signup",
-            email: address,
-            options: { captchaToken, emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${FIRST_PAGE}` },
-        });
+        const resendError = await sendSignupConfirmMail(address, captchaToken);
         captcha.reset();
         return !resendError;
     };
@@ -875,6 +864,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
+                                    aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
                                     className="absolute inset-y-0 right-0 flex items-center pr-4 text-[#9A9A9A] hover:text-[#1E1E1E] transition-colors"
                                 >
                                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { pushPrimeChanges } from "./push";
 import { PrimeApiError, type PrimeClient } from "./client";
-import { buildPrimeShipment, primeShipmentHash, primeUpdateFields } from "./shipment-payload";
+import { buildPrimeShipment, primeUpdateFields } from "./shipment-payload";
+import { primeShipmentHash } from "./shipment-hash";
 import type { CourierSheetOrder } from "@/lib/shipping/courier-sheets";
 
 type Row = Record<string, unknown>;

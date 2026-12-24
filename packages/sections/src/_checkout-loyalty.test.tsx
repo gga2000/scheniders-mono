@@ -107,6 +107,7 @@ describe("checkout_form loyalty", () => {
       order_number: "4260910007",
     });
     expect(screen.getByText(/عندك 40 نقطة/)).toBeTruthy();
+    expect(screen.getByLabelText("شكد نقطة تستعمل")).toBeTruthy();
   });
 
   it("sends the proving order number with the redemption, for the server to re-check", async () => {

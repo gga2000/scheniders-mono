@@ -18,8 +18,8 @@ import { storedPhoneVariants } from "@/lib/order-server-search";
 import type { Database } from "@scheniders/supabase/database.types";
 import { formatIQD } from "@/lib/utils";
 import { orderReceipt } from "@/lib/order-money";
-import { orderStatusTone } from "@/lib/order-status-labels";
-import { customerOrderStatusLabel, isBlockedCustomer, showsTrustScore } from "@/lib/customer-reliability";
+import { getOrderStatusLabel, orderStatusTone } from "@/lib/order-status-labels";
+import { isBlockedCustomer, showsTrustScore } from "@/lib/customer-reliability";
 import { formatBaghdadDate, formatPhoneDisplay } from "@/lib/customer-format";
 import { toast } from "@/hooks/use-toast";
 import { useOrderCrud } from "@/hooks/use-order-crud";
@@ -151,7 +151,7 @@ function OrderStatusBadge({ status, isReturn }: { status: string; isReturn: bool
     const { language } = useLanguage();
     return (
         <span className={`${orderStatusTone(status)} px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap`}>
-            {customerOrderStatusLabel(status, isReturn, language)}
+            {getOrderStatusLabel(status, language, isReturn)}
         </span>
     );
 }

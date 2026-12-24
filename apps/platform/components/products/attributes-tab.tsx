@@ -18,6 +18,7 @@ import {
     toWrite,
     type AttributeFormData,
 } from "@/components/products/attribute-form-modal";
+import { WidgetLoadError } from "@/components/dashboard/widget-query-state";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -41,7 +42,7 @@ function summarise(def: ProductAttributeDef, locale: string): string {
 
 export function AttributesTab() {
     const { t, language } = useLanguage();
-    const { data: defs = [], isLoading } = useAttributeDefsQuery();
+    const { data: defs = [], isLoading, isLoadingError, refetch } = useAttributeDefsQuery();
     const { data: usage = {} } = useAttributeUsageQuery();
     const addMutation = useAddAttributeDefMutation();
     const updateMutation = useUpdateAttributeDefMutation();
@@ -125,14 +126,15 @@ export function AttributesTab() {
                         setEditing(null);
                         setModalOpen(true);
                     }}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-[var(--ink)] text-white rounded-xl font-medium text-sm"
+                    disabled={isLoadingError}
+                    className="flex items-center gap-2 px-4 py-2.5 bg-[var(--ink)] text-white rounded-xl font-medium text-sm disabled:opacity-50"
                 >
                     <Plus className="w-4 h-4" />
                     {t("attributes.add")}
                 </button>
             </div>
 
-            {!isLoading && (
+            {!isLoading && !isLoadingError && (
                 <div data-testid="attribute-templates" className="rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-4">
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                         <p className="text-sm font-semibold flex items-center gap-2">
@@ -178,6 +180,13 @@ export function AttributesTab() {
                         <div key={i} className="h-20 rounded-xl bg-[var(--background)] animate-pulse" />
                     ))}
                 </div>
+            ) : isLoadingError ? (
+                <WidgetLoadError
+                    className=""
+                    title={t("common.loadFailedTitle")}
+                    detail={t("common.loadFailedHint")}
+                    onRetry={() => void refetch()}
+                />
             ) : defs.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[var(--card-border)] p-10 text-center">
                     <Tags className="w-8 h-8 mx-auto text-muted" />

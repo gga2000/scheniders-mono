@@ -10,8 +10,8 @@ export const refundSheetKeys = {
     forOrder: (tenantId: string | null, orderId: string | undefined) => ["refund-sheet", tenantId, orderId] as const,
 };
 
-/** What the refund and replace sheets need for one original order (see loadAfterSaleState). */
-export function useRefundSheetData(order: Pick<Order, "id" | "items" | "price"> | null, enabled: boolean) {
+/** What the refund and replace sheets need for one delivered order (see loadAfterSaleState). */
+export function useRefundSheetData(order: Pick<Order, "id" | "items" | "price" | "is_replacement" | "original_order_id"> | null, enabled: boolean) {
     const { tenantId } = useAuth();
     return useQuery({
         queryKey: refundSheetKeys.forOrder(tenantId, order?.id),

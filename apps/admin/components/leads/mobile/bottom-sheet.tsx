@@ -1,6 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
+import { FocusReturnContent } from "@scheniders/ui/focus-return";
 import { cn } from "@/lib/utils";
 
 interface BottomSheetProps {
@@ -19,7 +20,7 @@ export function BottomSheet({ open, onOpenChange, title, fullHeight, children, f
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm lead-overlay-in" />
-        <Dialog.Content
+        <FocusReturnContent
           aria-describedby={undefined}
           className={cn(
             "fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-3xl border-t border-[var(--card-border)]",
@@ -42,7 +43,7 @@ export function BottomSheet({ open, onOpenChange, title, fullHeight, children, f
               {footer}
             </div>
           )}
-        </Dialog.Content>
+        </FocusReturnContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

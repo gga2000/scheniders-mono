@@ -15,7 +15,12 @@ import { ar } from "@/lib/i18n-ar";
  *   `i18n-x.en.ts`. One file with both does not work: the English dictionary
  *   uses its half, so the bundler keeps it for every page (it did: 3,800
  *   English texts, 56 KB zipped, went to every Arabic user).
+ * - Browser code takes Arabic texts from lib/page-texts.ts, which a production
+ *   build cuts down to the page's own. Importing lib/i18n-ar.ts itself brings
+ *   back the texts of every page (216 KB zipped).
  */
+/** Server code, and the file a production build replaces. */
+const WHOLE_ARABIC = new Set(["app/api/telegram/webhook/route.ts", "lib/page-texts.ts"]);
 const PLURAL = /\.(zero|one|two|few|many)$/;
 
 describe("dictionary split", () => {
@@ -49,6 +54,7 @@ describe("dictionary split", () => {
                 if (rel === path.join("lib", "i18n.ts") || rel === path.join("lib", "i18n-en.ts")) continue;
                 const src = readFileSync(full, "utf8");
                 if (/import\s*\{[^}]*\btranslations\b[^}]*\}\s*from\s*["']@\/lib\/i18n["']/.test(src)) offenders.push(rel);
+                if (/from\s*["']@\/lib\/i18n-ar["']/.test(src) && !WHOLE_ARABIC.has(rel)) offenders.push(rel);
                 if (/from\s*["']@\/lib\/i18n-(?:en|[a-z-]+\.en)["']/.test(src)) offenders.push(rel);
             }
         };

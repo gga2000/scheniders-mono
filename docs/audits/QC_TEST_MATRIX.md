@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written before November 2026. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # QC Quarantine — Senior Engineer Test Matrix
 
 **Scope:** Every interactive surface, state, guardrail, animation, and a11y contract in [apps/platform/components/products/qc-quarantine-tab.tsx](apps/platform/components/products/qc-quarantine-tab.tsx) and the 19 files in [apps/platform/components/products/qc/](apps/platform/components/products/qc/).

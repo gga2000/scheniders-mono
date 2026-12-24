@@ -1,3 +1,4 @@
+import type { ConsoleLang } from "@/lib/console-lang";
 import type { AdminRole } from "@/types/admin";
 
 const ALLOWED_ROLES: readonly AdminRole[] = ["super_admin", "support_staff"];
@@ -12,9 +13,14 @@ export const ROLE_LABELS: Readonly<Record<AdminRole, string>> = {
   support_staff: "Support staff",
 };
 
+const ROLE_LABELS_AR: Readonly<Record<AdminRole, string>> = {
+  super_admin: "سوبر أدمن",
+  support_staff: "فريق الدعم",
+};
+
 /** A stored role in words; a role the console does not know is shown as stored. */
-export function roleLabel(role: string): string {
-  return isAdminRole(role) ? ROLE_LABELS[role] : role;
+export function roleLabel(role: string, lang: ConsoleLang = "en"): string {
+  return isAdminRole(role) ? (lang === "ar" ? ROLE_LABELS_AR : ROLE_LABELS)[role] : role;
 }
 
 /**

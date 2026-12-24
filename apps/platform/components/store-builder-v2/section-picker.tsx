@@ -14,6 +14,7 @@
 // =====================================================================
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { Bookmark, Plus, Search, Trash2, X } from "lucide-react";
 
 /** localStorage key for the "recently used sections" shelf (B4). */
@@ -158,6 +159,7 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
         onDeletePreset,
         typesInUse = NO_TYPES,
     } = props;
+    const modalRef = useModalFocus<HTMLElement>(open);
 
     const locale = useEditorLocale();
     const { mode, setMode } = useEditorMode();
@@ -278,6 +280,7 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
     return (
         <div
             data-testid="section-picker"
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-label={t(STRINGS.section_picker.title_default, locale)}

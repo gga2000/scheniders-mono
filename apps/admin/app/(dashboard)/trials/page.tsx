@@ -55,7 +55,7 @@ interface Trial {
   balance_iqd: number;
   days_remaining: number;
   is_expired: boolean;
-  /** The shop's day on the Baghdad calendar, Day 0 on signup (lib/trial-shops). */
+  /** The shop's day on the Baghdad calendar, Day 1 on signup (lib/trial-day). */
   trial_day: number;
   /** Paused while on trial: its days still run, and free days wait until the pause is lifted. */
   paused: boolean;

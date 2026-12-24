@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written before November 2026. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../README.md).
+
 # Web Push (Phase 6B) — activation handoff
 
 Everything is **built + deployed**; push is **disarmed** until you set the secrets below. No code change needed to turn it on.

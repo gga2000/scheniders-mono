@@ -18,7 +18,6 @@ export const en: Record<string, string> = {
     "shield.danger.redRange": "Trust under 50",
     "shield.danger.yellowRange": "Trust 50 to 79",
     "shield.danger.greenRange": "80+ or a new customer",
-    "shield.name": "Shield",
     "shield.ringLabel": "Trust {score} of 100. Open the report.",
     "shield.band.new": "New customer",
     "shield.trust.label": "Trust score",
@@ -51,12 +50,9 @@ export const en: Record<string, string> = {
     "shield.band.red": "High risk",
     "shield.band.yellow": "Call first",
     "shield.band.green": "Low risk",
-    "shield.reviewTitle": "Shield review",
-    "shield.reviewSubtitle": "{name} · {phone}",
 
     "shield.section.network": "Other stores",
     "shield.section.history": "Last orders in other stores, oldest to newest",
-    "shield.section.own": "Your store",
 
     "shield.network.basis": "Based on {outcomes} finished orders in {stores} other stores",
     "shield.network.none": "No other store has enough history with this number yet. Shield shows it once 2 or more other stores have seen it.",
@@ -107,9 +103,6 @@ export const en: Record<string, string> = {
     "shield.excuse.sub": "Turn on \"Our fault\" when the store or the courier caused it. That order then costs nothing.",
     "shield.excuse.ourFault": "Our fault",
     "shield.excuse.failed": "Couldn't save. Try again.",
-    "shield.excuse.status.rejected": "Rejected",
-    "shield.excuse.status.cancelled": "Cancelled",
-    "shield.excuse.status.no_response": "No answer",
 
     "shield.home.callTitle": "{count} open orders from the last 14 days: call before you confirm",
     "shield.home.callTitle.one": "1 open order from the last 14 days: call before you confirm",

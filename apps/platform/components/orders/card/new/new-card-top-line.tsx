@@ -6,6 +6,7 @@ import { PrimeChip } from "../prime-chip";
 import { PaymentCheckButton } from "../payment-check-button";
 import { DeliverySlotChip } from "../delivery-slot-chip";
 import { GuaranteeChip } from "../guarantee-chip";
+import { OrderCodeChip } from "../order-code-chip";
 import { CourierNameChip } from "../courier-name-chip";
 import { ScheduledChip } from "./scheduled-chip";
 import { ImportanceChip } from "./importance-chip";
@@ -59,6 +60,7 @@ export function NewCardTopLine({ m }: { m: OrderCardModel }) {
                     #{order.sequence_number}
                 </span>
             )}
+            <OrderCodeChip orderId={order.id} />
             {(order.attribution || order.ad_channel) && <AdChannelBadge attribution={order.attribution} channel={order.ad_channel} />}
         </div>
     );

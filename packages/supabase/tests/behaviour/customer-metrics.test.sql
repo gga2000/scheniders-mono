@@ -197,6 +197,20 @@ SELECT pg_temp.step('original_order_id set');
 DELETE FROM public.orders WHERE id = 'b0000000-0000-0000-0000-000000000005';
 SELECT pg_temp.step('original hard-deleted');
 
+-- A swap that cost 5,000 more, then all 30,000 back: nothing is left as spent.
+INSERT INTO public.orders (id, tenant_id, order_id, customer_name, phone, price, items, status, created_at)
+VALUES ('b0000000-0000-0000-0000-000000000007', :t1, 'P-6301', 'P4', '07709000080', 25000, '[{"quantity": 1}]',
+        'completed', now() - interval '12 days');
+INSERT INTO public.orders (id, tenant_id, order_id, customer_name, phone, price, items, status, is_replacement, is_return, original_order_id, created_at)
+VALUES ('b0000000-0000-0000-0000-000000000008', :t1, 'RPL-6301-1', 'P4', '07709000080', 5000, '[{"quantity": 1}]',
+        'completed', true, false, 'b0000000-0000-0000-0000-000000000007', now() - interval '10 days'),
+       ('b0000000-0000-0000-0000-000000000009', :t1, 'RTN-6301-1', 'P4', '07709000080', -30000, '[{"quantity": 1}]',
+        'refund_delivered', false, true, 'b0000000-0000-0000-0000-000000000007', now() - interval '8 days');
+SELECT pg_temp.step('swapped piece refunded');
+DO $$ BEGIN
+    ASSERT (SELECT sum(spend_delta) FROM public.customer_order_facts WHERE norm_phone = '7709000080') = 0, 'spent money left behind';
+END $$;
+
 -- 5. Many customers at once.
 UPDATE public.orders SET status = 'delivered' WHERE tenant_id = :t2 AND status IN ('shipped', 'confirmed');
 SELECT pg_temp.step('bulk status change');

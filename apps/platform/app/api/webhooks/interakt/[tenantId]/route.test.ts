@@ -432,3 +432,13 @@ describe("a reply that is neither confirm nor cancel", () => {
         expect(inbound()).toHaveLength(1);
     });
 });
+
+describe("a database that does not answer", () => {
+    it("answers 500 so Interakt delivers the customer's tap again, instead of refusing it for good", async () => {
+        shopAddress(HOME, "growth");
+        db.rows("orders").push(order());
+        db.errors.tenant_integrations = { message: "timeout" };
+        expect((await post(press("تأكيد الطلب"))).status).toBe(500);
+        expect(find().status).toBe("contacted");
+    });
+});

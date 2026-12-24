@@ -4,10 +4,13 @@ import { useState, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
-import { CreateOrderModal } from "@/components/orders/create-order-modal";
-import { useOrderCrud } from "@/hooks/use-order-crud";
+import { LazyPart } from "@/components/layout/lazy-part";
+import { WindowLoading } from "@/components/layout/window-loading";
+import { useWarmWhenQuiet } from "@/hooks/use-warm-when-quiet";
 import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
 import { Plus, Download } from "lucide-react";
+import { DayBriefButton } from "@/components/day-brief/day-brief-button";
+import { greetingKey } from "@/lib/greeting";
 import { baghdadHour, ordersDrillQuery, type DateRangeKey } from "@/lib/analytics/dashboard-calculations";
 import { workQueueFromStatusCounts } from "@/lib/analytics/dashboard-work-queue";
 import { useGeoFacts } from "@/hooks/use-dashboard-order-facts";
@@ -58,9 +61,10 @@ const GovernorateCard = dynamic(() => import("@/components/dashboard/bento/gover
 const SeasonalityCard = dynamic(() => import("@/components/dashboard/bento/seasonality-card").then(mod => ({ default: mod.SeasonalityCard })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 const TeamAnnouncements = dynamic(() => import("@/components/dashboard/widgets/team-announcements").then(mod => ({ default: mod.TeamAnnouncements })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 
+const loadNewOrder = () => import("@/components/dashboard/new-order-window").then((m) => m.NewOrderWindow);
+
 export default function Home() {
-  // Creating an order needs no loaded book; the dashboard does not mount one.
-  const { createOrder } = useOrderCrud();
+  useWarmWhenQuiet(loadNewOrder);
   // ORD-2: every number on this page comes from the server. The orders list is a
   // window of the book (and loads on its own schedule), so nothing here reads it:
   // first paint waits for get_dashboard_metrics alone, behind a skeleton, and a
@@ -167,12 +171,7 @@ export default function Home() {
   }
 
   // The greeting follows Baghdad's clock, like every other boundary on the page.
-  const getGreeting = () => {
-    const hour = baghdadHour(new Date());
-    if (hour < 12) return t("dashboard.greeting.morning");
-    if (hour < 18) return t("dashboard.greeting.afternoon");
-    return t("dashboard.greeting.evening");
-  };
+  const getGreeting = () => t(greetingKey(baghdadHour(new Date())));
 
   const rangePlaceholder = rangeQuery.isError
     ? <WidgetLoadError onRetry={() => void rangeQuery.refetch()} />
@@ -228,14 +227,17 @@ export default function Home() {
         {/* Header */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">
-              {/* «صباح الخير، علي»: the language's own comma, and the name after the greeting in Arabic order. */}
-              <bdi>
-                {profile?.display_name
-                  ? t("dashboard.greeting.withName", { greeting: getGreeting(), name: profile.display_name })
-                  : getGreeting()}
-              </bdi>
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">
+                {/* «صباح الخير، علي»: the language's own comma, and the name after the greeting in Arabic order. */}
+                <bdi>
+                  {profile?.display_name
+                    ? t("dashboard.greeting.withName", { greeting: getGreeting(), name: profile.display_name })
+                    : getGreeting()}
+                </bdi>
+              </h1>
+              <DayBriefButton />
+            </div>
             <p className="text-muted mt-2 text-lg">
               {t("dashboard.subtitle")}
             </p>
@@ -432,10 +434,12 @@ export default function Home() {
           </div>
         </div>
 
-        <CreateOrderModal
-          open={isCreateModalOpen}
-          onClose={() => setIsCreateModalOpen(false)}
-          onCreate={createOrder}
+        <LazyPart
+          load={loadNewOrder}
+          when={isCreateModalOpen}
+          props={{ open: isCreateModalOpen, onClose: () => setIsCreateModalOpen(false) }}
+          onFail={() => setIsCreateModalOpen(false)}
+          fallback={<WindowLoading />}
         />
       </div>
     </div>

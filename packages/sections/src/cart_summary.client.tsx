@@ -14,7 +14,8 @@
 
 "use client";
 
-import { offerBasket, offerDiscount } from "./helpers/offer-basket";
+import { applyStoreCode, removeStoreCode } from "./helpers/store-code";
+import { codeOfferOn, liveOffersOf, offerBasket, offerDiscount } from "./helpers/offer-basket";
 import { useState } from "react";
 import {
   resolveI18n,
@@ -69,16 +70,20 @@ export function CartSummaryRender({
   const items = useCart((s) => s.items);
   const cartLoaded = useCartHydrated();
   const subtotal = useCart((s) => s.getTotal());
-  const couponCode = useCart((s) => s.couponCode);
-  const coupon = useCart((s) => s.coupon);
+  const storedCoupon = useCart((s) => s.coupon);
+  // While the offer the shopper's own code opens is on, an older typed code
+  // steps aside: the two never add up, and the checkout holds the same rule.
+  const keyOn = codeOfferOn(ctx.tenant);
+  const coupon = keyOn ? null : storedCoupon;
+  const couponCode = coupon?.code ?? null;
   const setCoupon = useCart((s) => s.setCoupon);
   const tenantId = ctx.tenant.id;
   const heading = resolveI18n(props.heading_i18n, locale);
   const checkoutLabel = resolveI18n(props.checkout_label_i18n, locale);
-  const [promoCode, setPromoCode] = useState(couponCode ?? "");
+  const [promoCode, setPromoCode] = useState((keyOn ? liveOffersOf(ctx.tenant)?.key?.code : couponCode) ?? "");
   const [promoStatus, setPromoStatus] = useState<
     "idle" | "applied" | "invalid"
-  >(couponCode ? "applied" : "idle");
+  >(keyOn || couponCode ? "applied" : "idle");
 
   const empty = items.length === 0;
   const line = cn("flex justify-between", readingRowClass(locale));
@@ -123,17 +128,21 @@ export function CartSummaryRender({
     const typed = promoCode.trim();
     if (!typed) {
       setCoupon(null);
+      if (keyOn) await removeStoreCode();
       setPromoStatus("idle");
       return;
     }
     // The store's codes are not in the page: ask the server about this one.
-    const params = new URLSearchParams({ tenant_id: tenantId, code: typed });
-    const answer = await fetch(`/api/coupon/validate?${params.toString()}`)
-      .then((r) => (r.ok ? (r.json() as Promise<{ valid: boolean; discount?: DiscountCode }>) : null))
-      .catch(() => null);
-    const found = answer?.valid === true && answer.discount ? answer.discount : null;
-    if (found && computeDiscount(subtotal, typed, [found])) {
-      setCoupon(found);
+    const answer = await applyStoreCode(tenantId, typed);
+    if (answer.kind === "key") {
+      setCoupon(null);
+      setPromoStatus("applied");
+      return;
+    }
+    if (answer.kind === "coupon" && computeDiscount(subtotal, typed, [answer.discount])) {
+      // One code at a time: the coupon replaces the shopper's other code.
+      if (keyOn) await removeStoreCode();
+      setCoupon(answer.discount);
       setPromoStatus("applied");
     } else {
       setCoupon(null);

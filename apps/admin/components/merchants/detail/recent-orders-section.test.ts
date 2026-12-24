@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { STATUS_TO_STAGE } from "@scheniders/shared/order-status";
+import { isOrderStatus, ORDER_STATUSES, ORDER_STATUS_WORDS } from "@scheniders/shared/order-status-words";
 import { REFUND_ORDER_WORDS } from "@scheniders/shared/refund-words";
 import { LoadFailure } from "@/lib/load-failure";
 
@@ -16,7 +17,7 @@ import { LoadFailure } from "@/lib/load-failure";
 let read: Record<string, unknown>;
 vi.mock("@/hooks/use-merchant-detail", () => ({ useMerchantRecentOrders: () => read }));
 
-const { ORDER_STATUS, orderStatus, RecentOrdersSection } = await import("./recent-orders-section");
+const { orderStatus, RecentOrdersSection } = await import("./recent-orders-section");
 const render = () => renderToStaticMarkup(createElement(RecentOrdersSection, { merchantId: "m1" }));
 
 beforeEach(() => {
@@ -72,7 +73,10 @@ describe("a shop's latest orders", () => {
 
   // Round 18: 129 "suspended" and 93 "refund_delivered" orders live were printed as raw keys.
   it("names every status an order can hold, never its raw key", () => {
-    expect(Object.keys(STATUS_TO_STAGE).filter((status) => !ORDER_STATUS[status])).toEqual([]);
+    expect(Object.keys(STATUS_TO_STAGE).filter((status) => !isOrderStatus(status))).toEqual([]);
+    for (const status of ORDER_STATUSES) {
+      expect(orderStatus({ status, is_return: false }).word).toBe(ORDER_STATUS_WORDS.en[status]);
+    }
     read = {
       ...read,
       data: {
@@ -128,6 +132,8 @@ describe("a shop's latest orders", () => {
   it("says the merchant app's Arabic status words when asked in Arabic", () => {
     expect(orderStatus({ status: "delivered", is_return: false }, "ar").word).toBe("تم التوصيل");
     expect(orderStatus({ status: "in_transit", is_return: true }, "ar").word).toBe(REFUND_ORDER_WORDS.ar.in_transit);
-    expect(Object.keys(STATUS_TO_STAGE).filter((status) => !ORDER_STATUS[status]?.ar)).toEqual([]);
+    for (const status of ORDER_STATUSES) {
+      expect(orderStatus({ status, is_return: false }, "ar").word).toBe(ORDER_STATUS_WORDS.ar[status]);
+    }
   });
 });

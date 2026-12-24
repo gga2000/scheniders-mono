@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-11-16. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # Merchant support, wave 1
 
 Date: 2026-11-16. Asked by Ali: "heavily focus on customer service", let the team give world-class support to subscribed merchants.

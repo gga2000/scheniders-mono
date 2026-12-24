@@ -39,8 +39,9 @@ export function useScrollEdgeFade(): { ref: (node: HTMLElement | null) => void; 
         const observeRows = () => {
             resize.disconnect();
             resize.observe(el);
+            // Watching reports each size once at the start, after the browser has laid
+            // the page out. Measuring here instead forced a layout of its own.
             for (const child of Array.from(el.children)) resize.observe(child);
-            update();
         };
         const rows = new MutationObserver(observeRows);
         observeRows();
