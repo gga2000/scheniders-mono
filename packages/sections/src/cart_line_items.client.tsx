@@ -22,7 +22,8 @@ import { formatPieces, formatPrice } from "./helpers/format";
 import { useCart } from "./helpers/cart-store";
 import { readsRtl } from "./helpers/reading";
 import { SOFT_RECEIPT } from "./helpers/soft-commerce";
-import { cn } from "./helpers/utils";
+import { QuantityNumber } from "./helpers/quantity-number";
+import { cn, PRESSABLE } from "./helpers/utils";
 import { EmptyCartState } from "./helpers/empty-cart";
 import { GiftWrapToggle } from "./helpers/gift-wrap-toggle.client";
 import type { ClientSectionContext } from "./_types";
@@ -194,7 +195,7 @@ export function CartLineItemsRender({
                       )
                     }
                     aria-label={resolveI18n(STRINGS.decrease, locale)}
-                    className="min-w-11 min-h-11 flex items-center justify-center"
+                    className={cn("min-w-11 min-h-11 flex items-center justify-center", PRESSABLE)}
                   >
                     <MaterialIcon name="remove" className="text-base" />
                   </button>
@@ -202,7 +203,7 @@ export function CartLineItemsRender({
                     aria-live="polite"
                     className="min-w-7 text-center font-display font-black text-sm tabular-nums"
                   >
-                    {item.quantity}
+                    <QuantityNumber value={item.quantity} />
                   </span>
                   <button
                     type="button"
@@ -215,7 +216,7 @@ export function CartLineItemsRender({
                       )
                     }
                     aria-label={resolveI18n(STRINGS.increase, locale)}
-                    className="min-w-11 min-h-11 flex items-center justify-center"
+                    className={cn("min-w-11 min-h-11 flex items-center justify-center", PRESSABLE)}
                   >
                     <MaterialIcon name="add" className="text-base" />
                   </button>
@@ -306,18 +307,18 @@ function SoftCartLines({
                     type="button"
                     onClick={() => onQuantity(item, item.quantity - 1)}
                     aria-label={resolveI18n(STRINGS.decrease, locale)}
-                    className="flex min-h-11 min-w-11 items-center justify-center text-bk-ink"
+                    className={cn("flex min-h-11 min-w-11 items-center justify-center text-bk-ink", PRESSABLE)}
                   >
                     <MaterialIcon name="remove" className="text-base" />
                   </button>
                   <span aria-live="polite" className="min-w-7 text-center font-bk-display text-sm font-black tabular-nums text-bk-ink">
-                    {item.quantity}
+                    <QuantityNumber value={item.quantity} />
                   </span>
                   <button
                     type="button"
                     onClick={() => onQuantity(item, item.quantity + 1)}
                     aria-label={resolveI18n(STRINGS.increase, locale)}
-                    className="flex min-h-11 min-w-11 items-center justify-center text-bk-ink"
+                    className={cn("flex min-h-11 min-w-11 items-center justify-center text-bk-ink", PRESSABLE)}
                   >
                     <MaterialIcon name="add" className="text-base" />
                   </button>

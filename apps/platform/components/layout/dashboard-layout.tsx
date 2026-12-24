@@ -15,6 +15,7 @@ import { BillingLockGate } from "@/components/billing/billing-lock-gate";
 import { ComputerSetupGate } from "@/components/computer-setup/computer-setup-gate";
 import { AmbientBackdrop } from "./ambient-backdrop";
 import { usePageTabTitle } from "@/hooks/use-page-tab-title";
+import { useJustChanged } from "@/hooks/use-just-changed";
 
 // Sidebar state context — lets child pages know if the sidebar is expanded
 const SidebarContext = createContext<{ sidebarExpanded: boolean; setMobileMenuOpen?: (open: boolean) => void }>({ sidebarExpanded: false });
@@ -23,6 +24,8 @@ export function useSidebar() { return useContext(SidebarContext); }
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     usePageTabTitle();
+    // The first page shows at once; pages opened from it fade in.
+    const moved = useJustChanged(pathname);
     // The saved preference, server-safe (hooks/use-sidebar-collapsed.ts). The
     // sidebar is keyed on `hydrated` so the saved state replaces the server's
     // default by a fresh mount, not by an animation on every page load.
@@ -154,7 +157,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                         isMobile={isMobile}
                     />
 
-                    <div key={pathname} className="max-w-[1800px] mx-auto">
+                    <div key={pathname} className={cn("max-w-[1800px] mx-auto", moved && "motion-page-in")}>
                         <PageGuard>
                             <BillingLockGate>{children}</BillingLockGate>
                         </PageGuard>

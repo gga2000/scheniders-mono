@@ -28,6 +28,8 @@
     "./prompt-dialog": "./src/prompt-dialog.tsx",
     "./turnstile": "./src/turnstile.tsx",
     "./google-mark": "./src/google-mark.tsx",
+    "./drawn-tick": "./src/drawn-tick.tsx",
+    "./motion": "./src/motion.ts",
     "./rail-stack": "./src/rail-stack.tsx",
     "./styles": "./src/styles/index.css"
   },

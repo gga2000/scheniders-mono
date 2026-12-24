@@ -16,6 +16,7 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 import { NewOrderAlerts } from "@/components/orders/new-order-alerts";
 import { AppDeviceLink } from "@/components/android/app-device-link";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { MotionProvider } from "@/components/providers/motion-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import { RoleProvider } from "@/components/providers/role-provider";
@@ -117,6 +118,7 @@ export default function RootLayout({
                   <RoleProvider>
                     <FinancialVisibilityProvider>
                       <LanguageProvider>
+                        <MotionProvider>
                         <SupportViewBanner />
                         {/* App-wide new-order pop-up, worded in the app language. */}
                         <NewOrderAlerts />
@@ -135,6 +137,7 @@ export default function RootLayout({
                         {/* Inside the language provider so toast chrome
                             (the close button's name) follows the app language. */}
                         <Toaster />
+                        </MotionProvider>
                       </LanguageProvider>
                     </FinancialVisibilityProvider>
                   </RoleProvider>
