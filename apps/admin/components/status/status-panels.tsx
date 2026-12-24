@@ -7,7 +7,8 @@ import { EmptyState, IconTile, MeterRow, Panel, ToneChip } from "@/components/sh
 import { useSupportPush } from "@/hooks/use-support-push";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatDayTime } from "@/lib/format";
-import { FEW_OPENS, RULE_DAYS, type PageOpenSummary } from "@/lib/page-open-summary";
+import { pageNameAr } from "@/lib/admin-menu";
+import { FEW_OPENS, RULE_DAYS, type PageOpenLine, type PageOpenSummary } from "@/lib/page-open-summary";
 import { PARTS, partName, type Part } from "@/lib/system-status";
 import { lastedWords, type Incident } from "@/lib/system-status-board";
 import { cn } from "@/lib/utils";
@@ -15,7 +16,7 @@ import { cn } from "@/lib/utils";
 const BUTTON =
   "inline-flex items-center justify-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-3.5 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-60";
 const DARK_BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-[#1E1E1E] px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#2D2D2D] disabled:opacity-60 dark:bg-white dark:text-[#1E1E1E]";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-[#1E1E1E] px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#2D2D2D] disabled:bg-foreground/10 disabled:text-foreground/60 dark:bg-white dark:text-[#1E1E1E] dark:disabled:bg-foreground/10 dark:disabled:text-foreground/60";
 
 /** The red stretches of the last 35 days, newest first: open ones on top in red, fixed ones grey. */
 export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; nowMs: number }) {
@@ -23,7 +24,7 @@ export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; no
   const t = useT();
   const now = new Date(nowMs);
   return (
-    <Panel title={t("What happened lately", "شنو صار مؤخراً")} aside={<span className="text-xs text-foreground/60">{t("35 days", "35 يوم")}</span>}>
+    <Panel title={t("What happened lately", "شنو صار هالفترة")} aside={<span className="name-dir text-xs text-foreground/70">{t("35 days", "35 يوم")}</span>}>
       {incidents.length === 0 ? (
         <EmptyState icon={CheckCircle2} title={t("Nothing stopped", "ماكو شي وكف")}>
           {t("A part that stops shows here, with when it started and how long it lasted.", "أي جزء يوكف يطلع هنا، وياه وكت ما بدا وشكد طوّل.")}
@@ -33,9 +34,10 @@ export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; no
           {incidents.map((incident) => {
             const open = incident.ended_at === null;
             const started = Date.parse(incident.started_at);
+            // A red stretch of orders ends with an order or with its busy hour, so it is never called fixed.
             const meta = open
               ? `${formatDayTime(incident.started_at, now, lang)} · ${t("still open", "بعده واكف")}`
-              : `${formatDayTime(incident.started_at, now, lang)} · ${t("lasted", "طوّل")} ${lastedWords(started, Date.parse(incident.ended_at ?? incident.started_at), lang)} · ${t("fixed", "تصلّح")}`;
+              : `${formatDayTime(incident.started_at, now, lang)} · ${t("lasted", "طوّل")} ${lastedWords(started, Date.parse(incident.ended_at ?? incident.started_at), lang)}${incident.part === "orders" ? "" : ` · ${t("fixed", "تصلّح")}`}`;
             return (
               <li key={`${incident.part}-${incident.started_at}`} className="flex items-start gap-3">
                 <span
@@ -47,6 +49,12 @@ export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; no
                     {partName(incident.part, lang)}
                     {lang === "en" && <span className="font-normal text-foreground/80">, {incident.fact}</span>}
                   </p>
+                  {/* The reason is stored in English only. */}
+                  {lang === "ar" && incident.fact && (
+                    <p lang="en" className="text-xs text-foreground/80">
+                      {incident.fact}
+                    </p>
+                  )}
                   <p className="text-xs text-foreground/70">{meta}</p>
                 </div>
               </li>
@@ -90,7 +98,7 @@ export function AlertsPanel({ test }: { test?: TestAlertTools }) {
         <li className="flex items-start gap-3">
           <IconTile icon={Sunrise} tone="amber" size="sm" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">{t("Morning brief, 9:00 AM", "ملخص الصبح، الساعة 9")}</p>
+            <p className="text-sm font-semibold text-foreground">{t("Morning brief, at 09:00", "ملخص الصبح، الساعة 9")}</p>
             <p className="text-xs text-foreground/70">
               {t(
                 "Yesterday's new shops, orders, sales and money added, today's trials and receipts, and this page in one line.",
@@ -181,9 +189,9 @@ export function OffPanel({
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-foreground">{partName(o.part, lang)}</p>
                 <p className="text-xs text-foreground/70">
-                  {o.note ? `${o.note} · ` : ""}
-                  {t("since", "من")} {formatDayTime(o.off_since, new Date(nowMs), lang)}
+                  {t("Since", "من")} {formatDayTime(o.off_since, new Date(nowMs), lang)}
                 </p>
+                {o.note && <p className="text-xs text-foreground/70">{o.note}</p>}
               </div>
               {tools && (
                 <button
@@ -232,7 +240,7 @@ export function OffPanel({
             maxLength={200}
             onChange={(event) => setNote(event.target.value)}
             placeholder={t("Why, in a few words", "ليش، بكم كلمة")}
-            className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground placeholder:text-foreground/50"
+            className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground placeholder:text-foreground/60"
           />
           <button type="submit" className={DARK_BUTTON} disabled={picked === "" || tools.switching}>
             {tools.switching && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
@@ -244,17 +252,25 @@ export function OffPanel({
   );
 }
 
+/** The barely opened pages shown before "more". */
+const FEW_SHOWN = 6;
+
 /**
  * Which pages staff open (the page-open rule): the most opened, and the menu
  * pages under 5 opens in two weeks, to fix or fold into another page.
  */
 export function PageOpensPanel({ summary, failed }: { summary: PageOpenSummary | null; failed: boolean }) {
   const t = useT();
+  const lang = useConsoleLang();
+  const [allFew, setAllFew] = useState(false);
+  const nameOf = (line: PageOpenLine) => (lang === "ar" ? pageNameAr(line.page) : null) ?? line.label;
+  const few = summary?.few ?? [];
+  const shownFew = allFew ? few : few.slice(0, FEW_SHOWN);
   const top = summary?.pages.slice(0, 8) ?? [];
   const max = top[0]?.opens ?? 0;
 
   return (
-    <Panel title={t("Pages staff open", "الصفحات اللي يفتحها الفريق")} aside={<span className="text-xs text-foreground/60">{t(`${RULE_DAYS} days`, `${RULE_DAYS} يوم`)}</span>}>
+    <Panel title={t("Pages staff open", "الصفحات اللي يفتحها الفريق")} aside={<span className="name-dir text-xs text-foreground/70">{t(`${RULE_DAYS} days`, `${RULE_DAYS} يوم`)}</span>}>
       {summary === null && failed ? (
         <p className="text-sm text-[var(--ink-red)]">{t("Could not load the counts.", "ما كدرنا نقرا العد.")}</p>
       ) : summary === null ? (
@@ -269,8 +285,8 @@ export function PageOpensPanel({ summary, failed }: { summary: PageOpenSummary |
             {top.map((line) => (
               <MeterRow
                 key={line.page}
-                label={line.label}
-                labelTitle={line.people.length > 0 ? `${line.label}: ${line.people.join(", ")}` : line.label}
+                label={nameOf(line)}
+                labelTitle={line.people.length > 0 ? `${nameOf(line)}: ${line.people.join(", ")}` : nameOf(line)}
                 value={line.opens}
                 max={max}
               />
@@ -284,21 +300,34 @@ export function PageOpensPanel({ summary, failed }: { summary: PageOpenSummary |
                   `الصفحات اللي تنفتح أقل من ${FEW_OPENS} مرات تطلع هنا بعد ما نعد أسبوعين.`,
                 )}
               </p>
-            ) : summary.few.length === 0 ? (
+            ) : few.length === 0 ? (
               <p className="text-xs text-[var(--ink-green)]">{t("Every menu page is used.", "كل صفحات القائمة مستعملة.")}</p>
             ) : (
               <>
-                <p className="mb-1.5 text-xs font-semibold text-[var(--ink-amber)]">
+                <p className="mb-1.5 text-xs font-semibold text-foreground/80">
                   {t(`Under ${FEW_OPENS} opens: fix or fold into another page`, `أقل من ${FEW_OPENS} مرات: صلّحها أو ادمجها بصفحة ثانية`)}
                 </p>
                 <ul className="flex flex-wrap gap-1.5">
-                  {summary.few.map((line) => (
+                  {shownFew.map((line) => (
                     <li key={line.page}>
-                      <ToneChip tone="amber" title={line.page}>
-                        {line.label} · {line.opens}
+                      <ToneChip tone="grey" title={line.page}>
+                        <span className="name-dir">{nameOf(line)}</span>
+                        <span className="tabular-nums">{line.opens}</span>
                       </ToneChip>
                     </li>
                   ))}
+                  {few.length > FEW_SHOWN && (
+                    <li>
+                      <button
+                        type="button"
+                        aria-expanded={allFew}
+                        onClick={() => setAllFew(!allFew)}
+                        className="rounded-full px-2.5 py-1 text-xs font-semibold text-foreground underline-offset-2 hover:underline"
+                      >
+                        {allFew ? t("Show less", "أقل") : t(`${few.length - FEW_SHOWN} more`, `${few.length - FEW_SHOWN} بعد`)}
+                      </button>
+                    </li>
+                  )}
                 </ul>
               </>
             )}

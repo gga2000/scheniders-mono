@@ -46,7 +46,12 @@ function pct(share: number): string {
  * change label) shrank only that row's bar track and broke the staircase. Fixed widths keep every
  * track the same length, so the bars line up to the pixel.
  */
-const ROW = "grid w-full grid-cols-[190px_minmax(0,1fr)_112px_200px] items-center gap-x-[18px]";
+const ROW = "grid w-full grid-cols-[190px_minmax(0,1fr)_112px_200px] items-center gap-x-[18px] "
+    // On a phone: name and amount side by side, the share under the name, the bar thin across the bottom.
+    + "max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 "
+    + "max-md:[&>*:nth-child(2)]:col-span-2 max-md:[&>*:nth-child(2)]:row-start-3 max-md:[&>*:nth-child(2)]:h-2 "
+    + "max-md:[&>*:nth-child(3)]:col-start-1 max-md:[&>*:nth-child(3)]:row-start-2 max-md:[&>*:nth-child(3)]:justify-self-start "
+    + "max-md:[&>*:nth-child(4)]:col-start-2 max-md:[&>*:nth-child(4)]:row-start-1 max-md:[&>*:nth-child(4)]:row-span-2";
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
 /**
@@ -141,9 +146,9 @@ export function ProfitStatement({ summary, statement, previous, onOpenTab }: Pro
                 {/* With nothing sold the bar is the bare track the cost rows draw on, not a full dark bar for zero. */}
                 <span className={cn("h-[30px] rounded-[9px]", statement.sales > 0 ? "bg-stone-900 dark:bg-stone-100" : "bg-stone-500/10")} />
                 <span className="whitespace-nowrap text-right text-[13px] tabular-nums text-muted" dir={dir}>
-                    {t("fin.strip.sales.note", { n: formatWhole(statement.orders), count: statement.orders })}
+                    <bdi>{t("fin.strip.sales.note", { n: formatWhole(statement.orders), count: statement.orders })}</bdi>
                 </span>
-                <span className="flex items-baseline justify-end gap-3">
+                <span className="flex items-baseline justify-end gap-3 max-md:flex-col-reverse max-md:items-end max-md:gap-0.5">
                     {salesChange !== null && (
                         <span data-change="sales">
                             <ChangeChip value={salesChange} surface="card" />
@@ -194,7 +199,7 @@ export function ProfitStatement({ summary, statement, previous, onOpenTab }: Pro
                                 {statement.sales > 0 ? t("fin.line.ofSales", { pct: sharesOfSales.lines.get(line.id) ?? pct(line.share) }) : ""}
                             </span>
                             <span className="flex flex-col items-end">
-                                <span className="flex items-baseline justify-end gap-3">
+                                <span className="flex items-baseline justify-end gap-3 max-md:flex-col-reverse max-md:items-end max-md:gap-0.5">
                                     {lineChange !== null && (
                                         <span data-change={line.id}>
                                             <ChangeChip value={lineChange} lowerIsBetter surface="card" />
@@ -251,7 +256,7 @@ export function ProfitStatement({ summary, statement, previous, onOpenTab }: Pro
                 </div>
             )}
 
-            <div className="mt-3 flex items-end justify-between gap-6 border-t-2 border-foreground pt-4" data-line="net">
+            <div className="mt-3 flex items-end justify-between gap-6 max-md:flex-col max-md:items-start max-md:gap-2 border-t-2 border-foreground pt-4" data-line="net">
                 <div className="min-w-0">
                     <div className="text-left text-[17px] font-bold text-foreground" dir={dir}>{t("fin.line.net")}</div>
                     {/* What stays of each 1,000, only when the green row above does not already show it as a share of sales. */}
@@ -312,7 +317,7 @@ export function ProfitStatement({ summary, statement, previous, onOpenTab }: Pro
                         {refundsOpen > 0 && (
                             <li className="text-left" dir={dir} data-testid="statement-refunds-open">
                                 <span>
-                                    {t("fin.statement.refundsOpen", { amount: money(-summary.cash.statement.returns_open) })}
+                                    <bdi>{t("fin.statement.refundsOpen", { amount: money(-summary.cash.statement.returns_open) })}</bdi>
                                 </span>
                                 <a
                                     href={`#${COURIER_PAYMENTS_ID}`}
@@ -326,7 +331,7 @@ export function ProfitStatement({ summary, statement, previous, onOpenTab }: Pro
                         {feePending > 0 && (
                             <li className="text-left" dir={dir} data-testid="statement-fee-pending">
                                 <span>
-                                    {t("fin.statement.feePending", { n: formatWhole(feePending), count: feePending })}
+                                    <bdi>{t("fin.statement.feePending", { n: formatWhole(feePending), count: feePending })}</bdi>
                                 </span>
                                 {feePendingListed && (
                                     <a

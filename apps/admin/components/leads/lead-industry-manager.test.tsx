@@ -213,7 +213,7 @@ describe("LeadIndustryManager edit", () => {
 describe("LeadIndustryManager add form", () => {
   it("gives the right-to-left Arabic name box a hint with no Latin letters", async () => {
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "Add Industry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add industry" }));
 
     const arabic = screen.getByPlaceholderText("مثال: أزياء");
     expect(arabic.getAttribute("dir")).toBe("rtl");

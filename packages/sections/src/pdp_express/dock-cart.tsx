@@ -10,6 +10,7 @@
 
 import { cn } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
+import { useEarlyTap } from "../helpers/use-early-tap";
 import { useExpressCartAdd, type CartAddOutcome, type CartNote } from "./cart-action";
 import { DockBagIcon } from "./dock-icons";
 import { DOCK_LABEL, DOCK_SEGMENT } from "./dock-style";
@@ -29,6 +30,7 @@ export function DockCartSegment({
   onAdded: (outcome: CartAddOutcome) => void;
 }) {
   const add = useExpressCartAdd(m, onAdded);
+  const earlyTap = useEarlyTap(add);
   const rtl = readsRtl(locale);
   const count = note !== null && note.inCart > 0 ? note.inCart : null;
 
@@ -38,6 +40,7 @@ export function DockCartSegment({
       onClick={add}
       disabled={m.submitting}
       data-cart-add=""
+      {...earlyTap}
       className={cn(DOCK_SEGMENT, "w-[72px] disabled:cursor-not-allowed disabled:opacity-50")}
     >
       <span aria-hidden="true" className="relative">

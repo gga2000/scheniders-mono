@@ -28,6 +28,8 @@
 --       renewals ...), a state filter keeps only that state, and search finds
 --       a shop by name, phone and shop number while the bar stays whole;
 --     * a shop carries its named staff member and its latest call.
+--   What the waiting ideas wait for (admin_build_gates): paying shops, shops,
+--   couriers and the first payment, without ours and the demo.
 --
 -- Runs in CI through run.sh. DO NOT RUN AGAINST PRODUCTION.
 -- RESULT: one row, 'ALL ASSERTIONS PASSED', or an error that lists every
@@ -144,6 +146,7 @@ DO $$
 DECLARE
     _r record;
     _desk jsonb;
+    _exact uuid;
     _first jsonb;
 BEGIN
     FOR _r IN
@@ -167,9 +170,11 @@ BEGIN
         (SELECT sum(value::int) FROM jsonb_each_text(_desk -> 'counts')) = 15);
     PERFORM pg_temp.check('desk: paying chip = 3', (_desk -> 'counts' ->> 'paying')::int = 3);
     PERFORM pg_temp.check('desk: renew_short chip = 2', (_desk -> 'counts' ->> 'renew_short')::int = 2);
-    -- Paid months that cover now: the 3 paying, the 2 short, renewal off = 6. On hold and the demo store never count.
-    PERFORM pg_temp.check('bar: paying = 6, got ' || (_desk -> 'bar' ->> 'paying'), (_desk -> 'bar' ->> 'paying')::int = 6);
-    -- starter 9,000 + growth 25,000 x 4 + the waiting professional 89,000.
+    -- Paid months that cover now: the 3 paying, the 2 short, renewal off, and the
+    -- shop on hold inside a month it paid = 7, the same shops the Paying page, the goal and staff pay count.
+    -- The demo store never counts.
+    PERFORM pg_temp.check('bar: paying = 7, got ' || (_desk -> 'bar' ->> 'paying'), (_desk -> 'bar' ->> 'paying')::int = 7);
+    -- starter 9,000 + growth 25,000 x 4 + the waiting professional 89,000; a shop on hold is not charged again.
     PERFORM pg_temp.check('bar: plan prices = 198,000, got ' || (_desk -> 'bar' ->> 'plan_prices_iqd'), (_desk -> 'bar' ->> 'plan_prices_iqd')::int = 198000);
     PERFORM pg_temp.check('bar: renews in 7 days = 3, short 2',
         (_desk -> 'bar' ->> 'renews_7d')::int = 3 AND (_desk -> 'bar' ->> 'renews_7d_short')::int = 2);
@@ -216,6 +221,24 @@ BEGIN
     _desk := public.admin_subscription_desk(_plan => 'starter');
     PERFORM pg_temp.check('plan filter: one Start shop', (_desk ->> 'all')::int = 1);
 
+    -- What the waiting ideas wait for (admin_build_gates) -------------------------
+    SET LOCAL ROLE service_role;
+    BEGIN
+        _desk := public.admin_build_gates();
+    EXCEPTION WHEN insufficient_privilege THEN
+        _desk := NULL;
+    END;
+    RESET ROLE;
+    PERFORM pg_temp.check('gates: paying shops hold a paid month, whatever their state; ours never counts', (_desk ->> 'paying')::int = 7);
+    PERFORM pg_temp.check('gates: every shop but ours and the one that left', (_desk ->> 'shops')::int = 13);
+    PERFORM pg_temp.check('gates: Prime is the one courier linked', (_desk ->> 'couriers')::int = 1);
+    PERFORM pg_temp.check('gates: the first payment ever',
+        (_desk ->> 'first_paid_at')::timestamptz = (SELECT min(p.paid_at) FROM public.paid_plan_months() p));
+    PERFORM pg_temp.check('gates: only the service role reads them',
+        NOT has_function_privilege('anon', 'public.admin_build_gates(timestamptz)', 'EXECUTE')
+        AND NOT has_function_privilege('authenticated', 'public.admin_build_gates(timestamptz)', 'EXECUTE')
+        AND has_function_privilege('service_role', 'public.admin_build_gates(timestamptz)', 'EXECUTE'));
+
     -- The service role, as the console calls it ----------------------------------
     -- It may not read auth.users itself (16 Dec: the list could not load).
     SET LOCAL ROLE service_role;
@@ -228,6 +251,17 @@ BEGIN
     PERFORM pg_temp.check('service role: reads the desk, sign-in times included',
         (_desk ->> 'all')::int = 15
         AND (_desk -> 'shops' -> 0 ->> 'last_seen_at')::timestamptz BETWEEN now() - interval '3 hours' AND now() - interval '1 hour');
+
+    -- Add-ons are part of what the renewal takes (money audit B6): the shop
+    -- with exactly 25,000 bought 2 extra members, so its month is 35,000.
+    INSERT INTO public.tenant_addons (tenant_id, kind, quantity)
+    SELECT id, 'extra_member', 2 FROM tt_shops WHERE name = 'renews in 3, exact' RETURNING tenant_id INTO _exact;
+    SET LOCAL ROLE service_role;
+    SELECT to_jsonb(s) INTO _desk FROM public.admin_subscription_states() s
+     WHERE s.tenant_id = _exact;
+    RESET ROLE;
+    PERFORM pg_temp.check('add-ons: 35,000 to renew, 10,000 short, got ' || _desk::text,
+        _desk ->> 'state' = 'renew_short' AND (_desk ->> 'plan_price_iqd')::int = 35000 AND (_desk ->> 'short_iqd')::numeric = 10000);
 END $$;
 
 DO $$

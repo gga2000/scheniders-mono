@@ -2,7 +2,7 @@
 
 import { Suspense, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { Loader2, MessageSquareText } from "lucide-react";
+import { MessageSquareText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { waitingBadge } from "@/lib/admin-menu";
 import { useSupportCase, useSupportCases, useSupportNeedsUs, useSupportTasks } from "@/hooks/use-support-cases";
@@ -17,6 +17,7 @@ import { SupportNoticeBar } from "@/components/support/support-notice-bar";
 import { SupportTabCount } from "@/components/support/support-tab-count";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
+import { PageHead, SkeletonRows } from "@/components/shared/kit";
 import { waitingOnUsLine, type ScoreboardDays } from "@/lib/support";
 import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT } from "@/lib/console-lang";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
@@ -49,6 +50,18 @@ export default function SupportPage() {
         </Suspense>
       </div>
     </ConsoleLangProvider>
+  );
+}
+
+/** The shape of a conversation while the first read is on its way. */
+function ConversationSkeleton() {
+  return (
+    <div className="flex h-full flex-col justify-end gap-3 p-4" aria-busy="true">
+      {["w-1/2", "ml-auto w-2/5", "w-3/5", "ml-auto w-1/2"].map((place) => (
+        <div key={place} className={cn("h-14 rounded-2xl bg-foreground/[0.05] motion-safe:animate-pulse", place)} />
+      ))}
+      <div className="mt-2 h-14 rounded-xl bg-foreground/[0.05] motion-safe:animate-pulse" />
+    </div>
   );
 }
 
@@ -105,14 +118,10 @@ function SupportInbox({ langSwitch }: { langSwitch: ReactNode }) {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-semibold text-foreground">{t("Support", "الدعم")}</h1>
-          <p className="text-[13px] text-foreground/70">
-            {waitingOnUsLine({ count: list.data?.waitingOnUs, isError: list.isError && list.data === undefined }, lang)}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+      <PageHead
+        title={t("Support", "الدعم")}
+        note={waitingOnUsLine({ count: list.data?.waitingOnUs, isError: list.isError && list.data === undefined }, lang)}
+      >
           <SupportAlertsToggle />
           {langSwitch}
           <div className="inline-flex rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] p-1">
@@ -125,18 +134,17 @@ function SupportInbox({ langSwitch }: { langSwitch: ReactNode }) {
                   setSelectedId(null);
                 }}
                 className={cn(
-                  "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
+                  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors",
                   view === v.id ? "bg-foreground text-background" : "text-foreground-muted hover:text-foreground",
                 )}
               >
                 {t(v.label, v.labelAr)}
-                {v.id === "needs" && <SupportTabCount badge={needsUs} tone="bg-amber-500/15 text-[var(--ink-amber)]" />}
-                {v.id === "today" && <SupportTabCount badge={myCalls} tone="bg-sky-500/15 text-[var(--ink-blue)]" />}
+                {v.id === "needs" && <SupportTabCount badge={needsUs} selected={view === "needs"} tone="bg-amber-500/15 text-[var(--ink-amber)]" />}
+                {v.id === "today" && <SupportTabCount badge={myCalls} selected={view === "today"} tone="bg-sky-500/15 text-[var(--ink-blue)]" />}
               </button>
             ))}
           </div>
-        </div>
-      </div>
+      </PageHead>
 
       <SupportNoticeBar />
 
@@ -175,7 +183,9 @@ function SupportInbox({ langSwitch }: { langSwitch: ReactNode }) {
           </div>
 
           <div className={PANE}>
-            {activeId === null ? (
+            {activeId === null && list.isLoading ? (
+              <ConversationSkeleton />
+            ) : activeId === null ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-foreground/70">
                 <MessageSquareText className="h-10 w-10" />
                 <p className="text-sm font-medium">
@@ -215,15 +225,15 @@ function SupportInbox({ langSwitch }: { langSwitch: ReactNode }) {
                 </div>
               </div>
             ) : (
-              <div className="flex h-full items-center justify-center">
-                <Loader2 className="h-6 w-6 animate-spin text-foreground/70" />
-              </div>
+              <ConversationSkeleton />
             )}
           </div>
 
           <div className={PANE}>
             {detail.data && activeId !== null ? (
               <SupportShopCard shop={detail.data.shop} caseId={detail.data.case.id} />
+            ) : list.isLoading || detail.isLoading ? (
+              <SkeletonRows count={6} row="h-9" className="p-4" />
             ) : (
               <div className="flex h-full items-center justify-center p-6 text-center text-sm text-foreground/70">
                 {t("The shop's plan, wallet and orders show here.", "خطة المتجر ومحفظته وطلباته تطلع هنا.")}

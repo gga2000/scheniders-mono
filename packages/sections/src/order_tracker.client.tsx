@@ -50,7 +50,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, ChunkyLink, MaterialIcon } from "./helpers/primitives";
 import { formatPieces } from "./helpers/format";
 import { readsRtl } from "./helpers/reading";
-import { cn } from "./helpers/utils";
+import { FIELD_BORDER, cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "./helpers/whatsapp";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./order_tracker";
@@ -109,7 +109,7 @@ const STRINGS = {
   },
   errNotFound: {
     en: "No order matches those details.",
-    ar: "ماكو طلب بهذي المعلومات.",
+    ar: "ماكو طلب بهاي المعلومات.",
     ku: "هیچ داواکارییەک بەم زانیارییانە نەدۆزرایەوە.",
   },
   errRate: {
@@ -529,7 +529,7 @@ export function OrderTrackerRender({
     "w-full px-3 py-3 font-body text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus";
   const inputStyle: React.CSSProperties = {
     backgroundColor: "var(--bk-surface, #ffffff)",
-    border: INK_BORDER,
+    border: FIELD_BORDER,
     borderRadius: "var(--bk-radius-input, 0.75rem)",
     color: "var(--bk-ink, #1a1a1a)",
   };

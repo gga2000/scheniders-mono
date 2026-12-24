@@ -20,9 +20,10 @@ import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { formatPieces, formatPrice } from "./helpers/format";
 import { useCart } from "./helpers/cart-store";
-import { readsRtl } from "./helpers/reading";
+import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { SOFT_RECEIPT } from "./helpers/soft-commerce";
-import { cn } from "./helpers/utils";
+import { QuantityNumber } from "./helpers/quantity-number";
+import { cn, PRESSABLE } from "./helpers/utils";
 import { EmptyCartState } from "./helpers/empty-cart";
 import { GiftWrapToggle } from "./helpers/gift-wrap-toggle.client";
 import type { ClientSectionContext } from "./_types";
@@ -103,7 +104,8 @@ export function CartLineItemsRender({
     <section className="px-4 py-bk-section-dense">
       <CenteredSectionHeader
         as="h1"
-        align="start"
+        align="reading"
+        locale={locale}
         title={resolveI18n(STRINGS.heading, locale)}
         subtitle={itemCountLine(itemCount, locale)}
         className="mb-bk-md"
@@ -114,7 +116,7 @@ export function CartLineItemsRender({
           return (
             <li
               key={`${item.product_id}-${item.variant_id ?? "default"}-${item.line_key ?? ""}`}
-              className="p-bk-sm flex gap-bk-sm items-center"
+              className={cn("p-bk-sm flex gap-bk-sm items-center", readingRowClass(locale))}
               style={{
                 backgroundColor: RAISED_CARD_BG,
                 border: INK_BORDER,
@@ -151,8 +153,8 @@ export function CartLineItemsRender({
                   )}
                 </div>
               )}
-              <div className="flex-1 min-w-0">
-                <p className="font-display font-black text-sm leading-tight truncate text-bk-ink">
+              <div className={cn("flex-1 min-w-0", readingTextClass(locale))}>
+                <p className="font-display font-black text-sm leading-tight line-clamp-2 text-bk-ink">
                   {item.name}
                 </p>
                 {item.variant_name && (
@@ -165,12 +167,12 @@ export function CartLineItemsRender({
                     {boxSummary(item.box_pieces)}
                   </p>
                 )}
-                <p className="mt-bk-2xs font-display font-black text-sm tabular-nums text-bk-primary">
+                <p className="mt-bk-2xs font-display font-black text-sm tabular-nums text-bk-primary-text">
                   <bdi>{formatPrice(lineTotal, locale)}</bdi>
                 </p>
                 {wrapToggle(item)}
               </div>
-              <div className="flex flex-col items-end gap-bk-xs">
+              <div className={cn("flex flex-col gap-bk-xs", readsRtl(locale) ? "items-start" : "items-end")}>
                 <div
                   role="group"
                   aria-label={resolveI18n(STRINGS.quantity, locale)}
@@ -194,7 +196,7 @@ export function CartLineItemsRender({
                       )
                     }
                     aria-label={resolveI18n(STRINGS.decrease, locale)}
-                    className="min-w-11 min-h-11 flex items-center justify-center"
+                    className={cn("min-w-11 min-h-11 flex items-center justify-center", PRESSABLE)}
                   >
                     <MaterialIcon name="remove" className="text-base" />
                   </button>
@@ -202,7 +204,7 @@ export function CartLineItemsRender({
                     aria-live="polite"
                     className="min-w-7 text-center font-display font-black text-sm tabular-nums"
                   >
-                    {item.quantity}
+                    <QuantityNumber value={item.quantity} />
                   </span>
                   <button
                     type="button"
@@ -215,7 +217,7 @@ export function CartLineItemsRender({
                       )
                     }
                     aria-label={resolveI18n(STRINGS.increase, locale)}
-                    className="min-w-11 min-h-11 flex items-center justify-center"
+                    className={cn("min-w-11 min-h-11 flex items-center justify-center", PRESSABLE)}
                   >
                     <MaterialIcon name="add" className="text-base" />
                   </button>
@@ -223,7 +225,7 @@ export function CartLineItemsRender({
                 <button
                   type="button"
                   onClick={() => removeItem(item.product_id, item.variant_id, item.line_key)}
-                  className="min-h-11 font-label font-bold text-[11px] bk-caps tracking-[0.15em] text-bk-ink-soft hover:text-bk-primary"
+                  className="min-h-11 px-1 font-label font-bold text-xs bk-caps tracking-[0.15em] text-bk-ink-soft hover:text-bk-primary"
                 >
                   {resolveI18n(STRINGS.remove, locale)}
                 </button>
@@ -306,18 +308,18 @@ function SoftCartLines({
                     type="button"
                     onClick={() => onQuantity(item, item.quantity - 1)}
                     aria-label={resolveI18n(STRINGS.decrease, locale)}
-                    className="flex min-h-11 min-w-11 items-center justify-center text-bk-ink"
+                    className={cn("flex min-h-11 min-w-11 items-center justify-center text-bk-ink", PRESSABLE)}
                   >
                     <MaterialIcon name="remove" className="text-base" />
                   </button>
                   <span aria-live="polite" className="min-w-7 text-center font-bk-display text-sm font-black tabular-nums text-bk-ink">
-                    {item.quantity}
+                    <QuantityNumber value={item.quantity} />
                   </span>
                   <button
                     type="button"
                     onClick={() => onQuantity(item, item.quantity + 1)}
                     aria-label={resolveI18n(STRINGS.increase, locale)}
-                    className="flex min-h-11 min-w-11 items-center justify-center text-bk-ink"
+                    className={cn("flex min-h-11 min-w-11 items-center justify-center text-bk-ink", PRESSABLE)}
                   >
                     <MaterialIcon name="add" className="text-base" />
                   </button>

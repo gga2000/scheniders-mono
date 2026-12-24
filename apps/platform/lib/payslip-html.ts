@@ -2,7 +2,7 @@ import type { PayrollRecord, OrderBreakdown, OrderStatusBreakdown } from "@/type
 import { formatIqdNumber } from "@scheniders/shared";
 
 // =============================================================================
-// SCHNEIDER — Arabic (RTL) employee payslip
+// Arabic (RTL) employee payslip
 //
 // Design direction: a "luxury perfume house" receipt — warm parchment paper,
 // rich plum hero blocks, vivid amber accents, editorial Arabic display type.
@@ -18,7 +18,6 @@ export interface PayslipData {
     employeeRole: string;
     employeeAvatarUrl?: string | null;
     perOrderBonus: number;
-    companyName?: string;
     orderBreakdown?: OrderBreakdown;
     orderStatusBreakdown?: OrderStatusBreakdown;
 }
@@ -115,8 +114,9 @@ function sectionHead(eyebrow: string, title: string): string {
 
 // ── Document ─────────────────────────────────────────────────────────────────
 
-export function buildPayslipHTML(data: PayslipData): string {
-    const { record, employeeName, employeeEmail, employeeRole, perOrderBonus, companyName = "SCHNEIDER" } = data;
+/** `shopName` is the paying shop's own name, read by the server; it heads and signs the payslip. */
+export function buildPayslipHTML(data: PayslipData, shopName: string): string {
+    const { record, employeeName, employeeEmail, employeeRole, perOrderBonus } = data;
 
     const ob: OrderBreakdown = data.orderBreakdown ?? {
         completedTotal: record.completed_orders_count,
@@ -134,7 +134,7 @@ export function buildPayslipHTML(data: PayslipData): string {
     const periodLabel = `${fmtDateAr(record.period_start)} — ${fmtDateAr(record.period_end)}`;
 
     const earnings: string[] = [];
-    earnings.push(ledgerRow("الراتب الأساسي الشهري", fmtIQD(record.base_salary)));
+    earnings.push(ledgerRow("الراتب الأساسي للفترة", fmtIQD(record.base_salary)));
     if (record.order_bonus > 0) {
         earnings.push(ledgerRow(
             "حافز الطلبات المُسلّمة",
@@ -247,8 +247,9 @@ export function buildPayslipHTML(data: PayslipData): string {
   }
   .hero-grid { display: flex; justify-content: space-between; align-items: flex-start; gap: 10mm; }
   .hero-brand .mark {
-    font-family: 'Manrope', sans-serif;
-    font-weight: 800; font-size: 22pt; letter-spacing: 5px;
+    font-family: 'Manrope', 'Almarai', sans-serif;
+    /* Spacing pulls joined Arabic letters apart. */
+    font-weight: 800; font-size: 22pt; letter-spacing: ${/\p{Script=Arabic}/u.test(shopName) ? "0" : "5px"};
     color: ${C.cream}; line-height: 1;
   }
   .hero-brand .tagline {
@@ -436,7 +437,7 @@ export function buildPayslipHTML(data: PayslipData): string {
   <header class="hero">
     <div class="hero-grid">
       <div class="hero-brand">
-        <div class="mark latin">${esc(companyName)}</div>
+        <div class="mark" dir="auto">${esc(shopName)}</div>
         <div class="tagline">قسيمة راتب الموظف</div>
       </div>
       <div class="hero-meta">
@@ -519,14 +520,14 @@ export function buildPayslipHTML(data: PayslipData): string {
       <div class="sign">
         <div class="lbl">اعتماد الإدارة</div>
         <div class="ink-line"></div>
-        <div class="who-name">${esc(companyName)}</div>
+        <div class="who-name">${esc(shopName)}</div>
       </div>
     </div>
 
   </main>
 
   <footer class="foot">
-    <div class="l">${esc(companyName)} — قسيمة راتب سرّية للاستخدام الداخلي</div>
+    <div class="l">${esc(shopName)} — قسيمة راتب سرّية للاستخدام الداخلي</div>
     <div class="r">Ref ${esc(ref)}</div>
   </footer>
 </div>

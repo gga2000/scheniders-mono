@@ -106,7 +106,7 @@ describe("showroom template", () => {
         for (const f of [typography.display, typography.body, typography.display_ar, typography.body_ar]) {
             expect(WEIGHT_COMPLETE_FONTS.has(f ?? ""), f).toBe(true);
         }
-        expect(colors.primary).toBe("#b9573a");
+        expect(colors.primary).toBe("#b25236");
         expect(colors.surface).toBe("#faf6ef");
         expect(motion.speed).toBe("slow");
     });

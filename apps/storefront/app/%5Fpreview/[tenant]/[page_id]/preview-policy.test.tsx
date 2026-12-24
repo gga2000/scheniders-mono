@@ -15,9 +15,15 @@ let currentTenant: Tenant;
 /** The page the route handed the live renderer. */
 let handedPage: PageConfig | undefined;
 
+/** The address the editor opened the preview on. */
+let host = "localhost:3001";
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ host }) }));
+
 vi.mock("@/lib/tenant", () => ({
-  getTenantForPreview: async () => currentTenant,
-  getTenantByCustomDomainForPreview: async () => currentTenant,
+  getTenantForPreview: async (slug: string) =>
+    slug === "other" ? { ...currentTenant, id: "t2", slug: "other" } : currentTenant,
+  getTenantByCustomDomainForPreview: async (domain: string) =>
+    domain === "shop.example" ? currentTenant : null,
 }));
 
 vi.mock("@/lib/queries", () => ({
@@ -95,6 +101,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  host = "localhost:3001";
   vi.unstubAllEnvs();
 });
 
@@ -124,5 +131,26 @@ describe("editor preview of a policy page", () => {
     const html = await previewMarkup("policy_shipping");
     expect(html).toContain("7,000");
     expect(html).not.toContain("4,000");
+  });
+});
+
+describe("the address a preview opens on", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "usefermi.com");
+    currentTenant = tenant(configCharging(4_000), null);
+  });
+
+  it("opens on the shop's own subdomain and own domain", async () => {
+    for (const own of ["shop.usefermi.com", "shop.example"]) {
+      host = own;
+      expect(await previewMarkup("policy_shipping")).toContain("4,000");
+    }
+  });
+
+  it("never opens on another shop's address, the root, or an unknown host", async () => {
+    for (const foreign of ["other.usefermi.com", "usefermi.com", "stranger.example"]) {
+      host = foreign;
+      await expect(previewMarkup("policy_shipping")).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
+    }
   });
 });

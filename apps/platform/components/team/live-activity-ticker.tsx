@@ -42,7 +42,7 @@ export function LiveActivityTicker({ notifications }: { notifications: TickerNot
                             <p className="text-sm text-[#1E1E1E] dark:text-white flex-1">
                                 {notif.message}
                             </p>
-                            <span className="text-[10px] text-[#9A9A9A] dark:text-gray-500 shrink-0">
+                            <span className="text-[10px] text-[#6F6F6F] dark:text-gray-500 shrink-0">
                                 {formatDistanceToNow(notif.timestamp, { addSuffix: true, locale: language === "ar" ? arIQ : undefined })}
                             </span>
                         </div>

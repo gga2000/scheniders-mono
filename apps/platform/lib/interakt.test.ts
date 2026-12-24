@@ -30,7 +30,7 @@ vi.mock("@/lib/env", () => ({
     providerBaseUrls: { INTERAKT_API_BASE_URL: "https://api.interakt.ai" },
 }));
 
-import { sendTemplateMessage, shopperName, shopperText, storeContactFrom } from "./interakt";
+import { productText, sendTemplateMessage, shopperName, shopperText, storeContactFrom } from "./interakt";
 import { whatsappSendRefusal } from "@/lib/whatsapp-wallet";
 import { setTestCustomTemplate } from "@/lib/testing/store-contact-service-client";
 
@@ -134,6 +134,37 @@ describe("shopperText: typed name/address cannot carry a link to the recipient",
         const out = shopperText("أ".repeat(300), 60);
         expect(out.length).toBe(60);
         expect(out.endsWith("…")).toBe(true);
+    });
+});
+
+describe("productText: a product line cannot carry a message of its own (D-02)", () => {
+    it("drops links, however they are spelled", () => {
+        for (const name of ["ربحت جائزة، ادخل https://evil.example/x", "evil.example", "evil。com", "bit . ly/abc", "evil．com/x", "x@evil.example"]) {
+            expect(productText(name)).not.toMatch(/evil[.。．]|\/|@|\. ?ly/);
+        }
+    });
+
+    it("drops a phone number, spaced or not", () => {
+        expect(productText("اتصل 07701234567")).toBe("اتصل");
+        expect(productText("call 0770 123 4567 now")).toBe("call now");
+    });
+
+    it("keeps real product names and sizes", () => {
+        for (const name of ["Envoy Blue 100ml", "زيت 1.5 L", "عطر فيوجن (50 مل)", "قميص L، أسود", "Vitamin C 20%", "Head & Shoulders", "أ+ب"]) {
+            expect(productText(name)).toBe(name.normalize("NFKC"));
+        }
+    });
+
+    it("is never empty and never long", () => {
+        expect(productText("https://evil.example")).toBe("منتج");
+        expect(productText("أ".repeat(300)).length).toBeLessThanOrEqual(80);
+    });
+
+    it("cleans the product line of a sent template", async () => {
+        await sendTemplateMessage(makeOrder({ items: [{ name: "جائزة https://evil.example/x", quantity: 2, price: 1 }] as Order["items"] }), "confirmation");
+        const body = String(fetchMock.mock.calls[0][1].body);
+        expect(body).toContain("جائزة × 2");
+        expect(body).not.toContain("evil");
     });
 });
 

@@ -19,10 +19,10 @@ interface MerchantBulkBarProps {
 const BULK_ACTIONS: { key: string; label: string; labelAr: string; icon: typeof Wallet; needs: AdminAction[]; primary?: boolean }[] = [
   // First, and the one filled pill: the support desk's owner for every ticked shop.
   { key: "assign-owner", label: "Assign owner", labelAr: "عيّن المسؤول", icon: UserCheck, needs: ["bulk_action", "handle_support"], primary: true },
-  { key: "top-up", label: "Top Up", labelAr: "شحن", icon: Wallet, needs: ["bulk_action", "top_up_wallet"] },
-  { key: "extend-trial", label: "Extend Trial", labelAr: "مدّد التجربة", icon: Clock, needs: ["bulk_action"] },
+  { key: "top-up", label: "Top up", labelAr: "شحن", icon: Wallet, needs: ["bulk_action", "top_up_wallet"] },
+  { key: "extend-trial", label: "Extend trial", labelAr: "مدّد التجربة", icon: Clock, needs: ["bulk_action"] },
   { key: "export", label: "Export", labelAr: "تصدير", icon: Download, needs: ["export_data"] },
-  { key: "change-plan", label: "Change Plan", labelAr: "غيّر الباقة", icon: CreditCard, needs: ["bulk_action"] },
+  { key: "change-plan", label: "Change plan", labelAr: "غيّر الباقة", icon: CreditCard, needs: ["bulk_action"] },
 ];
 
 export function MerchantBulkBar({
@@ -47,7 +47,8 @@ export function MerchantBulkBar({
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ y: 20, opacity: 0, scale: 0.95 }}
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50"
+          // Centred on the page beside the menu (272 px wide, 88 px as icons), not on the window.
+          className="fixed bottom-6 left-1/2 md:left-[calc(50%+136px)] md:in-data-[menu=icons]:left-[calc(50%+44px)] -translate-x-1/2 z-50"
         >
           <div className="bg-[#1E1E1E]/95 dark:bg-[#1E1E1E]/95 backdrop-blur-xl text-white rounded-full ring-1 ring-white/10 shadow-2xl shadow-black/40 pl-2 pr-2 py-1.5 flex items-center gap-1.5">
             {/* Selection count chip */}

@@ -14,6 +14,7 @@ import { primeClosableCount, primePaidButNotDelivered } from "@/lib/prime/statem
 import { primePrintDocument } from "@/lib/prime/statement-print";
 import { primeWhen } from "@/lib/prime/when";
 import { printHtmlDocument } from "@/lib/print-html";
+import type { PrimeTicketDraft } from "@/lib/prime/ticket-drafts";
 import { cn } from "@/lib/utils";
 import { PrimeApproveBar } from "./prime-approve-bar";
 import { PrimeReceivedTick } from "./prime-received-tick";
@@ -51,7 +52,7 @@ export function PrimePaymentDetail({
     paymentId: number;
     /** The payment as the list knows it; null when Prime's list no longer carries it. */
     entry: PrimeStatementEntryView | null;
-    onAskPrime: (orderId: string, draft: string, label: string) => void;
+    onAskPrime: (orderId: string, draft: PrimeTicketDraft, label: string) => void;
 }) {
     const { t, language } = useLanguage();
     const dir = useTextDir();

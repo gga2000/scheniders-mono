@@ -83,14 +83,13 @@ function ScenarioStrip({
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            {cards.map((c, i) => {
+            {cards.map((c) => {
                 const Icon = c.icon;
                 return (
                     <motion.div
                         key={c.label}
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.04 }}
                         className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4 ring-1 ring-violet-500/10"
                     >
                         <div className="flex items-center gap-2 mb-2">
@@ -99,7 +98,7 @@ function ScenarioStrip({
                             </div>
                             <div className="text-[10.5px] uppercase tracking-wider text-muted font-semibold">{c.label}</div>
                         </div>
-                        <FinanceValue value={c.data.likely} abbreviate className="text-2xl font-bold text-foreground tabular-nums block" />
+                        <FinanceValue value={c.data.likely} abbreviate className="text-2xl font-bold text-foreground tabular-nums block text-left" />
                         <div className="text-[10.5px] text-muted mt-1 flex items-center gap-3">
                             <span>{t("finances.forecast.worst")} <bdi><FinanceValue value={c.data.worst} abbreviate className="text-rose-600 dark:text-rose-400 inline" /></bdi></span>
                             <span>{t("finances.forecast.best")} <bdi><FinanceValue value={c.data.best} abbreviate className="text-emerald-600 dark:text-emerald-400 inline" /></bdi></span>
@@ -142,7 +141,7 @@ function ProjectionChart({
         >
             {empty ? (
                 <div className="h-[340px] flex items-center justify-center text-sm text-muted text-center px-6">
-                    {t("finances.forecast.empty")}
+                    <bdi>{t("finances.forecast.empty")}</bdi>
                 </div>
             ) : (
             <div className="h-[340px] -mx-2">
@@ -222,7 +221,7 @@ function CashCoverCard({
                                     tone === "amber" ? "text-amber-600 dark:text-amber-400" :
                                         "text-rose-600 dark:text-rose-400"
                         )}>
-                            {isInfinite ? "—" : t("finances.forecast.cover.daysValue", { count: Math.round(runway.days) })}
+                            <bdi>{isInfinite ? "—" : t("finances.forecast.cover.daysValue", { count: Math.round(runway.days) })}</bdi>
                         </div>
                     </div>
                 </div>
@@ -273,13 +272,13 @@ function ForecastConfidenceCard({
                             {momentumPct >= 0 ? "+" : ""}{momentumPct.toFixed(1)}%
                             {momentumClamped && (
                                 <span className="ml-1 text-[10px] font-normal text-muted">
-                                    {t("finances.forecast.health.raw", { pct: `${rawMomentumPct >= 0 ? "+" : ""}${rawMomentumPct.toFixed(0)}` })}
+                                    <bdi>{t("finances.forecast.health.raw", { pct: `${rawMomentumPct >= 0 ? "+" : ""}${rawMomentumPct.toFixed(0)}` })}</bdi>
                                 </span>
                             )}
                         </span>
                     }
                 />
-                <Row label={t("finances.forecast.health.samples")} value={<span className="text-foreground tabular-nums font-semibold">{t("finances.forecast.health.orders", { count: samples })}</span>} />
+                <Row label={t("finances.forecast.health.samples")} value={<span className="text-foreground tabular-nums font-semibold"><bdi>{t("finances.forecast.health.orders", { count: samples })}</bdi></span>} />
                 <Row
                     label={t("finances.forecast.health.confidence")}
                     value={

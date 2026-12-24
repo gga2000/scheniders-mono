@@ -112,7 +112,7 @@ describe("Wallet and renewal lines in the feed", () => {
 
     it("an empty wallet says WhatsApp messages wait, not that orders stop", () => {
         show([notice("finance.wallet_empty", { balance: 0, daily: 900, days: 0 })]);
-        expect(screen.getByText("نفد رصيد المحفظة. رسائل واتساب تنتظر حتى تشحن")).toBeTruthy();
+        expect(screen.getByText("خلص رصيد المحفظة. رسائل واتساب تنتظر لحد ما تشحن")).toBeTruthy();
         expect(screen.queryByText(/ستتوقف الطلبات/)).toBeNull();
     });
 

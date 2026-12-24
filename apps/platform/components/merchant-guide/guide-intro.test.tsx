@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MotionGlobalConfig } from "framer-motion";
 import { LanguageProvider, loadEnglish } from "@/components/providers/language-provider";
-import { guideTranslations } from "@/lib/i18n-guide";
+import { ar, en } from "@/lib/i18n-guide";
 import type { OrderCardProps } from "@/components/orders/card/use-order-card-model";
 import { GuideIntro, INTRO_CHAPTERS } from "./guide-intro";
 
@@ -148,8 +148,6 @@ describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not te
     });
 
     it("has every word in both languages", () => {
-        const en = guideTranslations("en");
-        const ar = guideTranslations("ar");
         const keys = [
             ...INTRO_CHAPTERS.filter((c) => c.id !== "dusk").map((c) => `guide.intro.${c.id}.title`),
             "guide.intro.old.clock",

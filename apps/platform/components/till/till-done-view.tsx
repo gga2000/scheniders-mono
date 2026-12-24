@@ -35,13 +35,13 @@ export function TillDoneView({ receipt, phone, printed, held, onOpenHeld, onNext
             <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-[#E3F6DA] p-8 text-center text-[#14532D] dark:bg-emerald-500/10 dark:text-emerald-100">
                 <p className="flex items-center gap-2 text-xl font-semibold">
                     <Check className="h-6 w-6" aria-hidden="true" />
-                    {t("till.done.title", { number: receipt.orderNumber })}
+                    <bdi>{t("till.done.title", { number: receipt.orderNumber })}</bdi>
                 </p>
                 {receipt.change > 0 ? (
                     <>
                         <p className="text-base font-semibold opacity-80">{t("till.pay.giveBack")}</p>
                         <p className="text-[120px] font-bold leading-none tabular-nums tracking-tighter">{formatIqdNumber(receipt.change)}</p>
-                        <p className="text-base opacity-80">{t("till.done.gave", { total: formatIqdNumber(receipt.total), cash: formatIqdNumber(cashGiven) })}</p>
+                        <p className="text-base opacity-80"><bdi>{t("till.done.gave", { total: formatIqdNumber(receipt.total), cash: formatIqdNumber(cashGiven) })}</bdi></p>
                         <div className="flex flex-wrap justify-center gap-2">
                             {changeInNotes(receipt.change).map(({ note, count }) => (
                                 <span key={note} className="inline-flex items-center gap-2 rounded-xl bg-[var(--card-bg)] px-3 py-1.5 text-base font-bold tabular-nums text-foreground">
@@ -100,7 +100,7 @@ export function TillDoneView({ receipt, phone, printed, held, onOpenHeld, onNext
                     )}
                     {receiptSaved(receipt) > receipt.discount && (
                         <p className="flex justify-between text-sm font-semibold text-[#14532D] dark:text-emerald-300">
-                            {t("till.done.saved")}
+                            <bdi>{t("till.done.saved")}</bdi>
                             <span className="tabular-nums">{formatIqdNumber(receiptSaved(receipt))}</span>
                         </p>
                     )}
@@ -185,7 +185,7 @@ export function TillDoneView({ receipt, phone, printed, held, onOpenHeld, onNext
                     <button type="button" onClick={onNext} autoFocus className={cn("h-16 rounded-2xl text-xl font-bold", INK_BUTTON)}>
                         {t("till.done.next")}
                     </button>
-                    <p className="text-center text-xs text-muted">{t("till.done.nextHint")}</p>
+                    <p className="text-center text-xs text-muted"><bdi>{t("till.done.nextHint")}</bdi></p>
                 </div>
             </aside>
         </div>

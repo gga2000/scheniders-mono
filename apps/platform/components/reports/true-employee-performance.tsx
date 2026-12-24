@@ -32,7 +32,7 @@ export function TrueEmployeePerformance({ data, loading, error, onRefresh }: Tru
             <div className={cn(CARD, "flex items-center justify-center p-10")}>
                 <div className="text-center">
                     <Loader2 className="mx-auto mb-2 size-7 animate-spin text-muted" aria-hidden="true" />
-                    <p className="text-[13px] text-muted">{t("reports.team.loading")}</p>
+                    <p className="text-[13px] text-muted"><bdi>{t("reports.team.loading")}</bdi></p>
                 </div>
             </div>
         );
@@ -107,9 +107,9 @@ export function TrueEmployeePerformance({ data, loading, error, onRefresh }: Tru
                         data-member={member.userId}
                     >
                         <span className="text-[13px] font-medium tabular-nums text-muted">{index + 1}</span>
-                        <span className="min-w-0 text-left" dir={dir}>
+                        <span className="min-w-0 text-left">
                             <span className="flex items-center gap-1.5">
-                                <span className="truncate text-[14px] font-semibold text-foreground">{member.displayName}</span>
+                                <span className="truncate text-[14px] font-semibold text-foreground"><bdi>{member.displayName}</bdi></span>
                                 {member.isOnline && <span className="size-2 shrink-0 rounded-full bg-[#13a06a]" aria-hidden="true" />}
                             </span>
                             <span className="block truncate text-[12px] text-muted" dir="ltr">{member.userEmail}</span>
@@ -131,7 +131,7 @@ export function TrueEmployeePerformance({ data, loading, error, onRefresh }: Tru
             {last && (
                 <p className="mt-3 flex items-center gap-1.5 border-t border-[var(--card-border)] pt-3 text-[12px] text-muted">
                     <Clock className="size-3.5" aria-hidden="true" />
-                    {t("reports.team.lastActivity", { when: getOrderAge(last, language) })}
+                    <bdi>{t("reports.team.lastActivity", { when: getOrderAge(last, language) })}</bdi>
                 </p>
             )}
         </section>

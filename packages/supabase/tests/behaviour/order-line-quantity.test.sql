@@ -5,8 +5,7 @@
 --
 -- Rules under test:
 --   G#5 (20261129214938): an order line of quantity 0 or 0.5 is refused
---   like a negative one (23514); 1 and more go in; a quantity that is not a plain
---   number keeps its old behaviour; another shop's product or variant is
+--   like a negative one (23514); 1 and more go in; another shop's product or variant is
 --   still refused; an order whose items do not change is not judged again;
 --   D-06 (20261129214952): the guide's answers and phases are kept under
 --   16 KB each.
@@ -50,8 +49,30 @@ SELECT pg_temp.check(pg_temp.raises($$INSERT INTO public.orders (tenant_id, item
   '[{"product_id": "20000000-0000-4000-8000-000000000001", "quantity": 1}, {"product_id": "20000000-0000-4000-8000-000000000001", "quantity": 3}]')$$) IS NULL,
   'lines of 1 and 3 were refused');
 SELECT pg_temp.check(pg_temp.raises($$INSERT INTO public.orders (tenant_id, items) VALUES ('10000000-0000-4000-8000-000000000001',
-  '[{"product_id": "20000000-0000-4000-8000-000000000001", "quantity": "two"}]')$$) IS NULL,
-  'a quantity that is not a number changed behaviour');
+  '[{"product_id": "20000000-0000-4000-8000-000000000001", "quantity": "two"}]')$$) = '23514 order item quantity must be a number',
+  'a quantity that is not a number went in');
+-- One shop's order must not break a sum over every shop (20261224145133).
+SELECT pg_temp.check(pg_temp.raises(format($$INSERT INTO public.orders (tenant_id, items) VALUES ('10000000-0000-4000-8000-000000000001',
+  '[{"product_id": "20000000-0000-4000-8000-000000000001", "quantity": %s}]')$$, q)) LIKE '23514 %', 'a line went in with quantity ' || q)
+  FROM unnest(ARRAY['""', '"NaN"', '"Infinity"', '"1e9"', '1e300', '100001', 'true', '[1]', '{"a": 1}', '"1; 2"']) q;
+SELECT pg_temp.check(pg_temp.raises(format($$INSERT INTO public.orders (tenant_id, items) VALUES ('10000000-0000-4000-8000-000000000001',
+  '[{"product_id": "20000000-0000-4000-8000-000000000001", "quantity": %s}]')$$, q)) IS NULL, 'a line was refused with quantity ' || q)
+  FROM unnest(ARRAY['null', '1.5', '"2"', '" 3 "', '100000']) q;
+SELECT pg_temp.check(pg_temp.raises(format($$INSERT INTO public.orders (tenant_id, price) VALUES ('10000000-0000-4000-8000-000000000001', %L)$$, p))
+  LIKE '23514 %orders_price_in_range%', 'a price went in: ' || p)
+  FROM unnest(ARRAY['1e300', 'NaN', 'Infinity', '-Infinity', '10000000001', '-10000000001']) p;
+SELECT pg_temp.check(pg_temp.raises(format($$INSERT INTO public.orders (tenant_id, price) VALUES ('10000000-0000-4000-8000-000000000001', %L)$$, p)) IS NULL,
+  'a price was refused: ' || coalesce(p, 'null'))
+  FROM unnest(ARRAY[NULL, '0', '-73500', '447500', '29750.5']) p;
+SELECT pg_temp.check(pg_temp.raises(format($$INSERT INTO public.orders (tenant_id, created_at) VALUES ('10000000-0000-4000-8000-000000000001', %L)$$, t))
+  LIKE '23514 %orders_created_at_finite%', 'a time went in: ' || t)
+  FROM unnest(ARRAY['-infinity', 'infinity']) t;
+-- Best sellers with 1.5 kg in a line: ranked, not a failed job.
+UPDATE public.orders SET status = 'completed' WHERE items @> '[{"quantity": 1.5}]';
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.check(public.refresh_bestseller_ranks() = 1, 'the product sold by weight was not ranked');
+COMMIT;
 SELECT pg_temp.check(pg_temp.raises($$INSERT INTO public.orders (tenant_id, items) VALUES ('10000000-0000-4000-8000-000000000001',
   '[{"product_id": "20000000-0000-4000-8000-000000000002", "quantity": 1}]')$$) LIKE '42501 %belongs to another tenant',
   'another shop''s product went in');

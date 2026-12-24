@@ -10,18 +10,18 @@ export const electronicsPack: ContentPack = {
         en: "Electronics",
     },
     description_i18n: {
-        ar: "أجهزة أصلية ومختومة بمواصفات كاملة.",
-        en: "Original, sealed devices with full specifications.",
+        ar: "أجهزة بمواصفات واضحة.",
+        en: "Devices with clear specifications.",
     },
     match: [/electronic|gadget|phone|tech|إلكترون|أجهزة|موبايل/i],
     hero: {
         headline_i18n: {
-            ar: "أجهزة أصلية ومختومة",
-            en: "Original, sealed devices",
+            ar: "جهازك، بمواصفات واضحة",
+            en: "Your device, with clear specs",
         },
         sub_i18n: {
-            ar: "أجهزة مختومة بمواصفاتها الكاملة، توصل لبابك وتدفع لما تستلم.",
-            en: "Sealed devices with their full specifications, delivered to your door and paid on arrival.",
+            ar: "قارن واختار على راحتك، يوصل لبابك وتدفع لما تستلم.",
+            en: "Compare and choose at your own pace, delivered to your door and paid on arrival.",
         },
         cta_label_i18n: {
             ar: "شوف الأجهزة",
@@ -34,28 +34,18 @@ export const electronicsPack: ContentPack = {
             en: "Who we are",
         },
         body_i18n: {
-            ar: "متجر إلكترونيات عراقي. كل جهاز أصلي ومختوم، ومواصفاته مكتوبة كاملة حتى تقارن قبل ما تطلب.",
-            en: "An Iraqi electronics store. Every device is original and sealed, with its full specifications written out so you can compare before you order.",
+            ar: "متجر إلكترونيات عراقي. قارن بين الأجهزة واسألنا عن أي تفصيل قبل ما تطلب، والدفع عند الاستلام.",
+            en: "An Iraqi electronics store. Compare the devices and ask us about any detail before you order. Cash on delivery.",
         },
     },
     about: {
         title_i18n: {
-            ar: "أصلي ومختوم",
-            en: "Original and sealed",
+            ar: "قارن قبل ما تطلب",
+            en: "Compare before you order",
         },
         body_i18n: {
-            ar: "كل جهاز مختوم بكرتونه، ومواصفاته مكتوبة كاملة.",
-            en: "Every device is sealed in its box, with its full specifications written out.",
-        },
-    },
-    founder: {
-        quote_i18n: {
-            ar: "جهاز ما نعرف مصدره ما يدخل المتجر.",
-            en: "A device we cannot trace to its source does not go in the store.",
-        },
-        role_i18n: {
-            ar: "المؤسِّس",
-            en: "Founder",
+            ar: "شوف مواصفات الجهاز، وإذا عندك سؤال راسلنا.",
+            en: "See the device's specifications, and message us if you have a question.",
         },
     },
     pillars: [
@@ -65,7 +55,7 @@ export const electronicsPack: ContentPack = {
                 en: "Test before you pay",
             },
             body_i18n: {
-                ar: "تفتح الكرتون وتشغّل الجهاز بحضور المندوب. فيه شي؟ ترجعه بنفس اللحظة.",
+                ar: "تفتح الكرتون وتشغّل الجهاز بحضور المندوب. بيه شي؟ ترجعه بنفس اللحظة.",
                 en: "Open the box and power the device on with the courier present. Anything wrong? Hand it back on the spot.",
             },
         },
@@ -92,8 +82,8 @@ export const electronicsPack: ContentPack = {
     ],
     trust: [
         {
-            ar: "أصلي ومختوم",
-            en: "Original and sealed",
+            ar: "اسألنا قبل ما تطلب",
+            en: "Ask us before you order",
         },
         {
             ar: "الدفع عند الاستلام",
@@ -111,22 +101,22 @@ export const electronicsPack: ContentPack = {
     faq: [
         {
             q_i18n: {
-                ar: "الجهاز أصلي؟",
-                en: "Is the device original?",
+                ar: "شلون أعرف الجهاز يناسبني؟",
+                en: "How do I know a device suits me?",
             },
             a_i18n: {
-                ar: "كل جهاز أصلي ويوصلك مختوم بكرتونه.",
-                en: "Every device is original and arrives sealed in its box.",
+                ar: "شوف مواصفاته على صفحته، وإذا محتار راسلنا ونساعدك تختار.",
+                en: "See its specifications on its page. Not sure? Message us and we help you choose.",
             },
         },
         {
             q_i18n: {
-                ar: "الجهاز مفعّل مسبقاً؟",
-                en: "Is the device pre-activated?",
+                ar: "أكدر أسأل عن جهاز قبل ما أطلب؟",
+                en: "Can I ask about a device before I order?",
             },
             a_i18n: {
-                ar: "لا — كل جهاز جديد ومختوم، وأنت أول واحد يفتحه.",
-                en: "No — every device is new and sealed; you are the first to open it.",
+                ar: "أكيد، راسلنا على واتساب باسم الجهاز وسؤالك.",
+                en: "Of course. Message us on WhatsApp with the device's name and your question.",
             },
         },
         {
@@ -135,7 +125,7 @@ export const electronicsPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                ar: "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
                 en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
@@ -143,7 +133,7 @@ export const electronicsPack: ContentPack = {
     faq_orders: [
         {
             q_i18n: {
-                ar: "كيف ألغي طلبي؟",
+                ar: "شلون ألغي طلبي؟",
                 en: "How do I cancel an order?",
             },
             a_i18n: {
@@ -165,7 +155,7 @@ export const electronicsPack: ContentPack = {
                 en: "How do I track my order?",
             },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلنا على واتساب.",
+                ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
                 en: "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
             },
         },
@@ -222,8 +212,8 @@ export const electronicsPack: ContentPack = {
     ],
     pdp: {
         urgency_i18n: {
-            ar: "الكمية محدودة — باقي {count} قطع",
-            en: "Limited stock — {count} left",
+            ar: "باقي {count} بس",
+            en: "{count} left",
         },
         feature_title_i18n: {
             ar: "المواصفات",
@@ -232,16 +222,16 @@ export const electronicsPack: ContentPack = {
     },
     bestsellers: {
         eyebrow_i18n: {
-            ar: "الأكثر مبيعاً",
-            en: "Best sellers",
+            ar: "من متجرنا",
+            en: "From our store",
         },
         heading_i18n: {
-            ar: "أكثر أجهزتنا مبيعاً",
-            en: "Our best-selling devices",
+            ar: "أجهزتنا",
+            en: "Our devices",
         },
         sub_i18n: {
-            ar: "اللي اختاره زبائننا أكثر شي",
-            en: "What our customers chose most",
+            ar: "قارن واختار اللي يناسبك",
+            en: "Compare and pick what suits you",
         },
     },
     spotlights: [
@@ -268,7 +258,7 @@ export const electronicsPack: ContentPack = {
                 en: "Accessories",
             },
             sub_i18n: {
-                ar: "أغطية وشواحن وكيبلات",
+                ar: "كفرات وشواحن وكيبلات",
                 en: "Cases, chargers and cables",
             },
             cta_label_i18n: {
@@ -283,7 +273,7 @@ export const electronicsPack: ContentPack = {
                 en: "Smart home",
             },
             sub_i18n: {
-                ar: "إضاءة وكاميرات ومقابس",
+                ar: "إضاءة وكاميرات وبلكات",
                 en: "Lights, cameras and plugs",
             },
             cta_label_i18n: {
@@ -308,8 +298,8 @@ export const electronicsPack: ContentPack = {
         },
     ],
     tagline_i18n: {
-        ar: "أجهزة أصلية ومختومة، تدفع لما تستلم",
-        en: "Original, sealed devices, paid on delivery",
+        ar: "أجهزة بمواصفات واضحة، تدفع لما تستلم",
+        en: "Devices with clear specs, paid on delivery",
     },
     testimonials: [],
     categories: [
@@ -390,7 +380,7 @@ export const electronicsPack: ContentPack = {
                 {
                     value: "other",
                     label_i18n: {
-                        ar: "أخرى",
+                        ar: "غيرها",
                         en: "Other",
                     },
                 },
@@ -461,7 +451,7 @@ export const electronicsPack: ContentPack = {
                 {
                     value: "open_box",
                     label_i18n: {
-                        ar: "مفتوح الكرتون",
+                        ar: "كرتونه مفتوح",
                         en: "Open box",
                     },
                 },

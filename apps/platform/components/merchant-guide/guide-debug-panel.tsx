@@ -29,6 +29,7 @@ import {
     formatTook,
     guideStage,
     guideStageLabel,
+    readGuideDebugOpen,
     stepTimes,
 } from "@/lib/merchant-guide/debug";
 import { guideHiddenOn } from "@/lib/merchant-guide/steps";
@@ -44,6 +45,12 @@ const EVENT_LABEL: Record<string, string> = {
     open_done: "Shop opened",
     basics_done: "Basics finished",
     done_card_closed: "Finished card closed",
+    day_order_done: "Day step: first order tried",
+    day_products_done: "Day step: 3 products",
+    day_delivery_done: "Day step: delivery prices",
+    day_share_done: "Day step: link copied",
+    day_ring_done: "Day step: orders ring",
+    day_look_done: "Day step: shop look",
 };
 
 const eventRows = z.array(z.object({ event: z.string(), created_at: z.string() }));
@@ -54,15 +61,6 @@ interface PageError {
 }
 
 const OPEN_EVENT = "fermi-guide-debug";
-
-function readOpen(): boolean {
-    try {
-        return window.localStorage.getItem(GUIDE_DEBUG_STORAGE_KEY) === "1";
-    } catch {
-        // Storage blocked (private mode, policy): the panel opens from the address only.
-        return false;
-    }
-}
 
 function writeOpen(open: boolean): void {
     try {
@@ -129,7 +127,7 @@ export function GuideDebugPanel() {
         if (asked === "1") writeOpen(true);
         if (asked === "0") writeOpen(false);
     }, [asked]);
-    const stored = useSyncExternalStore(subscribeOpen, readOpen, () => false);
+    const stored = useSyncExternalStore(subscribeOpen, readGuideDebugOpen, () => false);
     const on = asked === "1" || (stored && asked !== "0");
 
     if (!on) return null;

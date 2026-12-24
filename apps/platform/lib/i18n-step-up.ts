@@ -4,9 +4,8 @@
 // shop lately (components/auth/reset-recent-admins.tsx); and what Settings says
 // when a Google link came back refused. Kept out of the big
 // dictionaries and merged into them, like the team strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "stepup.title": "Confirm it's you",
     "stepup.why.passkey": "Before we turn on fingerprint sign-in on this device, we need to check it's you.",
     "stepup.why.password": "Before we change the password, we need to check it's you.",
@@ -60,23 +59,23 @@ const en: Record<string, string> = {
     "pwreset.done.continue": "Continue",
 };
 
-const ar: Record<string, string> = {
-    "stepup.title": "تأكد انه انت",
-    "stepup.why.passkey": "قبل ما نفعّل الدخول بالبصمة على هذا الجهاز، لازم نتأكد انه انت.",
-    "stepup.why.password": "قبل ما نغيّر كلمة المرور، لازم نتأكد انه انت.",
-    "stepup.why.google": "قبل ما نضيف Google كطريقة تدخل بيها لحسابك، لازم نتأكد انه انت.",
-    "stepup.why.admin": "قبل ما نخلّي أحد مسؤول بمتجرك، لازم نتأكد انه انت.",
-    "stepup.why.primePassword": "قبل ما نظهر رمز الدخول لتطبيق برايم، لازم نتأكد انه انت.",
-    "stepup.why.passkeyRemove": "قبل ما نشيل الدخول بالبصمة، لازم نتأكد انه انت.",
-    "stepup.why.adminRevoke": "قبل ما نشيل صلاحية المسؤول من أحد، لازم نتأكد انه انت.",
-    "stepup.why.memberGoogleLink": "قبل ما نسوي رابط دخول بـ Google لموظف، لازم نتأكد انه انت.",
-    "stepup.why.accessApprove": "قبل ما ندخّل أحد على متجر، لازم نتأكد انه انت.",
+export const ar: Record<string, string> = {
+    "stepup.title": "تأكد إنه انت",
+    "stepup.why.passkey": "قبل ما نفعّل الدخول بالبصمة على هذا الجهاز، لازم نتأكد إنه انت.",
+    "stepup.why.password": "قبل ما نغيّر كلمة المرور، لازم نتأكد إنه انت.",
+    "stepup.why.google": "قبل ما نضيف كوكل كطريقة تدخل بيها لحسابك، لازم نتأكد إنه انت.",
+    "stepup.why.admin": "قبل ما نخلّي أحد مدير بمتجرك، لازم نتأكد إنه انت.",
+    "stepup.why.primePassword": "قبل ما نشوّفك رمز الدخول لتطبيق برايم، لازم نتأكد إنه انت.",
+    "stepup.why.passkeyRemove": "قبل ما نشيل الدخول بالبصمة، لازم نتأكد إنه انت.",
+    "stepup.why.adminRevoke": "قبل ما نشيل صلاحية المدير من أحد، لازم نتأكد إنه انت.",
+    "stepup.why.memberGoogleLink": "قبل ما نسوي رابط دخول بكوكل لموظف، لازم نتأكد إنه انت.",
+    "stepup.why.accessApprove": "قبل ما ندخّل أحد على متجر، لازم نتأكد إنه انت.",
     "stepup.password": "كلمة المرور الحالية",
     "stepup.confirm": "تأكيد",
     "stepup.checking": "دا نتأكد…",
     "stepup.wrong": "كلمة المرور غلط. جرّب مرة ثانية.",
-    "stepup.tooMany": "جرّبت هواية مرات. استنى ربع ساعة وجرّب مرة ثانية.",
-    "stepup.failed": "ما كدرنا نتأكد انه انت. جرّب مرة ثانية.",
+    "stepup.tooMany": "جرّبت هواية مرات. انتظر ربع ساعة وجرّب مرة ثانية.",
+    "stepup.failed": "ما كدرنا نتأكد إنه انت. جرّب مرة ثانية.",
     "stepup.retry": "جرّب مرة ثانية",
     "stepup.usePasskey": "تأكد بالبصمة أو الوجه",
     "stepup.passkeyOnly": "تأكد ببصمتك أو وجهك، من جهاز مفعّل عليه الدخول بالبصمة.",
@@ -96,8 +95,8 @@ const ar: Record<string, string> = {
     "pwreset.done.otherRemove": "احذف",
     "pwreset.done.otherRemoving": "دا نحذف…",
     "pwreset.done.otherRemoveFailed": "ما كدرنا نحذفها. جرّب مرة ثانية.",
-    "pwreset.done.otherOnly": "هاي الطريقة الوحيدة تدخل بيها لحسابك، فتبقى.",
-    "pwreset.done.otherAccountEmail": "تستخدم نفس إيميل حسابك، فتبقى.",
+    "pwreset.done.otherOnly": "هاي الطريقة الوحيدة اللي تدخل بيها لحسابك، فتبقى.",
+    "pwreset.done.otherAccountEmail": "تستعمل نفس إيميل حسابك، فتبقى.",
     "pwreset.done.adminsTitle": "ناس انضافوا لمتجرك بآخر 30 يوم",
     "pwreset.done.adminsBody": "كلمة المرور الجديدة ما تطلّعهم من المتجر. إذا اكو واحد منهم ما تعرفه، احذفه.",
     "pwreset.done.adminsAdded": "انضاف {date}",
@@ -105,15 +104,11 @@ const ar: Record<string, string> = {
     "pwreset.done.adminsShop": "المتجر: {shop}",
     "pwreset.done.adminsRemoved": "انحذف من المتجر",
     "pwreset.done.adminsRemoveFailed": "ما كدرنا نحذفه. جرّب مرة ثانية.",
-    "pwreset.done.adminsFailed": "ما كدرنا نشوف منو صار مسؤول بمتجرك.",
-    "settings.signin.linkRefused": "ما كدرنا نربط حساب Google. جرّب مرة ثانية من الإعدادات.",
+    "pwreset.done.adminsFailed": "ما كدرنا نشوف منو صار مدير بمتجرك.",
+    "settings.signin.linkRefused": "ما كدرنا نربط حساب كوكل. جرّب مرة ثانية من الإعدادات.",
     "pwreset.done.otherFailed": "ما كدرنا نشوف الطرق الثانية اللي تفتح حسابك.",
     "pwreset.done.otherRetry": "جرّب مرة ثانية",
     "pwreset.done.providerPhone": "رقم الموبايل",
     "pwreset.done.openSettings": "افتح الإعدادات",
     "pwreset.done.continue": "كمّل",
 };
-
-export function stepUpTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

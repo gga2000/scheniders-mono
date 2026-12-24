@@ -1106,6 +1106,25 @@ describe("offer builder offers at checkout", () => {
     ]);
   });
 
+  it("claims only what a plain offer saved over the quantity price it beat (audit OR-16)", async () => {
+    const place = async (tierPrice: number, paid: number) => {
+      const fake = install({
+        ...tables([offerRow(PLAIN, { scope_kind: "products", product_ids: [PERFUME] })]),
+        product_tiered_pricing: [
+          { id: "t1", tenant_id: TENANT, product_id: PERFUME, variant_id: null, min_quantity: 2, max_quantity: null, price: tierPrice, is_active: true },
+        ],
+      });
+      const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, paid, 2)] });
+      expect(res.success).toBe(true);
+      await flushAfter();
+      return (fake.tables.order_offers ?? []).map((r) => r.saved_iqd);
+    };
+    // The offer sells at 31,500. A quantity price of 30,000 is lower: the offer saved nothing.
+    expect(await place(30000, 30000)).toEqual([]);
+    // Against a quantity price of 33,000 it saved 1,500 on each of two pieces.
+    expect(await place(33000, 31500)).toEqual([3000]);
+  });
+
   it("never takes the conditional offer off a piece already at an offer price", async () => {
     const fake = install(
       tables([
@@ -1121,6 +1140,31 @@ describe("offer builder offers at checkout", () => {
     expect(res.success).toBe(true);
     // Perfume (31,500) counts toward the 60,000; only Fusion gets the 10%.
     expect(recordedOrder(fake)).toMatchObject({ discount_amount: 4000, price: 67500 });
+  });
+
+  it("notes what the discount code itself took off, apart from the offer", async () => {
+    const ORDER = "11111111-1111-4111-8111-111111111111"; // the row install() places
+    const use = (over: Row): Row => ({ tenant_id: TENANT, order_id: ORDER, code_lower: "eid20", saved_iqd: null, ...over });
+    const t = tables([offerRow(FROM_60K, { min_subtotal_iqd: 60000 })]);
+    t.coupon_redemptions = [use({}), use({ tenant_id: OTHER_TENANT }), use({ order_id: "22222222-2222-4222-8222-222222222222" })];
+    t.tenants[0].store_config_v2 = {
+      commerce: {
+        shipping: { default_rate: { fee_iqd: 5000 } },
+        discounts: [{ code: "EID20", kind: "fixed", value: 3000 }],
+      },
+    };
+    const fake = install(t);
+    const res = await submitCheckout({
+      tenantId: TENANT,
+      customer,
+      couponCode: "eid20",
+      items: [line(PERFUME, 35000, 1), line(FUSION, 40000, 1)],
+    });
+    expect(res.success).toBe(true);
+    // 7,500 from the offer and 3,000 from the code, one sum on the order.
+    expect(recordedOrder(fake)).toMatchObject({ discount_amount: 10500 });
+    await flushAfter();
+    expect(fake.tables.coupon_redemptions.map((r) => r.saved_iqd)).toEqual([3000, null, null]);
   });
 
   it("ignores another shop's offers", async () => {

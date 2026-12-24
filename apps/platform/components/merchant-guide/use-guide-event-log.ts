@@ -2,21 +2,20 @@
 
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { reportError } from "@/lib/report-error";
+import { guideEventsKey, readGuideEvents } from "@/lib/frame-reads";
+import type { GuideEventRow } from "@/lib/merchant-guide/daily";
 import { missingGuideEvents, type GuideEvent } from "@/lib/merchant-guide/events";
 
-const recordedSchema = z.array(z.object({ event: z.string() }));
-
-export function guideEventsKey(tenantId: string, userId: string) {
-    return ["merchant-guide-events", tenantId, userId] as const;
-}
-
-async function fetchRecorded(tenantId: string, userId: string): Promise<string[]> {
-    const { data, error } = await supabase.from("merchant_guide_events").select("event").eq("tenant_id", tenantId).eq("user_id", userId);
-    if (error) throw error;
-    return recordedSchema.parse(data).map((row) => row.event);
+/** This person's record: each step with the time it was first reached. */
+export function useGuideEvents(tenantId: string | null, userId: string | null, enabled: boolean) {
+    return useQuery({
+        queryKey: guideEventsKey(tenantId ?? "", userId ?? ""),
+        queryFn: () => readGuideEvents(supabase, tenantId ?? "", userId ?? ""),
+        enabled: enabled && !!tenantId && !!userId,
+        staleTime: Infinity,
+    });
 }
 
 /**
@@ -30,19 +29,16 @@ async function fetchRecorded(tenantId: string, userId: string): Promise<string[]
 export function useGuideEventLog(tenantId: string | null, userId: string | null, enabled: boolean, reached: readonly GuideEvent[]): void {
     const queryClient = useQueryClient();
     const on = enabled && !!tenantId && !!userId;
-    const recordedQ = useQuery({
-        queryKey: guideEventsKey(tenantId ?? "", userId ?? ""),
-        queryFn: () => fetchRecorded(tenantId ?? "", userId ?? ""),
-        enabled: on,
-        staleTime: Infinity,
-    });
-    const recorded = recordedQ.data;
+    const recorded = useGuideEvents(tenantId, userId, enabled).data;
     // Steps already sent in this visit, so one that failed is not sent on every render.
     const sent = useRef(new Set<string>());
 
     useEffect(() => {
         if (!on || !tenantId || !userId || !recorded) return;
-        const fresh = missingGuideEvents(reached, recorded).filter((event) => !sent.current.has(`${tenantId}:${userId}:${event}`));
+        const fresh = missingGuideEvents(
+            reached,
+            recorded.map((row) => row.event),
+        ).filter((event) => !sent.current.has(`${tenantId}:${userId}:${event}`));
         if (fresh.length === 0) return;
         for (const event of fresh) sent.current.add(`${tenantId}:${userId}:${event}`);
         void supabase
@@ -56,7 +52,11 @@ export function useGuideEventLog(tenantId: string | null, userId: string | null,
                     reportError(error, { tags: { area: "merchant-guide-events" } });
                     return;
                 }
-                queryClient.setQueryData(guideEventsKey(tenantId, userId), (old: string[] | undefined) => [...(old ?? []), ...fresh]);
+                const created_at = new Date().toISOString();
+                queryClient.setQueryData(guideEventsKey(tenantId, userId), (old: GuideEventRow[] | undefined) => [
+                    ...(old ?? []),
+                    ...fresh.map((event) => ({ event, created_at })),
+                ]);
             });
     }, [on, tenantId, userId, recorded, reached, queryClient]);
 }

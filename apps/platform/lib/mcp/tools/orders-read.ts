@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { registerTool } from "@/lib/mcp/tool";
+import { doorCashAmounts, isPrepaid } from "@/lib/order-money";
+import type { Order } from "@/types/order";
 import { findOrder, governorateInputSchema, orderRefSchema, orderStatusSchema, resolveOrderGovernorate, SEARCH_LIMIT } from "@/lib/mcp/orders";
 import {
     ORDER_SUMMARY_COLUMNS,
@@ -15,6 +17,13 @@ import {
 } from "@/lib/mcp/format";
 
 const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+
+/** What the courier does with cash at the door, by the rule the label and the courier files follow. */
+function doorCashText(order: Order): string {
+    const { collect, pay } = doorCashAmounts(order);
+    if (pay > 0) return `courier pays the customer ${iqd(pay)}`;
+    return `courier collects ${iqd(collect)}${collect === 0 && isPrepaid(order.payment_status) ? " (paid up front)" : ""}`;
+}
 
 export function registerOrderReadTools(server: McpServer): void {
     registerTool(server, {
@@ -127,7 +136,7 @@ export function registerOrderReadTools(server: McpServer): void {
                 ...(o.items ?? []).map(
                     (i) => `  ${i.quantity}× ${i.name} @ ${iqd(i.price)}${i.is_open_box ? " [open box]" : ""} (product ${i.product_id ?? "-"}${i.variant_id ? `, variant ${i.variant_id}` : ""})`,
                 ),
-                `Money: items ${iqd(itemsTotal)} − discount ${iqd(o.discount_amount ?? 0)} = ${iqd(o.price)}; delivery ${iqd(o.delivery_fee)}; COD ${iqd((o.price ?? 0) + (o.delivery_fee ?? 0))}`,
+                `Money: items ${iqd(itemsTotal)} − discount ${iqd(o.discount_amount ?? 0)} = ${iqd(o.price)}; delivery ${iqd(o.delivery_fee)}; ${doorCashText(o)}`,
                 `Delivery: ${o.delivery_company ?? "not sent"}${o.waseet_qr_id ? ` | Waseet ${o.waseet_qr_id} ${o.waseet_status_text ?? ""}` : ""}`,
                 `Notes (typed by the customer): ${shopperText(o.notes, 500)} | Internal: ${shopperText(o.internal_notes, 500)}`,
                 `Version: ${o.version}`,

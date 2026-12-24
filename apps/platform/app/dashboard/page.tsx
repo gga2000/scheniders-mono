@@ -37,6 +37,7 @@ import { perfTrace } from "@/lib/perf-trace";
 import { useDashboardMetricsQuery } from "@/hooks/use-dashboard-metrics-query";
 import { DASHBOARD_EVENTS, useTrackEvent } from "@/lib/analytics/track-event";
 import { buildDashboardCsv } from "@/lib/analytics/dashboard-export";
+import { baghdadDayKey } from "@/lib/order-window";
 
 // Only phones render it, so desktop never downloads the mobile dashboard.
 const MobileDashboardPage = dynamic(() => import("@/components/mobile/dashboard/MobileDashboardPage").then(mod => ({ default: mod.MobileDashboardPage })));
@@ -203,7 +204,7 @@ export default function Home() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `dashboard-${dateRange}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `dashboard-${dateRange}-${baghdadDayKey()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     track(DASHBOARD_EVENTS.drilldownClicked, { source_widget: 'export', filters: dateRange });
@@ -221,7 +222,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen p-6 md:p-8 bg-[var(--background)]">
+    <div className="bidi-text min-h-screen p-6 md:p-8 bg-[var(--background)]">
       <div className="max-w-[1920px] mx-auto space-y-6">
 
         {/* Header */}

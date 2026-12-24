@@ -35,7 +35,6 @@ import { QUICK_ANSWERS, matchQuickAnswers } from "@/lib/support/quick-answers";
 import { SupportVoiceButton, type RecordedVoice } from "@/components/support/support-voice-button";
 import { buildSupportContext } from "@/lib/support/context";
 import { captureScreen } from "@/lib/support/screenshot";
-import { takeSupportOpenLink } from "@/lib/support/open-link";
 import { formatVoiceLength } from "@/lib/support/voice";
 import { SUPPORT_MESSAGE_MAX, SUPPORT_NO_REASONS, type SupportMessage, type SupportNoReason, type SupportSeen } from "@/lib/support/schema";
 import { cn } from "@/lib/utils";
@@ -121,11 +120,11 @@ function SeenLine({ seen }: { seen: SupportSeen }) {
  * actually reach.
  */
 export function SupportSheet() {
-    const { isOpen, open, close, errorPrefill, clearErrorPrefill } = useSupportStore();
+    const { isOpen, close, errorPrefill, clearErrorPrefill } = useSupportStore();
     const { t, language } = useLanguage();
     const pathname = usePathname();
     const openOrder = useOrderStore((s) => (s.isModalOpen ? s.selectedOrder : null));
-    const { data: thread, isLoading, isError } = useSupportThread(isOpen);
+    const { data: thread, isLoading, isError } = useSupportThread(isOpen, isOpen);
     const action = useSupportAction();
     const { mutate: markRead } = useSupportMarkRead();
     const [draft, setDraft] = useState("");
@@ -149,14 +148,6 @@ export function SupportSheet() {
     useEffect(() => {
         if (isOpen) inputRef.current?.focus();
     }, [isOpen]);
-
-    // A support push opens the app at ?support=open: open the chat once.
-    useEffect(() => {
-        const cleaned = takeSupportOpenLink(window.location.href);
-        if (cleaned === null) return;
-        window.history.replaceState(window.history.state, "", cleaned);
-        open();
-    }, [pathname, open]);
 
     useEffect(() => {
         if (isOpen) endRef.current?.scrollIntoView({ block: "end" });

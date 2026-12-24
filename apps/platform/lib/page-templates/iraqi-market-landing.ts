@@ -36,7 +36,7 @@ export const iraqiMarketLandingTemplate: PageTemplate = {
                 secondary_cta_value: "",
                 secondary_cta_label_i18n: {
                     en: "Chat on WhatsApp",
-                    ar: "تواصل عبر واتساب",
+                    ar: "راسلنا على واتساب",
                 },
             },
         },
@@ -60,7 +60,7 @@ export const iraqiMarketLandingTemplate: PageTemplate = {
                 ...defaults("marquee_strip"),
                 messages_i18n: [
                     { en: "Cash on delivery", ar: "الدفع عند الاستلام" },
-                    { en: "Message us on WhatsApp", ar: "تواصل معنا على واتساب" },
+                    { en: "Message us on WhatsApp", ar: "راسلنا على واتساب" },
                     { en: "Delivery to every governorate", ar: "توصيل لكل المحافظات" },
                 ],
             },

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DialogDescription, DialogWindowContent } from "@scheniders/ui/dialog";
 import { X, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { orderReasonText } from "@/lib/order-format-utils";
 import { CancellationReasonDialog } from "../cancellation-reason-dialog";
 import { OrderHistory } from "../order-history/order-history";
 import { OrderGiftBlock } from "../order-gift-block";
@@ -96,7 +97,7 @@ export function OrderWindow({ m }: { m: OrderDetailsView }) {
                                     <XCircle className="h-4 w-4 text-muted" />
                                     {t("orderDetail.rejectionReason")}
                                 </h3>
-                                <p className="text-sm text-muted">{order.rejection_reason}</p>
+                                <p className="text-sm text-muted">{orderReasonText(order.rejection_reason, t)}</p>
                             </div>
                         )}
                     </div>

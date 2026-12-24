@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { TrendingUp, TrendingDown } from "lucide-react";
+import { useLanguage } from "@/hooks/use-language";
 import { cn, formatIQD } from "@/lib/utils";
 
 interface PrimaryResultCardProps {
@@ -24,6 +25,7 @@ export function PrimaryResultCard({
     delay = 0.2,
     valueText,
 }: PrimaryResultCardProps) {
+    const { t } = useLanguage();
     return (
         <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -47,7 +49,7 @@ export function PrimaryResultCard({
                     )}
                     <div>
                         <p className="text-sm font-semibold text-foreground">{title}</p>
-                        <p className="text-xs text-muted">{description}</p>
+                        <p className="text-xs text-muted"><bdi>{description}</bdi></p>
                     </div>
                 </div>
                 <div className="text-right">
@@ -59,7 +61,7 @@ export function PrimaryResultCard({
                                 : "text-rose-600 dark:text-rose-400"
                         )}
                     >
-                        {valueText ?? formatIQD(Math.abs(amount))}
+                        {valueText ?? formatIQD(amount)}
                     </p>
                 </div>
             </div>
@@ -68,7 +70,7 @@ export function PrimaryResultCard({
             {margin !== undefined && (
                 <div className="mt-3">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-medium text-muted">Profit Margin</span>
+                        <span className="text-xs font-medium text-muted">{t("finadv.marginLabel")}</span>
                         <span className={cn(
                             "text-xs font-semibold tabular-nums",
                             isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"

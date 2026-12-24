@@ -103,6 +103,24 @@ export function extractSlug(
   return { slug: hostNoPort, isCustom: true };
 }
 
+/** A developer's own machine, where every store shares one address. */
+export function isLocalHost(host: string): boolean {
+  return /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(host.trim());
+}
+
+/**
+ * The `[tenant]` route key of the store whose own address `host` is, or null
+ * for the root domain, which is no store's.
+ */
+export function storeKeyFromHost(
+  host: string,
+  rootDomain: string = storefrontRootDomain(),
+): string | null {
+  const { slug, isCustom } = extractSlug(host, rootDomain);
+  if (!slug) return null;
+  return isCustom ? `__domain__${slug}` : slug;
+}
+
 /** A store page on the root domain: /s/{slug} or /s/{slug}/… */
 const PATH_STORE = /^\/s\/([^/]+)(?:\/|$)/;
 
@@ -115,8 +133,8 @@ export function storeKeyFromRequest(
   rootDomain: string = storefrontRootDomain(),
 ): string | null {
   const host = headers.get("host") ?? "";
-  const { slug, isCustom } = extractSlug(host, rootDomain);
-  if (slug) return isCustom ? `__domain__${slug}` : slug;
+  const own = storeKeyFromHost(host, rootDomain);
+  if (own) return own;
 
   const referer = headers.get("referer");
   if (!referer || !host) return null;

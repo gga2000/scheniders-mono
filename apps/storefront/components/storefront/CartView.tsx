@@ -18,14 +18,14 @@ export function CartView() {
   useEffect(() => setMounted(true), []);
 
   if (!mounted) {
-    return <div className="text-center py-12 text-zinc-500">جارٍ التحميل...</div>;
+    return <div className="text-center py-12 text-zinc-500">دا نحمّل…</div>;
   }
 
   if (items.length === 0) {
     return (
       <div className="text-center py-16">
         <ShoppingBag className="w-16 h-16 text-zinc-300 mx-auto mb-4" />
-        <p className="text-zinc-500 mb-4">السلة فارغة</p>
+        <p className="text-zinc-500 mb-4">ماكو شي بسلتك</p>
         <StoreLink
           href="/"
           className="inline-block bg-brand-primary text-white px-6 py-2 rounded-lg font-medium hover:opacity-90"
@@ -61,7 +61,7 @@ export function CartView() {
                 type="button"
                 onClick={() => removeItem(item.product_id, item.variant_id, item.line_key)}
                 className="text-zinc-400 hover:text-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-                aria-label="إزالة المنتج"
+                aria-label="شيل المنتج"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -101,7 +101,7 @@ export function CartView() {
         </div>
         <div className="flex justify-between mb-4 text-sm text-zinc-600">
           <span>التوصيل</span>
-          <span>يُحسب لاحقاً</span>
+          <span>ينحسب بعدين</span>
         </div>
         <div className="border-t pt-4 flex justify-between font-bold text-lg mb-6">
           <span>الإجمالي</span>
@@ -111,7 +111,7 @@ export function CartView() {
           href="/checkout"
           className="block w-full bg-brand-primary text-white text-center py-3 rounded-lg font-bold hover:opacity-90"
         >
-          إتمام الشراء
+          كمّل طلبك
         </StoreLink>
       </div>
     </div>

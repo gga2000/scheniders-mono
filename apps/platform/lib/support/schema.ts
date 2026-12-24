@@ -112,6 +112,14 @@ export interface SupportMessage {
     voice_url: string | null;
 }
 
+/** What the Help button shows while the chat is closed. */
+export interface SupportBadge {
+    /** Staff replies they have not opened yet. */
+    unread: number;
+    /** The notice support has on for every merchant, if any. */
+    noticeId: string | null;
+}
+
 export interface SupportThread {
     /** The merchant's latest case, or null before their first message. */
     case: SupportCase | null;

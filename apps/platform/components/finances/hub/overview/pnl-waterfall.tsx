@@ -25,22 +25,24 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
     const [mode, setMode] = useState<"abs" | "pct">("abs");
 
     const steps: Step[] = useMemo(() => {
-        // Walk from delivered revenue to net profit so the bottom line matches
-        // HeroStrip and use-finance-overview (which compute profit on realized cash only).
+        // From the orders placed in the period to its profit, the same statement as the Finances page.
         const delivered = data.delivered_revenue;
-        const gross_profit = delivered - data.product_cost;
-        const net_profit = gross_profit - data.refund_value - data.expenses;
-        const undelivered = Math.max(0, data.gross_revenue - delivered);
+        // A period can deliver more than it was asked for: orders placed before it.
+        const timing = delivered - data.gross_revenue;
 
         return [
             { id: "gross", label: t("finances.pnl.gross"), value: data.gross_revenue, kind: "base" },
-            { id: "undelivered", label: t("finances.pnl.inTransit"), value: -undelivered, kind: "deduction" },
+            timing > 0
+                ? { id: "earlier", label: t("finances.pnl.earlier"), value: timing, kind: "addition" }
+                : { id: "undelivered", label: t("finances.pnl.inTransit"), value: timing, kind: "deduction" },
             { id: "delivered_rev", label: t("finances.pnl.delivered"), value: delivered, kind: "result" },
             { id: "cogs", label: t("finances.pnl.cogs"), value: -data.product_cost, kind: "deduction" },
-            { id: "gross_profit", label: t("finances.pnl.grossProfit"), value: gross_profit, kind: "result" },
+            { id: "gross_profit", label: t("finances.pnl.grossProfit"), value: data.gross_profit, kind: "result" },
+            { id: "delivery", label: t("finances.pnl.delivery"), value: -data.delivery_cost, kind: "deduction" },
             { id: "refunds", label: t("finances.pnl.refunds"), value: -data.refund_value, kind: "deduction" },
             { id: "expenses", label: t("finances.pnl.expenses"), value: -data.expenses, kind: "deduction" },
-            { id: "net_profit", label: t("finances.pnl.netProfit"), value: net_profit, kind: "result" },
+            { id: "salaries", label: t("finances.pnl.salaries"), value: -data.salaries, kind: "deduction" },
+            { id: "net_profit", label: t("finances.pnl.netProfit"), value: data.net_profit, kind: "result" },
         ];
     }, [data, t]);
 
@@ -80,11 +82,11 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
         >
             {data.missing_cost_units > 0 && (
                 <p className="mb-3 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-600">
-                    {t("finances.pnl.missingCost", { count: data.missing_cost_units })}
+                    <bdi>{t("finances.pnl.missingCost", { count: data.missing_cost_units })}</bdi>
                 </p>
             )}
             <div className="space-y-2">
-                {steps.map((s, i) => {
+                {steps.map((s) => {
                     const barPct = (Math.abs(s.value) / maxAbs) * 100;
                     const toneClass = toneFor(s);
                     const toneBar = toneBarFor(s);
@@ -94,7 +96,6 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
                             key={s.id}
                             initial={{ opacity: 0, x: -8 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.03 }}
                             className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:flex"
                         >
                             <div className={cn("sm:w-44 sm:shrink-0 text-[13px] font-medium", toneClass)}>

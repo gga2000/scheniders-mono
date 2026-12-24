@@ -2,9 +2,8 @@
 // side panel a locked tool opens, the 50-product limit card, the trial card's
 // "what stops on day 8" lines, and the plan highlights on the plans page.
 // Plan names are not here: they live in @scheniders/shared/plans.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "gate.badge.growth": "Team plan",
     "gate.badge.professional": "Business plan",
     "gate.move.growth": "Move to Team",
@@ -232,7 +231,7 @@ const en: Record<string, string> = {
     "gate.prime.statements.count": "{used} of {limit} statements this month · Team: no limit",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "gate.badge.growth": "باقة الفريق",
     "gate.badge.professional": "باقة الأعمال",
     "gate.move.growth": "انتقل للفريق",
@@ -323,10 +322,10 @@ const ar: Record<string, string> = {
     "gate.trial.bot.one": "البوت دز رسالة تأكيد وحدة لحاله",
     "gate.trial.bot.two": "البوت دز رسالتين لحاله",
     "gate.trial.bot.few": "البوت دز {count} رسائل تأكيد وتذكير لحاله",
-    "gate.trial.shield": "الدرع علّم {count} طلب خطر وكلّك ليش",
-    "gate.trial.shield.one": "الدرع علّم طلب خطر واحد وكلّك ليش",
-    "gate.trial.shield.two": "الدرع علّم طلبين خطرين وكلّك ليش",
-    "gate.trial.shield.few": "الدرع علّم {count} طلبات خطرة وكلّك ليش",
+    "gate.trial.shield": "الدرع علّم {count} طلب خطر وفهّمك ليش",
+    "gate.trial.shield.one": "الدرع علّم طلب خطر واحد وفهّمك ليش",
+    "gate.trial.shield.two": "الدرع علّم طلبين خطرين وفهّمك ليش",
+    "gate.trial.shield.few": "الدرع علّم {count} طلبات خطرة وفهّمك ليش",
     "gate.trial.team": "بفريقك {count} شخص، والبداية لشخص واحد",
     "gate.trial.team.two": "بفريقك شخصين، والبداية لشخص واحد",
     "gate.trial.team.few": "بفريقك {count} أشخاص، والبداية لشخص واحد",
@@ -382,7 +381,7 @@ const ar: Record<string, string> = {
     "gate.payroll.title": "اصرف رواتب فريقك من الطلبات اللي اشتغلوها",
     "gate.payroll.body": "الرواتب والعمولات والسلف والخصومات محسوبة من طلبات كل شخص، وكشف لكل يوم راتب.",
     "gate.team.activity.title": "اعرف منو سوّى شنو، بدون ما تسأل",
-    "gate.team.activity.body": "منو شغال هسه، شنو غيّر كل واحد بالطلبات (القيمة القديمة والجديدة، وكم بقى بكل حالة)، وشريط مباشر ليوم الفريق.",
+    "gate.team.activity.body": "منو شغال هسه، شنو غيّر كل واحد بالطلبات (القيمة القديمة والجديدة، وشكد بقى بكل حالة)، وشريط مباشر ليوم الفريق.",
     "gate.team.chat.title": "احجي عالطلب بمكانه",
     "gate.team.chat.body": "محادثة لفريقك، بطاقة الطلب داخل الرسالة، والإشارات والبصمات الصوتية.",
     "gate.team.roles.title": "اختار شنو يفتح كل دور من الصفحات",
@@ -390,11 +389,11 @@ const ar: Record<string, string> = {
     "gate.bots.staff.title": "خلّي فريقك يدري أول ما يوصل الطلب",
     "gate.bots.staff.body": "رسالة واتساب للأرقام اللي تختارها ويا كل طلب جديد، حتى محد ينتظرك تبلغه. الأرقام اللي حفظتها تبقى محفوظة.",
     "gate.vault.cloud.title": "نسخة من متجرك بالسحابة، كل ليلة",
-    "gate.vault.cloud.body": "طلباتك ومنتجاتك وزبائنك تنحفظ كل ليلة، مقفولة بمفتاحك. التحميل بهاي الصفحة يبقى مفتوح.",
+    "gate.vault.cloud.body": "طلباتك ومنتجاتك وزباينك تنحفظ كل ليلة، مقفولة بمفتاحك. التحميل بهاي الصفحة يبقى مفتوح.",
     "gate.prime.reports.title": "شهرك ويا برايم بصفحة وحدة",
-    "gate.prime.reports.body": "طرود الشهر والفلوس اللي وصلتك والرواجع، والزبائن اللي يرجّعون طرودهم كل مرة.",
+    "gate.prime.reports.body": "طرود الشهر والفلوس اللي وصلتك والرواجع، والزباين اللي يرجّعون طرودهم كل مرة.",
     "gate.finance.full.title": "التحليل الكامل لفلوسك",
-    "gate.finance.full.body": "المبيعات حسب المنتج والمحافظة والقناة، تحليل الربح، الكاش والفواتير وقيمة الزبائن بصفحة وحدة. دفعات شركة التوصيل تبقى مفتوحة هنا بكل الباقات.",
+    "gate.finance.full.body": "المبيعات حسب المنتج والمحافظة والقناة، تحليل الربح، الكاش والفواتير وقيمة الزباين بصفحة وحدة. دفعات شركة التوصيل تبقى مفتوحة هنا بكل الباقات.",
     "gate.team.performance.title": "قيس شغل كل شخص وحطله أهداف",
     "gate.team.performance.body": "جلسات الشغل، أداء كل شخص، شخصين جنب بعض، وأهداف يشوفها الفريق.",
     "gate.price.tests.title": "جرّب سعرين وخلّي اللي يربح أكثر",
@@ -413,9 +412,9 @@ const ar: Record<string, string> = {
     "gate.expenses.pro.title": "شوف وين تروح فلوسك",
     "gate.expenses.pro.body": "مصاريفك حسب النوع، اللي تتكرر كل شهر، والتصدير للمحاسب. تسجيل المصاريف يبقى ببلاش.",
     "gate.customers.insights.title": "اعرف منو يستاهل تحافظ عليه ومنو تتصل بيه أول",
-    "gate.customers.insights.body": "قيمة كل زبون وخطره، ثقته ويا الوقت، عاداته بالشراء ومنين إجا، ويا الوسوم والتصدير لزبائن هواية سوا.",
-    "gate.whatsapp.broadcast.title": "رسالة وحدة لزبائن هواية",
-    "gate.whatsapp.broadcast.body": "اكتب رسالة وحدة ودزها لزبائن هواية، ضغطة لكل زبون، ويا اسمه بالرسالة.",
+    "gate.customers.insights.body": "قيمة كل زبون وخطره، ثقته ويا الوقت، عاداته بالشراء ومنين إجا، ويا الوسوم والتصدير لزباين هواية سوا.",
+    "gate.whatsapp.broadcast.title": "رسالة وحدة لزباين هواية",
+    "gate.whatsapp.broadcast.body": "اكتب رسالة وحدة ودزها لزباين هواية، ضغطة لكل زبون، ويا اسمه بالرسالة.",
     "gate.orders.filters.title": "طلّع الطلبات اللي تريدها بضغطة وحدة",
     "gate.orders.filters.body": "فلتر حسب المدينة والمنتج والدفع والخطر والمكرر والمرتجع، احفظ العروض اللي تستعملها كل يوم، واختار مراحل المسار.",
     "gate.orders.bulk.title": "خلّص طلبات هواية بضغطة وحدة",
@@ -434,17 +433,17 @@ const ar: Record<string, string> = {
     "gate.store.design.title": "خلّي المتجر يشبه علامتك",
     "gate.store.design.body": "خطوطك، الزوايا والظلال والحركة، قوالب الصفحات، الأقسام المحفوظة، قيمة لكل جهاز، وكل نسخة قديمة من المتجر ترجعلها. ألوانك وشعارك تبقى ببلاش.",
     "gate.store.languages.title": "بيع بالعربي والإنكليزي والكردي",
-    "gate.store.languages.body": "كل لغة يحچي بيها متجرك، قائمة باللي بعده يحتاج ترجمة، وأقسام تتغيّر حسب لغة الزائر.",
+    "gate.store.languages.body": "كل لغة يحجي بيها متجرك، قائمة باللي بعده يحتاج ترجمة، وأقسام تتغيّر حسب لغة الزائر.",
     "gate.store.growth.title": "حوّل زوار أكثر لطلبات",
     "gate.store.growth.body": "طريق الزبون بمتجرك من الزيارة للطلب، الباقات، هدية فوق مبلغ معيّن، رسائل تتبع الطلب بكلامك، الأدلة، وتحويل الروابط القديمة.",
     "gate.store.domain.title": "متجرك باسمك انت",
     "gate.store.domain.body": "اربط دومين تملكه، مثل yourshop.com، بخطوات واضحة وشهادة أمان ببلاش. رابطك على فيرمي يبقى يشتغل هم.",
     "gate.store.versions.title": "كل زائر يشوف المتجر اللي يناسبه",
     "gate.store.versions.body": "نسخ من القسم حسب التاريخ أو المحافظة أو الجمهور، تجارب A/B تختار الأحسن، وتغييرات تنزل بالوقت اللي تحدده.",
-    "gate.loyalty.referrals.title": "رجّع زبائنك، ويا أصدقائهم",
-    "gate.loyalty.referrals.body": "نقاط على كل طلب مسلَّم يصرفها بالطلب الجاي، وكود يشاركه كل مشتري بالواتساب حتى صديقه ياخذ خصم.",
+    "gate.loyalty.referrals.title": "رجّع زباينك، ويا أصدقائهم",
+    "gate.loyalty.referrals.body": "نقاط على كل طلب واصل يصرفها بالطلب الجاي، وكود يشاركه كل مشتري على واتساب حتى صديقه ياخذ خصم.",
     "gate.carts.recovery.title": "رجّع السلات اللي انتركت بدون طلب",
-    "gate.carts.recovery.body": "رسالة واتساب تروح لحالها بعد دقايق من ما يطلع الزبون، بيها منتجاته والمجموع.",
+    "gate.carts.recovery.body": "رسالة واتساب تروح لحالها بعد ما يطلع الزبون بدقايق، بيها منتجاته والمجموع.",
     "gate.carts.recovery.heroTitle": "سلات انتركت بدون طلب · آخر 30 يوم",
     "gate.carts.recovery.heroNote": "كل وحدة منهن كان التذكير يدزلها رسالة واتساب",
     "gate.tile.store.growth": "وين يوكفون الزوار بين متجرك والطلب.",
@@ -461,11 +460,11 @@ const ar: Record<string, string> = {
     "gate.store.pages.body": "باقة البداية بيها صفحتين. الفريق يفتح قد ما تريد: حملات، دليل قياسات، صفحة لكل عرض. صفحاتك تبقى شغّالة.",
     "gate.store.pages.row": "{used} من {limit} صفحات بباقة البداية. صفحاتك تبقى شغّالة.",
     "gate.store.discounts.title": "شغّل أكثر من كود خصم بنفس الوقت",
-    "gate.store.discounts.body": "باقة البداية تشغّل كود واحد بالمرة. الفريق يشغّل قد ما تريد: كود لكل مؤثر، لكل إعلان ولكل مجموعة زبائن.",
+    "gate.store.discounts.body": "باقة البداية تشغّل كود واحد بالمرة. الفريق يشغّل قد ما تريد: كود لكل مؤثر، لكل إعلان ولكل مجموعة زباين.",
     "gate.store.discounts.row": "البداية تشغّل كود واحد بالمرة. طفّي كود حتى تشغّل غيره.",
     "gate.store.discounts.frozen": "الأكواد الشغّالة تبقى تشتغل. الكود الجديد يشتغل بعد ما تطفّي واحد، أو بالفريق.",
     "gate.orders.screenshots.title": "خلّي كل صورة محادثة تصير طلب",
-    "gate.orders.screenshots.body": "البداية تقرا 10 صور محادثات بالشهر. الفريق يقرا كل صورة تدزها، وحدة وحدة أو هواية سوة. وهسه تكدر تكتب هالطلب بإيدك عادي.",
+    "gate.orders.screenshots.body": "البداية تقرا 10 صور محادثات بالشهر. الفريق يقرا كل صورة تدزها، وحدة وحدة أو هواية سوا. وهسه تكدر تكتب هالطلب بإيدك عادي.",
     "gate.orders.screenshots.unit": "صورة محادثة انقرت هالشهر",
     "gate.orders.screenshots.usedUp": "خلصت قراءات الصور لهالشهر ({limit}). اكتب الطلب بإيدك، أو انتقل للفريق.",
     "gate.orders.screenshots.left": "باقي {count} قراءة صور هالشهر (البداية: {limit})",
@@ -478,7 +477,3 @@ const ar: Record<string, string> = {
     "gate.prime.statements.row": "{used} من {limit} كشوفات هالشهر. الجاي ينفتح بالفريق، أو بالشهر الجاي.",
     "gate.prime.statements.count": "{used} من {limit} كشوفات هالشهر · الفريق بلا حد",
 };
-
-export function planGateTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

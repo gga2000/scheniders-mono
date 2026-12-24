@@ -62,9 +62,9 @@ function reviewCountLabel(count: number, locale: Locale): string {
   if (locale === "ku") return count === 1 ? "1 هەڵسەنگاندن" : `${count} هەڵسەنگاندن`;
   return formatCount(count, locale, {
     one: locale === "en" ? "1 review" : "تقييم واحد",
-    two: "تقييمان",
+    two: "تقييمين",
     few: "{count} تقييمات",
-    many: "{count} تقييماً",
+    many: "{count} تقييم",
     other: locale === "en" ? "{count} reviews" : "{count} تقييم",
   });
 }
@@ -73,7 +73,7 @@ function photosAttachedLabel(count: number, locale: Locale): string {
   if (locale === "ku") return count === 1 ? "1 وێنە هاوپێچ کراوە" : `${count} وێنە هاوپێچ کراوە`;
   return formatCount(count, locale, {
     one: locale === "en" ? "1 photo attached" : "صورة واحدة مرفقة",
-    two: "صورتين مرفقة",
+    two: "صورتين مرفقتين",
     few: "{count} صور مرفقة",
     other: locale === "en" ? "{count} photos attached" : "{count} صورة مرفقة",
   });
@@ -279,7 +279,7 @@ export function ProductReviewsRender({
 
   const heading =
     resolveI18n(props.heading_i18n, locale) ||
-    t("Customer reviews", "آراء العملاء");
+    t("Customer reviews", "آراء الزبائن");
 
   function handlePickPhotos(e: React.ChangeEvent<HTMLInputElement>): void {
     const picked = Array.from(e.target.files ?? []);
@@ -511,7 +511,8 @@ export function ProductReviewsRender({
     ) : (
       <CenteredSectionHeader
         title={heading}
-        align="start"
+        align="reading"
+        locale={locale}
         titleField="heading_i18n"
       />
     );

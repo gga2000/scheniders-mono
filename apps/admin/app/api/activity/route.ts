@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest } from "@/lib/api-auth";
 import { activityKindFilter, isActivityKind } from "@/lib/activity-kinds";
+import { detailsFor } from "@/lib/staff-actions";
 import { logActor } from "@/lib/shop-timeline";
 import { readStaffProfiles, staffNames } from "@/lib/staff-names";
 import { z } from "zod";
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       logs: rows.map(({ tenant, ...log }) => {
         const shop = Array.isArray(tenant) ? tenant[0] : tenant;
-        return { ...log, actor: logActor(log, names), business_name: shop?.business_name ?? null };
+        return { ...log, details: detailsFor({ id: auth.user.id, role: auth.role }, log), actor: logActor(log, names), business_name: shop?.business_name ?? null };
       }),
       total: counted ? (count ?? 0) : null,
       page,

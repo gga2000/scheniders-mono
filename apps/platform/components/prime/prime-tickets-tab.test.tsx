@@ -1,6 +1,7 @@
 // The store's tickets with Prime: open and closed apart, who wrote last in
 // the one on screen, and a new ticket started from an order's number.
 
+import type { PrimeTicketTurn } from "@/lib/prime/ticket-turn";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { PrimeTicketMessageView, PrimeTicketView } from "@/hooks/use-prime-tickets";
@@ -12,6 +13,7 @@ const t = (key: string, vars?: Record<string, string | number>) => {
 };
 
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t, language: "en" }), useTextDir: () => "ltr" }));
+vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "t1" }) }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 const chats = vi.hoisted(() => ({ byId: new Map<number, { open: boolean; messages: PrimeTicketMessageView[] }>() }));
@@ -42,12 +44,15 @@ const message = (fromPrime: boolean, text: string): PrimeTicketMessageView => ({
 const TICKETS = [ticket(1, true), ticket(2, true, { subject: "Stuck parcel" }), ticket(3, false, { subject: "Change address" })];
 const query = { isPending: false, isError: false, data: { success: true as const, connected: true as const, tickets: TICKETS, subjects: [] } };
 
-const renderTab = (onNew = vi.fn()) => render(<PrimeTicketsTab tickets={query} newFor={null} onNew={onNew} onNewDone={vi.fn()} />);
+const turns = new Map<number, PrimeTicketTurn>();
+const renderTab = (onNew = vi.fn()) => render(<PrimeTicketsTab tickets={query} turns={turns} board={null} newFor={null} onNew={onNew} onNewDone={vi.fn()} />);
 
 describe("PrimeTicketsTab", () => {
     afterEach(() => {
         cleanup();
         chats.byId.clear();
+        turns.clear();
+        localStorage.clear();
         find.mockReset();
     });
 
@@ -101,8 +106,19 @@ describe("PrimeTicketsTab", () => {
         expect(screen.queryByLabelText("Order number")).toBeNull();
     });
 
+    it("puts a new answer first with an unread dot until its chat is opened", () => {
+        turns.set(1, { waitsOn: "shop", since: null }).set(2, { waitsOn: "shop", since: null });
+        renderTab();
+        const list = screen.getByRole("navigation", { name: "Tickets" });
+        // The first chat is on screen, so only the other one is unread.
+        const unread = () => [...list.querySelectorAll("[data-ticket-unread]")].map((dot) => dot.closest("button")?.textContent?.includes("Customer 2"));
+        expect(unread()).toEqual([true]);
+        fireEvent.click(within(list).getByText("Customer 2"));
+        expect(unread()).toEqual([]);
+    });
+
     it("fills the new ticket's message with a ready text for the store to edit", () => {
-        render(<PrimeTicketsTab tickets={query} newFor={{ orderId: "o1", order: null, label: "Zainab · 4261103099" }} onNew={vi.fn()} onNewDone={vi.fn()} />);
+        render(<PrimeTicketsTab tickets={query} turns={turns} board={null} newFor={{ orderId: "o1", order: null, label: "Zainab · 4261103099" }} onNew={vi.fn()} onNewDone={vi.fn()} />);
         fireEvent.click(document.querySelector('[data-ticket-text="postponed"]') as HTMLElement);
         const message = screen.getByLabelText("Message") as HTMLTextAreaElement;
         expect(message.value).toContain("Please deliver it tomorrow");

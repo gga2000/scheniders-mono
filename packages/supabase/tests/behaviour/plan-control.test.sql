@@ -78,6 +78,11 @@ INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start,
   ('a1000000-0000-4000-8000-000000000004', 'starter', 'active', now() - interval '2 days', now() + interval '28 days'),
   ('a1000000-0000-4000-8000-000000000005', 'professional', 'active', now() - interval '5 days', now() + interval '25 days'),
   ('a1000000-0000-4000-8000-0000000000dd', 'growth', 'active', now() - interval '5 days', now() + interval '25 days');
+-- S1 paid its month; S4 and S5 are open on free days staff gave.
+INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, description, reference_id, created_at)
+SELECT s.tenant_id, 'charge', -25000, 0, 'Monthly subscription - growth plan',
+       'subscription:' || s.id || ':' || to_char(s.current_period_start AT TIME ZONE 'UTC', 'YYYYMMDD"T"HH24MISS'), s.current_period_start
+  FROM public.subscriptions s WHERE s.tenant_id = 'a1000000-0000-4000-8000-000000000001';
 INSERT INTO public.tenant_members (tenant_id, user_id) VALUES
   ('a1000000-0000-4000-8000-000000000004', 'f0000000-0000-4000-8000-000000000001'),
   ('a1000000-0000-4000-8000-000000000004', 'f0000000-0000-4000-8000-000000000002'),
@@ -133,6 +138,9 @@ SELECT pg_temp.check(jsonb_array_length(public.admin_plan_board() -> 'plans') = 
 SELECT pg_temp.check((SELECT (p ->> 'shops')::int = 2 AND (p ->> 'paying')::int = 1
                         FROM jsonb_array_elements(public.admin_plan_board() -> 'plans') p WHERE p ->> 'plan' = 'growth'),
   'Team: two shops (no demo store, no closed shop), one paying');
+SELECT pg_temp.check((SELECT (p ->> 'shops')::int = 1 AND (p ->> 'paying')::int = 0
+                        FROM jsonb_array_elements(public.admin_plan_board() -> 'plans') p WHERE p ->> 'plan' = 'professional'),
+  'Business: a shop open on free days staff gave is not paying');
 SELECT pg_temp.check((SELECT (p ->> 'tools_for')::int = 3
                         FROM jsonb_array_elements(public.admin_plan_board() -> 'plans') p WHERE p ->> 'plan' = 'growth'),
   'a Start trial follows Team''s tools');

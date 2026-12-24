@@ -7,6 +7,7 @@ import { usePrimeHome } from "@/hooks/use-prime-home";
 import { usePrimeStatements } from "@/hooks/use-prime-statements";
 import { primeMoneyPlace, primePaymentSums } from "@/lib/prime/money-state";
 import { cn, formatCount } from "@/lib/utils";
+import { useCountTo } from "./use-count-to";
 
 /** An amount with a small «د.ع» after it; a dash, never a 0 that reads as "nothing", when Prime could not be read. */
 function Money({ value, unread = false, className }: { value: number | null; unread?: boolean; className?: string }) {
@@ -89,6 +90,7 @@ export function PrimeMoneyStrip({
     const outKnown = admin ? (unread || statements.isPending ? null : out.amount) : 0;
 
     const total = outKnown === null || owed === null ? null : outKnown + owed + onRoad;
+    const running = useCountTo(total);
     const share = (part: number) => (total && total > 0 ? `${Math.max(part > 0 ? 1 : 0, (part / total) * 100)}%` : "0%");
 
     return (
@@ -104,7 +106,7 @@ export function PrimeMoneyStrip({
                         <span className="h-2 w-[26px] bg-white [mask:url(/assets/prime-mark.svg)_center/contain_no-repeat]" />
                     </span>
                 </span>
-                <Money value={total} unread={unread} className="text-[40px] font-bold leading-none tracking-tight text-white [&_span]:text-white/50" />
+                <Money value={running} unread={unread} className="text-[40px] font-bold leading-none tracking-tight text-white [&_span]:text-white/50" />
                 <div aria-hidden="true" className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-white/10">
                     {admin && <i data-bar="out" className="block h-full rounded-full bg-[#EFFF00]" style={{ width: share(out.amount) }} />}
                     <i data-bar="owed" className="block h-full rounded-full bg-[#7FA3E0]" style={{ width: share(owed ?? 0) }} />

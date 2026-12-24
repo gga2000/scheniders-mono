@@ -1,8 +1,7 @@
 // Fermi's helper (lib/helper): the panel, its cards and what it says when it
 // can't answer. Merged into lib/i18n.ts like the other split dictionaries.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "helper.title": "Fermi's helper",
     "helper.open": "Ask Fermi",
     "helper.close": "Close",
@@ -65,7 +64,7 @@ const en: Record<string, string> = {
     "helper.log.change": "Changed with Fermi's helper",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "helper.title": "مساعد فيرمي",
     "helper.open": "اسأل فيرمي",
     "helper.close": "سد",
@@ -127,7 +126,3 @@ const ar: Record<string, string> = {
     "helper.run.failed": "ما كدرنا نسوّيها. شوف الصفحة وجرّب مرة ثانية.",
     "helper.log.change": "غيّر بمساعد فيرمي",
 };
-
-export function helperTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

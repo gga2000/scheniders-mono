@@ -18,12 +18,21 @@ const SECURITY_HEADERS = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
 ];
 
+/** The address link: the visitor's own location is allowed, and its URL (which holds the link's secret) is never a referrer. */
+const ADDRESS_LINK_HEADERS = [
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=()" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "X-Robots-Tag", value: "noindex" },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
+      // A customer's address link may offer «موقعي هسه»; no other page asks for a location.
+      { source: "/:base*/address/:token", headers: ADDRESS_LINK_HEADERS },
       // The landing page's films, fonts and icons sit in versioned folders
       // (public/landing/v4: phone film, fonts, icons; public/landing/v5: the
       // desktop film): a change ships under a new folder, so a copy never
@@ -34,6 +43,11 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/landing/v5/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      // The icon font: its file name holds its own hash (lib/icon-font.ts).
+      {
+        source: "/icon-font/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       // The features page's images and link preview, versioned the same way
@@ -52,7 +66,9 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "*.supabase.co",
+        // This project's own storage only: any other project's files would be
+        // resized and served from the shops' addresses at our cost.
+        hostname: "sduvpgqwhxragxtxztur.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
       {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { useDashboardV2 } from "@/hooks/use-dashboard-v2";
 import { SPRING_CARD, STAGGER_CHILDREN, DELAY_CHILDREN } from "@/lib/animation-constants";
@@ -21,11 +22,12 @@ import { MerchantLTV } from "@/components/dashboard/merchant-ltv";
 import { TopUpPatterns } from "@/components/dashboard/topup-patterns";
 import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { MerchantWatchlistWidget } from "@/components/merchants/merchant-watchlist-widget";
-import { Loader2 } from "lucide-react";
 import { SeedAutomationToggle } from "@/components/dashboard/seed-automation-toggle";
 import { DashboardGoalLine } from "@/components/dashboard/goal-line";
+import { PageHead } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
+import { formatTime } from "@/lib/format";
 
 const staggerContainer = {
   initial: {},
@@ -45,7 +47,6 @@ const staggerItem = {
 export function CommandCenter() {
   const pageRead = useDashboardV2();
   const {
-    isLoading,
     isError,
     error,
     isFetching,
@@ -69,31 +70,26 @@ export function CommandCenter() {
     data,
   } = pageRead;
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-foreground/30" />
-      </div>
-    );
-  }
+  const shopNames = useMemo(() => new Map((onboarding ?? []).map((shop) => [shop.tenantId, shop.businessName])), [onboarding]);
 
   // Only when there is nothing to show: a failed background refresh keeps the last good numbers.
   if (isError && !data) {
-    return <LoadError what="the dashboard" error={error} onRetry={() => refetch()} retrying={isFetching} />;
+    return (
+      <div className="space-y-6 p-4 md:p-6">
+        <PageHead title="Dashboard" />
+        <LoadError what="the dashboard" error={error} onRetry={() => refetch()} retrying={isFetching} />
+      </div>
+    );
   }
 
   return (
     <div className="p-4 md:p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Command Center</h1>
-          <p className="text-foreground-muted mt-1">
-            Platform overview and key metrics
-          </p>
-          <StaleLine read={pageRead} what="the dashboard" className="mt-2" />
-        </div>
-        <SeedAutomationToggle />
+      <div>
+        <PageHead title="Dashboard" note={data ? `Every shop, read at ${formatTime(pageRead.dataUpdatedAt)}` : "Every shop"}>
+          <SeedAutomationToggle />
+        </PageHead>
+        <StaleLine read={pageRead} what="the dashboard" className="mt-2" />
       </div>
 
       <DashboardGoalLine />
@@ -148,7 +144,7 @@ export function CommandCenter() {
           variants={staggerItem}
           className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6"
         >
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2 [&>*]:h-full">
             <ActivityHeatmap days={activityHeatmap} />
           </div>
           <PlanMovementWidget movements={planMovements} />
@@ -159,7 +155,7 @@ export function CommandCenter() {
           variants={staggerItem}
           className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6"
         >
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2 [&>*]:h-full">
             <OnboardingTracker tenants={onboarding} />
           </div>
           <TimeToFirstOrder buckets={timeToFirstOrder} />
@@ -179,15 +175,18 @@ export function CommandCenter() {
           variants={staggerItem}
           className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6"
         >
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2 [&>*]:h-full">
           <ActivityFeed
             activities={
               data?.recentActivity ?? []
             }
-            isLoading={false}
+            shopNames={shopNames}
+            isLoading={!data}
           />
           </div>
-          <MerchantWatchlistWidget />
+          <div className="lg:self-start">
+            <MerchantWatchlistWidget />
+          </div>
         </motion.div>
       </motion.div>
     </div>

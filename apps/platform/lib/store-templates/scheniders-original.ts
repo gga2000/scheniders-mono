@@ -109,6 +109,20 @@ function liveSettings(pageId: PageId | "globals", type: string): Record<string, 
                 primary_href: "/checkout",
                 secondary_display: "icon",
             };
+        // The live store's quiet cart and checkout.
+        case "cart_line_items":
+        case "checkout_order_summary":
+            return { style: "soft", show_thumbnails: true };
+        case "cart_summary":
+            return {
+                style: "soft",
+                checkout_label_i18n: { ar: "كمّل طلبك", en: "Finish your order" },
+                heading_i18n: { ar: "ملخّص الطلب", en: "Order summary" },
+            };
+        case "checkout_form":
+            return { style: "soft", submit_label_i18n: { ar: "ثبّت طلبي", en: "Place my order" } };
+        case "trust_strip":
+            return pageId === "cart" || pageId === "checkout" ? { style: "soft" } : {};
         case "order_confirmation":
             return { style: "soft", show_call_card: true, show_order_recap: true };
         case "post_purchase_offer":
@@ -121,7 +135,6 @@ function liveSettings(pageId: PageId | "globals", type: string): Record<string, 
 /** The closing banner the live home page carries above its FAQ. */
 function closingBanner(n: number): SectionInstance {
     return section(ORIGINAL_ID, n, "cta_banner", {
-        // The default «وقت محدود» eyebrow claims a deadline no new shop has.
         eyebrow_i18n: undefined,
         heading_i18n: { ar: "باقي ما لكيت اللي تدوره؟", en: "Still looking?" },
         sub_i18n: { ar: "تصفح كل المنتجات وخذ وقتك.", en: "Browse everything, take your time." },
@@ -157,7 +170,7 @@ function buildOriginal(): StoreTemplate {
 
     return {
         id: ORIGINAL_ID,
-        version: 1,
+        version: 2,
         name_i18n: { en: "The original", ar: "الأصلي" },
         description_i18n: {
             en: "Fermi's own flagship store: cream page, yellow buttons, the express order page. Swap the starter photos for yours.",

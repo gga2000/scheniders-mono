@@ -38,7 +38,7 @@ export function BarList({ rows, color, testId }: BarListProps) {
                 >
                     <span className="min-w-0 text-left" dir={dir}>
                         <span className="block truncate text-foreground" title={r.label}>{r.label}</span>
-                        {r.note && <span className="block truncate text-[12px] text-muted">{r.note}</span>}
+                        {r.note && <span className="block truncate text-[12px] text-muted"><bdi>{r.note}</bdi></span>}
                     </span>
                     <span className="relative h-2 overflow-hidden rounded-full bg-stone-500/15" aria-hidden="true">
                         <span
@@ -48,7 +48,7 @@ export function BarList({ rows, color, testId }: BarListProps) {
                     </span>
                     <span className="flex items-baseline justify-end gap-2 tabular-nums">
                         <span className="font-semibold text-foreground">{r.shown}</span>
-                        {r.detail && <span className="w-9 text-end text-muted">{r.detail}</span>}
+                        {r.detail && <span className="w-9 text-end text-muted"><bdi>{r.detail}</bdi></span>}
                     </span>
                 </li>
             ))}

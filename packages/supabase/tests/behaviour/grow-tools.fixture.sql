@@ -9,11 +9,10 @@
 \ir plan-control.fixture.sql
 
 ALTER TABLE public.tenants ADD COLUMN created_at timestamptz NOT NULL DEFAULT now();
-ALTER TABLE public.subscriptions ADD COLUMN auto_renew boolean NOT NULL DEFAULT true;
 ALTER TABLE public.tenant_members ADD COLUMN joined_at timestamptz;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
-
-CREATE TABLE public.prime_shipments (order_id uuid NOT NULL);
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS guide_practice boolean;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS take_kind text;
 
 CREATE TABLE public.notifications (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

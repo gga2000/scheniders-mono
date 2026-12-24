@@ -1,148 +1,31 @@
 "use client";
 
-import type { PlanFeature } from "@scheniders/shared/plan-features";
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { cn } from "@/lib/utils";
 import {
     Settings,
-    Package,
     ChevronRight,
     X,
     LogOut,
-    Megaphone,
-    Truck,
-    LayoutDashboard,
-    Users,
-    ShoppingBag,
-    Printer,
-    Wallet,
-    FileBarChart,
-    Store,
-    UsersRound,
-    ScanBarcode,
-    CalendarClock,
-    Gift,
-    LayoutGrid,
-    FolderTree,
-    LayoutTemplate,
-    Tags,
-    Boxes,
-    PieChart,
-    Receipt,
-    Banknote,
-    Undo2,
-    SlidersHorizontal,
-    MapPinned,
-    Monitor,
-    PackageOpen,
 } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
-import { usePrimeConnection } from "@/hooks/use-prime-link";
-import { useIsBookingStore } from "@/hooks/use-bookings";
+import { useNavSections } from "@/hooks/use-nav-sections";
 import { usePrefetchProducts } from "@/hooks/use-products-query";
 import { useLanguage } from "@/hooks/use-language";
-import { useMemo, useState, type ComponentType } from "react";
-import { canAccessRoute, filterNavSections } from "@/lib/route-permissions";
+import { useState } from "react";
+import { NAV_SECTIONS, type NavItem } from "@/lib/nav-sections";
+import { canAccessRoute } from "@/lib/route-permissions";
 import { FermiMark, FermiName } from "./fermi-logo";
 import { NotificationCenter } from "@/components/ui/notification-center";
 import { useSettingsAttention } from "@/hooks/use-settings-attention";
 import { useScrollEdgeFade } from "@/hooks/use-scroll-edge-fade";
+import { QuietLink } from "./quiet-link";
 import { TransitionLink } from "./transition-link";
 import { NavInkIcon } from "./nav-ink-icon";
 import { RailStack, RailStackToggle, RailTip, railPageClass, useRailStacks } from "@scheniders/ui/rail-stack";
-
-type NavItem = {
-    key: string;
-    icon: ComponentType<{ className?: string }>;
-    href: string;
-    /**
-     * `feature`: the plan tool the page is; a lock shows beside it while the shop's plan does not open it.
-     * `icon`: what the folded sidebar shows for the page in its place's stack.
-     */
-    subItems?: { key: string; label: string; href: string; tab: string; icon: ComponentType<{ className?: string }>; feature?: PlanFeature }[];
-};
-
-/**
- * The nav used to be one flat 13-item list under a single "General" header, with
- * Settings duplicating the gear in the account strip. Grouping by what an item is
- * *for* keeps each run scannable; headers reuse the existing "General" styling.
- */
-const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
-    {
-        titleKey: "nav.general",
-        items: [
-            { key: "nav.dashboard", icon: LayoutDashboard, href: "/dashboard" },
-            { key: "nav.orders", icon: Package, href: "/orders" },
-            { key: "nav.customers", icon: Users, href: "/customers" },
-            // Shown only to a store that takes bookings (see Sidebar).
-            { key: "nav.bookings", icon: CalendarClock, href: "/bookings" },
-            {
-                key: "nav.products",
-                icon: ShoppingBag,
-                href: "/products",
-                subItems: [
-                    { key: "nav.allProducts", label: "All Products", href: "/products", tab: "products", icon: LayoutGrid },
-                    { key: "nav.categories", label: "Categories", href: "/products?tab=categories", tab: "categories", icon: FolderTree },
-                    { key: "nav.pageParts", label: "Page parts", href: "/products?tab=parts", tab: "parts", icon: LayoutTemplate },
-                    { key: "nav.attributes", label: "Attributes", href: "/products?tab=attributes", tab: "attributes", icon: Tags },
-                    { key: "nav.internalSupplies", label: "Internal Supplies", href: "/products?tab=supplies", tab: "supplies", icon: Boxes, feature: "stock.pro" },
-                ],
-            },
-            // The shop's offers by the step the shopper sees them (order form,
-            // after the order, confirmation). Members read; products.edit writes.
-            { key: "nav.offers", icon: Gift, href: "/offers" },
-            { key: "nav.printing", icon: Printer, href: "/printing" },
-            // Returned parcels in three lanes (board layout A, 19 Dec); the Orders desk window stays too.
-            { key: "nav.returns", icon: PackageOpen, href: "/returns" },
-            // Shown only while the tenant ships through the Prime API (see Sidebar).
-            { key: "nav.prime", icon: Truck, href: "/prime" },
-        ],
-    },
-    {
-        titleKey: "nav.groupMoney",
-        items: [
-            {
-                key: "nav.finances",
-                icon: Wallet,
-                href: "/finances",
-                subItems: [
-                    // The Finances page's own tabs, then the old, fuller page behind "Advanced".
-                    { key: "nav.financesSummary", label: "Summary", href: "/finances", tab: "summary", icon: PieChart },
-                    { key: "nav.financesExpenses", label: "Expenses", href: "/finances?tab=expenses", tab: "expenses", icon: Receipt },
-                    { key: "nav.financesSalaries", label: "Salaries", href: "/finances?tab=salaries", tab: "salaries", icon: Banknote, feature: "payroll" },
-                    { key: "nav.financesReturns", label: "Returns", href: "/finances?tab=returns", tab: "returns", icon: Undo2 },
-                    { key: "nav.financesAdvanced", label: "Advanced page", href: "/finances/advanced", tab: "advanced", icon: SlidersHorizontal, feature: "finance.full" },
-                ],
-            },
-            { key: "nav.ads", icon: Megaphone, href: "/ads" },
-            { key: "nav.reports", icon: FileBarChart, href: "/reports" },
-        ],
-    },
-    {
-        titleKey: "nav.groupWorkspace",
-        items: [
-            // Store owns its own sub-navigation in-page (Command Center / Editor /
-            // Reviews / Cart Recovery), so the sidebar keeps a single entry.
-            { key: "nav.store", icon: Store, href: "/store" },
-            // The till section opens on Shops & rules (shops, till rules, PINs);
-            // the selling screen is full screen, so it is a sub-link, shown only
-            // to those who may sell. The Data Vault now lives in Settings.
-            {
-                key: "nav.till",
-                icon: ScanBarcode,
-                href: "/till/shops",
-                subItems: [
-                    { key: "nav.tillShops", label: "Shops & rules", href: "/till/shops", tab: "till-shops", icon: MapPinned },
-                    { key: "nav.tillScreen", label: "Selling screen", href: "/till", tab: "till-screen", icon: Monitor },
-                ],
-            },
-            { key: "nav.team", icon: UsersRound, href: "/team" },
-        ],
-    },
-];
 
 // Flat list for the mobile drawer and the loading placeholder.
 const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap(section => section.items);
@@ -179,19 +62,7 @@ export function Sidebar({
             ? "till-shops"
             : searchParams?.get("tab") || (pathname.startsWith("/finances") ? "summary" : "products");
     const { user, profile, role, permissions, profileLoaded, signOut, isLoading: authLoading } = useAuth();
-    // Only the links this user may open: the same rules PageGuard enforces.
-    const prime = usePrimeConnection();
-    const bookingStore = useIsBookingStore();
-    const navSections = useMemo(
-        () =>
-            filterNavSections(NAV_SECTIONS, role, permissions).map((section) => ({
-                ...section,
-                items: section.items.filter(
-                    (item) => (item.href !== "/prime" || prime.connected) && (item.href !== "/bookings" || bookingStore),
-                ),
-            })),
-        [role, permissions, prime.connected, bookingStore],
-    );
+    const navSections = useNavSections();
     // Until the role is known, filtering keeps only the ungated links, which
     // then jump to the full list. Hold placeholder rows in their place instead.
     const navPlaceholder = (
@@ -265,7 +136,6 @@ export function Sidebar({
                 <div className="relative">
                 <TransitionLink
                     href={item.href}
-                    prefetch={true}
                     data-guide={navGuideId(item.href)}
                     onMouseEnter={() => {
                         // Intent-based rigorous prefetching
@@ -322,6 +192,7 @@ export function Sidebar({
                         open={stackOpen}
                         onToggle={() => stacks.toggle(item.href, stackOpen)}
                         label={t(item.key)}
+                        actionLabel={t(stackOpen ? "nav.hidePages" : "nav.showPages", { place: t(item.key) })}
                         accent="var(--nav-accent)"
                         className="bottom-0.5 right-1"
                     />
@@ -519,7 +390,7 @@ export function Sidebar({
                         )}>
                             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#FBE38E] to-[#F4C7CF] flex items-center justify-center flex-shrink-0 overflow-hidden">
                                 {profile?.avatar_url ? (
-                                    <img loading="lazy" decoding="async" src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
+                                    <ThumbImg size={32} loading="lazy" decoding="async" src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
                                 ) : (
                                     <span className="text-[#1E1E1E] font-semibold text-sm">
                                         {(profile?.display_name || user.email)?.charAt(0).toUpperCase()}
@@ -560,7 +431,7 @@ export function Sidebar({
                                     <NotificationCenter />
                                 </div>
                                 {canOpenSettings && !collapsed && <div className="w-px self-center h-5 bg-white/8" />}
-                                {canOpenSettings && <Link
+                                {canOpenSettings && <QuietLink
                                     href="/settings"
                                     className={cn(
                                         "relative flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/6 transition-all",
@@ -574,7 +445,7 @@ export function Sidebar({
                                             {settingsAttention}
                                         </span>
                                     )}
-                                </Link>}
+                                </QuietLink>}
                                 {!collapsed && <div className="w-px self-center h-5 bg-white/8" />}
                                 <button
                                     onClick={() => setShowLogoutConfirm(true)}
@@ -679,7 +550,6 @@ export function Sidebar({
                                         <TransitionLink
                                             key={item.href}
                                             href={item.href}
-                                            prefetch={true}
                                             data-guide={navGuideId(item.href)}
                                             onClick={handleNavClick}
                                             onMouseEnter={() => {
@@ -713,7 +583,7 @@ export function Sidebar({
                                 <div className="flex items-center gap-3 mb-4">
                                     <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#FBE38E] to-[#F4C7CF] flex items-center justify-center flex-shrink-0 overflow-hidden">
                                         {profile?.avatar_url ? (
-                                            <img loading="lazy" decoding="async" src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
+                                            <ThumbImg size={40} loading="lazy" decoding="async" src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
                                         ) : (
                                             <span className="text-[#1E1E1E] font-semibold text-base">
                                                 {(profile?.display_name || user.email)?.charAt(0).toUpperCase()}

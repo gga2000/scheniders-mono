@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+
+const { reportError, toastError } = vi.hoisted(() => ({ reportError: vi.fn(), toastError: vi.fn() }));
+vi.mock("@/lib/report-error", () => ({ reportError }));
+vi.mock("@/hooks/use-toast", () => ({ toast: { error: toastError } }));
+vi.mock("@/components/providers/language-provider", () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
+
+import { LazyPart } from "./lazy-part";
+
+const Sheet = ({ open }: { open: boolean }) => <div data-testid="sheet">{open ? "open" : "closed"}</div>;
+const settle = () => act(async () => { await Promise.resolve(); });
+
+describe("LazyPart", () => {
+    beforeEach(() => vi.clearAllMocks());
+    afterEach(cleanup);
+
+    it("downloads nothing until it is needed, then stays mounted when closed", async () => {
+        const load = vi.fn(async () => Sheet);
+        const view = (open: boolean) => <LazyPart load={load} when={open} props={{ open }} />;
+        const { rerender } = render(view(false));
+        await settle();
+        expect(load).not.toHaveBeenCalled();
+
+        rerender(view(true));
+        await settle();
+        expect(screen.getByTestId("sheet").textContent).toBe("open");
+
+        rerender(view(false));
+        expect(screen.getByTestId("sheet").textContent).toBe("closed");
+        expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it("says a failed download, puts the opener back, and the next tap tries again", async () => {
+        const dropped = new Error("Failed to load chunk");
+        const load = vi.fn(async () => Sheet).mockRejectedValueOnce(dropped);
+        const onFail = vi.fn();
+        const view = (open: boolean) => <LazyPart load={load} when={open} props={{ open }} onFail={onFail} />;
+        const { rerender } = render(view(true));
+        await settle();
+        expect(reportError).toHaveBeenCalledWith(dropped);
+        expect(toastError).toHaveBeenCalledTimes(1);
+        expect(onFail).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId("sheet")).toBeNull();
+
+        rerender(view(false));
+        rerender(view(true));
+        await settle();
+        expect(screen.getByTestId("sheet")).toBeTruthy();
+    });
+
+    it("a part nobody can tap for tries again when the connection comes back", async () => {
+        const load = vi.fn(async () => Sheet).mockRejectedValueOnce(new Error("offline"));
+        render(<LazyPart load={load} when props={{ open: true }} fallback={<p>waiting</p>} />);
+        expect(screen.getByText("waiting")).toBeTruthy();
+        await settle();
+        expect(screen.queryByTestId("sheet")).toBeNull();
+        await act(async () => { window.dispatchEvent(new Event("online")); });
+        await settle();
+        expect(screen.getByTestId("sheet")).toBeTruthy();
+        expect(screen.queryByText("waiting")).toBeNull();
+    });
+
+    it("a silent part only reports", async () => {
+        const load = vi.fn(async () => Sheet).mockRejectedValue(new Error("offline"));
+        render(<LazyPart load={load} when props={{ open: true }} silent />);
+        await settle();
+        expect(reportError).toHaveBeenCalledTimes(1);
+        expect(toastError).not.toHaveBeenCalled();
+    });
+});

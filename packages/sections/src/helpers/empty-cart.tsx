@@ -27,7 +27,7 @@ export function EmptyCartState({
     <section className="px-4 py-bk-section" data-cart-empty="" data-cart-style={soft ? "soft" : undefined}>
       <div
         className={cn(
-          "flex flex-col items-center gap-bk-sm p-bk-xl text-center",
+          "mx-auto flex max-w-2xl flex-col items-center gap-bk-sm p-bk-xl text-center",
           soft && SOFT_CARD,
         )}
         style={

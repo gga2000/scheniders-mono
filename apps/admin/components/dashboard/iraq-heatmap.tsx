@@ -17,24 +17,16 @@ interface IraqHeatmapProps {
 
 type ViewMode = "orders" | "revenue";
 
-const ORDER_SCALE = [
-  "#f1f5f9",
-  "#dbeafe",
-  "#bfdbfe",
-  "#93c5fd",
-  "#60a5fa",
-  "#3b82f6",
-  "#2563eb",
-];
-const REVENUE_SCALE = [
-  "#f1f5f9",
-  "#d1fae5",
-  "#a7f3d0",
-  "#6ee7b7",
-  "#34d399",
-  "#10b981",
-  "#059669",
-];
+/**
+ * Quiet to busy, from the card's own grey up to `--map-hot` (set on the card
+ * per theme), so a quiet province is the faint one in dark mode too.
+ */
+const HEAT_SHARES = [0, 16, 30, 46, 62, 80, 100] as const;
+const HEAT_SCALE = HEAT_SHARES.map((share) => `color-mix(in srgb, var(--map-hot) ${share}%, var(--map-quiet))`);
+const HOT = {
+  orders: "[--map-hot:#2563eb] dark:[--map-hot:#60a5fa]",
+  revenue: "[--map-hot:#059669] dark:[--map-hot:#34d399]",
+} as const;
 
 function getHeatColor(count: number, max: number, scale: string[]): string {
   if (count === 0) return scale[0];
@@ -95,11 +87,10 @@ export function IraqHeatmap({ geoStats: geo }: IraqHeatmapProps) {
     [geoStats],
   );
 
-  const scale = view === "orders" ? ORDER_SCALE : REVENUE_SCALE;
   const maxVal = view === "orders" ? maxOrders : maxRevenue;
 
   return (
-    <div className="pastel-card p-5">
+    <div className={`pastel-card p-5 [--map-quiet:#f1f5f9] dark:[--map-quiet:#2b2f36] ${HOT[view]}`}>
       {/* Header */}
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="flex items-center gap-2">
@@ -107,7 +98,7 @@ export function IraqHeatmap({ geoStats: geo }: IraqHeatmapProps) {
             <MapPin className="w-4 h-4 text-[var(--ink-blue)]" />
           </div>
           <h3 className="font-bold text-foreground text-sm">
-            Geographic Distribution, last 90 days
+            Geographic distribution, last 90 days
           </h3>
         </div>
         {/* View toggle */}
@@ -116,7 +107,7 @@ export function IraqHeatmap({ geoStats: geo }: IraqHeatmapProps) {
             <button
               key={v}
               onClick={() => setView(v)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all capitalize ${
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                 view === v
                   ? "bg-[var(--card-bg)] text-foreground shadow-sm"
                   : "text-foreground/70 hover:text-foreground"
@@ -145,7 +136,7 @@ export function IraqHeatmap({ geoStats: geo }: IraqHeatmapProps) {
                   view === "orders"
                     ? (stats?.orderCount ?? 0)
                     : (stats?.revenue ?? 0);
-                const fill = getHeatColor(val, maxVal, scale);
+                const fill = getHeatColor(val, maxVal, HEAT_SCALE);
 
                 return (
                   <g key={gov.code}>
@@ -206,7 +197,7 @@ export function IraqHeatmap({ geoStats: geo }: IraqHeatmapProps) {
           {/* Legend */}
           <div className="flex items-center justify-center gap-1 mt-3">
             <span className="text-xs text-foreground/70">Less</span>
-            {scale.map((color, i) => (
+            {HEAT_SCALE.map((color, i) => (
               <div
                 key={i}
                 className="w-5 h-3 rounded-sm"

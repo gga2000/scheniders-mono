@@ -12,7 +12,6 @@ import {
   ArrowUpDown,
   Star,
   ExternalLink,
-  MapPin,
   Heart,
   Flame,
 } from "lucide-react";
@@ -20,6 +19,7 @@ import { CopyableText } from "@/components/shared/copyable-text";
 import { LockedChip } from "./locked-chip";
 import { healthChipClass, listChurnRisk } from "@/lib/merchant-health";
 import { formatCount, formatWhen } from "@/lib/format";
+import { cityName } from "@/lib/shop-city";
 import { useConsoleLang, useT, type ConsoleLang, type Translate } from "@/lib/console-lang";
 import { MERCHANT_COLUMN_LABEL_AR } from "./merchant-column-visibility";
 
@@ -44,6 +44,28 @@ export function shopsAr(n: number): string {
   if (n >= 3 && n <= 10) return `${formatCount(n)} متاجر`;
   return `${formatCount(n)} متجر`;
 }
+
+/** Each column's share of the row, for its header and its cells alike: chips and the shop's name need more than a count does. */
+const COLUMN_SHARE: Record<MerchantColumnId, number> = {
+  business: 2.3,
+  plan: 1,
+  status: 1.4,
+  city: 1.15,
+  balance: 1.65,
+  orders: 0.85,
+  health: 0.9,
+  revenue: 1.5,
+  lastActive: 1,
+  tags: 1.05,
+  sparkline: 1.1,
+  actions: 0.75,
+};
+
+/** Headers too long for their column, said short; the whole name is their hover title. */
+const HEADER_SHORT: Partial<Record<MerchantColumnId, { en: string; ar: string }>> = {
+  orders: { en: "Orders, 30\u00a0d", ar: "طلبات 30\u00a0يوم" },
+  revenue: { en: "Fees, 30\u00a0d", ar: "رسوم 30\u00a0يوم" },
+};
 
 const DENSITY_CONFIG: Record<TableDensity, { rowHeight: number; cellPy: string; fontSize: string }> = {
   compact: { rowHeight: 52, cellPy: "py-1.5", fontSize: "text-xs" },
@@ -72,12 +94,14 @@ const STATUS_DOT: Record<string, string> = {
   cancelled: "bg-white/80",
 };
 
-const PLAN_PILL: Record<string, string> = {
-  starter:
-    "bg-gradient-to-br from-sky-400 to-cyan-500 text-white shadow-sm shadow-sky-500/30 ring-1 ring-white/20",
-  internal:
-    "bg-gradient-to-br from-slate-400 to-slate-500 text-white shadow-sm shadow-slate-500/30 ring-1 ring-white/20",
-};
+/** Our own shops in slate; every plan a shop pays for in sky, as the card's plan chip. */
+export const planPill = (plan: string) =>
+  plan === "internal"
+    ? "bg-gradient-to-br from-slate-400 to-slate-500 text-white shadow-sm shadow-slate-500/30 ring-1 ring-white/20"
+    : "bg-gradient-to-br from-sky-400 to-cyan-500 text-white shadow-sm shadow-sky-500/30 ring-1 ring-white/20";
+
+/** The plan in a small chip's room: "Internal" without its "(no billing)". */
+export const shortPlan = (plan: string) => (plan === "internal" ? "Internal" : planLabel(plan));
 
 
 interface VirtualizedMerchantTableProps {
@@ -140,27 +164,26 @@ export function VirtualizedMerchantTable({
   return (
     <div ref={listRef} className="pastel-card overflow-hidden">
       <div className="sticky top-0 z-10 bg-[var(--card-bg)]/95 backdrop-blur-md border-b border-[var(--card-border)]">
-        <div className="flex items-center">
+        <div className="flex items-center pr-3">
           <div className="w-10 shrink-0 px-3 py-3" />
           <div className="w-10 shrink-0 px-1 py-3" />
 
           {visibleColumns.map((colId) => {
             const colDef = MERCHANT_COLUMNS.find((c) => c.id === colId);
             if (!colDef) return null;
+            const label = lang === "ar" ? (MERCHANT_COLUMN_LABEL_AR[colId] ?? colDef.label) : colDef.label;
             const sortInfo = getSortInfo(colId);
-            const isNumeric = ["balance", "orders", "health", "revenue"].includes(colId);
+            const isNumeric = ["balance", "orders", "health", "revenue", "actions"].includes(colId);
             const headerClass = cn(
-              "flex-1 min-w-0 px-3 py-3 text-xs font-black text-foreground/70 select-none flex items-center gap-1",
+              "flex-1 min-w-0 px-1.5 py-3 text-xs font-black text-foreground/70 select-none flex items-center gap-1",
               isNumeric && "justify-end",
-              colId === "business" && "flex-[2]",
-              colId === "tags" && "flex-[1.5]",
             );
 
             // Orders, fees and last active are counted per page: no header to press.
             if (!isSortableMerchantColumn(colId)) {
               return (
-                <div key={colId} className={headerClass}>
-                  <span>{lang === "ar" ? (MERCHANT_COLUMN_LABEL_AR[colDef.id] ?? colDef.label) : colDef.label}</span>
+                <div key={colId} className={headerClass} style={{ flexGrow: COLUMN_SHARE[colId] }}>
+                  <span title={label}>{t(HEADER_SHORT[colId]?.en ?? label, HEADER_SHORT[colId]?.ar ?? label)}</span>
                 </div>
               );
             }
@@ -170,9 +193,10 @@ export function VirtualizedMerchantTable({
                 type="button"
                 key={colId}
                 onClick={(e) => handleHeaderClick(colId, e)}
+                style={{ flexGrow: COLUMN_SHARE[colId] }}
                 className={cn(headerClass, "group cursor-pointer hover:text-foreground/80 transition-colors")}
               >
-                <span>{lang === "ar" ? (MERCHANT_COLUMN_LABEL_AR[colDef.id] ?? colDef.label) : colDef.label}</span>
+                <span title={label}>{t(HEADER_SHORT[colId]?.en ?? label, HEADER_SHORT[colId]?.ar ?? label)}</span>
                 {sortInfo ? (
                   <span className="flex items-center gap-0.5">
                     {sortInfo.direction === "asc" ? (
@@ -211,7 +235,7 @@ export function VirtualizedMerchantTable({
               data-index={virtualRow.index}
               ref={virtualizer.measureElement}
               className={cn(
-                "absolute left-0 w-full flex items-center border-b border-[var(--card-border)]/60 transition-colors",
+                "absolute left-0 w-full flex items-center pr-3 border-b border-[var(--card-border)]/60 transition-colors",
                 isSelected && "bg-[var(--primary)]/[0.04] ring-2 ring-inset ring-[var(--primary)]",
                 isFocused && !isSelected && "ring-2 ring-inset ring-[var(--primary)]/40",
                 !isSelected && !isFocused && "hover:bg-foreground/[0.025]",
@@ -256,18 +280,17 @@ export function VirtualizedMerchantTable({
               </div>
 
               {visibleColumns.map((colId) => {
-                const isNumeric = ["balance", "orders", "health", "revenue"].includes(colId);
+                const isNumeric = ["balance", "orders", "health", "revenue", "actions"].includes(colId);
                 return (
                   <div
                     key={colId}
                     className={cn(
-                      "flex-1 min-w-0 px-3 flex items-center",
+                      "flex-1 min-w-0 px-1.5 flex items-center",
                       cfg.cellPy,
                       cfg.fontSize,
                       isNumeric && "justify-end",
-                      colId === "business" && "flex-[2]",
-                      colId === "tags" && "flex-[1.5]",
                     )}
+                    style={{ flexGrow: COLUMN_SHARE[colId] }}
                   >
                     {renderCell(colId, m, healthScore, churn, onOpenDetail, lang, t)}
                   </div>
@@ -304,11 +327,12 @@ function renderCell(
           <div className="min-w-0 flex-1">
             <button
               onClick={() => onOpenDetail(m.id)}
-              className="font-black text-foreground tracking-tight truncate name-dir block hover:underline text-left text-[13px] leading-tight"
+              title={m.business_name}
+              className="font-black text-foreground tracking-tight truncate name-dir block max-w-full hover:underline text-left text-[13px] leading-tight"
             >
               {m.business_name}
             </button>
-            <div className="text-xs text-foreground/70 truncate mt-0.5">
+            <div className="flex min-w-0 text-xs text-foreground/70 mt-0.5">
               {m.contact_email ? (
                 <CopyableText value={m.contact_email} className="text-xs text-foreground/70" />
               ) : (
@@ -325,10 +349,11 @@ function renderCell(
         <span
           className={cn(
             "px-2.5 py-0.5 rounded-full text-xs font-black w-fit",
-            PLAN_PILL[m.plan],
+            planPill(m.plan),
           )}
+          title={planText(m.plan, lang)}
         >
-          {planText(m.plan, lang)}
+          {shortPlan(m.plan)}
         </span>
       );
 
@@ -348,12 +373,9 @@ function renderCell(
 
     case "city":
       return (
-        <span className="text-foreground/70 flex items-center gap-1 truncate font-medium" title={m.city ?? undefined}>
+        <span className="text-foreground/70 flex min-w-0 items-center gap-1 font-medium">
           {m.city ? (
-            <>
-              <MapPin className="w-3 h-3 shrink-0 text-foreground/30" />
-              {m.city}
-            </>
+            <span className="min-w-0 truncate name-dir" title={m.city}>{cityName(m.city, lang)}</span>
           ) : (
             <span className="text-foreground/70">—</span>
           )}
@@ -363,15 +385,10 @@ function renderCell(
     case "balance": {
       const balance = m.wallet?.balance_iqd ?? 0;
       return (
-        <div className="flex flex-col items-end leading-tight">
-          <span className="text-xs font-black text-foreground/70">
-            {t("Balance", "الرصيد")}
-          </span>
-          <span className="font-black tabular-nums text-foreground text-[13px]">
-            {formatCount(balance)}
-            <span className="text-xs font-bold text-foreground/70 ml-1">IQD</span>
-          </span>
-        </div>
+        <span className="font-black tabular-nums text-foreground text-[13px]">
+          {formatCount(balance)}
+          <span className="text-xs font-bold text-foreground/70 ml-1">IQD</span>
+        </span>
       );
     }
 
@@ -379,14 +396,9 @@ function renderCell(
       // Real orders, last 30 days: the card's number. The usage row counts what was billed.
       const orders = m.orders_30d ?? 0;
       return (
-        <div className="flex flex-col items-end leading-tight">
-          <span className="text-xs font-black text-foreground/70">
-            {t("Orders", "الطلبات")}
-          </span>
-          <span className="font-black tabular-nums text-foreground text-[13px]">
-            {orders}
-          </span>
-        </div>
+        <span className="font-black tabular-nums text-foreground text-[13px]">
+          {formatCount(orders)}
+        </span>
       );
     }
 
@@ -408,15 +420,10 @@ function renderCell(
 
     case "revenue": {
       return (
-        <div className="flex flex-col items-end leading-tight">
-          <span className="text-xs font-black text-foreground/70">
-            {t("Our fees", "رسومنا")}
-          </span>
-          <span className="font-black tabular-nums text-foreground/85 text-[13px]">
-            {formatCount(m.fees_30d)}
-            <span className="text-xs font-bold text-foreground/70 ml-1">IQD</span>
-          </span>
-        </div>
+        <span className="font-black tabular-nums text-foreground/85 text-[13px]">
+          {formatCount(m.fees_30d)}
+          <span className="text-xs font-bold text-foreground/70 ml-1">IQD</span>
+        </span>
       );
     }
 

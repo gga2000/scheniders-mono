@@ -45,7 +45,7 @@ export const StatusDropdown = memo(function StatusDropdown({
                 data-status={status}
                 onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
                 className={cn(
-                    "w-full px-2 py-1 text-[11px] font-bold rounded-lg cursor-pointer text-center transition-all flex items-center justify-center gap-1.5",
+                    "w-full px-2 py-1 text-[11px] font-bold rounded-lg cursor-pointer text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap",
                     getStatusBadgeStyle(status)
                 )}
             >

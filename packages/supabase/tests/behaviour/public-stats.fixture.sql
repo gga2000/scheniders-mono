@@ -20,6 +20,7 @@ CREATE TABLE public.orders (
     updated_at timestamptz NOT NULL DEFAULT now(),
     deleted_at timestamptz,
     is_test boolean DEFAULT false,
+    is_return boolean DEFAULT false,
     take_kind text
 );
 CREATE INDEX idx_orders_created_at ON public.orders (created_at DESC);

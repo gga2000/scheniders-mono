@@ -23,9 +23,14 @@ const LOGGED_READS = new Set(["export/route.ts GET"]);
 
 /** Handlers whose database function writes the row, with that function's name. */
 const LOGGED_IN_SQL: Record<string, string> = {
+  "wallet-topup-requests/[id]/transfer-number/route.ts POST": "admin_topup_set_transfer_no",
   "staff-tasks/route.ts POST": "admin_staff_task_add",
   "staff-tasks/[id]/route.ts PATCH": "admin_staff_task_done",
   "staff-tasks/[id]/route.ts DELETE": "admin_staff_task_cancel",
+  "staff-repeats/route.ts POST": "admin_staff_repeat_add",
+  "staff-repeats/[id]/route.ts DELETE": "admin_staff_repeat_end",
+  "setup/[id]/step/route.ts POST": "admin_setup_call_step",
+  "setup/[id]/delivery-prices/route.ts POST": "admin_setup_delivery_prices",
   "system-status/parts/route.ts PUT": "system_set_part_off",
   "merchants/[id]/extend-trial/route.ts POST": "admin_extend_trial",
   "trials/extend/route.ts POST": "admin_extend_trial",
@@ -69,7 +74,6 @@ const NO_STAFF_LOG: Record<string, string> = {
   "admin/leads-table-layout/route.ts PUT": "the column layout of the leads table: no shop, money or access changes",
   "admin/watchlist/route.ts POST": "a person's own watch list",
   "admin/watchlist/[tenantId]/route.ts DELETE": "a person's own watch list",
-  "support/push/route.ts POST": "a person's own device for support alerts; the row names its owner",
   "support/push/route.ts DELETE": "a person's own device for support alerts",
   "merchants/[id]/notes/route.ts POST": "the note row is the record: it names its author and the shop",
   "wallet-topup-requests/[id]/notes/route.ts POST": "the note row is the record: it names its author and the receipt",

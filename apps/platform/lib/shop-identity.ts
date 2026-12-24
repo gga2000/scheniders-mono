@@ -71,12 +71,11 @@ function refusalFor(status: number, code: string | undefined, reason: string | u
 /** Every query that shows what a save changed (the name, the logo or both), to read again. */
 export function shopIdentityQueryKeys(tenantId: string, saved: SavedShopIdentity): readonly (readonly unknown[])[] {
     const keys: (readonly unknown[])[] = [
-        // Settings (business settings, the overview snapshot, labels) and useTenant.
+        // Settings (business settings) and the shared tenant row (useTenantRow): labels,
+        // the chat workspace channel, the till's customer screen, WhatsApp bulk sends.
         ["tenant", tenantId],
         // The Store page.
         ["tenant-store", tenantId],
-        // The chat workspace channel, the till's customer screen, WhatsApp bulk sends.
-        ["chat", "tenant-brand", tenantId],
     ];
     if (saved.name !== undefined) {
         // Name only: "Signed in to …" on the auth pages, the till receipt header.

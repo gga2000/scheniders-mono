@@ -98,7 +98,7 @@ export function DeliveryFeesSummary() {
         return (
             <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                {t("common.loading")}
+                <bdi>{t("common.loading")}</bdi>
             </div>
         );
     }
@@ -110,7 +110,7 @@ export function DeliveryFeesSummary() {
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("settings.orders.fees")}</h2>
-                    <p className="text-sm text-muted-foreground">{t("settings.fees.subtitle")}</p>
+                    <p className="text-sm text-muted-foreground"><bdi>{t("settings.fees.subtitle")}</bdi></p>
                 </div>
                 <Link
                     href={DELIVERY_FEES_EDIT_HREF}

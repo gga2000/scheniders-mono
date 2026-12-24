@@ -164,7 +164,7 @@ export function SessionGroupedActivities({
             {/* Show more indicator */}
             {sessions.length > maxSessions && (
                 <p className="text-center text-sm text-muted-foreground">
-                    {t("team.sessions.moreSessions", { count: (sessions.length - maxSessions).toString() })}
+                    <bdi>{t("team.sessions.moreSessions", { count: (sessions.length - maxSessions).toString() })}</bdi>
                 </p>
             )}
         </div>

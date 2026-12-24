@@ -69,14 +69,14 @@ export function RefundsImpact({ data }: Props) {
                         {t("finances.refunds.top")}
                     </div>
                     <div className="space-y-1.5">
-                        {data.top_refunded.map((p, i) => {
+                        {data.top_refunded.map((p) => {
                             const pct = data.refund_value > 0 ? (p.value / data.refund_value) * 100 : 0;
                             return (
                                 <motion.div
                                     key={p.name}
                                     initial={{ opacity: 0, x: -6 }}
                                     animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: i * 0.04, duration: 0.22 }}
+                                    transition={{ duration: 0.22 }}
                                     className="relative rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] overflow-hidden"
                                 >
                                     <div
@@ -86,7 +86,7 @@ export function RefundsImpact({ data }: Props) {
                                     <div className="relative flex items-center justify-between px-3 py-2 gap-3">
                                         <div className="min-w-0 flex-1">
                                             <div className="text-[12.5px] font-medium text-foreground truncate">{p.name}</div>
-                                            <div className="text-[10.5px] text-muted">{p.count === 1 ? t("finances.refunds.unitsOne") : t("finances.refunds.units", { count: p.count })}</div>
+                                            <div className="text-[10.5px] text-muted"><bdi>{p.count === 1 ? t("finances.refunds.unitsOne") : t("finances.refunds.units", { count: p.count })}</bdi></div>
                                         </div>
                                         <FinanceValue
                                             value={p.value}
@@ -123,7 +123,7 @@ function StatTile({ label, value, sublabel, highlight }: StatTileProps) {
         <div className={cn("rounded-xl border bg-[var(--card-bg)] p-3.5", border)}>
             <div className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1">{label}</div>
             {value}
-            {sublabel && <div className="text-[10.5px] text-muted mt-1">{sublabel}</div>}
+            {sublabel && <div className="text-[10.5px] text-muted mt-1"><bdi>{sublabel}</bdi></div>}
         </div>
     );
 }

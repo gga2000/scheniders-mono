@@ -8,7 +8,8 @@ type Row = Record<string, unknown>;
  * touches rows of another store and fails. `update` bumps `version` the way the
  * `increment_orders_version` trigger does.
  */
-export function fakeDb(tables: Record<string, Row[]>, rpc: Record<string, (args: Row) => Row[]> = {}) {
+export function fakeDb(tables: Record<string, Row[]>, rpc: Record<string, (args: Row) => Row[] | Row> = {}) {
+    const rpcCalls: { name: string; args: Row; options?: { get?: boolean } }[] = [];
     const calls: { table: string; op: "select" | "update" | "insert"; filters: string[]; payload?: unknown }[] = [];
 
     function from(table: string) {
@@ -100,21 +101,23 @@ export function fakeDb(tables: Record<string, Row[]>, rpc: Record<string, (args:
 
     const db = {
         from,
-        // Awaitable as is, or after .order()/.range() like a set-returning RPC.
-        rpc: (name: string, args: Row) => {
-            const rows = rpc[name]?.(args) ?? [];
-            let slice = rows;
+        // Awaitable as is, or after .order()/.range() like a set-returning RPC. A function may answer one object.
+        rpc: (name: string, args: Row, options?: { get?: boolean }) => {
+            rpcCalls.push({ name, args, options });
+            const answer = rpc[name]?.(args) ?? [];
+            const rows = Array.isArray(answer) ? answer : [];
+            let slice = answer;
             const call = {
                 order: () => call,
                 range: (from: number, to: number) => {
                     slice = rows.slice(from, to + 1);
                     return call;
                 },
-                then: (resolve: (v: { data: Row[]; error: null }) => unknown) => Promise.resolve({ data: slice, error: null }).then(resolve),
+                then: (resolve: (v: { data: Row[] | Row; error: null }) => unknown) => Promise.resolve({ data: slice, error: null }).then(resolve),
             };
             return call;
         },
     } as unknown as SupabaseClient;
 
-    return { db, calls, tables };
+    return { db, calls, rpcCalls, tables };
 }

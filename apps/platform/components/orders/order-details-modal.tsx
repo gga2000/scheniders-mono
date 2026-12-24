@@ -11,6 +11,7 @@ import { OrderGiftBlock } from "./order-gift-block";
 import { ConfirmHelperBox } from "./confirm-helper-box";
 import { SplitOrderDialog } from "./split-order-dialog";
 import { CreateOrderModal } from "./create-order-modal";
+import { orderReasonText } from "@/lib/order-format-utils";
 import { XCircle } from "lucide-react";
 import { BlacklistDialog } from "@/components/orders/blacklist-dialog";
 import { useOrderDetailsModel, buildOrderDetailsActions, type OrderDetailsView, type OrderDetailsModalProps } from "./order-details/use-order-details-model";
@@ -135,7 +136,7 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
                                             <XCircle className="w-4 h-4 text-muted" />
                                             {t("orderDetail.rejectionReason")}
                                         </h4>
-                                        <p className="text-sm text-muted">{order.rejection_reason}</p>
+                                        <p className="text-sm text-muted">{orderReasonText(order.rejection_reason, t)}</p>
                                     </div>
                                 )
                             }

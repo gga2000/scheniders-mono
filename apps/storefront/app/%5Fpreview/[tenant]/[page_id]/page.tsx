@@ -33,6 +33,7 @@
 // =====================================================================
 
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import {
   EMPTY_BRAND_KIT,
@@ -52,6 +53,7 @@ import type {
 } from "@scheniders/shared";
 import { getTenantForPreview, getTenantByCustomDomainForPreview } from "@/lib/tenant";
 import { canPreviewDraft } from "@/lib/preview-access";
+import { isLocalHost, storeKeyFromHost } from "@/lib/store-host";
 import {
   listProducts,
   listCategories,
@@ -142,6 +144,21 @@ async function resolveTenant(tenantParam: string): Promise<Tenant | null> {
   }
   // Use the draft-inclusive loader so the editor can render unpublished changes.
   return getTenantForPreview(tenantParam);
+}
+
+/**
+ * Whether this address is the previewed store's own. A preview token opens
+ * its shop's draft anywhere the path is typed, and a draft can carry custom
+ * code, so on another shop's address it would run beside that shop's
+ * shoppers. Ids are compared, not keys: the editor names the slug in the path
+ * on a custom domain too. Local development serves every store on localhost.
+ */
+async function isOwnAddress(tenantId: string): Promise<boolean> {
+  const host = (await headers()).get("host") ?? "";
+  if (isLocalHost(host)) return true;
+  const key = storeKeyFromHost(host);
+  if (!key) return false;
+  return (await resolveTenant(key))?.id === tenantId;
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -312,6 +329,7 @@ export default async function PreviewPage({
   if (!canPreviewDraft(firstParam(sp.token), tenant.id)) {
     return <UnauthorizedPage />;
   }
+  if (!(await isOwnAddress(tenant.id))) notFound();
 
   /* ───── Param parsing ───── */
 

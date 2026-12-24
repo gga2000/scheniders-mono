@@ -23,11 +23,11 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Drop closes in", ar: "ينتهي العرض خلال" },
+  heading_i18n: { en: "Drop closes in", ar: "العرض يخلص بعد" },
   // No date until the merchant sets one: a made-up "48 hours from now" was a
   // deadline nobody set, and it moved on every deploy.
   target_iso: "",
-  expired_label_i18n: { en: "This drop has closed.", ar: "انتهى هذا العرض." },
+  expired_label_i18n: { en: "This drop has closed.", ar: "خلص هذا العرض." },
 };
 
 const definition: SectionDefinition<Props> = {
@@ -36,7 +36,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Countdown card", ar: "بطاقة عدّاد تنازلي" },
   description: {
     en: "Standalone live countdown timer with optional expired label.",
-    ar: "عدّاد تنازلي مباشر مستقل مع نص انتهاء اختياري.",
+    ar: "عدّاد تنازلي وحده بالصفحة، ويا نص اختياري يطلع لما يخلص.",
   },
   thumbnail: "/sections/countdown_card.svg",
   valid_on: ["home", "product", "cart"],

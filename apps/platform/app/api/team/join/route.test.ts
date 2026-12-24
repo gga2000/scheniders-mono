@@ -79,9 +79,9 @@ describe("GET /api/team/join — preview", () => {
     });
 
     it.each([
-        ["expired", { expires_at: new Date(Date.now() - 1000).toISOString() }, "انتهت صلاحية الرابط"],
+        ["expired", { expires_at: new Date(Date.now() - 1000).toISOString() }, "خلص وقته"],
         ["revoked", { status: "revoked" }, "ألغى هاي الدعوة"],
-        ["used", { status: "accepted" }, "مستخدم من قبل"],
+        ["used", { status: "accepted" }, "مستعمل من قبل"],
     ])("a %s link says so in Arabic", async (reason, change, words) => {
         invite = { ...(invite as Invite), ...change };
         const res = await preview(token);

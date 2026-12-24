@@ -7,7 +7,7 @@ export type AdminRole = "super_admin" | "support_staff";
  * A plan's name in the console, from the product's own plan names
  * (packages/shared/src/plans.ts: Start, Team, Business, Custom), so staff and
  * the merchant name a plan alike. "internal" keeps the console's longer word.
- * A shop can be on any plan the product sells, not only the two staff move
+ * A shop can be on any plan the product sells, not only those staff move
  * shops to: a bare PLAN_LABELS[plan] broke Pipeline for a Team shop (round 18).
  */
 export function planLabel(plan: string): string {
@@ -20,11 +20,16 @@ export const PLAN_FILTER_OPTIONS: ReadonlyArray<{ value: string; label: string }
   label: planLabel(value),
 }));
 
-/** The plans staff move a shop to: the one paid plan, plus "internal" for our own shops (never billed). */
-export const PLAN_TIERS = ["starter", "internal"] as const;
+/**
+ * The plans staff move a shop to: the three with a price, plus "internal" for
+ * our own shops (never billed). Custom is left out: it is set by agreement.
+ */
+export const PLAN_TIERS = ["starter", "growth", "professional", "internal"] as const;
 export type PlanTier = (typeof PLAN_TIERS)[number];
 export const PLAN_LABELS: Readonly<Record<PlanTier, string>> = {
   starter: planLabel("starter"),
+  growth: planLabel("growth"),
+  professional: planLabel("professional"),
   internal: planLabel("internal"),
 };
 /** The database's tenant_status enum, every value a shop's status can hold. */
@@ -91,6 +96,7 @@ export interface SavedView {
     healthFilter: string | null;
     searchQuery?: string;
     dateRange?: { from: string | null; to: string | null };
+    advancedFilters?: AdvancedFilters | null;
   };
   sort?: SortConfig[];
   columns?: string[];
@@ -100,8 +106,10 @@ export interface SavedView {
 export interface FilterCondition {
   field: string;
   operator: "equals" | "not_equals" | "gt" | "gte" | "lt" | "lte" | "between" | "in" | "not_in" | "contains" | "not_contains" | "before" | "after" | "within_last";
-  value: unknown;
-  secondValue?: unknown;
+  /** A list for "in", one typed or picked value for the others. */
+  value: string | string[];
+  /** The far end of "between". */
+  secondValue?: string;
 }
 
 export interface FilterGroup {
@@ -232,7 +240,8 @@ export type AdminAction =
   | "take_back_money"
   | "change_owner_login"
   | "view_all_stores"
-  | "give_staff_tasks";
+  | "give_staff_tasks"
+  | "set_up_shops";
 
 // Merchant table column definitions
 export type MerchantColumnId =
@@ -254,7 +263,7 @@ export const MERCHANT_COLUMNS: MerchantColumn[] = [
   { id: "orders", label: "Orders, 30 days" },
   { id: "health", label: "Health" },
   { id: "revenue", label: "Our fees, 30 days" },
-  { id: "lastActive", label: "Last Active" },
+  { id: "lastActive", label: "Last active" },
   { id: "tags", label: "Tags" },
   { id: "sparkline", label: "Trend" },
   { id: "actions", label: "Actions" },

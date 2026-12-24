@@ -544,7 +544,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                     <div
                         ref={rowRef}
                         className={cn(
-                            "flex items-center gap-2 py-6 pl-8 pr-6 min-w-0",
+                            "flex items-center gap-2 pt-5 pb-1 pl-1 pr-1 min-w-0",
                             moreOpen && "overflow-x-auto scrollbar-hide scroll-smooth"
                         )}
                     >
@@ -592,7 +592,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
             {showSubFilters && showOrderTypeFilter && (
                 <div className={cn(
                     "flex items-center gap-2 overflow-x-auto scrollbar-hide",
-                    isMobile ? "px-4 pb-2 -mt-1" : "pl-8 pr-6 pb-3 -mt-3"
+                    isMobile ? "px-4 pb-2 -mt-1" : "pl-1 pr-1 pt-4 pb-1"
                 )}>
                     <div className="flex items-center gap-1.5 shrink-0 text-muted-foreground/70 pr-1">
                         <Filter className="w-3.5 h-3.5" />
@@ -680,8 +680,8 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 <div className={cn(
                     "flex items-center gap-2 overflow-x-auto scrollbar-hide snap-x",
                     showOrderTypeFilter
-                        ? (isMobile ? "px-4 pb-3" : "pl-8 pr-6 pb-5")
-                        : (isMobile ? "px-4 pb-3 -mt-1" : "pl-8 pr-6 pb-5 -mt-3")
+                        ? (isMobile ? "px-4 pb-3" : "pl-1 pr-1 pt-3 pb-1")
+                        : (isMobile ? "px-4 pb-3 -mt-1" : "pl-1 pr-1 pt-4 pb-1")
                 )}>
                     <div className="flex items-center gap-1.5 shrink-0 text-muted-foreground/70 pr-1">
                         <Package className="w-3.5 h-3.5" />

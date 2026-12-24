@@ -40,11 +40,10 @@ function StepLegend() {
   const lang = useConsoleLang();
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-foreground/70">
-      {TRIAL_STEPS.map((step, i) => {
+      {TRIAL_STEPS.map((step) => {
         const Icon = STEP_ICON[step];
         return (
           <li key={step} className="inline-flex items-center gap-1.5">
-            <span className="tabular-nums text-foreground/45">{i + 1}</span>
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
             {STEP_LABEL[step][lang]}
           </li>
@@ -157,7 +156,7 @@ export function TrialToolsView({
         )}
       </section>
 
-      <div className="grid grid-cols-1 gap-4 @min-[900px]:grid-cols-2 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 @min-[900px]:grid-cols-2 lg:grid-cols-2">
         {numbers && "data" in numbers && <ExitReasonsCard numbers={numbers.data} canMarkLeft={canMarkLeft} now={now} />}
         {reminders === null ? null : "data" in reminders ? (
           <TrialRemindersCard reminders={reminders.data} canSwitch={canSwitchReminders} now={now} />

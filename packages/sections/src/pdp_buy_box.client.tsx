@@ -25,9 +25,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { stockLeftFor, useSelectedVariant, useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel } from "@scheniders/shared";
 import { trackPixel, trackProductView } from "./helpers/pixels";
+import { AddToCartButton } from "./helpers/add-to-cart-button";
 import {
   BentoCard,
-  ChunkyButton,
   CodCard,
   MaterialIcon,
   Sticker,
@@ -122,7 +122,7 @@ export function PdpBuyBoxRender({
     const el = inlineCtaRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
-      ([entry]) => setShowSticky(!entry.isIntersecting),
+      (entries) => setShowSticky(!entries.at(-1)?.isIntersecting),
       { threshold: 0 },
     );
     io.observe(el);
@@ -252,7 +252,7 @@ export function PdpBuyBoxRender({
               borderRadius: "calc(var(--bk-radius-input, 0.5rem) * 0.6)",
             }}
           >
-            {onSale ? (t ? "تخفيض" : "On Sale") : t ? "وصل حديثاً" : "New Arrival"}
+            {onSale ? (t ? "تخفيض" : "On Sale") : t ? "وصل جديد" : "New Arrival"}
           </span>
 
           <h1
@@ -397,7 +397,7 @@ export function PdpBuyBoxRender({
                 </div>
                 {!oos && !needsVariant && stockLeft > 0 && stockLeft <= 10 && (
                   <p className="text-xs font-label font-bold text-bk-ink-soft mt-bk-2xs">
-                    {t ? `بقي ${stockLeft} فقط` : `Only ${stockLeft} left`}
+                    {t ? `باقي ${stockLeft} بس` : `Only ${stockLeft} left`}
                   </p>
                 )}
               </div>
@@ -412,21 +412,20 @@ export function PdpBuyBoxRender({
           data-layer-label="Add to cart button"
           data-layer-kind="button"
         >
-          <ChunkyButton
-            type="button"
+          <AddToCartButton
             bg="pink"
             size="lg"
             fullWidth
-            onClick={handleAdd}
+            onAdd={handleAdd}
             disabled={oos || needsVariant}
           >
             <MaterialIcon name="shopping_bag" />
             {oos
               ? t ? "نفد المخزون" : "Out of stock"
               : needsVariant
-                ? t ? "اختر الخيار" : "Choose an option"
+                ? t ? "اختار الخيار" : "Choose an option"
                 : ctaLabel}
-          </ChunkyButton>
+          </AddToCartButton>
         </div>
 
         {/* ── WhatsApp order ── */}
@@ -493,31 +492,29 @@ export function PdpBuyBoxRender({
         )}
         style={{
           backgroundColor: "var(--bk-decor-a, #7cf0bd)",
+          color: "var(--bk-ink-on-decor, var(--bk-ink, #1a1a1a))",
           borderTop: "var(--bk-border-thickness-bold, 4px) solid var(--bk-ink, #1a1a1a)",
           boxShadow: "0 -4px 0 0 var(--bk-ink, #1a1a1a)",
         }}
       >
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex flex-col leading-tight min-w-0">
-            <span className="font-label font-bold text-[10px] uppercase tracking-[0.2em] text-bk-ink-soft">
+            <span className="font-label font-bold text-[10px] uppercase tracking-[0.2em]">
               {t ? "الإجمالي" : "Total"}
             </span>
-            <span
-              className="font-display font-black text-xl sm:text-2xl"
-              style={{ color: "var(--bk-ink, #1a1a1a)" }}
-            >
+            <span className="font-display font-black text-xl sm:text-2xl">
               <bdi>{formatPrice(unitPrice * qty, locale)}</bdi>
             </span>
           </div>
           <div className="shrink-0">
-            <ChunkyButton type="button" bg="pink" size="md" onClick={handleAdd} disabled={oos || needsVariant}>
+            <AddToCartButton bg="pink" size="md" onAdd={handleAdd} disabled={oos || needsVariant}>
               <MaterialIcon name="shopping_bag" />
               {oos
                 ? t ? "نفد" : "Sold Out"
                 : needsVariant
-                  ? t ? "اختر الخيار" : "Choose an option"
+                  ? t ? "اختار الخيار" : "Choose an option"
                   : ctaLabel}
-            </ChunkyButton>
+            </AddToCartButton>
           </div>
         </div>
       </div>

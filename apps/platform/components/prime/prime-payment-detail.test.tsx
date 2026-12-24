@@ -90,7 +90,7 @@ describe("PrimePaymentDetail", () => {
 
         const duaa = screen.getAllByRole("row")[2];
         fireEvent.click(within(duaa).getByRole("button", { name: "Ask Prime" }));
-        expect(onAskPrime).toHaveBeenCalledWith("id-Duaa", "Payment 88014: the fee on this parcel is 5,500, we expected 5,000. Please check.", "Duaa · Duaa");
+        expect(onAskPrime).toHaveBeenCalledWith("id-Duaa", { text: "Payment 88014: the fee on this parcel is 5,500, we expected 5,000. Please check.", subject: "SHIPMENT_AMT_WRONG" }, "Duaa · Duaa");
 
         expect(within(screen.getAllByRole("row")[3]).getByText("Not in your orders")).toBeTruthy();
     });
@@ -126,9 +126,9 @@ describe("PrimePaymentDetail", () => {
     it("writes one ticket about every difference, both numbers in it", () => {
         const { onAskPrime } = show();
         fireEvent.click(screen.getByRole("button", { name: "One ticket about 2 differences" }));
-        const [orderId, draft] = onAskPrime.mock.calls[0] as [string, string];
+        const [orderId, draft] = onAskPrime.mock.calls[0] as [string, { text: string }];
         expect(orderId).toBe("id-Sara");
-        expect(draft.split("\n")).toEqual([
+        expect(draft.text.split("\n")).toEqual([
             "On payment 88014, 2 parcels have amounts different from ours:",
             "Sara (case 1): expected 36,750, collected 30,000",
             "Duaa (case 1): fee 5,500, agreed 5,000",
@@ -173,6 +173,11 @@ describe("PrimePaymentDetail", () => {
         expect(screen.getByText(/Already entered from Prime's PDF/)).toBeTruthy();
         // An import from the PDF is undone from the delivery history, not here.
         expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    });
+
+    it("offers the approval again on a payment approved here that left orders open", () => {
+        show({ at: new Date().toISOString(), source: "app", importId: "imp-4", closed: 3 });
+        expect(screen.getByRole("button", { name: "Approve 2 matching" })).toBeTruthy();
     });
 
     it("exports every parcel with its numbers", () => {

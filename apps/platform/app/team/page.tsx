@@ -19,6 +19,7 @@ import { EmployeeDrawer } from "@/components/team/employee-drawer";
 import { TeamPageHeader } from "@/components/team/team-page-header";
 import { TeamInviteDialog } from "@/components/team/team-invite-dialog";
 import { PlanGate } from "@/components/plans/plan-gate";
+import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { TEAM_VIEW_FEATURE, TeamViewTabs, type TeamViewMode } from "@/components/team/team-view-tabs";
 import { LiveActivityTicker, useActivityTicker } from "@/components/team/live-activity-ticker";
 import { TeamRosterTable } from "@/components/team/team-roster-table";
@@ -50,10 +51,16 @@ export default function TeamPage() {
         toast({ title: t("team.page.errorTitle"), description: t("team.page.errorDesc"), variant: "error" });
     }, [t]);
 
+    // Both team tools read the same numbers, and the database refuses them to a
+    // shop that has neither.
+    const watching = usePlanFeature("team.activity").allowed;
+    const measuring = usePlanFeature("team.performance").allowed;
+    const canLoad = isAdmin && !authLoading && (watching || measuring);
+
     const { leaderboard, previousTotals, loading, updatedAt: leaderboardUpdatedAt, refetch: fetchLeaderboard } = useTeamLeaderboard({
         timeRange,
         tenantId,
-        enabled: isAdmin && !authLoading,
+        enabled: canLoad,
         onError: showLoadError,
     });
 
@@ -89,7 +96,7 @@ export default function TeamPage() {
                 timestamp: new Date(activity.created_at),
             });
         }, [prependActivity, pushTicker, t]),
-        enabled: isAdmin && !authLoading,
+        enabled: canLoad,
     });
 
     // Stats with trends — uses real previous-period totals from DB.
@@ -116,9 +123,9 @@ export default function TeamPage() {
     }, [leaderboard, previousTotals]);
 
     // Insights charts are counted in the database; only fetched once the tab is opened.
-    const rollup = useTeamRollup({ timeRange, tenantId, enabled: isAdmin && !authLoading && viewMode === "insights", onError: showLoadError });
+    const rollup = useTeamRollup({ timeRange, tenantId, enabled: canLoad && viewMode === "insights", onError: showLoadError });
 
-    const { trend, refetchTrend } = useTeamDailyTrend({ tenantId, enabled: isAdmin && !authLoading, onError: showLoadError });
+    const { trend, refetchTrend } = useTeamDailyTrend({ tenantId, enabled: canLoad, onError: showLoadError });
     const actionsTrend = useMemo(() => trend.map((d) => ({ day: d.day, value: d.totalActions })), [trend]);
 
     // Employee Data Adapter
@@ -185,7 +192,7 @@ export default function TeamPage() {
     if (!authLoading && !isAdmin) return <TeamAccessDenied />;
 
     return (
-        <div className="min-h-screen px-4 py-5 sm:p-6 max-w-7xl mx-auto space-y-6 pb-24">
+        <div className="min-h-screen px-4 py-5 sm:p-6 lg:px-8 max-w-[1480px] mx-auto space-y-6 pb-24">
             <TeamPageHeader
                 isConnected={isConnected}
                 refreshing={refreshing}
@@ -273,7 +280,7 @@ export default function TeamPage() {
                             {employeesAdapter.length >= 2 ? (
                                 <EmployeeComparison employees={employeesAdapter} />
                             ) : (
-                                <p className="text-center py-10 text-[#6B6B6B] dark:text-gray-400">{t("team.comparison.notEnough")}</p>
+                                <p className="text-center py-10 text-[#6B6B6B] dark:text-gray-400"><bdi>{t("team.comparison.notEnough")}</bdi></p>
                             )}
                         </PlanGate>
                     </motion.div>

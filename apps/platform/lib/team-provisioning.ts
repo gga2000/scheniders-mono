@@ -1,4 +1,8 @@
+import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
+import { reportOrderError } from "@/lib/order-telemetry";
+
+type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
 
 interface ProvisionUser {
     id: string;
@@ -10,11 +14,60 @@ interface ProvisionUser {
      * invited address, without opening that mailbox, would join the store.
      */
     emailConfirmed: boolean;
+    /**
+     * What this sign-in proves about the mailbox. A confirmed email is not
+     * enough: a shop admin makes logins for any address, confirmed and with a
+     * password that admin knows.
+     *   "new_password"  the owner of the mailbox just set, or is alone in
+     *                   knowing, the password (or there is none);
+     *   "opened"        they opened a link sent to it, or came with its Google
+     *                   account, but someone else may know the password;
+     *   "none"          neither.
+     */
+    mailbox: "new_password" | "opened" | "none";
+    /**
+     * They came by the invite's own link. Someone who already has a shop joins
+     * another only that way: taking an invite moves them into the new shop, so
+     * a plain sign-in or a password reset never does it for them.
+     */
+    byInvite: boolean;
+}
+
+/** Whether nobody but the mailbox's owner can know this account's password. */
+async function passwordIsTheOwners(admin: ServiceClient, userId: string): Promise<boolean> {
+    const { data, error } = await admin.rpc("auth_mailbox_proven", { p_user_id: userId });
+    if (error) throw new Error(`auth_mailbox_proven failed: ${error.message}`);
+    return z.boolean().parse(data);
+}
+
+/**
+ * Whether an invite link that has not been opened yet is for an account with
+ * no password, so whoever opens it is the first to hold the account. False
+ * (they set a new password first) when that is unknown; reported.
+ */
+export async function inviteLinkIsFresh(admin: ServiceClient, tokenHash: string): Promise<boolean> {
+    const { data, error } = await admin.rpc("auth_invite_link_is_fresh", { p_token_hash: tokenHash });
+    if (!error) return z.boolean().parse(data);
+    reportOrderError(new Error(`auth_invite_link_is_fresh failed: ${error.message}`), { operation: "invite-link-fresh" });
+    return false;
+}
+
+/**
+ * Records that the owner of `email` set this account's password through a link
+ * sent to that address. Bound to the address: it says nothing once it changes.
+ */
+export async function recordMailboxProven(admin: ServiceClient, userId: string, email: string): Promise<void> {
+    const { error } = await admin.auth.admin.updateUserById(userId, { app_metadata: { mailbox_proven: email.toLowerCase() } });
+    if (error) throw new Error(`mailbox proof not saved: ${error.message}`);
 }
 
 /**
  * Accept the email invites of a freshly-authenticated user (e.g. first Google
  * sign-in, or the invite email's link) whose verified email is invited.
+ *
+ * "needs-password": there is an invite, but someone else may know this
+ * account's password. Nothing is accepted; the caller sends the person to set
+ * a new one, which accepts it (/api/auth/password).
  *
  * Each pending invite that has not expired is taken with accept_team_invite,
  * which in one transaction writes the profile if the person has none, marks
@@ -41,6 +94,7 @@ export async function provisionInvitedUserIfNeeded(
             .select("id")
             .eq("id", user.id)
             .maybeSingle();
+        if (existing && !user.byInvite) return { provisioned: false, reason: "already-provisioned" };
         if (!email) return { provisioned: false, reason: existing ? "already-provisioned" : "no-email" };
 
         const { data: invites, error: inviteErr } = await admin
@@ -66,6 +120,11 @@ export async function provisionInvitedUserIfNeeded(
                 { onConflict: "user_id", ignoreDuplicates: true },
             );
             return { provisioned: false, reason: "no-invite-logged" };
+        }
+
+        if (user.mailbox === "none") return { provisioned: false, reason: "mailbox-unproven" };
+        if (user.mailbox === "opened" && !(await passwordIsTheOwners(admin, user.id))) {
+            return { provisioned: false, reason: "needs-password" };
         }
 
         let joined = 0;

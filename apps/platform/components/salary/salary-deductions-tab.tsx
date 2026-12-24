@@ -159,7 +159,7 @@ function DeductionRow({
                 </p>
                 {!isApplied && !locked && (confirming ? (
                     <div className="mt-1 flex items-center justify-end gap-1">
-                        <span className="text-xs text-rose-600 font-medium">{t("payroll.ded.confirmDelete")}</span>
+                        <span className="text-xs text-rose-600 font-medium"><bdi>{t("payroll.ded.confirmDelete")}</bdi></span>
                         <button
                             onClick={() => { setConfirming(false); onDelete(); }}
                             className="px-2 py-0.5 text-xs bg-rose-500 text-white rounded-lg hover:bg-rose-600 transition-colors"

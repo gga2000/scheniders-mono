@@ -65,7 +65,7 @@ export function CountdownCard({
   if (!Number.isFinite(Date.parse(props.target_iso))) return null;
 
   const labelsEn = ["Days", "Hours", "Mins", "Secs"];
-  const labelsAr = ["أيام", "ساعات", "دقائق", "ثوانٍ"];
+  const labelsAr = ["أيام", "ساعات", "دقائق", "ثواني"];
   const labels = locale !== "en" ? labelsAr : labelsEn;
   const segments = [tick.days, tick.hours, tick.minutes, tick.seconds];
 

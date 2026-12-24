@@ -9,6 +9,7 @@ import { normalizeIraqiMobile } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
+import { markTillScreen } from "@/lib/screen-mark";
 import { toast } from "@/hooks/use-toast";
 import { useShops, useTillMembers, useTillRules, type Shop, type TillMember } from "@/hooks/use-shops";
 import {
@@ -21,6 +22,7 @@ import {
     useTillOverview,
     useTillProducts,
     useTillSale,
+    savedSaleOf,
     useTillStoreName,
     type TillHold,
 } from "@/hooks/use-till";
@@ -325,6 +327,22 @@ export function TillPage() {
                         updateTicket({ ...ticket, approval: null });
                         setView("sell");
                     }
+                    if (why === "already_saved") {
+                        // The first Complete did save; only its answer was lost, and the cart changed since.
+                        // This ticket goes on as a new sale, so only what is new gets sold.
+                        const saved = savedSaleOf(err);
+                        const next = { ...ticket, id: newTicket().id, approval: null };
+                        setTickets((all) => all.map((x) => (x.id === ticket.id ? next : x)));
+                        setActiveId(next.id);
+                        setView("sell");
+                        toast({
+                            title: t("till.sale.error.already_saved"),
+                            description: t("till.sale.alreadySavedBody", { order: saved?.order_id ?? "", total: formatIqdNumber(saved?.total ?? 0) }),
+                            variant: "error",
+                            duration: 20000,
+                        });
+                        return;
+                    }
                     if (why === "locked") lock(t("till.lock.timedOut"));
                     // Back on the sell screen a toast says why; on the pay screen the box above Complete does, without covering it.
                     else if (why === "approval_expired" || why === "approval_too_small") toast({ title: t(`till.sale.error.${why}`), variant: "error" });
@@ -348,14 +366,14 @@ export function TillPage() {
                     </span>
                     {activeShops.length === 0 ? (
                         <>
-                            <p className="text-lg font-semibold text-foreground">{t("till.top.noShops")}</p>
+                            <p className="text-lg font-semibold text-foreground"><bdi>{t("till.top.noShops")}</bdi></p>
                             <Link href="/till/shops" className="inline-flex h-12 items-center rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-[#E5243B] dark:text-white">
                                 {t("till.shops.addFirst")}
                             </Link>
                         </>
                     ) : (
                         <>
-                            <p className="text-lg font-semibold text-foreground">{t("till.top.whichShop")}</p>
+                            <p className="text-lg font-semibold text-foreground"><bdi>{t("till.top.whichShop")}</bdi></p>
                             <div className="flex flex-wrap justify-center gap-2">
                                 {activeShops.map((s) => (
                                     <button
@@ -605,7 +623,7 @@ function TillFrame({
     const chip = "inline-flex h-11 items-center gap-2 rounded-full border border-white/15 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10";
     const zoom = TEXT_ZOOM[prefs?.textSize ?? "normal"];
     return (
-        <div className="till-screen flex h-full flex-col bg-background" style={zoom === 1 ? undefined : { zoom }}>
+        <div ref={markTillScreen} className="till-screen flex h-full flex-col bg-background" style={zoom === 1 ? undefined : { zoom }}>
             <header className="relative grid h-[64px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 bg-[#1E1E1E] px-4">
                 <div className="flex min-w-0 items-center gap-2">
                     <Link href="/orders" className={`${chip} px-3`} aria-label={t("till.top.exit")} title={t("till.top.exit")}>

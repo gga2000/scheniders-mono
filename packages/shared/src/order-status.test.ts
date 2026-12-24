@@ -183,7 +183,7 @@ describe("resolveNarrative names a channel only when the shop used it", () => {
   it("offers its button through a channel the store has: WhatsApp, else a call, else none", () => {
     expect(resolveNarrative("no_response", "ar", undefined, BOTH).cta).toEqual({
       kind: "whatsapp",
-      label: "راجعنا على واتساب",
+      label: "راسلنا واتساب",
       value: null,
     });
     expect(resolveNarrative("no_response", "ar", undefined, CALL_ONLY).cta).toEqual({

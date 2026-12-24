@@ -15,14 +15,14 @@ const NO_STORE = { "Cache-Control": "no-store" };
  */
 export async function GET(req: Request): Promise<NextResponse> {
   const tenantId = tenantParam.safeParse(new URL(req.url).searchParams.get("tenant_id"));
-  if (!tenantId.success) return NextResponse.json({ error: "بيانات غير صالحة" }, { status: 400, headers: NO_STORE });
+  if (!tenantId.success) return NextResponse.json({ error: "المعلومات مو صحيحة. راجعها وجرّب مرة ثانية." }, { status: 400, headers: NO_STORE });
   try {
     const availability = await readAvailability(tenantId.data);
-    if (!availability) return NextResponse.json({ error: "المحل غير موجود" }, { status: 404, headers: NO_STORE });
+    if (!availability) return NextResponse.json({ error: "المحل مو موجود" }, { status: 404, headers: NO_STORE });
     return NextResponse.json(availability, { headers: NO_STORE });
   } catch (e) {
     console.error("[api/booking] availability failed:", e);
-    return NextResponse.json({ error: "تعذر تحميل الأوقات" }, { status: 503, headers: NO_STORE });
+    return NextResponse.json({ error: "ما كدرنا نحمّل الأوقات. جرّب مرة ثانية." }, { status: 503, headers: NO_STORE });
   }
 }
 
@@ -36,7 +36,7 @@ export async function POST(req: Request): Promise<NextResponse> {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ success: false, error: "بيانات غير صالحة" }, { status: 400 });
+    return NextResponse.json({ success: false, error: "المعلومات مو صحيحة. راجعها وجرّب مرة ثانية." }, { status: 400 });
   }
   try {
     const result = await submitBooking(body);
@@ -48,6 +48,6 @@ export async function POST(req: Request): Promise<NextResponse> {
     return NextResponse.json(result, { status: result.retryable ? 503 : 422 });
   } catch (e) {
     console.error("[api/booking]", e);
-    return NextResponse.json({ success: false, error: "ما انحجز. حاول مرة ثانية." }, { status: 500 });
+    return NextResponse.json({ success: false, error: "ما كدرنا نثبّت الحجز. جرّب مرة ثانية." }, { status: 500 });
   }
 }

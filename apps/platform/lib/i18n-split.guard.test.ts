@@ -11,6 +11,8 @@ import { ar } from "@/lib/i18n-ar";
  *   any more), plural forms aside: Arabic falls back to its own base key.
  * - Nothing but tests and lib/i18n.ts may import `translations`, which holds
  *   both dictionaries and would put English back in every page.
+ * - Each language takes only its own half of a split file (`ar` or `en`), so the
+ *   other half is dropped from the bundle.
  */
 const PLURAL = /\.(zero|one|two|few|many)$/;
 
@@ -18,6 +20,13 @@ describe("dictionary split", () => {
     it("Arabic has every English key", () => {
         const missing = Object.keys(en).filter((k) => !PLURAL.test(k) && !(k in ar));
         expect(missing).toEqual([]);
+    });
+
+    it.each(["ar", "en"])("i18n-%s.ts takes only its own language from the split files", (locale) => {
+        const src = readFileSync(path.join(__dirname, `i18n-${locale}.ts`), "utf8");
+        const imports = src.split("\n").filter((line) => /from "@\/lib\/i18n-/.test(line));
+        expect(imports.length).toBeGreaterThan(20);
+        expect(imports.filter((line) => !line.startsWith(`import { ${locale} as `))).toEqual([]);
     });
 
     it("no app module imports both dictionaries", () => {

@@ -82,9 +82,16 @@ INSERT INTO public.orders (id, tenant_id, order_id, status) VALUES
   ('b0000000-0000-4000-8000-000000000011', 'a0000000-0000-4000-8000-00000000000a', 'P-undone', 'returned');
 SELECT public.charge_usage_fee('a0000000-0000-4000-8000-00000000000a', 55, 'x', 'delivered:b0000000-0000-4000-8000-000000000011');
 -- A return that holds a fee.
-INSERT INTO public.orders (id, tenant_id, order_id, status, is_return) VALUES
-  ('b0000000-0000-4000-8000-000000000012', 'a0000000-0000-4000-8000-00000000000a', 'P-return', 'delivered', true);
+INSERT INTO public.orders (id, tenant_id, order_id, status, is_return, original_order_id) VALUES
+  ('b0000000-0000-4000-8000-000000000012', 'a0000000-0000-4000-8000-00000000000a', 'P-return', 'delivered', true, 'b0000000-0000-4000-8000-000000000001');
 SELECT public.charge_usage_fee('a0000000-0000-4000-8000-00000000000a', 55, 'x', 'delivered:b0000000-0000-4000-8000-000000000012');
+-- A sale marked as a return owes its fee; one set back after Prime delivered keeps it.
+INSERT INTO public.orders (id, tenant_id, order_id, status, is_return, original_order_id, price) VALUES
+  ('b0000000-0000-4000-8000-000000000015', 'a0000000-0000-4000-8000-00000000000a', 'P-marked', 'delivered', true, 'b0000000-0000-4000-8000-000000000001', 25000);
+INSERT INTO public.orders (id, tenant_id, order_id, status) VALUES
+  ('b0000000-0000-4000-8000-000000000016', 'a0000000-0000-4000-8000-00000000000a', 'P-set-back', 'in_transit');
+INSERT INTO public.prime_shipments VALUES ('b0000000-0000-4000-8000-000000000016', 'DELIVERED');
+SELECT public.charge_usage_fee('a0000000-0000-4000-8000-00000000000a', 55, 'x', 'delivered:b0000000-0000-4000-8000-000000000016');
 -- One delivery, two fees.
 INSERT INTO public.orders (id, tenant_id, order_id, status) VALUES
   ('b0000000-0000-4000-8000-000000000013', 'a0000000-0000-4000-8000-00000000000a', 'P-twice', 'delivered');
@@ -96,7 +103,7 @@ INSERT INTO public.orders (id, tenant_id, order_id, status) VALUES
 SELECT public.charge_usage_fee('a0000000-0000-4000-8000-00000000000a', 100, 'x', 'delivered:b0000000-0000-4000-8000-000000000014');
 ALTER TABLE public.orders ENABLE TRIGGER trg_orders_charge_delivered;
 
-SELECT pg_temp.check(pg_temp.found('fee_missing') = ARRAY['P-missing'], 'a delivered order with no fee');
+SELECT pg_temp.check(pg_temp.found('fee_missing') = ARRAY['P-marked', 'P-missing'], 'a delivered order with no fee');
 SELECT pg_temp.check(pg_temp.found('fee_not_returned') = ARRAY['P-undone'], 'an undone delivery that kept its fee');
 SELECT pg_temp.check(pg_temp.found('fee_on_free_order') = ARRAY['P-return'], 'a return holding a fee');
 SELECT pg_temp.check(pg_temp.found('fee_twice') = ARRAY['P-twice'], 'one delivery, two fees');
@@ -110,8 +117,8 @@ INSERT INTO public.subscription_plan_changes (tenant_id, from_plan, to_plan) VAL
 SELECT pg_temp.check(pg_temp.found('fee_wrong_amount') = '{}', 'a plan change after the fee explains its price');
 
 -- The fix is the same rule: delivering again through the trigger clears it.
-UPDATE public.orders SET status = 'in_transit' WHERE order_id = 'P-missing';
-UPDATE public.orders SET status = 'delivered' WHERE order_id = 'P-missing';
+UPDATE public.orders SET status = 'in_transit' WHERE order_id IN ('P-missing', 'P-marked');
+UPDATE public.orders SET status = 'delivered' WHERE order_id IN ('P-missing', 'P-marked');
 SELECT pg_temp.check(pg_temp.found('fee_missing') = '{}', 'once charged, the order leaves the list');
 
 -- 3. Open paid months: charged, given by staff, from a lead, or neither.
@@ -216,3 +223,50 @@ SELECT pg_temp.check(pg_temp.found('month_unexplained') = ARRAY['c0000000-0000-4
   'the gift row does not change what explains a month');
 SELECT pg_temp.check(pg_temp.found('wallet_sum') = ARRAY[(SELECT id::text FROM public.wallet WHERE tenant_id = 'a0000000-0000-4000-8000-000000000011')],
   'a gift row moves no money');
+
+-- 9. Charged months (money audit B12). A1 paid 25,000 twice, the second month
+-- while the first still ran; A2 paid 20,000 for a 25,000 month; A3 bought two
+-- extra members first and paid 35,000; A4 paid 35,000 and gave them back after,
+-- so its price then is no longer known and nothing is said.
+INSERT INTO public.tenants (id, display_id, business_name, plan, status, is_demo) VALUES
+  ('a0000000-0000-4000-8000-0000000000a1', 21, 'A1', 'growth', 'active', false),
+  ('a0000000-0000-4000-8000-0000000000a2', 22, 'A2', 'growth', 'active', false),
+  ('a0000000-0000-4000-8000-0000000000a3', 23, 'A3', 'growth', 'active', false),
+  ('a0000000-0000-4000-8000-0000000000a4', 24, 'A4', 'growth', 'active', false);
+INSERT INTO public.tenant_addons (tenant_id, kind, quantity, updated_at) VALUES
+  ('a0000000-0000-4000-8000-0000000000a3', 'extra_member', 2, now() - interval '30 days'),
+  ('a0000000-0000-4000-8000-0000000000a4', 'extra_member', 0, now() - interval '1 day');
+INSERT INTO public.wallet_transactions (id, tenant_id, type, amount_iqd, balance_after_iqd, description, reference_id, created_at)
+SELECT v.id::uuid, v.shop::uuid, 'charge', -v.amount, 0, 'Monthly subscription - growth plan',
+       'subscription:' || v.shop || ':' || to_char((now() - v.ago) AT TIME ZONE 'UTC', 'YYYYMMDD"T"HH24MISS'), now() - v.ago
+  FROM (VALUES
+    ('d0000000-0000-4000-8000-0000000000a1', 'a0000000-0000-4000-8000-0000000000a1', 25000, interval '20 days'),
+    ('d0000000-0000-4000-8000-0000000000b1', 'a0000000-0000-4000-8000-0000000000a1', 25000, interval '5 days'),
+    ('d0000000-0000-4000-8000-0000000000a2', 'a0000000-0000-4000-8000-0000000000a2', 20000, interval '5 days'),
+    ('d0000000-0000-4000-8000-0000000000a3', 'a0000000-0000-4000-8000-0000000000a3', 35000, interval '5 days'),
+    ('d0000000-0000-4000-8000-0000000000a4', 'a0000000-0000-4000-8000-0000000000a4', 35000, interval '5 days')) v (id, shop, amount, ago);
+SELECT pg_temp.check(pg_temp.found('month_twice') = ARRAY['d0000000-0000-4000-8000-0000000000b1'],
+  'a month charged while a paid one still ran');
+SELECT pg_temp.check(pg_temp.found('month_wrong_amount') = ARRAY['d0000000-0000-4000-8000-0000000000a2']
+                     AND (SELECT (i->>'expected_iqd')::int = 25000 AND (i->>'found_iqd')::int = 20000
+                            FROM jsonb_array_elements(public.admin_money_check()->'issues') i WHERE i->>'kind' = 'month_wrong_amount'),
+  'a month charged at another price than the plan''s, add-ons counted');
+
+-- A wallet's running totals are its ledger's: charges less refunds, top-ups
+-- less what staff took back. Only the wrong one is named, per total.
+INSERT INTO public.tenants (id, display_id, business_name, plan, status, is_demo) VALUES
+  ('a0000000-0000-4000-8000-0000000000a5', 25, 'A5', 'starter', 'active', false),
+  ('a0000000-0000-4000-8000-0000000000a6', 26, 'A6', 'starter', 'active', false);
+INSERT INTO public.wallet (id, tenant_id, balance_iqd, total_charged_iqd, total_topped_up_iqd) VALUES
+  ('b0000000-0000-4000-8000-0000000000a5', 'a0000000-0000-4000-8000-0000000000a5', 9945, 55, 10000),
+  ('b0000000-0000-4000-8000-0000000000a6', 'a0000000-0000-4000-8000-0000000000a6', 9945, 110, 10000);
+INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id)
+SELECT t.id, x.type, x.amount, 0, x.ref || right(t.id::text, 2)
+  FROM public.tenants t,
+       (VALUES ('topup', 10000, 'admin_topup:'), ('topup', 5000, 'admin_topup:5-'), ('adjustment', -5000, 'take_back:'),
+               ('charge', -55, 'whatsapp:a-'), ('charge', -55, 'whatsapp:b-'), ('refund', 55, 'whatsapp:c-')) x (type, amount, ref)
+ WHERE t.business_name IN ('A5', 'A6');
+SELECT pg_temp.check((SELECT array_agg((i->>'expected_iqd') || '/' || (i->>'found_iqd'))
+                        FROM jsonb_array_elements(public.admin_money_check()->'issues') i
+                       WHERE i->>'kind' = 'wallet_totals' AND i->>'ref' LIKE 'b0000000-%') = ARRAY['55/110'],
+  'a wallet total that is not its ledger''s');

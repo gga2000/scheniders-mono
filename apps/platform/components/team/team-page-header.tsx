@@ -23,7 +23,7 @@ export function TeamPageHeader({ isConnected, refreshing, onRefresh, timeRange, 
     const { t } = useLanguage();
     return (
         <div
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="flex flex-col xl:flex-row xl:items-center justify-between gap-4"
         >
             <div>
                 <div className="flex items-center gap-3">
@@ -61,7 +61,7 @@ export function TeamPageHeader({ isConnected, refreshing, onRefresh, timeRange, 
                             aria-pressed={timeRange === range}
                             onClick={() => onTimeRangeChange(range)}
                             className={cn(
-                                "flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-colors",
+                                "flex-1 sm:flex-none px-3.5 max-sm:px-1.5 py-1.5 rounded-lg text-sm font-semibold transition-colors",
                                 timeRange === range
                                     ? "bg-[#1E1E1E] dark:bg-white text-white dark:text-[#1E1E1E]"
                                     : "text-[#6B6B6B] dark:text-gray-400 hover:text-[#1E1E1E] dark:hover:text-white",

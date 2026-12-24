@@ -87,7 +87,7 @@ export function PdpVariantsRender({
   const anchor = variantPickerAnchor(productId);
 
   const locale = ctx.runtime.locale;
-  const labelText = locale !== "en" ? "اختر الخيار" : "Choose option";
+  const labelText = locale !== "en" ? "اختار الخيار" : "Choose option";
 
   if (props.layout === "dropdown") {
     return (

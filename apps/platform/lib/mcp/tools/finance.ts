@@ -2,8 +2,9 @@ import { z } from "zod";
 import type { McpCaller } from "@/lib/mcp/caller";
 import { McpToolError, actorName, canSeeMoney, registerTool, requireWriter, type ToolHost } from "@/lib/mcp/tool";
 import { PERMISSIONS } from "@/lib/permissions";
-import { baghdadDayEnd, baghdadDayStart, baghdadToday, iqd } from "@/lib/mcp/format";
-import { summarizeProfit, type CostedProduct, type CostedVariant, type ProfitOrder } from "@/lib/finance/profit";
+import { baghdadDayEnd, baghdadDayStart, baghdadToday, iqd, shopperText } from "@/lib/mcp/format";
+import { buildStatement, productRows, stockPurchases, type CostLineId, type CostPart } from "@/lib/finance/summary";
+import { readStatementSummary } from "@/lib/finance/summary-read";
 import { EXPENSE_CATEGORIES } from "@/types/expense";
 import type { Order } from "@/types/order";
 
@@ -33,31 +34,6 @@ function range(from: string | undefined, to: string | undefined): { from: string
     return { from: first, to: last, start, end };
 }
 
-/**
- * PostgREST `or` filter for "the first non-null of these timestamp columns is
- * inside [start, end)": the SQL COALESCE(a, b, c) the products page sorts
- * sales by, written as one branch per column.
- */
-export function firstNonNullWithin(columns: readonly string[], start: string, end: string): string {
-    return columns
-        .map((col, i) => {
-            const empty = columns.slice(0, i).map((c) => `${c}.is.null`);
-            return `and(${[...empty, `${col}.gte.${start}`, `${col}.lt.${end}`].join(",")})`;
-        })
-        .join(",");
-}
-
-/** A sale counts the day it was delivered; old rows without that stamp fall back to completed, then created. */
-const SOLD_AT = ["delivered_at", "completed_at", "created_at"] as const;
-/**
- * A refund counts the day the money went back: refund_paid_at, which the
- * database stamps on reaching refund_delivered, as the Finances page files it
- * (lib/refunds/refund-reporting.ts refundPaidAt, same fallbacks). The older
- * refunded_at is never set, so a refund used to fall back to the original
- * order's delivery day and land in another month here than on Finances.
- */
-export const REFUNDED_AT = ["refund_paid_at", "updated_at", "created_at"] as const;
-
 type Paged = { data: unknown[] | null; error: { message: string } | null };
 
 async function readAll<T>(page: (from: number, to: number) => PromiseLike<Paged>): Promise<T[]> {
@@ -71,9 +47,6 @@ async function readAll<T>(page: (from: number, to: number) => PromiseLike<Paged>
     return rows;
 }
 
-type ProductRow = { id: string; name: string; sku: string | null };
-type CostRow = { product_id: string; variant_id: string | null; cost: number | null };
-
 type ExpenseRow = {
     id: string;
     expense_date: string;
@@ -86,7 +59,28 @@ type ExpenseRow = {
 const expenseLine = (e: ExpenseRow) =>
     `${e.expense_date} | ${e.category} | ${iqd(e.amount)}${e.description ? ` | ${e.description}` : ""}${e.notes ? ` | note: ${e.notes}` : ""} (id ${e.id})`;
 
-const pct = (n: number | null) => (n === null ? "n/a" : `${n.toFixed(1)}%`);
+/** The profit statement's cost lines, as Claude reads them. */
+const COST_LABELS: Record<CostLineId, string> = {
+    product_cost: "Product cost (frozen at delivery)",
+    ads: "Ads (marketing expenses, synced Meta spend included)",
+    delivery: "Delivery (what couriers kept, their fees on returned parcels, and courier bills)",
+    refunds: "Refunds",
+    other: "Other expenses",
+    salaries: "Salaries paid",
+};
+
+/** The parts of the delivery line; the other lines' parts are expense categories, shown by their own name. */
+const PART_LABELS: Record<string, string> = {
+    file_fee: "courier fees in payment files",
+    prime_fee: "Prime fees",
+    customer_fee: "delivery customers paid",
+    refund_trip_fee: "courier trips to pay refunds back",
+    prime_returned_fee: "Prime fees on returned parcels",
+    courier_bills: "shipping expenses",
+};
+
+const partsText = (parts: readonly CostPart[]) =>
+    parts.length > 0 ? ` (${parts.map((p) => `${PART_LABELS[p.key] ?? p.key} ${iqd(p.amount)}`).join(", ")})` : "";
 
 export function registerFinanceTools(server: ToolHost): void {
     registerTool(server, {
@@ -94,99 +88,46 @@ export function registerFinanceTools(server: ToolHost): void {
         title: "Profit report",
         kind: "read",
         description:
-            "Profit for a period (default: this month so far), computed like the products page: a sale counts on the day it was delivered, " +
-            "a refund on the day the money went back; test, deleted and archived orders are left out. Revenue is delivered orders' price (delivery fees excluded), minus product cost " +
-            "(units × the product's or variant's cost price), minus refunds, minus expenses. Lists products with no cost price, whose " +
-            "profit is overstated. Courier charges are only included if they were entered as expenses. Admins only.",
+            "Net profit for a period (default: this month so far): the same statement and the same number as the Finances page. A sale counts on " +
+            "the day it was delivered, a refund on the day the money went back; test and deleted orders are left out. Sales are delivered orders' " +
+            "price (delivery fees excluded), minus product cost, ads, delivery (courier and Prime fees, courier bills), refunds, other expenses and " +
+            "salaries paid. Stock purchases are named but never subtracted, because goods count when they sell. Lists the products that sold; " +
+            "says when units sold have no cost price, which overstates profit. Admins only.",
         input: z.object({ from: daySchema.optional(), to: daySchema.optional(), top_products: z.number().int().min(1).max(30).default(10) }),
         async run(caller, input) {
             requireMoney(caller);
             const period = range(input.from, input.to);
+            // A GET keeps the read on the guard's read path (mcp_request_guard refuses a POST).
+            const summary = await readStatementSummary(caller.db, caller.tenantId, { startDate: period.from, endDate: period.to }, { get: true });
+            const statement = buildStatement(summary);
+            const bought = stockPurchases(summary);
 
-            const [sales, refunds, productRows, costRows, expenses] = await Promise.all([
-                readAll<ProfitOrder>((a, b) =>
-                    caller.db
-                        .from("orders")
-                        .select("status, is_return, price, items")
-                        .eq("tenant_id", caller.tenantId)
-                        .is("deleted_at", null)
-                        .eq("is_test", false)
-                        .eq("is_archived", false)
-                        .eq("is_return", false)
-                        .in("status", ["delivered", "completed"])
-                        .or(firstNonNullWithin(SOLD_AT, period.start, period.end))
-                        .order("id")
-                        .range(a, b),
-                ),
-                readAll<ProfitOrder>((a, b) =>
-                    caller.db
-                        .from("orders")
-                        .select("status, is_return, price, items")
-                        .eq("tenant_id", caller.tenantId)
-                        .is("deleted_at", null)
-                        .eq("is_test", false)
-                        .eq("is_archived", false)
-                        .eq("status", "refund_delivered")
-                        .or(firstNonNullWithin(REFUNDED_AT, period.start, period.end))
-                        .order("id")
-                        .range(a, b),
-                ),
-                readAll<ProductRow>((a, b) =>
-                    caller.db.from("products").select("id, name, sku").eq("tenant_id", caller.tenantId).order("id").range(a, b),
-                ),
-                // Cost is not in the member column grant; product_costs() hands it to admins. Read-only, so GET keeps it on the guard's read path.
-                // Paged: one call stops at the API's 1,000-row cap, and a product
-                // missing its cost would count as free and overstate profit.
-                readAll<CostRow>((a, b) =>
-                    caller.db
-                        .rpc("product_costs", { p_tenant_id: caller.tenantId }, { get: true })
-                        .order("product_id")
-                        .order("variant_id")
-                        .range(a, b),
-                ),
-                readAll<{ category: string; amount: number }>((a, b) =>
-                    caller.db
-                        .from("expenses")
-                        .select("category, amount")
-                        .eq("tenant_id", caller.tenantId)
-                        .gte("expense_date", period.from)
-                        .lte("expense_date", period.to)
-                        .order("id")
-                        .range(a, b),
-                ),
-            ]);
-
-            const productCosts = new Map(costRows.filter((c) => c.variant_id === null).map((c) => [c.product_id, c.cost]));
-            const products: CostedProduct[] = productRows.map((p) => ({ ...p, cost: productCosts.get(p.id) ?? null }));
-            const variants: CostedVariant[] = costRows
-                .filter((c) => c.variant_id !== null)
-                .map((c) => ({ id: c.variant_id as string, product_id: c.product_id, cost: c.cost }));
-
-            const s = summarizeProfit([...sales, ...refunds], products, variants, expenses);
             const lines = [
-                `Profit ${period.from} to ${period.to} (Baghdad days):`,
-                `  Revenue (${s.orders} delivered orders, ${s.units} units): ${iqd(s.revenue)}`,
-                `  Product cost: −${iqd(s.productCost)}`,
-                `  Gross profit: ${iqd(s.grossProfit)}`,
-                `  Refunds (${s.refundCount} paid back): −${iqd(s.refunds)}`,
-                `  Expenses: −${iqd(s.expenses)}` +
-                    (s.expensesByCategory.length > 0 ? ` (${s.expensesByCategory.map((e) => `${e.category} ${iqd(e.amount)}`).join(", ")})` : ""),
-                `  Net profit: ${iqd(s.netProfit)} (${pct(s.marginPct)} of revenue)`,
+                `Profit ${period.from} to ${period.to} (Baghdad days), as on the Finances page:`,
+                `  Sales (${statement.orders} delivered orders, ${summary.sales.units} units): ${iqd(statement.sales)}`,
+                ...statement.lines.map(
+                    (line) => `  ${COST_LABELS[line.id]}${line.id === "refunds" ? `, ${summary.refunds.count} paid back` : ""}: −${iqd(line.amount)}${partsText(line.parts)}`,
+                ),
+                `  Net profit: ${iqd(statement.netProfit)} (${statement.margin === null ? "n/a" : `${(statement.margin * 100).toFixed(1)}%`} of sales)`,
             ];
-            if (s.missingCost.length > 0) {
-                const units = s.missingCost.reduce((sum, p) => sum + p.units, 0);
+            if (bought > 0) lines.push(`  Stock bought in the period: ${iqd(bought)} (cash out, not part of the profit)`);
+            if (summary.sales.missing_cost_units > 0) {
+                const missing = summary.products.filter((p) => p.missing_units > 0);
                 lines.push(
                     "",
-                    `⚠ ${s.missingCost.length} sold product(s) have no cost price (${units} units counted as free, so profit is overstated): ` +
-                        s.missingCost.slice(0, 10).map((p) => `${p.name} ×${p.units}`).join(", ") +
-                        (s.missingCost.length > 10 ? ", …" : "") +
+                    `⚠ ${summary.sales.missing_cost_units} units sold have no cost price and count as free, so profit is overstated: ` +
+                        missing.slice(0, 10).map((p) => `${p.name} ×${p.missing_units}`).join(", ") +
+                        (missing.length > 10 ? ", …" : "") +
                         ". Set their cost in the app.",
                 );
             }
-            if (s.products.length > 0) {
-                lines.push("", `Top ${Math.min(input.top_products, s.products.length)} products by revenue:`);
-                for (const p of s.products.slice(0, input.top_products)) {
-                    lines.push(`  ${p.name}: ${p.units} units, ${iqd(p.revenue)}, ${p.profit === null ? "profit unknown (no cost)" : `profit ${iqd(p.profit)}`}`);
+            const products = productRows(summary)
+                .sort((a, b) => b.sales - a.sales)
+                .slice(0, input.top_products);
+            if (products.length > 0) {
+                lines.push("", `Top ${products.length} products by sales (after order discounts; profit is before ads, delivery and other costs):`);
+                for (const p of products) {
+                    lines.push(`  ${p.name}: ${p.units} units, ${iqd(p.sales)}, profit ${iqd(p.profit)}${p.missingUnits > 0 ? ` (${p.missingUnits} units with no cost)` : ""}`);
                 }
             }
             return lines.join("\n");
@@ -245,7 +186,7 @@ export function registerFinanceTools(server: ToolHost): void {
             const top = [...cities.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, TOP_CITIES);
             if (top.length > 0) {
                 lines.push("", `Biggest cities:`);
-                for (const [city, b] of top) lines.push(`  ${city}: ${b.total} orders, delivered ${b.delivered}, rejected ${b.rejected}, open ${b.open}, rate ${rate(b)}`);
+                for (const [city, b] of top) lines.push(`  ${shopperText(city, 60)}: ${b.total} orders, delivered ${b.delivered}, rejected ${b.rejected}, open ${b.open}, rate ${rate(b)}`);
             }
             return lines.join("\n");
         },

@@ -2,9 +2,8 @@
 // the main switch with its status line, one row per automatic message with its
 // own switch, time and last-30-day numbers, and the sending hours. Merged into
 // the dictionaries like the order WhatsApp strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "orders.bot.title": "Auto-send",
     "orders.bot.main": "Turn auto-send on or off",
     "orders.bot.state.off": "Off · nothing goes out",
@@ -56,7 +55,7 @@ const en: Record<string, string> = {
     "orders.bot.retry": "Try again",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "orders.bot.title": "الإرسال التلقائي",
     "orders.bot.main": "شغّل أو طفّي الإرسال التلقائي",
     "orders.bot.state.off": "طافي · ماكو رسائل تطلع",
@@ -68,9 +67,9 @@ const ar: Record<string, string> = {
     "orders.bot.button.off": "الإرسال التلقائي طافي · اضغط للإعدادات",
     "orders.bot.button.stuck": "الإرسال التلقائي شغّال بس ما دا تطلع رسائل",
 
-    "orders.bot.problem.demo": "هذا متجر تجريبي، الرسائل ما تطلع للزبائن.",
-    "orders.bot.problem.not_set_up": "الواتساب بعده ما مفعّل لمتجرك. فريق Fermi يفعّله.",
-    "orders.bot.problem.paused": "فريق Fermi وكّف رسائل متجرك. احجي ويانا حتى نرجّعها.",
+    "orders.bot.problem.demo": "هذا متجر تجريبي، الرسائل ما تطلع للزباين.",
+    "orders.bot.problem.not_set_up": "واتساب بعده مو مفعّل لمتجرك. فريق فيرمي يفعّله.",
+    "orders.bot.problem.paused": "فريق فيرمي وكّف رسائل متجرك. احجي ويانا حتى نرجّعها.",
     "orders.bot.problem.wallet_empty": "رصيد المحفظة خلص، فالرسائل ما دا تطلع.",
     "orders.bot.problem.trial_cap": "خلصت رسائل التجربة. اشترك حتى ترجع الرسائل تطلع.",
     "orders.bot.problem.failing": "آخر {count} رسائل ما طلعت. احجي ويانا حتى نشوف السبب.",
@@ -89,7 +88,7 @@ const ar: Record<string, string> = {
     "orders.bot.discount.noReminder.few": "التذكير طافي، فيطلع بعد {count} ساعات من وكت الطلب",
     "orders.bot.discount.noReminder.many": "التذكير طافي، فيطلع بعد {count} ساعة من وكت الطلب",
     "orders.bot.failed.name": "ما انوصل",
-    "orders.bot.failed.when": "لما مندوب Prime ما يكدر يسلّم",
+    "orders.bot.failed.when": "لما مندوب برايم ما يكدر يسلّم",
 
     "orders.bot.after": "بعد {count} ساعة",
     "orders.bot.after.two": "بعد ساعتين",
@@ -107,13 +106,9 @@ const ar: Record<string, string> = {
     "orders.bot.hours.from": "من الساعة",
     "orders.bot.hours.until": "لحد الساعة",
     "orders.bot.hours.hint": "التذكير والخصم ما يطلعون بالليل. إذا صار وكتهم بالليل، ينتظرون للصبح.",
-    "orders.bot.timingNote": "المفاتيح تمشي فوراً. تغيير الوكت يمشي على الطلبات الجديدة.",
+    "orders.bot.timingNote": "التشغيل والتطفية يمشي فوراً. تغيير الوكت يمشي على الطلبات الجديدة.",
     "orders.bot.settingsLink": "كلام الرسائل وقوالبك الخاصة",
     "orders.bot.ownerOnly": "بس صاحب المتجر يغيّر هاي",
     "orders.bot.readFailed": "ما كدرنا نقرا الإعدادات.",
     "orders.bot.retry": "جرّب مرة ثانية",
 };
-
-export function autoSendTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

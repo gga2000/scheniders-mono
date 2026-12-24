@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { ThumbImg } from "@scheniders/ui/thumb-img";
+import { useState, useEffect, useId, useMemo, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -29,12 +30,15 @@ import { orderListTotal } from "@/lib/order-money";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useServerOrderSearch } from "@/hooks/use-server-order-search";
 import { useProductNameSearch } from "@/hooks/use-product-name-search";
+import { useQuickFind } from "@/hooks/use-quick-find";
 import { useStatusLabel } from "@/hooks/use-status-label";
+import { matchQuickFind, quickFindStart, type QuickFindEntry } from "@/lib/quick-find";
 import { foldDigits, MAX_SEARCH_RESULTS } from "@/lib/order-server-search";
 import { formatPhoneGrouped, normalizePhoneForSearch } from "@/lib/order-utils";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
 import type { Order } from "@/types/order";
+import { QuickFindRow } from "./quick-find-row";
 import { ThemeToggle } from "./theme-toggle";
 import { NavAccentPicker } from "./nav-accent-picker";
 import { LanguageToggle } from "./language-toggle";
@@ -68,6 +72,17 @@ interface SearchResult {
     /** Order results: archived or trashed orders are labelled, not hidden. */
     placementOrder?: Pick<Order, "is_archived" | "deleted_at">;
 }
+
+/** One line of the results list, in the order it is shown and walked with the arrows. */
+type Row = {
+    key: string;
+    href: string;
+    /** Right whatever the server answers: a place named by what was typed. */
+    sure: boolean;
+} & ({ entry: QuickFindEntry } | { result: SearchResult });
+
+const entryRow = (entry: QuickFindEntry, sure: boolean): Row => ({ key: entry.id, href: entry.href, sure, entry });
+const resultRow = (result: SearchResult): Row => ({ key: `${result.type}-${result.id}`, href: result.href, sure: false, result });
 
 export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
     const router = useRouter();
@@ -182,6 +197,35 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
         return searchResults.slice(0, MAX_RESULTS);
     }, [query, searchOrders, searchCustomers, searchProducts, orderSearch.orders, productSearch.products, t]);
 
+    // Actions, pages and settings: in the browser already, so they show at once.
+    // The ones named by what was typed stand above the orders; those that only
+    // share a keyword with it go under them.
+    const places = useQuickFind();
+    const typed = query.trim();
+    const rows = useMemo<Row[]>(() => {
+        if (!typed) return quickFindStart(places).map((entry) => entryRow(entry, true));
+        const found = category === "all" ? matchQuickFind(typed, places, t) : [];
+        return [
+            ...found.filter((m) => m.strong).map((m) => entryRow(m.entry, true)),
+            ...results.map(resultRow),
+            ...found.filter((m) => !m.strong).map((m) => entryRow(m.entry, false)),
+        ];
+    }, [typed, places, category, t, results]);
+
+    // The highlighted row. Kept by its key, so rows arriving from the server do
+    // not move it; anything typed since puts it back on the first row.
+    const listId = useId();
+    const [picked, setPicked] = useState<{ query: string; key: string } | null>(null);
+    const pickedIndex = picked && picked.query === query ? rows.findIndex((row) => row.key === picked.key) : -1;
+    const activeIndex = pickedIndex >= 0 ? pickedIndex : 0;
+    const activeRow = rows[activeIndex];
+    const pick = (row: Row) => {
+        if (activeRow?.key !== row.key || pickedIndex < 0) setPicked({ query, key: row.key });
+    };
+
+    // The orders on screen can still be the previous term's while this one loads.
+    const loading = typed !== "" && (query !== debouncedQuery || orderSearch.pending || productSearch.pending);
+
     // Close on click outside
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -214,10 +258,40 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
         return () => document.removeEventListener("keydown", handleKeyDown);
     }, []);
 
-    const handleResultClick = (result: SearchResult) => {
-        router.push(result.href);
+    const openRow = (row: Row) => {
+        router.push(row.href);
         setIsOpen(false);
         setQuery("");
+        enterFor.current = null;
+        inputRef.current?.blur();
+    };
+
+    // Enter pressed before the answer came (a number typed or scanned in one
+    // go): remembered for that text, and it opens the first row when it lands.
+    const enterFor = useRef<string | null>(null);
+    useEffect(() => {
+        if (enterFor.current === null || loading) return;
+        const answered = enterFor.current === query && isOpen;
+        enterFor.current = null;
+        if (answered && activeRow) openRow(activeRow);
+    });
+
+    const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        // Enter also ends an input method's own word choice; that one is not ours.
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            if (rows.length === 0) return;
+            event.preventDefault();
+            setIsOpen(true);
+            const step = event.key === "ArrowDown" ? 1 : -1;
+            const next = rows[(activeIndex + step + rows.length) % rows.length];
+            setPicked({ query, key: next.key });
+            document.getElementById(`${listId}-${next.key}`)?.scrollIntoView({ block: "nearest" });
+        } else if (event.key === "Enter" && isOpen) {
+            event.preventDefault();
+            if (activeRow && (!loading || pickedIndex >= 0 || activeRow.sure)) openRow(activeRow);
+            else if (loading) enterFor.current = query;
+        }
     };
 
     const getResultIcon = (type: SearchResult["type"]) => {
@@ -240,7 +314,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
         <div ref={containerRef} className="relative w-full max-w-2xl">
             {/* Search Bar */}
             <div className={cn(
-                "flex items-center gap-3 bg-(--card-bg) rounded-full border border-(--card-border) px-4 py-2.5 transition-all",
+                "flex items-center gap-3 max-xl:gap-2 bg-(--card-bg) rounded-full border border-(--card-border) px-4 max-xl:px-2.5 py-2.5 transition-all",
                 isOpen && "ring-2 ring-(--pastel-yellow) border-transparent shadow-lg"
             )}>
                 {/* Search Icon */}
@@ -255,11 +329,19 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onFocus={() => setIsOpen(true)}
+                    onKeyDown={handleInputKeyDown}
+                    role="combobox"
+                    aria-label={t("search.placeholder")}
+                    aria-expanded={isOpen && rows.length > 0}
+                    aria-controls={listId}
+                    aria-autocomplete="list"
+                    aria-activedescendant={isOpen && activeRow ? `${listId}-${activeRow.key}` : undefined}
+                    autoComplete="off"
                     placeholder={t("search.placeholder")}
                     // w-0 + flex-1: the input takes the space left over. Its intrinsic width
                     // would otherwise set the bar's minimum and, at 1280px, push the bar
                     // under the header actions.
-                    className="flex-1 w-0 min-w-0 bg-transparent text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none text-sm"
+                    className="flex-1 w-0 min-w-0 bg-transparent text-foreground placeholder:text-[var(--foreground-muted)] outline-none! text-sm"
                 />
 
                 {/* Clear Button */}
@@ -279,7 +361,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
 
             {/* Search Results Dropdown */}
             <AnimatePresence>
-                {isOpen && (query.trim() || results.length > 0) && (
+                {isOpen && (typed || rows.length > 0) && (
                     <motion.div
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -290,7 +372,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                     >
                         {/* Where to search: in the results box, not the bar, so the bar is all
                             typing space even with the sidebar open (critic r18, Ali's yes 26 Nov). */}
-                        <div className="flex items-center gap-1 px-4 pt-3 pb-2 border-b border-(--card-border)" data-search-scopes>
+                        {typed ? <div className="flex items-center gap-1 px-4 pt-3 pb-2 border-b border-(--card-border)" data-search-scopes>
                             <span className="text-xs text-muted font-medium me-1">{t("search.in")}</span>
                             {categories.map((cat) => (
                                 <button
@@ -311,16 +393,31 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                     {cat.label}
                                 </button>
                             ))}
-                        </div>
-                        {results.length > 0 ? (
-                            <div className="py-2">
-                                {results.map((result) => {
+                        </div> : (
+                            <p className="px-4 pt-3 text-xs font-medium text-muted-foreground"><bdi>{t("search.goTo")}</bdi></p>
+                        )}
+                        {rows.length > 0 && (
+                            <div id={listId} role="listbox" aria-label={t("search.placeholder")} className="max-h-[60vh] overflow-y-auto py-2">
+                                {rows.map((row, index) => {
+                                    const active = index === activeIndex;
+                                    const rowProps = {
+                                        id: `${listId}-${row.key}`,
+                                        onClick: () => openRow(row),
+                                        // Not onMouseEnter: a list that scrolls under a resting mouse must not steal the row.
+                                        onMouseMove: () => pick(row),
+                                    };
+                                    if ("entry" in row) return <QuickFindRow key={row.key} entry={row.entry} active={active} {...rowProps} />;
+                                    const { result } = row;
                                     const Icon = getResultIcon(result.type);
                                     return (
                                         <button
-                                            key={`${result.type}-${result.id}`}
-                                            onClick={() => handleResultClick(result)}
-                                            className="w-full flex items-center gap-3 px-4 py-3 hover:bg-background transition-colors text-left group"
+                                            key={row.key}
+                                            type="button"
+                                            role="option"
+                                            aria-selected={active}
+                                            tabIndex={-1}
+                                            {...rowProps}
+                                            className={cn("w-full flex items-center gap-3 px-4 py-3 text-left", active && "bg-background")}
                                         >
                                             <div className={cn(
                                                 "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
@@ -349,12 +446,14 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                                     {result.meta}
                                                 </span>
                                             )}
-                                            <ChevronRight className="w-4 h-4 text-muted opacity-0 group-hover:opacity-100 transition-opacity" />
+                                            <ChevronRight className={cn("w-4 h-4 text-muted-foreground", !active && "opacity-0")} />
                                         </button>
                                     );
                                 })}
                             </div>
-                        ) : orderSearch.failure ? (
+                        )}
+                        {/* Under any pages found: what became of the orders, customers and products. */}
+                        {!typed || results.length > 0 ? null : orderSearch.failure ? (
                             <div className="py-8 text-center">
                                 <p className="text-rose-600 text-sm">
                                     <bdi>{t(orderSearch.failure === "network" ? "orders.ui.searchFailedOffline" : "orders.ui.searchFailedServer")}</bdi>
@@ -367,11 +466,11 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                     <RotateCw className="w-3.5 h-3.5" aria-hidden /> {t("orders.ui.tryAgain")}
                                 </button>
                             </div>
-                        ) : orderSearch.pending || productSearch.pending || query !== debouncedQuery ? (
+                        ) : loading ? (
                             <div className="py-8 text-center" aria-busy="true">
                                 <Loader2 className="w-6 h-6 text-muted mx-auto mb-2 animate-spin" />
                             </div>
-                        ) : query.trim() ? (
+                        ) : !rows.some((row) => row.sure) ? (
                             <div className="py-8 text-center">
                                 <Search className="w-8 h-8 text-muted mx-auto mb-2" />
                                 <p className="text-muted text-sm">{t("search.noResults")} «<bdi>{query}</bdi>»</p>
@@ -519,7 +618,7 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
                                     aria-label={t("header.account")}
                                 >
                                     {profile?.avatar_url ? (
-                                        <img src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
+                                        <ThumbImg size={36} src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
                                     ) : (
                                         <span>{(profile?.display_name || user?.email || "U")?.charAt(0).toUpperCase()}</span>
                                     )}

@@ -130,10 +130,8 @@ async function runScheduled(request: NextRequest) {
                 }
 
                 if (statusUpdate.ourStatus && statusUpdate.ourStatus !== order.status) {
+                    // The database stamps delivered_at (orders_stamp_delivered_at).
                     updateFields.status = statusUpdate.ourStatus;
-                    if (statusUpdate.ourStatus === "delivered") {
-                        updateFields.delivered_at = new Date().toISOString();
-                    }
                 }
 
                 const { error: updateError } = await supabaseAdmin

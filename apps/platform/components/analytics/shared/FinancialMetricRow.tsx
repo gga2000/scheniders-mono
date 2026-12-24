@@ -56,7 +56,7 @@ export function FinancialMetricRow({
                     <div>
                         <span className="text-sm font-medium text-foreground">{label}</span>
                         {subtitle && (
-                            <p className="text-[11px] text-muted mt-0.5">{subtitle}</p>
+                            <p className="text-[11px] text-muted mt-0.5"><bdi>{subtitle}</bdi></p>
                         )}
                     </div>
                 </div>

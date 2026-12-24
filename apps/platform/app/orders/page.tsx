@@ -3,21 +3,23 @@
 import "./orders-dark.css";
 import "./orders-card-tablet.css";
 import { DuplicateConfirmDialog } from "@/components/orders/duplicate-confirm-dialog";
-import { StockTodayDialog } from "@/components/orders/stock-today-dialog";
+import { StockTodayDialog } from "@/components/orders/stock-today-on-demand";
 import { StockShortfallDialog } from "@/components/orders/stock-shortfall-dialog";
 import { OrderDialogs } from "@/components/orders/order-dialogs";
 import { OrderBulkDialogs } from "@/components/orders/order-bulk-dialogs";
 import { EASE_PANEL, EASE_CROSSFADE } from "@/components/layout/page-transition";
 import { motion, AnimatePresence } from "framer-motion";
+import { markOrdersScreen } from "@/lib/screen-mark";
 import { ScrollToTopButton, BackupPrompt, IraqMap } from "@/components/orders/page/lazy";
 import { useOrdersPageModel } from "@/components/orders/page/use-orders-page-model";
 import { OrdersPageToolbar } from "@/components/orders/page/orders-page-toolbar";
 import { OrdersPageList } from "@/components/orders/page/orders-page-list";
+import { OrdersPageError } from "@/components/orders/page/orders-page-error";
 import { OrdersPageSkeleton } from "@/components/orders/page/orders-page-skeleton";
 
 export default function OrdersPage() {
     const m = useOrdersPageModel();
-    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, isInitialLoading, setSelectedOrderWithFetch } = m;
+    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, isInitialLoading, setSelectedOrderWithFetch } = m;
 
     return (
         <AnimatePresence mode="wait">
@@ -38,10 +40,7 @@ export default function OrdersPage() {
                     exit={{ opacity: 0 }}
                     className="min-h-screen flex items-center justify-center"
                 >
-                    <div className="pastel-card pastel-card-pink p-8 text-center">
-                        <h2 className="text-xl font-bold text-rose-900 mb-2">{t("orders.errorTitle")}</h2>
-                        <p className="text-rose-700">{error}</p>
-                    </div>
+                    <OrdersPageError error={error} onRetry={() => void refetch()} />
                 </motion.div>
             ) : (
                 <motion.div
@@ -60,7 +59,7 @@ export default function OrdersPage() {
                         },
                     }}
                 >
-                    <div className="min-h-screen p-4 md:p-6 lg:p-8 orders-page relative">
+                    <div ref={markOrdersScreen} className="bidi-text min-h-screen p-4 md:p-6 lg:p-8 orders-page relative">
                         <div className="space-y-4 md:space-y-6">
                             <OrdersPageToolbar m={m} />
 

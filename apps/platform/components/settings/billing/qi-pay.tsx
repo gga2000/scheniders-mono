@@ -38,7 +38,7 @@ export function QiPay({ onCancel }: { onCancel: () => void }) {
 
     return (
         <div className="space-y-4" data-testid="qi-pay">
-            <p className="text-xs leading-relaxed text-muted-foreground">{t("billing.qi.body")}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground"><bdi>{t("billing.qi.body")}</bdi></p>
 
             <div>
                 <label htmlFor="qi-amount" className="mb-1 block text-xs text-muted-foreground">{t("billing.qi.amount")}</label>
@@ -68,7 +68,7 @@ export function QiPay({ onCancel }: { onCancel: () => void }) {
                     onChange={(e) => setAmount(e.target.valueAsNumber)}
                     className="w-full rounded-lg border border-(--card-border) bg-background px-3 py-2 text-sm tabular-nums"
                 />
-                {!amountOk && <p className="mt-1 text-xs text-red-600">{t("billing.topup.amountRange")}</p>}
+                {!amountOk && <p className="mt-1 text-xs text-red-600"><bdi>{t("billing.topup.amountRange")}</bdi></p>}
             </div>
 
             {offerSave && (
@@ -76,7 +76,7 @@ export function QiPay({ onCancel }: { onCancel: () => void }) {
                     <Switch checked={saveCard} onCheckedChange={setSaveCard} className="mt-0.5 shrink-0" />
                     <span>
                         <span className="block text-sm font-medium text-foreground">{t("billing.qi.saveCard")}</span>
-                        <span className="block text-xs leading-relaxed text-muted-foreground">{t("billing.qi.saveCardBody")}</span>
+                        <span className="block text-xs leading-relaxed text-muted-foreground"><bdi>{t("billing.qi.saveCardBody")}</bdi></span>
                     </span>
                 </label>
             )}
@@ -97,7 +97,7 @@ export function QiPay({ onCancel }: { onCancel: () => void }) {
                     className="flex flex-[2] items-center justify-center gap-1.5 rounded-xl bg-green-600 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
                 >
                     {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-                    {busy ? t("billing.qi.opening") : t("billing.qi.pay", { amount: formatIQD(amountOk ? amount : 0) })}
+                    <bdi>{busy ? t("billing.qi.opening") : t("billing.qi.pay", { amount: formatIQD(amountOk ? amount : 0) })}</bdi>
                 </button>
             </div>
         </div>

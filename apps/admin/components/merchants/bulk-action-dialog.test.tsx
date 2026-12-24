@@ -45,13 +45,16 @@ function dialog(ids = IDS, action = "change-plan", planOf?: ReadonlyMap<string, 
 
 const sentBody = (call = 0) => JSON.parse(String((send.mock.calls[call][1] as RequestInit).body));
 
-/** Types a top-up note and presses Confirm on the preset 10,000 IQD. */
+/** The last button names the step it takes: "Move 2 shops to Start", "Add 10,000 IQD to 2 wallets", "Give 2 trials 7 days". */
+const LAST_STEP = /^(Move \d|Add |Give \d|Put \d)/;
+
+/** Types a top-up note and presses the last button on the preset 10,000 IQD. */
 function topUp(note: string) {
   fireEvent.change(screen.getByPlaceholderText("e.g. Monthly credit bonus"), { target: { value: note } });
-  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  fireEvent.click(screen.getByRole("button", { name: LAST_STEP }));
 }
 
-const confirmWaits = () => screen.getByRole("button", { name: "Confirm" }).matches(":disabled");
+const confirmWaits = () => screen.getByRole("button", { name: LAST_STEP }).matches(":disabled");
 
 afterEach(() => {
   cleanup();
@@ -88,10 +91,19 @@ describe("bulk Change Plan", () => {
     expect(screen.getByText(/1 shop moves to Start now\./)).toBeTruthy();
   });
 
+  it.each(["Start", "Team", "Business"])("offers %s, and says when its price starts", (name) => {
+    dialog();
+    fireEvent.click(screen.getByRole("button", { name }));
+
+    expect(
+      screen.getByText(new RegExp(`2 shops move to ${name} now\\. Nothing is charged and nothing is refunded\\. The new plan's price starts with the next charge\\.`)),
+    ).toBeTruthy();
+  });
+
   it("asks why before it sends anything", () => {
     dialog();
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "ok" } });
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: LAST_STEP }));
 
     expect(screen.getByText("Write a reason with at least 3 letters.")).toBeTruthy();
     expect(send).not.toHaveBeenCalled();
@@ -102,7 +114,7 @@ describe("bulk Change Plan", () => {
     dialog();
     fireEvent.click(screen.getByRole("button", { name: "Internal (no billing)" }));
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: " Our own test shops " } });
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: LAST_STEP }));
 
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     expect(sentBody()).toEqual({
@@ -124,7 +136,7 @@ describe("a bulk write", () => {
     send.mockReturnValue(new Promise<Response>(() => {}));
     dialog();
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Our own test shops" } });
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: LAST_STEP }));
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
 
     expect((screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(true);
@@ -150,7 +162,7 @@ describe("a bulk write", () => {
       ),
     );
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Top Up Wallets: done for 1 of 2 merchants.", {
+      expect(toast.error).toHaveBeenCalledWith("Top up wallets: done for 1 of 2 merchants.", {
         description: "Not done for Basra Shoes: Wallet not found",
       }),
     );
@@ -164,12 +176,12 @@ describe("a bulk write", () => {
     send.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)));
     const view = dialog();
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Our own test shops" } });
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: LAST_STEP }));
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
 
     view.unmount();
     answer(new Response(JSON.stringify({ error: "Made-up refusal." }), { status: 409 }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Change Plan was not done. Made-up refusal."));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Change plan was not done. Made-up refusal."));
   });
 
   it("sends a top-up typed again with other words with the same request id", async () => {
@@ -192,7 +204,7 @@ describe("a bulk write", () => {
 /*
  * Round 21 (structure new 1, UX new 1): a bulk top-up whose answer was lost
  * (a dropped connection, a gateway's 502 with no words) said "Failed to fetch"
- * in the dialog and "Top Up Wallets was not done." once staff had left. The
+ * in the dialog and "Top up wallets was not done." once staff had left. The
  * wallets may have been credited, and the natural retry credited them again.
  */
 describe("a bulk write whose answer is lost", () => {
@@ -223,7 +235,7 @@ describe("a bulk write whose answer is lost", () => {
 
     view.unmount();
     answer(new Response("upstream timed out", { status: 504 }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(`Top Up Wallets: ${ANSWER_LOST_SHOPS}`));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(`Top up wallets: ${ANSWER_LOST_SHOPS}`));
     expect(vi.mocked(toast.error).mock.calls.flat().join(" ")).not.toMatch(/not done/);
   });
 
@@ -255,7 +267,7 @@ describe("a bulk write whose answer is lost", () => {
  * Plan counted shops already on the plan as moving.
  */
 describe("bulk reasons and outcomes", () => {
-  it("keep Confirm grey until the reason has 3 letters, and Top Up's box says the rule", () => {
+  it("keep the last button grey until the reason has 3 letters, and Top Up's box says the rule", () => {
     dialog(IDS, "top-up");
     expect(confirmWaits()).toBe(true);
 
@@ -267,7 +279,7 @@ describe("bulk reasons and outcomes", () => {
     expect(confirmWaits()).toBe(false);
   });
 
-  it("keep Confirm grey for Change Plan and Extend Trial with no reason", () => {
+  it("keep the last button grey for Change Plan and Extend Trial with no reason", () => {
     const view = dialog();
     expect(confirmWaits()).toBe(true);
     view.rerender(tree("extend-trial"));
@@ -301,7 +313,7 @@ describe("bulk reasons and outcomes", () => {
     send.mockResolvedValue(new Response(JSON.stringify({ success: true, succeeded: IDS.map((id) => ({ tenant_id: id })) }), { status: 200 }));
     dialog();
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Our own test shops" } });
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: LAST_STEP }));
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("2 shops are on Start now."));
   });
@@ -309,7 +321,7 @@ describe("bulk reasons and outcomes", () => {
   it("say which picked shops are on the plan already", () => {
     dialog(IDS, "change-plan", new Map([[IDS[0], "starter"], [IDS[1], "growth"]]));
 
-    expect(screen.getByText("1 shop moves to Start now. 1 is on Start already and stays as it is. Nothing is charged and nothing is refunded.")).toBeTruthy();
+    expect(screen.getByText("1 shop moves to Start now. 1 is on Start already and stays as it is. Nothing is charged and nothing is refunded. The new plan's price starts with the next charge.")).toBeTruthy();
   });
 
   it("word every outcome", () => {
@@ -339,13 +351,13 @@ describe("the bulk dialog waits for what it sends", () => {
     dialog();
     fireEvent.click(screen.getByRole("button", { name: "Internal (no billing)" }));
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Our own test shops" } });
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: LAST_STEP }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Start" }).matches(":disabled")).toBe(true));
     expect(screen.getByLabelText("Reason").matches(":disabled")).toBe(true);
     expect(screen.getByText(/2 shops move to Internal \(no billing\) now\./)).toBeTruthy();
   });
 
-  it("keeps Confirm grey for an amount the server refuses, and says the rule", async () => {
+  it("keeps the last button grey for an amount the server refuses, and says the rule", async () => {
     send.mockReturnValue(new Promise<never>(() => {}));
     dialog(IDS, "top-up");
     fireEvent.change(screen.getByPlaceholderText("e.g. Monthly credit bonus"), { target: { value: "Cash at the office" } });
@@ -359,15 +371,15 @@ describe("the bulk dialog waits for what it sends", () => {
     fireEvent.change(custom, { target: { value: "2500" } });
     expect(confirmWaits()).toBe(false);
     expect(screen.queryByText(/A whole number from/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: LAST_STEP }));
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     expect(sentBody().params.amount_iqd).toBe(2500);
   });
 
-  it("keeps Confirm grey with no shops picked", () => {
+  it("keeps the last button grey with no shops picked", () => {
     dialog([], "suspend");
     expect(confirmWaits()).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: LAST_STEP }));
     expect(send).not.toHaveBeenCalled();
   });
 });
@@ -390,7 +402,7 @@ describe("bulk Assign owner", () => {
     dialog(IDS, "assign-owner");
 
     const noor = await screen.findByRole("button", { name: /Noor/ });
-    expect(noor.textContent).toBe("Noor- 41 shops");
+    expect(noor.textContent).toBe("Noor41 shops");
     expect(screen.getByTitle("Karrar")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "No owner" })).toBeNull();
     expect(send.mock.calls[0][0]).toBe("/api/support/owner/bulk");

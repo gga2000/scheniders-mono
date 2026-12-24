@@ -27,6 +27,12 @@ CREATE TABLE auth.users (
     last_sign_in_at timestamptz
 );
 REVOKE ALL ON auth.users FROM service_role, anon, authenticated;
+-- What admin_clear_other_sign_ins ends when the owner's login email moves.
+CREATE TABLE auth.identities (user_id uuid NOT NULL, provider text NOT NULL);
+CREATE TABLE auth.sessions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL);
+CREATE TABLE auth.one_time_tokens (user_id uuid NOT NULL, token_hash text NOT NULL);
+CREATE TABLE public.user_passkeys (user_id uuid NOT NULL, credential_id text NOT NULL);
+CREATE TABLE public.admin_push_subscriptions (admin_user_id uuid NOT NULL, endpoint text NOT NULL);
 
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
@@ -37,6 +43,7 @@ CREATE TABLE public.tenants (
     display_id bigint,
     business_name text NOT NULL,
     status text NOT NULL DEFAULT 'active',
+    plan text NOT NULL DEFAULT 'starter',
     contact_phone text,
     contact_email text,
     contact_phone_verified_at timestamptz,

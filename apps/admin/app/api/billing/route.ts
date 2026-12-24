@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     // Every shop with its wallet, a page at a time: two unordered reads of at
     // most 1,000 rows each, joined here, dropped wallets and short totals once
     // there were more than 1,000 shops.
-    const [shops, transactionsResult] = await Promise.all([
+    const [shops, transactionsResult, sandboxReversals] = await Promise.all([
       everyRow((from, to) =>
         supabase
           .from("tenants")
@@ -36,15 +36,34 @@ export async function GET(request: NextRequest) {
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .limit(100),
+      // Qi card test payments, credited and then charged back (14 and 16 Nov).
+      everyRow((from, to) =>
+        supabase
+          .from("wallet_transactions")
+          .select("tenant_id, amount_iqd, tenants!inner(is_demo)")
+          .match(CUSTOMER_SHOP_EMBEDDED)
+          .eq("type", "charge")
+          .like("reference_id", "qi_sandbox_reverse%")
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
     ]);
     if (transactionsResult.error) throw transactionsResult.error;
 
     const recentTransactions = transactionsResult.data ?? [];
 
+    // The wallet's all-time totals hold each test payment twice, once as money
+    // in and once as a charge: neither was money.
+    const testMoney = new Map<string, number>();
+    for (const row of sandboxReversals) {
+      testMoney.set(row.tenant_id, (testMoney.get(row.tenant_id) ?? 0) - Number(row.amount_iqd));
+    }
+
     // A shop with no wallet yet has no row here.
     const enrichedWallets = shops.flatMap((shop) => {
       const w = Array.isArray(shop.wallet) ? shop.wallet[0] : shop.wallet;
       if (!w) return [];
+      const test = testMoney.get(shop.id) ?? 0;
       return [
         {
           tenant_id: shop.id,
@@ -53,8 +72,8 @@ export async function GET(request: NextRequest) {
           status: shop.status,
           balance_iqd: Number(w.balance_iqd) || 0,
           threshold_iqd: Number(w.threshold_iqd) || 0,
-          total_charged_iqd: Number(w.total_charged_iqd) || 0,
-          total_topped_up_iqd: Number(w.total_topped_up_iqd) || 0,
+          total_charged_iqd: (Number(w.total_charged_iqd) || 0) - test,
+          total_topped_up_iqd: (Number(w.total_topped_up_iqd) || 0) - test,
         },
       ];
     });

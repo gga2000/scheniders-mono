@@ -168,12 +168,12 @@ function TimelineItem({
                 <div className="flex items-start justify-between gap-2">
                     <p className="text-sm leading-snug text-[#1E1E1E] dark:text-gray-100 min-w-0">
                         {name && <><bdi className="font-semibold">{name}</bdi>{" "}</>}
-                        <span className="text-[#4A4A4A] dark:text-gray-300">{label}</span>
+                        <span className="text-[#4A4A4A] dark:text-gray-300"><bdi>{label}</bdi></span>
                         {Boolean(details?.order_id) && (
                             <>{" "}<bdi dir="ltr" className="font-medium tabular-nums">#{String(details.order_id)}</bdi></>
                         )}
                     </p>
-                    <time dateTime={activity.created_at} className="text-[11px] text-[#9A9A9A] dark:text-gray-500 shrink-0 pt-0.5 whitespace-nowrap">
+                    <time dateTime={activity.created_at} className="text-[11px] text-[#6F6F6F] dark:text-gray-500 shrink-0 pt-0.5 whitespace-nowrap">
                         {formatDistanceToNow(new Date(activity.created_at), {
                             addSuffix: true,
                             locale: language === "ar" ? arIQ : undefined,
@@ -186,7 +186,7 @@ function TimelineItem({
                         <span className="px-1.5 py-0.5 rounded-md bg-[#F5F0E8] dark:bg-white/10 text-[#6B6B6B] dark:text-gray-400">
                             {statusLabel(details.from_status, t)}
                         </span>
-                        <ArrowRight className="w-3 h-3 text-[#9A9A9A]" aria-hidden="true" />
+                        <ArrowRight className="w-3 h-3 text-[#6F6F6F]" aria-hidden="true" />
                         <span className="px-1.5 py-0.5 rounded-md bg-[#1E1E1E] dark:bg-white text-white dark:text-[#1E1E1E] font-medium">
                             {statusLabel(details.to_status, t)}
                         </span>
@@ -201,8 +201,8 @@ function TimelineItem({
 // Time Marker
 function TimeMarker({ label, count }: { label: string; count: number }) {
     return (
-        <div className="flex items-center justify-between gap-2 mb-2 pt-1 text-[11px] font-semibold uppercase tracking-wide text-[#9A9A9A] dark:text-gray-500">
-            <span className="tabular-nums">{label}</span>
+        <div className="flex items-center justify-between gap-2 mb-2 pt-1 text-[11px] font-semibold uppercase tracking-wide text-[#6F6F6F] dark:text-gray-500">
+            <span className="tabular-nums"><bdi>{label}</bdi></span>
             <span className="tabular-nums">{count}</span>
         </div>
     );

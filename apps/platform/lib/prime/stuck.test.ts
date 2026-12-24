@@ -3,8 +3,8 @@ import type { PrimeBoard, PrimeNeedReason } from "./board";
 import { primeStuckSummary } from "./stuck";
 
 const board = (reasons: Record<string, PrimeNeedReason>): PrimeBoard => ({
-    lists: { handed_today: [], at_branch: [], on_road: [], delivered_today: [], postponed: [], returning: [], needs: Object.keys(reasons) },
-    cash: { handed_today: 0, on_road: 0, delivered_today: 0 },
+    lists: { handed_today: [], at_branch: [], on_road: [], arriving_today: [], delivered_today: [], postponed: [], returning: [], needs: Object.keys(reasons) },
+    cash: { handed_today: 0, on_road: 0, arriving_today: 0, delivered_today: 0 },
     out: 0,
     reasons: new Map(Object.entries(reasons)),
 });

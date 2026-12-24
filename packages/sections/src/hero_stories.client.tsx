@@ -102,7 +102,7 @@ export function HeroStoriesClient({ stories, seconds, locale }: { stories: Story
   useEffect(() => {
     const el = root.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.25 });
+    const io = new IntersectionObserver((entries) => setVisible(entries.at(-1)?.isIntersecting ?? false), { threshold: 0.25 });
     io.observe(el);
     const onVis = () => setTabShown(document.visibilityState === "visible");
     document.addEventListener("visibilitychange", onVis);
