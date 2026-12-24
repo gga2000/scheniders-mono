@@ -108,6 +108,7 @@ export function BasketListClient({
             </label>
             <input
               id={inputId}
+              data-own-focus
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               // A list copied from a chat becomes one line per thing.

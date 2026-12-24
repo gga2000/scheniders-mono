@@ -55,7 +55,7 @@ export function SellaHeader(props: LookHeaderProps) {
           {chrome.showSearch && (
             <form className="t4m-search" action={`${base}/search`} role="search">
               <MaterialIcon name="search" className="text-2xl" />
-              <input type="search" name="q" autoComplete="off" enterKeyHint="search" placeholder={souqString("search", locale)} aria-label={souqString("search", locale)} />
+              <input type="search" name="q" data-own-focus autoComplete="off" enterKeyHint="search" placeholder={souqString("search", locale)} aria-label={souqString("search", locale)} />
             </form>
           )}
           {chrome.showCart && (

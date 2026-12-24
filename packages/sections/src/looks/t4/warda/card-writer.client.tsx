@@ -81,6 +81,7 @@ export function CardWriterClient({
           <span aria-hidden="true">{text || t4String("card_hint", locale)}&nbsp;</span>
           <textarea
             id={inputId}
+            data-own-focus
             value={text}
             rows={1}
             maxLength={GIFT_MESSAGE_MAX}

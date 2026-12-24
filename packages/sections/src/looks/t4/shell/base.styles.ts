@@ -4,6 +4,7 @@ export const T4_ROOT = "[data-store-root]:has(:is(.t4d-head,.t4s-head,.t4m-head,
  *  header says so, because `<html lang>` is only right once the page wakes. */
 export const RTL = ":has([data-t4-rtl])";
 
+// `data-own-focus`: the line or box around that field lights up instead.
 // The body grows by a floating bar's height and is not the shop's colour, so
 // the page's own colour is let down past its end.
 // The order form's fields are paler than any page colour, so they read as
@@ -24,7 +25,7 @@ ${T4_ROOT}${RTL}{--t4-side:right}
 ${T4_ROOT}${RTL} :is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading){direction:rtl}
 ${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
-${T4_ROOT} :is(a,button,input,select,textarea,summary):focus-visible{outline:2.5px solid currentColor;outline-offset:3px}
+${T4_ROOT} :is(a,button,input,select,textarea,summary):focus-visible:not([data-own-focus]){outline:2.5px solid currentColor;outline-offset:3px}
 ${T4_ROOT} [data-section-type=checkout_form] .bg-bk-surface{background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
 ${T4_ROOT} :is([data-brand-story=plain],[data-section-type=faq_contact_split],[data-section-type=policy_content],[data-section-type=order_tracker]) h1{font-weight:var(--t4-head,800);font-size:clamp(2.7rem,12vw,5.25rem);line-height:1.25}
 ${T4_ROOT} [data-section-type=faq_contact_split] h1+p{font-size:1.0625rem;line-height:1.75}
