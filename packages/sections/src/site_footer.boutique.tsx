@@ -11,7 +11,6 @@
 // when the merchant has the data.
 // =====================================================================
 
-import Image from "next/image";
 import {
   cn,
   formatIraqiPhoneDisplay,
@@ -20,7 +19,7 @@ import {
 import type { LocaleCode } from "@scheniders/shared";
 import { MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
-import { isOptimizableImageHost } from "./helpers/image";
+import { LogoImg } from "./helpers/logo-img";
 import {
   resolveTenantPhone,
   resolveTenantWhatsapp,
@@ -113,15 +112,7 @@ export function BoutiqueFooter({
         <div className={cn("flex flex-col gap-3", rtl ? "items-end" : "items-start", text)}>
           <div className={cn("flex items-center gap-3", row)}>
             {logo && (
-              <Image
-                src={logo}
-                alt=""
-                width={44}
-                height={44}
-                sizes="44px"
-                unoptimized={!isOptimizableImageHost(logo)}
-                className="h-11 w-11 rounded-bk-pill bg-bk-surface object-cover"
-              />
+              <LogoImg src={logo} className="h-11 w-11 rounded-bk-pill bg-bk-surface object-cover" />
             )}
             <p translate="no" className="font-bk-display text-[34px] font-black leading-none">
               {wordmark}

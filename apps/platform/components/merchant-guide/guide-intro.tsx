@@ -9,7 +9,7 @@ import { balooArabic } from "@/app/fonts/baloo";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { ORDERS_BANDS, bandSaving, type OrdersBand } from "@/lib/merchant-guide/value";
 import { cn } from "@/lib/utils";
-import { FilmClip, FilmFinish, useReducedMotion } from "@/components/first-run/film";
+import { FilmClip, FilmFinish, useCoversPageFilm, useReducedMotion } from "@/components/first-run/film";
 import { DISPLAY, GOLD_TEXT, KineticTitle, MorningNotices, OldDayClock, RisingApp, RoadTracker, useRunUp } from "./intro/intro-parts";
 
 /** The chapters of the film, in order, and how long each holds before the next begins. */
@@ -39,6 +39,7 @@ export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersB
     const { t } = useLanguage();
     const dir = useTextDir();
     const reduced = useReducedMotion();
+    useCoversPageFilm();
     const [at, setAt] = useState(0);
     const [from, setFrom] = useState(0);
     const [band, setBand] = useState<OrdersBand | null>(initial ?? null);
