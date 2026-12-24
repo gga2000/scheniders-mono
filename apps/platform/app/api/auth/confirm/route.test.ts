@@ -5,7 +5,9 @@ import { accessTokenWith, TEST_SESSION_ID, TEST_USER } from "@/lib/testing/signe
 vi.mock("@/lib/env", () => ({
     env: { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" },
 }));
-vi.mock("@/lib/team-provisioning", () => ({ provisionInvitedUserIfNeeded: vi.fn() }));
+const provision = vi.hoisted(() => vi.fn());
+const inviteLinkIsFresh = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/team-provisioning", () => ({ provisionInvitedUserIfNeeded: provision, inviteLinkIsFresh }));
 
 const verifyOtp = vi.fn();
 const signOut = vi.fn();
@@ -28,6 +30,8 @@ async function redirectFor(query: string): Promise<string | null> {
 describe("auth confirm (email link) route", () => {
     beforeEach(() => {
         verifyOtp.mockReset();
+        provision.mockReset().mockResolvedValue({ provisioned: false, reason: "no-invite-logged" });
+        inviteLinkIsFresh.mockReset().mockResolvedValue(true);
         verifyOtp.mockResolvedValue({ data: { user: null }, error: null });
         fake = fakeServiceClient(() => ({}));
         signOut.mockReset();
@@ -108,6 +112,44 @@ describe("auth confirm (email link) route", () => {
             expect(res.headers.get("set-cookie")).toBeNull();
             expect(signOut).toHaveBeenCalledWith({ scope: "local" });
             expect(reportOrderError).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe("a team invite on a login someone else may hold (audit S-1)", () => {
+        const opened = () => ({
+            data: { user: TEST_USER, session: { access_token: accessTokenWith({ session_id: TEST_SESSION_ID, amr: [{ method: "otp", timestamp: 1 }] }) } },
+            error: null,
+        });
+        const mailboxFor = async (type: string) => {
+            verifyOtp.mockResolvedValueOnce(opened());
+            await redirectFor(`token_hash=h&type=${type}&next=/orders`);
+            return provision.mock.lastCall?.[0].mailbox;
+        };
+
+        it("says what each link proves about the mailbox", async () => {
+            expect(await mailboxFor("invite")).toBe("new_password");
+            inviteLinkIsFresh.mockResolvedValueOnce(false);
+            expect(await mailboxFor("invite")).toBe("opened");
+            expect(await mailboxFor("magiclink")).toBe("opened");
+            // Whoever asked for these chose the password, or a new one is set next.
+            for (const type of ["signup", "email_change", "recovery"]) {
+                expect(await mailboxFor(type)).toBe("none");
+                expect(provision.mock.lastCall?.[0].byInvite).toBe(false);
+            }
+        });
+
+        it("asks whether the invite is fresh before opening it, which stores a password", async () => {
+            await mailboxFor("invite");
+            expect(inviteLinkIsFresh.mock.invocationCallOrder[0]).toBeLessThan(verifyOtp.mock.invocationCallOrder[0]);
+        });
+
+        it("sends the person to set a new password first, and lets that session set it", async () => {
+            provision.mockResolvedValueOnce({ provisioned: false, reason: "needs-password" });
+            verifyOtp.mockResolvedValueOnce(opened());
+            expect(await redirectFor("token_hash=h&type=magiclink&next=/orders")).toBe("https://app.test/reset-password");
+            expect(fake.calls.filter((c) => c.op === "insert").map((c) => c.payload)).toEqual([
+                expect.objectContaining({ session_id: TEST_SESSION_ID, method: "invite" }),
+            ]);
         });
     });
 });

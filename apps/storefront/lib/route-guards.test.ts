@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 
 const state = vi.hoisted(() => ({
   tenant: null as { id: string; status: string } | null,
@@ -40,6 +40,10 @@ beforeEach(() => {
   state.tenant = null;
   state.renamed = null;
   state.headers = new Map();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("renamedStoreTarget", () => {
@@ -183,6 +187,7 @@ describe("requireStoreTenant", () => {
   });
 
   it("lands an old subdomain product link on the new subdomain's product", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "scheniders.com");
     state.renamed = "new";
     state.headers.set("x-store-base", "");
     state.headers.set("x-store-path", "/products/lipstick?utm_source=wa");
@@ -200,6 +205,19 @@ describe("requireStoreTenant", () => {
   it("never treats a custom-domain param as an old slug", async () => {
     state.renamed = "should-not-be-used";
     await expect(requireStoreTenant("__domain__shop.example")).rejects.toBeInstanceOf(NotFound);
+  });
+
+  it("never shows one store on another store's address", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "usefermi.com");
+    state.tenant = { id: "t1", status: "active" };
+    for (const host of ["other.usefermi.com", "shop.example"]) {
+      state.headers.set("host", host);
+      await expect(requireStoreTenant("shop")).rejects.toBeInstanceOf(NotFound);
+    }
+    state.headers.set("host", "Shop.usefermi.com");
+    await expect(requireStoreTenant("shop")).resolves.toEqual(state.tenant);
+    state.headers.set("host", "shop.example:443");
+    await expect(requireStoreTenant("__domain__shop.example")).resolves.toEqual(state.tenant);
   });
 
   it("still 404s a cancelled store", async () => {

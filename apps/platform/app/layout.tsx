@@ -105,8 +105,6 @@ export default function RootLayout({
               {/* The order book is NOT mounted here: the routes that show orders
                   mount <OrdersProvider> in their own layouts. Only the
                   new-order alert stays app-wide (inside the language provider below). */}
-              {/* Inside the Fermi Android app: links the phone so new orders ring it. */}
-              <AppDeviceLink />
               <PWAProvider>
                 <ThemeProvider
                   attribute="class"
@@ -119,6 +117,8 @@ export default function RootLayout({
                     <FinancialVisibilityProvider>
                       <LanguageProvider>
                         <MotionProvider>
+                        {/* Inside the Fermi Android app: links the phone so new orders ring it. */}
+                        <AppDeviceLink />
                         <SupportViewBanner />
                         {/* App-wide new-order pop-up, worded in the app language. */}
                         <NewOrderAlerts />

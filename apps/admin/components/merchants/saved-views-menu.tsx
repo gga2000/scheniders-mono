@@ -9,6 +9,7 @@ import { PartReadLine } from "@/components/shared/stale-line";
 import { useDeleteView, useSaveView, useSavedViews, useUploadLocalViews } from "@/hooks/use-saved-views";
 import { SAVED_VIEW_NAME_MAX, type TeamSavedView } from "@/lib/saved-views";
 import { useT, type Translate } from "@/lib/console-lang";
+import { hashKey } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import type { SavedView } from "@/types/admin";
 
@@ -29,7 +30,9 @@ export function viewMatchesFilters(view: { filters: ViewFilters }, s: FilterStat
     f.healthFilter === s.healthFilter &&
     (f.searchQuery ?? "") === s.searchQuery &&
     (f.dateRange?.from ?? null) === s.dateRange.from &&
-    (f.dateRange?.to ?? null) === s.dateRange.to
+    (f.dateRange?.to ?? null) === s.dateRange.to &&
+    // hashKey sorts the keys: the database keeps a view's in an order of its own.
+    hashKey([f.advancedFilters ?? null]) === hashKey([s.advancedFilters])
   );
 }
 
@@ -66,6 +69,7 @@ export function SavedViewsMenu() {
   const setHealthFilter = useAdminStore((s) => s.setHealthFilter);
   const setSearchQuery = useAdminStore((s) => s.setSearchQuery);
   const setDateRange = useAdminStore((s) => s.setDateRange);
+  const setAdvancedFilters = useAdminStore((s) => s.setAdvancedFilters);
 
   const current: FilterState = {
     planFilter: useAdminStore((s) => s.planFilter),
@@ -75,6 +79,7 @@ export function SavedViewsMenu() {
     healthFilter: useAdminStore((s) => s.healthFilter),
     searchQuery: useAdminStore((s) => s.searchQuery),
     dateRange: useAdminStore((s) => s.dateRange),
+    advancedFilters: useAdminStore((s) => s.advancedFilters),
   };
 
   const views = viewsQuery.data ?? [];
@@ -91,6 +96,7 @@ export function SavedViewsMenu() {
     setHealthFilter(f.healthFilter);
     setSearchQuery(f.searchQuery ?? "");
     setDateRange(f.dateRange ?? { from: null, to: null });
+    setAdvancedFilters(f.advancedFilters ?? null);
     setActiveView(view.id);
     setOpen(false);
   }

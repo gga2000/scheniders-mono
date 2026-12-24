@@ -56,7 +56,7 @@ export function MonthlyInvoices({
                 </div>
                 <h3 className="text-base font-semibold text-foreground">{t("billing.invoices.title")}</h3>
             </div>
-            <p className="mb-4 text-xs text-muted-foreground">{t("billing.invoices.subtitle")}</p>
+            <p className="mb-4 text-xs text-muted-foreground"><bdi>{t("billing.invoices.subtitle")}</bdi></p>
             <div className="divide-y divide-(--card-border)">
                 {months.map((month, i) => (
                     <div key={month} className="flex items-center justify-between py-2.5">

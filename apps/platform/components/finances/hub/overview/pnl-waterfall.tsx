@@ -80,7 +80,7 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
         >
             {data.missing_cost_units > 0 && (
                 <p className="mb-3 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-600">
-                    {t("finances.pnl.missingCost", { count: data.missing_cost_units })}
+                    <bdi>{t("finances.pnl.missingCost", { count: data.missing_cost_units })}</bdi>
                 </p>
             )}
             <div className="space-y-2">

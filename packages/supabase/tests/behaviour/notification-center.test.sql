@@ -455,3 +455,43 @@ SELECT pg_temp.check(pg_temp.edit_lines() = (SELECT c FROM before_count) + 4, 'a
 SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.notifications WHERE type = 'order.status_changed'
                              AND entity_id = '0d000000-0000-4000-8000-000000000101' AND payload ->> 'new_status' = 'in_transit'),
   'a status change writes its status line');
+
+-- Reading stops at the page (24 Dec 2026): the newest lines of all of a
+-- person's stores, in order, and the number stops at 100.
+INSERT INTO public.user_profiles (id, display_name) VALUES ('a1000000-0000-4000-8000-000000000009', 'Sara');
+INSERT INTO public.test_members (user_id, tenant_id, money) VALUES
+  ('a1000000-0000-4000-8000-000000000009', 'cc000000-0000-4000-8000-00000000000c', true),
+  ('a1000000-0000-4000-8000-000000000009', 'dd000000-0000-4000-8000-00000000000d', false);
+INSERT INTO public.notifications (tenant_id, type, category, entity_label, created_at)
+SELECT CASE WHEN g % 2 = 0 THEN 'cc000000-0000-4000-8000-00000000000c' ELSE 'dd000000-0000-4000-8000-00000000000d' END::uuid,
+       CASE WHEN g % 10 < 2 THEN 'wallet.topup_approved' ELSE 'order.created' END,
+       CASE WHEN g % 10 < 2 THEN 'finance' ELSE 'orders' END,
+       'n' || g, now() - g * interval '1 minute'
+  FROM generate_series(1, 200) g;
+SELECT pg_temp.as_user('a1000000-0000-4000-8000-000000000009', 'cc000000-0000-4000-8000-00000000000c');
+-- Money lines (n10, n20... in store C, n1, n11... in store D) show only where she may see money.
+SELECT pg_temp.check((SELECT array_agg(entity_label) FROM public.notification_feed(p_limit => 11))
+                     = ARRAY['n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n12', 'n13'],
+  'two stores mix by time, newest first, money only where allowed');
+SELECT pg_temp.check((SELECT array_agg(entity_label) FROM public.notification_feed(p_limit => 2, p_filter => 'money')) = ARRAY['n10', 'n20'],
+  'one kind, newest first');
+SELECT pg_temp.check(public.notification_unread_count() = 100, 'the number stops at 100');
+INSERT INTO public.notification_feed_state (user_id, read_before, cleared_before)
+VALUES ('a1000000-0000-4000-8000-000000000009', now() - interval '6 minutes 30 seconds', NULL);
+SELECT pg_temp.check(public.notification_unread_count() = 5, 'read all: only newer lines count');
+UPDATE public.notification_feed_state SET cleared_before = now() - interval '4 minutes 30 seconds'
+ WHERE user_id = 'a1000000-0000-4000-8000-000000000009';
+SELECT pg_temp.check(public.notification_unread_count() = 3, 'cleared after reading: the later of the two counts');
+SELECT pg_temp.check((SELECT count(*) FROM public.notification_feed()) = 3, 'the list starts after the clear');
+
+-- With the API's own rights.
+CREATE TEMP TABLE as_api (feed bigint, unread integer);
+GRANT ALL ON as_api TO service_role;
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT EXECUTE ON FUNCTION public.notification_unread_count(),
+  public.notification_feed(integer, timestamptz, text, text, text, timestamptz, boolean) TO service_role;
+BEGIN;
+SET LOCAL ROLE service_role;
+INSERT INTO as_api SELECT (SELECT count(*) FROM public.notification_feed()), public.notification_unread_count();
+COMMIT;
+SELECT pg_temp.check((SELECT feed = 3 AND unread = 3 FROM as_api), 'the service role gets the same answers');

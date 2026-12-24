@@ -247,18 +247,18 @@ export function GoogleInvitesCard({
                             )}
                         >
                             <Users className="w-3.5 h-3.5" />
-                            {seats.limit === null
+                            <bdi>{seats.limit === null
                                 ? t("team.invite.seatsNoLimit", { used: seats.used })
-                                : t("team.invite.seats", { used: seats.used, limit: seats.limit })}
+                                : t("team.invite.seats", { used: seats.used, limit: seats.limit })}</bdi>
                         </span>
                     )}
                 </div>
             )}
-            {!inDialog && <p className="text-sm text-muted-foreground mb-5">{t("team.invite.cardDesc")}</p>}
+            {!inDialog && <p className="text-sm text-muted-foreground mb-5"><bdi>{t("team.invite.cardDesc")}</bdi></p>}
 
             {full && (
                 <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-                    <p className="text-sm text-amber-900">{playApp ? t("androidApp.play.teamFull") : fullText}</p>
+                    <p className="text-sm text-amber-900"><bdi>{playApp ? t("androidApp.play.teamFull") : fullText}</bdi></p>
                     {!playApp && (
                         <Link
                             href={nextPlan ? choosePlanHref(nextPlan) : "/settings?section=billing"}
@@ -318,16 +318,16 @@ export function GoogleInvitesCard({
                     disabled={busy || !contact || full}
                     className="h-10 px-5 rounded-xl text-sm font-semibold text-white bg-[var(--button-success)] hover:bg-[var(--button-success-hover)] shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
                 >
-                    {busy
+                    <bdi>{busy
                         ? t("team.invite.sending")
-                        : t(channel === "phone" ? "team.invite.makeLink" : "team.invite.send")}
+                        : t(channel === "phone" ? "team.invite.makeLink" : "team.invite.send")}</bdi>
                 </button>
             </form>
 
             {share && (
                 <div className="mb-5 rounded-xl border border-(--card-border) bg-background p-3">
                     <p className="text-xs text-muted-foreground mb-2">
-                        {t("team.invite.linkReady", { who: share.who })}
+                        <bdi>{t("team.invite.linkReady", { who: share.who })}</bdi>
                     </p>
                     <div className="flex items-center gap-2">
                         <code dir="ltr" className="flex-1 min-w-0 text-xs text-foreground bg-(--card-bg) rounded-lg px-3 py-2 truncate">
@@ -353,7 +353,7 @@ export function GoogleInvitesCard({
                             </a>
                         )}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-2">{t("team.invite.linkHint")}</p>
+                    <p className="text-xs text-muted-foreground mt-2"><bdi>{t("team.invite.linkHint")}</bdi></p>
                 </div>
             )}
 
@@ -383,7 +383,7 @@ export function GoogleInvitesCard({
                                         )}
                                     >
                                         <Clock className="w-3.5 h-3.5" />
-                                        {expired ? t("team.invite.expired") : t("team.invite.daysLeft", { count: daysLeft })}
+                                        <bdi>{expired ? t("team.invite.expired") : t("team.invite.daysLeft", { count: daysLeft })}</bdi>
                                     </span>
                                 </div>
                                 <div className="flex items-center gap-1 shrink-0">

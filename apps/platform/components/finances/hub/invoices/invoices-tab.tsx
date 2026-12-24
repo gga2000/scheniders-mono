@@ -189,7 +189,7 @@ function KpiStrip({
                             <div className="text-[10.5px] uppercase tracking-wider text-muted font-semibold">{tile.label}</div>
                         </div>
                         <FinanceValue value={tile.value} abbreviate className="text-2xl font-bold text-foreground tabular-nums block" />
-                        <div className="text-[10.5px] text-muted">{tile.sub}</div>
+                        <div className="text-[10.5px] text-muted"><bdi>{tile.sub}</bdi></div>
                     </motion.div>
                 );
             })}
@@ -236,7 +236,7 @@ function ARTable({ rows }: { rows: ARRow[] }) {
             }
         >
             {rows.length === 0 ? (
-                <div className="py-12 text-center text-sm text-muted">{t("finances.invoices.ar.empty")}</div>
+                <div className="py-12 text-center text-sm text-muted"><bdi>{t("finances.invoices.ar.empty")}</bdi></div>
             ) : (
                 <>
                     <div className="overflow-x-auto -mx-2 px-2">
@@ -281,7 +281,7 @@ function ARTable({ rows }: { rows: ARRow[] }) {
                                                 r.daysOpen >= 15 ? "text-amber-600 dark:text-amber-400" :
                                                     "text-muted"
                                         )}>
-                                            {t("finances.invoices.days", { count: r.daysOpen })}
+                                            <bdi>{t("finances.invoices.days", { count: r.daysOpen })}</bdi>
                                         </td>
                                         <td className="py-2 pl-2 text-right">
                                             <Link
@@ -303,7 +303,7 @@ function ARTable({ rows }: { rows: ARRow[] }) {
                                 onClick={() => setShowAll(s => !s)}
                                 className="text-[12px] text-muted hover:text-foreground font-medium px-3 py-1.5 rounded-lg hover:bg-[var(--background)] transition-colors"
                             >
-                                {showAll ? t("finances.invoices.showLess") : t("finances.invoices.showAll", { count: filtered.length })}
+                                <bdi>{showAll ? t("finances.invoices.showLess") : t("finances.invoices.showAll", { count: filtered.length })}</bdi>
                             </button>
                         </div>
                     )}
@@ -338,7 +338,7 @@ function ARAgingCard({
             accent="amber"
         >
             {totalValue === 0 ? (
-                <div className="py-12 text-center text-sm text-muted">{t("finances.invoices.aging.empty")}</div>
+                <div className="py-12 text-center text-sm text-muted"><bdi>{t("finances.invoices.aging.empty")}</bdi></div>
             ) : (
                 <div className="space-y-2.5">
                     {order.map((b) => {
@@ -347,7 +347,7 @@ function ARAgingCard({
                         return (
                             <div key={b} className="space-y-1">
                                 <div className="flex items-center justify-between text-[11.5px]">
-                                    <span className="text-foreground font-medium">{labels[b]}</span>
+                                    <span className="text-foreground font-medium"><bdi>{labels[b]}</bdi></span>
                                     <span className="tabular-nums text-muted">
                                         {count} · <FinanceValue value={value} abbreviate className="text-foreground inline" />
                                     </span>
@@ -395,7 +395,7 @@ function APInvoicesCard({
             }
         >
             {rows.length === 0 ? (
-                <div className="py-12 text-center text-sm text-muted">{t("finances.invoices.ap.empty")}</div>
+                <div className="py-12 text-center text-sm text-muted"><bdi>{t("finances.invoices.ap.empty")}</bdi></div>
             ) : (
                 <>
                     <div className="overflow-x-auto -mx-2 px-2">
@@ -443,7 +443,7 @@ function APInvoicesCard({
                                 onClick={() => setShowAll(s => !s)}
                                 className="text-[12px] text-muted hover:text-foreground font-medium px-3 py-1.5 rounded-lg hover:bg-[var(--background)] transition-colors"
                             >
-                                {showAll ? t("finances.invoices.showLess") : t("finances.invoices.showAll", { count: rows.length })}
+                                <bdi>{showAll ? t("finances.invoices.showLess") : t("finances.invoices.showAll", { count: rows.length })}</bdi>
                             </button>
                         </div>
                     )}

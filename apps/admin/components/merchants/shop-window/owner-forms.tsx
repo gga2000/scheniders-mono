@@ -168,8 +168,8 @@ export function OwnerContactForm({
         <p className="mb-3 flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-snug text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           {t(
-            "The owner signs in with the new email from now on; the old one stops working. Their password stays the same.",
-            "من هسه صاحب المتجر يدخل بالإيميل الجديد؛ القديم يوكف. الباسوورد يبقى نفسه.",
+            "The owner signs in with the new email from now on. Every device is signed out, and the old email, its Google login and saved passkeys stop working. The password stays the same.",
+            "من هسه صاحب المتجر يدخل بالإيميل الجديد. كل الأجهزة تطلع من الحساب، والإيميل القديم ودخول كوكل مالته ومفاتيح المرور المحفوظة توكف. الباسوورد يبقى نفسه.",
           )}
         </p>
       )}

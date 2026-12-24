@@ -7,6 +7,7 @@
 import { formatDayTime } from "@/lib/format";
 import { changeTitle } from "@/lib/shop-timeline";
 import { wordList } from "@/lib/word-list";
+import type { AdminRole } from "@/types/admin";
 import { LEAD_STATUS_CONFIG, type StaffAction } from "@/types/leads";
 
 /**
@@ -46,6 +47,7 @@ const TEAM_WORDS: Record<string, string> = {
   update_settings: "Changed console settings",
   grant_admin_access: "Gave a colleague console access",
   remove_admin_access: "Took away a colleague's console access",
+  alert_device_added: "Turned on phone alerts on a device",
   update_commission_config: "Changed the commission rules",
   link_prime: "Linked a shop to Prime",
   save_merchant_view: "Saved a Merchants view",
@@ -309,6 +311,31 @@ export function staffLogSummary(action: string, details: Record<string, unknown>
     })
     .slice(0, 2);
   return parts.length > 0 ? parts.join(" | ") : null;
+}
+
+/** Task steps, whose title is between the two people the task names. */
+const TASK_STEPS = new Set(["staff_task_given", "staff_task_done", "staff_task_reopened", "staff_task_cancelled"]);
+/** Saved view steps: a view that is not shared is its maker's own. */
+const VIEW_STEPS = new Set(["save_merchant_view", "delete_merchant_view"]);
+
+/**
+ * A log row's details as `viewer` may read them. Every admin reads the staff
+ * log, but a task's title is for super admins and the people in the task, and
+ * a private saved view's name for super admins and the person who made it.
+ */
+export function detailsFor(
+  viewer: { id: string; role: AdminRole },
+  row: { action: string; admin_user_id: string | null; details: Record<string, unknown> | null },
+): Record<string, unknown> | null {
+  const { details } = row;
+  if (!details || viewer.role === "super_admin" || row.admin_user_id === viewer.id) return details;
+  if (TASK_STEPS.has(row.action) && details.to !== viewer.id && details.from !== viewer.id) {
+    return Object.fromEntries(Object.entries(details).filter(([key]) => key !== "title"));
+  }
+  if (VIEW_STEPS.has(row.action) && details.shared !== true && details.made_by !== viewer.id) {
+    return Object.fromEntries(Object.entries(details).filter(([key]) => key !== "name"));
+  }
+  return details;
 }
 
 export function toStaffAction(row: StaffLogRow): StaffAction {

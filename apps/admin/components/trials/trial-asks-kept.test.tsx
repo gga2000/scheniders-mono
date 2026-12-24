@@ -100,6 +100,16 @@ describe("Extend on Trials", () => {
   });
 });
 
+describe("the header line", () => {
+  // 24 Dec 2026: a failed read said "0 shops on trial" on the 7-day track, the page's first view.
+  it("says it could not count the shops when the read failed, never 0", async () => {
+    send.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ error: "down" }), { status: 500 })));
+    draw(new QueryClient({ defaultOptions: { queries: { retry: false } } }), TrialsPage);
+    expect(await screen.findByText("Could not count the shops on trial.")).toBeTruthy();
+    expect(screen.queryByText(/0 shops on trial/)).toBeNull();
+  });
+});
+
 describe("a one-trial decision", () => {
   it("keeps a lost decision's id past a reload, and says the answer was lost", async () => {
     const check: TrialCheck = {

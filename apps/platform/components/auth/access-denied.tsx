@@ -20,7 +20,7 @@ export function AccessDenied() {
 
             <h1 className="text-3xl font-bold text-foreground mb-3">{t("auth.denied.title")}</h1>
             <p className="text-muted-foreground text-lg max-w-md mb-8">
-                {t("auth.denied.body")}
+                <bdi>{t("auth.denied.body")}</bdi>
             </p>
 
             <div className="flex gap-4">

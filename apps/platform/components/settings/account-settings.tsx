@@ -35,7 +35,7 @@ export function AccountSettings() {
         <div className="space-y-4">
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("settings.nav.account")}</h2>
-                <p className="text-sm text-muted-foreground">{t("settings.account.subtitle")}</p>
+                <p className="text-sm text-muted-foreground"><bdi>{t("settings.account.subtitle")}</bdi></p>
             </div>
 
             <div data-setting="sign-in">
@@ -50,7 +50,7 @@ export function AccountSettings() {
                         </div>
                         <div>
                             <h3 className="text-base font-semibold text-foreground">{t("settings.general.testSounds")}</h3>
-                            <p className="text-xs text-muted-foreground">{t("settings.general.testSoundsDesc")}</p>
+                            <p className="text-xs text-muted-foreground"><bdi>{t("settings.general.testSoundsDesc")}</bdi></p>
                         </div>
                     </div>
                     <button
@@ -87,7 +87,7 @@ export function AccountSettings() {
                 </div>
                 <div className="min-w-0 flex-1">
                     <h3 className="text-base font-semibold text-foreground">{t("settings.hub.backup.title")}</h3>
-                    <p className="text-sm text-muted-foreground">{t("settings.data.vaultDesc")}</p>
+                    <p className="text-sm text-muted-foreground"><bdi>{t("settings.data.vaultDesc")}</bdi></p>
                 </div>
                 <Link
                     href={settingsHref("vault")}

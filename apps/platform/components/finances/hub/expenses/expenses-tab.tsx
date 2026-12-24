@@ -231,7 +231,7 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
                 <div>
                     <h2 className="text-lg font-bold text-foreground">{t("finances.expense.ledger")}</h2>
                     <p className="text-xs text-muted">
-                        {t(totals.count === 1 ? "finances.expense.entryCountOne" : "finances.expense.entryCount", { count: totals.count, days: totals.days })}
+                        <bdi>{t(totals.count === 1 ? "finances.expense.entryCountOne" : "finances.expense.entryCount", { count: totals.count, days: totals.days })}</bdi>
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -277,7 +277,7 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
                 >
                     <div className="text-center py-8">
                         <p className="text-sm text-muted mb-4 max-w-md mx-auto">
-                            {t("finances.expense.emptyBody")}
+                            <bdi>{t("finances.expense.emptyBody")}</bdi>
                         </p>
                         {canEdit && (
                         <button
@@ -329,10 +329,10 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
                             <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                             <div className="text-[13px]">
                                 <span className="font-semibold text-amber-700 dark:text-amber-300">
-                                    {t("finances.expense.concentration", { category: categoryLabel(totals.topCategory.category), pct: totals.topShare.toFixed(0) })}
+                                    <bdi>{t("finances.expense.concentration", { category: categoryLabel(totals.topCategory.category), pct: totals.topShare.toFixed(0) })}</bdi>
                                 </span>{" "}
                                 <span className="text-muted">
-                                    {t("finances.expense.concentrationHint")}
+                                    <bdi>{t("finances.expense.concentrationHint")}</bdi>
                                 </span>
                             </div>
                         </motion.div>
@@ -403,11 +403,11 @@ function ExpensesSummaryStrip({
                 </div>
                 <div className="text-[11px] font-semibold text-muted uppercase tracking-wider">{t("finances.expense.kpi.total")}</div>
                 <div className="mt-1">
-                    <FinanceValue value={total} currency="IQD" abbreviate
-                        className={cn("text-[22px] leading-none", accentText("rose"))} />
+                    <FinanceValue value={total} currency="IQD"
+                        className={cn("text-xl leading-none", accentText("rose"))} />
                 </div>
                 <div className="text-[11px] text-muted mt-1 truncate">
-                    {t(count === 1 ? "finances.expense.entryShortOne" : "finances.expense.entriesShort", { count })}
+                    <bdi>{t(count === 1 ? "finances.expense.entryShortOne" : "finances.expense.entriesShort", { count })}</bdi>
                 </div>
                 {series.length > 0 && (
                     <div className={cn("mt-2 -mb-1", accentText("rose"))}>
@@ -428,8 +428,8 @@ function ExpensesSummaryStrip({
                 </div>
                 <div className="text-[11px] font-semibold text-muted uppercase tracking-wider">{t("finances.expense.kpi.prev")}</div>
                 <div className="mt-1">
-                    <FinanceValue value={prev} currency="IQD" abbreviate
-                        className={cn("text-[22px] leading-none", accentText("violet"))} />
+                    <FinanceValue value={prev} currency="IQD"
+                        className={cn("text-xl leading-none", accentText("violet"))} />
                 </div>
                 <div className="text-[11px] text-muted mt-1 truncate">
                     {prev > 0 ? t("finances.expense.kpi.sameWindow") : t("finances.expense.kpi.noPrior")}
@@ -445,8 +445,8 @@ function ExpensesSummaryStrip({
                 </div>
                 <div className="text-[11px] font-semibold text-muted uppercase tracking-wider">{t("finances.expense.kpi.burn")}</div>
                 <div className="mt-1">
-                    <FinanceValue value={dailyAvg} currency="IQD" abbreviate
-                        className={cn("text-[22px] leading-none", accentText("amber"))} />
+                    <FinanceValue value={dailyAvg} currency="IQD"
+                        className={cn("text-xl leading-none", accentText("amber"))} />
                 </div>
                 <div className="text-[11px] text-muted mt-1">{t("finances.expense.kpi.perDay")}</div>
             </div>
@@ -477,8 +477,7 @@ function ExpensesSummaryStrip({
                     <FinanceValue
                         value={topCategory?.amount ?? 0}
                         currency="IQD"
-                        abbreviate
-                        className="text-[22px] leading-none text-foreground"
+                        className="text-xl leading-none text-foreground"
                     />
                 </div>
                 <div className="text-[11px] text-muted mt-1 truncate">
@@ -497,16 +496,16 @@ function ExpensesSummaryStrip({
                 </div>
                 <div className="text-[11px] font-semibold text-muted uppercase tracking-wider">{t("finances.expense.kpi.recurring")}</div>
                 <div className="mt-1">
-                    <span className="text-[22px] leading-none font-bold tabular-nums text-foreground">
+                    <span className="text-xl leading-none font-bold tabular-nums text-foreground">
                         {recurringCount}
                     </span>
                 </div>
                 <div className="text-[11px] text-muted mt-1 truncate">
-                    {recurringCount === 0
+                    <bdi>{recurringCount === 0
                         ? t("finances.expense.kpi.none")
                         : recurringCount === 1
                             ? t("finances.expense.kpi.patternOne")
-                            : t("finances.expense.kpi.patterns", { count: recurringCount })}
+                            : t("finances.expense.kpi.patterns", { count: recurringCount })}</bdi>
                 </div>
             </div>
         </motion.div>
@@ -536,7 +535,7 @@ function CategoryShareCard({
         >
             <div className="space-y-3">
                 {visible.length === 0 ? (
-                    <p className="text-sm text-muted text-center py-8">{t("finances.expense.share.empty")}</p>
+                    <p className="text-sm text-muted text-center py-8"><bdi>{t("finances.expense.share.empty")}</bdi></p>
                 ) : (
                     visible.map((row) => {
                         const pct = total > 0 ? (row.amount / total) * 100 : 0;
@@ -557,7 +556,6 @@ function CategoryShareCard({
                                         <FinanceValue
                                             value={row.amount}
                                             currency="IQD"
-                                            abbreviate
                                             compact
                                             className="text-[13px] text-foreground"
                                         />
@@ -627,7 +625,7 @@ function RecurringRadar({ groups }: { groups: RecurringRow[] }) {
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                     <p className="text-sm font-medium text-foreground truncate">
-                                        {row.description}
+                                        <bdi>{row.description}</bdi>
                                     </p>
                                     {row.isFlagged && (
                                         <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -636,14 +634,13 @@ function RecurringRadar({ groups }: { groups: RecurringRow[] }) {
                                     )}
                                 </div>
                                 <p className="text-[11px] text-muted">
-                                    {t("finances.expense.radar.last", { count: row.occurrences, date: row.lastDate })}
+                                    <bdi>{t("finances.expense.radar.last", { count: row.occurrences, date: row.lastDate })}</bdi>
                                 </p>
                             </div>
                         </div>
                         <FinanceValue
                             value={row.totalSpent}
                             currency="IQD"
-                            abbreviate
                             compact
                             className="text-sm text-foreground shrink-0"
                         />
@@ -652,9 +649,9 @@ function RecurringRadar({ groups }: { groups: RecurringRow[] }) {
             </div>
             {groups.length > top.length && (
                 <p className="text-[11px] text-muted text-center mt-3">
-                    {groups.length - top.length === 1
+                    <bdi>{groups.length - top.length === 1
                         ? t("finances.expense.radar.moreOne")
-                        : t("finances.expense.radar.more", { count: groups.length - top.length })}
+                        : t("finances.expense.radar.more", { count: groups.length - top.length })}</bdi>
                 </p>
             )}
         </SectionCard>

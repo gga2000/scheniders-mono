@@ -149,11 +149,11 @@ export function TillPayoutDialog({ sessionId, isManager, pinAbove, managers, onC
                     disabled={!ready}
                     className={cn("h-14 w-full rounded-2xl text-base font-bold", INK_BUTTON, "disabled:bg-[var(--card-border)] disabled:text-foreground/70 dark:disabled:bg-white/10 dark:disabled:text-white/70")}
                 >
-                    {payout.isPending
+                    <bdi>{payout.isPending
                         ? t("till.payout.saving")
                         : amount > 0
                           ? t(needsPin ? "till.payout.takeWithPin" : "till.payout.take", { amount: formatIqdNumber(amount) })
-                          : t("till.payout.title")}
+                          : t("till.payout.title")}</bdi>
                 </button>
                 </div>
             </DialogContent>

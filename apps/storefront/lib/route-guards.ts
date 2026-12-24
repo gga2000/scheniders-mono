@@ -2,6 +2,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { resolveRenamedSlug } from "@/lib/slug-redirect";
+import { storeKeyFromHost } from "@/lib/store-host";
 import { getCategoryBySlug, getProductBySlug } from "@/lib/queries";
 import { enforceRedirect } from "@/lib/redirects";
 import { liveStoreExamples } from "@/lib/example-products";
@@ -83,8 +84,12 @@ export function renamedStoreTarget(req: RenamedStoreRequest): string | null {
 /** A tenant that can be shown at all — unknown and cancelled stores 404.
  *  (A suspended store still resolves; the tenant layout renders its notice.)
  *  An unknown slug a store used to own 308s to that store's current slug
- *  (UX2-13 handle claim), so links already shared keep working. */
+ *  (UX2-13 handle claim), so links already shared keep working.
+ *  A store's address never shows another store: one origin per shop is what
+ *  keeps one merchant's tracking script away from another's shoppers. */
 export async function requireStoreTenant(tenantParam: string): Promise<Tenant> {
+  const hostKey = storeKeyFromHost((await headers()).get("host") ?? "");
+  if (hostKey && hostKey !== tenantParam) notFound();
   const tenant = await resolveStoreTenant(tenantParam);
   if (!tenant && !tenantParam.startsWith("__domain__")) {
     const renamed = await resolveRenamedSlug(tenantParam);

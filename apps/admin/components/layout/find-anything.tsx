@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useCan } from "@/hooks/use-admin-auth";
 import { ArrowLeft, Loader2, Package, Phone, Search, Store, Truck, UserRound } from "lucide-react";
 import { ToneChip, TONE, type Tone } from "@/components/shared/kit";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
@@ -50,6 +51,7 @@ export function FindAnything({ onOpenCommandPalette }: { onOpenCommandPalette?: 
   }, [text]);
 
   const hint = findHint(asked);
+  const fullPhones = useCan()("see_full_phones");
   // 4 or 5 digits still search order and shop numbers; the phone hint shows only when nothing matches.
   const read = useFind(asked, hint !== "too_short");
   const typing = text.trim() !== asked;
@@ -122,11 +124,11 @@ export function FindAnything({ onOpenCommandPalette }: { onOpenCommandPalette?: 
           ) : !result ? (
             <Quiet icon={Search}>Searching shops, orders and phones…</Quiet>
           ) : nothing && hint === "phone_short" ? (
-            <Quiet icon={Phone}>Nothing found for “{result.query}”. Type 6 digits or more to find a phone.</Quiet>
+            <Quiet icon={Phone}>Nothing found for “{result.query}”. {fullPhones ? "Type 6 digits or more to find a phone." : "Type the whole phone number to find a customer."}</Quiet>
           ) : nothing ? (
             <Quiet icon={Search}>
               Nothing found for “{result.query}”.{" "}
-              {result.phone_search ? "No order carries this number." : "Try an order number, a shop number or 6+ digits of a phone."}
+              {result.phone_search ? (fullPhones ? "No order carries this number." : "A customer is found by their whole phone number.") : fullPhones ? "Try an order number, a shop number or 6+ digits of a phone." : "Try an order number, a shop number or a whole phone number."}
             </Quiet>
           ) : (
             <div className="max-h-[min(70vh,620px)] overflow-y-auto py-1" aria-busy={read.isFetching}>

@@ -154,7 +154,7 @@ export function CommandPalette({ onChangeTab, onApplyPreset, onExport, onPrint }
                         <div className="max-h-[55vh] overflow-y-auto py-2">
                             {flat.length === 0 ? (
                                 <div className="px-4 py-8 text-center text-sm text-muted">
-                                    {t("finances.palette.noMatches", { query })}
+                                    <bdi>{t("finances.palette.noMatches", { query })}</bdi>
                                 </div>
                             ) : (
                                 <>

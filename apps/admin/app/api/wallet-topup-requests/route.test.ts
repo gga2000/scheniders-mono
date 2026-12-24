@@ -68,7 +68,7 @@ beforeEach(() => {
   download.mockReset();
   storageFrom.mockClear();
   logAdminAction.mockClear();
-  asked = { data: { tenant_id: TENANT, amount_iqd: 25000, method: "qi_card", receipt_path: RECEIPT_PATH }, error: null };
+  asked = { data: { tenant_id: TENANT, amount_iqd: 25000, method: "qi_card", receipt_path: RECEIPT_PATH, checks: { transfer_no: "445566" } }, error: null };
   // The stored receipt the console reads and hashes itself.
   download.mockResolvedValue({ data: new Blob([FILE_BYTES]), error: null });
 });
@@ -146,7 +146,7 @@ describe("POST /api/wallet-topup-requests/[id]", () => {
         "approve_topup_request",
         {
           tenantId: TENANT,
-          details: { request_id: REQ_ID, amount_iqd: 25000, method: "qi_card", outcome: "approved", credited_iqd: 20000, receipt_no: 8 },
+          details: { request_id: REQ_ID, amount_iqd: 25000, method: "qi_card", outcome: "approved", credited_iqd: 20000, receipt_no: 8, transfer_no: "445566" },
         },
       ],
       [

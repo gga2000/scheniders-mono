@@ -40,7 +40,7 @@ export function MessageTemplatesList({ editor }: { editor: TemplateEditor }) {
         return (
             <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                {t("templates.loading")}
+                <bdi>{t("templates.loading")}</bdi>
             </div>
         );
     }
@@ -188,7 +188,7 @@ export function MessageTemplatesList({ editor }: { editor: TemplateEditor }) {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs text-muted-foreground">{t("templates.insert")}</span>
+                        <span className="text-xs text-muted-foreground"><bdi>{t("templates.insert")}</bdi></span>
                         {variables.map((v) => (
                             <button
                                 key={v}

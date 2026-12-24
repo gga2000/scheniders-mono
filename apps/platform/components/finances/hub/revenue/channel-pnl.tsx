@@ -23,7 +23,7 @@ export function ChannelPnL({ rows }: Props) {
                 accent="cyan"
             >
                 <div className="py-10 text-center text-sm text-muted">
-                    {t("finances.channel.emptyBody")}
+                    <bdi>{t("finances.channel.emptyBody")}</bdi>
                 </div>
             </SectionCard>
         );
@@ -70,7 +70,7 @@ export function ChannelPnL({ rows }: Props) {
                                         <div className="flex items-center gap-2 min-w-0">
                                             <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 shrink-0" />
                                             <span className="text-foreground font-medium truncate">{r.label}</span>
-                                            <span className="text-[10.5px] text-muted shrink-0">· {t("finances.channel.ord", { count: r.orders })}</span>
+                                            <span className="text-[10.5px] text-muted shrink-0">· <bdi>{t("finances.channel.ord", { count: r.orders })}</bdi></span>
                                         </div>
                                         <div className="mt-1 h-1 rounded-full bg-[var(--card-border)] overflow-hidden max-w-[220px]">
                                             <div

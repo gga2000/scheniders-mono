@@ -219,7 +219,7 @@ describe("the transfer number", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const warning = await screen.findByTestId("transfer-repeat");
     expect(warning.textContent).toBe("Same number on a receipt from another shop: Basra Shoes #100012, Fri 27 Nov, approved. Check before adding money.");
-    expect(posts("transfer-number")).toEqual([{ transfer_no: "445 566", request_id: expect.stringMatching(/^[0-9a-f-]{36}$/) }]);
+    expect(posts("transfer-number")).toEqual([{ transfer_no: "445 566" }]);
     expect((box as HTMLInputElement).value).toBe("445566");
   });
 

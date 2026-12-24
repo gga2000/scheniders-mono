@@ -3,7 +3,7 @@ import { findStarterPhotos, isStarterPhoto } from "@scheniders/shared";
 import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
 import { ORIGINAL_ID } from "./scheniders-original";
 import { SIGNATURE_STARTER_PHOTOS } from "./scheniders-signature";
-import { PACK_STARTER_PHOTOS, applyPackStarterPhotos, packStarterPhotos } from "./pack-starter-photos";
+import { PACK_ABOUT_PAGE_PHOTOS, PACK_STARTER_PHOTOS, applyPackStarterPhotos, packStarterPhotos } from "./pack-starter-photos";
 
 const perfumeSpots = [SIGNATURE_STARTER_PHOTOS.hero, SIGNATURE_STARTER_PHOTOS.about, ...SIGNATURE_STARTER_PHOTOS.spotlights];
 
@@ -50,5 +50,19 @@ describe("starter photos per kind of shop", () => {
     applyPackStarterPhotos(cfg, "kids");
     expect(hero.base.bg_image_url).toBe("https://example.com/mine.webp");
     expect(findStarterPhotos(cfg).map((s) => s.url)).toContain(PACK_STARTER_PHOTOS.kids.about);
+  });
+
+  it("fills the about page's top card for every kind of shop, perfume included", () => {
+    expect(Object.keys(PACK_ABOUT_PAGE_PHOTOS).sort()).toEqual([...Object.keys(PACK_STARTER_PHOTOS), "perfume"].sort());
+    for (const [packId, url] of Object.entries(PACK_ABOUT_PAGE_PHOTOS)) {
+      expect(isStarterPhoto(url)).toBe(true);
+      const cfg = buildStarterStoreConfigV2({ templateId: ORIGINAL_ID, packId, businessName: "متجر" });
+      expect(findStarterPhotos(cfg).filter((s) => s.page_id === "about").map((s) => s.url)).toContain(url);
+    }
+  });
+
+  it("adds no photo to a look that ships without photos", () => {
+    const cfg = buildStarterStoreConfigV2({ templateId: "soft_light", packId: "kids", businessName: "متجر" });
+    expect(findStarterPhotos(cfg)).toEqual([]);
   });
 });

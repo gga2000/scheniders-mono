@@ -295,6 +295,21 @@ export async function POST(request: NextRequest) {
             { status: 500 },
           );
         }
+      } else {
+        // The reset ended every session, but a passkey added on a lost or
+        // borrowed device would still sign in, and a device with staff alerts
+        // keeps getting them. The person's own Google login stays.
+        const [passkeys, devices] = await Promise.all([
+          supabase.from("user_passkeys").delete().eq("user_id", userId),
+          supabase.from("admin_push_subscriptions").delete().eq("admin_user_id", userId),
+        ]);
+        const leftover = passkeys.error ?? devices.error;
+        if (leftover) {
+          return NextResponse.json(
+            { error: `The new password is set, but the old passkeys and phone alerts could not be removed. Save it again. (${leftover.message})` },
+            { status: 500 },
+          );
+        }
       }
     }
 

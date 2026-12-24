@@ -96,7 +96,7 @@ export function ShopsPage() {
                     <section className={`${CARD} p-5`} aria-label={t("till.shops.title")}>
                         {room && copy && <BranchAllowance room={room} copy={copy} />}
                         {shops.isError ? (
-                            <p className="text-sm text-muted">{t("till.shops.loadFailed")}</p>
+                            <p className="text-sm text-muted"><bdi>{t("till.shops.loadFailed")}</bdi></p>
                         ) : shops.isPending || members.isPending ? (
                             <div className="h-32 animate-pulse rounded-2xl bg-[var(--card-border)]/40" aria-busy="true" />
                         ) : shops.data.length === 0 ? (

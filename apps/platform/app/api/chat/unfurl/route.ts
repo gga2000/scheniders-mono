@@ -22,6 +22,7 @@ import { fetchPublic, readCapped, validatePublicUrl } from "@scheniders/shared/p
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import type { UnfurlResult } from "@/types/chat";
+import { extractMeta } from "@/lib/unfurl-meta";
 import { withFailureReport } from "@/lib/job-monitor";
 
 export const runtime = "nodejs";
@@ -68,75 +69,6 @@ async function safeFetchHtml(start: URL): Promise<{ html: string; finalUrl: URL 
     const bytes = await readCapped(res, MAX_BYTES, "cut");
     if (bytes === null || bytes === "too_big") return null;
     return { html: new TextDecoder("utf-8", { fatal: false }).decode(bytes), finalUrl: url };
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Minimal meta extraction (no DOM, regex over the <head>).
-// ─────────────────────────────────────────────────────────────────────────────
-
-function decodeEntities(s: string): string {
-    return s
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&quot;/g, '"')
-        .replace(/&#0?39;|&apos;/g, "'")
-        .replace(/&#x2F;/gi, "/")
-        .replace(/&nbsp;/g, " ")
-        .trim();
-}
-
-/** Pull the `content` of the first <meta> matching `property|name === key`. */
-function metaContent(html: string, key: string): string | null {
-    // Match either attribute order: property/name before or after content.
-    const re = new RegExp(
-        `<meta[^>]+(?:property|name)=["']${key}["'][^>]*>`,
-        "i",
-    );
-    const tag = html.match(re)?.[0];
-    if (!tag) return null;
-    const content = tag.match(/content=["']([^"']*)["']/i)?.[1];
-    return content ? decodeEntities(content) : null;
-}
-
-function extractMeta(html: string, pageUrl: URL): Omit<UnfurlResult, "url"> {
-    const head = html.slice(0, 200_000); // meta lives in <head>; bound the regex work.
-
-    const titleTag = decodeEntities(head.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
-    const title =
-        metaContent(head, "og:title") ??
-        metaContent(head, "twitter:title") ??
-        (titleTag.length ? titleTag : null);
-
-    const description =
-        metaContent(head, "og:description") ??
-        metaContent(head, "twitter:description") ??
-        metaContent(head, "description") ??
-        null;
-
-    const rawImage =
-        metaContent(head, "og:image") ??
-        metaContent(head, "og:image:url") ??
-        metaContent(head, "twitter:image") ??
-        null;
-
-    let image: string | null = null;
-    if (rawImage) {
-        try {
-            const abs = new URL(rawImage, pageUrl);
-            if (abs.protocol === "http:" || abs.protocol === "https:") {
-                image = abs.toString();
-            }
-        } catch {
-            image = null;
-        }
-    }
-
-    return {
-        title: title && title.length ? title.slice(0, 300) : null,
-        description: description && description.length ? description.slice(0, 500) : null,
-        image,
-    };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

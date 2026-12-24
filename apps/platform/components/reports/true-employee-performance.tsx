@@ -32,7 +32,7 @@ export function TrueEmployeePerformance({ data, loading, error, onRefresh }: Tru
             <div className={cn(CARD, "flex items-center justify-center p-10")}>
                 <div className="text-center">
                     <Loader2 className="mx-auto mb-2 size-7 animate-spin text-muted" aria-hidden="true" />
-                    <p className="text-[13px] text-muted">{t("reports.team.loading")}</p>
+                    <p className="text-[13px] text-muted"><bdi>{t("reports.team.loading")}</bdi></p>
                 </div>
             </div>
         );
@@ -131,7 +131,7 @@ export function TrueEmployeePerformance({ data, loading, error, onRefresh }: Tru
             {last && (
                 <p className="mt-3 flex items-center gap-1.5 border-t border-[var(--card-border)] pt-3 text-[12px] text-muted">
                     <Clock className="size-3.5" aria-hidden="true" />
-                    {t("reports.team.lastActivity", { when: getOrderAge(last, language) })}
+                    <bdi>{t("reports.team.lastActivity", { when: getOrderAge(last, language) })}</bdi>
                 </p>
             )}
         </section>
