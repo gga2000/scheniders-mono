@@ -1135,7 +1135,7 @@ export function PdpDirectOrderRender({
       ...(purchaseEventIdRef.current
         ? { event_id: purchaseEventIdRef.current }
         : {}),
-      offers_shown: offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
+      ...offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
       ab_test_arms: ctx.runtime.ab_test_arms,
     });
     // A deadline per attempt and one resend of this same body — so the same

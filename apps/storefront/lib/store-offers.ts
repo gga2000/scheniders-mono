@@ -161,7 +161,6 @@ export async function withLiveOffers<T extends { id: string } | null>(tenant: T)
     ? await Promise.all([offerKeyForPages(tenant.id, visitor.code), storeOffersOn(tenant.id)])
     : [null, false];
   const key = on ? (answer?.key ?? null) : null;
-  const endedCode = on && answer && !answer.key ? answer.code : null;
-  const any = live.rules.length > 0 || live.takesCodes === true || key !== null || endedCode !== null;
-  return { ...tenant, live_offers: any ? { ...live, key, endedCode } : null };
+  const any = live.rules.length > 0 || live.takesCodes === true || key !== null;
+  return { ...tenant, live_offers: any ? { ...live, key } : null };
 }

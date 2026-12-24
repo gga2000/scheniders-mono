@@ -582,7 +582,7 @@ export function GiftFlowClient({
       locale,
       idempotency_key: keyRef.current,
       event_id: eventRef.current,
-      offers_shown: offersShown(offers, lines, shipping, form.governorate),
+      ...offersShown(offers, lines, shipping, form.governorate),
       ...(when ? { delivery: { date: when.date, window_id: when.window_id } } : {}),
       gift: {
         message,

@@ -643,7 +643,7 @@ export function CheckoutFormRender({
           ? { referral_code: normalizeReferralCode(referralCode) }
           : {}),
         ...(deliveryPick ? { delivery: { date: deliveryPick.date, window_id: deliveryPick.window_id } } : {}),
-        offers_shown: offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
+        ...offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
         ab_test_arms: ctx.runtime.ab_test_arms,
       }),
     );

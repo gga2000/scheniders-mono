@@ -93,8 +93,8 @@ export function offersShown(
   items: readonly PricedItem[],
   shipping: GovernorateShippingConfig | null | undefined,
   governorate: string | null | undefined,
-): string[] {
-  if (!live) return [];
+): { offers_shown?: string[] } {
+  if (!live) return {};
   const code = governorate ? (resolveGovernorate(governorate)?.code ?? null) : null;
   const now = new Date();
   const shown = new Set(offerBasketDiscount(live, goodsLines(items), code, now).parts.map((p) => p.offerId));
@@ -105,7 +105,7 @@ export function offersShown(
     const fee = offerDeliveryFee(computeDeliveryFee(subtotal, pieces, { shipping, governorate: code }), live, lines, code, now);
     if (fee.offerId) shown.add(fee.offerId);
   }
-  return [...shown];
+  return shown.size > 0 ? { offers_shown: [...shown] } : {};
 }
 
 /** The `offers` part of a delivery basket for these cart lines. */

@@ -289,9 +289,6 @@ export interface LiveOffers {
   rules: OfferRule[];
   groups: OfferGroup[];
   key?: OfferKey | null;
-  /** The code this shopper came with, when it no longer works: the store
-   *  says so rather than quietly showing the full price. */
-  endedCode?: string | null;
   /** The shop has codes a shopper can type, so its pages offer a place to. */
   takesCodes?: boolean;
 }

@@ -9,7 +9,7 @@
 
 import { useId, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
-import { liveOffersOf, offerLeft } from "./offer-basket";
+import { codeOfferOn, offerLeft } from "./offer-basket";
 import { MaterialIcon } from "./primitives";
 import { readsRtl } from "./reading";
 import { applyStoreCode } from "./store-code";
@@ -30,7 +30,7 @@ const STRINGS = {
 } as const;
 
 const takesCode = (tenant: unknown): boolean =>
-  (tenant as { live_offers?: { takesCodes?: boolean } | null }).live_offers?.takesCodes === true && !liveOffersOf(tenant)?.key;
+  (tenant as { live_offers?: { takesCodes?: boolean } | null }).live_offers?.takesCodes === true && !codeOfferOn(tenant);
 
 /** Whether this product's form has anything to show here. */
 export const hasStoreCodeEntry = (tenant: unknown, productId: string): boolean =>

@@ -108,6 +108,8 @@ export interface OfferKeyAnswer {
   kind: "code" | "link";
   codeId: string;
   landingSlug: string | null;
+  /** The offer it opened no longer runs. */
+  over: boolean;
 }
 
 type Svc = ReturnType<typeof createSupabaseServiceClient>;
@@ -137,6 +139,7 @@ export async function readOfferKey(svc: Svc, tenantId: string, code: string, hea
     kind: a.kind,
     codeId: a.code_id,
     landingSlug: a.landing_slug,
+    over: a.state !== "live" || (a.offer !== null && !running),
     key: works
       ? {
           codeId: a.code_id,

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { createFakeSupabase, type Row } from "@/lib/testing/fake-supabase";
+import { createFakeSupabase, type FakeSupabaseOptions, type Row } from "@/lib/testing/fake-supabase";
 
 // =====================================================================
 // The server is the only source of price truth.
@@ -28,10 +28,12 @@ vi.mock("@/lib/capi", () => ({ sendPurchaseCapi: vi.fn() }));
 vi.mock("@/lib/draft-view", () => ({
   isDraftViewRequest: vi.fn(async () => false),
 }));
+/** The shopper's cookies; empty unless a test sets some. */
+const jar: Record<string, string> = vi.hoisted(() => ({}));
 // The checkout rate limit has its own suite (checkout-rate-limit.test.ts).
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
-  cookies: async () => ({ get: () => undefined }),
+  cookies: async () => ({ get: (name: string) => (name in jar ? { value: jar[name] } : undefined) }),
 }));
 vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null }));
 vi.mock("@/lib/order-confirmation-queue", () => ({ queueOrderConfirmation: vi.fn() }));
@@ -91,7 +93,7 @@ function baseTables(over: Record<string, Row[]> = {}): Record<string, Row[]> {
   };
 }
 
-function install(tables: Record<string, Row[]>, failingTables: string[] = []) {
+function install(tables: Record<string, Row[]>, failingTables: string[] = [], rpc: FakeSupabaseOptions["rpc"] = {}) {
   const fake = createFakeSupabase(tables, {
     failingTables,
     rpc: {
@@ -99,6 +101,7 @@ function install(tables: Record<string, Row[]>, failingTables: string[] = []) {
         data: { id: "11111111-1111-4111-8111-111111111111", order_id: "SH-0001" },
         error: null,
       }),
+      ...rpc,
     },
   });
   vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
@@ -123,6 +126,8 @@ type OrderData = {
   delivery_fee: number;
   discount_amount: number;
   governorate_code: string;
+  offer_key?: { code_id: string; saved_iqd: number };
+  offer_rows?: Array<{ offer_id: string; kind: string; saved_iqd: number }>;
 };
 
 function recordedOrder(fake: ReturnType<typeof install>): OrderData | undefined {
@@ -130,7 +135,10 @@ function recordedOrder(fake: ReturnType<typeof install>): OrderData | undefined 
   return call?.args._order_data as OrderData | undefined;
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  for (const name of Object.keys(jar)) delete jar[name];
+});
 
 describe("governorate code on the stored order", () => {
   it("stores the Prime three-letter code, not the storefront two-letter one", async () => {
@@ -1049,6 +1057,9 @@ describe("offer builder offers at checkout", () => {
     starts_at: null,
     ends_at: null,
     created_at: "2026-12-16T00:00:00Z",
+    access: "auto",
+    max_orders: null,
+    show_left: false,
     ...patch,
   });
   const PLAIN = "0f000000-0000-4000-8000-000000000001";
@@ -1072,18 +1083,14 @@ describe("offer builder offers at checkout", () => {
     // 10% of 35,000 = 3,500 and of 40,000 = 4,000: 7,500 off 75,000.
     expect(recordedOrder(fake)).toMatchObject({ discount_amount: 7500, price: 67500, delivery_fee: 5000 });
     expect(recordedOrder(fake)?.items.map((i) => i.price)).toEqual([35000, 40000]);
-    await flushAfter();
-    expect((fake.tables.order_offers ?? []).map((r) => [r.offer_id, r.kind, r.saved_iqd])).toEqual([
-      [FROM_60K, "basket", 7500],
-    ]);
+    expect(recordedOrder(fake)?.offer_rows).toEqual([{ offer_id: FROM_60K, kind: "basket", saved_iqd: 7500 }]);
   });
 
   it("gives nothing below the amount, and marks nothing", async () => {
     const fake = install(tables([offerRow(FROM_60K, { min_subtotal_iqd: 60000 })]));
     await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)] });
     expect(recordedOrder(fake)).toMatchObject({ discount_amount: 0, price: 35000 });
-    await flushAfter();
-    expect(fake.tables.order_offers ?? []).toEqual([]);
+    expect(recordedOrder(fake)?.offer_rows).toBeUndefined();
   });
 
   it("marks a plain price offer and a delivery offer with what each saved", async () => {
@@ -1097,12 +1104,9 @@ describe("offer builder offers at checkout", () => {
     const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 31500, 2)] });
     expect(res.success).toBe(true);
     expect(recordedOrder(fake)).toMatchObject({ price: 63000, delivery_fee: 0, discount_amount: 0 });
-    await flushAfter();
-    expect(
-      (fake.tables.order_offers ?? []).map((r) => [r.offer_id, r.kind, r.saved_iqd, r.tenant_id]),
-    ).toEqual([
-      [PLAIN, "price", 7000, TENANT],
-      [FREE_DELIVERY, "delivery", 5000, TENANT],
+    expect(recordedOrder(fake)?.offer_rows).toEqual([
+      { offer_id: PLAIN, kind: "price", saved_iqd: 7000 },
+      { offer_id: FREE_DELIVERY, kind: "delivery", saved_iqd: 5000 },
     ]);
   });
 
@@ -1152,5 +1156,115 @@ describe("offer builder offers at checkout", () => {
     const fake = install(tables([offerRow(FROM_60K, { min_subtotal_iqd: 1, tenant_id: OTHER_TENANT })]));
     await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 2)] });
     expect(recordedOrder(fake)).toMatchObject({ discount_amount: 0, price: 70000 });
+  });
+
+  describe("a code or a link", () => {
+    const CODE = "0c000000-0000-4000-8000-000000000001";
+    const KEY_OFFER = "0f000000-0000-4000-8000-000000000009";
+    const both = [line(PERFUME, 35000, 1), line(FUSION, 40000, 1)];
+    /** The shop with SARA's code answering, and the shopper carrying it. */
+    const withKey = (offer: Row | null, over: Row = {}, more: { offers?: Row[]; create?: Row } = {}) => {
+      jar.sb_key = `${TENANT}.SARA`;
+      return install(tables(more.offers ?? []), [], {
+        store_offer_key: () => ({
+          data: {
+            code_id: CODE,
+            code: "SARA",
+            kind: "code",
+            partner_name: "سارة",
+            landing_slug: null,
+            state: "live",
+            left: null,
+            offer: offer && offerRow(KEY_OFFER, offer),
+            group_product_ids: null,
+            ...over,
+          },
+          error: null,
+        }),
+        ...(more.create ? { create_storefront_order: () => ({ data: null, error: { message: "refused", ...more.create } }) } : {}),
+      });
+    };
+
+    it("takes the code's offer off the order and says whose code it was", async () => {
+      const fake = withKey({ reward_kind: "order_amount", reward_value: 5000 });
+      expect((await submitCheckout({ tenantId: TENANT, customer, items: both })).success).toBe(true);
+      expect(recordedOrder(fake)).toMatchObject({
+        discount_amount: 5000,
+        price: 70000,
+        offer_key: { code_id: CODE, saved_iqd: 5000 },
+        offer_rows: [{ offer_id: KEY_OFFER, kind: "basket", saved_iqd: 5000 }],
+      });
+      expect(fake.rpcCalls.find((c) => c.fn === "store_offer_key")?.args).toEqual({ _tenant_id: TENANT, _code: "SARA" });
+    });
+
+    it("counts a free delivery the code opened as its saving", async () => {
+      const fake = withKey({ reward_kind: "free_delivery", reward_value: null });
+      await submitCheckout({ tenantId: TENANT, customer, items: both });
+      expect(recordedOrder(fake)).toMatchObject({ delivery_fee: 0, discount_amount: 0, offer_key: { code_id: CODE, saved_iqd: 5000 } });
+    });
+
+    it("credits the creator with nothing taken off when the code opens no offer", async () => {
+      const fake = withKey(null);
+      await submitCheckout({ tenantId: TENANT, customer, items: both });
+      expect(recordedOrder(fake)).toMatchObject({ discount_amount: 0, price: 75000, offer_key: { code_id: CODE, saved_iqd: 0 } });
+    });
+
+    it("never adds an older typed coupon to the code's offer", async () => {
+      const fake = withKey({ reward_kind: "order_amount", reward_value: 5000 });
+      fake.tables.tenants[0].store_config_v2 = {
+        commerce: { shipping: { default_rate: { fee_iqd: 5000 } }, discounts: [{ code: "EID20", kind: "fixed", value: 3000 }] },
+      };
+      await submitCheckout({ tenantId: TENANT, customer, couponCode: "eid20", items: both });
+      expect(recordedOrder(fake)).toMatchObject({ discount_amount: 3000, offer_key: { code_id: CODE, saved_iqd: 0 } });
+    });
+
+    it("ignores a code kept for another shop", async () => {
+      const fake = withKey({ reward_kind: "order_amount", reward_value: 5000 });
+      jar.sb_key = `${OTHER_TENANT}.SARA`;
+      await submitCheckout({ tenantId: TENANT, customer, items: both });
+      expect(recordedOrder(fake)).toMatchObject({ discount_amount: 0, price: 75000 });
+      expect(recordedOrder(fake)?.offer_key).toBeUndefined();
+    });
+
+    it("places nothing when the offer the page showed is over", async () => {
+      const fake = withKey({ reward_kind: "order_amount", reward_value: 5000 }, { state: "ended" });
+      const res = await submitCheckout({ tenantId: TENANT, customer, items: both, offersShown: [KEY_OFFER] });
+      expect(res).toMatchObject({ success: false, offersChanged: true, dropOffers: { offerIds: [KEY_OFFER], key: false } });
+      expect(recordedOrder(fake)).toBeUndefined();
+    });
+
+    it.each([
+      ["OFFER_KEY_ENDED", undefined, { offerIds: [], key: true }],
+      ["COUPON_USED_BY_PHONE", undefined, { offerIds: [], key: true }],
+      ["OFFER_USED_BY_PHONE", KEY_OFFER, { offerIds: [KEY_OFFER], key: true }],
+    ])("says why when the order lock refuses it: %s", async (hint, details, dropOffers) => {
+      withKey({ reward_kind: "order_amount", reward_value: 5000 }, {}, { create: { hint, details } });
+      const res = await submitCheckout({ tenantId: TENANT, customer, items: both });
+      expect(res).toMatchObject({ success: false, offersChanged: true, dropOffers });
+    });
+
+    it("never reads an offer only a code opens as everyone's", async () => {
+      const fake = install(tables([offerRow(KEY_OFFER, { access: "key" })]));
+      await submitCheckout({ tenantId: TENANT, customer, items: both });
+      expect(recordedOrder(fake)).toMatchObject({ discount_amount: 0, price: 75000 });
+    });
+
+    it("stops an offer whose first orders are all taken", async () => {
+      const row = offerRow(FROM_60K, { min_subtotal_iqd: 60000, max_orders: 100 });
+      const left = (n: number) => ({ offers_left: () => ({ data: [{ offer_id: FROM_60K, orders_left: n }], error: null }) });
+      const full = install(tables([row]), [], left(0));
+      await submitCheckout({ tenantId: TENANT, customer, items: both });
+      expect(recordedOrder(full)).toMatchObject({ discount_amount: 0 });
+      const open = install(tables([row]), [], left(1));
+      await submitCheckout({ tenantId: TENANT, customer, items: both });
+      expect(recordedOrder(open)).toMatchObject({ discount_amount: 7500 });
+    });
+
+    it("does not give an offer this browser was refused again", async () => {
+      jar.sb_off = FROM_60K;
+      const fake = install(tables([offerRow(FROM_60K, { min_subtotal_iqd: 60000 })]));
+      await submitCheckout({ tenantId: TENANT, customer, items: both });
+      expect(recordedOrder(fake)).toMatchObject({ discount_amount: 0 });
+    });
   });
 });

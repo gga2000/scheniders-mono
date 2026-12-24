@@ -66,8 +66,9 @@ export function offerStrip(answer: OfferKeyAnswer, locale: LocaleCode, now: Date
         : say(W.codeOn, locale, code);
     return { tone: "on", title, detail: offerWords(rule, key?.left ?? null, locale), remove };
   }
-  // Nothing was promised: a creator's name or an ad link without an offer.
-  if (key) return null;
+  // A code that opens nothing: typed, the shopper is told it was taken; a
+  // link promised nothing, so nothing is said.
+  if (!answer.over) return kind === "code" ? { tone: "on", title: say(W.codeOn, locale, code), detail: "", remove } : null;
   return { tone: "ended", title: kind === "link" ? say(W.endedLink, locale) : say(W.ended, locale, code), detail: "", remove };
 }
 
