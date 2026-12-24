@@ -7,6 +7,7 @@ import "@/lib/env";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ChatRuntime } from "@/components/chat/chat-runtime";
 import { SupportViewBanner } from "@/components/support/support-view-banner";
+import { HelperHost } from "@/components/helper/helper-host";
 import { SupportSheet } from "@/components/support/support-sheet";
 import { UpgradePanelHost } from "@/components/plans/upgrade-panel";
 import { MerchantGuide } from "@/components/merchant-guide/merchant-guide";
@@ -124,6 +125,7 @@ export default function RootLayout({
                           {children}
                           <ChatRuntime />
                           <SupportSheet />
+                          <HelperHost />
                           {/* The one upgrade panel: a locked tool or a reached limit opens it. */}
                           <UpgradePanelHost />
                           <Suspense fallback={null}>

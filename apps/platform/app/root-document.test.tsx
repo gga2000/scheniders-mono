@@ -40,6 +40,7 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("@/lib/env", () => ({}));
 vi.mock("@/components/layout/dashboard-layout", () => ({ DashboardLayout: Passthrough }));
 vi.mock("@/components/chat/chat-runtime", () => ({ ChatRuntime: Nothing }));
+vi.mock("@/components/helper/helper-host", () => ({ HelperHost: Nothing }));
 vi.mock("@/components/support/support-sheet", () => ({ SupportSheet: Nothing }));
 vi.mock("@/components/plans/upgrade-panel", () => ({ UpgradePanelHost: Nothing }));
 vi.mock("@/components/support/support-view-banner", () => ({ SupportViewBanner: Nothing }));

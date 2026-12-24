@@ -1,7 +1,6 @@
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/server";
 import type { McpCaller } from "@/lib/mcp/caller";
-import { McpToolError, actorName, canSeeMoney, registerTool, requireWriter } from "@/lib/mcp/tool";
+import { McpToolError, actorName, canSeeMoney, registerTool, requireWriter, type ToolHost } from "@/lib/mcp/tool";
 import { PERMISSIONS } from "@/lib/permissions";
 import { baghdadDayEnd, baghdadDayStart, baghdadToday, iqd } from "@/lib/mcp/format";
 import { summarizeProfit, type CostedProduct, type CostedVariant, type ProfitOrder } from "@/lib/finance/profit";
@@ -89,7 +88,7 @@ const expenseLine = (e: ExpenseRow) =>
 
 const pct = (n: number | null) => (n === null ? "n/a" : `${n.toFixed(1)}%`);
 
-export function registerFinanceTools(server: McpServer): void {
+export function registerFinanceTools(server: ToolHost): void {
     registerTool(server, {
         name: "profit_report",
         title: "Profit report",

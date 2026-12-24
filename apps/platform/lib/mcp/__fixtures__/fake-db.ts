@@ -40,6 +40,7 @@ export function fakeDb(tables: Record<string, Row[]>, rpc: Record<string, (args:
 
         const chain = {
             select: () => chain,
+            neq: () => chain,
             order: () => chain,
             range(fromRow: number, toRow: number) {
                 offset = fromRow;
