@@ -5,12 +5,17 @@
 -- (2026-12-24). get_user_tenant_ids and can_see_product_cost are stubs.
 -- NEVER run this against Supabase.
 
+-- As live: what a migration makes, the service role may use.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO service_role;
+
 CREATE TYPE public.refund_status AS ENUM ('none', 'requested', 'pending', 'refunded', 'rejected');
 
 CREATE TABLE public.tenants (id uuid PRIMARY KEY);
 
 CREATE FUNCTION public.get_user_tenant_ids() RETURNS SETOF uuid LANGUAGE sql STABLE AS $$
-    SELECT nullif(current_setting('test.member_of', true), '')::uuid
+    -- No row for a non-member, as live: never a null one.
+    SELECT m::uuid FROM nullif(current_setting('test.member_of', true), '') m WHERE m IS NOT NULL
 $$;
 CREATE FUNCTION public.can_see_product_cost(p_tenant uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
     SELECT coalesce(current_setting('test.sees_cost', true), '') = 'yes'

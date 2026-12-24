@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, Clock, FlaskConical, Gift, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, TrendingUp, Undo2, Users, Wand2 } from "lucide-react";
+import { CalendarDays, ChartNoAxesColumn, Clock, FlaskConical, Gift, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, TrendingUp, Undo2, Users, Wand2 } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useLanguage } from "@/hooks/use-language";
@@ -404,6 +404,10 @@ export function OffersPage() {
                                     data-testid="offers-pause-switch"
                                 />
                             </label>
+                            <Link href="/offers/results" className={QUIET_BTN} data-testid="offers-results-link">
+                                <ChartNoAxesColumn className="h-4 w-4" aria-hidden="true" />
+                                {t("offers.res.link")}
+                            </Link>
                             {canSeeMoney && (priceTests.data?.length ?? 0) > 0 && (
                                 <Link href="/offers/price-tests" className={QUIET_BTN} data-testid="offers-price-test">
                                     <FlaskConical className="h-4 w-4" aria-hidden="true" />

@@ -225,3 +225,15 @@ RESET ROLE;
 SET ROLE anon;
 SELECT pg_temp.refused($$SELECT public.offer_results('00000000-0000-0000-0000-0000000000a1', '2026-12-01', '2026-12-20')$$, '42501', 'a visitor');
 RESET ROLE;
+
+-- ── With the service role's own rights ───────────────────────────────
+-- The helpers read what they need, and the page's reads still ask for a
+-- member: the service role is not one.
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.eq((SELECT count(*) FROM public.offer_result_money(:'A', '2026-12-01', '2026-12-20')), 14::bigint, 'orders that count, as the service role');
+SELECT pg_temp.eq((SELECT count(*) FROM public.offer_result_refs(:'A', '2026-12-01', '2026-12-20') WHERE kind = 'code'), 2::bigint, 'code uses, as the service role');
+SET LOCAL test.member_of = '';
+SELECT pg_temp.refused($$SELECT public.offer_results('00000000-0000-0000-0000-0000000000a1', '2026-12-01', '2026-12-20')$$, '42501', 'no member, as the service role');
+SELECT pg_temp.refused($$SELECT public.offer_result_detail('00000000-0000-0000-0000-0000000000a1', 'code', ARRAY['x'], '2026-12-01', '2026-12-20')$$, '42501', 'no member, one offer');
+ROLLBACK;
