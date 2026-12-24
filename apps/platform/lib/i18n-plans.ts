@@ -7,6 +7,7 @@ import type { Locale } from "@/lib/i18n";
 const en: Record<string, string> = {
     "plans.title": "Plans",
     "plans.subtitle": "An upgrade starts now. A smaller plan starts at your next renewal.",
+    "plans.subtitleLocked": "Your trial ended. Pick the plan you want, then pay to start it.",
     "plans.subtitleTrial": "Pick the plan you will pay for when the trial ends. Nothing is taken now.",
     "plans.recommended": "Most chosen",
     "plans.month": "{amount} a month",
@@ -133,6 +134,7 @@ const en: Record<string, string> = {
 const ar: Record<string, string> = {
     "plans.title": "الباقات",
     "plans.subtitle": "الترقية تبدي هسه. الباقة الأصغر تبدي من التجديد الجاي.",
+    "plans.subtitleLocked": "تجربتك خلصت. اختار الباقة اللي تريدها، وادفع حتى تبدي.",
     "plans.subtitleTrial": "اختار الباقة اللي تدفع عليها بعد التجربة. ما ينخصم شي هسه.",
     "plans.recommended": "الأكثر اختياراً",
     "plans.month": "{amount} بالشهر",

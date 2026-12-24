@@ -262,7 +262,7 @@ function SortableReasonRow({ reason, accent, count, onUpdate, onToggleActive, on
                 onChange={(e) => setAr(e.target.value)}
                 onBlur={commitAr}
                 onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-                className="flex-1 min-w-0 h-8 px-2 rounded-md bg-transparent text-sm font-medium text-foreground focus:outline-none focus:bg-[var(--background)] hover:bg-[var(--background)] transition-colors"
+                className="flex-1 min-w-0 h-8 px-2 rounded-md bg-transparent text-sm leading-8 font-medium text-foreground focus:outline-none focus:bg-[var(--background)] hover:bg-[var(--background)] transition-colors"
             />
             <input
                 value={en}
@@ -270,14 +270,18 @@ function SortableReasonRow({ reason, accent, count, onUpdate, onToggleActive, on
                 onBlur={commitEn}
                 onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
                 placeholder="—"
-                className="w-28 h-8 px-2 rounded-md bg-transparent text-xs text-muted focus:outline-none focus:bg-[var(--background)] hover:bg-[var(--background)] transition-colors text-left"
+                title={en}
+                className="w-44 max-lg:w-32 h-8 px-2 rounded-md bg-transparent text-xs text-muted focus:outline-none focus:bg-[var(--background)] hover:bg-[var(--background)] transition-colors text-left"
             />
 
-            {typeof count === "number" && count > 0 && (
-                <span className={cn("shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-full", accent.chip)}>
-                    {count}
-                </span>
-            )}
+            {/* Fixed width, so the English names line up whether or not a reason was used. */}
+            <span className="flex w-9 shrink-0 justify-end">
+                {typeof count === "number" && count > 0 && (
+                    <span className={cn("text-[11px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums", accent.chip)}>
+                        {count}
+                    </span>
+                )}
+            </span>
 
             <button
                 onClick={onToggleActive}
