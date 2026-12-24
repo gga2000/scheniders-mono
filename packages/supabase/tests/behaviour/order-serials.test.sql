@@ -121,6 +121,8 @@ SELECT set_config('test.uid', '', true);
 SET LOCAL ROLE service_role;
 SELECT public.save_order_serials('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c1', NULL, ARRAY[]::text[]);
 SELECT pg_temp.expect(pg_temp.serials('00000000-0000-0000-0000-0000000000a2'), '', 'empty list clears the line');
+SELECT pg_temp.expect(public.serial_fold('sn-77 ٤١.a'), 'SN7741A', 'service role folds a number');
+SELECT pg_temp.expect((SELECT string_agg(order_id, ',') FROM public.search_orders_v2('00000000-0000-0000-0000-00000000000a', 'sn7741a')), '4261200001', 'service role searches');
 RESET ROLE;
 
 SET LOCAL ROLE anon;
