@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Undo2 } from "lucide-react";
 import type { Order } from "@/types/order";
-import { createAfterSaleOrderAction } from "@/app/actions/after-sale";
+import { createAfterSaleOrderAction, type AfterSaleInput, type AfterSaleResult } from "@/app/actions/after-sale";
+import { orderWriteErrorMessage } from "@/lib/order-status-guard";
+import { saveOnce } from "@/lib/save-once";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { useStatusLabel } from "@/hooks/use-status-label";
@@ -31,23 +33,28 @@ export function RefundEntry({ order }: { order: Order }) {
     const inProgress = data?.hasOpenRefund ?? false;
 
     const submit = async (request: RefundRequest) => {
-        const result = await createAfterSaleOrderAction(
-            {
-                kind: "refund",
-                originalOrderId: order.id,
-                lines: request.lines.map((l) => ({
-                    originalLine: l.index,
-                    qty: l.quantity,
-                    expectsBack: request.expectsBack,
-                })),
-                feeKept: request.pickupFeeKept,
-                reasonId: request.reasonId,
-                reason: request.reasonLabel,
-                notes: request.note || null,
-                amount: request.amount,
-            },
-            await freshAccessToken(),
-        );
+        const input: AfterSaleInput = {
+            kind: "refund",
+            originalOrderId: order.id,
+            lines: request.lines.map((l) => ({
+                originalLine: l.index,
+                qty: l.quantity,
+                expectsBack: request.expectsBack,
+            })),
+            feeKept: request.pickupFeeKept,
+            reasonId: request.reasonId,
+            reason: request.reasonLabel,
+            notes: request.note || null,
+            amount: request.amount,
+        };
+        // On a lost answer the same refund or replacement is asked for again,
+        // and the server returns the one it already made.
+        const result = await saveOnce(
+            "after-sale",
+            input,
+            async (requestId) => createAfterSaleOrderAction({ ...input, requestId }, await freshAccessToken()),
+            (saved) => saved.success,
+        ).catch((err: unknown): AfterSaleResult => ({ success: false, error: orderWriteErrorMessage(err, t) }));
         if (!result.success) return { success: false, error: result.error };
 
         await queryClient.invalidateQueries({ queryKey: refundSheetKeys.forOrder(tenantId, order.id) });

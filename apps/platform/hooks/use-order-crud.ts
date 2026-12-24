@@ -399,7 +399,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
 
             return {
                 success: false,
-                error: err instanceof Error ? err.message : "Failed to update order",
+                error: err instanceof Error && err.message === "CONFLICT_DETECTED" ? err.message : orderWriteErrorMessage(err, tRef.current),
             };
         }
     }
@@ -529,10 +529,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
             return { success: true, data };
         } catch (err) {
             console.error("Error creating order:", err);
-            return {
-                success: false,
-                error: err instanceof Error ? err.message : "Failed to create order",
-            };
+            return { success: false, error: orderWriteErrorMessage(err, tRef.current) };
         }
     }
 

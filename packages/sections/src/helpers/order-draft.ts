@@ -28,20 +28,20 @@ export function orderDraftKey(tenantId: string, productId: string): string {
   return `${KEY_PREFIX}${tenantId}:${productId}`;
 }
 
-function isRecord(v: unknown): v is Record<string, unknown> {
+export function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
 }
 
-function str(v: unknown): string {
+export function str(v: unknown): string {
   return typeof v === "string" ? v : "";
 }
 
-function strOrNull(v: unknown): string | null {
+export function strOrNull(v: unknown): string | null {
   return typeof v === "string" && v !== "" ? v : null;
 }
 
 /** A saved code the store no longer recognises is dropped, not restored. */
-function governorate(v: unknown): string {
+export function governorate(v: unknown): string {
   const code = str(v);
   return IRAQ_GOVERNORATES.some((g) => g.code === code) ? code : "";
 }

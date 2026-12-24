@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
+import { uploadFile } from "@/lib/upload-file";
 import { useAuth } from "@/components/auth/auth-provider";
 
 export const TOPUP_METHODS = ["zain_cash", "qi_card"] as const;
@@ -155,10 +156,7 @@ export function useWalletTopup() {
             const sha256 = await receiptSha256(input.file);
             // The folder must be the shop's id: storage and the table both check it.
             const path = `${tenantId}/${crypto.randomUUID()}.${ext}`;
-            const upload = await supabase.storage
-                .from("wallet-receipts")
-                .upload(path, input.file, { contentType: input.file.type, upsert: false });
-            if (upload.error) throw upload.error;
+            await uploadFile("wallet-receipts", path, input.file, { contentType: input.file.type });
             const { error } = await supabase.from("wallet_topup_requests").insert({
                 tenant_id: tenantId,
                 amount_iqd: input.amount,
