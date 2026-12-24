@@ -11,9 +11,40 @@ import { downloadLabelPdf } from "@/lib/pdf-download";
 import { loadAfterSalePickups } from "@/lib/after-sale/label-pickups";
 import { loadProductMarks } from "@/lib/label-marks-load";
 import { getQueueFlags, hasBlockingFlag } from "@/lib/dispatch-queue";
-import type { PrimeSendProgress, PrimeSendResult, usePrimeLink } from "@/hooks/use-prime-link";
+import { primeReadyStatus } from "@/lib/prime/status-map";
+import { primeMustNotShip } from "@/lib/prime/desk-state";
+import type { PrimeFailureReason, PrimeSendProgress, PrimeSendResult, usePrimeLink } from "@/hooks/use-prime-link";
 
 type Printing = ReturnType<typeof usePrinting>;
+
+/** An order taken out of a run, and why it must not ship. */
+type LeftOut = { order: Order; reason: PrimeFailureReason };
+
+/** Ids per status read; the ids travel in the URL. */
+const STATUS_READ_CHUNK = 100;
+
+/**
+ * The run's orders split by their status in the database now. The desk's list
+ * can be minutes old: an order a colleague cancelled or moved back meanwhile
+ * must not ship.
+ */
+async function splitByStatusNow(orders: Order[]): Promise<{ ready: Order[]; leftOut: LeftOut[] }> {
+    const statusOf = new Map<string, string>();
+    for (let i = 0; i < orders.length; i += STATUS_READ_CHUNK) {
+        const ids = orders.slice(i, i + STATUS_READ_CHUNK).map((o) => o.id);
+        const { data, error } = await supabase.from("orders").select("id, status").in("id", ids).is("deleted_at", null);
+        if (error) throw error;
+        for (const row of data ?? []) statusOf.set(row.id, row.status);
+    }
+    const ready: Order[] = [];
+    const leftOut: LeftOut[] = [];
+    for (const order of orders) {
+        const status = statusOf.get(order.id);
+        if (status === primeReadyStatus(order)) ready.push(order);
+        else leftOut.push({ order, reason: status === undefined ? "not_found" : "not_confirmed" });
+    }
+    return { ready, leftOut };
+}
 
 interface DispatchRunOptions {
     printing: Printing;
@@ -126,7 +157,32 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, 
         return [...counts].map(([label, n]) => `${n} × ${label}`).join(" · ");
     };
 
+    /** Which orders of the run did not ship and why: «الطلب مو مؤكد: 10021، 10034». */
+    const reportLeftOut = (leftOut: LeftOut[]) => {
+        if (leftOut.length === 0) return;
+        const byReason = new Map<PrimeFailureReason, string[]>();
+        for (const { order, reason } of leftOut) byReason.set(reason, [...(byReason.get(reason) ?? []), order.order_id]);
+        toast.warning(
+            t("printing.leftOutTitle", { count: leftOut.length }),
+            [...byReason].map(([reason, numbers]) => `${t(`printing.primeReason.${reason}`)}: ${numbers.join(", ")}`).join(" · "),
+        );
+    };
+
+    /** splitByStatusNow, or null after telling staff the check failed. */
+    const checkStatusNow = async (orders: Order[]) => {
+        if (orders.length === 0) return { ready: orders, leftOut: [] };
+        try {
+            return await splitByStatusNow(orders);
+        } catch (err) {
+            console.error("Dispatch status check failed:", err);
+            toast.error(t("printing.statusCheckFailedTitle"), t("printing.statusCheckFailedBody"));
+            return null;
+        }
+    };
+
+    /** The hand-off as the API answered it, without the orders that must not ship (reportLeftOut names those). */
     const reportHandOff = (result: Extract<PrimeSendResult, { connected: true }>) => {
+        if (result.sent.length + result.skipped.length + result.failed.length === 0) return;
         const skippedNote = result.skipped.length > 0 ? t("printing.primeSkippedBody", { count: result.skipped.length }) : "";
         if (result.failed.length === 0) {
             toast.success(t("printing.primeSentTitle", { count: result.sent.length }), skippedNote || undefined);
@@ -147,11 +203,13 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, 
      * Hand the run to Prime: through the API when the tenant has the link and
      * the run really ships (`viaApi`), and the Excel file for every order the
      * API did not take (or for all of them when Prime could not be reached), so
-     * no parcel is ever left without a hand-off. `ok` is false only when a
-     * needed Excel file failed to download.
+     * no parcel is ever left without a hand-off. Orders that must not ship
+     * (primeMustNotShip) come back as `leftOut` and are in neither. `ok` is
+     * false only when a needed Excel file failed to download.
      */
-    const handOff = async (orders: Order[], filename: string, viaApi: boolean): Promise<{ ok: boolean; excel: boolean }> => {
+    const handOff = async (orders: Order[], filename: string, viaApi: boolean): Promise<{ ok: boolean; excel: boolean; leftOut: LeftOut[] }> => {
         let excelOrders = orders;
+        let leftOut: LeftOut[] = [];
         if (viaApi && prime.connected) {
             const result = await prime.send(orders.map((o) => o.id), setPrimeProgress).catch((err: unknown) => {
                 console.error("Prime send error:", err);
@@ -160,24 +218,33 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, 
             if (result === null) toast.warning(t("printing.primeDownTitle"), t("printing.primeDownBody"));
             // `connected: false` means the link is off now; the Excel file covers the run as before.
             else if (result.connected) {
-                const offApi = new Set([...result.skipped, ...result.failed].map((f) => f.orderId));
+                const refused = new Map(result.failed.filter((f) => primeMustNotShip(f.reason)).map((f) => [f.orderId, f.reason]));
+                leftOut = orders.flatMap((order) => {
+                    const reason = refused.get(order.id);
+                    return reason ? [{ order, reason }] : [];
+                });
+                const failed = result.failed.filter((f) => !refused.has(f.orderId));
+                const offApi = new Set([...result.skipped, ...failed].map((f) => f.orderId));
                 excelOrders = orders.filter((o) => offApi.has(o.id));
-                reportHandOff(result);
+                reportHandOff({ ...result, failed });
             }
         }
-        if (excelOrders.length === 0) return { ok: true, excel: false };
+        if (excelOrders.length === 0) return { ok: true, excel: false, leftOut };
         const file = await printing.downloadPrimeFile(excelOrders, filename);
-        return { ok: file.success, excel: true };
+        return { ok: file.success, excel: true, leftOut };
     };
 
     /**
-     * Ship the run the ship dialog settled on: the labels PDF, then the hand-off
+     * Ship the run the ship dialog settled on: a fresh look at each order's
+     * status (one cancelled meanwhile is left out and named), the labels PDF, then the hand-off
      * to Prime (API and/or Excel file; none for a shop on another company),
      * then (unless `moveToTransit` is off) the orders move to in transit, and
      * last the run is saved. The PDF goes first
      * because it is the step that can fail on the server; if it does, nothing has
      * left the app and nothing moves. The API hand-off writes no order row, so
-     * the move's version check still holds. The run is saved after the move
+     * the move's version check still holds. The status is looked at again right
+     * before the move, since a hand-off can take minutes and an order cancelled
+     * during it must stay cancelled. The run is saved after the move
      * because saving bumps each order's version. Returns true when done.
      *
      * "Download files" (`moveToTransit` off) creates nothing at Prime: the
@@ -185,30 +252,47 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, 
      */
     const ship = async (orders: Order[], { moveToTransit }: { moveToTransit: boolean }): Promise<boolean> => {
         if (orders.length === 0 || !checkPrintable(orders)) return false;
-        const names = runFileNames(orders.length);
         setShipping(true);
         setPrimeProgress(null);
         try {
-            if (!(await renderPdf(orders, names.labels))) return false;
             // Test orders (the guide's practice orders) are printed only: they
             // never reach the courier and never move to in transit.
-            const real = orders.filter((o) => !o.is_test);
-            const handedOff = real.length > 0 && withPrime ? await handOff(real, names.prime, moveToTransit) : { ok: true, excel: false };
+            const now = await checkStatusNow(orders.filter((o) => !o.is_test));
+            if (!now) return false;
+            reportLeftOut(now.leftOut);
+            const gone = new Set(now.leftOut.map((l) => l.order.id));
+            const run = orders.filter((o) => !gone.has(o.id));
+            if (run.length === 0) return true;
+            const real = now.ready;
+            const names = runFileNames(run.length);
+            if (!(await renderPdf(run, names.labels))) return false;
+            const handedOff = real.length > 0 && withPrime ? await handOff(real, names.prime, moveToTransit) : { ok: true, excel: false, leftOut: [] };
+            reportLeftOut(handedOff.leftOut);
             if (!handedOff.ok) {
                 toast.error(t("printing.exportFailedTitle"), t("printing.exportFailedAfterPdf"));
                 return false;
             }
-            const moved = moveToTransit && real.length > 0 ? (await bulkUpdateStatus(real.map((o) => o.id), "in_transit")).count : 0;
+            const refused = new Set(handedOff.leftOut.map((l) => l.order.id));
+            let moved = 0;
+            if (moveToTransit) {
+                const before = await checkStatusNow(real.filter((o) => !refused.has(o.id)));
+                if (!before) return false;
+                reportLeftOut(before.leftOut);
+                for (const { order } of before.leftOut) refused.add(order.id);
+                if (before.ready.length > 0) moved = (await bulkUpdateStatus(before.ready.map((o) => o.id), "in_transit")).count;
+            }
+            const shipped = run.filter((o) => !refused.has(o.id));
+            if (shipped.length === 0) return true;
             if (withPrime) {
-                const recorded = await printing.recordPrimeRun(orders);
+                const recorded = await printing.recordPrimeRun(shipped);
                 if (!recorded) toast.warning(t("printing.exportNotRecordedTitle"), t("printing.exportNotRecordedBody"));
             } else {
-                await recordRun(orders);
+                await recordRun(shipped);
             }
             const downloads = t(handedOff.excel ? "printing.handedOffBody" : withPrime ? "printing.handedOffPdfOnlyBody" : "printing.handedOffLabelsBody");
-            if (!moveToTransit) toast.success(t("printing.filesOnlyTitle", { count: orders.length }), downloads);
+            if (!moveToTransit) toast.success(t("printing.filesOnlyTitle", { count: shipped.length }), downloads);
             else if (moved > 0) toast.success(t(withPrime ? "printing.handedOffTitle" : "printing.movedOutTitle", { count: moved }), downloads);
-            else if (real.length === 0) toast.success(t("printing.practiceOnlyTitle", { count: orders.length }), t("printing.practiceOnlyBody"));
+            else if (real.length === 0) toast.success(t("printing.practiceOnlyTitle", { count: shipped.length }), t("printing.practiceOnlyBody"));
             return true;
         } finally {
             setShipping(false);

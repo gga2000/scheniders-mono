@@ -170,3 +170,12 @@ function parseJson(raw: string): unknown {
         throw err;
     }
 }
+
+/** Delete the draft whose create key is `idempotencyKey`, whichever shop it is of: its order was made. */
+export function clearCreateOrderDraftOf(storage: Storage, idempotencyKey: string): void {
+    for (const key of Object.keys(storage)) {
+        if (!key.startsWith(CREATE_ORDER_DRAFT_PREFIX)) continue;
+        const held = createOrderDraftSchema.safeParse(parseJson(storage.getItem(key) ?? ""));
+        if (held.success && held.data.idempotencyKey === idempotencyKey) storage.removeItem(key);
+    }
+}

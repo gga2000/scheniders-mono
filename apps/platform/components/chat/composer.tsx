@@ -8,6 +8,7 @@ import { Bold, Check, ChevronDown, CornerUpLeft, FileText, Italic, Link2, Paperc
 import { Textarea } from "@scheniders/ui/textarea";
 import { Button } from "@scheniders/ui/button";
 import { supabase } from "@/lib/supabase";
+import { uploadFile } from "@/lib/upload-file";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "@/hooks/use-toast";
 import { useToast } from "@/hooks/use-toast";
@@ -25,6 +26,9 @@ import { ChatAvatar } from "./chat-avatar";
 import type { ChatReference, ChatAttachment, ChatMessage } from "@/types/chat";
 import type { OrderStatus } from "@/types/order";
 import type { PipelineStageId } from "@/lib/order-pipeline";
+import { useOrderForConversation } from "@/hooks/chat/use-order-actions";
+import { resolveStatusForOrder } from "@/lib/order-status-machine";
+import { keepsReason } from "@/lib/orders/status-update";
 import { orderWriteErrorMessage } from "@/lib/order-status-guard";
 const MAX_MENTION_RESULTS = 6;
 // Mirror the chat-attachments storage bucket limits so we fail fast in the UI
@@ -103,7 +107,7 @@ export function Composer({
         [conversations, conversationId]
     );
     const convKind = activeConv?.kind ?? "channel";
-    const convOrderId = activeConv?.order_id ?? null;
+    const convOrder = useOrderForConversation(conversationId);
 
     // Member map for resolving the reply-to sender name in the chip.
     const memberMap = useMemo(() => {
@@ -418,17 +422,25 @@ export function Composer({
     };
 
     /** Execute status change from the slash /status sub-menu. */
-    const handleSlashStatus = (status: OrderStatus) => {
-        if (!convOrderId) return;
+    const handleSlashStatus = (picked: OrderStatus) => {
         setSlashStatusOpen(false);
+        // Without the order there is no version to check a colleague's change against.
+        if (!convOrder) {
+            toastHook({ title: t("chat.changeStatus", "Change status"), description: t("orders.error.updateFailed"), variant: "error" });
+            return;
+        }
         setSlashQuery(null);
         setBody("");
+        const status = resolveStatusForOrder(convOrder, picked);
+        if (status === convOrder.status) return;
         updateStatus.mutate(
             {
-                orderId: convOrderId,
+                orderId: convOrder.id,
                 status,
                 last_status_changed_by_name: profile?.display_name ?? undefined,
                 last_status_changed_by_avatar: profile?.avatar_url ?? undefined,
+                expectedVersion: convOrder.version,
+                keepReason: keepsReason(convOrder),
             },
             {
                 onError: (err) => {
@@ -452,8 +464,7 @@ export function Composer({
                 prev.map((p) => (p.file === pf.file ? { ...p, uploading: true } : p))
             );
             const path = `${tenantId}/${conversationId}/${crypto.randomUUID()}-${pf.file.name}`;
-            const { error } = await supabase.storage.from("chat-attachments").upload(path, pf.file);
-            if (error) throw error;
+            await uploadFile("chat-attachments", path, pf.file);
             // Supabase storage .upload() does not expose byte-level progress — we
             // show an indeterminate spinner per chip while the upload is in-flight
             // (set above) rather than faking a percentage.

@@ -17,6 +17,7 @@ function fakeDb(orders: Row[], existing: Row[] = [], insertErrors: ({ code: stri
         const builder = {
             select: () => builder,
             eq: () => builder,
+            is: () => builder,
             in: () => builder,
             insert: (row: Row) => {
                 inserts.push(row);
@@ -100,6 +101,24 @@ describe("sendOrdersToPrime", () => {
         expect(create).not.toHaveBeenCalled();
         expect(outcome.sent).toEqual([{ orderId: "o1", caseId: 55 }]);
         expect(outcome.failed).toEqual([{ orderId: "o2", reason: "prime_closed", message: "Prime case 56 is FAILED_DELIVER_RETURNED_TO_SENDER" }]);
+    });
+
+    it.each(["DELIVERED", "PART_DELIVERED", "DELIVERED_CHANGE_PRICE"])("a reopened order whose old case is %s is not reported as sent", async (status) => {
+        const { db } = fakeDb([order("o1")], [{ order_id: "o1", case_id: 58, shipment_status: status }]);
+        const create = vi.fn();
+        const outcome = await sendOrdersToPrime(db, clientWith(create), "t1", merchant, ["o1"]);
+        expect(create).not.toHaveBeenCalled();
+        expect(outcome).toEqual({ sent: [], skipped: [], failed: [{ orderId: "o1", reason: "prime_closed", message: `Prime case 58 is ${status}` }] });
+    });
+
+    it("an order cancelled after it was sent is refused, while one already in transit still counts as sent", async () => {
+        const { db } = fakeDb(
+            [order("o1", { status: "cancelled" }), order("o2", { status: "in_transit" })],
+            [{ order_id: "o1", case_id: 55, shipment_status: "ONWAY" }, { order_id: "o2", case_id: 56, shipment_status: "ONWAY" }],
+        );
+        const outcome = await sendOrdersToPrime(db, clientWith(vi.fn()), "t1", merchant, ["o1", "o2"]);
+        expect(outcome.sent).toEqual([{ orderId: "o2", caseId: 56 }]);
+        expect(outcome.failed).toEqual([{ orderId: "o1", reason: "not_confirmed" }]);
     });
 
     it("an order whose Prime case was deleted on cancel is not reported as sent", async () => {

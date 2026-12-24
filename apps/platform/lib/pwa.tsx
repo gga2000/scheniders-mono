@@ -11,34 +11,20 @@ import { Download, X } from "lucide-react";
 export function registerServiceWorker() {
     // Disable SW in development to prevent HMR issues
     if (process.env.NODE_ENV === "development") return;
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
 
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-        window.addEventListener("load", async () => {
-            try {
-                const registration = await navigator.serviceWorker.register("/sw.js", {
-                    scope: "/",
-                });
-                console.log("[PWA] Service Worker registered:", registration.scope);
-
-                // Check for updates
-                registration.addEventListener("updatefound", () => {
-                    const newWorker = registration.installing;
-                    if (newWorker) {
-                        newWorker.addEventListener("statechange", () => {
-                            if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                                // New version available
-                                console.log("[PWA] New version available!");
-                                // Could dispatch event to show update prompt
-                                window.dispatchEvent(new CustomEvent("sw-update-available"));
-                            }
-                        });
-                    }
-                });
-            } catch (err) {
-                console.error("[PWA] Service Worker registration failed:", err);
-            }
+    const register = () => {
+        // A refused registration (private window, blocked storage) only means no
+        // offline copy of the pages; the app itself works the same.
+        navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((err: unknown) => {
+            console.error("[PWA] Service Worker registration failed:", err);
         });
-    }
+    };
+    // After the page's own files, so it never competes with them for a slow
+    // line. By the time React mounts, `load` has often fired already: waiting
+    // for it then waited forever, and the offline copy was never installed.
+    if (document.readyState === "complete") register();
+    else window.addEventListener("load", register, { once: true });
 }
 
 // =============================================
@@ -247,53 +233,5 @@ export function PWAInstallBanner() {
                 )}
             </AnimatePresence>
         </>
-    );
-}
-
-// =============================================
-// Online/Offline Status Hook
-// =============================================
-
-export function useOnlineStatus() {
-    // Use lazy initialization to avoid setState in effect
-    const [isOnline, setIsOnline] = useState(() => {
-        if (typeof window === "undefined") return true;
-        return navigator.onLine;
-    });
-
-    useEffect(() => {
-        const handleOnline = () => setIsOnline(true);
-        const handleOffline = () => setIsOnline(false);
-
-        window.addEventListener("online", handleOnline);
-        window.addEventListener("offline", handleOffline);
-
-        return () => {
-            window.removeEventListener("online", handleOnline);
-            window.removeEventListener("offline", handleOffline);
-        };
-    }, []);
-
-    return isOnline;
-}
-
-// =============================================
-// Offline Indicator Component
-// =============================================
-
-export function OfflineIndicator() {
-    const isOnline = useOnlineStatus();
-
-    if (isOnline) return null;
-
-    return (
-        <motion.div
-            initial={{ y: -50, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -50, opacity: 0 }}
-            className="fixed top-0 left-0 right-0 bg-amber-500 text-amber-950 py-2 px-4 text-center text-sm font-medium z-50"
-        >
-            ماكو إنترنت - ممكن البيانات مو محدّثة
-        </motion.div>
     );
 }

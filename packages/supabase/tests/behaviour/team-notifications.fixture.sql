@@ -89,7 +89,7 @@ CREATE TABLE public.team_invites (
 );
 
 -- push_rings (inside dispatch_notification) looks for a Prime parcel.
-CREATE TABLE public.prime_shipments (order_id uuid NOT NULL);
+CREATE TABLE public.prime_shipments (order_id uuid NOT NULL, shipment_status text);
 
 -- What dispatch_notification reads to pick who gets a phone push.
 CREATE TABLE public.chat_push_config (

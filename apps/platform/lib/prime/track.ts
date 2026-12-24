@@ -62,7 +62,7 @@ const STEP_STOP: Readonly<Record<string, PrimeStop>> = {
 };
 
 /** Steps of a parcel on its way back to the store. */
-const RETURNING_STEPS = new Set([
+export const PRIME_RETURNING_STEPS: ReadonlySet<string> = new Set([
     "RTN_INSTORE",
     "RTNARCHV",
     "RTN_WITHLIAISONAGENT",
@@ -116,7 +116,7 @@ export function primeTrack(view: PrimeTrackInput): PrimeTrack {
     const step = view.stepCode;
     const stepStop = step ? STEP_STOP[step] : undefined;
     if (view.cancelledAt !== null) return { stop: stepStop ?? 0, state: "cancelled" };
-    if (view.status === PRIME_RETURNING || (step !== null && RETURNING_STEPS.has(step))) return { stop: 4, state: "returning" };
+    if (view.status === PRIME_RETURNING || (step !== null && PRIME_RETURNING_STEPS.has(step))) return { stop: 4, state: "returning" };
     if ((view.status !== null && DELIVERED_STATUSES.has(view.status)) || stepStop === 4) return { stop: 4, state: "delivered" };
     // Prime closes a failed delivery as CNCL yet lists it as waiting on the
     // store («بانتظار اجراء التاجر»): it still needs us, not a closed case.
