@@ -15,7 +15,7 @@ const STRINGS = {
   show_sizes: { ar: "بيّن القياسات", en: "Show measurements", ku: "پیوانەکان پیشان بدە" },
   hide_sizes: { ar: "خفّي القياسات", en: "Hide measurements", ku: "پیوانەکان بشارەوە" },
   approx: { ar: "معاينة تقريبية", en: "Approximate preview", ku: "پیشاندانی نزیکەیی" },
-  you: { ar: "أنت · {cm} سم", en: "You · {cm} cm", ku: "تۆ · {cm} سم" },
+  you: { ar: "انت · {cm} سم", en: "You · {cm} cm", ku: "تۆ · {cm} سم" },
   width: { ar: "العرض {cm}", en: "Width {cm}", ku: "پانی {cm}" },
   depth: { ar: "العمق {cm}", en: "Depth {cm}", ku: "قووڵی {cm}" },
   height: { ar: "الارتفاع {cm}", en: "Height {cm}", ku: "بەرزی {cm}" },

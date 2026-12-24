@@ -720,7 +720,7 @@ exports[`scheniders_signature parity > produces the same config as before the di
               "en": "What makes this scent special?",
             },
             "form_title_i18n": {
-              "ar": "لتثبيت الحجز سجّل المعلومات أدناه:",
+              "ar": "حتى نثبّت طلبك، اكتب معلوماتك هنا:",
               "en": "Fill in your details below to reserve your order:",
             },
             "max_qty": 10,
@@ -729,7 +729,7 @@ exports[`scheniders_signature parity > produces the same config as before the di
               "en": "Payment method",
             },
             "qty_title_i18n": {
-              "ar": "اختر الكمية",
+              "ar": "اختار الكمية",
               "en": "Choose the quantity",
             },
             "rating_chip_i18n": {
@@ -751,7 +751,7 @@ exports[`scheniders_signature parity > produces the same config as before the di
               "en": "This perfume is in high demand ✨ order fast — only {count} left",
             },
             "submit_label_i18n": {
-              "ar": "اضغط هنا لتأكيد الطلب",
+              "ar": "ثبّت طلبي",
               "en": "Click here to confirm your order",
             },
             "trust_chips": [
@@ -765,7 +765,7 @@ exports[`scheniders_signature parity > produces the same config as before the di
             ],
             "urgency_max_stock": 10,
             "whatsapp_label_i18n": {
-              "ar": "اضغط هنا للحجز عبر واتساب",
+              "ar": "اطلب عبر واتساب",
               "en": "Click here to order via WhatsApp",
             },
           },
@@ -969,7 +969,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
         {
           "base": {
             "heading_i18n": {
-              "ar": "آراء العملاء",
+              "ar": "آراء الزبائن",
               "en": "Customer reviews",
             },
             "show_form": true,
@@ -1411,7 +1411,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
             "card_style": "price_pill",
             "enable_filters": false,
             "heading_i18n": {
-              "ar": "وصل حديثاً",
+              "ar": "وصل جديد",
               "en": "Just dropped",
             },
             "manual_product_ids": [],

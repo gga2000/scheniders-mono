@@ -141,7 +141,7 @@ export const CONTACT_LINE_STRINGS = {
     ku: "ئەمڕۆ لە کاتژمێر {from} بەدواوە",
   },
   tomorrow: {
-    ar: "باچر من الساعة {from}",
+    ar: "باجر من الساعة {from}",
     en: "tomorrow from {from}",
     ku: "سبەینێ لە کاتژمێر {from} بەدواوە",
   },

@@ -53,9 +53,9 @@ describe("health check copy — a policy page with no section", () => {
         if (!check) throw new Error("no shipping policy check");
         expect(check.status).toBe("warn");
         expect(checkCopyMessage(check.id, check.message, "ar", check.status, check.reason)).toBe(
-            "سياسة الشحن مكتوبة من إعدادات متجرك، وبعدك ما قريتها.",
+            "سياسة التوصيل مكتوبة من إعدادات متجرك، وبعدك ما قريتها.",
         );
-        expect(checkCopyFixLabel(check.id, check.fix_action?.label, "ar", check.status, check.reason)).toBe("راجع سياسة الشحن");
+        expect(checkCopyFixLabel(check.id, check.fix_action?.label, "ar", check.status, check.reason)).toBe("راجع سياسة التوصيل");
     });
 });
 
@@ -122,7 +122,7 @@ describe("health check copy — the contact page", () => {
         );
         if (!check) throw new Error("no contact page check");
         expect(say(check, "ar")).toEqual({
-            message: "ماكو رقم واتساب ولا تلفون يطلع بمتجرك، فالزبون ما يكدر يتواصل وياك من صفحة الاتصال.",
+            message: "ماكو رقم واتساب ولا موبايل يطلع بمتجرك، فالزبون ما يكدر يتواصل وياك من صفحة التواصل.",
             fix: "ضيف رقمك",
         });
         expect(say(check, "en")).toEqual({
@@ -143,8 +143,8 @@ describe("health check copy — the contact page", () => {
         );
         if (!check) throw new Error("no contact page check");
         expect(say(check, "ar")).toEqual({
-            message: "كل أقسام صفحة الاتصال مخفية، فالزبون يشوف صفحة فاضية.",
-            fix: "عدّل صفحة الاتصال",
+            message: "كل أقسام صفحة التواصل مخفية، فالزبون يشوف صفحة فاضية.",
+            fix: "عدّل صفحة التواصل",
         });
         expect(say(check, "en").message).toBe("Every section on your contact page is hidden, so shoppers see an empty page.");
     });
@@ -159,7 +159,7 @@ describe("health check copy — the contact page", () => {
         );
         if (!check) throw new Error("no contact page check");
         expect(say(check, "ar")).toEqual({
-            message: "عندك رقم، بس ماكو شي بصفحة الاتصال يطلّعه، فالزبون ما يكدر يتواصل وياك منها.",
+            message: "عندك رقم، بس ماكو شي بصفحة التواصل يطلّعه، فالزبون ما يكدر يتواصل وياك منها.",
             fix: "ضيف بطاقة تواصل",
         });
         expect(say(check, "en")).toEqual({
@@ -172,7 +172,7 @@ describe("health check copy — the contact page", () => {
     it("once it passes, says what it checked: shoppers can reach the shop from the page", () => {
         expect(CHECK_PASSED_COPY.contact_page_populated).toEqual({
             en: "Shoppers can reach you from your contact page.",
-            ar: "الزبون يكدر يتواصل وياك من صفحة الاتصال.",
+            ar: "الزبون يكدر يتواصل وياك من صفحة التواصل.",
             ku: "کڕیار دەتوانێت لە پەڕەی پەیوەندییەوە پەیوەندیت پێوە بکات.",
         });
     });
@@ -190,7 +190,7 @@ describe("health check copy — the footer phone", () => {
             fix: checkCopyFixLabel(check.id, check.fix_action?.label, locale, check.status, check.reason),
         });
         expect(say("ar")).toEqual({
-            message: "أسفل المتجر ما يطلّع رقم تلفونك — الزباين ومنصات الإعلانات يدوّرون عليه. تخطيط «لوحة فاتحة» و«بوتيك» يطلّعوه.",
+            message: "أسفل المتجر ما يطلّع رقم موبايلك — الزباين ومنصات الإعلانات يدوّرون عليه. تخطيط «لوحة فاتحة» و«بوتيك» يطلّعوه.",
             fix: "غيّر تخطيط أسفل المتجر",
         });
         expect(say("en").fix).toBe("Change footer layout");
@@ -210,7 +210,7 @@ describe("health check copy — the footer phone", () => {
             fix: checkCopyFixLabel(check.id, check.fix_action?.label, locale, check.status, check.reason),
         });
         expect(say("ar")).toEqual({
-            message: "أسفل المتجر مخفي، فرقم تلفونك ما يطلع — الزباين ومنصات الإعلانات يدوّرون عليه.",
+            message: "أسفل المتجر مخفي، فرقم موبايلك ما يطلع — الزباين ومنصات الإعلانات يدوّرون عليه.",
             fix: "طلّع أسفل المتجر",
         });
         expect(say("en")).toEqual({

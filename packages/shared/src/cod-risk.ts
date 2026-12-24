@@ -106,7 +106,7 @@ export function stampCodRisk(verdict: unknown, now: Date = new Date()): CodRiskS
 /** Ops-facing labels, Iraqi dialect first. */
 export const COD_RISK_REASON_LABELS: Record<CodRiskReason, { ar: string; en: string }> = {
   high_risk_customer: { ar: "زبون عالي الخطورة", en: "High-risk customer" },
-  duplicate_order: { ar: "طلب مكرر خلال ٢٤ ساعة", en: "Duplicate order within 24h" },
-  order_velocity: { ar: "٣ طلبات بساعة", en: "3 orders in an hour" },
+  duplicate_order: { ar: "طلب مكرر خلال 24 ساعة", en: "Duplicate order within 24h" },
+  order_velocity: { ar: "3 طلبات بساعة", en: "3 orders in an hour" },
   address_incomplete: { ar: "العنوان ناقص", en: "Address incomplete" },
 };

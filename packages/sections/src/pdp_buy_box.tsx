@@ -44,7 +44,7 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  add_to_cart_label_i18n: { en: "Add to cart", ar: "أضف إلى السلة" },
+  add_to_cart_label_i18n: { en: "Add to cart", ar: "أضف للسلة" },
   cod_badge_label_i18n: {
     en: "Cash on delivery",
     ar: "الدفع عند الاستلام",

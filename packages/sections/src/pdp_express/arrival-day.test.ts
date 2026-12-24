@@ -8,7 +8,7 @@ describe("formatArrivalDay", () => {
   const lateTuesday = new Date("2026-11-03T20:00:00Z");
 
   it("24 hours from a Tuesday evening is tomorrow, Wednesday 4 November", () => {
-    expect(formatArrivalDay(lateTuesday, 24, "ar")).toBe("باچر، الأربعاء، 4 تشرين الثاني");
+    expect(formatArrivalDay(lateTuesday, 24, "ar")).toBe("باجر، الأربعاء، 4 تشرين الثاني");
     expect(formatArrivalDay(lateTuesday, 24, "en")).toBe("Tomorrow, Wednesday 4 November");
   });
 

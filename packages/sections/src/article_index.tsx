@@ -144,7 +144,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Guides list", ar: "قائمة الأدلة" },
   description: {
     en: "Lists the store's guides, newest first. Hidden until a guide is published.",
-    ar: "يعرض أدلة المتجر من الأحدث. لا يظهر قبل نشر أول دليل.",
+    ar: "يعرض أدلة المتجر من الأحدث. ما يطلع قبل ما تنشر أول دليل.",
   },
   thumbnail: "/sections/article_index.svg",
   valid_on: ["home", "about", "faq"],

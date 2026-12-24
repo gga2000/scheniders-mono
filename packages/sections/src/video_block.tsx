@@ -58,7 +58,7 @@ const schema = z.object({
 type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "See it in motion", ar: "شاهده بالحركة" },
+  heading_i18n: { en: "See it in motion", ar: "شوفه بالحركة" },
   video_url: "",
   poster_url: undefined,
   autoplay: false,

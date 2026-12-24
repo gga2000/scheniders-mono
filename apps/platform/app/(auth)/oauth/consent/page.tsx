@@ -21,7 +21,7 @@ const CAN = [
 ];
 
 const CANNOT = [
-    { en: "Delete anything", ar: "حذف أي شيء" },
+    { en: "Delete anything", ar: "حذف أي شي" },
     { en: "Touch team, permissions, wallet, billing or salaries", ar: "تعديل الفريق أو الصلاحيات أو المحفظة أو الاشتراك أو الرواتب" },
 ];
 
@@ -52,7 +52,7 @@ export default async function OAuthConsentPage({
 }) {
     const { authorization_id: authorizationId, error: errorParam } = await searchParams;
     if (!authorizationId) {
-        return <Message title="This link is incomplete" titleAr="الرابط غير مكتمل" body="Start the connection again from Claude." />;
+        return <Message title="This link is incomplete" titleAr="الرابط مو كامل. ابدي الربط من جديد من Claude." body="Start the connection again from Claude." />;
     }
 
     const supabase = await createSupabaseServerClient();
@@ -67,7 +67,7 @@ export default async function OAuthConsentPage({
         return (
             <Message
                 title="Claude isn't available for your account yet"
-                titleAr="ربط Claude غير متاح لحسابك بعد"
+                titleAr="ربط Claude بعده مو متاح لحسابك"
                 body="Connecting Claude to Fermi is in early access. You can close this page."
             />
         );
@@ -78,7 +78,7 @@ export default async function OAuthConsentPage({
         return (
             <Message
                 title="This request has expired"
-                titleAr="انتهت صلاحية الطلب"
+                titleAr="انتهت صلاحية الطلب. ابدي الربط من جديد من Claude."
                 body="Start the connection again from Claude."
             />
         );

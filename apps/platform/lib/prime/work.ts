@@ -1,15 +1,17 @@
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
+import { primeDeliveredOtherwise } from "@/lib/prime/delivered-amount";
 import { primeProblemHandled, primeProblemsFrom, type PrimeProblem, type PrimeProblemKind } from "@/lib/prime/problems";
 import { primeQueues } from "@/lib/prime/queues";
 import { primeTrack } from "@/lib/prime/track";
 
 /**
- * The delivery page's work list: the Orders page's «معالجة» queue plus two
+ * The delivery page's work list: the Orders page's «معالجة» queue plus three
  * reasons only this page watches.
  * not_picked: sent to Prime, and a day later Prime still has not taken it.
+ * settle: Prime delivered it in part or at another price, and our order is still open.
  * late: moving, but on the way longer than its governorate usually takes.
  */
-export const PRIME_WORK_KINDS = ["failed", "confirm", "returning", "not_picked", "cancelled_by_prime", "postponed", "late", "stuck"] as const satisfies readonly (PrimeProblemKind | "not_picked" | "late")[];
+export const PRIME_WORK_KINDS = ["failed", "confirm", "returning", "not_picked", "settle", "cancelled_by_prime", "postponed", "late", "stuck"] as const satisfies readonly (PrimeProblemKind | "not_picked" | "settle" | "late")[];
 export type PrimeWorkKind = (typeof PRIME_WORK_KINDS)[number];
 
 export interface PrimeWorkItem extends Omit<PrimeProblem, "kind"> {
@@ -46,8 +48,9 @@ export function primeTripStart(view: Pick<PrimeShipmentView, "resentAt" | "sentA
 const OPEN_ORDER = new Set(["confirmed", "in_transit"]);
 const RANK = new Map(PRIME_WORK_KINDS.map((kind, i) => [kind, i]));
 
-function extraKind(view: PrimeShipmentView, orderStatus: string, norm: PrimeAreaNorm | undefined, now: number): "not_picked" | "late" | null {
+function extraKind(view: PrimeShipmentView, orderStatus: string, norm: PrimeAreaNorm | undefined, now: number): "not_picked" | "settle" | "late" | null {
     if (!OPEN_ORDER.has(orderStatus) || view.cancelledAt !== null) return null;
+    if (primeDeliveredOtherwise(view.status)) return "settle";
     const { state, stop } = primeTrack(view);
     if (state !== "moving") return null;
     const age = now - Date.parse(primeTripStart(view));
@@ -70,7 +73,7 @@ export function primeWork(
         if (known && known.kind !== "stuck") continue;
         const kind = extraKind(view, order.status, norms.get(order.governorate_code ?? ""), readAt);
         if (kind === null || (known && kind === "late")) continue;
-        work.set(orderId, { orderId, kind, since: primeTripStart(view), handled: primeProblemHandled(view) });
+        work.set(orderId, { orderId, kind, since: kind === "settle" ? (view.statusChangedAt ?? view.sentAt) : primeTripStart(view), handled: primeProblemHandled(view) });
     }
     return [...work.values()].sort(
         (a, b) => Number(a.handled) - Number(b.handled) || (RANK.get(a.kind) ?? 0) - (RANK.get(b.kind) ?? 0) || Date.parse(a.since) - Date.parse(b.since),
