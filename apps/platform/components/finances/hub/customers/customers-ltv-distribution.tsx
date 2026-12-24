@@ -26,7 +26,7 @@ export function CustomersLtvDistribution({ buckets }: Props) {
                 accent="violet"
             >
                 <div className="py-10 text-center text-sm text-muted">
-                    {t("finances.cust.ltvDist.empty")}
+                    <bdi>{t("finances.cust.ltvDist.empty")}</bdi>
                 </div>
             </SectionCard>
         );

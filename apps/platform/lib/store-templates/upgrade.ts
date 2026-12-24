@@ -17,7 +17,8 @@
 // Bases are compared as shoppers read them (baseAsShown): copy the platform
 // once shipped, which a store seeded before a copy rewrite still holds,
 // reads as today's words, so a section nobody touched is not reported as
-// the merchant's own.
+// the merchant's own. Starter photos are left out of the comparison: they are
+// refreshed now and then, and an older one is still not the merchant's.
 //
 // So an upgrade can only ever ADD a section the merchant does not have, at
 // the position the template puts it. Nothing is overwritten, nothing is
@@ -34,7 +35,7 @@ import { baseAsShown } from "@/lib/sections-manifest";
 import { getStoreTemplate, applyStoreTemplate, packForTemplate } from "./index";
 import { applyContentPack, resolveContentPack } from "./content-packs";
 import { applyPackStarterPhotos } from "./pack-starter-photos";
-import { emptyStoreConfigV2 } from "@scheniders/shared";
+import { emptyStoreConfigV2, isStarterPhoto } from "@scheniders/shared";
 
 /** One section the current template places that the store does not have. */
 export interface TemplateAddition {
@@ -68,12 +69,13 @@ function isEmptyObject(value: unknown): boolean {
 
 /** Stable JSON for comparing two section bases irrespective of key order.
  *  An empty object says as little as an absent key (a text field with no
- *  language left reads as unset either way), so both are left out. */
+ *  language left reads as unset either way), so both are left out. So is a
+ *  starter photo, whichever round of photos it came from. */
 function stableStringify(value: unknown): string {
     if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
     if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
     const entries = Object.entries(value as Record<string, unknown>)
-        .filter(([, v]) => v !== undefined && !isEmptyObject(v))
+        .filter(([, v]) => v !== undefined && !isEmptyObject(v) && !(typeof v === "string" && isStarterPhoto(v)))
         .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableStringify(v)}`).join(",")}}`;
 }

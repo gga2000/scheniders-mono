@@ -393,7 +393,7 @@ export function TeamSettings() {
                                 {!loading && filteredUsers.length === 0 && (
                                     <tr>
                                         <td colSpan={4} className="p-8 text-center text-sm text-muted-foreground">
-                                            {users.length === 0 ? t("team.empty.none") : t("team.empty.search")}
+                                            <bdi>{users.length === 0 ? t("team.empty.none") : t("team.empty.search")}</bdi>
                                         </td>
                                     </tr>
                                 )}
@@ -421,8 +421,8 @@ export function TeamSettings() {
                                                     <div className="flex flex-col">
                                                         <p className="text-xs text-muted-foreground">{user.email}</p>
                                                         {user.last_login_at && (
-                                                            <p className="text-[10px] text-muted-foreground/70 mt-0.5">
-                                                                {t("team.lastActive", { date: `${formatBaghdadDate(user.last_login_at, language)} ${formatTime(user.last_login_at, language)}` })}
+                                                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                                                                <bdi>{t("team.lastActive", { date: `${formatBaghdadDate(user.last_login_at, language)} ${formatTime(user.last_login_at, language)}` })}</bdi>
                                                             </p>
                                                         )}
                                                     </div>
@@ -512,7 +512,7 @@ export function TeamSettings() {
                                                     <span className="text-xs text-primary font-medium">
                                                         {log.user_email?.split('@')[0] || 'System'}
                                                     </span>
-                                                    <span className="text-xs text-muted-foreground">{description}</span>
+                                                    <span className="text-xs text-muted-foreground"><bdi>{description}</bdi></span>
                                                 </div>
                                             </div>
                                         </div>

@@ -43,7 +43,7 @@ export function CustomersAcquisitionMix({ data }: Props) {
                 accent="cyan"
             >
                 <div className="py-10 text-center text-sm text-muted">
-                    {t("finances.cust.mix.empty")}
+                    <bdi>{t("finances.cust.mix.empty")}</bdi>
                 </div>
             </SectionCard>
         );

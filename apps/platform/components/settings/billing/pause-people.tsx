@@ -173,9 +173,9 @@ export function PausePeople({
                     }}
                 />
             )}
-            <p className="text-xs leading-relaxed text-muted-foreground">{t("plans.pause.body", { plan: name, count: seatLimit })}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground"><bdi>{t("plans.pause.body", { plan: name, count: seatLimit })}</bdi></p>
             {list.length < needed ? (
-                <p className="text-xs text-muted-foreground">{t("plans.pause.notEnough")}</p>
+                <p className="text-xs text-muted-foreground"><bdi>{t("plans.pause.notEnough")}</bdi></p>
             ) : (
                 <ul className="max-h-56 space-y-1.5 overflow-y-auto">
                     {list.map((holder) => {
@@ -211,7 +211,7 @@ export function PausePeople({
                     })}
                 </ul>
             )}
-            {failed && <p className="text-xs text-rose-600" role="alert">{t("plans.pause.failed")}</p>}
+            {failed && <p className="text-xs text-rose-600" role="alert"><bdi>{t("plans.pause.failed")}</bdi></p>}
             {list.length >= needed && (
                 <button
                     type="button"
@@ -221,7 +221,7 @@ export function PausePeople({
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-foreground py-2.5 text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                     {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {left > 0 ? t("plans.pause.pick", { count: left }) : t("plans.pause.confirm")}
+                    <bdi>{left > 0 ? t("plans.pause.pick", { count: left }) : t("plans.pause.confirm")}</bdi>
                 </button>
             )}
         </div>

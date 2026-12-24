@@ -210,3 +210,24 @@ describe("applyTemplateUpgrade", () => {
         expect(inspection?.ar).toBe("افتح الطلب وتأكد قبل ما تدفع");
     });
 });
+
+describe("starter photos that were refreshed since the store was seeded", () => {
+    const BASE = "https://example.supabase.co/storage/v1/object/public/tenant-assets/store-templates/packs/kids";
+    const isTop = (c: { page_id: PageId; type: string }) => c.type === "hero_card_float";
+
+    it("does not call an older starter photo, or a missing one, the merchant's own", () => {
+        const cfg = seeded("scheniders_original", "kids");
+        for (const [id, url] of [["home", `${BASE}/hero-0000000000.webp`], ["about", undefined]] as const) {
+            const top = required(page(cfg, id).sections.find((s) => s.type === "hero_card_float"), `${id} top card`);
+            top.base = { ...top.base, bg_image_url: url };
+        }
+        expect(plan(cfg).customised.filter(isTop)).toEqual([]);
+    });
+
+    it("still sees a photo the merchant put there", () => {
+        const cfg = seeded("scheniders_original", "kids");
+        const top = required(page(cfg, "home").sections.find((s) => s.type === "hero_card_float"), "home top card");
+        top.base = { ...top.base, bg_image_url: "https://example.com/mine.webp" };
+        expect(plan(cfg).customised.filter(isTop)).toEqual([{ page_id: "home", type: "hero_card_float" }]);
+    });
+});

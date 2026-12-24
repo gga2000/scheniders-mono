@@ -62,7 +62,7 @@ export function PrintingSettings() {
         return (
             <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                {t("common.loading")}
+                <bdi>{t("common.loading")}</bdi>
             </div>
         );
     }
@@ -97,7 +97,7 @@ export function PrintingSettings() {
         <div className="space-y-4">
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("settings.print.label")}</h2>
-                <p className="text-sm text-muted-foreground">{t("settings.print.subtitle")}</p>
+                <p className="text-sm text-muted-foreground"><bdi>{t("settings.print.subtitle")}</bdi></p>
             </div>
 
             <SettingsWithPreview
@@ -290,7 +290,7 @@ export function PrintingSettings() {
                             className="inline-flex h-9 items-center gap-2 rounded-xl bg-(--ink) px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                         >
                             {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                            {isSaving ? t("common.saving") : t("settings.print.save")}
+                            <bdi>{isSaving ? t("common.saving") : t("settings.print.save")}</bdi>
                         </button>
                     </div>
                 </div>

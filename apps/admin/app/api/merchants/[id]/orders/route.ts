@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminFromRequest } from "@/lib/api-auth";
+import { hasPermission } from "@/lib/admin-permissions";
+import { maskPhone } from "@/lib/mask-phone";
 import { notAnId } from "@/lib/route-id";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  // Read — open to every active admin, like GET /api/merchants/[id].
+  // Read — open to every active admin, like GET /api/merchants/[id]. Customer
+  // phones come half hidden unless the login may see them in full, as in the
+  // top search; support staff open a full number in "View as merchant", logged.
   const auth = await requireAdminFromRequest(request);
   if (auth instanceof NextResponse) return auth;
 
@@ -33,8 +37,10 @@ export async function GET(
     // The orders table stores line items as jsonb and has no items_count column.
     // is_return marks a refund order (money going back to the customer); it
     // may be null on old rows, which are sales.
+    const full = hasPermission(auth.role, "see_full_phones");
     const orders = (data ?? []).map(({ items, is_return, ...order }) => ({
       ...order,
+      customer_phone: full ? order.customer_phone : maskPhone(order.customer_phone),
       is_return: is_return === true,
       items_count: Array.isArray(items) ? items.length : 0,
     }));

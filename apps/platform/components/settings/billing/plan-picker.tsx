@@ -62,12 +62,12 @@ export function PlanPicker({
                 <div>
                     <h3 className="text-base font-semibold text-foreground">{t("plans.title")}</h3>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        {t(mode === "paid" ? "plans.subtitle" : "plans.subtitleTrial")}
+                        <bdi>{t(mode === "paid" ? "plans.subtitle" : "plans.subtitleTrial")}</bdi>
                     </p>
                 </div>
                 <label className="flex items-center gap-3 rounded-xl border border-(--card-border) bg-muted/20 px-3 py-2">
                     <Calculator className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="text-sm font-medium text-foreground">{t("plans.calc.label")}</span>
+                    <span className="text-sm font-medium text-foreground"><bdi>{t("plans.calc.label")}</bdi></span>
                     <input
                         type="number"
                         inputMode="numeric"
@@ -112,10 +112,10 @@ export function PlanPicker({
                             </div>
 
                             <p className={cn("text-2xl font-bold tabular-nums", ink ? "text-(--nav-accent)" : "text-foreground")}>
-                                {t("plans.month", { amount: formatIQD(plan.base_price_iqd) })}
+                                <bdi>{t("plans.month", { amount: formatIQD(plan.base_price_iqd) })}</bdi>
                             </p>
                             <p className={cn("mt-1 text-sm font-medium", ink ? "text-(--ink-contrast)" : "text-foreground")}>
-                                {t("plans.orderFee", { n: formatIqdNumber(plan.order_price_iqd) })}
+                                <bdi>{t("plans.orderFee", { n: formatIqdNumber(plan.order_price_iqd) })}</bdi>
                             </p>
                             <p className={cn("mt-1 inline-flex items-center gap-1.5 text-xs", ink ? PLAN_INK_MUTED : "text-muted-foreground")}>
                                 <MessageCircle className="h-3.5 w-3.5" />
@@ -131,23 +131,23 @@ export function PlanPicker({
                                 )}
                             >
                                 {plan.max_team_members >= 0 && (
-                                    <Feature icon={<Users className="h-4 w-4" />}>{t("plans.people", { count: plan.max_team_members })}</Feature>
+                                    <Feature icon={<Users className="h-4 w-4" />}><bdi>{t("plans.people", { count: plan.max_team_members })}</bdi></Feature>
                                 )}
                                 <PlanHighlights plan={plan} below={selfServe[selfServe.indexOf(plan) - 1]?.plan ?? null} />
                                 {plan.max_stores >= 0 && (
-                                    <Feature icon={<Store className="h-4 w-4" />}>{t("plans.stores", { count: plan.max_stores })}</Feature>
+                                    <Feature icon={<Store className="h-4 w-4" />}><bdi>{t("plans.stores", { count: plan.max_stores })}</bdi></Feature>
                                 )}
                                 {plan.pos_branches_included > 0 && (
-                                    <Feature icon={<Monitor className="h-4 w-4" />}>{t("plans.posIncluded", { count: plan.pos_branches_included })}</Feature>
+                                    <Feature icon={<Monitor className="h-4 w-4" />}><bdi>{t("plans.posIncluded", { count: plan.pos_branches_included })}</bdi></Feature>
                                 )}
                                 {plan.pos_branch_price_iqd !== null && (
                                     <Feature icon={<Monitor className="h-4 w-4" />}>
-                                        {t("plans.posBranch", { amount: formatIQD(plan.pos_branch_price_iqd) })}
+                                        <bdi>{t("plans.posBranch", { amount: formatIQD(plan.pos_branch_price_iqd) })}</bdi>
                                     </Feature>
                                 )}
                                 {plan.extra_member_price_iqd !== null && (
                                     <Feature icon={<UserPlus className="h-4 w-4" />}>
-                                        {t("plans.extraMember", { amount: formatIQD(plan.extra_member_price_iqd) })}
+                                        <bdi>{t("plans.extraMember", { amount: formatIQD(plan.extra_member_price_iqd) })}</bdi>
                                     </Feature>
                                 )}
                             </ul>
@@ -157,7 +157,7 @@ export function PlanPicker({
                                     className={cn("rounded-xl px-3 py-2 text-sm tabular-nums", ink ? cn(PLAN_INK_RAISED, "text-(--ink-contrast)") : "bg-muted/30 text-foreground")}
                                     data-testid={`plan-calc-${plan.plan}`}
                                 >
-                                    {t("plans.calc.total", { amount: formatIQD(monthlyTotal(plan, orders)) })}
+                                    <bdi>{t("plans.calc.total", { amount: formatIQD(monthlyTotal(plan, orders)) })}</bdi>
                                 </p>
                                 <PlanAction
                                     name={name}
@@ -176,8 +176,8 @@ export function PlanPicker({
                 })}
             </div>
 
-            <p className="mt-3 text-xs text-muted-foreground">{t("plans.calc.note")}</p>
-            {!canChange && <p className="mt-1 text-xs text-muted-foreground">{t("plans.askOwner")}</p>}
+            <p className="mt-3 text-xs text-muted-foreground"><bdi>{t("plans.calc.note")}</bdi></p>
+            {!canChange && <p className="mt-1 text-xs text-muted-foreground"><bdi>{t("plans.askOwner")}</bdi></p>}
 
             {custom && <CustomPlan name={planName(custom.plan, language)} />}
         </section>
@@ -191,7 +191,7 @@ function PlanHighlights({ plan, below }: { plan: PlanLimitsData; below: string |
             <>
                 <Feature icon={<Truck className="h-4 w-4" />}>{t("plans.start.orders")}</Feature>
                 {plan.max_products >= 0 && (
-                    <Feature icon={<Package className="h-4 w-4" />}>{t("plans.start.products", { count: plan.max_products })}</Feature>
+                    <Feature icon={<Package className="h-4 w-4" />}><bdi>{t("plans.start.products", { count: plan.max_products })}</bdi></Feature>
                 )}
                 <Feature icon={<ShieldCheck className="h-4 w-4" />}>{t("plans.start.shield")}</Feature>
             </>
@@ -202,7 +202,7 @@ function PlanHighlights({ plan, below }: { plan: PlanLimitsData; below: string |
     return (
         <>
             {below && (
-                <li className="pt-1 text-xs font-semibold text-muted-foreground">{t("plans.includes.prev", { plan: planName(below, language) })}</li>
+                <li className="pt-1 text-xs font-semibold text-muted-foreground"><bdi>{t("plans.includes.prev", { plan: planName(below, language) })}</bdi></li>
             )}
             {tools.map((tool) => (
                 <Feature key={tool} icon={tool === "claude.mcp" ? <Sparkles className="h-4 w-4" /> : <Plus className="h-4 w-4" />}>
@@ -285,7 +285,7 @@ function PlanAction({
         return (
             <p className={badge}>
                 <Clock className="h-4 w-4" />
-                {pendingAt ? t("plans.startsOn", { date: formatBillingDate(pendingAt, language) }) : t("plans.chosen")}
+                <bdi>{pendingAt ? t("plans.startsOn", { date: formatBillingDate(pendingAt, language) }) : t("plans.chosen")}</bdi>
             </p>
         );
     }
@@ -308,7 +308,7 @@ function PlanAction({
                 ink ? cn(PLAN_BUTTON_ON_INK, "font-bold") : "bg-foreground text-background transition-opacity hover:opacity-90",
             )}
         >
-            {t(isChosen ? "plans.keep" : "plans.choose", { plan: name })}
+            <bdi>{t(isChosen ? "plans.keep" : "plans.choose", { plan: name })}</bdi>
         </button>
     );
 }
@@ -324,7 +324,7 @@ function CustomPlan({ name }: { name: string }) {
                 </div>
                 <div>
                     <p className="text-sm font-bold text-foreground">{name}</p>
-                    <p className="text-xs text-muted-foreground">{t("plans.custom.body")}</p>
+                    <p className="text-xs text-muted-foreground"><bdi>{t("plans.custom.body")}</bdi></p>
                 </div>
             </div>
             <button

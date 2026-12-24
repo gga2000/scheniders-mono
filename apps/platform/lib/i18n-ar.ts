@@ -14,6 +14,7 @@ import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
 import { androidAppTranslations } from "@/lib/i18n-android-app";
 import { manyItemsTranslations } from "@/lib/i18n-many-items";
 import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
+import { financeAdvancedTranslations } from "@/lib/i18n-finance-advanced";
 import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
 import { adsTranslations } from "@/lib/i18n-ads";
 import { planTranslations } from "@/lib/i18n-plans";
@@ -40,6 +41,7 @@ export const ar: Record<string, string> = {
     ...androidAppTranslations("ar"),
     ...manyItemsTranslations("ar"),
     ...financeSummaryTranslations("ar"),
+    ...financeAdvancedTranslations("ar"),
     ...reportsSummaryTranslations("ar"),
     ...adsTranslations("ar"),
     ...planTranslations("ar"),
@@ -7207,6 +7209,8 @@ export const ar: Record<string, string> = {
     "billing.invoices.soFar": "لحد هسه",
     "billing.invoices.error": "ما كدرنا نحمّل هاي الفاتورة. جرّب مرة ثانية.",
     "billing.tx.empty": "ماكو حركات بعد",
+    "billing.tx.showAll": "اعرض كل الحركات ({count})",
+    "billing.tx.showLess": "اعرض أقل",
     "billing.tx.topup": "شحن",
     "billing.tx.delivered": "طلب مُسلَّم #{id}",
     "billing.tx.monthly": "الاشتراك الشهري",
@@ -8051,6 +8055,7 @@ export const ar: Record<string, string> = {
 
     // ── Search ──
     "search.placeholder": "ابحث عن طلب أو زبون أو منتج",
+    "search.goTo": "وين تريد تروح؟",
     "search.in": "في",
     "search.noResults": "ماكو نتائج لـ",
     "search.customerOrders": "{count} طلب",

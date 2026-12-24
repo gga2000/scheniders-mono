@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
-import { logAdminActionOnce } from "@/lib/activity-logger";
 import { notAnId } from "@/lib/route-id";
-import { receiptShop } from "@/lib/topup-receipt-shop";
 import { staleTabWords } from "@/lib/saved-once";
 import { transferNoSchema, transferRepeatSchema } from "@/lib/topup-queue";
 
@@ -20,9 +18,10 @@ const resultSchema = z.object({
  * staff read off a receipt (money desk q5): { transfer_no }, empty to clear
  * it. The database cleans it (Arabic digits, spaces, dashes, hidden marks)
  * and answers with every other receipt, from any shop, that carries the same
- * number, so one transfer is not credited twice. Logged as
- * set_transfer_number, once per press: a save again after a lost answer
- * writes the row only when the first save's row is not on record.
+ * number, so one transfer is not credited twice. Taking a receipt off a
+ * number that was already credited needs a super admin (403). The database
+ * writes the set_transfer_number row itself, with the old and the new number,
+ * whenever the number changes; saving the same number again adds none.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdminPermission(request, "check_payments");
@@ -39,9 +38,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   try {
     const supabase = createAdminClient();
-    const tenantId = await receiptShop(supabase, id);
-    if (!tenantId) return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
-
     const { data, error } = await supabase.rpc("admin_topup_set_transfer_no", {
       _request_id: id,
       _admin_id: auth.user.id,
@@ -51,26 +47,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const result = resultSchema.parse(data);
 
     if (result.success) {
-      const transferNo = result.transfer_no ?? null;
-      const repeats = result.repeats ?? [];
-      await logAdminActionOnce(
-        auth,
-        "set_transfer_number",
-        { requestId: parsed.data.request_id, repeat: true, idKey: "press_id" },
-        {
-          tenantId,
-          details: {
-            request_id: id,
-            transfer_no: transferNo,
-            same_number_receipts: repeats.length,
-            other_shop_receipts: repeats.filter((other) => !other.same_shop).length,
-          },
-        },
-      );
-      return NextResponse.json({ ok: true, transfer_no: transferNo, repeats });
+      return NextResponse.json({ ok: true, transfer_no: result.transfer_no ?? null, repeats: result.repeats ?? [] });
     }
     if (result.error === "bad_number") {
       return NextResponse.json({ error: "A transfer number is 4 to 40 letters and digits" }, { status: 400 });
+    }
+    if (result.error === "repeat_needs_super_admin") {
+      return NextResponse.json(
+        { error: "This number is on a receipt that was already credited. Only a super admin can change it." },
+        { status: 403 },
+      );
     }
     if (result.error === "already_decided") {
       return NextResponse.json({ error: "This receipt was already decided." }, { status: 409 });

@@ -348,14 +348,14 @@ export function TillPage() {
                     </span>
                     {activeShops.length === 0 ? (
                         <>
-                            <p className="text-lg font-semibold text-foreground">{t("till.top.noShops")}</p>
+                            <p className="text-lg font-semibold text-foreground"><bdi>{t("till.top.noShops")}</bdi></p>
                             <Link href="/till/shops" className="inline-flex h-12 items-center rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-[#E5243B] dark:text-white">
                                 {t("till.shops.addFirst")}
                             </Link>
                         </>
                     ) : (
                         <>
-                            <p className="text-lg font-semibold text-foreground">{t("till.top.whichShop")}</p>
+                            <p className="text-lg font-semibold text-foreground"><bdi>{t("till.top.whichShop")}</bdi></p>
                             <div className="flex flex-wrap justify-center gap-2">
                                 {activeShops.map((s) => (
                                     <button

@@ -178,7 +178,7 @@ export function TopupForm({ onDone, suggestion = null }: { onDone: () => void; s
                 ) : (
                     <div className="space-y-2">
                         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
-                            {t("billing.topup.noNumber")}
+                            <bdi>{t("billing.topup.noNumber")}</bdi>
                         </p>
                         <ContactSupportButton errorCode="billing.topup.noNumber" errorMessage={t("billing.topup.noNumber")} />
                     </div>
@@ -213,18 +213,18 @@ export function TopupForm({ onDone, suggestion = null }: { onDone: () => void; s
                     onChange={(e) => setAmount(e.target.valueAsNumber)}
                     className="w-full rounded-lg border border-(--card-border) bg-background px-3 py-2 text-sm tabular-nums"
                 />
-                {!amountOk && <p className="mt-1 text-xs text-red-600">{t("billing.topup.amountRange")}</p>}
+                {!amountOk && <p className="mt-1 text-xs text-red-600"><bdi>{t("billing.topup.amountRange")}</bdi></p>}
                 {amountOk && suggestion !== null && (
                     <p className="mt-1 text-xs text-muted-foreground" data-testid="topup-suggested">
-                        {t(suggestion.covers === "month" ? "billing.topup.suggestedMonth" : "billing.topup.suggested", {
+                        <bdi>{t(suggestion.covers === "month" ? "billing.topup.suggestedMonth" : "billing.topup.suggested", {
                             amount: formatIQD(suggestion.amount),
-                        })}
+                        })}</bdi>
                     </p>
                 )}
             </div>
 
             <div>
-                <p className="mb-1 text-xs text-muted-foreground">{t("billing.topup.step2")}</p>
+                <p className="mb-1 text-xs text-muted-foreground"><bdi>{t("billing.topup.step2")}</bdi></p>
                 <input
                     ref={fileInput}
                     type="file"
