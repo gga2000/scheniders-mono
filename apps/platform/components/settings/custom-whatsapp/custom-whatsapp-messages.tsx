@@ -32,16 +32,16 @@ export function CustomWhatsappMessages() {
     // The database lets only the shop's owner or admin pay or switch (is_tenant_admin).
     const isAdmin = isAdminRole(role);
 
-    if (templates.isLoading) return <div className="text-sm text-muted-foreground">{t("common.loading")}</div>;
+    if (templates.isLoading) return <div className="text-sm text-muted-foreground"><bdi>{t("common.loading")}</bdi></div>;
     if (templates.isError || !templates.data) {
-        return <p className="text-sm text-rose-600 dark:text-rose-400">{t("customWa.loadError")}</p>;
+        return <p className="text-sm text-rose-600 dark:text-rose-400"><bdi>{t("customWa.loadError")}</bdi></p>;
     }
     const { priceIqd, slots } = templates.data;
 
     return (
         <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-                {playApp ? t("androidApp.play.customWaHint") : t("customWa.hint", { price: formatIQD(priceIqd) })}
+                <bdi>{playApp ? t("androidApp.play.customWaHint") : t("customWa.hint", { price: formatIQD(priceIqd) })}</bdi>
             </p>
             <div className="grid gap-3">
                 {CUSTOM_TEMPLATE_PURPOSES.map((purpose) => (
@@ -58,7 +58,7 @@ export function CustomWhatsappMessages() {
             {isDemo ? (
                 <p className="text-xs text-muted-foreground">{t("customWa.problem.demo")}</p>
             ) : (
-                !isAdmin && <p className="text-xs text-muted-foreground">{t("customWa.ownerOnly")}</p>
+                !isAdmin && <p className="text-xs text-muted-foreground"><bdi>{t("customWa.ownerOnly")}</bdi></p>
             )}
             {editing && !playApp && (
                 <CustomTemplateEditor

@@ -72,7 +72,7 @@ export function TillLogCard({ shops, members }: { shops: Shop[]; members: TillMe
             </div>
 
             {events.isError ? (
-                <p className="text-sm text-muted">{t("till.log.loadFailed")}</p>
+                <p className="text-sm text-muted"><bdi>{t("till.log.loadFailed")}</bdi></p>
             ) : events.isPending ? (
                 <div className="h-32 animate-pulse rounded-2xl bg-[var(--card-border)]/40" aria-busy="true" />
             ) : shown.length === 0 ? (

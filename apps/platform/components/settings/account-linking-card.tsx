@@ -70,9 +70,9 @@ export function AccountLinkingCard() {
                         <div className="min-w-0">
                             <p className="text-sm font-medium text-foreground">Google</p>
                             <p className="text-xs text-muted-foreground">
-                                {googleLinked
+                                <bdi>{googleLinked
                                     ? t("settings.signin.googleOn")
-                                    : t("settings.signin.googleOff")}
+                                    : t("settings.signin.googleOff")}</bdi>
                             </p>
                         </div>
                     </div>
@@ -86,7 +86,7 @@ export function AccountLinkingCard() {
                             disabled={linking}
                             className="inline-flex items-center justify-center rounded-xl border-2 border-(--card-border) bg-background px-4 h-9 text-sm font-semibold text-foreground hover:bg-(--pastel-mint) hover:text-teal-800 transition-colors disabled:opacity-50 shrink-0"
                         >
-                            {linking ? t("settings.signin.connecting") : t("settings.signin.connect")}
+                            <bdi>{linking ? t("settings.signin.connecting") : t("settings.signin.connect")}</bdi>
                         </button>
                     )}
                 </div>

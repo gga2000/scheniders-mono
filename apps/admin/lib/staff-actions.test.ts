@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { staffActionText, staffLogSummary, toStaffAction } from "./staff-actions";
+import { detailsFor, staffActionText, staffLogSummary, toStaffAction } from "./staff-actions";
 
 describe("staffActionText", () => {
   it("uses the shop list's words for a shop step", () => {
@@ -247,5 +247,33 @@ describe("toStaffAction", () => {
   it("keeps a shop that is gone, without a name, and no shop for a console step", () => {
     expect(toStaffAction({ ...row, tenant_id: "s1", tenant: null }).shop).toEqual({ id: "s1", name: null });
     expect(toStaffAction({ ...row, tenant_id: null, tenant: null }).shop).toBeNull();
+  });
+});
+
+describe("detailsFor (security audit, 24 Dec)", () => {
+  const me = { id: "noor", role: "support_staff" as const };
+  const boss = { id: "ali", role: "super_admin" as const };
+  const task = { action: "staff_task_given", admin_user_id: "ali", details: { task_id: "t", to: "karrar", title: "Talk to Noor about pay" } };
+  const view = { action: "save_merchant_view", admin_user_id: "karrar", details: { view_id: "v", name: "Shops I may lose", shared: false } };
+
+  it("keeps a colleague's task title and private view name from support staff", () => {
+    expect(detailsFor(me, task)).toEqual({ task_id: "t", to: "karrar" });
+    expect(detailsFor(me, view)).toEqual({ view_id: "v", shared: false });
+    expect(detailsFor(me, { ...view, action: "delete_merchant_view" })).toEqual({ view_id: "v", shared: false });
+  });
+
+  it("shows them to a super admin, to the people in them, and when the view is shared", () => {
+    expect(detailsFor(boss, task)).toBe(task.details);
+    expect(detailsFor(boss, view)).toBe(view.details);
+    expect(detailsFor({ ...me, id: "karrar" }, task)).toBe(task.details);
+    expect(detailsFor({ ...me, id: "karrar" }, view)).toBe(view.details);
+    const shared = { ...view, details: { ...view.details, shared: true } };
+    expect(detailsFor(me, shared)).toBe(shared.details);
+  });
+
+  it("leaves every other row as it is", () => {
+    const row = { action: "extend_trial", admin_user_id: "ali", details: { days: 7, title: "x", name: "y" } };
+    expect(detailsFor(me, row)).toBe(row.details);
+    expect(detailsFor(me, { ...row, details: null })).toBeNull();
   });
 });

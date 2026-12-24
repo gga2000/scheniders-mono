@@ -38,7 +38,7 @@ export function BatchAnalytics({ batches, summary, loading, error, onRefresh }: 
             <ReportCard title={t("reports.batch.title")} testId="reports-batches">
                 <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-muted" role="status">
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                    {t("reports.batch.loading")}
+                    <bdi>{t("reports.batch.loading")}</bdi>
                 </div>
             </ReportCard>
         );

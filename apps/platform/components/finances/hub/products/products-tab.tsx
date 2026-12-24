@@ -242,7 +242,7 @@ function UnitEconomicsTable({ rows }: { rows: SkuRow[] }) {
         >
             {rows.length === 0 ? (
                 <div className="py-12 text-center text-sm text-muted">
-                    {t("finances.products.table.empty")}
+                    <bdi>{t("finances.products.table.empty")}</bdi>
                 </div>
             ) : (
                 <>
@@ -335,7 +335,7 @@ function UnitEconomicsTable({ rows }: { rows: SkuRow[] }) {
                                 onClick={() => setShowAll(s => !s)}
                                 className="text-[12px] text-muted hover:text-foreground font-medium px-3 py-1.5 rounded-lg hover:bg-[var(--background)] transition-colors"
                             >
-                                {showAll ? t("finances.products.table.showLess") : t("finances.products.table.showAll", { count: filtered.length })}
+                                <bdi>{showAll ? t("finances.products.table.showLess") : t("finances.products.table.showAll", { count: filtered.length })}</bdi>
                             </button>
                         </div>
                     )}

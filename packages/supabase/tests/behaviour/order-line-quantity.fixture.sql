@@ -13,12 +13,23 @@ END;
 $roles$;
 
 CREATE TABLE public.tenants (id uuid PRIMARY KEY);
-CREATE TABLE public.products (id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants (id));
+CREATE TABLE public.products (
+    id uuid PRIMARY KEY,
+    tenant_id uuid NOT NULL REFERENCES public.tenants (id),
+    is_archived boolean NOT NULL DEFAULT false,
+    is_visible boolean NOT NULL DEFAULT true,
+    bestseller_rank smallint
+);
 CREATE TABLE public.product_variants (id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants (id));
 CREATE TABLE public.orders (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL REFERENCES public.tenants (id),
-    items jsonb
+    items jsonb,
+    price numeric,
+    status text NOT NULL DEFAULT 'new',
+    take_kind text,
+    is_test boolean,
+    created_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE public.merchant_guide_progress (

@@ -36,13 +36,13 @@ export function BillingLockScreen({ lock }: { lock: BillingLock }) {
                 <p className="mb-2 text-sm text-muted-foreground">{body}</p>
                 {lock.previous_store && (
                     <p className="mb-2 text-sm text-muted-foreground" data-testid="billing-lock-previous-store">
-                        {t(playApp ? "androidApp.play.previousStoreHelp" : "billing.lock.previousStoreHelp")}
+                        <bdi>{t(playApp ? "androidApp.play.previousStoreHelp" : "billing.lock.previousStoreHelp")}</bdi>
                     </p>
                 )}
                 <p className="mb-1 text-sm font-medium tabular-nums text-foreground" data-testid="billing-lock-price">
-                    {lock.plan
+                    <bdi>{lock.plan
                         ? t("billing.lock.planPrice", { plan: planName(lock.plan, language), amount })
-                        : t("billing.lock.price", { amount })}
+                        : t("billing.lock.price", { amount })}</bdi>
                 </p>
                 {lock.can_pay && !playApp ? (
                     <Link
@@ -68,7 +68,7 @@ export function BillingLockScreen({ lock }: { lock: BillingLock }) {
                     errorCode={billingLockTitleKey(lock)}
                     errorMessage={`${title} ${body}`}
                 />
-                <p className="mt-4 text-xs text-muted-foreground">{t("billing.lock.stillOpen")}</p>
+                <p className="mt-4 text-xs text-muted-foreground"><bdi>{t("billing.lock.stillOpen")}</bdi></p>
             </div>
             <TrialReportSlot place="lock" lockReason={lock.reason} className="w-full max-w-md" />
         </div>

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { ProfitSummary } from "@/types/expense";
 import { formatIQD } from "@/lib/utils";
+import { useLanguage } from "@/hooks/use-language";
 
 // Shared components
 import { StatusBox } from "./shared/StatusBox";
@@ -22,47 +23,49 @@ interface ProfitSummaryCardsProps {
 }
 
 export function ProfitSummaryCards({ summary }: ProfitSummaryCardsProps) {
+    const { t } = useLanguage();
+    const share = (amount: number) => (summary.totalRevenue > 0 ? (amount / summary.totalRevenue) * 100 : 0);
     const revenueAfterDelivery = summary.totalRevenue - summary.totalDeliveryCost;
     const isNetProfitable = summary.netProfit >= 0;
 
     // Cost breakdown data
     const costs = [
         {
-            label: "Product Cost",
+            label: t("finadv.cost.product"),
             amount: summary.totalProductCost,
-            percentage: (summary.totalProductCost / summary.totalRevenue) * 100,
+            percentage: share(summary.totalProductCost),
             color: "#F59E0B", // Amber
         },
         {
-            label: "Delivery",
+            label: t("finadv.cost.delivery"),
             amount: summary.totalDeliveryCost,
-            percentage: (summary.totalDeliveryCost / summary.totalRevenue) * 100,
+            percentage: share(summary.totalDeliveryCost),
             color: "#3B82F6", // Blue
         },
         {
-            label: "Packaging",
+            label: t("finadv.cost.packaging"),
             amount: summary.totalPackagingCost,
-            percentage: (summary.totalPackagingCost / summary.totalRevenue) * 100,
+            percentage: share(summary.totalPackagingCost),
             color: "#8B5CF6", // Purple
         },
         {
-            label: "Samples (Vials + Perfume)",
+            label: t("finadv.cost.samples"),
             amount: summary.totalVialCost + summary.totalSamplePerfumeCost,
-            percentage: ((summary.totalVialCost + summary.totalSamplePerfumeCost) / summary.totalRevenue) * 100,
+            percentage: share(summary.totalVialCost + summary.totalSamplePerfumeCost),
             color: "#EC4899", // Pink
         },
         {
-            label: "Sweets",
+            label: t("finadv.cost.sweets"),
             amount: summary.totalSweetsCost,
-            percentage: (summary.totalSweetsCost / summary.totalRevenue) * 100,
+            percentage: share(summary.totalSweetsCost),
             color: "#F97316", // Orange
         },
         ...(summary.marketingCost > 0
             ? [
                   {
-                      label: "Marketing",
+                      label: t("finadv.cost.marketing"),
                       amount: summary.marketingCost,
-                      percentage: (summary.marketingCost / summary.totalRevenue) * 100,
+                      percentage: share(summary.marketingCost),
                       color: "#6366F1", // Indigo
                   },
               ]
@@ -78,27 +81,27 @@ export function ProfitSummaryCards({ summary }: ProfitSummaryCardsProps) {
                         <CheckCircle2 className="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 className="font-semibold text-foreground">Realized Profit</h3>
-                        <p className="text-xs text-muted">Delivered + Completed orders</p>
+                        <h3 className="font-semibold text-foreground">{t("finadv.done.title")}</h3>
+                        <p className="text-xs text-muted">{t("finadv.done.sub")}</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--background)] border border-[var(--card-border)] text-muted text-sm font-medium">
                     <Package className="w-4 h-4" />
-                    <span className="tabular-nums">{summary.orderCount} orders</span>
+                    <span className="tabular-nums"><bdi>{t("finadv.orders", { count: summary.orderCount })}</bdi></span>
                 </div>
             </div>
 
             {/* Status Grid */}
             <div className="grid grid-cols-2 gap-3 mb-5">
                 <StatusBox
-                    label="Delivered"
+                    label={t("dashboard.pipeline.delivered")}
                     count={summary.deliveredCount}
                     total={summary.orderCount}
                     colorTheme="emerald"
                     delay={0}
                 />
                 <StatusBox
-                    label="Completed"
+                    label={t("dashboard.pipeline.completed")}
                     count={summary.completedCount}
                     total={summary.orderCount}
                     colorTheme="green"
@@ -111,7 +114,7 @@ export function ProfitSummaryCards({ summary }: ProfitSummaryCardsProps) {
                 {/* Total Revenue */}
                 <FinancialMetricRow
                     icon={DollarSign}
-                    label="Total Revenue"
+                    label={t("finadv.sales")}
                     amount={summary.totalRevenue}
                     colorTheme="blue"
                     delay={0.1}
@@ -120,10 +123,10 @@ export function ProfitSummaryCards({ summary }: ProfitSummaryCardsProps) {
                 {/* Revenue After Delivery */}
                 <FinancialMetricRow
                     icon={Minus}
-                    label="Revenue After Delivery"
+                    label={t("finadv.afterDelivery")}
                     amount={revenueAfterDelivery}
                     colorTheme="amber"
-                    subtitle={`Minus ${formatIQD(summary.totalDeliveryCost)} delivery fees`}
+                    subtitle={t("finadv.minusDelivery", { amount: formatIQD(summary.totalDeliveryCost) })}
                     delay={0.12}
                 />
 
@@ -133,10 +136,10 @@ export function ProfitSummaryCards({ summary }: ProfitSummaryCardsProps) {
                 {/* Gross Profit */}
                 <FinancialMetricRow
                     icon={DollarSign}
-                    label="Gross Profit"
+                    label={t("finadv.gross")}
                     amount={summary.grossProfit}
                     colorTheme={summary.grossProfit >= 0 ? "emerald" : "rose"}
-                    subtitle="After operational costs"
+                    subtitle={t("finadv.afterOps")}
                     showPercentage
                     percentageValue={summary.grossProfitMargin}
                     delay={0.2}
@@ -150,11 +153,11 @@ export function ProfitSummaryCards({ summary }: ProfitSummaryCardsProps) {
 
             {/* Primary Result */}
             <PrimaryResultCard
-                title="Net Profit"
+                title={t("finadv.net")}
                 amount={summary.netProfit}
                 margin={summary.netProfitMargin}
                 isPositive={isNetProfitable}
-                description="Revenue - All Costs"
+                description={t("finadv.net.sub")}
             />
         </div>
     );

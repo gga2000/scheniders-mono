@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 
 interface FinanceValueProps {
     value: number;
@@ -50,24 +50,28 @@ export function FinanceValue({
     decimals,
 }: FinanceValueProps) {
     const { t } = useLanguage();
+    const textDir = useTextDir();
     const { body, unit: code } = formatFinance(value, { currency, abbreviate, signed, decimals });
     // The dinar is written د.ع in Arabic; other currency codes stay as they are.
     const unit = code === "IQD" ? t("common.iqd") : code;
 
     return (
-        <span
+        // Isolated in the language's own direction, so the unit sits on the same side of the
+        // number here as in every amount written by formatIQD.
+        <bdi
+            dir={textDir}
             className={cn(
                 "tabular-nums",
                 compact ? "font-semibold" : "font-bold",
                 className
             )}
         >
-            {body}
+            <bdi dir="ltr">{body}</bdi>
             {unit && (
-                <span className={cn("ml-1 font-medium opacity-60", compact ? "text-[max(11px,0.75em)]" : "text-[max(11px,0.6em)]")}>
+                <span className={cn("ms-1 font-medium opacity-75", compact ? "text-[max(11px,0.75em)]" : "text-[max(11px,0.6em)]")}>
                     {unit}
                 </span>
             )}
-        </span>
+        </bdi>
     );
 }

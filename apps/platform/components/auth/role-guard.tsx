@@ -133,14 +133,14 @@ export function PageGuard({
                     {user && !role && (
                         <div className="mt-6 text-center">
                             <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                                {t("auth.denied.retryHint")}
+                                <bdi>{t("auth.denied.retryHint")}</bdi>
                             </p>
                             <button
                                 onClick={handleRetry}
                                 disabled={isRetrying}
                                 className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white rounded-lg font-medium transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                {isRetrying ? t("auth.denied.retrying") : t("auth.denied.retry")}
+                                <bdi>{isRetrying ? t("auth.denied.retrying") : t("auth.denied.retry")}</bdi>
                             </button>
                         </div>
                     )}

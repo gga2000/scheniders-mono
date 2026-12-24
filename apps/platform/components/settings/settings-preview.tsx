@@ -7,8 +7,8 @@ import { Eye } from "lucide-react";
  */
 export function SettingsWithPreview({ preview, children }: { preview: ReactNode; children: ReactNode }) {
     return (
-        <div className="flex items-start gap-4">
-            <div className="min-w-0 flex-1 space-y-4">{children}</div>
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+            <div className="min-w-0 space-y-4 xl:flex-1">{children}</div>
             {preview}
         </div>
     );
@@ -29,7 +29,7 @@ export function SettingsPreviewPane({
     children: ReactNode;
 }) {
     return (
-        <aside aria-label={title} className="pastel-card sticky top-0 w-80 shrink-0 self-start p-4">
+        <aside aria-label={title} className="pastel-card w-full p-4 xl:sticky xl:top-0 xl:w-80 xl:shrink-0 xl:self-start">
             <div className="mb-3 flex items-center justify-between gap-2">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                     <Eye className="h-4 w-4 text-muted-foreground" />
