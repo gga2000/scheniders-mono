@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdminFromRequest } from "@/lib/api-auth";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { readStaffProfiles, staffNames } from "@/lib/staff-names";
+import { readShopStopFacts } from "@/lib/shop-stop-read";
 import { DESK_PAGE_SIZE, deskAnswerSchema, deskQuerySchema, type DeskAnswer } from "@/lib/subscription-desk";
 
 /**
@@ -38,10 +39,18 @@ export async function GET(request: NextRequest) {
     }
 
     // The shop's named staff member, by the name their steps show.
-    const names = staffNames(await readStaffProfiles(supabase, parsed.data.shops.map((s) => s.owner_admin_id)));
+    const [profiles, stopFacts] = await Promise.all([
+      readStaffProfiles(supabase, parsed.data.shops.map((s) => s.owner_admin_id)),
+      readShopStopFacts(supabase, parsed.data.shops.map((s) => s.id)),
+    ]);
+    const names = staffNames(profiles);
     const answer: DeskAnswer = {
       ...parsed.data,
-      shops: parsed.data.shops.map((s) => ({ ...s, owner_name: s.owner_admin_id ? (names.get(s.owner_admin_id) ?? null) : null })),
+      shops: parsed.data.shops.map((s) => ({
+        ...s,
+        owner_name: s.owner_admin_id ? (names.get(s.owner_admin_id) ?? null) : null,
+        stop_facts: stopFacts?.get(s.id) ?? null,
+      })),
       page,
       limit: DESK_PAGE_SIZE,
     };

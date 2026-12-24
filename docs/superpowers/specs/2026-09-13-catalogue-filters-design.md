@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-09-13. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # The catalogue: filters, sort, and a way to stop scrolling
 
 **Date:** 2026-09-13

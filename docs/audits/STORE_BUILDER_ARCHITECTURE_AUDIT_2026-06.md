@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-06. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Store / Website Builder — Architecture & V1↔V2 Audit
 
 **Audit date:** 2026-06-04

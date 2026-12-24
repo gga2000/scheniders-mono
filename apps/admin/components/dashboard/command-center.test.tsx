@@ -11,7 +11,7 @@ const dashboard = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
 vi.mock("@/hooks/use-dashboard-v2", () => ({ useDashboardV2: () => dashboard.state }));
 // The widgets draw the numbers; this test is about the line over them.
 vi.mock("@/components/dashboard/seed-automation-toggle", () => ({ SeedAutomationToggle: () => null }));
-vi.mock("@/components/dashboard/goal-line", () => ({ DashboardGoalLine: () => null }));
+vi.mock("@/components/dashboard/top-band", () => ({ DashboardTopBand: () => "WHAT NEEDS YOU" }));
 vi.mock("@/components/merchants/merchant-watchlist-widget", () => ({ MerchantWatchlistWidget: () => null }));
 vi.mock("@/components/dashboard/activity-feed", () => ({ ActivityFeed: () => null }));
 
@@ -32,6 +32,11 @@ describe("Home after a failed re-read", () => {
     const html = draw({ isError: true, isRefetchError: true, error: new Error("fetch failed") });
     expect(html).toContain("Could not refresh the dashboard. These numbers are from 18:42.");
     expect(html).toContain("Dashboard");
+  });
+
+  it("keeps what needs staff on top when the page's own numbers never landed", () => {
+    const html = draw({ isError: true, data: undefined, error: new Error("fetch failed") });
+    expect(html).toContain("WHAT NEEDS YOU");
   });
 
   it("says nothing while the reads work", () => {

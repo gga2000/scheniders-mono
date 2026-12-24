@@ -144,7 +144,7 @@ describe("gifts template", () => {
         expect(colors.surface_alt).toBe("#f1e9f5");
         expect(colors.ink).toBe("#2b2233");
         expect(colors.primary).toBe("#6f4aa8");
-        expect(typography.display_ar).toBe("Reem Kufi");
+        expect(typography.display_ar).toBe("Beiruti");
     });
 
     it("is what a flower or gift seller starts from", () => {

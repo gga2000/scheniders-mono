@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-02. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Out-of-scope findings — surfaced 2026-09-02 during the Dashboard audit's R1
 
 These were found by `/code-review high` while reviewing the **Dashboard R1 (SEC-D1)** diff. **None of them are dashboard findings and none were touched** — scope discipline (audit prompt §10). They belong to commit `165476f2` ("honest numbers", merged as PR #63) and to other pre-existing uncommitted work.

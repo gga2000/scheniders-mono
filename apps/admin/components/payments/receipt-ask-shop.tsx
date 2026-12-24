@@ -16,6 +16,8 @@ import {
   receiptQuestionText,
   type ReceiptQuestionTopic,
 } from "@/lib/receipt-questions";
+import { formatWhen } from "@/lib/format";
+import { useTopupRowPatch } from "@/hooks/use-topup-row-patch";
 import type { TopupQueueItem } from "@/lib/topup-queue";
 
 /**
@@ -24,7 +26,7 @@ import type { TopupQueueItem } from "@/lib/topup-queue";
  * staff may edit, then open in WhatsApp. Opening it notes the question on the
  * shop's timeline; a note that fails says so and never stops the message.
  */
-export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
+export function ReceiptAskShop({ row, now }: { row: TopupQueueItem; now: number }) {
   const t = useT();
   const lang = useConsoleLang();
   const ar = lang === "ar";
@@ -33,6 +35,7 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
   const number = ownerWhatsAppNumber(row.contact_phone);
   const saveOnce = useSaveOnce();
   const { overrides } = useStaffTexts();
+  const patchRow = useTopupRowPatch();
   const noted = useMutation({
     mutationFn: (asked: ReceiptQuestionTopic) =>
       saveOnce<unknown>(
@@ -41,6 +44,7 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
         ar ? answerLostWords("سجل المتجر", "ar") : answerLostWords("the shop's timeline"),
         t("Please try again.", "جرّب مرة ثانية."),
       ),
+    onSuccess: (_answer, asked) => patchRow(row.id, () => ({ asked: { topic: asked, at: new Date().toISOString() } })),
   });
   const pick = (next: ReceiptQuestionTopic) => {
     setTopic(next);
@@ -55,6 +59,12 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
         <MessageCircle className="h-3 w-3" />
         {t("Ask the shop", "اسأل المتجر")}
       </h3>
+      {row.asked && (
+        <p className="text-[13px] text-foreground/70" data-testid="receipt-asked">
+          {t("Asked:", "سألناه:")} {(ar ? RECEIPT_QUESTION_LABELS_AR : RECEIPT_QUESTION_LABELS)[row.asked.topic]} ·{" "}
+          {formatWhen(row.asked.at, new Date(now), lang)}
+        </p>
+      )}
       {number === null ? (
         <p className="text-xs text-foreground/70">{t("No owner phone on file", "ماكو رقم صاحب المتجر")}</p>
       ) : (
@@ -67,7 +77,7 @@ export function ReceiptAskShop({ row }: { row: TopupQueueItem }) {
                 aria-pressed={topic === option}
                 onClick={() => pick(option)}
                 className={cn(
-                  "rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors",
+                  "rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
                   topic === option
                     ? "border-foreground bg-foreground text-background"
                     : "border-[var(--card-border)] text-foreground hover:bg-foreground/5",

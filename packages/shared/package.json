@@ -39,6 +39,7 @@
     "./ssrf": "./src/ssrf.ts",
     "./public-fetch": "./src/public-fetch.ts",
     "./refund-words": "./src/refund-words.ts",
+    "./order-status-words": "./src/order-status-words.ts",
     "./same-origin": "./src/same-origin.ts",
     "./service-promises": "./src/service-promises.ts",
     "./road-notice": "./src/road-notice.ts",

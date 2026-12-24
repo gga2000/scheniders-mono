@@ -14,7 +14,7 @@ export default function NotFound() {
   // once it ran, the tab first read "Admin" or the menu page of the address
   // ("Merchants" under /merchants/<id>/extra), round 18.
   return (
-    <NotFoundShell pageName="Page not found">
+    <NotFoundShell pageName={{ en: "Page not found", ar: "الصفحة ما موجودة" }}>
       <ConsoleNotFound />
     </NotFoundShell>
   );

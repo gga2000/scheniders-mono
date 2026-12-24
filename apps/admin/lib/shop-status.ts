@@ -11,6 +11,7 @@ import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import { formatDay, formatDayTime, formatIQD } from "@/lib/format";
 import { isSubscriptionRunning } from "@/lib/shop-actions";
 import { LOCK_REASON_WORDS, LOCK_REASON_WORDS_AR, lockOpensWords, renewalOffOpens } from "@/lib/billing-lock-label";
+import type { ShopStop } from "@/lib/shop-stop";
 import type { ConsoleLang } from "@/lib/console-lang";
 
 export type ShopTone = "paying" | "trial" | "locked" | "paused" | "hold" | "ended" | "internal";
@@ -38,9 +39,20 @@ function shortBy(balance: number, price: number, ar: boolean): string {
     : ` Wallet ${formatIQD(balance)}, short by ${formatIQD(price - balance)}.`;
 }
 
-/** The same, for a charge still to come: an unpaid trial end or renewal locks the shop. */
-function shortByThen(balance: number, price: number, ar: boolean): string {
-  const short = shortBy(balance, price, ar);
+/**
+ * The same, for a charge still to come: an unpaid trial end or renewal locks
+ * the shop. With its stop day read (lib/shop-stop), the order fees until then
+ * are counted, so this line and the shop's card lack the same money.
+ */
+function shortByThen(balance: number, price: number, ar: boolean, stop: ShopStop | null): string {
+  const fees = stop && stop.kind !== "none" ? stop.feesUntil : 0;
+  const lacks = Math.ceil(price + fees - balance);
+  const short =
+    fees > 0 && lacks > 0
+      ? ar
+        ? ` المحفظة ${formatIQD(balance)}، ورسوم الطلبات لوقتها حوالي ${formatIQD(fees)}، ناقصها ${formatIQD(lacks)}.`
+        : ` Wallet ${formatIQD(balance)}, order fees until then about ${formatIQD(fees)}, short by ${formatIQD(lacks)}.`
+      : shortBy(balance, price, ar);
   return short && (ar ? `${short} ينقفل بذاك اليوم إذا ما انضافت فلوس.` : `${short} It locks that day unless money is added.`);
 }
 
@@ -66,7 +78,8 @@ function notRenewed(ends: string, ar: boolean): string {
     : `${ends} and is not charged: renewal is off, so the shop locks with the next daily renewal.`;
 }
 
-export function shopStatusLine(detail: Detail, now: Date = new Date(), lang: ConsoleLang = "en"): ShopStatusLine {
+/** `stop`: the shop's stop day where the page has read it (the shop window); its charge is the one of that day. */
+export function shopStatusLine(detail: Detail, now: Date = new Date(), lang: ConsoleLang = "en", stop: ShopStop | null = null): ShopStatusLine {
   const { tenant, wallet, subscription, billingLock, stoppedBy, paidPlan } = detail;
   const ar = lang === "ar";
   const day = (value: string) => formatDay(value, now, lang);
@@ -74,7 +87,7 @@ export function shopStatusLine(detail: Detail, now: Date = new Date(), lang: Con
   // What the trial's end or the next renewal takes: the plan the shop moves to,
   // with its add-ons. billing_lock_snapshot adds it up as renew_subscription_core
   // charges it; the plan's list price left the add-ons and a waiting plan out.
-  const price = billingLock?.price_iqd ?? 0;
+  const price = stop && stop.kind !== "none" ? stop.charge : (billingLock?.price_iqd ?? 0);
 
   if (billingLock?.locked) {
     const reason = billingLock.reason
@@ -160,8 +173,8 @@ export function shopStatusLine(detail: Detail, now: Date = new Date(), lang: Con
           : `The trial ends on ${day(ends)} and is not charged: renewal is off, so the shop locks then.`
         : ends && price > 0
           ? ar
-            ? `أول سحب ${formatIQD(price)} يوم ${day(ends)}.${shortByThen(balance, price, ar)}`
-            : `First charge ${formatIQD(price)} on ${day(ends)}.${shortByThen(balance, price, ar)}`
+            ? `أول سحب ${formatIQD(price)} يوم ${day(ends)}.${shortByThen(balance, price, ar, stop)}`
+            : `First charge ${formatIQD(price)} on ${day(ends)}.${shortByThen(balance, price, ar, stop)}`
           : null;
     const sentence = ar
       ? ends
@@ -188,8 +201,8 @@ export function shopStatusLine(detail: Detail, now: Date = new Date(), lang: Con
   /** "Next charge 9,000 IQD on Thu 19 Nov." with what the wallet lacks. */
   const chargeOn = (which: "First" | "Next") =>
     ar
-      ? `${chargeWord(which, ar)} ${formatIQD(price)} يوم ${day(end)}.${shortByThen(balance, price, ar)}`
-      : `${which} charge ${formatIQD(price)} on ${day(end)}.${shortByThen(balance, price, ar)}`;
+      ? `${chargeWord(which, ar)} ${formatIQD(price)} يوم ${day(end)}.${shortByThen(balance, price, ar, stop)}`
+      : `${which} charge ${formatIQD(price)} on ${day(end)}.${shortByThen(balance, price, ar, stop)}`;
 
   // A running month with no charge behind it is free time: a converted lead,
   // free days, a free unlock. The Paying page leaves such a shop out, and the

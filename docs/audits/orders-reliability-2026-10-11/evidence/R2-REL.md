@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # R2 — RELEASE/ENV root cause (read-only; data in scratchpad/r2-rel/)
 
 ## Env matrix

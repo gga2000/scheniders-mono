@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-16. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Scheniders — SOTA & OMS Gap Assessment
 
 **Date:** 2026-09-16 · **Branch at time of run:** `feat/notifications-overhaul`
