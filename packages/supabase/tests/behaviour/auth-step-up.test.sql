@@ -693,17 +693,21 @@ INSERT INTO auth.users (id, email, encrypted_password, confirmation_sent_at, ema
   ('a0000000-0000-4000-8000-0000000000d9', 'unopened@example.com', 'hash', now(), NULL, NULL, NULL, '{}');
 DO $mailbox$
 DECLARE
-    got text;
+    got text := '';
+    login uuid;
 BEGIN
-    SELECT string_agg(right(u.id::text, 1), '' ORDER BY u.id) INTO got
-      FROM auth.users u
-     WHERE u.id::text LIKE 'a0000000-0000-4000-8000-0000000000d_' AND public.auth_mailbox_proven(u.id);
+    -- The server calls these as the service role, which may not read auth.users.
+    SET LOCAL ROLE service_role;
+    FOR login IN SELECT ('a0000000-0000-4000-8000-0000000000d' || n)::uuid FROM regexp_split_to_table('123456789a', '') WITH ORDINALITY AS t(n, i) ORDER BY i LOOP
+        IF public.auth_mailbox_proven(login) THEN got := got || right(login::text, 1); END IF;
+    END LOOP;
     IF got IS DISTINCT FROM '2347' THEN RAISE EXCEPTION 'mailbox proven for %, expected 2347', got; END IF;
     IF public.auth_mailbox_proven('a0000000-0000-4000-8000-0000000000ff') THEN RAISE EXCEPTION 'an unknown login is proven'; END IF;
     IF NOT public.auth_invite_link_is_fresh('fresh-token') THEN RAISE EXCEPTION 'a new invite is not fresh'; END IF;
     IF public.auth_invite_link_is_fresh('made-token') OR public.auth_invite_link_is_fresh('') OR public.auth_invite_link_is_fresh('nope') THEN
         RAISE EXCEPTION 'a link to a login with a password, or no link, is fresh';
     END IF;
+    RESET ROLE;
     IF has_function_privilege('authenticated', 'public.auth_mailbox_proven(uuid)', 'EXECUTE')
        OR has_function_privilege('anon', 'public.auth_invite_link_is_fresh(text)', 'EXECUTE') THEN
         RAISE EXCEPTION 'the browser can ask about logins';

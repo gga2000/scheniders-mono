@@ -667,14 +667,13 @@ EXCEPTION WHEN insufficient_privilege THEN
   PERFORM set_config('tt.b01_overlap', SQLERRM, false);
 END $$;
 RESET ROLE;
-SET ROLE service_role;
 DO $$ BEGIN
+  SET LOCAL ROLE service_role;
   PERFORM public.trial_check_run('c0000000-0000-4000-8000-000000000009');
   PERFORM set_config('tt.b01_server', 'ran', false);
 EXCEPTION WHEN insufficient_privilege THEN
   PERFORM set_config('tt.b01_server', SQLERRM, false);
 END $$;
-RESET ROLE;
 REVOKE EXECUTE ON FUNCTION public.trial_check_run(uuid), public.trial_customer_overlap(uuid) FROM authenticated, service_role;
 SELECT pg_temp.check(current_setting('tt.b01_run') = 'not allowed', 'a merchant ran trial_check_run: ' || current_setting('tt.b01_run'));
 SELECT pg_temp.check(current_setting('tt.b01_overlap') = 'not allowed', 'a merchant compared customers: ' || current_setting('tt.b01_overlap'));
