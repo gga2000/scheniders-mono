@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo } from "react";
+import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useLanguage } from "@/hooks/use-language";
 import { useStoreOverview } from "@/hooks/use-store-overview";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
@@ -9,7 +10,6 @@ import { storeLogStart, storeOverviewMetrics, type OverviewMetric, type Overview
 import { formatChartDayMonth, type DateRangeKey } from "@/lib/analytics/dashboard-calculations";
 import { FINANCIAL_MASK, formatIQD } from "@/lib/utils";
 import { BentoCard } from "./bento-card";
-import { CountUp } from "./count-up";
 import { Delta } from "./delta";
 import { smoothPath, type Pt } from "./chart-geometry";
 
@@ -93,7 +93,7 @@ function MetricCard({ metric, order, moneyOn, range, period }: { metric: Overvie
             <div className="flex items-end justify-between gap-3">
                 <div className="min-w-0">
                     <p className="m-0 truncate text-[28px] font-semibold leading-none tracking-[-0.03em] text-foreground">
-                        {hidden ? FINANCIAL_MASK : <CountUp value={metric.value} format={FORMAT[metric.key]} />}
+                        {hidden ? FINANCIAL_MASK : <RollingNumber from={0} value={metric.value} format={FORMAT[metric.key]} />}
                     </p>
                     {/* A money delta would leak the hidden figure, so it hides with it (COR-D7). */}
                     <p className="m-0 mt-2 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[var(--foreground-muted)]">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { RollingNumber } from "@scheniders/ui/rolling-number";
 import type { DateRangeKey } from "@/lib/analytics/dashboard-calculations";
 import { useLanguage } from "@/hooks/use-language";
 import { useTrendFacts } from "@/hooks/use-dashboard-order-facts";
@@ -17,7 +18,6 @@ import {
     type RegionId,
 } from "@/lib/analytics/dashboard-bento";
 import { BentoCard } from "./bento-card";
-import { CountUp } from "./count-up";
 import { Delta } from "./delta";
 import { GovernorateTreemap, type TreemapTile } from "./governorate-treemap";
 import { useChartTooltip } from "./chart-tooltip";
@@ -135,7 +135,7 @@ export function GovernorateCard({ range }: { range: DateRangeKey }) {
                                     <bdi>{t(PERIOD_KEY[p])}</bdi>
                                 </span>
                                 <span className="mt-1.5 flex items-baseline gap-1.5 font-mono text-[28px] font-medium leading-none tracking-[-0.04em] tabular-nums text-foreground">
-                                    <CountUp value={periods[p].total} />
+                                    <RollingNumber from={0} value={periods[p].total} />
                                     <Delta pct={periods[p].deltaPct} className="self-center text-xs" />
                                 </span>
                                 <span className="mt-1.5 block text-xs tracking-[-0.01em] text-[var(--foreground-muted)]">

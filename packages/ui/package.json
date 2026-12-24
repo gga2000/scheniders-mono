@@ -31,6 +31,7 @@
     "./thumb-img": "./src/thumb-img.tsx",
     "./drawn-tick": "./src/drawn-tick.tsx",
     "./motion": "./src/motion.ts",
+    "./rolling-number": "./src/rolling-number.tsx",
     "./rail-stack": "./src/rail-stack.tsx",
     "./styles": "./src/styles/index.css"
   },

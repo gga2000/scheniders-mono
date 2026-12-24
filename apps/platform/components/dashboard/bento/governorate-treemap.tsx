@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useElementSize } from "@/hooks/use-element-size";
 import { squarify } from "./chart-geometry";
 import { formatShare } from "@/lib/utils";
-import { CountUp } from "./count-up";
 import type { TooltipContent } from "./chart-tooltip";
 
 export interface TreemapTile {
@@ -92,7 +92,7 @@ export function GovernorateTreemap({ tiles, label, describe, onTip, onTipEnd }: 
                         {showValue && (
                             <div className="flex items-end justify-between gap-1.5">
                                 <span className="font-mono font-medium leading-[.9] tracking-[-0.04em] tabular-nums" style={{ fontSize }}>
-                                    <CountUp value={r.value} durationMs={900} />
+                                    <RollingNumber from={0} value={r.value} />
                                 </span>
                                 {showShare && (
                                     <span className="rounded-md bg-black/80 px-[5px] py-[3px] font-mono text-[10px] font-medium tracking-[-0.02em] text-white">{share}</span>

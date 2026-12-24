@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useDashboardMonthlySales } from "@/hooks/use-dashboard-monthly-sales";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
@@ -8,7 +9,6 @@ import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-qu
 import { monthValue, seasonality, type MonthlySales, type RevenueMeasure } from "@/lib/analytics/dashboard-bento";
 import { formatIQD } from "@/lib/utils";
 import { BentoCard } from "./bento-card";
-import { CountUp } from "./count-up";
 import { Delta } from "./delta";
 import { Segmented } from "./segmented";
 import { SeasonalityRadar } from "./seasonality-radar";
@@ -101,13 +101,13 @@ export function SeasonalityCard() {
                         <div>
                             <div className="text-[13px] tracking-[-0.01em] text-[var(--foreground-muted)]">{t("dashboard.bento.monthlyAvg")}</div>
                             <div className="mt-1.5 font-mono text-[26px] font-medium leading-none tracking-[-0.04em] tabular-nums text-foreground">
-                                <span dir={dir}><CountUp value={year.monthlyAverage} />{unit}</span>
+                                <span dir={dir}><RollingNumber from={0} value={year.monthlyAverage} />{unit}</span>
                             </div>
                         </div>
                         <div>
                             <div className="text-[13px] tracking-[-0.01em] text-[var(--foreground-muted)]">{t("dashboard.bento.yearTotal")}</div>
                             <div className="mt-1.5 font-mono text-[26px] font-medium leading-none tracking-[-0.04em] tabular-nums text-foreground">
-                                <span dir={dir}><CountUp value={year.total} />{unit}</span>
+                                <span dir={dir}><RollingNumber from={0} value={year.total} />{unit}</span>
                             </div>
                             <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--foreground-muted)]">
                                 <Delta pct={year.deltaPct} />
