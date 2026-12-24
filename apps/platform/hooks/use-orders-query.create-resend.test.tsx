@@ -16,6 +16,8 @@ vi.mock("@/lib/supabase", async () =>
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "t1" }) }));
 vi.mock("@/app/actions/orders", () => ({ createOrderAction: H.create }));
 vi.mock("@/lib/authed-fetch", () => ({ freshAccessToken: async () => "token" }));
+// The real one starts Sentry, whose repeating timer never ends under fake time.
+vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: vi.fn() }));
 vi.mock("@/hooks/use-toast", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
 import { useCreateOrderMutation } from "./use-orders-query";
