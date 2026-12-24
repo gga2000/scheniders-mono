@@ -44,25 +44,6 @@ const NO_RULE_BY_DESIGN = /^(group|peer)(\/[\w-]+)?$/;
 
 const cssClasses = new Set<string>();
 
-/**
- * Every class name a stylesheet has a selector for.
- *
- * A class selector is a dot followed by name characters, where a character
- * may be escaped two different ways. Most are a plain backslash pair
- * (`.hover\:scale-105`, `.aspect-\[9\/16\]`). A few are a CSS hex escape
- * with a trailing space — a comma is written `\2c `, so
- * `transition-[color,opacity]` becomes `.transition-\[color\2c opacity\]`.
- * Reading the hex form as a backslash pair truncates the selector at the
- * space and reports a live class as missing.
- */
-function classSelectors(css: string): string[] {
-    return [...css.matchAll(/\.((?:\\[0-9a-fA-F]{1,6} ?|\\.|[A-Za-z0-9_-])+)/g)].map((m) =>
-        m[1].replace(/\\([0-9a-fA-F]{1,6}) ?|\\(.)/g, (_all, hex, ch) =>
-            hex ? String.fromCodePoint(Number.parseInt(hex, 16)) : ch,
-        ),
-    );
-}
-
 beforeAll(() => {
     // The real stylesheet, compiled from the real config against the real
     // sources — not a fixture, so a config change is covered too.
@@ -84,7 +65,22 @@ beforeAll(() => {
     );
     const css = fs.readFileSync(out, "utf8");
 
-    for (const c of classSelectors(css)) cssClasses.add(c);
+    // A class selector is a dot followed by name characters, where a character
+    // may be escaped two different ways. Most are a plain backslash pair
+    // (`.hover\:scale-105`, `.aspect-\[9\/16\]`). A few are a CSS hex escape
+    // with a trailing space — a comma is written `\2c `, so
+    // `transition-[color,opacity]` becomes `.transition-\[color\2c opacity\]`.
+    // Reading the hex form as a backslash pair truncates the selector at the
+    // space and reports a live class as missing.
+    for (const m of css.matchAll(
+        /\.((?:\\[0-9a-fA-F]{1,6} ?|\\.|[A-Za-z0-9_-])+)/g,
+    )) {
+        cssClasses.add(
+            m[1].replace(/\\([0-9a-fA-F]{1,6}) ?|\\(.)/g, (_all, hex, ch) =>
+                hex ? String.fromCodePoint(Number.parseInt(hex, 16)) : ch,
+            ),
+        );
+    }
 }, 120_000);
 
 const LOCALES = ["ar", "en", "ku"] as const;
@@ -105,12 +101,11 @@ function ctxFor(page: string, locale: string): SectionRenderContext {
     } as unknown as SectionRenderContext;
 }
 
-/**
- * Every class the section puts in the HTML, across the pages it is valid on,
- * less the ones a `<style>` in that same HTML has a rule for: a section may
- * ship its own rules, and only its own markup vouches for them.
- */
-function emittedClasses(section: ReturnType<typeof listSections>[number]): Set<string> {
+/** Every class the section puts in the HTML, across the pages it is valid on. */
+function emittedClasses(
+    section: ReturnType<typeof listSections>[number],
+    ownRules = new Set<string>(),
+): Set<string> {
     const found = new Set<string>();
     const pages = section.valid_on?.length ? section.valid_on : ["home"];
     for (const page of pages) {
@@ -125,9 +120,11 @@ function emittedClasses(section: ReturnType<typeof listSections>[number]): Set<s
                     } as never),
                 ),
             );
-            const own = new Set(
-                [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].flatMap((m) => classSelectors(m[1])),
-            );
+            // A look's section may ship its own drawings in a <style> it renders;
+            // those rules travel with the markup, so they count too.
+            for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
+                for (const r of m[1].matchAll(/\.([A-Za-z][\w-]*)/g)) ownRules.add(r[1]);
+            }
             for (const m of html.matchAll(/class="([^"]*)"/g)) {
                 // React escapes `&` in attributes, so an arbitrary variant like
                 // `[&::-webkit-scrollbar]:hidden` arrives as `&amp;`. The class
@@ -138,7 +135,7 @@ function emittedClasses(section: ReturnType<typeof listSections>[number]): Set<s
                     .replace(/&gt;/g, ">")
                     .replace(/&quot;/g, '"')
                     .replace(/&#x27;/g, "'");
-                for (const c of attr.split(/\s+/)) if (c && !own.has(c)) found.add(c);
+                for (const c of attr.split(/\s+/)) if (c) found.add(c);
             }
         }
     }
@@ -172,9 +169,10 @@ describe("the section library", () => {
 describe("every emitted class resolves to a rule", () => {
     it.each(sections.map((s) => s.type))("%s", (type) => {
         const section = sections.find((s) => s.type === type)!;
-        const missing = [...emittedClasses(section)]
+        const own = new Set<string>();
+        const missing = [...emittedClasses(section, own)]
             .filter((c) => !NO_RULE_BY_DESIGN.test(c))
-            .filter((c) => !cssClasses.has(c))
+            .filter((c) => !cssClasses.has(c) && !own.has(c))
             .sort();
         // A class here is in the shipped HTML and matches nothing in the
         // stylesheet — it does exactly nothing, silently.
