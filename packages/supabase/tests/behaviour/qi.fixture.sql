@@ -23,6 +23,8 @@ CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'role', '')
 $$;
 
+CREATE TYPE public.plan_tier AS ENUM ('starter', 'growth', 'professional', 'enterprise', 'internal');
+
 CREATE TABLE public.tenants (
     id uuid PRIMARY KEY,
     status text NOT NULL DEFAULT 'active',
@@ -59,14 +61,25 @@ CREATE TABLE public.admin_users (
 
 CREATE TABLE public.subscriptions (
     tenant_id uuid NOT NULL REFERENCES public.tenants(id),
-    plan text NOT NULL,
+    plan public.plan_tier NOT NULL,
     status text NOT NULL,
-    current_period_end timestamptz
+    current_period_end timestamptz,
+    pending_plan public.plan_tier
 );
 
 CREATE TABLE public.plan_limits (
-    plan text PRIMARY KEY,
-    base_price_iqd integer NOT NULL
+    plan public.plan_tier PRIMARY KEY,
+    base_price_iqd integer NOT NULL,
+    extra_member_price_iqd integer,
+    pos_branch_price_iqd integer,
+    extra_brand_price_iqd integer
+);
+
+CREATE TABLE public.tenant_addons (
+    tenant_id uuid NOT NULL REFERENCES public.tenants(id),
+    kind text NOT NULL,
+    quantity integer NOT NULL,
+    PRIMARY KEY (tenant_id, kind)
 );
 
 CREATE TABLE public.user_profiles (

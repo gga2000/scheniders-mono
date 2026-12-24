@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
- * Team > Commissions said "No commission configurations set up yet." when
+ * Team > Commissions said "No commission rules set up yet." when
  * the settings' read failed, so live settings looked missing.
  */
 
@@ -19,14 +19,14 @@ beforeEach(() => {
 
 describe("commission settings", () => {
   it("say none are set up when the read answered with none", () => {
-    expect(render()).toContain("No commission configurations set up yet.");
+    expect(render()).toContain("No commission rules set up yet.");
   });
 
   it("say they could not load when the read failed", () => {
     read = { ...read, data: undefined, isError: true, error: new Error("500") };
     const html = render();
     expect(html).toContain("Could not load the commission settings.");
-    expect(html).not.toContain("No commission configurations set up yet.");
+    expect(html).not.toContain("No commission rules set up yet.");
   });
 });
 

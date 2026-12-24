@@ -2,15 +2,26 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Check, X, ListChecks, Filter } from "lucide-react";
+import { Check, X, ListChecks, Filter, ShoppingBag, Users, Palette, Store, Wallet, type LucideIcon } from "lucide-react";
 import type { TenantOnboarding } from "@/types/dashboard";
-import { ONBOARDING_STEPS } from "@/lib/onboarding-steps";
+import { formatCount } from "@/lib/format";
+import { ONBOARDING_STEPS, type OnboardingStepKey } from "@/lib/onboarding-steps";
+import { shopInk } from "@/lib/shop-ink";
 
 interface OnboardingTrackerProps {
   tenants: TenantOnboarding[] | undefined;
 }
 
 const STEPS = ONBOARDING_STEPS;
+const STEP_ICONS: Readonly<Record<OnboardingStepKey, LucideIcon>> = {
+  has_orders: ShoppingBag,
+  has_team: Users,
+  has_branding: Palette,
+  has_storefront: Store,
+  wallet_funded: Wallet,
+};
+/** The table is a short list of who to help next; the rest is on Merchants. */
+const ROWS = 10;
 
 function Skeleton() {
   return (
@@ -26,8 +37,8 @@ function Skeleton() {
 }
 
 export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
-  const [incompleteOnly, setIncompleteOnly] = useState(false);
-  const [sortAsc, setSortAsc] = useState(false);
+  const [incompleteOnly, setIncompleteOnly] = useState(true);
+  const [sortAsc, setSortAsc] = useState(true);
 
   const filtered = useMemo(() => {
     if (!tenants) return [];
@@ -52,7 +63,7 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
             <ListChecks className="w-4 h-4 text-[var(--ink-amber)]" />
           </div>
           <h3 className="font-bold text-foreground text-sm">
-            Onboarding Progress
+            Onboarding progress, every shop
           </h3>
         </div>
         <div className="flex items-center gap-2">
@@ -60,7 +71,7 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
             onClick={() => setIncompleteOnly(!incompleteOnly)}
             className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors border ${
               incompleteOnly
-                ? "bg-[var(--pastel-yellow)] border-amber-300 text-[var(--ink-amber)]"
+                ? "border-foreground/30 bg-foreground/10 text-foreground"
                 : "bg-[var(--background)] border-[var(--card-border)] text-foreground/70 hover:text-foreground"
             }`}
           >
@@ -81,61 +92,61 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
       ) : filtered.length === 0 ? (
         <p className="text-sm text-foreground/70 text-center py-8">
           {incompleteOnly
-            ? "All tenants have completed onboarding!"
-            : "No onboarding data available"}
+            ? "Every shop finished its first steps."
+            : "No shops yet."}
         </p>
       ) : (
         <>
           {/* Table header */}
-          <div className="hidden sm:grid grid-cols-[1fr_auto_100px_50px] gap-2 px-3 mb-2">
-            <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-              Business
+          <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_auto_72px_44px] gap-2 px-3 mb-2 items-end">
+            <span className="text-xs font-semibold text-foreground/70">
+              Shop
             </span>
-            <div className="flex gap-3">
-              {STEPS.map((s) => (
-                <span
-                  key={s.key}
-                  className="w-7 text-center text-xs font-semibold text-foreground/70 uppercase"
-                  title={s.label}
-                >
-                  {s.label.slice(0, 3)}
-                </span>
-              ))}
+            <div className="flex gap-1">
+              {STEPS.map((s) => {
+                const Icon = STEP_ICONS[s.key];
+                return (
+                  <span key={s.key} className="flex w-[4.25rem] flex-col items-center gap-1 text-xs font-semibold text-foreground/70">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {s.label}
+                  </span>
+                );
+              })}
             </div>
-            <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider text-right">
+            <span className="text-xs font-semibold text-foreground/70 text-right">
               Progress
             </span>
-            <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider text-right">
+            <span className="text-xs font-semibold text-foreground/70 text-right">
               %
             </span>
           </div>
 
           {/* Scrollable rows */}
-          <div className="max-h-[420px] overflow-y-auto space-y-1">
-            {filtered.slice(0, 10).map((tenant) => (
+          <div className="space-y-1">
+            {filtered.slice(0, ROWS).map((tenant) => (
               <Link
                 key={tenant.tenantId}
                 href={`/merchants/${tenant.tenantId}`}
-                className="grid grid-cols-1 sm:grid-cols-[1fr_auto_100px_50px] gap-2 items-center px-3 py-2.5 rounded-lg hover:bg-[var(--background)]/80 transition-colors cursor-pointer border border-transparent hover:border-[var(--card-border)]/50"
+                className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_72px_44px] gap-2 items-center px-3 py-1.5 rounded-lg hover:bg-[var(--background)]/80 transition-colors cursor-pointer border border-transparent hover:border-[var(--card-border)]/50"
               >
                 {/* Business name */}
                 <div className="flex items-center gap-2 min-w-0">
                   <div
                     className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: tenant.primaryColor || "#9CA3AF" }}
+                    style={{ backgroundColor: shopInk(tenant.primaryColor) }}
                   />
-                  <span className="text-sm font-medium text-foreground truncate" title={tenant.businessName}>
+                  <span className="text-sm font-medium text-foreground name-dir truncate" title={tenant.businessName}>
                     {tenant.businessName}
                   </span>
                 </div>
 
                 {/* Step icons */}
-                <div className="flex gap-3">
+                <div className="flex gap-3 sm:gap-1">
                   {STEPS.map((step) => {
                     const done = tenant.completedSteps.includes(step.key);
                     return (
+                      <div key={step.key} className="flex justify-center sm:w-[4.25rem]">
                       <div
-                        key={step.key}
                         className={`w-7 h-7 rounded-full flex items-center justify-center ${
                           done
                             ? "bg-green-500/15 text-[var(--ink-green)]"
@@ -148,6 +159,7 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
                         ) : (
                           <X className="h-3.5 w-3.5" />
                         )}
+                      </div>
                       </div>
                     );
                   })}
@@ -176,6 +188,11 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
               </Link>
             ))}
           </div>
+          {filtered.length > ROWS && (
+            <p className="mt-3 px-3 text-xs text-foreground/70">
+              {formatCount(ROWS)} of {formatCount(filtered.length)} shops
+            </p>
+          )}
         </>
       )}
     </div>

@@ -54,36 +54,50 @@ describe("buildStatement", () => {
         expect(line("other")?.parts.map((p) => p.key)).toEqual(["packaging", "other"]);
     });
 
-    it("adds the courier's fee on delivered and returned parcels to typed courier bills", () => {
-        expect(line("delivery")?.amount).toBe(45_000);
+    it("adds the courier's fee on delivered parcels to typed courier bills, not Prime's fee on returned ones", () => {
+        expect(line("delivery")?.amount).toBe(40_000);
         expect(line("delivery")?.parts).toEqual([
             { key: "prime_fee", amount: 30_000 },
-            { key: "prime_returned_fee", amount: 5_000 },
             { key: "courier_bills", amount: 10_000 },
         ]);
     });
 
     it("leaves a part out of the delivery line when it is zero", () => {
         const s = summary();
-        const none = buildStatement({ ...s, failed: { ...s.failed, prime_returned_parcels: 0, prime_returned_fee: 0 } });
-        expect(none.lines.find((l) => l.id === "delivery")?.parts.map((p) => p.key)).toEqual(["prime_fee", "courier_bills"]);
-        expect(none.netProfit).toBe(70_000);
+        const none = buildStatement({ ...s, courier: { ...s.courier, prime_fee: 0, prime_parcels: 0 } });
+        expect(none.lines.find((l) => l.id === "delivery")?.parts.map((p) => p.key)).toEqual(["courier_bills"]);
+        expect(none.netProfit).toBe(100_000);
     });
 
     it("counts what the courier kept in the payment files as delivery, ahead of the other parts", () => {
         const s = summary();
         const withFiles = buildStatement({ ...s, courier: { ...s.courier, file_fee: 25_000, file_orders: 5 } });
         const delivery = withFiles.lines.find((l) => l.id === "delivery");
-        expect(delivery?.amount).toBe(70_000);
+        expect(delivery?.amount).toBe(65_000);
         expect(delivery?.parts[0]).toEqual({ key: "file_fee", amount: 25_000 });
         expect(withFiles.netProfit).toBe(statement.netProfit - 25_000);
     });
 
+    it("takes the delivery the customers paid off the courier's fee, and adds the refund trips", () => {
+        const s = summary();
+        const paid = buildStatement({ ...s, courier: { ...s.courier, customer_fee: 12_000, customer_orders: 3, refund_trip_fee: 1_000, refund_trips: 1 } });
+        const delivery = paid.lines.find((l) => l.id === "delivery");
+        expect(delivery?.amount).toBe(40_000 - 12_000 + 1_000);
+        expect(delivery?.parts).toContainEqual({ key: "customer_fee", amount: -12_000 });
+        expect(delivery?.parts).toContainEqual({ key: "refund_trip_fee", amount: 1_000 });
+        expect(paid.netProfit).toBe(statement.netProfit + 11_000);
+    });
+
+    it("reads a summary from a database that does not send the new parts yet", () => {
+        const { customer_fee: _f, customer_orders: _o, refund_trip_fee: _r, refund_trips: _t, ...courier } = summary().courier;
+        expect(FinanceSummarySchema.parse({ ...summary(), courier }).courier).toEqual(summary().courier);
+    });
+
     it("subtracts every cost from sales exactly once", () => {
-        // 400,000 - 150,000 - 60,000 - 45,000 - 40,000 - 20,000 - 20,000
-        expect(statement.totalCosts).toBe(335_000);
-        expect(statement.netProfit).toBe(65_000);
-        expect(statement.margin).toBeCloseTo(0.1625);
+        // 400,000 - 150,000 - 60,000 - 40,000 - 40,000 - 20,000 - 20,000
+        expect(statement.totalCosts).toBe(330_000);
+        expect(statement.netProfit).toBe(70_000);
+        expect(statement.margin).toBeCloseTo(0.175);
     });
 
     it("gives each line its share of sales", () => {
@@ -92,7 +106,7 @@ describe("buildStatement", () => {
 
     it("reports a loss, and no margin when nothing was sold", () => {
         const empty = buildStatement(summary({ sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 } }));
-        expect(empty.netProfit).toBe(-185_000);
+        expect(empty.netProfit).toBe(-180_000);
         expect(empty.margin).toBeNull();
         expect(empty.lines.every((l) => l.share === 0)).toBe(true);
     });
@@ -194,7 +208,7 @@ describe("waterfall", () => {
         expect(steps.map((step) => step.id)).not.toContain("refunds");
         const salaries = steps[steps.length - 1];
         expect(salaries.start).toBeCloseTo(0);
-        expect(salaries.width).toBeCloseTo(0.3125);
+        expect(salaries.width).toBeCloseTo(0.325);
     });
 });
 
@@ -289,7 +303,7 @@ describe("profitPath", () => {
     it("adds the days up, ending on the net profit", () => {
         const { step, points } = profitPath(summary().daily);
         expect(step).toBe("day");
-        expect(points.map((point) => point.running)).toEqual([80_000, 90_000, 65_000]);
+        expect(points.map((point) => point.running)).toEqual([80_000, 90_000, 70_000]);
         expect(points[points.length - 1].running).toBe(buildStatement(summary()).netProfit);
     });
 
@@ -427,10 +441,10 @@ describe("breakEven", () => {
     it("divides the daily bill by what one delivered order leaves", () => {
         const s = summary();
         const even = breakEven(s, buildStatement(s));
-        // one order leaves (400,000 - 150,000 - 45,000 - 40,000) / 10; ads + other + salaries are 100,000 over 3 days
-        expect(even?.leftPerOrder).toBe(16_500);
+        // one order leaves (400,000 - 150,000 - 40,000 - 40,000) / 10; ads + other + salaries are 100,000 over 3 days
+        expect(even?.leftPerOrder).toBe(17_000);
         expect(even?.dailyBill).toBe(33_333);
-        expect(even?.needed).toBeCloseTo(100_000 / 3 / 16_500);
+        expect(even?.needed).toBeCloseTo(100_000 / 3 / 17_000);
         expect(even?.delivered).toBeCloseTo(10 / 3);
     });
 
@@ -439,7 +453,7 @@ describe("breakEven", () => {
         const statement = buildStatement(s);
         const even = breakEven(s, statement);
         const past = (even?.delivered ?? 0) - (even?.needed ?? 0);
-        expect(past * 16_500 * s.daily.length).toBeCloseTo(statement.netProfit);
+        expect(past * 17_000 * s.daily.length).toBeCloseTo(statement.netProfit);
     });
 
     it("needs no orders when nothing is spent by the day, and has no answer when an order leaves nothing", () => {

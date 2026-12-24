@@ -45,7 +45,7 @@ export function LeadsTableEditBar({
         type="button"
         onClick={onResetDefault}
         disabled={isSaving}
-        className="text-sm px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors inline-flex items-center gap-1.5 disabled:opacity-40"
+        className="text-sm whitespace-nowrap px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors inline-flex items-center gap-1.5 disabled:opacity-40"
       >
         <RotateCcw className="w-3.5 h-3.5" />
         Reset to default
@@ -62,7 +62,7 @@ export function LeadsTableEditBar({
         type="button"
         onClick={onSave}
         disabled={!isDirty || isSaving}
-        className="text-sm px-4 py-1.5 rounded-lg bg-foreground font-bold text-background transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+        className="text-sm whitespace-nowrap px-4 py-1.5 rounded-lg bg-white font-bold text-[#1E1E1E] transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
       >
         {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
         Save for everyone

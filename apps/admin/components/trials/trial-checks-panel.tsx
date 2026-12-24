@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Check, ExternalLink, Loader2, MessageCircle, ShieldAlert, Undo2 } from "lucide-react";
@@ -9,6 +9,8 @@ import { okOrLoadFailure } from "@/lib/load-failure";
 import { toIntlIraqi } from "@/components/leads/lead-phone";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { LoadError } from "@/components/shared/load-error";
+import { ShopNameLink } from "@/components/shared/shop-name-link";
+import { SkeletonRows, ToneChip } from "@/components/shared/kit";
 import { StaleLine } from "@/components/shared/stale-line";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import {
@@ -17,6 +19,7 @@ import {
   storeStatusWord,
   TRIAL_CHECKS_KEY,
   matchLine,
+  matchParts,
   storeName,
   type TrialCheck,
   type TrialCheckDecisionInput,
@@ -54,7 +57,7 @@ function trialState(check: TrialCheck, lang: ConsoleLang): string {
   return ar ? "تجربة" : "On trial";
 }
 
-function DecideActions({ check }: { check: TrialCheck }) {
+function DecideActions({ check, onDone }: { check: TrialCheck; onDone?: () => void }) {
   const t = useT();
   const [reason, setReason] = useState("");
   const reasonOk = isStaffReason(reason);
@@ -85,6 +88,7 @@ function DecideActions({ check }: { check: TrialCheck }) {
       queryClient.invalidateQueries({ queryKey: TRIAL_CHECKS_KEY });
       queryClient.invalidateQueries({ queryKey: ["admin", "trials"] });
       setReason("");
+      onDone?.();
     },
     // A refusal may mean the row changed (decided meanwhile): show what is there now.
     onError: () => queryClient.invalidateQueries({ queryKey: TRIAL_CHECKS_KEY }),
@@ -143,29 +147,28 @@ function CheckRow({ check }: { check: TrialCheck }) {
   const t = useT();
   const lang = useConsoleLang();
   const ar = lang === "ar";
-  const chip = ar ? "tracking-normal" : "uppercase tracking-wider";
+  // A decided check shows its decision; the buttons come back only when staff ask to change it.
+  const [changing, setChanging] = useState(false);
   const phone = check.store?.contact_phone ? toIntlIraqi(check.store.contact_phone) : null;
 
   return (
     <div className="p-4 md:p-5 flex flex-col md:flex-row gap-4">
       <div className="md:w-1/4 min-w-0 space-y-1.5">
         <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className={`px-2 py-0.5 rounded-full text-xs font-bold ${chip} ${
-              check.verdict === "no_trial" ? "bg-rose-600/15 text-[var(--ink-red)]" : "bg-amber-600/15 text-[var(--ink-amber)]"
-            }`}
-          >
-            {check.verdict === "no_trial" ? t("No trial", "بلا تجربة") : t("Review", "راجعه")}
-          </span>
-          {check.needs_look && check.decided_at && (
-            <span className={`px-2 py-0.5 rounded-full bg-foreground/10 text-foreground/70 text-xs font-bold ${chip}`}>
-              {t("New match", "تطابق جديد")}
-            </span>
+          {!check.needs_look ? (
+            <ToneChip tone="grey">{t("Decided", "انحسم")}</ToneChip>
+          ) : check.verdict === "no_trial" ? (
+            <ToneChip tone="red">{t("No trial", "بلا تجربة")}</ToneChip>
+          ) : (
+            <ToneChip tone="amber">{t("Review", "راجعه")}</ToneChip>
           )}
+          {check.needs_look && check.decided_at && <ToneChip tone="grey">{t("New match", "تطابق جديد")}</ToneChip>}
         </div>
-        <p dir="auto" className="font-semibold text-foreground truncate" title={storeName(check.store, lang)}>
-          {storeName(check.store, lang)}
-        </p>
+        {check.store ? (
+          <ShopNameLink id={check.tenant_id} name={check.store.business_name} displayId={check.store.display_id} />
+        ) : (
+          <p className="font-semibold text-foreground">{storeName(null, lang)}</p>
+        )}
         <p className="text-xs text-foreground/70">{trialState(check, lang)}</p>
         <div className="flex items-center gap-3">
           {check.store && (
@@ -192,32 +195,65 @@ function CheckRow({ check }: { check: TrialCheck }) {
       </div>
 
       <div className="md:flex-1 min-w-0 space-y-1">
-        {check.matches.map((match) => (
-          <p
-            key={`${match.source}:${match.tenant_id}`}
-            dir="auto"
-            className="text-xs text-foreground/80"
-          >
-            {match.store ? (
-              <Link href={`/merchants/${match.store.id}`} className="hover:underline">
-                {matchLine(match, lang)}
-              </Link>
-            ) : (
-              matchLine(match, lang)
-            )}
-          </p>
-        ))}
+        {check.matches.map((match) => {
+          const { lead, name, number, status } = matchParts(match, lang);
+          return (
+            <p key={`${match.source}:${match.tenant_id}`} title={matchLine(match, lang)} className="text-[13px] text-foreground/80">
+              {lead}{" "}
+              {match.store ? (
+                <Link href={`/merchants/${match.store.id}`} className="font-semibold text-foreground hover:underline">
+                  <bdi>{name}</bdi>
+                </Link>
+              ) : (
+                <bdi>{name}</bdi>
+              )}
+              {number && <> <bdi className="tabular-nums text-foreground/70">{number}</bdi></>}
+              {status && <> <bdi>{status}</bdi></>}
+            </p>
+          );
+        })}
         {check.staff_decision && check.decided_at && (
           <p className="text-xs text-foreground/70 pt-1">
             {(ar ? DECISION_LABEL_AR : DECISION_LABEL)[check.staff_decision]}
-            {check.decided_by_email ? ` ${t("by", "من")} ${check.decided_by_email}` : ""}
+            {check.decided_by_email && (
+              <>
+                {` ${t("by", "من")} `}
+                <bdi>{check.decided_by_email}</bdi>
+              </>
+            )}
             {t(",", "،")} {formatDayTime(check.decided_at, new Date(), lang)}
             {check.staff_reason ? `: ${check.staff_reason}` : ""}
           </p>
         )}
       </div>
 
-      <div className="md:w-1/3">{check.store && <DecideActions check={check} />}</div>
+      <div className="md:w-1/3">
+        {check.store &&
+          (check.needs_look || changing ? (
+            <DecideActions check={check} onDone={() => setChanging(false)} />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setChanging(true)}
+              className="rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-[13px] font-semibold text-foreground/80 transition-colors hover:bg-foreground/5"
+            >
+              {t("Change", "غيّر القرار")}
+            </button>
+          ))}
+      </div>
+    </div>
+  );
+}
+
+function PanelTitle({ children }: { children?: ReactNode }) {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5 md:px-5">
+      <h2 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+        <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {t("One trial per merchant", "تجربة وحدة لكل تاجر")}
+      </h2>
+      {children}
     </div>
   );
 }
@@ -248,19 +284,23 @@ export function TrialChecksPanel() {
       </section>
     );
   }
-  // Kept from an earlier read, even an empty one: staff are told it may be
-  // out of date, since a store may have been flagged since.
-  if (isLoading || !data || (data.checks.length === 0 && !isError)) return null;
+  // The card keeps its place while it is read and when nothing is flagged, so
+  // the page under it does not move. A list kept from an earlier read, even an
+  // empty one, says it may be out of date.
+  if (isLoading || !data) {
+    return (
+      <section className="pastel-card">
+        <PanelTitle />
+        <SkeletonRows count={1} row="h-[120px]" className="p-4 md:p-5" />
+      </section>
+    );
+  }
 
   const { summary } = data;
   return (
     <section className="pastel-card">
-      <div className="p-4 md:p-5 border-b border-[var(--card-border)]">
-        <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-          <ShieldAlert className="w-5 h-5" />
-          {t("One trial per merchant", "تجربة وحدة لكل تاجر")}
-        </h2>
-        <p className="text-xs text-foreground-muted mt-1">
+      <PanelTitle>
+        <p className="text-[13px] text-foreground/70">
           {data.checks.length === 0
             ? t("No store flagged.", "ماكو متجر متعلّم.")
             : summary.needs_look === 0
@@ -270,9 +310,9 @@ export function TrialChecksPanel() {
                   `${summary.needs_look} لازم تنشاف: ${summary.no_trial} بلا تجربة، ${summary.review} للمراجعة`,
                 )}
         </p>
-        <StaleLine read={pageRead} what={t("the one-trial checks", "فحوصات التجربة الوحدة")} kept="list" className="mt-2" />
-      </div>
-      <div className="divide-y divide-[var(--card-border)]">
+        <StaleLine read={pageRead} what={t("the one-trial checks", "فحوصات التجربة الوحدة")} kept="list" className="basis-full" />
+      </PanelTitle>
+      <div className="divide-y divide-[var(--card-border)] border-t border-[var(--card-border)] empty:hidden">
         {data.checks.map((check) => (
           <CheckRow key={check.tenant_id} check={check} />
         ))}

@@ -63,12 +63,14 @@ describe("the one-trial card", () => {
     expect(html).not.toContain("Every flagged store has a decision");
   });
 
-  it("shows nothing while there is nothing flagged", () => {
+  it("is one line, with no rows, while there is nothing flagged", () => {
     query = {
       data: { checks: [], summary: { needs_look: 0, no_trial: 0, review: 0 } },
       isLoading: false, isError: false, error: null, isFetching: false, refetch: () => {},
     };
-    expect(render()).toBe("");
+    const html = render();
+    expect(html).toContain("No store flagged.");
+    expect(html).not.toContain("Merchant page");
   });
 });
 

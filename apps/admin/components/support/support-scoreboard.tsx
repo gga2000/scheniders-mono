@@ -1,8 +1,10 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSupportScoreboard } from "@/hooks/use-support-cases";
+import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
+import { SkeletonRows } from "@/components/shared/kit";
+import { daysAr } from "@/lib/format";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { useConsoleLang, useT } from "@/lib/console-lang";
@@ -20,13 +22,14 @@ import {
 
 const CARD = "rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)]";
 
+/** A wait such as "3 س 12 د" is laid out from its own first letter, so its parts keep their order. */
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className={cn(CARD, "px-4 py-3.5")}>
-      <p className="text-xs font-medium text-foreground-muted">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{value}</p>
-      {note && <p className="mt-0.5 text-xs text-foreground/70">{note}</p>}
-    </div>
+    <NumberCell
+      label={label}
+      value={<span className="name-dir block whitespace-nowrap">{value}</span>}
+      note={note && <span className="name-dir block">{note}</span>}
+    />
   );
 }
 
@@ -42,7 +45,7 @@ function Board({ board }: { board: SupportScoreboard }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      <NumberStrip columns={3} label={t("Support numbers", "أرقام الدعم")}>
         <Tile
           label={t("Waiting on us now", "ينتظرونا هسه")}
           value={String(board.waiting_now)}
@@ -87,7 +90,7 @@ function Board({ board }: { board: SupportScoreboard }) {
                 )
           }
         />
-      </div>
+      </NumberStrip>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className={cn(CARD, "p-4")}>
@@ -164,7 +167,7 @@ function Board({ board }: { board: SupportScoreboard }) {
       <p className="text-xs text-foreground/70">
         {t(
           `Counts conversations opened in the last ${board.days} days. First reply counts support hours, 9 AM to 12 AM Baghdad: a message sent at night starts at 9 AM. Time to solve is clock time. The demo store is left out.`,
-          `يحسب المحادثات اللي انفتحت بآخر ${board.days} يوم. أول رد ينحسب بساعات الدعم، من 9 الصبح لنص الليل بتوقيت بغداد: الرسالة اللي تجي بالليل تنحسب من 9 الصبح. وقت الحل بالساعة العادية. متجر الديمو ما محسوب.`,
+          `يحسب المحادثات اللي انفتحت بآخر ${daysAr(board.days)}. أول رد ينحسب بساعات الدعم، من 9 الصبح لنص الليل بتوقيت بغداد: الرسالة اللي تجي بالليل تنحسب من 9 الصبح. وقت الحل بالساعة العادية. متجر الديمو ما محسوب.`,
         )}
       </p>
     </div>
@@ -194,7 +197,7 @@ export function SupportScoreboardView({
               days === d ? "bg-foreground text-background" : "text-foreground-muted hover:text-foreground",
             )}
           >
-            {t(`Last ${d} days`, `آخر ${d} يوم`)}
+            {t(`Last ${d} days`, `آخر ${daysAr(d)}`)}
           </button>
         ))}
       </div>
@@ -211,8 +214,9 @@ export function SupportScoreboardView({
           <Board board={board.data} />
         </>
       ) : (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-foreground/70" />
+        <div className="space-y-4">
+          <SkeletonRows count={1} row="h-52" />
+          <SkeletonRows count={1} row="h-64" />
         </div>
       )}
     </div>

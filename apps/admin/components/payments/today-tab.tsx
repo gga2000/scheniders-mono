@@ -2,18 +2,22 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, ChevronLeft, ChevronRight, Loader2, Scale } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { adminFetch } from "@/lib/admin-fetch";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import { addDays } from "@/lib/baghdad-day";
-import { daysAr, formatCount, formatDateKey, formatIQD, formatTime } from "@/lib/format";
+import { countAr, daysAr, type ArabicCount, formatCount, formatDateKey, formatIQD, formatTime } from "@/lib/format";
 import { moneyFaults } from "@/lib/money-check";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { MONEY_IN_DAY_KEY, MONEY_SOURCE_LABELS, MONEY_SOURCE_LABELS_AR, moneyInDaySchema, sourceRows, type MoneyInDay } from "@/lib/money-in-day";
 import { BillingCheckAlert, useBillingCheck } from "@/components/shared/billing-check-alert";
+import { SkeletonRows } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { PartReadLine, StaleLine } from "@/components/shared/stale-line";
+
+const GIFTS_AR: ArabicCount = { one: "هدية", two: "هديتين", few: "هدايا" };
+const PROBLEMS_AR: ArabicCount = { one: "مشكلة", two: "مشكلتين", few: "مشاكل" };
 
 /**
  * Today (money desk r1): money in for one Baghdad day, to close it against
@@ -46,13 +50,25 @@ export function TodayTab() {
       {isError && !data ? (
         <LoadError compact what={t("the day's money", "فلوس اليوم")} onRetry={() => refetch()} retrying={isFetching} error={error} />
       ) : isLoading || !data ? (
-        <div className="flex items-center justify-center py-16 text-foreground/70">
-          <Loader2 className="w-5 h-5 animate-spin" />
-        </div>
+        <DaySkeleton />
       ) : (
         <Day data={data} onWalk={(by) => walk(data, by)} />
       )}
       <MoneyCheckLine />
+    </div>
+  );
+}
+
+/** The day's shape while it is read: the day's name, its two cards, then the people. */
+function DaySkeleton() {
+  return (
+    <div className="space-y-4">
+      <SkeletonRows count={1} row="h-9 max-w-sm" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SkeletonRows count={1} row="h-64" />
+        <SkeletonRows count={1} row="h-64" />
+      </div>
+      <SkeletonRows count={1} row="h-48" />
     </div>
   );
 }
@@ -123,6 +139,14 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
               )}
             </p>
           )}
+          {data.taken_back_iqd > 0 && (
+            <p className="mt-2 text-xs text-foreground/70">
+              {t(
+                `Top-ups staff took back this day: ${formatIQD(data.taken_back_iqd)}, left out of the total.`,
+                `شحن رجّعه الموظفين هذا اليوم: ${formatIQD(data.taken_back_iqd)}، ما محسوب بالمجموع.`,
+              )}
+            </p>
+          )}
         </section>
 
         <section className="pastel-card p-4" aria-label={t("The rest of the day", "باقي اليوم")}>
@@ -133,10 +157,12 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
             <dd className="text-right font-semibold tabular-nums">{formatIQD(data.above_receipt_iqd)}</dd>
             <dt className="text-foreground">{t("Given away: free days", "انطت ببلاش: أيام مجانية")}</dt>
             <dd className="text-right font-semibold tabular-nums">
-              {dayCount(data.gifts.days)}
-              <span className="ml-1 font-normal text-foreground/70">
-                ({formatCount(data.gifts.count)} {ar ? "هدية" : data.gifts.count === 1 ? "gift" : "gifts"})
-              </span>
+              <bdi className="block">{dayCount(data.gifts.days)}</bdi>
+              {data.gifts.count > 0 && (
+                <bdi className="block text-xs font-normal text-foreground/70">
+                  {ar ? `بـ ${countAr(data.gifts.count, GIFTS_AR)}` : `in ${formatCount(data.gifts.count)} ${data.gifts.count === 1 ? "gift" : "gifts"}`}
+                </bdi>
+              )}
             </dd>
             <dt className="text-foreground">{t("Given away: worth", "انطت ببلاش: تسوى")}</dt>
             <dd className="text-right font-semibold tabular-nums">{formatIQD(data.gifts.worth_iqd)}</dd>
@@ -166,27 +192,30 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
         ) : (
           <table className="mt-3 w-full text-sm" data-testid="today-by-staff">
             <thead>
-              <tr className="text-left text-xs text-foreground/70">
-                <th className="pb-2 font-medium">{t("Name", "الاسم")}</th>
-                <th className="pb-2 text-right font-medium">{t("Receipts", "الوصولات")}</th>
-                <th className="pb-2 text-right font-medium">{t("Added by hand", "انضاف باليد")}</th>
-                <th className="pb-2 text-right font-medium">{t("Refused", "انرفض")}</th>
-                <th className="pb-2 text-right font-medium">{t("Free days given", "أيام مجانية انطت")}</th>
+              <tr className="text-left text-[13px] text-foreground/70">
+                <th className="pb-2 font-semibold">{t("Name", "الاسم")}</th>
+                <th className="pb-2 text-right font-semibold">{t("Receipts", "الوصولات")}</th>
+                <th className="pb-2 text-right font-semibold">{t("Added by hand", "انضاف باليد")}</th>
+                <th className="pb-2 text-right font-semibold">{t("Refused", "انرفض")}</th>
+                <th className="pb-2 text-right font-semibold">{t("Free days given", "أيام مجانية انطت")}</th>
               </tr>
             </thead>
             <tbody>
               {data.by_staff.map((person) => (
-                <tr key={person.admin_user_id} className="border-t border-[var(--card-border)]">
+                <tr key={person.admin_user_id} className="align-top border-t border-[var(--card-border)]">
                   <td className="py-2 text-foreground"><bdi>{person.name}</bdi></td>
                   <td className="py-2 text-right tabular-nums">
-                    {formatCount(person.receipts_count)} · {formatIQD(person.receipts_iqd)}
+                    <bdi className="block">{formatCount(person.receipts_count)}</bdi>
+                    <bdi className="block text-foreground/70">{formatIQD(person.receipts_iqd)}</bdi>
                   </td>
                   <td className="py-2 text-right tabular-nums">
-                    {formatCount(person.by_hand_count)} · {formatIQD(person.by_hand_iqd)}
+                    <bdi className="block">{formatCount(person.by_hand_count)}</bdi>
+                    <bdi className="block text-foreground/70">{formatIQD(person.by_hand_iqd)}</bdi>
                   </td>
                   <td className="py-2 text-right tabular-nums">{formatCount(person.refused_count)}</td>
                   <td className="py-2 text-right tabular-nums">
-                    {dayCount(person.gift_days)} · {formatIQD(person.gift_worth_iqd)}
+                    <bdi className="block">{dayCount(person.gift_days)}</bdi>
+                    <bdi className="block text-foreground/70">{formatIQD(person.gift_worth_iqd)}</bdi>
                   </td>
                 </tr>
               ))}
@@ -214,13 +243,13 @@ function MoneyCheckLine() {
       ) : problems === 0 ? (
         <p className="flex items-center gap-1.5 text-[13px] text-[var(--ink-green)]">
           <CheckCircle2 className="h-4 w-4" aria-hidden />
-          {t("Money check: 0 problems", "فحص الفلوس: 0 مشاكل")}
+          {t("Money check: 0 problems", "فحص الفلوس: ماكو مشاكل")}
         </p>
       ) : (
         <>
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-red)]">
             <Scale className="h-4 w-4" aria-hidden />
-            {t(`Money check: ${problems} ${problems === 1 ? "problem" : "problems"}`, `فحص الفلوس: ${problems} ${problems === 1 ? "مشكلة" : "مشاكل"}`)}
+            {t(`Money check: ${problems} ${problems === 1 ? "problem" : "problems"}`, `فحص الفلوس: ${countAr(problems, PROBLEMS_AR)}`)}
           </p>
           {read.data && (
             <div className="pastel-card overflow-hidden p-0">

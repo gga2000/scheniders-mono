@@ -78,9 +78,19 @@ const PLATFORM_CHIP: Record<LeadSourcePlatform, ChipMeta> = {
   linkedin: { label: "LinkedIn", color: "#0A66C2", logo: (c) => <BrandSvg d={PATHS.linkedin} className={c} /> },
   website: { label: "Website", color: "var(--muted)", logo: (c) => <Globe className={c} /> },
   referral: { label: "Referral", color: "#8B5CF6", logo: (c) => <UserPlus className={c} /> },
-  cold_call: { label: "Cold Call", color: "#F97316", logo: (c) => <Phone className={c} /> },
+  cold_call: { label: "Cold call", color: "#F97316", logo: (c) => <Phone className={c} /> },
   other: { label: "Other", color: "var(--muted)", logo: (c) => <MoreHorizontal className={c} /> },
 };
+
+/** The platform's own mark in its colour, alone. An unknown platform gets the globe. */
+export function PlatformLogo({ platform, className = "h-5 w-5" }: { platform: string; className?: string }) {
+  const meta = platform in PLATFORM_CHIP ? PLATFORM_CHIP[platform as LeadSourcePlatform] : PLATFORM_CHIP.website;
+  return (
+    <span className="inline-flex shrink-0" style={{ color: meta.color }}>
+      {meta.logo(className)}
+    </span>
+  );
+}
 
 export function PlatformChip({
   platform,
@@ -129,6 +139,11 @@ const INDUSTRY_ICONS: Record<string, LucideIcon> = {
   Building2,
 };
 
+/** An industry as staff know it: the Arabic name, with the English one after it. */
+export function industryLabel(industry: { name: string; name_ar?: string | null }): string {
+  return industry.name_ar && industry.name_ar !== industry.name ? `${industry.name_ar} (${industry.name})` : industry.name;
+}
+
 export function IndustryChip({
   industry,
   size = "md",
@@ -147,7 +162,7 @@ export function IndustryChip({
   // Arabic name's first word.
   return (
     <span
-      title={industry.name_ar || industry.name}
+      title={industryLabel(industry)}
       className={cn(
         "inline-flex max-w-full items-center whitespace-nowrap rounded-full font-medium text-[var(--foreground)]",
         sm ? "h-5 gap-1 pl-0.5 pr-2 text-xs" : "h-6 gap-1.5 pl-1 pr-2.5 text-xs",
@@ -160,7 +175,7 @@ export function IndustryChip({
       >
         <Icon className={cn("text-white", sm ? "h-2.5 w-2.5" : "h-3 w-3")} />
       </span>
-      <span className="min-w-0 truncate name-dir" title={industry.name_ar || industry.name}>{industry.name_ar || industry.name}</span>
+      <span className="min-w-0 truncate name-dir" title={industryLabel(industry)}>{industry.name_ar || industry.name}</span>
     </span>
   );
 }

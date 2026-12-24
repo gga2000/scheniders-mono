@@ -9,7 +9,7 @@ import { queriesOn, resetRecording, respond } from "@/lib/__fixtures__/recording
 vi.mock("@/lib/supabase", async () => (await import("@/lib/__fixtures__/recording-supabase")).recordingSupabaseModule());
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ tenantId: "t1" }) }));
 
-import { useTillStoreName } from "./use-till";
+import { savedSaleOf, saleErrorOf, useTillStoreName } from "./use-till";
 
 // The till receipt header names the store as its storefront does: a shop
 // that signed up as "lm" and saved «بيت الحقائب» prints «بيت الحقائب».
@@ -36,5 +36,19 @@ describe("useTillStoreName", () => {
 
         const slugOnly = storeName({ business_name: "  ", identity_name: null, slug: "noor" });
         await waitFor(() => expect(slugOnly.result.current.data).toBe("noor"));
+    });
+});
+
+describe("a changed sale sent again after a lost answer (PT-11)", () => {
+    const refusal = { message: "sale_already_saved", code: "23505", details: '{"order_id": "SH-12", "total": 25000}' };
+
+    it("is told apart from a sale that did not save, with the order that did", () => {
+        expect(saleErrorOf(refusal)).toBe("already_saved");
+        expect(savedSaleOf(refusal)).toEqual({ order_id: "SH-12", total: 25000 });
+    });
+
+    it("names no order when the answer carries none", () => {
+        expect(savedSaleOf({ message: "sale_already_saved", details: "Key exists." })).toBeNull();
+        expect(savedSaleOf(new Error("x"))).toBeNull();
     });
 });

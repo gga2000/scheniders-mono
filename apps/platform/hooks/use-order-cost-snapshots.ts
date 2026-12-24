@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
+import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { useAuth } from "@/components/auth/auth-provider";
 import type { CostSnapshots } from "@/lib/finance/item-cost";
 
@@ -26,9 +27,11 @@ export function useOrderCostSnapshots(enabled = true): CostSnapshots {
         enabled: enabled && Boolean(tenantId),
         staleTime: 5 * 60 * 1000,
         queryFn: async () => {
-            const { data: rows, error } = await supabase.rpc("finance_order_costs", { p_tenant_id: tenantId ?? "" });
-            if (error) throw error;
-            return RowsSchema.parse(rows ?? []).map((r): [string, (number | null)[]] => [r.order_id, r.item_unit_costs]);
+            // Paged: the API answers 1,000 rows at most, and an order past them would be priced at today's cost.
+            const rows = await fetchAllPages((from, to) =>
+                supabase.rpc("finance_order_costs", { p_tenant_id: tenantId ?? "" }).order("order_id").range(from, to),
+            );
+            return RowsSchema.parse(rows).map((r): [string, (number | null)[]] => [r.order_id, r.item_unit_costs]);
         },
     });
 

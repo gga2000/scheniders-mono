@@ -52,7 +52,7 @@ describe("merchant controls follow the role", () => {
 
   it("gives a super admin every bulk action", () => {
     const html = render(createElement(MerchantBulkBar, { selectedCount: 5, onClearSelection: () => {}, onBulkAction: () => {} }));
-    expect(buttonLabels(html)).toEqual(["", "Assign owner", "Top Up", "Extend Trial", "Export", "Change Plan"]);
+    expect(buttonLabels(html)).toEqual(["", "Assign owner", "Top up", "Extend trial", "Export", "Change plan"]);
   });
 
   it("gives support staff only what the server lets them do", () => {

@@ -90,6 +90,10 @@ export function MobileOrdersPage() {
         setFilterDuplicatesOnly,
         filterDueToday,
         setFilterDueToday,
+        isModalOpen,
+        selectedOrder,
+        openOrderDetails,
+        closeOrderDetails,
     } = useOrderStore(
         useShallow((state) => ({
             localSearchQuery: state.localSearchQuery,
@@ -103,12 +107,17 @@ export function MobileOrdersPage() {
             setFilterDuplicatesOnly: state.setFilterDuplicatesOnly,
             filterDueToday: state.filterDueToday,
             setFilterDueToday: state.setFilterDueToday,
+            // The open order lives in the store, not here: a tapped phone alert
+            // (/orders?order=…, OrderSearchParamSync) opens it from outside this page.
+            isModalOpen: state.isModalOpen,
+            selectedOrder: state.selectedOrder,
+            openOrderDetails: state.openOrderDetails,
+            closeOrderDetails: state.closeOrderDetails,
         })),
     );
 
     const { setMobileMenuOpen } = useSidebar();
 
-    const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const [searchModalOpen, setSearchModalOpen] = useState(false);
     const [filterModalOpen, setFilterModalOpen] = useState(false);
     const [templatePanelOpen, setTemplatePanelOpen] = useState(false);
@@ -234,13 +243,6 @@ export function MobileOrdersPage() {
         return updateOrderStatus(id, status, reason);
     };
 
-    const handleViewDetails = (order: Order) => {
-        // We will build MobileOrderDetail shortly. 
-        // It could be a full page modal or redirect.
-        // For now we just log or toggle state.
-        setSelectedOrder(order);
-    };
-
     return (
         <div className="flex flex-col min-h-screen bg-background pb-safe">
             {/* Sticky Header */}
@@ -252,7 +254,7 @@ export function MobileOrdersPage() {
                     {/* Create Order Button */}
                     <button
                         onClick={() => setIsCreateModalOpen(true)}
-                        className="h-full px-3.5 flex items-center justify-center text-[var(--primary)] hover:bg-[var(--primary)]/10 transition-colors border-l border-[var(--card-border)] shrink-0"
+                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-[var(--primary)] hover:bg-[var(--primary)]/10 transition-colors border-l border-[var(--card-border)] shrink-0"
                         aria-label={t("orders.create.title")}
                     >
                         <Plus className="w-[20px] h-[20px]" />
@@ -262,7 +264,7 @@ export function MobileOrdersPage() {
                     <button
                         type="button"
                         onClick={() => setIsStockTodayOpen(true)}
-                        className="h-full px-3.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
+                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
                         aria-label={t("orders.stockToday.title")}
                     >
                         <Boxes className="w-[18px] h-[18px]" />
@@ -271,7 +273,7 @@ export function MobileOrdersPage() {
                     {/* Export Button */}
                     <button
                         onClick={() => exportOrders(filteredOrders.map(o => o.id))}
-                        className="h-full px-3.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
+                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
                         aria-label={t("orders.mobile.export")}
                     >
                         <Download className="w-[18px] h-[18px]" />
@@ -284,7 +286,7 @@ export function MobileOrdersPage() {
                     <button
                         onClick={() => setMobileMenuOpen?.(true)}
                         data-guide="nav-menu"
-                        className="h-full px-3.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
+                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
                         aria-label={t("orders.mobile.menu")}
                     >
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -294,7 +296,7 @@ export function MobileOrdersPage() {
 
                     {/* Search Segment (Middle/Right) */}
                     <div
-                        className="flex-1 h-full px-3 flex flex-row-reverse items-center gap-2 cursor-pointer text-muted-foreground hover:bg-muted/30 transition-colors text-right"
+                        className="min-w-0 flex-1 h-full px-3 max-[430px]:px-2 flex flex-row-reverse items-center gap-2 cursor-pointer text-muted-foreground hover:bg-muted/30 transition-colors text-right"
                         onClick={() => setSearchModalOpen(true)}
                     >
                         <Search className="w-4 h-4 shrink-0" />
@@ -316,7 +318,7 @@ export function MobileOrdersPage() {
                             setLocalSearchQuery('');
                             setFilters({ ...filters, status: "all", searchQuery: undefined });
                         }}
-                        className="h-full px-4 flex items-center justify-center bg-gradient-to-l from-amber-500/10 to-transparent border-r border-[var(--card-border)] text-amber-600 hover:bg-amber-500/20 transition-colors"
+                        className="h-full px-4 max-[430px]:px-2.5 flex items-center justify-center bg-gradient-to-l from-amber-500/10 to-transparent border-r border-[var(--card-border)] text-amber-600 hover:bg-amber-500/20 transition-colors"
                         title={t("orders.mobile.clear")}
                     >
                         <span className="text-sm font-bold font-mono">{listCountShown ? filteredOrders.length : "—"}</span>
@@ -381,7 +383,7 @@ export function MobileOrdersPage() {
                         <MobileOrdersList
                             orders={shownOrders}
                             onRefresh={async () => { await fetchOrders(); }}
-                            onViewDetails={handleViewDetails}
+                            onViewDetails={openOrderDetails}
                             onStatusUpdate={handleStatusUpdate}
                             getCustomerArchivedCount={getCustomerArchivedCount}
                             getCustomerOrderCount={getCustomerOrderCount}
@@ -408,11 +410,11 @@ export function MobileOrdersPage() {
             />
 
             {/* Detail View Modal */}
-            {selectedOrder && (
+            {isModalOpen && selectedOrder && (
                 <OrderDetailsModal
-                    order={selectedOrder ? (hookFilteredOrders.find(o => o.id === selectedOrder.id) ?? selectedOrder) : null}
-                    open={!!selectedOrder}
-                    onClose={() => setSelectedOrder(null)}
+                    order={hookFilteredOrders.find(o => o.id === selectedOrder.id) ?? selectedOrder}
+                    open
+                    onClose={closeOrderDetails}
                     onUpdate={updateOrder}
                     onStatusUpdate={guardedStatusUpdate}
                     onDelete={deleteOrder}

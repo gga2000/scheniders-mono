@@ -1,5 +1,5 @@
 -- Throwaway database for the offer codes, partners and offer limits suite
--- (migration 20261224160000). It starts from the discount code suite's
+-- (migration 20261224180500). It starts from the discount code suite's
 -- fixture (orders, merges, the checkout's helpers) and adds what the new
 -- functions read: the shop's products, permissions, expenses, and the order
 -- columns the money rule names. Columns copied from live (2026-12-24).
@@ -110,5 +110,21 @@ BEGIN
             (_order_data->>'price')::numeric, coalesce((_order_data->>'delivery_fee')::numeric, 0))
     RETURNING * INTO _row;
     RETURN to_jsonb(_row);
+END;
+$$;
+
+-- The plan lock (20261224161305): the shop's plan opens the offers tool unless
+-- test.plan_closed says otherwise.
+CREATE OR REPLACE FUNCTION public.require_plan_feature(p_tenant_id uuid, VARIADIC p_keys text[]) RETURNS void LANGUAGE plpgsql STABLE AS $$
+BEGIN
+    IF current_setting('test.plan_closed', true) = 'on' THEN
+        RAISE EXCEPTION 'plan_locked_%', p_keys[1] USING ERRCODE = 'P0001';
+    END IF;
+END;
+$$;
+CREATE OR REPLACE FUNCTION public.plan_tool_row_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM public.require_plan_feature(NEW.tenant_id, TG_ARGV[0]);
+    RETURN NEW;
 END;
 $$;

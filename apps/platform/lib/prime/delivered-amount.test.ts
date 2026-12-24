@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prime/payment-check", () => ({ actorName: vi.fn().mockResolvedValue("Noor") }));
 
+import type { PrimeClient } from "./client";
 import { closePrimeDelivered } from "./close-delivered";
 import { primeAmountAgrees, primeDeliveredAsAsked } from "./delivered-amount";
 
@@ -30,6 +31,9 @@ describe("primeDeliveredAsAsked", () => {
 });
 
 describe("closePrimeDelivered", () => {
+    const prime = {
+        caseHistory: () => Promise.resolve([{ stepCode: "PARTLY", enteredAt: "2026-11-04 18:30:00", status: "PART_DELIVERED" }]),
+    } as unknown as PrimeClient;
     type Filters = [string, unknown][];
     function fakeDb(row: unknown, written = 1) {
         const reads: Filters = [];
@@ -54,6 +58,7 @@ describe("closePrimeDelivered", () => {
         return { db: { from } as unknown as Parameters<typeof closePrimeDelivered>[0], reads, writes };
     }
     const row = (over: Record<string, unknown> = {}, order: Record<string, unknown> = {}) => ({
+        case_id: 7,
         shipment_status: "PART_DELIVERED",
         receipt_amount_iqd: -29_750,
         orders: { id: "o1", status: "in_transit", version: 3, attention_reasons: ["delivery_partial_delivery", "address_unclear"], ...refund, ...order },
@@ -62,16 +67,16 @@ describe("closePrimeDelivered", () => {
 
     it("closes a refund as refunded, under the person's name, in this store and version only", async () => {
         const { db, reads, writes } = fakeDb(row());
-        expect(await closePrimeDelivered(db, "t1", "o1", "u1")).toEqual({ ok: true, status: "refund_delivered" });
+        expect(await closePrimeDelivered(db, prime, "t1", "o1", "u1")).toEqual({ ok: true, status: "refund_delivered" });
         expect(reads).toEqual([["tenant_id", "t1"], ["order_id", "o1"], ["orders.tenant_id", "t1"]]);
-        expect(writes[0].payload).toMatchObject({ status: "refund_delivered", last_status_changed_by_name: "Noor", attention_reasons: ["address_unclear"] });
+        expect(writes[0].payload).toMatchObject({ status: "refund_delivered", refund_paid_at: "2026-11-04T15:30:00.000Z", last_status_changed_by_name: "Noor", attention_reasons: ["address_unclear"] });
         expect(writes[0].filters).toEqual([["tenant_id", "t1"], ["id", "o1"], ["version", 3]]);
     });
 
     it("refuses while the money differs, once closed, on a parcel still out, and on a lost race", async () => {
         const refused = async (r: unknown, written = 1) => {
             const { db, writes } = fakeDb(r, written);
-            const result = await closePrimeDelivered(db, "t1", "o1", "u1");
+            const result = await closePrimeDelivered(db, prime, "t1", "o1", "u1");
             return [result.ok ? "ok" : result.reason, writes.length];
         };
         expect(await refused(row({ receipt_amount_iqd: -20_000 }))).toEqual(["amount_differs", 0]);

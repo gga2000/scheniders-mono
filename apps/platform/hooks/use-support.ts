@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { authedFetch, readApiJson, type ApiReply } from "@/lib/authed-fetch";
-import type { StaffVisit, SupportPost, SupportThread } from "@/lib/support/schema";
+import type { StaffVisit, SupportBadge, SupportPost, SupportThread } from "@/lib/support/schema";
 
 /** A refusal from /api/support; `code` is what the chat translates. */
 export class SupportRequestError extends Error {
@@ -14,6 +14,7 @@ export class SupportRequestError extends Error {
 }
 
 const threadKey = (tenantId: string | null) => ["support", "thread", tenantId] as const;
+const badgeKey = (tenantId: string | null) => ["support", "badge", tenantId] as const;
 
 async function readThread(res: Response): Promise<SupportThread> {
     const reply = await readApiJson<ApiReply<SupportThread>>(res);
@@ -21,17 +22,46 @@ async function readThread(res: Response): Promise<SupportThread> {
     return reply.data;
 }
 
+const threadQuery = (tenantId: string | null) => ({
+    queryKey: threadKey(tenantId),
+    queryFn: async () => readThread(await authedFetch("/api/support")),
+});
+
+/** New replies and the notice on now, once a minute, for the Help button while the chat is closed. */
+export function useSupportBadge(enabled: boolean) {
+    const { user, tenantId } = useAuth();
+    return useQuery<SupportBadge>({
+        queryKey: badgeKey(tenantId),
+        queryFn: async () => {
+            const reply = await readApiJson<ApiReply<SupportBadge>>(await authedFetch("/api/support?part=badge"));
+            if (!reply.success) throw new SupportRequestError(reply.error ?? "failed");
+            return reply.data;
+        },
+        enabled: enabled && Boolean(user && tenantId),
+        refetchInterval: 60_000,
+        staleTime: 30_000,
+    });
+}
+
+/** Starts reading the conversation before the chat opens (the pointer is on the Help button). */
+export function useWarmSupportThread() {
+    const { user, tenantId } = useAuth();
+    const queryClient = useQueryClient();
+    return () => {
+        if (user && tenantId) void queryClient.prefetchQuery({ ...threadQuery(tenantId), staleTime: 30_000 });
+    };
+}
+
 /**
  * My conversation with the support team. Polls: every 5 seconds while the
- * chat is open so a reply appears as it is written, once a minute otherwise
- * so the Help button can show a new reply.
+ * chat is open so a reply appears as it is written, once a minute on the
+ * other screens that show part of it.
  */
-export function useSupportThread(live: boolean) {
+export function useSupportThread(live: boolean, enabled = true) {
     const { user, tenantId } = useAuth();
     return useQuery<SupportThread>({
-        queryKey: threadKey(tenantId),
-        queryFn: async () => readThread(await authedFetch("/api/support")),
-        enabled: Boolean(user && tenantId),
+        ...threadQuery(tenantId),
+        enabled: enabled && Boolean(user && tenantId),
         refetchInterval: live ? 5_000 : 60_000,
         staleTime: live ? 0 : 30_000,
     });
@@ -69,10 +99,14 @@ export function useSupportMarkRead() {
             );
             if (!reply.success) throw new SupportRequestError(reply.error ?? "failed");
         },
-        onSuccess: () =>
+        onSuccess: () => {
             queryClient.setQueryData<SupportThread>(threadKey(tenantId), (thread) =>
                 thread ? { ...thread, unread: 0 } : thread,
-            ),
+            );
+            queryClient.setQueryData<SupportBadge>(badgeKey(tenantId), (badge) =>
+                badge ? { ...badge, unread: 0 } : badge,
+            );
+        },
     });
 }
 

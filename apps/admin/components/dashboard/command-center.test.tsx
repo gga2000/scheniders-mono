@@ -31,7 +31,7 @@ describe("Home after a failed re-read", () => {
     vi.setSystemTime(Date.parse("2026-11-22T16:30:00Z"));
     const html = draw({ isError: true, isRefetchError: true, error: new Error("fetch failed") });
     expect(html).toContain("Could not refresh the dashboard. These numbers are from 18:42.");
-    expect(html).toContain("Command Center");
+    expect(html).toContain("Dashboard");
   });
 
   it("says nothing while the reads work", () => {

@@ -31,9 +31,16 @@ export type EarlyField = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElem
 
 interface EarlyFormRecord {
   fields: EarlyField[];
-  live: HTMLFormElement[];
-  /** By button id: true while a tap waits, false once the button is alive. */
-  taps: Record<string, boolean>;
+  /** Weak: a form the shopper has left must not keep its whole page in memory. */
+  live: WeakSet<HTMLFormElement>;
+  /** The last submit of each form that was not alive yet. */
+  submits: { form: HTMLFormElement; event: Event }[];
+  /** By button id: the tap that waits, false once the button is alive. */
+  taps: Record<string, Event | false>;
+  /** When the first form or add button came alive, ms since the page opened. */
+  aliveAt?: number;
+  /** The shopper typed or tapped before that. */
+  early?: boolean;
 }
 
 declare global {
@@ -44,16 +51,19 @@ declare global {
 
 /**
  * Self-contained on purpose: `earlyFormScript` serialises it into the page,
- * so it may not use anything declared outside its own body. ES5 only.
+ * so it may not use anything declared outside its own body. ES5 syntax only.
  */
 export function recordEarlyForms(attr: string, tapAttr: string, tappedAttr: string): void {
-  const record: EarlyFormRecord = { fields: [], live: [], taps: {} };
+  const record: EarlyFormRecord = { fields: [], live: new WeakSet(), submits: [], taps: {} };
   window.__earlyForm = record;
 
   function onTyped(event: Event): void {
     const field = event.target as EarlyField;
-    if (!field.form || record.live.indexOf(field.form) !== -1) return;
-    if (record.fields.indexOf(field) === -1) record.fields.push(field);
+    const form = field.form;
+    if (!form || form.hasAttribute("action") || record.live.has(form)) return;
+    // Fields of a page the shopper has left go, and their page with them.
+    record.fields = record.fields.filter(function (known) { return known.isConnected && known !== field; });
+    record.fields.push(field);
   }
   document.addEventListener("input", onTyped, true);
 
@@ -63,7 +73,10 @@ export function recordEarlyForms(attr: string, tapAttr: string, tappedAttr: stri
       const form = event.target as HTMLFormElement;
       if (form.hasAttribute("action")) return;
       event.preventDefault();
-      if (record.live.indexOf(form) === -1) form.setAttribute(attr, "");
+      if (record.live.has(form)) return;
+      form.setAttribute(attr, "");
+      record.submits = record.submits.filter(function (known) { return known.form.isConnected; });
+      record.submits.push({ form: form, event: event });
     },
     true,
   );
@@ -74,7 +87,7 @@ export function recordEarlyForms(attr: string, tapAttr: string, tappedAttr: stri
       const button = (event.target as Element).closest("[" + tapAttr + "]");
       const id = button && button.getAttribute(tapAttr);
       if (!button || !id || record.taps[id] === false) return;
-      record.taps[id] = true;
+      record.taps[id] = event;
       button.setAttribute(tappedAttr, "");
     },
     true,
@@ -86,24 +99,43 @@ export function earlyFormScript(): string {
   return `(${recordEarlyForms.toString()})(${[EARLY_SUBMIT_ATTR, EARLY_TAP_ATTR, EARLY_TAPPED_ATTR].map((attr) => JSON.stringify(attr)).join(",")});`;
 }
 
-/** Marks the form alive and returns what happened to it before that. */
-export function takeEarlyInput(form: HTMLFormElement): { fields: EarlyField[]; submitted: boolean } {
-  const record = window.__earlyForm;
-  if (!record || record.live.includes(form)) return { fields: [], submitted: false };
-  record.live.push(form);
-  const fields = record.fields.filter((field) => field.form === form);
-  record.fields = record.fields.filter((field) => field.form !== form);
-  const submitted = form.hasAttribute(EARLY_SUBMIT_ATTR);
-  form.removeAttribute(EARLY_SUBMIT_ATTR);
-  return { fields, submitted };
+/**
+ * Whether something remembered must still be done. React wakes a part of the
+ * page inside the very tap that lands on it and then handles that tap itself,
+ * so a tap still on its way through the page is React's; one that has ended
+ * was missed. Only true to life when asked from a layout effect, which runs
+ * inside that wake-up.
+ */
+function wasMissed(event: Event | false | undefined): boolean {
+  return event instanceof Event && event.eventPhase === Event.NONE;
 }
 
-/** Marks the button alive and says whether it was tapped before that. */
+/** Marks the form alive and returns what happened to it before that. Call it
+ *  from a layout effect (see wasMissed). */
+export function takeEarlyInput(form: HTMLFormElement): { fields: EarlyField[]; submitted: boolean } {
+  const record = window.__earlyForm;
+  if (!record || record.live.has(form)) return { fields: [], submitted: false };
+  record.live.add(form);
+  record.aliveAt ??= performance.now();
+  const fields = record.fields.filter((field) => field.form === form);
+  record.fields = record.fields.filter((field) => field.form !== form);
+  const submits = record.submits.filter((submit) => submit.form === form);
+  record.submits = record.submits.filter((submit) => submit.form !== form);
+  form.removeAttribute(EARLY_SUBMIT_ATTR);
+  if (submits.length > 0 || fields.length > 0) record.early = true;
+  return { fields, submitted: submits.length > 0 && submits.every((submit) => wasMissed(submit.event)) };
+}
+
+/** Marks the button alive and says whether a tap on it was missed before that.
+ *  Call it from a layout effect (see wasMissed). */
 export function takeEarlyTap(id: string): boolean {
-  const taps = window.__earlyForm?.taps;
-  if (!taps) return false;
-  const tapped = taps[id] === true;
-  taps[id] = false;
-  if (tapped) document.querySelector(`[${EARLY_TAP_ATTR}="${id}"]`)?.removeAttribute(EARLY_TAPPED_ATTR);
-  return tapped;
+  const record = window.__earlyForm;
+  if (!record) return false;
+  const tap = record.taps[id];
+  record.taps[id] = false;
+  record.aliveAt ??= performance.now();
+  if (!tap) return false;
+  record.early = true;
+  document.querySelector(`[${EARLY_TAP_ATTR}="${id}"]`)?.removeAttribute(EARLY_TAPPED_ATTR);
+  return wasMissed(tap);
 }

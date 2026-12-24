@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const allLeads = await everyRow((from, to) =>
       supabase
         .from("leads")
-        .select("id, status, platform, tier, industry_id, lead_score, estimated_monthly_revenue, assigned_to, created_by, created_at, converted_at, industry:industries(name)")
+        .select("id, status, platform, tier, industry_id, lead_score, estimated_monthly_revenue, assigned_to, created_by, created_at, converted_at, industry:industries(name, name_ar)")
         .eq("is_draft", false)
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })
@@ -45,13 +45,17 @@ export async function GET(request: NextRequest) {
     }
 
     // By industry
-    const industryMap = new Map<string, number>();
+    type IndustryName = { name: string; name_ar: string | null };
+    const industryMap = new Map<string, { industry_name: string; industry_name_ar: string | null; count: number }>();
     for (const l of allLeads) {
-      const ind = l.industry as unknown as { name: string } | { name: string }[] | null;
-      const name = (Array.isArray(ind) ? ind[0]?.name : ind?.name) || "Uncategorized";
-      industryMap.set(name, (industryMap.get(name) || 0) + 1);
+      const joined = l.industry as unknown as IndustryName | IndustryName[] | null;
+      const industry = Array.isArray(joined) ? joined[0] : joined;
+      const name = industry?.name || "Uncategorized";
+      const entry = industryMap.get(name) ?? { industry_name: name, industry_name_ar: industry?.name_ar ?? null, count: 0 };
+      entry.count++;
+      industryMap.set(name, entry);
     }
-    const by_industry = Array.from(industryMap.entries()).map(([industry_name, count]) => ({ industry_name, count }));
+    const by_industry = Array.from(industryMap.values());
 
     // Conversion rate
     const converted = allLeads.filter((l) => l.status === "converted").length;

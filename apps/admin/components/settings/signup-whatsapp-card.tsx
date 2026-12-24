@@ -18,6 +18,8 @@ import { okOrLoadFailure } from "@/lib/load-failure";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 import { StaleLine } from "@/components/shared/stale-line";
 import { cn } from "@/lib/utils";
+import { FIELDS_LOADING } from "./fields-loading";
+import { SettingSwitch } from "./setting-switch";
 
 const responseSchema = z.object({ settings: signupWhatsAppSettingsSchema, updated_at: z.string().nullable() });
 
@@ -63,7 +65,7 @@ export function SignupWhatsAppCard({ canEdit }: { canEdit: boolean }) {
       </div>
 
       {isLoading ? (
-        // The form, greyed and switched off, holds the card's height until the settings arrive.
+        // The form with grey blocks for its fields holds the card's height until the settings arrive.
         <SignupWhatsAppForm saved={SIGNUP_WHATSAPP_OFF} canEdit={canEdit} save={save} loading />
       ) : !data ? (
         <LoadFailedLine
@@ -83,7 +85,7 @@ export function SignupWhatsAppCard({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-function Switch({
+function SwitchRow({
   checked,
   disabled,
   onChange,
@@ -100,15 +102,7 @@ function Switch({
 }) {
   return (
     <label className="flex items-start gap-3">
-      <input
-        type="checkbox"
-        role="switch"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 h-4 w-4 accent-foreground disabled:opacity-50"
-        data-testid={testId}
-      />
+      <SettingSwitch checked={checked} disabled={disabled} onChange={onChange} testId={testId} />
       <span className="flex flex-col gap-0.5">
         <span className="text-xs font-semibold text-foreground">{title}</span>
         <span className="text-xs text-foreground/70">{hint}</span>
@@ -140,13 +134,13 @@ function SignupWhatsAppForm({
   return (
     <form
       aria-busy={loading || undefined}
-      className={cn("grid gap-4", loading && "opacity-50")}
+      className={cn("grid gap-4", loading && FIELDS_LOADING)}
       onSubmit={(e) => {
         e.preventDefault();
         if (valid.success) save.mutate(valid.data);
       }}
     >
-      <Switch
+      <SwitchRow
         checked={form.phone_code}
         disabled={!editable}
         onChange={(on) => setForm((prev) => ({ ...prev, phone_code: on, welcome: on && prev.welcome }))}
@@ -154,7 +148,7 @@ function SignupWhatsAppForm({
         hint={`A new owner must type the 6-digit code we send before the store is made. Template: ${PLATFORM_WHATSAPP_TEMPLATES.signupCode.name} (Authentication, Arabic).`}
         testId="signup-whatsapp-code"
       />
-      <Switch
+      <SwitchRow
         checked={form.welcome}
         disabled={!editable || !form.phone_code}
         onChange={(on) => setForm((prev) => ({ ...prev, welcome: on }))}
@@ -176,7 +170,7 @@ function SignupWhatsAppForm({
         />
         <span className="text-xs text-foreground/70">The 60-second video sent in the welcome. An https link.</span>
       </label>
-      <Switch
+      <SwitchRow
         checked={form.sign_in_notice}
         disabled={!editable}
         onChange={(on) => setForm((prev) => ({ ...prev, sign_in_notice: on }))}
@@ -197,7 +191,7 @@ function SignupWhatsAppForm({
           <button
             type="submit"
             disabled={loading || !dirty || !valid.success || save.isPending}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-4 py-1.5 text-xs font-semibold text-background disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-4 py-1.5 text-xs font-semibold text-background disabled:bg-foreground/10 disabled:text-foreground/60"
           >
             {save.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
             Save

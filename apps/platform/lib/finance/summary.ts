@@ -15,11 +15,12 @@ import { z } from "zod";
  *                  shop's confirmed payment files; the courier's fee on
  *                  delivered Prime parcels (an order with a Prime parcel is
  *                  charged there, never from a file too) and on the parcels
- *                  that came back (on the day they came back); plus courier
+ *                  that came back (on the day they came back); less the
+ *                  delivery the customers paid on those orders; plus courier
  *                  bills typed as `shipping` expenses
  *   refunds        money paid back, on the day it was paid
  *   other costs    every other expense category, except stock purchases
- *   salaries       payroll actually paid in the period
+ *   salaries       payroll and salary advances actually paid in the period
  *   net profit     sales minus all of the above
  *   stock purchase an expense typed as `product_cost`: cash out, but never a
  *                  cost of the period, because the goods are already counted
@@ -80,6 +81,12 @@ export const FinanceSummarySchema = z.object({
         /** What the courier kept on the period's delivered orders, read from confirmed payment files. */
         file_fee: z.number(),
         file_orders: z.number(),
+        /** Delivery the customers paid on orders whose courier charge is known. Zero from a server older than the field. */
+        customer_fee: z.number().catch(0),
+        customer_orders: z.number().catch(0),
+        /** What the courier charged to take refunds to customers, less the fee kept from them. */
+        refund_trip_fee: z.number().catch(0),
+        refund_trips: z.number().catch(0),
     }),
     cash: z.object({
         in_transit: CountAmountSchema,
@@ -175,6 +182,7 @@ export const FinanceSummarySchema = z.object({
         refused_orders: z.number(),
         refused_value: z.number(),
         prime_returned_parcels: z.number(),
+        /** Prime's fee on them. The customer pays it, so no cost line takes it off. */
         prime_returned_fee: z.number(),
     }),
     /** What is on the shelf now (not tied to the period). */
@@ -199,7 +207,7 @@ export type CostLineId = (typeof COST_LINE_IDS)[number];
 
 /** What a cost line is made of, shown when the merchant opens the line. */
 export interface CostPart {
-    /** `file_fee`, `prime_fee`, `prime_returned_fee`, `courier_bills` or an expense category. */
+    /** `file_fee`, `prime_fee`, `customer_fee` (negative), `refund_trip_fee`, `courier_bills` or an expense category. */
     key: string;
     amount: number;
 }
@@ -254,11 +262,12 @@ export function buildStatement(summary: FinanceSummary): ProfitStatement {
         product_cost: { amount: summary.sales.product_cost, parts: [] },
         ads: { amount: ads, parts: [] },
         delivery: {
-            amount: summary.courier.file_fee + summary.courier.prime_fee + summary.failed.prime_returned_fee + courierBills,
+            amount: summary.courier.file_fee + summary.courier.prime_fee - summary.courier.customer_fee + summary.courier.refund_trip_fee + courierBills,
             parts: [
                 { key: "file_fee", amount: summary.courier.file_fee },
                 { key: "prime_fee", amount: summary.courier.prime_fee },
-                { key: "prime_returned_fee", amount: summary.failed.prime_returned_fee },
+                { key: "customer_fee", amount: -summary.courier.customer_fee },
+                { key: "refund_trip_fee", amount: summary.courier.refund_trip_fee },
                 { key: "courier_bills", amount: courierBills },
             ].filter((p) => p.amount !== 0),
         },

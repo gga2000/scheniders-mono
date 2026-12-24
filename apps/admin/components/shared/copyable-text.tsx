@@ -10,6 +10,8 @@ interface CopyableTextProps {
   display?: string;
   className?: string;
   iconClassName?: string;
+  /** Lets a long value run onto a second line instead of being cut. */
+  wrap?: boolean;
 }
 
 export function CopyableText({
@@ -17,6 +19,7 @@ export function CopyableText({
   display,
   className,
   iconClassName,
+  wrap = false,
 }: CopyableTextProps) {
   const t = useT();
   const [copied, setCopied] = useState(false);
@@ -39,17 +42,16 @@ export function CopyableText({
       title={copied ? t("Copied!", "انتسخ") : t(`Copy ${value}`, `انسخ ${value}`)}
       aria-label={copied ? t("Copied", "انتسخ") : t(`Copy ${value}`, `انسخ ${value}`)}
       className={cn(
-        "group/copy inline-flex items-center gap-1.5 transition-colors text-left",
+        "group/copy inline-flex min-w-0 max-w-full items-center gap-1.5 transition-colors text-left",
         "hover:text-[var(--primary)] cursor-copy",
         className
       )}
     >
-      <span className="truncate" title={display ?? value}>{display ?? value}</span>
+      <span className={wrap ? "break-words" : "truncate"} title={display ?? value}>{display ?? value}</span>
       <span
         className={cn(
           "shrink-0 transition-all opacity-0 group-hover/copy:opacity-100",
-          copied && "opacity-100",
-          iconClassName
+          copied ? "opacity-100" : iconClassName,
         )}
       >
         {copied ? (

@@ -20,6 +20,11 @@ export function useNow(everyMs = 30_000): Date {
   return now;
 }
 
+export interface ShortCharge {
+  days: number;
+  short: number;
+}
+
 export type FactsRead = { state: "loading" } | { state: "failed"; onRetry: () => void; retrying: boolean } | { state: "ready"; facts: WindowFacts };
 
 /**
@@ -29,7 +34,16 @@ export type FactsRead = { state: "loading" } | { state: "failed"; onRetry: () =>
  * colour only when someone should act on it. The receipt and the chat open
  * their own page in a new tab, so the list behind the window stays put.
  */
-export function ShopWindowFacts({ read, now }: { read: FactsRead; now: Date }) {
+export function ShopWindowFacts({
+  read,
+  now,
+  shortCharge = null,
+}: {
+  read: FactsRead;
+  now: Date;
+  /** The next plan charge, when the wallet does not cover it: days until it, and what lacks. */
+  shortCharge?: ShortCharge | null;
+}) {
   const t = useT();
   if (read.state === "loading") {
     return (
@@ -61,7 +75,7 @@ export function ShopWindowFacts({ read, now }: { read: FactsRead; now: Date }) {
   const { facts } = read;
   return (
     <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-4" data-testid="shop-window-four-facts">
-      <WalletFact wallet={facts.wallet} />
+      <WalletFact wallet={facts.wallet} shortCharge={shortCharge} />
       <OwnerFact owner={facts.owner} now={now} />
       <ReceiptFact receipt={facts.receipt} now={now} />
       <ChatFact chat={facts.chat} now={now} />
@@ -137,10 +151,13 @@ function Fact({
   );
 }
 
-function WalletFact({ wallet }: { wallet: WindowFacts["wallet"] }) {
+function WalletFact({ wallet, shortCharge }: { wallet: WindowFacts["wallet"]; shortCharge: ShortCharge | null }) {
   const t = useT();
   const lang = useConsoleLang();
-  const tone = walletTone(wallet);
+  const daysText = (n: number) => (lang === "ar" ? daysAr(n) : `${formatCount(n)} ${n === 1 ? "day" : "days"}`);
+  // A plan charge the wallet cannot pay ends it before the order fees do, as the band above says.
+  const chargeFirst = shortCharge && wallet.state !== "no_wallet" && (wallet.days_left === null || shortCharge.days < wallet.days_left) ? shortCharge : null;
+  const tone = chargeFirst && walletTone(wallet) === "grey" ? "amber" : walletTone(wallet);
   const balance = t(`Balance ${formatIQD(wallet.balance_iqd)}`, `الرصيد ${formatIQD(wallet.balance_iqd)}`);
   let value: ReactNode;
   let valueText: string;
@@ -160,20 +177,23 @@ function WalletFact({ wallet }: { wallet: WindowFacts["wallet"] }) {
         : `${balance} · ${t("no order fees so far", "ماكو رسوم طلبات لهسه")}`;
       break;
     case "no_fees":
-      value = valueText = t("No fees lately", "ماكو رسوم مؤخراً");
+      value = valueText = t("No fees", "بلا رسوم");
       under = `${balance} · ${t("no fees in 14 days", "ماكو رسوم بـ 14 يوم")}`;
       break;
     case "ok": {
       const days = wallet.days_left ?? 0;
-      const daysText = (n: number) => (lang === "ar" ? daysAr(n) : `${formatCount(n)} ${n === 1 ? "day" : "days"}`);
       value = <CountUp value={days} format={daysText} />;
       valueText = daysText(days);
       under = t(
-        `at ${formatCount(wallet.daily_iqd ?? 0)} IQD a day in fees`,
-        `بمعدل ${formatCount(wallet.daily_iqd ?? 0)} IQD رسوم باليوم`,
+        `order fees only, ${formatCount(wallet.daily_iqd ?? 0)} IQD a day`,
+        `رسوم الطلبات بس، ${formatCount(wallet.daily_iqd ?? 0)} IQD باليوم`,
       );
       break;
     }
+  }
+  if (chargeFirst) {
+    value = valueText = chargeFirst.days === 0 ? t("Today", "اليوم") : daysText(chargeFirst.days);
+    under = t(`plan charge short by ${formatCount(chargeFirst.short)}`, `سحب الباقة ناقصه ${formatCount(chargeFirst.short)}`);
   }
   return (
     <Fact
@@ -184,7 +204,7 @@ function WalletFact({ wallet }: { wallet: WindowFacts["wallet"] }) {
       value={value}
       valueText={valueText}
       under={under}
-      picture={wallet.state === "ok" || wallet.state === "no_fees" ? <FeeBars byDay={wallet.by_day} tone={tone} /> : undefined}
+      picture={wallet.state === "ok" && wallet.by_day.some((fees) => fees > 0) ? <FeeBars byDay={wallet.by_day} tone={tone} /> : undefined}
     />
   );
 }

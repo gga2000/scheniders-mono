@@ -63,7 +63,7 @@ describe("Delivered rate", () => {
 
   it("says the days and rules it read, and counts the median, the flagged and the shops with a rate", () => {
     const html = render(shops);
-    expect(html).toContain("orders made 9 Sep to 8 Nov");
+    expect(html).toContain("Orders made 9 Sep to 8 Nov");
     expect(html).toContain("in transit over 14 days");
     expect(html).toContain(">78%<");
     expect(html).toContain("Shops with 20+ shipped");

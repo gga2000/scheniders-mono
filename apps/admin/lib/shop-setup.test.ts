@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { callClock, currentSetupStep, setupPricesSchema, setupQueue, setupRefusal, storeLinkMessage, type SetupFacts } from "./shop-setup";
+import type { TrialTrack } from "./trial-tracks";
+
+const NOW = new Date("2026-12-24T09:00:00Z");
+const facts: SetupFacts = {
+  tenant_id: "11111111-1111-4111-8111-111111111111",
+  name: "Rafidain", display_id: 100301, slug: "rafidain", owner_phone: "07700000001",
+  products: 0, logo: false, delivery_prices: false, store_order_at: null, call: null, last_finished_at: null, link_sent_at: null,
+};
+const track = (id: string, created: string, over: Partial<TrialTrack> = {}): TrialTrack => ({
+  tenant_id: id, display_id: 1, name: id, slug: id, created_at: created, trial_ends_at: "2026-12-30T00:00:00Z", owner_phone: null, plan_price_iqd: null, steps: [],
+  check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0 },
+  orders: 0, delivered: 0, lock_reason: null, exit_reason: null, ...over,
+});
+
+describe("the set-up call desk", () => {
+  it("stands on the first step not done, whatever is done after it", () => {
+    expect(currentSetupStep({ ...facts, products: 2, delivery_prices: true })).toBe("logo");
+    expect(currentSetupStep({ ...facts, products: 2, logo: true, delivery_prices: true, store_order_at: "x", link_sent_at: "x" })).toBeNull();
+  });
+
+  it("lists the newest shop first, and drops shops that are ready, ended or locked", () => {
+    const ready = { logo: true, products: 3, products_without_photo: 0, delivery_prices: true, store_visitors: 0 };
+    const rows = setupQueue(
+      [
+        track("old", "2026-12-20T09:00:00Z"),
+        track("new", "2026-12-24T08:00:00Z"),
+        track("ready", "2026-12-24T08:00:00Z", { check: ready, orders: 1 }),
+        track("ended", "2026-12-10T08:00:00Z", { trial_ends_at: "2026-12-17T08:00:00Z" }),
+        track("locked", "2026-12-20T08:00:00Z", { lock_reason: "unpaid" }),
+      ],
+      NOW,
+    );
+    expect(rows.map((r) => r.track.tenant_id)).toEqual(["new", "old"]);
+  });
+
+  it("counts the call up, past the hour too", () => {
+    expect(callClock("2026-12-24T08:55:53Z", NOW)).toBe("4:07");
+    expect(callClock("2026-12-24T07:57:51Z", NOW)).toBe("1:02:09");
+    expect(callClock("2026-12-24T09:00:05Z", NOW)).toBe("0:00");
+  });
+
+  it("fills the store link in the message", () => {
+    expect(storeLinkMessage(facts)).toContain("rafidain.usefermi.com");
+    expect(storeLinkMessage(facts)).not.toContain("{");
+  });
+
+  it("takes whole prices up to 50,000 and says why a save was refused", () => {
+    expect(setupPricesSchema.safeParse({ baghdad: 5000, others: 0 }).success).toBe(true);
+    expect(setupPricesSchema.safeParse({ baghdad: 50001, others: 0 }).success).toBe(false);
+    expect(setupPricesSchema.safeParse({ baghdad: 5000.5, others: 0 }).success).toBe(false);
+    expect(setupRefusal({ code: "P0001", message: "setup_prices_already_set" })?.status).toBe(409);
+    expect(setupRefusal({ code: "XX000", message: "boom" })).toBeNull();
+  });
+});

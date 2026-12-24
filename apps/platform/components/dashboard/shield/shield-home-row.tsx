@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { QuietLink } from "@/components/layout/quiet-link";
 import { ShieldAlert } from "lucide-react";
 import { FinancialValue } from "@/components/ui/financial-value";
 import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-query-state";
@@ -76,7 +76,7 @@ function ShieldCallFirstCard({ rows, asOf }: { rows: RiskyOpenOrder[]; asOf: num
                         const age = ageOf(r.created_at, asOf);
                         return (
                             <li key={r.id}>
-                                <Link
+                                <QuietLink
                                     href={`/orders?order=${r.id}`}
                                     className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-[var(--background)]"
                                 >
@@ -91,7 +91,7 @@ function ShieldCallFirstCard({ rows, asOf }: { rows: RiskyOpenOrder[]; asOf: num
                                     <span className={cn("w-7 shrink-0 text-right font-mono text-xs font-bold tabular-nums", tone.text)}>{r.trust}</span>
                                     <span className="shrink-0 text-right font-mono text-xs text-muted tabular-nums">#{r.order_id}</span>
                                     <span className="w-11 shrink-0 whitespace-nowrap text-right text-xs text-muted tabular-nums"><bdi>{t(age.key, { n: age.n })}</bdi></span>
-                                </Link>
+                                </QuietLink>
                             </li>
                         );
                     })}

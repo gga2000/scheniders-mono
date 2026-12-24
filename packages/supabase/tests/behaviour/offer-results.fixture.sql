@@ -80,7 +80,7 @@ CREATE TABLE public.coupon_redemptions (
     phone_normalized text NOT NULL,
     order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
     created_at timestamptz NOT NULL DEFAULT now(),
-    -- Which code and partner brought the order (20261224160000).
+    -- Which code and partner brought the order (20261224180500).
     code_id uuid,
     partner_id uuid,
     commission_kind text,
@@ -123,3 +123,6 @@ CREATE TABLE public.wallet_transactions (
     reference_id text,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- The plan's lock has its own suite (plan-server-lock); this shop's plan opens offers.
+CREATE FUNCTION public.require_plan_feature(p_tenant_id uuid, VARIADIC p_keys text[]) RETURNS void LANGUAGE sql STABLE AS $$ SELECT $$;

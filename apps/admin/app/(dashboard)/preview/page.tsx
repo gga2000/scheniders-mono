@@ -43,7 +43,7 @@ function Previews() {
 
   return (
     <div className="space-y-5 p-4 md:p-6">
-      <PageHead title="Previews" note="New screens with invented numbers, before they go live. Nothing here is real.">
+      <PageHead title="Previews" note="Screens drawn with invented numbers. Nothing here is real.">
         <ToneChip tone="amber">Sample data</ToneChip>
       </PageHead>
       <nav aria-label="Screens" className="flex flex-wrap gap-2">
@@ -58,14 +58,26 @@ function Previews() {
                 : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground/80 hover:text-foreground",
             )}
           >
-            <span className="mr-1.5 text-xs font-normal opacity-70">{s.pkg}</span>
             {s.title}
           </Link>
         ))}
       </nav>
       {screen && (
         <>
-          <p className="text-[13px] text-foreground/70">{screen.note}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <ToneChip tone={screen.page ? "grey" : "blue"}>{screen.page ? "Live" : "Only here"}</ToneChip>
+            <p className="text-[13px] text-foreground/70">
+              {screen.note}
+              {screen.page && (
+                <>
+                  {" "}
+                  <Link href={screen.page} className="font-semibold text-foreground underline underline-offset-2">
+                    Open the real page
+                  </Link>
+                </>
+              )}
+            </p>
+          </div>
           <div className="rounded-[32px] border border-dashed border-[var(--card-border)] p-4 md:p-5">{screen.render()}</div>
         </>
       )}

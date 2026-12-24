@@ -8,6 +8,9 @@ import { ReportsAlerts } from "./summary/reports-alerts";
 import { NO_RETURN_REASON, calculateOrderFunnel, type CityPerformanceMetrics, type ReturnAnalyticsMetrics } from "@/lib/analytics/reports-calculations";
 import type { ReportOrder } from "@/lib/analytics/report-order-facts";
 
+// Its fetch-ahead needs the app's router and query client (quiet-link.test.tsx covers that); here only the link matters.
+vi.mock("@/components/layout/quiet-link", () => ({ QuietLink: (props: React.ComponentProps<"a">) => <a {...props} /> }));
+
 afterEach(cleanup);
 // The returns donut sizes itself with a ResizeObserver, which jsdom lacks.
 vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });

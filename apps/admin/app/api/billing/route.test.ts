@@ -90,6 +90,28 @@ describe("GET /api/billing", () => {
     expect(body.recentTransactions.map((t: { id: string }) => t.id)).toEqual(["t-1"]);
   });
 
+  it("leaves reversed Qi test payments out of the all-time totals, on both sides", async () => {
+    stub.state.tables.tenants = [
+      shop(1, { balance_iqd: 10_000, threshold_iqd: 0, total_charged_iqd: 28_000, total_topped_up_iqd: 38_000 }),
+      shop(2),
+    ];
+    const ledger = (id: string, reference_id: string | null, amount_iqd: number) => ({
+      id, type: "charge", amount_iqd, reference_id, tenant_id: "shop-00001", created_at: "2026-11-14T10:00:00Z",
+      tenants: { business_name: "Shop 1", is_demo: false, is_prospect: false },
+    });
+    stub.state.tables.wallet_transactions = [
+      ledger("r-1", "qi_sandbox_reverse:2026-11-14", -25_000),
+      ledger("r-2", "qi_sandbox_reverse_b:2026-11-16", -1_000),
+      ledger("c-1", "delivered:x", -55),
+      ledger("c-2", null, -55),
+    ];
+
+    const body = await (await call()).json();
+
+    expect(body.wallets[0]).toMatchObject({ balance_iqd: 10_000, total_charged_iqd: 2_000, total_topped_up_iqd: 12_000 });
+    expect(body.summary).toMatchObject({ totalBalance: 20_000, totalCharged: 4_000, totalToppedUp: 24_000 });
+  });
+
   it.each(["tenants", "wallet_transactions"])("answers 500 when the %s read fails, not with short totals", async (table) => {
     stub.state.failing.add(table);
     expect((await call()).status).toBe(500);

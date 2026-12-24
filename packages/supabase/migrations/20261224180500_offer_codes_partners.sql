@@ -103,6 +103,11 @@ GRANT INSERT (id, tenant_id, name, platform, handle, phone, commission_kind, com
 GRANT UPDATE (name, platform, handle, phone, commission_kind, commission_value, is_active)
     ON public.offer_partners TO authenticated;
 GRANT ALL ON public.offer_partners TO service_role;
+-- New codes and partners need the plan that opens the offers tool; what a shop
+-- saved stays readable, keeps running in its store and can be switched off.
+CREATE OR REPLACE TRIGGER plan_tool_row_guard
+    BEFORE INSERT ON public.offer_partners
+    FOR EACH ROW EXECUTE FUNCTION public.plan_tool_row_guard('offers');
 
 -- 3. Codes and links --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.offer_codes (
@@ -165,6 +170,9 @@ GRANT INSERT (id, tenant_id, code, kind, label, offer_id, partner_id, batch_id, 
 GRANT UPDATE (label, offer_id, landing_product_id, is_active, ends_at, max_uses, once_per_phone)
     ON public.offer_codes TO authenticated;
 GRANT ALL ON public.offer_codes TO service_role;
+CREATE OR REPLACE TRIGGER plan_tool_row_guard
+    BEFORE INSERT ON public.offer_codes
+    FOR EACH ROW EXECUTE FUNCTION public.plan_tool_row_guard('offers');
 
 CREATE TABLE IF NOT EXISTS public.offer_code_visits (
     code_id    uuid NOT NULL REFERENCES public.offer_codes(id) ON DELETE CASCADE,
@@ -375,6 +383,7 @@ BEGIN
     IF _tenant_id IS NULL OR _tenant_id NOT IN (SELECT public.get_user_tenant_ids()) THEN
         RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
     END IF;
+    PERFORM public.require_plan_feature(_tenant_id, 'offers');
     RETURN QUERY
     WITH v AS (
         SELECT x.code_id AS id, count(*)::integer AS n FROM public.offer_code_visits x WHERE x.tenant_id = _tenant_id GROUP BY 1
@@ -548,6 +557,7 @@ BEGIN
     IF _tenant_id IS NULL OR _tenant_id NOT IN (SELECT public.get_user_tenant_ids()) THEN
         RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
     END IF;
+    PERFORM public.require_plan_feature(_tenant_id, 'offers');
     IF NOT EXISTS (SELECT 1 FROM public.coupon_redemptions r WHERE r.tenant_id = _tenant_id AND r.code_id IS NOT NULL) THEN
         RETURN;
     END IF;
@@ -969,7 +979,8 @@ BEGIN
                          - coalesce(pa.fee, f.fee, o.delivery_fee + coalesce(w.fee, 0))
                          - coalesce(c.fee, 0) - coalesce(pc.fee, 0))
                WHEN NOT o.paid AND o.outcome = 'returned' THEN
-                   -round(coalesce(pa.fee, f.fee, 0) + coalesce(c.fee, 0))
+                   -- Prime's fee on a parcel that came back is the customer's.
+                   -round(CASE WHEN pa.id IS NULL THEN coalesce(f.fee, 0) ELSE 0 END + coalesce(c.fee, 0))
            END,
            o.paid AND coalesce(g.missing, false)
       FROM o

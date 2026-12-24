@@ -218,6 +218,28 @@ SELECT pg_temp.refused($$SELECT public.record_partner_payment('00000000-0000-400
 SELECT pg_temp.refused($$SELECT public.void_partner_payment('00000000-0000-4000-8000-0000000000a1', '80000000-0000-4000-8000-000000000001')$$);
 ROLLBACK;
 
+-- A plan without the offers tool: nothing new and no reports, while what the
+-- shop owes stays readable and a saved code can still be switched off. ----------------
+CREATE FUNCTION pg_temp.locked(p_sql text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  BEGIN
+    EXECUTE p_sql;
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'plan_locked_offers' THEN RETURN; END IF;
+    RAISE;
+  END;
+  RAISE EXCEPTION 'FAIL not locked: %', p_sql;
+END $$;
+BEGIN;
+SET LOCAL test.plan_closed = 'on';
+SELECT pg_temp.locked($$SELECT public.offer_code_stats('00000000-0000-4000-8000-0000000000a1')$$);
+SELECT pg_temp.locked($$SELECT public.offer_code_flags('00000000-0000-4000-8000-0000000000a1')$$);
+SELECT pg_temp.locked($$INSERT INTO public.offer_codes (tenant_id, code, offer_id) VALUES ('00000000-0000-4000-8000-0000000000a1', 'late', '30000000-0000-4000-8000-000000000001')$$);
+SELECT pg_temp.locked($$INSERT INTO public.offer_partners (tenant_id, name, commission_kind, commission_value) VALUES ('00000000-0000-4000-8000-0000000000a1', 'Late', 'fixed', 1)$$);
+SELECT pg_temp.eq((SELECT count(*) FROM public.partner_balances(:'A')) > 0, true, 'what is owed stays readable');
+UPDATE public.offer_codes SET is_active = false WHERE id = :'CSARA';
+ROLLBACK;
+
 -- Who may do what. ----------------------------------------------------------------------------------
 SELECT set_config('test.can', 'products.edit', false);
 SET ROLE authenticated;

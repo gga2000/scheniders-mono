@@ -23,7 +23,7 @@ export const en: Record<string, string> = {
 
     "adsPage.strip.label": "Ads summary",
     "adsPage.strip.net": "Net profit after ads",
-    "adsPage.strip.net.hint": "Delivered sales minus product cost, refunds and every expense, ads included. The same number as the Finances page.",
+    "adsPage.strip.net.hint": "Delivered sales minus product cost, delivery, refunds, salaries and every expense, ads included. The same number as the Finances page.",
     "adsPage.strip.net.note": "Same as Finances",
     "adsPage.strip.spend": "Spend",
     "adsPage.strip.spend.hint": "What Meta spent in this period, in dinars at your dollar rate.",
@@ -292,7 +292,7 @@ export const ar: Record<string, string> = {
 
     "adsPage.strip.label": "خلاصة الإعلانات",
     "adsPage.strip.net": "صافي الربح بعد الإعلانات",
-    "adsPage.strip.net.hint": "المبيعات المسلّمة ناقص كلفة المنتجات والمرتجعات وكل المصاريف، والإعلانات منها. نفس رقم صفحة المالية.",
+    "adsPage.strip.net.hint": "المبيعات المسلّمة ناقص كلفة المنتجات والتوصيل والمرتجعات والرواتب وكل المصاريف، والإعلانات منها. نفس رقم صفحة المالية.",
     "adsPage.strip.net.note": "نفس رقم المالية",
     "adsPage.strip.spend": "الصرف",
     "adsPage.strip.spend.hint": "اللي صرفته ميتا بهاي الفترة، بالدينار حسب سعر الدولار اللي حاطه.",

@@ -100,12 +100,12 @@ export function TakeBackStrip({
       aria-label={t("Money added by hand, still takeable back", "فلوس انضافت باليد، بعد تنسحب")}
       data-testid="take-back"
       className={cn(
-        compact ? "mt-2 rounded-xl bg-amber-50 px-3 py-2.5 dark:bg-amber-400/10" : "rounded-[18px] border border-amber-200 bg-amber-50/70 px-4 py-3 dark:border-amber-400/25 dark:bg-amber-400/10",
+        compact ? "rounded-xl bg-amber-50 px-3 py-2.5 dark:bg-amber-400/10" : "rounded-[18px] border border-amber-200 bg-amber-50/70 px-4 py-3 dark:border-amber-400/25 dark:bg-amber-400/10",
       )}
     >
-      <div className="flex items-center gap-3">
+      <div className={cn("flex items-center gap-3", compact && "flex-wrap")}>
         <TakeBackRing left={left} size={compact ? 34 : 40} />
-        <div className="min-w-0 flex-1">
+        <div className={cn("min-w-0", compact ? "grow basis-48" : "flex-1")}>
           {/* In a timeline row the row itself says the amount and who. */}
           {!compact && (
             <p className="truncate text-[13px] font-semibold text-foreground" title={`+${formatIQD(line.amount)}${who}`}>
@@ -123,7 +123,7 @@ export function TakeBackStrip({
             <button
               type="button"
               onClick={() => setAsking(true)}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-rose-200 bg-[var(--card-bg)] px-3 text-[13px] font-semibold text-rose-800 transition-colors hover:bg-rose-50 dark:border-rose-400/30 dark:text-rose-300 dark:hover:bg-rose-400/10"
+              className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-rose-200 bg-[var(--card-bg)] px-3 text-[13px] font-semibold text-rose-800 transition-colors hover:bg-rose-50 dark:border-rose-400/30 dark:text-rose-300 dark:hover:bg-rose-400/10"
             >
               <Undo2 className="h-4 w-4" aria-hidden />
               {t("Take it back", "اسحبها")}
