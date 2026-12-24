@@ -122,7 +122,7 @@ export function PdpBuyBoxRender({
     const el = inlineCtaRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
-      ([entry]) => setShowSticky(!entry.isIntersecting),
+      (entries) => setShowSticky(!entries.at(-1)?.isIntersecting),
       { threshold: 0 },
     );
     io.observe(el);
