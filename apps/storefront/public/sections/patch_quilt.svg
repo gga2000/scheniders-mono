@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Patchwork quilt section preview">
+  <rect width="320" height="200" fill="#dce8f1"/>
+  <rect x="192" y="0" width="128" height="133" rx="0" fill="#9c3a26"/>
+  <rect x="64" y="0" width="128" height="133" rx="0" fill="#a9c4dd"/>
+  <rect x="64" y="0" width="64" height="66" rx="0" fill="#f1d58a"/>
+  <rect x="128" y="66" width="64" height="67" rx="0" fill="#9c3a26"/>
+  <rect x="214" y="40" width="84" height="14" rx="5" fill="#fffaf0"/>
+  <rect x="230" y="64" width="68" height="8" rx="4" fill="#f1d58a"/>
+  <rect x="0" y="0" width="64" height="67" rx="0" fill="#b9c9a8"/>
+  <rect x="0" y="66" width="64" height="67" rx="0" fill="#f1d58a"/>
+  <rect x="0" y="133" width="64" height="67" rx="0" fill="#eec2b5"/>
+  <rect x="64" y="133" width="64" height="67" rx="0" fill="#9c3a26"/>
+  <rect x="128" y="133" width="64" height="67" rx="0" fill="#b9c9a8"/>
+  <rect x="192" y="133" width="64" height="67" rx="0" fill="#f1d58a"/>
+  <rect x="256" y="133" width="64" height="67" rx="0" fill="#a9c4dd"/>
+  <rect x="196" y="4" width="120" height="125" fill="none" stroke="#fffaf0" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="68" y="4" width="120" height="125" fill="none" stroke="#fffaf0" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="4" y="4" width="56" height="58" fill="none" stroke="#fffaf0" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="4" y="70" width="56" height="59" fill="none" stroke="#fffaf0" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="4" y="137" width="56" height="59" fill="none" stroke="#fffaf0" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="68" y="137" width="56" height="59" fill="none" stroke="#fffaf0" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="132" y="137" width="56" height="59" fill="none" stroke="#fffaf0" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="196" y="137" width="56" height="59" fill="none" stroke="#fffaf0" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="260" y="137" width="56" height="59" fill="none" stroke="#fffaf0" stroke-width="1.5" stroke-dasharray="5 4"/>
+</svg>

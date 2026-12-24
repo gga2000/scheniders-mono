@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Photo with a question section preview">
+  <rect width="320" height="200" fill="#2f8fdc"/>
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#c98b62"/>
+  <path d="M40 200C70 110 150 70 210 40L240 62C200 100 180 150 176 200Z" fill="#e8b68f"/>
+  <rect x="170" y="112" width="126" height="14" rx="5" fill="#fff6ee"/>
+  <rect x="200" y="134" width="96" height="8" rx="4" fill="#f2ddcf"/>
+  <rect x="206" y="154" width="90" height="26" rx="13" fill="#fff6ee"/>
+</svg>

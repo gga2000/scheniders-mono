@@ -12,6 +12,8 @@ export interface LookExample extends ExampleProduct {
   colours?: { label_i18n: I18nString; hex: string }[];
   /** Sizes as the shop writes them ("M", "40"). */
   sizes?: string[];
+  /** The ages it suits, whole years. */
+  ages?: [min: number, max: number];
 }
 
 export const lookExampleImage = (templateId: string, name: string) =>

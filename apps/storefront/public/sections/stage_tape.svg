@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Growing tape measure section preview">
+  <rect width="320" height="200" fill="#dce8f1"/>
+  <rect x="186" y="16" width="110" height="16" rx="6" fill="#1f2b4d"/>
+  <rect x="0" y="48" width="320" height="54" rx="0" fill="#f1d58a"/>
+  <rect x="0" y="48" width="1.5" height="18" rx="0" fill="#1f2b4d"/>
+  <rect x="16" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="32" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="48" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="64" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="80" y="48" width="1.5" height="18" rx="0" fill="#1f2b4d"/>
+  <rect x="96" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="112" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="128" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="144" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="160" y="48" width="1.5" height="18" rx="0" fill="#1f2b4d"/>
+  <rect x="176" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="192" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="208" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="224" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="240" y="48" width="1.5" height="18" rx="0" fill="#1f2b4d"/>
+  <rect x="256" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="272" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="288" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="304" y="48" width="1.5" height="10" rx="0" fill="#1f2b4d"/>
+  <rect x="158" y="42" width="4" height="28" rx="2" fill="#9c3a26"/>
+  <rect x="130" y="78" width="60" height="14" rx="5" fill="#1f2b4d"/>
+  <rect x="34" y="80" width="48" height="10" rx="5" fill="#a89463"/>
+  <rect x="238" y="80" width="48" height="10" rx="5" fill="#a89463"/>
+  <rect x="16" y="118" width="66" height="66" rx="0" fill="#f1d58a"/>
+  <rect x="90" y="118" width="66" height="66" rx="0" fill="#a9c4dd"/>
+  <rect x="164" y="118" width="66" height="66" rx="0" fill="#eec2b5"/>
+  <rect x="238" y="118" width="66" height="66" rx="0" fill="#b9c9a8"/>
+</svg>

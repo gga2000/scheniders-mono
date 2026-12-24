@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Texture words section preview">
+  <rect width="320" height="200" fill="#f3cfae"/>
+  <path d="M0 60C80 10 150 110 320 40V0H0Z" fill="#f9e2cd"/>
+  <path d="M0 170C90 120 200 200 320 130V200H0Z" fill="#e6b691"/>
+  <rect x="170" y="46" width="124" height="26" rx="6" fill="#4b2148"/>
+  <rect x="200" y="86" width="94" height="26" rx="6" fill="#b98d86"/>
+  <rect x="184" y="126" width="110" height="26" rx="6" fill="#c9a094"/>
+</svg>

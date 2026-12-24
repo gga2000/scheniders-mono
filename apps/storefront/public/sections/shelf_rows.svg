@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Products on shelves section preview">
+  <rect width="320" height="200" fill="#e3f1ea"/>
+  <rect x="206" y="14" width="90" height="16" rx="6" fill="#0e2a22"/>
+  <rect x="0" y="84" width="320" height="8" rx="0" fill="#f7c815"/>
+  <rect x="36" y="46" width="28" height="38" rx="5" fill="#8a4b1e"/>
+  <rect x="26" y="94" width="50" height="18" rx="2" fill="#fffef6"/>
+  <rect x="108" y="46" width="28" height="38" rx="5" fill="#f58a1f"/>
+  <rect x="98" y="94" width="50" height="18" rx="2" fill="#fffef6"/>
+  <rect x="180" y="46" width="28" height="38" rx="5" fill="#2f8fdc"/>
+  <rect x="170" y="94" width="50" height="18" rx="2" fill="#fffef6"/>
+  <rect x="252" y="46" width="28" height="38" rx="5" fill="#5fbf95"/>
+  <rect x="242" y="94" width="50" height="18" rx="2" fill="#fffef6"/>
+  <rect x="0" y="164" width="320" height="8" rx="0" fill="#ee6147"/>
+  <rect x="36" y="126" width="28" height="38" rx="5" fill="#8a4b1e"/>
+  <rect x="26" y="174" width="50" height="18" rx="2" fill="#fffef6"/>
+  <rect x="108" y="126" width="28" height="38" rx="5" fill="#f58a1f"/>
+  <rect x="98" y="174" width="50" height="18" rx="2" fill="#fffef6"/>
+  <rect x="180" y="126" width="28" height="38" rx="5" fill="#2f8fdc"/>
+  <rect x="170" y="174" width="50" height="18" rx="2" fill="#fffef6"/>
+  <rect x="252" y="126" width="28" height="38" rx="5" fill="#5fbf95"/>
+  <rect x="242" y="174" width="50" height="18" rx="2" fill="#fffef6"/>
+</svg>

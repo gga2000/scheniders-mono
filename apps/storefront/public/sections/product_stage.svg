@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Product stage section preview">
+  <rect width="320" height="200" fill="#2a0a0d"/>
+  <path d="M160 0L60 150H260Z" fill="#6d1a26"/>
+  <rect x="126" y="122" width="68" height="34" rx="0" fill="#8a2632"/>
+  <rect x="142" y="84" width="36" height="38" rx="6" fill="#e8b9a6"/>
+  <rect x="150" y="72" width="20" height="14" rx="4" fill="#3b3230"/>
+  <rect x="40" y="152" width="240" height="34" rx="0" fill="#f3e6db"/>
+  <rect x="190" y="162" width="74" height="12" rx="4" fill="#2a0a0d"/>
+</svg>

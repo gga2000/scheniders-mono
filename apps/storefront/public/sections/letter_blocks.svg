@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Toy blocks section preview">
+  <rect width="320" height="200" fill="#5cbcf6"/>
+  <rect x="0" y="166" width="320" height="34" rx="0" fill="#3fa3e2"/>
+  <rect x="24" y="140" width="43" height="43" rx="5" fill="#e8382b"/>
+  <rect x="32" y="148" width="27" height="27" rx="3" fill="#e8382b"/>
+  <rect x="68" y="140" width="43" height="43" rx="5" fill="#1656c4"/>
+  <rect x="76" y="148" width="27" height="27" rx="3" fill="#1656c4"/>
+  <rect x="112" y="140" width="43" height="43" rx="5" fill="#2e9e53"/>
+  <rect x="120" y="148" width="27" height="27" rx="3" fill="#2e9e53"/>
+  <rect x="156" y="140" width="43" height="43" rx="5" fill="#ff8fc0"/>
+  <rect x="164" y="148" width="27" height="27" rx="3" fill="#ff8fc0"/>
+  <rect x="46" y="96" width="43" height="43" rx="5" fill="#2e9e53"/>
+  <rect x="54" y="104" width="27" height="27" rx="3" fill="#fffaf0"/>
+  <rect x="90" y="96" width="43" height="43" rx="5" fill="#ff8fc0"/>
+  <rect x="98" y="104" width="27" height="27" rx="3" fill="#fffaf0"/>
+  <rect x="134" y="96" width="43" height="43" rx="5" fill="#ff7a1a"/>
+  <rect x="142" y="104" width="27" height="27" rx="3" fill="#fffaf0"/>
+  <rect x="90" y="52" width="43" height="43" rx="5" fill="#ff7a1a"/>
+  <rect x="98" y="60" width="27" height="27" rx="3" fill="#fffaf0"/>
+  <rect x="214" y="56" width="82" height="22" rx="6" fill="#0f1e4a"/>
+  <rect x="232" y="86" width="64" height="22" rx="6" fill="#0f1e4a"/>
+  <rect x="222" y="124" width="74" height="24" rx="9" fill="#e8382b"/>
+</svg>
