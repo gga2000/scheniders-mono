@@ -1,0 +1,126 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { PLATFORM_URL, clientFor, db, rows } from "./backend";
+import { signIn, type Session } from "./session";
+
+export const PASSWORD = "Fermi-e2e-2026!";
+export const CONSOLE_OWNER = "owner@fermi.test";
+
+export interface Person extends Session {
+    email: string;
+    /** The API as this person: every rule of the database applies. */
+    api: SupabaseClient;
+}
+
+export interface Shop {
+    id: string;
+    slug: string;
+    name: string;
+    phone: string;
+    owner: Person;
+}
+
+export interface Product {
+    id: string;
+    name: string;
+    price: number;
+    stock: number;
+}
+
+let made = 0;
+/** A number no other test of this run (or a run before it on the same backend) has used. */
+function unique(): string {
+    made += 1;
+    return `${Date.now().toString().slice(-7)}${process.env.TEST_PARALLEL_INDEX ?? "0"}${made}`;
+}
+
+export const uniqueSlug = (): string => `shop-${unique()}`;
+/** An Iraqi mobile number that belongs to nobody we know: 07 then nine digits. */
+export function uniquePhone(): string {
+    return `077${unique().slice(-8).padStart(8, "0")}`;
+}
+/** The sign-up door allows ten tries an hour from one address, so every shop comes from its own. */
+export const uniqueAddress = (): string => `10.${unique().slice(-6).match(/../g)?.map(Number).join(".") ?? "0.0.1"}`;
+
+export async function personFor(email: string): Promise<Person> {
+    const session = await signIn(email, PASSWORD);
+    return { ...session, email, api: clientFor(session.accessToken) };
+}
+
+/** A shop made through the real sign-up, its e-mail confirmed, its first-run guide already finished. */
+export async function openShop(name = "متجر الاختبار"): Promise<Shop> {
+    const slug = uniqueSlug();
+    const email = `${slug}@fermi.test`;
+    const phone = uniquePhone();
+    const answer = await fetch(`${PLATFORM_URL}/api/auth/signup`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": uniqueAddress() },
+        body: JSON.stringify({ email, password: PASSWORD, business_name: name, contact_phone: phone, business_types: ["perfume"], slug }),
+    });
+    const body: { tenant_id?: string; user_id?: string; error?: string } = await answer.json();
+    if (!answer.ok || !body.tenant_id || !body.user_id) throw new Error(`Sign-up refused (${answer.status}): ${body.error ?? "no reason"}`);
+    const confirmed = await db.auth.admin.updateUserById(body.user_id, { email_confirm: true });
+    if (confirmed.error) throw confirmed.error;
+    await finishGuide(body.tenant_id, body.user_id);
+    return { id: body.tenant_id, slug, name, phone, owner: await personFor(email) };
+}
+
+/** The guide covers the app until its owner is through it; these tests are about the app. */
+async function finishGuide(tenantId: string, userId: string): Promise<void> {
+    const at = new Date().toISOString();
+    const chapters = ["first_order", "courier", "products", "money", "customers", "team", "till", "look", "prime", "staff", "find_product"];
+    await rows(
+        db
+            .from("merchant_guide_progress")
+            .upsert({
+                tenant_id: tenantId,
+                user_id: userId,
+                answers: { channel: "online", staff: false, orders: "10_30" },
+                foundation_done_at: at,
+                done_seen_at: at,
+                phases: { ...Object.fromEntries(chapters.map((chapter) => [chapter, { started_at: at, done_at: at }])), list_hidden_at: at },
+            })
+            .select("tenant_id"),
+    );
+}
+
+/** A shop past its trial, on a paid month: from here every delivered order costs the wallet its fee. */
+export async function openPaidShop(balance = 10_000): Promise<Shop> {
+    const shop = await openShop();
+    const owner = await consoleOwnerId();
+    const converted: { success: boolean; error?: string } = await rows(
+        db.rpc("admin_convert_trial", { _tenant_id: shop.id, _days: 30, _reason: "e2e: a paying shop", _admin_user_id: owner }),
+    );
+    if (!converted.success) throw new Error(`Shop not converted: ${converted.error}`);
+    await topUp(shop.id, balance);
+    return shop;
+}
+
+export async function consoleOwnerId(): Promise<string> {
+    const owner: { user_id: string } = await rows(db.from("admin_users").select("user_id").eq("email", CONSOLE_OWNER).single());
+    return owner.user_id;
+}
+
+export async function topUp(tenantId: string, amount: number): Promise<void> {
+    const result: { success: boolean; error?: string } = await rows(
+        db.rpc("admin_topup_wallet", {
+            _tenant_id: tenantId, _amount: amount, _description: "e2e", _created_by: await consoleOwnerId(), _payment_method: "manual", _reference_id: `e2e:${unique()}`,
+        }),
+    );
+    if (!result.success) throw new Error(`Top-up refused: ${result.error}`);
+}
+
+export async function balanceOf(tenantId: string): Promise<number> {
+    const wallet: { balance_iqd: number } = await rows(db.from("wallet").select("balance_iqd").eq("tenant_id", tenantId).single());
+    return Number(wallet.balance_iqd);
+}
+
+export async function addProduct(shop: Shop, { name = "عطر الاختبار", price = 25_000, stock = 10 } = {}): Promise<Product> {
+    const product: { id: string } = await rows(
+        db
+            .from("products")
+            .insert({ tenant_id: shop.id, name, price, stock_quantity: stock, status: "active", is_visible: true })
+            .select("id")
+            .single(),
+    );
+    return { id: product.id, name, price, stock };
+}
