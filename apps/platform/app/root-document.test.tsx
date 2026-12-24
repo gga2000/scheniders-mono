@@ -98,7 +98,7 @@ describe("platform root document", () => {
 
     it("global error boundary sets <html lang> and no dir", () => {
         const tag = htmlOpeningTag(
-            renderToStaticMarkup(<GlobalError error={new Error("boom")} reset={() => undefined} />),
+            renderToStaticMarkup(<GlobalError error={new Error("boom")} />),
         );
         expect(tag).toMatch(/\slang="ar"/);
         expect(tag).not.toMatch(/\sdir=/);
