@@ -7,10 +7,12 @@ import { useLanguage } from "@/hooks/use-language";
 
 export default function Error({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  /** Fetches the page from the server again. `reset` only redraws what the
+   *  browser already has, so after a server failure it did nothing. */
+  retry: () => void;
 }) {
   // Arabic is the default: an English-only page here met an Arabic merchant
   // at the moment they were already stuck (finances, settings, prime, till,
@@ -32,7 +34,7 @@ export default function Error({
         <p dir="auto" className="text-muted-foreground mb-6">{t("app.error.body")}</p>
         {error.digest && <p className="font-mono text-xs text-muted-foreground mb-6">{error.digest}</p>}
         <button
-          onClick={reset}
+          onClick={retry}
           className="inline-flex items-center gap-2 px-6 py-2 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition"
         >
           <RefreshCw className="h-4 w-4" />

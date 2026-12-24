@@ -116,10 +116,11 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
               {/* Body */}
               <div className="px-6 py-5 space-y-4">
                 <div>
-                  <label className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
+                  <label htmlFor="employee-email" className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
                     Email
                   </label>
                   <input
+                    id="employee-email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -130,10 +131,11 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                 </div>
 
                 <div>
-                  <label className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
+                  <label htmlFor="employee-display-name" className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
                     Display name (optional)
                   </label>
                   <input
+                    id="employee-display-name"
                     type="text"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
@@ -142,10 +144,10 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
+                <div role="group" aria-labelledby="employee-access">
+                  <span id="employee-access" className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
                     Access level
-                  </label>
+                  </span>
                   <div className="grid grid-cols-1 gap-2">
                     {ROLE_OPTIONS.map((opt) => {
                       const Icon = opt.icon;
@@ -155,6 +157,7 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                           key={opt.value}
                           type="button"
                           onClick={() => setAdminRole(opt.value)}
+                          aria-pressed={active}
                           className={cn(
                             "flex items-start gap-3 px-3 py-2.5 rounded-xl border text-left transition-colors",
                             active
@@ -183,10 +186,11 @@ export function AddEmployeeDialog({ isOpen, onClose }: AddEmployeeDialogProps) {
                 </div>
 
                 <div>
-                  <label className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
+                  <label htmlFor="employee-password" className="block text-[13px] font-semibold text-foreground/80 mb-1.5">
                     Password
                   </label>
                   <input
+                    id="employee-password"
                     type="text"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

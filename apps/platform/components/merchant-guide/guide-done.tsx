@@ -2,6 +2,7 @@
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, type CSSProperties } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { Check, Copy, ExternalLink, ImageIcon, Store } from "lucide-react";
 import { formatIQD } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -45,6 +46,7 @@ export function GuideDone({
     /** The step that follows the open shop: a first order, tried as a customer (Ali, 16 Dec). */
     onFirstOrder: () => void;
 }) {
+    const modalRef = useModalFocus<HTMLElement>(true);
     const { t } = useLanguage();
     const dir = useTextDir();
     const url = useStorefrontUrl(slug, tenantId);
@@ -63,6 +65,7 @@ export function GuideDone({
     return (
         <div className="fixed inset-0 z-[47] grid place-items-center-safe overflow-y-auto bg-black/55 p-4" data-testid="merchant-guide-done">
             <div
+                ref={modalRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="merchant-guide-done-title"

@@ -26,6 +26,7 @@ import {
     useState,
     type ReactElement,
 } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { createPortal } from "react-dom";
 import { ArrowDownUp, Plus, X } from "lucide-react";
 import { z } from "zod";
@@ -130,6 +131,7 @@ export function VariantEditor(props: VariantEditorProps): ReactElement | null {
         tenantId,
         activeLocale = "en",
     } = props;
+    const modalRef = useModalFocus<HTMLElement>(open);
 
     const locale = useEditorLocale();
     const allPaths = useMemo(() => listOverridablePaths(schema), [schema]);
@@ -255,6 +257,7 @@ export function VariantEditor(props: VariantEditorProps): ReactElement | null {
     return createPortal(
         <div
             data-testid="variant-editor"
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-label={tFormat(STRINGS.variant.editor_dialog_label, locale, {

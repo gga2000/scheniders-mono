@@ -28,6 +28,7 @@ import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useCategoryStore } from "@/store/use-category-store";
 import type { Category, CategoryScope } from "@scheniders/shared";
 import { PageTransition } from "@/components/layout/page-transition";
+import { WidgetLoadError } from "@/components/dashboard/widget-query-state";
 import {
   Dialog,
   DialogContent,
@@ -48,7 +49,7 @@ import { CategoryGridView } from "./views/category-grid-view";
 
 export function CategoriesTabV2() {
   const { t } = useLanguage();
-  const { data: categories = [], isLoading } = useCategoriesQuery({
+  const { data: categories = [], isLoading, isLoadingError, refetch } = useCategoriesQuery({
     includeArchived: true,
   });
   const { products, pending: productsPending, error: productsError } = useProductsCrud();
@@ -459,6 +460,20 @@ export function CategoriesTabV2() {
   }, [openNew, selectedIds.length, clearSelection, canEditCategories]);
 
   const emptyText = categories.length === 0 ? t("categories.empty.none") : t("categories.empty.noMatch");
+
+  // A list that did not arrive is not an empty list: no zeros, no "no categories yet".
+  if (isLoadingError) {
+    return (
+      <PageTransition>
+        <WidgetLoadError
+          className=""
+          title={t("common.loadFailedTitle")}
+          detail={t("common.loadFailedHint")}
+          onRetry={() => void refetch()}
+        />
+      </PageTransition>
+    );
+  }
 
   return (
     <PageTransition>

@@ -18,6 +18,7 @@ import { productWriteErrorKey } from "@/lib/product-write-error";
 import type { Product } from "@/lib/supabase";
 import { cn, formatIQD } from "@/lib/utils";
 import { useAuth } from "@/components/auth/auth-provider";
+import { WidgetLoadError } from "@/components/dashboard/widget-query-state";
 import { toast } from "@/hooks/use-toast";
 
 type BomUnit = "per_order" | "per_item" | "per_unit";
@@ -79,7 +80,7 @@ export function RecipeSection({ productId, productName }: RecipeSectionProps) {
     });
 
     // Fetch existing rules for this product.
-    const { data: rules = [], isLoading } = useQuery({
+    const { data: savedRules, isLoadingError, refetch } = useQuery({
         queryKey: ["bom-items", productId, tenantId],
         enabled: !!productId && !!tenantId,
         staleTime: 60_000,
@@ -94,6 +95,11 @@ export function RecipeSection({ productId, productName }: RecipeSectionProps) {
             return (data ?? []) as BomItemRow[];
         },
     });
+
+    // Saving replaces the whole recipe, so nothing can be added or saved until
+    // the saved one is here: on a failed read an empty list would erase it.
+    const recipeLoaded = savedRules !== undefined;
+    const rules = useMemo(() => savedRules ?? [], [savedRules]);
 
     // Seed drafts when rules land.
     const activeDrafts: DraftRule[] = useMemo(() => {
@@ -159,7 +165,7 @@ export function RecipeSection({ productId, productName }: RecipeSectionProps) {
         return dupes;
     }, [activeDrafts]);
     const hasIncomplete = activeDrafts.some((d) => !d.supply_id || d.quantity <= 0);
-    const canSave = duplicateKeys.size === 0 && !hasIncomplete;
+    const canSave = recipeLoaded && duplicateKeys.size === 0 && !hasIncomplete;
 
     const saveMutation = useMutation({
         mutationFn: async () => {
@@ -257,7 +263,14 @@ export function RecipeSection({ productId, productName }: RecipeSectionProps) {
             </div>
 
             <div className="p-5 space-y-3">
-                {isLoading ? (
+                {isLoadingError ? (
+                    <WidgetLoadError
+                        className=""
+                        title={t("common.loadFailedTitle")}
+                        detail={t("common.loadFailedHint")}
+                        onRetry={() => void refetch()}
+                    />
+                ) : !recipeLoaded ? (
                     <div className="py-8 text-center text-sm text-muted">
                         <Loader2 className="w-4 h-4 animate-spin inline-block mr-2" />
                         {t("recipe.loading")}
@@ -280,7 +293,7 @@ export function RecipeSection({ productId, productName }: RecipeSectionProps) {
                     </div>
                 )}
 
-                {activeDrafts.length > 0 && (
+                {recipeLoaded && activeDrafts.length > 0 && (
                     <button
                         type="button"
                         onClick={addRule}
@@ -291,7 +304,7 @@ export function RecipeSection({ productId, productName }: RecipeSectionProps) {
                     </button>
                 )}
 
-                {activeDrafts.length > 0 && (
+                {recipeLoaded && activeDrafts.length > 0 && (
                     <div className="rounded-xl bg-teal-50/60 border border-teal-100 px-3 py-2 text-[12px] text-teal-800 flex items-start gap-2 dark:bg-teal-500/15 dark:border-teal-500/30 dark:text-teal-300">
                         <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                         <p>{t("recipe.note")}</p>
@@ -299,7 +312,7 @@ export function RecipeSection({ productId, productName }: RecipeSectionProps) {
                 )}
 
                 {/* Save / discard bar */}
-                {isDirty && (
+                {recipeLoaded && isDirty && (
                     <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--card-border)]">
                         {!canSave && (
                             <p className="mr-auto text-[12px] text-muted">
