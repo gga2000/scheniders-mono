@@ -1382,6 +1382,21 @@ BEGIN
     PERFORM dblink_disconnect('b');
 END $$;
 
+-- Only the service role is granted settle_billing_lock, so it is also run
+-- with that role's own rights, not the database owner's.
+DO $$
+DECLARE
+    _r jsonb;
+BEGIN
+    SET LOCAL ROLE service_role;
+    IF current_user <> 'service_role' THEN
+        RAISE EXCEPTION 'not running as service_role';
+    END IF;
+    _r := public.settle_billing_lock('20000000-0000-4000-8000-0000000000f4', true);
+    RESET ROLE;
+    PERFORM pg_temp.check(_r->>'outcome' = 'not_locked', 'f4 as the service role: the paid shop reads as not locked');
+END $$;
+
 -- Security week B-01 (20261129213537): settle_billing_lock and
 -- billing_lock_snapshot check their caller inside, whatever the grants say.
 -- Our server passes; a member of the shop passes (pay_billing_lock and
