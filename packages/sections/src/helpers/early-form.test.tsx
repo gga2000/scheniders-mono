@@ -112,4 +112,15 @@ describe("input before the page's scripts run", () => {
     expect(submit("a")).toBe(true);
     expect(submit("b")).toBe(false);
   });
+
+  it("lets go of what was typed on a page the shopper has left", () => {
+    host.innerHTML = '<form><input name="left"></form><form action="/search"><input name="q"></form>';
+    type('input[name="q"]', "musk");
+    type('input[name="left"]', "Ali");
+    expect(window.__earlyForm?.fields.map((field) => field.name)).toEqual(["left"]);
+
+    host.innerHTML = '<form><input name="here"></form>';
+    type('input[name="here"]', "Noor");
+    expect(window.__earlyForm?.fields.map((field) => field.name)).toEqual(["here"]);
+  });
 });

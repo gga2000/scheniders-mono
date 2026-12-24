@@ -84,18 +84,7 @@ export function CustomerGrid({ customers, onCustomerClick, selectedPhones, onTog
     }
 
     return (
-<<<<<<< HEAD
-        <motion.div
-            ref={gridRef}
-            className={GRID}
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-=======
-        <div
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
->>>>>>> origin/main
-        >
+        <div ref={gridRef} className={GRID}>
             <AnimatePresence mode="popLayout" initial={false}>
                 {customers.map((customer) => (
                     <motion.div

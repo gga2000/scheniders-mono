@@ -28,12 +28,9 @@
     "./prompt-dialog": "./src/prompt-dialog.tsx",
     "./turnstile": "./src/turnstile.tsx",
     "./google-mark": "./src/google-mark.tsx",
-<<<<<<< HEAD
     "./thumb-img": "./src/thumb-img.tsx",
-=======
     "./drawn-tick": "./src/drawn-tick.tsx",
     "./motion": "./src/motion.ts",
->>>>>>> origin/main
     "./rail-stack": "./src/rail-stack.tsx",
     "./styles": "./src/styles/index.css"
   },
