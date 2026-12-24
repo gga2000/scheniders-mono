@@ -1123,6 +1123,31 @@ describe("offer builder offers at checkout", () => {
     expect(recordedOrder(fake)).toMatchObject({ discount_amount: 4000, price: 67500 });
   });
 
+  it("notes what the discount code itself took off, apart from the offer", async () => {
+    const ORDER = "11111111-1111-4111-8111-111111111111"; // the row install() places
+    const use = (over: Row): Row => ({ tenant_id: TENANT, order_id: ORDER, code_lower: "eid20", saved_iqd: null, ...over });
+    const t = tables([offerRow(FROM_60K, { min_subtotal_iqd: 60000 })]);
+    t.coupon_redemptions = [use({}), use({ tenant_id: OTHER_TENANT }), use({ order_id: "22222222-2222-4222-8222-222222222222" })];
+    t.tenants[0].store_config_v2 = {
+      commerce: {
+        shipping: { default_rate: { fee_iqd: 5000 } },
+        discounts: [{ code: "EID20", kind: "fixed", value: 3000 }],
+      },
+    };
+    const fake = install(t);
+    const res = await submitCheckout({
+      tenantId: TENANT,
+      customer,
+      couponCode: "eid20",
+      items: [line(PERFUME, 35000, 1), line(FUSION, 40000, 1)],
+    });
+    expect(res.success).toBe(true);
+    // 7,500 from the offer and 3,000 from the code, one sum on the order.
+    expect(recordedOrder(fake)).toMatchObject({ discount_amount: 10500 });
+    await flushAfter();
+    expect(fake.tables.coupon_redemptions.map((r) => r.saved_iqd)).toEqual([3000, null, null]);
+  });
+
   it("ignores another shop's offers", async () => {
     const fake = install(tables([offerRow(FROM_60K, { min_subtotal_iqd: 1, tenant_id: OTHER_TENANT })]));
     await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, 2)] });
