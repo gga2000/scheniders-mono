@@ -133,9 +133,9 @@ export const ar: Record<string, string> = {
 
     "packing.check.uncheckedTitle": "{count} طلب ما انفحص بالتغليف",
     "packing.check.uncheckedTitle.one": "طلب واحد ما انفحص بالتغليف",
-    "packing.check.uncheckedTitle.two": "طلبين ما انفحصن بالتغليف",
+    "packing.check.uncheckedTitle.two": "طلبين ما انفحصوا بالتغليف",
     "packing.check.uncheckedTitle.few": "{count} طلبات ما انفحصت بالتغليف",
-    "packing.check.uncheckedBody": "تنرسل مثل كل مرة، بس محد تأكد شنو انحط بالكيس.",
+    "packing.check.uncheckedBody": "تندز مثل كل مرة، بس محد تأكد شنو انحط بالكيس.",
     "packing.check.allChecked": "كل الطلبات انفحصت بالتغليف",
 
     "packing.pull.title": "قائمة السحب",
@@ -191,8 +191,8 @@ export const ar: Record<string, string> = {
     "packing.station.cancel": "إلغاء",
     "packing.station.undo": "تراجع",
     "packing.station.recent": "آخر ما تغلّف",
-    "packing.station.recentEmpty": "بعد ما تغلّف شي",
-    "packing.station.you": "إنت",
+    "packing.station.recentEmpty": "بعده ما تغلّف شي",
+    "packing.station.you": "انت",
     "packing.station.someone": "واحد من الفريق",
     "packing.station.allDone": "كل الطلبات المحددة تغلّفت",
     "packing.reason.out_of_stock": "خلص من الرف",

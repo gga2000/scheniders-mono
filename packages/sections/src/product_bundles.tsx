@@ -31,16 +31,16 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Frequently bought together", ar: "يُشترى عادةً معًا" },
+  heading_i18n: { en: "Frequently bought together", ar: "غالباً ينطلبون سوة" },
 };
 
 const definition: SectionDefinition<Props> = {
   type: "product_bundles",
   category: "conversion",
-  name: { en: "Frequently bought together", ar: "يُشترى عادةً معًا" },
+  name: { en: "Frequently bought together", ar: "غالباً ينطلبون سوة" },
   description: {
     en: "Bundle the current product with others at a discount; add all to cart.",
-    ar: "اجمع المنتج الحالي مع غيره بسعر مخفّض؛ أضف الكل إلى السلة.",
+    ar: "اجمع هذا المنتج ويا منتجات ثانية بسعر أقل، والزبون يضيفهم كلهم للسلة.",
   },
   thumbnail: "/sections/product_bundles.svg",
   // On the home page only the routine layout has a bundle to show.

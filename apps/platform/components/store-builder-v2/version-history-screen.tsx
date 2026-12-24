@@ -49,6 +49,7 @@ import { knownEnumValueLabel } from "@/lib/section-field-meta";
 import type { LocaleCode } from "@scheniders/shared";
 import { STRINGS, t, tFormat, type EditorString } from "@/lib/editor-i18n";
 import { describeDiffPath, isSecretDiffPath } from "./diff-path-label";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useEditorLocale } from "@/lib/editor-locale-context";
 import { ScreenHeader, screenHeaderActionCls, screenHeaderQuietCls } from "./screen-header";
 
@@ -103,6 +104,7 @@ export function VersionHistoryScreen({
     initialVersions,
 }: VersionHistoryScreenProps): ReactElement {
     const locale = useEditorLocale();
+    const errorText = useErrorText();
     const [versions, setVersions] = useState<StoredVersion[] | null>(initialVersions ?? null);
     const [loading, setLoading] = useState<boolean>(!initialVersions);
     const [error, setError] = useState<string | null>(null);
@@ -364,7 +366,7 @@ export function VersionHistoryScreen({
             {error && (
                 <div className="flex shrink-0 items-center gap-2 border-b border-rose-500/20 bg-rose-500/10 px-5 py-2 text-[12px] text-rose-800 dark:text-rose-300">
                     <AlertCircle className="h-3.5 w-3.5" />
-                    {error}
+                    {errorText(error)}
                 </div>
             )}
 

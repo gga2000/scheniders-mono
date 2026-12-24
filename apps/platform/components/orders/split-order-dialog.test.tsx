@@ -42,7 +42,7 @@ describe("SplitOrderDialog", () => {
         await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
         expect(onClose).not.toHaveBeenCalled();
         // Serum is still on the returned side (its row offers to move it back).
-        const returned = screen.getAllByTitle(/Back to received|إرجاع للاستلام/);
+        const returned = screen.getAllByTitle(/Back to received|إرجاع للمواد المستلمة/);
         expect(returned.map((r) => r.textContent).join(" ")).toMatch(/Serum/);
     });
 

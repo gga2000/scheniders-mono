@@ -108,7 +108,7 @@ export const ar: Record<string, string> = {
     "orders.wa.someone": "موظف",
 
     "orders.wa.when.now": "هسه",
-    "orders.wa.when.tomorrow": "باچر {time}",
+    "orders.wa.when.tomorrow": "باجر {time}",
     "orders.wa.when.yesterday": "البارحة {time}",
     "orders.wa.when.date": "{date} {time}",
 
@@ -128,9 +128,9 @@ export const ar: Record<string, string> = {
     "orders.wa.cap.chat": "{name} راسله · {time}",
     "orders.wa.cap.other": "{title} · {time}",
 
-    "orders.wa.done.confirmedWa": "أكد بالواتساب",
+    "orders.wa.done.confirmedWa": "أكد على واتساب",
     "orders.wa.done.confirmedAfter": "أكد بعد {step}",
-    "orders.wa.done.cancelledWa": "لغى بالواتساب",
+    "orders.wa.done.cancelledWa": "لغى على واتساب",
     "orders.wa.done.cancelledAfter": "لغى بعد {step}",
     "orders.wa.done.confirmedBy": "أكّد: {name}",
     "orders.wa.done.cancelledBy": "لغى: {name}",
@@ -151,8 +151,8 @@ export const ar: Record<string, string> = {
     "orders.wa.reply.pressed": "الزبون ضغط «{button}»",
     "orders.wa.reply.wrote": "الزبون كتب",
 
-    "orders.wa.panel.title": "رسائل الواتساب",
-    "orders.wa.panel.open": "شوف رسائل الواتساب",
+    "orders.wa.panel.title": "رسائل واتساب",
+    "orders.wa.panel.open": "شوف رسائل واتساب",
     "orders.wa.panel.readNote": "«قراه» ما يبين إذا الزبون مطفي علامة القراءة.",
     "orders.wa.panel.history": "سجل الطلب",
 
@@ -169,10 +169,10 @@ export const ar: Record<string, string> = {
     "orders.wa.hero.textSub": "اقراها جوه",
     "orders.wa.hero.failed": "ما وصل {step}",
     "orders.wa.hero.due": "صار وقت {step}",
-    "orders.wa.hero.dueSub": "دزه من زر الواتساب",
+    "orders.wa.hero.dueSub": "دزه من زر واتساب",
     "orders.wa.panel.close": "سدّ",
     "orders.wa.quiet.coming": "التأكيد بالطريق",
-    "orders.wa.quiet.unsent": "بعده ما انرسل التأكيد",
-    "orders.wa.quiet.chat": "انطلب بمحادثة الواتساب",
-    "orders.wa.quiet.none": "ما انرسل له واتساب",
+    "orders.wa.quiet.unsent": "بعده ما اندز التأكيد",
+    "orders.wa.quiet.chat": "انطلب بمحادثة واتساب",
+    "orders.wa.quiet.none": "ما اندزله واتساب",
 };

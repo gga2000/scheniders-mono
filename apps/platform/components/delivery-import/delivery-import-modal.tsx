@@ -10,6 +10,7 @@ import {
     DialogDescription,
 } from "@scheniders/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import {
     Upload,
@@ -46,6 +47,7 @@ export function DeliveryImportModal({
     onComplete,
 }: DeliveryImportModalProps) {
     const { t } = useLanguage();
+    const readable = useErrorText();
     const dir = useTextDir();
     const {
         step,
@@ -317,7 +319,7 @@ export function DeliveryImportModal({
                             <div className="mt-4 p-4 bg-rose-50 border border-rose-200 rounded-xl dark:bg-rose-900/10 dark:border-rose-900/30">
                                 <div className="flex items-center gap-2">
                                     <XCircle className="w-5 h-5 text-rose-600" />
-                                    <p className="text-sm text-rose-700">{error}</p>
+                                    <p className="text-sm text-rose-700">{readable(error)}</p>
                                 </div>
                             </div>
                         )}

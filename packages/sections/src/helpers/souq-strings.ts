@@ -23,9 +23,9 @@ const STRINGS = {
   search_for: { ar: "دوّر على {name}", en: "Search {name}", ku: "بەدوای {name}دا بگەڕێ" },
   search_clear: { ar: "امسح البحث", en: "Clear search", ku: "سڕینەوەی گەڕان" },
   open_cart: { ar: "افتح السلة", en: "Open cart", ku: "سەبەتە بکەرەوە" },
-  view_cart: { ar: "عرض السلة", en: "View cart", ku: "سەبەتە ببینە" },
+  view_cart: { ar: "شوف السلة", en: "View cart", ku: "سەبەتە ببینە" },
   finder_open: { ar: "جاوب", en: "Answer", ku: "وەڵام بدەرەوە" },
-  finder_close: { ar: "سكّر", en: "Close", ku: "داخستن" },
+  finder_close: { ar: "إغلاق", en: "Close", ku: "داخستن" },
   finder_reason: { ar: "يناسبك لأنك اخترت: {reasons}", en: "Fits because you chose: {reasons}", ku: "گونجاوە چونکە هەڵتبژارد: {reasons}" },
 } as const;
 

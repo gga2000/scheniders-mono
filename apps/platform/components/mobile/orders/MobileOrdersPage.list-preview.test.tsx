@@ -75,7 +75,7 @@ function context(over: Record<string, unknown>): Record<string, unknown> {
     };
 }
 
-const badge = () => screen.getByTitle("Clear search and filters").textContent;
+const badge = () => screen.getByTitle("orders.mobile.clear").textContent;
 
 beforeEach(() => {
     H.ctx = context({});

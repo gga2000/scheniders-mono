@@ -9,7 +9,7 @@ const STRINGS = {
   endsIn: { ar: "ينتهي بعد", en: "Ends in", ku: "کۆتایی دێت لە" },
   ladderTitle: { ar: "شوف شكد نزل السعر", en: "See how far the price dropped", ku: "سەیرکە نرخ چەند دابەزی" },
   ladderOriginal: { ar: "السعر الأصلي", en: "Original price", ku: "نرخی ڕەسەن" },
-  ladderYours: { ar: "سعرك إنت، بعد طلبك", en: "Your price, after your order", ku: "نرخی تۆ، دوای داواکاریەکەت" },
+  ladderYours: { ar: "سعرك انت، بعد طلبك", en: "Your price, after your order", ku: "نرخی تۆ، دوای داواکاریەکەت" },
   ladderNote: {
     ar: "هذا السعر ينفتح بس بعد طلب، وما يرجع إذا طلعت من الصفحة.",
     en: "This price only opens after an order, and it won't come back once you leave.",
@@ -19,9 +19,9 @@ const STRINGS = {
   scentTitle: { ar: "ريحته من أول بخة", en: "How it smells, from the first spray", ku: "بۆنەکەی لە یەکەم پرژاندنەوە" },
   codTitle: { ar: "ما تدفع شي هسه", en: "Nothing to pay now", ku: "ئێستا هیچ ناپارێیت" },
   stepSameOrder: { ar: "ينضاف على نفس طلبك، بدون فورم ثاني", en: "Added to the same order, no second form", ku: "بۆ هەمان داواکاری زیاد دەکرێت، بێ فۆڕمی دووەم" },
-  stepSameBox: { ar: "يوصلك ويه طلبك بنفس الكارتون", en: "Arrives with your order, in the same box", ku: "لەگەڵ داواکاریەکەت لە هەمان سندوق دێت" },
+  stepSameBox: { ar: "يوصلك ويا طلبك بنفس الكارتون", en: "Arrives with your order, in the same box", ku: "لەگەڵ داواکاریەکەت لە هەمان سندوق دێت" },
   stepSameBoxFree: {
-    ar: "يوصلك ويه طلبك بنفس الكارتون، بدون توصيل زيادة",
+    ar: "يوصلك ويا طلبك بنفس الكارتون، بدون توصيل زيادة",
     en: "Arrives with your order, in the same box, no extra delivery",
     ku: "لەگەڵ داواکاریەکەت لە هەمان سندوق دێت، بێ گەیاندنی زیادە",
   },
@@ -41,7 +41,7 @@ const STRINGS = {
   addedNew: { ar: "جديد", en: "New", ku: "نوێ" },
   addedTotal: { ar: "مجموع طلبك هسه", en: "Your order total now", ku: "کۆی داواکاریەکەت ئێستا" },
   addedCash: {
-    ar: "تدفعه كاش للمندوب لما يوصلك، ويه باقي طلبك.",
+    ar: "تدفعه كاش للمندوب لما يوصلك، ويا باقي طلبك.",
     en: "Pay it in cash to the courier when it arrives, with the rest of your order.",
     ku: "کاتێک گەیشت بە نەختینە بە گەیەنەر دەیدەیت، لەگەڵ باقی داواکاریەکەت.",
   },

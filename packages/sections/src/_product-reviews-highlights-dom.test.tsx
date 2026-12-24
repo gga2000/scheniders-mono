@@ -163,7 +163,7 @@ describe("the carousel", () => {
     const t = track(container);
     expect(t.className).toContain("snap-x");
     expect(t.className).toContain("flex-row-reverse");
-    expect(t.closest('[aria-roledescription="carousel"]')?.getAttribute("aria-label")).toBe("تقييمات الزباين");
+    expect(t.closest('[aria-roledescription="carousel"]')?.getAttribute("aria-label")).toBe("تقييمات الزبائن");
     const dots = [...container.querySelectorAll("[data-carousel-dots] button")];
     expect(dots.map((d) => d.getAttribute("aria-label"))).toEqual(ORDER.map((_, i) => `التقييم ${i + 1}`));
     expect(dots.every((d) => d.getAttribute("aria-controls") === t.id)).toBe(true);
