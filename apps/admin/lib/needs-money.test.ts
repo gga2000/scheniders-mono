@@ -168,3 +168,25 @@ describe("what the database and the reminder route take", () => {
     expect(moneyReminderSchema.safeParse({ ...ask, request_id: undefined }).success).toBe(false);
   });
 });
+
+describe("a renewal the wallet cannot pay, with its stop day read", () => {
+  const facts = {
+    tenant_id: SHOP.tenant_id, status: "active", paused: false, paused_until: null, billed: true, locked: false, trial_ends_at: null, subscription_status: "active",
+    period_end: "2099-12-27T09:00:00Z", auto_renew: true, wallet_iqd: 5_000, charge_iqd: 9_000, daily_fees_iqd: 0,
+  };
+  const row: NeedsMoneyShop = { ...SHOP, balance_iqd: 5_000, owed_iqd: 0, short_iqd: 4_000, renews_at: facts.period_end, reasons: ["renewing_short"], stop_facts: facts };
+
+  it("asks for what the shop's card says, by the same day", () => {
+    expect(needsMoneyChip(row, "renewing_short")).toBe("Renews 27 Dec, needs 4,000");
+    expect(moneyReminderText("renewing_short", row)).toContain("يوم 27 كانون الأول");
+    expect(moneyReminderText("renewing_short", row)).not.toContain("أجور الطلبات لحد");
+  });
+
+  it("names the order fees until then when they are part of it", () => {
+    const text = moneyReminderText("renewing_short", { ...row, stop_facts: { ...facts, daily_fees_iqd: 1 } });
+    expect(text).toContain("وأجور الطلبات لحد ذاك اليوم تقريباً");
+    const asked = Number(/اشحن ([\d,]+)/.exec(text)?.[1].replaceAll(",", ""));
+    const fees = Number(/تقريباً ([\d,]+)/.exec(text)?.[1].replaceAll(",", ""));
+    expect(asked).toBe(4_000 + fees);
+  });
+});

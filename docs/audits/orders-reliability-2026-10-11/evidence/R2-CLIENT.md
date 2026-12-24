@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # R2 — CLIENT correctness/errors (prod 0cb1b8ca; repros under scratchpad/r2-client, real React 19.2.1 + RQ 5.96.2 jsdom)
 
 CLI-1 P0 FLOW-1 exact (CONFIRMED code+repro+prod logs)

@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written before November 2026. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Production & Multi-Tenant Readiness Audit — Master Prompt
 
 > Paste everything below (from the `===BEGIN===` line onward) into a fresh Claude Code session opened at the repo root (`/Users/ali/scheniders-mono`). The agent will run a state-of-the-art audit and emit a structured report. Expect 90–180 minutes of real work.

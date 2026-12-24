@@ -5,7 +5,7 @@
  * a single missing weight is a 400; a multi-weight request answers 200 and
  * silently leaves the missing faces out). Latin entries checked 2026-10-19,
  * re-checked with the Arabic entries 2026-10-20; every Arabic entry also
- * ships an `arabic` subset.
+ * ships an `arabic` subset. Beiruti checked 2026-12-24.
  *
  * The storefront fetches most families through the multi-weight css2 URL
  * that buildBrandKitFontsUrl (packages/shared) builds. Because that request
@@ -24,6 +24,8 @@
  *
  * Presets (store templates, brand themes) are checked against this list by
  * their tests; merchants can still pick any family in the editor.
+ *
+ * The font the owner banned never goes here (banned-font.guard.test.ts).
  */
 export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     // Latin
@@ -39,6 +41,7 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     "Alexandria",
     "Alyamama",
     "Baloo Bhaijaan 2",
+    "Beiruti",
     "Cairo",
     "Changa",
     "El Messiri",
@@ -48,6 +51,5 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     "Noto Naskh Arabic",
     "Noto Sans Arabic",
     "Readex Pro",
-    "Reem Kufi",
     "Rubik",
 ]);

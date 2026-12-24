@@ -1,13 +1,15 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useSyncExternalStore } from "react";
 import { DialogCloseLabel } from "@scheniders/ui/dialog";
 import { reportError } from "@/lib/report-error";
 import { setMoneyLanguage } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n";
 // Arabic is the default and the language every page renders first, so it ships
-// with the app. English (another ~400 kB) loads only for someone who picks it.
-import { ar } from "@/lib/i18n-ar";
+// with the app, each page with its own texts (lib/page-texts.ts). English
+// (another ~400 kB) loads only for someone who picks it.
+import { pageTexts as ar } from "@/lib/page-texts";
+import { onTextsAdded, textMissing, textsVersion } from "@/lib/missing-texts";
 
 type TranslateArg = string | Record<string, string | number>;
 
@@ -71,6 +73,23 @@ function lookup(
     return form ?? dict[key];
 }
 
+/**
+ * What the screen shows for `key`: its text, else the caller's fallback, else
+ * the key. A fallback of "" says the key may well have no text (a page the menu
+ * does not name), so its absence sets nothing off.
+ */
+function textFor(
+    dict: Record<string, string>,
+    language: Locale,
+    key: string,
+    fallback: string | undefined,
+    vars: Record<string, string | number> | undefined,
+): string {
+    const text = lookup(dict, language, key, vars);
+    if (text === undefined && dict === ar && fallback !== "") textMissing(key);
+    return interpolate(text ?? fallback ?? key, vars);
+}
+
 function resolveFallback(
     fallbackOrVars: TranslateArg | undefined,
     vars: Record<string, string | number> | undefined,
@@ -93,6 +112,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     const [language, setLanguageState] = useState<Locale>("ar");
     const [mounted, setMounted] = useState(false);
     const [en, setEn] = useState<Record<string, string> | null>(() => englishCache);
+    const arabicVersion = useSyncExternalStore(onTextsAdded, textsVersion, () => 0);
 
     // Load persisted language on mount
     useEffect(() => {
@@ -142,10 +162,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
             varsArg?: Record<string, string | number>,
         ): string => {
             const { fallback, vars } = resolveFallback(fallbackOrVars, varsArg);
-            const raw = lookup(dict, active, key, vars) ?? fallback ?? key;
-            return interpolate(raw, vars);
+            return textFor(dict, active, key, fallback, vars);
         },
-        [dict, active]
+        // The Arabic texts are added to in place: the version is what tells they changed.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [dict, active, arabicVersion]
     );
 
     // Avoid hydration mismatch — render children with default "ar" until mounted
@@ -160,8 +181,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
                 varsArg?: Record<string, string | number>,
             ) => {
                 const { fallback, vars } = resolveFallback(fallbackOrVars, varsArg);
-                const raw = lookup(ar, "ar", key, vars) ?? fallback ?? key;
-                return interpolate(raw, vars);
+                return textFor(ar, "ar", key, fallback, vars);
             },
     };
 

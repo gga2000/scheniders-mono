@@ -249,11 +249,6 @@ export function nextTourStop(stops: readonly TourStop[], record: TourRecord | un
     return stops.find((s) => !seen.has(s.id)) ?? null;
 }
 
-export function tourDoneCount(stops: readonly TourStop[], record: TourRecord | undefined): number {
-    const seen = new Set(record?.seen ?? []);
-    return stops.filter((s) => seen.has(s.id)).length;
-}
-
 /** Finished: marked done, or every stop it has now already seen (a phase can lose stops: Prime left «التوصيل», 19 Dec). */
 export function tourDone(stops: readonly TourStop[], record: TourRecord | undefined): boolean {
     return !!record?.done_at || (!!record?.started_at && nextTourStop(stops, record) === null);

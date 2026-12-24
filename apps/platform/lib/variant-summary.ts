@@ -20,7 +20,6 @@ import {
     type GovernorateCode,
     type LocaleCode,
     type PageId,
-    type Variant,
     type VariantCondition,
 } from "@scheniders/shared";
 
@@ -280,13 +279,4 @@ export function summarizeVariantConditions(
               : "Advanced";
     }
     return parts.join(locale === "ar" ? " · " : " · ");
-}
-
-/** Variant-level wrapper — convenience for variant-list rows. */
-export function summarizeVariant(
-    v: Variant,
-    locale: LocaleCode,
-    options: SummarizeOptions = {},
-): string {
-    return summarizeVariantConditions(v.conditions, locale, options);
 }

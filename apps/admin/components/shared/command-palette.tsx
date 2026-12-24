@@ -4,30 +4,37 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { Search, ArrowRight } from "lucide-react";
-import { menuPages } from "@/lib/admin-menu";
+import { menuLabel, menuPages } from "@/lib/admin-menu";
 import { MENU_ICONS } from "@/components/layout/menu-icons";
 import { EASE_CHROME } from "@/lib/animation-constants";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
+import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import type { AdminRole } from "@/types/admin";
 
 interface CommandItem {
   id: string;
   label: string;
   sublabel?: string;
+  /** The names it is found by: both languages, so "trials" finds «التجارب». */
+  words: string;
   icon: React.ReactNode;
   action: () => void;
   category: "page" | "action";
 }
 
 /** Every page on the menu that `role` may open, under the place it sits in, in the menu's own words. */
-function pagesFor(role: AdminRole | null) {
-  return menuPages(role).map(({ label, href, section }) => {
+function pagesFor(role: AdminRole | null, lang: ConsoleLang) {
+  return menuPages(role).map((page) => {
+    const { href, section } = page;
+    const label = menuLabel(page, lang);
+    const place = menuLabel(section, lang);
     const Icon = MENU_ICONS[section.icon];
     return {
       id: href,
       label,
-      sublabel: label === section.label ? undefined : section.label,
+      sublabel: label === place ? undefined : place,
+      words: [page.label, page.labelAr, section.label, section.labelAr].join("\n").toLowerCase(),
       icon: <Icon className="w-4 h-4" />,
       href,
       category: "page" as const,
@@ -48,25 +55,23 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
 
   // Build items with router-aware actions
   const { role } = useAdminAuth();
+  const lang = useConsoleLang();
+  const t = useT();
   const items = useMemo(() => {
-    return pagesFor(role).map(({ href, ...page }): CommandItem => ({
+    return pagesFor(role, lang).map(({ href, ...page }): CommandItem => ({
       ...page,
       action: () => {
         router.push(href);
         onClose();
       },
     }));
-  }, [router, onClose, role]);
+  }, [router, onClose, role, lang]);
 
   // Filter items by query
   const filtered = useMemo(() => {
     if (!query.trim()) return items;
-    const q = query.toLowerCase();
-    return items.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) ||
-        item.sublabel?.toLowerCase().includes(q),
-    );
+    const q = query.trim().toLowerCase();
+    return items.filter((item) => item.words.includes(q));
   }, [items, query]);
 
   // Reset on open
@@ -122,6 +127,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -20 }}
             transition={{ duration: 0.2, ease: EASE_CHROME }}
+            lang={lang}
             className="fixed top-[20%] left-1/2 -translate-x-1/2 z-[201] w-full max-w-lg"
           >
             <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl shadow-2xl overflow-hidden">
@@ -133,7 +139,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Go to a page"
+                  placeholder={t("Go to a page", "روح لصفحة")}
                   className="flex-1 bg-transparent text-sm text-foreground placeholder:text-foreground/65 outline-none"
                 />
                 <kbd className="text-xs text-foreground/70 bg-foreground/5 px-1.5 py-0.5 rounded font-mono">
@@ -144,9 +150,10 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
               {/* Results */}
               <div className="max-h-[336px] overflow-y-auto py-2">
                 {filtered.length === 0 ? (
-                  <div className="px-4 py-8 text-center text-sm text-foreground/70">
-                    No page called <span className="name-dir font-semibold text-foreground">{query.trim()}</span>. To find a shop or an order, use the search at the top.
-                  </div>
+                  <p className="px-4 py-8 text-center text-sm text-foreground/70">
+                    {t("No page called", "ماكو صفحة اسمها")} <bdi className="font-semibold text-foreground">{query.trim()}</bdi>.{" "}
+                    {t("To find a shop or an order, use the search at the top.", "حتى تلكى متجر أو طلب، استعمل البحث اللي فوك.")}
+                  </p>
                 ) : (
                   filtered.map((item, i) => (
                     <button
@@ -160,7 +167,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                       }`}
                     >
                       <span className="text-foreground/70">{item.icon}</span>
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground" title={item.label}>{item.label}</span>
+                      <span className="name-dir min-w-0 flex-1 truncate text-sm font-medium text-foreground" title={item.label}>{item.label}</span>
                       {item.sublabel && <span className="shrink-0 text-xs text-foreground/70">{item.sublabel}</span>}
                       <ArrowRight className={`w-3.5 h-3.5 shrink-0 text-foreground/70 ${i === selectedIndex ? "" : "invisible"}`} />
                     </button>
@@ -171,9 +178,9 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
               {/* Footer */}
               <div className="flex items-center justify-between px-4 py-2 border-t border-[var(--card-border)] bg-foreground/[0.02]">
                 <div className="flex items-center gap-2 text-xs text-foreground/70">
-                  <span>Navigate</span>
+                  <span>{t("Navigate", "تنقّل")}</span>
                   <kbd className="bg-foreground/5 px-1 py-0.5 rounded font-mono">↑↓</kbd>
-                  <span>Select</span>
+                  <span>{t("Select", "اختار")}</span>
                   <kbd className="bg-foreground/5 px-1 py-0.5 rounded font-mono">↵</kbd>
                 </div>
               </div>

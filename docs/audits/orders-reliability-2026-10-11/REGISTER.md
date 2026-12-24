@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../README.md).
+
 # Orders Reliability & Production-Readiness Audit — Final Register (round 3 + critic-R3 amendments)
 
 **Status: Phase 1 (audit only, no code changed).**

@@ -199,8 +199,8 @@ export function SavedRepliesDialog({ open, onOpenChange }: { open: boolean; onOp
                     value={draft.title}
                     onChange={(event) => setDraft({ ...draft, title: event.target.value })}
                     maxLength={40}
-                    placeholder={t("Button name, e.g. Ask order number", "اسم الزر، مثلاً اسأل رقم الطلب")}
-                    aria-label={t("Button name", "اسم الزر")}
+                    placeholder={t("Name in the menu, e.g. Ask order number", "الاسم بالقائمة، مثلاً اسأل رقم الطلب")}
+                    aria-label={t("Name in the menu", "الاسم بالقائمة")}
                     className={input}
                   />
                   <input

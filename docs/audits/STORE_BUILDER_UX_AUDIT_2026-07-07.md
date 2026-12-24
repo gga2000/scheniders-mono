@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-07-07. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Store-builder editor — second UX audit (post-overhaul)
 
 **Date:** 2026-07-07 · **Auditor:** live click-through + 2 code-verification agents
