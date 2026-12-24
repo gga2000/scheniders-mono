@@ -66,7 +66,7 @@ const track: StoreTemplate = {
     version: 1,
     name_i18n: { ar: "مضمار", en: "Track" },
     description_i18n: {
-        ar: "للملابس الرياضية والأحذية: المتجر مضمار ركض، كل خط بيه مقاس، والزبون يدوس على رقمه ويطلب من المتوفر بيه.",
+        ar: "للملابس الرياضية والأحذية: المتجر مضمار ركض، كل خط بيه مقاس، والزبون يضغط على رقمه ويطلب من المتوفر بيه.",
         en: "For sportswear and trainers: the shop is a running track where every lane is a size, and shoppers tap their number to order what's in stock in it.",
     },
     adaptPack: plainPack,
@@ -75,8 +75,8 @@ const track: StoreTemplate = {
             primary: "#f8f3e9",
             secondary: "#17120f",
             accent: "#f3d9a4",
-            surface: "#a62a1f",
-            surface_alt: "#8f2017",
+            surface: "#bf2a1b",
+            surface_alt: "#a32115",
             ink: "#f7f2e8",
             success: "#d5f0c4",
             danger: "#ffe08c",
@@ -132,6 +132,7 @@ const track: StoreTemplate = {
                 show_quantity_picker: false,
                 sticky_on_mobile: true,
             }),
+            s("piece_words"),
             s("product_attributes", {
                 layout: "table_folded",
                 attribute_keys: ["material", "fit", "season"],

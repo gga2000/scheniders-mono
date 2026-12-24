@@ -71,17 +71,17 @@ function BoxLidsRender({ props, ctx }: { props: Props; ctx: SectionRenderContext
         className={cn(
           "mx-auto max-w-[90rem]",
           rtl && "[direction:rtl]",
-          image && "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch",
+          image && "lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-stretch",
         )}
       >
         {image && (
-          <div className="relative aspect-[4/5] overflow-hidden lg:order-2 lg:aspect-auto lg:min-h-[52rem]">
-            <Image src={image} alt="" fill sizes="(max-width: 1023px) 100vw, 50vw" unoptimized={!isOptimizableImageHost(image)} className="object-cover object-[50%_45%]" />
+          <div className="relative aspect-[4/5] overflow-hidden lg:order-2 lg:aspect-auto lg:min-h-[min(54rem,92svh)]">
+            <Image src={image} alt="" fill sizes="(max-width: 1023px) 100vw, 60vw" unoptimized={!isOptimizableImageHost(image)} className="object-cover object-[50%_45%]" />
           </div>
         )}
-        <div className={cn("px-4 text-bk-ink lg:flex lg:flex-col lg:justify-center lg:px-16 lg:py-16", image && "pt-8 lg:pt-16")}>
+        <div className={cn("px-4 text-bk-ink lg:flex lg:flex-col lg:justify-center lg:px-12 lg:py-16", image && "pt-8 lg:pt-16")}>
           {heading && (
-            <h2 data-i18n-field={lids.length > 0 ? "heading_i18n" : undefined} className="font-bk-display text-[34px] font-bold leading-[1.15] text-balance lg:text-[52px]">
+            <h2 data-i18n-field={lids.length > 0 ? "heading_i18n" : undefined} className="font-bk-display text-[34px] font-bold leading-[1.3] text-balance lg:text-[52px]">
               {heading}
             </h2>
           )}

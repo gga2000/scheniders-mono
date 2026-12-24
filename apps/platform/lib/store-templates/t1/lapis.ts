@@ -7,7 +7,7 @@
 // in sunk wells, form fields are sunk the same way, and gold is kept for
 // what is metal or can be pressed.
 //
-// Deep lapis page, pearl text, one pale gold; Reem Kufi headings over Noto
+// Deep lapis page, pearl text, one pale gold; El Messiri headings over Noto
 // Sans Arabic (Jost for Latin); small square corners, round only for the
 // loupe and the icon buttons.
 //
@@ -115,7 +115,7 @@ const lapisTemplate: StoreTemplate = {
             primary: "#ecc873",
             secondary: "#0b1b4a",
             accent: "#142c69",
-            surface: "#07133a",
+            surface: "#050d2c",
             surface_alt: "#0f2259",
             ink: "#eaeef9",
             success: "#8fd6b4",
@@ -124,7 +124,7 @@ const lapisTemplate: StoreTemplate = {
         typography: {
             display: "Jost",
             body: "Jost",
-            display_ar: "Reem Kufi",
+            display_ar: "El Messiri",
             body_ar: "Noto Sans Arabic",
             scale: "comfortable",
         },
@@ -147,7 +147,8 @@ const lapisTemplate: StoreTemplate = {
     },
     pages: {
         home: [
-            s("jewel_tray"),
+            // The bar above and the promises below already say how you pay.
+            s("jewel_tray", { note_i18n: undefined }),
             pieces({
                 show_category_links: true,
                 see_all_href: "/products",

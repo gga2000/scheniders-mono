@@ -6,6 +6,6 @@
 
 export const WELL_CSS = `
 .lz-well{position:relative;display:block;overflow:hidden;isolation:isolate;border-radius:calc(6px*var(--k,1));background:color-mix(in srgb,var(--bk-surface,#07133a) 72%,#00020f)}
-.lz-well::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:#d3dbf2;mix-blend-mode:multiply}
-.lz-well::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;background:radial-gradient(115% 115% at 50% 44%,transparent 46%,rgb(3 8 34/.62) 100%);box-shadow:inset 0 calc(5px*var(--k,1)) calc(12px*var(--k,1)) rgb(1 4 20/.8),inset 0 0 calc(26px*var(--k,1)) rgb(3 8 34/.45),inset 0 calc(-1px*var(--k,1)) 0 rgb(170 190 255/.26)}
+.lz-well::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:#e6ebfa;mix-blend-mode:multiply}
+.lz-well::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;background:radial-gradient(115% 115% at 50% 44%,transparent 56%,rgb(3 8 34/.4) 100%);box-shadow:inset 0 calc(5px*var(--k,1)) calc(12px*var(--k,1)) rgb(1 4 20/.7),inset 0 0 calc(26px*var(--k,1)) rgb(3 8 34/.25),inset 0 calc(-1px*var(--k,1)) 0 rgb(170 190 255/.26)}
 `;

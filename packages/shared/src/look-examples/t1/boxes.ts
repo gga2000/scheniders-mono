@@ -22,7 +22,7 @@ export const BOXES_EXAMPLES: LookExample[] = [
   },
   {
     slug: "retro-runner",
-    name_i18n: { ar: "سنيكرز ريترو كريمي وأخضر", en: "Retro cream and green sneaker" },
+    name_i18n: { ar: "سنيكرز كريمي وأخضر", en: "Retro cream and green sneaker" },
     price: 55000,
     description_i18n: {
       ar: "سنيكرز بستايل الجري القديم، شبك كريمي وشمواه أخضر ونعل عريض ثابت.",

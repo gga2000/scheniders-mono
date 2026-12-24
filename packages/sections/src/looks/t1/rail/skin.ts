@@ -6,7 +6,7 @@
 const PHOTO = '[data-section-type="pdp_gallery"]';
 const page = `[data-store-root]:has(>div>${PHOTO})`;
 /** The product page's sections that stand beside the photo. */
-const BESIDE = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "pdp_direct_order", "product_attributes", "accordion_richtext"]
+const BESIDE = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "pdp_direct_order", "piece_words", "product_attributes", "accordion_richtext"]
   .map((t) => `>[data-section-type="${t}"]`)
   .join(",");
 
@@ -25,7 +25,11 @@ export const SKIN_CSS = `
 [data-store-root] ${PHOTO}>section{padding-block:5px 0}
 [data-store-root] ${PHOTO} .bento-card{border:0!important;aspect-ratio:.786;width:88%}
 [data-store-root] ${PHOTO} .bento-card:only-child{width:100%}
+[data-store-root] ${PHOTO} .bento-card{background:none!important}
 [data-store-root] ${PHOTO} .bento-card img{object-position:50% 100%}
+/* A cut-out keeps its hanger: the whole piece, hung from the rail above. */
+[data-store-root] ${PHOTO} .bento-card:has(img[src*="t1_rail%2Fp"]){aspect-ratio:.9}
+[data-store-root] ${PHOTO} .bento-card img[src*="t1_rail%2Fp"]{object-fit:contain!important;object-position:50% 0!important}
 [data-store-root] [data-pdp-info-plain]{max-width:none}
 [data-store-root] [data-pdp-info-plain] h1{font-size:clamp(29px,3vw,44px);line-height:1.55}
 [data-store-root] [data-pdp-info-plain] h1+div>bdi{font-family:var(--bk-font-body);font-size:21px;font-weight:500}
@@ -33,6 +37,7 @@ export const SKIN_CSS = `
 ${page}>div:has(>[data-section-type="pdp_add_to_cart"]){content-visibility:visible!important}
 .ra-header [role="group"]{background:none!important}
 @media (min-width:1024px){
+[data-section-type="pdp_add_to_cart"] .fixed{display:none}
 ${page}{--edge:max(2rem,calc((100vw - 82rem)/2 + 2rem));--photo:min(50vw - 3rem,41rem)}
 ${page}>div:has(>${PHOTO}){width:var(--photo)}
 ${page}>div:has(>${PHOTO}) ${"section>div"}{padding-inline:0}

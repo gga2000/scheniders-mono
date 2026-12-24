@@ -10,6 +10,7 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { isCutOut } from "../cutout";
 import { takeLane, useTakenLanes } from "./lane-memory";
 import { LANES_CSS } from "./size_lanes.css";
 import { pieces, trackString } from "./strings";
@@ -86,7 +87,7 @@ function Runner({
 }) {
   return (
     <li className="tk-item" style={{ "--i": order } as CSSProperties}>
-      <StoreLink href={product.href} className="tk-photo" aria-label={product.name}>
+      <StoreLink href={product.href} className="tk-photo" data-cut={isCutOut(product.image) || undefined} aria-label={product.name}>
         {product.image && (
           <Image
             src={product.image}
@@ -143,10 +144,11 @@ export function SizeLanesClient({
   const id = useId();
   const taken = useTakenLanes(tenantId);
   const remembered = mode === "sizes" && taken.last ? (taken[taken.last] ?? null) : null;
-  // Until the shopper taps one, the lane they took last time is the open one.
+  // Until the shopper taps one, the lane they took last time is the open
+  // one; on a first visit the first lane, so big pieces greet them.
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
   const [all, setAll] = useState(false);
-  const openKey = chosen === undefined ? (lanes.find((l) => l.label === remembered)?.key ?? null) : chosen;
+  const openKey = chosen === undefined ? (lanes.find((l) => l.label === remembered)?.key ?? lanes.find((l) => first.includes(l.key))?.key ?? null) : chosen;
 
   const solo = mode === "solo";
   const everything = all || (openKey !== null && !first.includes(openKey));

@@ -6,6 +6,7 @@
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import type { LookCardProps } from "../../types";
+import { isCutOut } from "../cutout";
 import type { SectionRenderContext } from "../../../_types";
 import { chromeString } from "../../../helpers/chrome-strings";
 import { editorialUnitsLeft } from "../../../helpers/editorial-card";
@@ -39,7 +40,7 @@ export function TrackCard({ product, locale, priority, lowStockThreshold }: Look
   return (
     <article className="tk-card" data-track-card>
       <GridStyle />
-      <span className="tk-card-photo">
+      <span className="tk-card-photo" data-cut={isCutOut(product.image_url) || undefined}>
         {product.image_url && (
           <Image
             src={product.image_url}

@@ -1,6 +1,5 @@
 // The rail look's card, grid and headings. Each row of the grid has the
-// rail as its top edge and the pieces hang from it at slightly different
-// lengths; under each, the name, the price and the sizes it comes in (one
+// rail as its top edge and the pieces hang from it; centred under each, the name, the price and the sizes it comes in (one
 // that is gone is struck through, never hidden).
 
 import { formatPrice } from "../../../helpers/format";
@@ -16,12 +15,12 @@ import { HungPhoto, RailLine, RailStyle } from "./parts";
 import { railString } from "./strings";
 import { GRID_CSS } from "./styles";
 
-/** Lengths repeat every five, so neither two nor four columns line up. */
-const LENGTHS = [0.6, 0.55, 0.63, 0.57, 0.53];
-const CLIP_LENGTHS = [0.74, 0.68, 0.78, 0.7, 0.66];
+/** One length for all, so the names under a rail share a line. */
+const LENGTH = 0.56;
+const CLIP_LENGTH = 0.7;
 const MAX_SIZES = 5;
 
-function RailCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
+function RailCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const name = cardName(product);
   const { size, colour } = productAxes(product);
   const left = editorialUnitsLeft(product);
@@ -43,17 +42,17 @@ function RailCard({ product, locale, index, priority, lowStockThreshold }: LookC
         <HungPhoto
           src={product.image_url}
           alt={name}
-          ratio={LENGTHS[index % LENGTHS.length]}
-          clipRatio={CLIP_LENGTHS[index % CLIP_LENGTHS.length]}
+          ratio={LENGTH}
+          clipRatio={CLIP_LENGTH}
           sizes="(max-width: 767px) 60vw, (max-width: 1023px) 36vw, 26vw"
           priority={priority}
           faded={soldOut}
         />
-        <span className={cn("mt-4 block", readsRtl(locale) ? "text-right" : "text-left")}>
+        <span className={cn("mt-4 block text-center", readsRtl(locale) && "[direction:rtl]")}>
           <span data-i18n-field className="line-clamp-2 font-bk-display text-[17px] leading-[1.65] text-bk-ink lg:text-[19px]">
             {name}
           </span>
-          <span className="mt-0.5 flex flex-wrap items-baseline gap-x-3 font-bk-body text-[15px] text-bk-ink">
+          <span className="mt-0.5 flex flex-wrap items-baseline justify-center gap-x-3 font-bk-body text-[15px] text-bk-ink">
             <bdi className="tabular-nums">{formatPrice(product.price, locale)}</bdi>
             {(soldOut || low) && (
               <span className="text-[13px] text-bk-danger">
@@ -62,9 +61,9 @@ function RailCard({ product, locale, index, priority, lowStockThreshold }: LookC
             )}
           </span>
           {(sizes.length > 0 || colours.length > 0) && (
-            <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <span className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
               {sizes.length > 0 && (
-                <span className="flex gap-2.5 font-bk-body text-[13px] tabular-nums text-bk-ink-soft">
+                <span className="flex gap-2.5 font-bk-body text-sm tabular-nums text-bk-ink">
                   {sizes.map((s) => (
                     <bdi key={s.label} className={cn(!s.available && "line-through opacity-60")}>
                       {s.label}

@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 
-export const ZOOM = 2.2;
+export const ZOOM = 2.6;
 
 /** How far a pointer may travel and still count as a tap. */
 const TAP = 7;

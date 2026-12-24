@@ -41,16 +41,16 @@ function LapisCard({ product, locale, index, priority, lowStockThreshold }: Look
               unoptimized={!isOptimizableImageHost(product.image_url)}
               className={cn(
                 "object-cover transition-transform duration-1000 ease-out motion-reduce:transition-none group-hover:scale-[1.05]",
-                soldOut && "opacity-60",
+                soldOut && "opacity-80",
               )}
             />
           )}
         </span>
         <span className="mt-4 block px-1 text-center md:mt-5">
-          <span data-i18n-field className="line-clamp-2 text-balance font-bk-body text-[0.9375rem] font-medium leading-[1.6] text-bk-ink md:text-base">
+          <span data-i18n-field className="line-clamp-2 text-balance font-bk-body text-[1.0625rem] font-medium leading-[1.65] text-bk-ink md:text-lg md:leading-[1.65]">
             {name}
           </span>
-          <span className="mt-0.5 block font-bk-body text-sm tabular-nums text-bk-ink-soft md:text-[0.9375rem]">
+          <span className="mt-0.5 block font-bk-body text-base tabular-nums text-bk-ink/85">
             {soldOut ? (
               lapisString("sold_out", locale)
             ) : (
@@ -59,7 +59,7 @@ function LapisCard({ product, locale, index, priority, lowStockThreshold }: Look
               </>
             )}
           </span>
-          {low && <span className="mt-0.5 block font-bk-body text-[0.8125rem] text-bk-danger">{lapisString("last_left", locale, left)}</span>}
+          {low && <span className="mt-0.5 block font-bk-body text-[0.8125rem] text-bk-primary">{lapisString("last_left", locale, left)}</span>}
         </span>
       </StoreLink>
     </article>

@@ -43,7 +43,7 @@ export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
   heading_i18n: { ar: "مقاسك هو خطّك", en: "Your size is your lane", ku: "قەبارەکەت هێڵی تۆیە" },
-  sub_i18n: { ar: "دوس على رقمك وشوف المتوفر بيه.", en: "Tap your number to see what's in stock.", ku: "ژمارەکەت دابگرە و بزانە چی بەردەستە." },
+  sub_i18n: { ar: "اضغط على رقمك وشوف المتوفر بيه.", en: "Tap your number to see what's in stock.", ku: "ژمارەکەت دابگرە و بزانە چی بەردەستە." },
   note_i18n: {
     ar: "الدفع عند الاستلام، وتوصيل لكل المحافظات.",
     en: "Cash on delivery, to every governorate.",
@@ -138,7 +138,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Size lanes", ar: "خطوط المقاسات" },
   description: {
     en: "A running track where every lane is a size: tap your number and shop what's in stock in it.",
-    ar: "مضمار كل خط بيه مقاس: الزبون يدوس على رقمه ويطلب من المتوفر بيه.",
+    ar: "مضمار كل خط بيه مقاس: الزبون يضغط على رقمه ويطلب من المتوفر بيه.",
   },
   thumbnail: "/sections/size_lanes.svg",
   valid_on: ["home"],

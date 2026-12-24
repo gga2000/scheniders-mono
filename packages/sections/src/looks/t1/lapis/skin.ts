@@ -27,24 +27,32 @@ const WIDE_TAIL = [
   .join(",");
 
 export const SKIN_CSS = `${WELL_CSS}
-${ROOT}{color-scheme:dark;--bk-radius-pill:var(--bk-radius-input)!important;--lz-kufi:var(--bk-font-display);box-shadow:0 6rem 0 color-mix(in srgb,var(--bk-surface) 62%,#00020f)}
-/* The Kufi face is for titles. Names, prices, buttons and labels are read at
+${ROOT}{color-scheme:dark;--bk-radius-pill:var(--bk-radius-input)!important;--lz-title:var(--bk-font-display);box-shadow:0 6rem 0 color-mix(in srgb,var(--bk-surface) 62%,#00020f)}
+/* The display face is for titles. Names, prices, buttons and labels are read at
    small sizes, so shared sections get the text face there. */
 ${ROOT} :is(p,span,a,button,li,dt,dd,b,strong,bdi,label,legend,summary,h3,h4),[data-pdp-info-plain]{--bk-font-display:var(--bk-font-body)}
-.lz-kufi{font-family:var(--lz-kufi)!important}
+.lz-title{font-family:var(--lz-title)!important}
+/* A piece is introduced by its name, in the title face; the price is quieter. */
+[data-section-type=pdp_info_block] h1{font-family:var(--lz-title)!important;font-size:34px!important;font-weight:500!important;line-height:1.4!important}
+[data-section-type=pdp_info_block] h1+div bdi:first-child{font-size:23px!important;font-weight:400!important}
+[data-axis-value]:not([aria-pressed=true]){border-color:color-mix(in srgb,var(--bk-ink) 48%,var(--bk-surface))!important}
+[data-axis-value]:disabled{opacity:.6!important}
+[data-category-links] a{border-color:color-mix(in srgb,var(--bk-ink) 36%,var(--bk-surface))!important;color:var(--bk-ink)!important}
 ${ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
 
-.lz-grid{--lz-g:14px;container-type:inline-size;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lz-g);row-gap:2.5rem}
+.lz-grid{--lz-g:12px;container-type:inline-size;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lz-g);row-gap:2.5rem}
 .lz-card-well{height:calc((100cqw - var(--lz-g))/2*1.18)}
 @media (max-width:767px){
 .lz-grid>*:nth-child(5n+1),.lz-grid>*:nth-child(5n+2):last-child,.lz-grid>*:nth-child(5n+4):last-child{grid-column:span 2}
 .lz-grid>*:nth-child(5n+1) .lz-card-well,.lz-grid>*:nth-child(5n+2):last-child .lz-card-well,.lz-grid>*:nth-child(5n+4):last-child .lz-card-well{height:74cqw}
 }
 @media (min-width:768px){
-.lz-grid{--lz-g:24px;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:4.5rem}
+.lz-grid{--lz-g:20px;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:4.5rem}
 .lz-card-well{height:calc((100cqw - 3*var(--lz-g))/4*1.26)}
 .lz-grid>*:nth-child(10n+1),.lz-grid>*:nth-child(10n+6),${WIDE_TAIL}{grid-column:span 2}
 }
+.lz-card-well{border-radius:3px;box-shadow:0 18px 26px -10px rgb(0 2 16/.7)}
+.lz-card-well::after{background:none;box-shadow:none}
 .lz-card a:focus-visible{outline:2px solid var(--bk-primary);outline-offset:6px;border-radius:4px}
 
 .lz-header{box-shadow:0 1px 0 rgb(170 190 255/.14)}
@@ -92,6 +100,8 @@ ${part("pdp_gallery")} .bento-card::after{content:"";position:absolute;inset:0;z
    decides with beside them. The gallery floats, so a long description never
    stretches the photos and a short one leaves no holes. */
 @media (min-width:1024px){
+[data-section-type=pdp_info_block] h1{font-size:50px!important}
+${part("pdp_add_to_cart")} .fixed{display:none}
 ${ROOT}{--lz-box:min(72rem,100% - 4rem);--lz-side:calc((100% - var(--lz-box))/2)}
 ${PHOTOS}{float:right;width:calc(var(--lz-box)*.57);margin-right:var(--lz-side)}
 ${PHOTOS} .snap-x{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow:visible;padding:0;direction:rtl}
@@ -109,7 +119,6 @@ ${BUY} [data-trust-style=soft] ul{display:grid;grid-template-columns:repeat(2,mi
 
 /* The page's lazy wrapper would keep the buy bar inside its own section. */
 [data-store-root] div:has(>[data-section-type=pdp_add_to_cart]){content-visibility:visible!important}
-.lz-moment-photo{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 24%,#000 88%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 24%,#000 88%,transparent)}
-@media (min-width:768px){.lz-moment-photo{-webkit-mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent),linear-gradient(to bottom,transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent),linear-gradient(to bottom,transparent,#000 16%,#000 84%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}}
+@media (min-width:768px){.lz-moment-photo{--lz-far:right;-webkit-mask-image:linear-gradient(to var(--lz-far),transparent,#000 12%);mask-image:linear-gradient(to var(--lz-far),transparent,#000 12%)}.lz-moment-rtl{--lz-far:left}}
 @media (prefers-reduced-motion:reduce){.lz-count,.lz-drawer{animation:none}}
 `;

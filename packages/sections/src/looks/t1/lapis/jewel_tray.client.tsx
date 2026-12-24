@@ -99,7 +99,7 @@ export function JewelTrayClient({ pieces, loupe, cta, note }: { pieces: TrayPiec
 
       <div data-readout={piece.id} className="mt-5 flex min-h-[4.5rem] items-center justify-between gap-4 px-2 md:mt-7 md:px-0">
         <div key={piece.id} className="lz-readout min-w-0 md:flex md:items-baseline md:gap-6">
-          <p className="line-clamp-2 font-bk-body text-lg font-semibold leading-snug text-bk-ink md:text-2xl">{piece.name}</p>
+          <p className="line-clamp-2 font-bk-body text-lg font-semibold leading-[1.65] text-bk-ink md:text-2xl md:leading-[1.65]">{piece.name}</p>
           <p className="mt-0.5 whitespace-nowrap font-bk-body text-base tabular-nums text-bk-ink-soft md:text-lg">
             <bdi>{piece.price.amount}</bdi> <span className="text-[0.8em]">{piece.price.currency}</span>
           </p>

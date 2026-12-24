@@ -45,7 +45,7 @@ export function LapisFooter({ props, ctx }: LookFooterProps) {
             {logo && (
               <Image src={logo} alt="" width={56} height={56} sizes="56px" unoptimized={!isOptimizableImageHost(logo)} className="mb-4 h-14 w-14 rounded-bk-input object-cover" />
             )}
-            <p translate="no" className={cn("lz-kufi text-balance text-[2.5rem] font-medium leading-[1.3] md:text-[3.25rem]", side)}>
+            <p translate="no" className={cn("lz-title text-balance text-[2.5rem] font-medium leading-[1.3] md:text-[3.25rem]", side)}>
               {name}
             </p>
             {tagline && (
@@ -113,7 +113,7 @@ export function LapisFooter({ props, ctx }: LookFooterProps) {
           <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-3">
             {props.columns.map((col, i) => (
               <nav key={i} aria-label={resolveI18n(col.heading_i18n, locale)}>
-                <p className="lz-kufi mb-1.5 text-lg font-medium">{resolveI18n(col.heading_i18n, locale)}</p>
+                <p className="mb-1.5 font-bk-body text-lg font-semibold">{resolveI18n(col.heading_i18n, locale)}</p>
                 <ul>
                   {col.links.map((l) => (
                     <li key={l.href}>

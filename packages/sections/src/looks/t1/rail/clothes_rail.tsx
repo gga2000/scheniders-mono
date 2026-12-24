@@ -166,7 +166,7 @@ function ClothesRail({ props, ctx }: { props: Props; ctx: SectionRenderContext }
         headline={
           <h1
             data-i18n-field="headline_i18n"
-            className={headline ? "font-bk-display text-[25px] leading-[1.7] text-bk-ink lg:text-[42px] lg:leading-[1.5]" : "sr-only"}
+            className={headline ? "font-bk-display text-[clamp(26px,8vw,34px)] leading-[1.6] text-bk-ink lg:text-[clamp(42px,4vw,64px)] lg:leading-[1.5]" : "sr-only"}
           >
             {headline || ctx.tenant.business_name}
           </h1>

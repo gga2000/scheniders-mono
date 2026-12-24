@@ -50,7 +50,7 @@ function PhotoPassage({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   const href = props.link_href?.trim();
   const words = headline || body || (link && href);
   return (
-    <section className={cn("relative lg:grid lg:grid-cols-2", rtl ? "[direction:rtl] text-right" : "text-left")}>
+    <section className={cn("relative lg:grid lg:grid-cols-[38fr_62fr]", rtl ? "[direction:rtl] text-right" : "text-left")}>
       <RailStyle />
       <RailLine className="absolute inset-x-0 top-0 z-10 hidden lg:block" />
       {/* The photo is on the far side: the line is read first. */}
@@ -61,13 +61,13 @@ function PhotoPassage({ props, ctx }: { props: Props; ctx: SectionRenderContext 
           fill
           sizes="(max-width: 1023px) 100vw, 60vw"
           unoptimized={!isOptimizableImageHost(src)}
-          className="object-cover object-[36%_62%]"
+          className="object-cover object-[36%_62%] lg:object-[50%_72%]"
         />
       </div>
       {words && (
-        <div className="relative -mt-14 me-10 bg-bk-surface px-5 pb-2 pt-7 lg:order-1 lg:m-0 lg:flex lg:flex-col lg:items-start lg:justify-center lg:bg-transparent lg:px-[max(2rem,calc((100vw-80rem)/2))] lg:py-16">
+        <div className="relative -mt-14 me-10 bg-bk-surface px-5 pb-2 pt-7 lg:order-1 lg:m-0 lg:flex lg:flex-col lg:items-start lg:justify-center lg:bg-transparent lg:px-[max(2rem,calc((100vw-80rem)/2))] lg:pe-8 lg:py-16">
           {headline && (
-            <h2 data-i18n-field="headline_i18n" className="max-w-[11em] text-balance font-bk-display text-[34px] leading-[1.6] text-bk-ink lg:text-[clamp(48px,4.6vw,76px)] lg:leading-[1.5]">
+            <h2 data-i18n-field="headline_i18n" className="max-w-[11em] text-balance font-bk-display text-[34px] leading-[1.6] text-bk-ink lg:text-[clamp(48px,5.2vw,92px)] lg:leading-[1.5]">
               {headline}
             </h2>
           )}

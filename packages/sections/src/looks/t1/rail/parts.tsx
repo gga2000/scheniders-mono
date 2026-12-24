@@ -78,7 +78,7 @@ export function HungPhoto({
   return (
     <span className={cn("ra-hang", !crop && "ra-clip")}>
       {crop ? crop.hooks.map((x) => <Hook key={x} x={x} />) : <ClipHanger />}
-      <span className="ra-frame" style={{ aspectRatio: crop ? ratio : clipRatio }}>
+      <span className="ra-frame" data-cut={own ? "" : undefined} style={{ aspectRatio: crop ? ratio : clipRatio }}>
         {src && (
           <span className="absolute inset-x-0" style={crop ? crop.box : { top: 0, height: "100%" }}>
             <Image

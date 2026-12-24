@@ -8,6 +8,7 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { isCutOut } from "../cutout";
 import { OutfitAdd, Money } from "./outfit_add.client";
 import type { Piece } from "./pieces";
 import { outfitString } from "./strings";
@@ -17,6 +18,10 @@ import { outfitString } from "./strings";
 const RATIOS: Record<number, number[]> = { 1: [1], 2: [0.94, 1.08], 3: [0.9, 1.08, 0.64] };
 /** Which slice of a square photo a plate keeps. */
 const FOCUS: Record<number, string[]> = { 1: ["50% 50%"], 2: ["50% 45%", "50% 0%"], 3: ["50% 45%", "50% 0%", "50% 50%"] };
+
+/** Cut-out pieces are drawn as one dressed figure instead of three plates:
+ *  each row's height in figure widths; skin.tsx holds the overlaps. */
+const FIGURE = [0.8, 1, 0.5];
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -67,7 +72,8 @@ export function OutfitBuilderClient({
   const [near, setNear] = useState(false);
   const scrollers = useRef<Array<HTMLDivElement | null>>([]);
   const frames = useRef<number[]>([]);
-  const ratios = RATIOS[strips.length] ?? RATIOS[3];
+  const figure = strips.length === FIGURE.length && strips.every((list) => list.every((p) => isCutOut(p.image)));
+  const ratios = figure ? FIGURE : (RATIOS[strips.length] ?? RATIOS[3]);
   const focus = FOCUS[strips.length] ?? FOCUS[3];
   const chosen = strips.map((list, i) => list[picks[i] ?? 0] ?? list[0]);
   const canShuffle = showShuffle && strips.some((s) => s.length > 1);
@@ -167,12 +173,13 @@ export function OutfitBuilderClient({
   const Title = lead ? "h1" : "h2";
   const vars = {
     "--rows": strips.length,
-    "--sum": ratios.reduce((a, b) => a + b, 0),
+    ...(!figure && { "--sum": ratios.reduce((a, b) => a + b, 0) }),
   } as CSSProperties;
 
   return (
     <section
       data-outfit-builder={strips.length}
+      data-figure={figure || undefined}
       data-still={strips.every((s) => s.length < 2) || undefined}
       aria-label={heading || addLabel}
       className={cn("t1o-builder", rtl ? "[direction:rtl]" : "[direction:ltr]")}
@@ -236,8 +243,10 @@ export function OutfitBuilderClient({
           </div>
         );
       })}
+      {figure && <span aria-hidden="true" className="t1o-veil" />}
+      <div className="t1o-cells">
       {chosen.map((p, row) => (
-        <div key={row} className="t1o-cell" data-cell={row} style={{ "--row": row + 1 } as CSSProperties}>
+        <div key={row} className="t1o-cell">
           <div className="min-w-0" aria-live="polite">
             <p key={p.id} data-i18n-field className="t1o-cell-name font-bk-display">
               {p.name}
@@ -269,6 +278,7 @@ export function OutfitBuilderClient({
           )}
         </div>
       ))}
+      </div>
       <div className="t1o-bar">
         {canShuffle && (
           <button type="button" data-outfit-shuffle onClick={shuffle} aria-label={outfitString("shuffle", locale)} className="t1o-shuffle">

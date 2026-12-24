@@ -13,13 +13,13 @@
 
 /** Sections that stand on the off-white. */
 const PANEL = [
-  "pdp_info_block", "pdp_variants", "pdp_add_to_cart", "product_attributes", "accordion_richtext",
+  "pdp_info_block", "pdp_variants", "pdp_add_to_cart", "piece_words", "product_attributes", "accordion_richtext",
   "cart_line_items", "cart_summary", "checkout_form", "checkout_order_summary", "sticky_cta_bar",
   "order_confirmation", "order_tracker", "policy_content", "brand_story", "faq_contact_split",
 ];
 /** Pages that are all panel: the ground itself turns off-white. */
 const PANEL_PAGE = ["cart_line_items", "cart_summary", "checkout_form", "order_confirmation", "order_tracker", "policy_content", "brand_story", "faq_contact_split"];
-const BUY = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "product_attributes", "accordion_richtext"];
+const BUY = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "piece_words", "product_attributes", "accordion_richtext"];
 
 const types = (list: string[]) => `:is(${list.map((t) => `[data-section-type=${t}]`).join(",")})`;
 const ROOT = "[data-store-root]";
@@ -44,7 +44,8 @@ ${ROOT} [class*="tracking-"]:is(:lang(ar),:lang(ku),:lang(ckb),:lang(ar) *){lett
 /* Product page: the photo runs edge to edge and ends on a lane line; what
    is said about it and how to buy it stand on the panel. */
 [data-section-type=pdp_gallery]>section{padding:0}
-[data-section-type=pdp_gallery] .bento-card{width:100%!important;max-width:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+[data-section-type=pdp_gallery] .bento-card{background:var(--tk-ground)!important;width:100%!important;max-width:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+[data-section-type=pdp_gallery] .bento-card img[src*="t1_track%2Fp"]{object-fit:contain!important;padding:6%}
 [data-section-type=pdp_gallery] section>.flex{gap:0!important;padding:0!important}
 [data-section-type=pdp_gallery] section>div:nth-child(n+2):not(.bento-card){max-width:none!important}
 ${PDP}>div:has(>[data-section-type=pdp_gallery]){border-bottom:4px solid var(--tk-paint)}
@@ -52,9 +53,9 @@ ${PDP}>div:has(>${types(BUY)}){background:var(--tk-paint)}
 /* The page's lazy wrapper boxes in whatever it holds, so the buy bar fixed to
    the bottom of the screen would only show inside its own section. */
 ${PDP}>div:has(>[data-section-type=pdp_add_to_cart]){content-visibility:visible!important}
-[data-section-type=pdp_info_block] h1{font-size:30px;line-height:1.25}
+[data-section-type=pdp_info_block] h1{font-size:30px;line-height:1.45}
 [data-section-type=pdp_info_block] h1+div bdi:first-child{font-size:24px;font-weight:700}
-[data-axis-value]{border-width:2px!important;border-color:var(--bk-ink)!important;font-family:var(--bk-font-display);font-weight:800!important;font-size:17px!important;min-width:54px!important}
+[data-axis-value]{border-width:2px!important;border-color:var(--bk-ink)!important;font-family:var(--bk-font-display);font-weight:800!important;font-size:17px!important;min-width:48px!important}
 [data-axis-value]:disabled{border-color:var(--bk-divider)!important;color:var(--bk-ink-faint)!important;opacity:1!important}
 [data-axes-stock]:empty{display:none}
 [data-section-type=pdp_add_to_cart] .fixed{border-top:4px solid var(--tk-dark)!important;background:var(--tk-paint)!important}
@@ -94,15 +95,16 @@ ${PDP}>div:has(>${types(BUY)})+div:has(>[data-section-type=product_grid]){border
 .tk-foot-legal{display:flex;flex-wrap:wrap;gap:4px 24px;padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px));font-size:14px}
 .tk-foot :focus-visible{outline:3px solid var(--paint);outline-offset:3px}
 @media (min-width:1024px){
-${PDP}{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(8,auto) minmax(0,1fr);grid-auto-flow:dense}
+[data-section-type=pdp_add_to_cart] .fixed{display:none}
+${PDP}{background:var(--tk-paint);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(8,auto) minmax(0,1fr);grid-auto-flow:dense}
 ${PDP}>*{grid-column:1/-1;min-width:0}
-${PDP}>div:has(>[data-section-type=pdp_gallery]){grid-column:1;grid-row:auto/span 8;border-bottom:0;border-inline-end:6px solid var(--tk-paint)}
+${PDP}>div:has(>[data-section-type=pdp_gallery]){grid-column:1;grid-row:auto/span 8;background:var(--tk-ground);border-bottom:0;border-inline-end:6px solid var(--tk-paint)}
 ${PDP}>div:has(>${types(BUY)}){grid-column:2}
 ${PDP}:has(.tk-top[data-rtl])>div:has(>[data-section-type=pdp_gallery]){grid-column:2;border-inline-end:0}
 ${PDP}:has(.tk-top[data-rtl])>div:has(>${types(BUY)}){grid-column:1}
 [data-section-type=pdp_gallery]{position:sticky!important;top:82px}
 [data-section-type=pdp_info_block]{padding-top:28px}
-[data-section-type=pdp_info_block] h1{font-size:52px;line-height:1.15}
+[data-section-type=pdp_info_block] h1{font-size:48px;line-height:1.4}
 [data-section-type=pdp_info_block] h1+div bdi:first-child{font-size:32px}
 .tk-top{--ln:6px}.tk-foot{--ln:6px}
 .tk-bar{height:76px;padding-inline:40px 28px;gap:48px}
@@ -110,6 +112,7 @@ ${PDP}:has(.tk-top[data-rtl])>div:has(>${types(BUY)}){grid-column:1}
 .tk-nav{display:flex;flex:1;gap:32px}
 .tk-nav a{display:inline-flex;white-space:nowrap;min-height:44px;align-items:center;font-weight:700;font-size:17px}
 .tk-nav a:hover{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:8px}
+.tk-menu{display:none}
 .tk-lang{display:flex!important;margin-inline-end:12px}
 .tk-sheet{max-height:calc(100dvh - 76px)}
 .tk-sheet ul{display:grid;grid-template-columns:repeat(3,1fr)}

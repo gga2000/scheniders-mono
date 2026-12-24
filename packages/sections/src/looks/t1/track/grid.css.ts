@@ -11,25 +11,26 @@ export const GRID_CSS = `
 .tk-gridbox [data-catalog-grid]>.mb-bk-md{margin:0;padding:14px 16px;border-bottom:var(--ln) solid var(--paint)}
 .tk-gridbox [data-catalog-grid]>:not(.tk-grid):not(.mb-bk-md){padding-inline:16px}
 .tk-gridbox :is(input,select,button):focus-visible{outline:3px solid var(--paint);outline-offset:2px}
-.tk-grid{--cols:2;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));column-gap:var(--ln);background-image:linear-gradient(to right,transparent calc(100% - var(--ln)),var(--paint) 0);background-size:calc((100% + var(--ln))/var(--cols)) 100%;background-repeat:repeat-x}
-.tk-card{position:relative;display:flex;min-width:0;flex-direction:column;padding-bottom:22px;color:var(--paint)}
-.tk-card-photo{position:relative;display:block;aspect-ratio:1;overflow:hidden;background:var(--bk-surface-alt)}
+.tk-grid{--cols:2;--paint:var(--bk-surface);background-color:var(--bk-ink);display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));column-gap:var(--ln);background-image:linear-gradient(to right,transparent calc(100% - var(--ln)),var(--paint) 0);background-size:calc((100% + var(--ln))/var(--cols)) 100%;background-repeat:repeat-x}
+.tk-card{position:relative;display:flex;min-width:0;flex-direction:column;padding-bottom:22px;color:var(--bk-secondary)}
+.tk-card-photo{position:relative;display:block;aspect-ratio:1;overflow:hidden}
+.tk-card-photo[data-cut] img{object-fit:contain;padding:5% 5% 0}
 .tk-card-photo img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .tk-card-body{display:block;padding:12px 12px 0;text-align:start}
-.tk-card-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-family:var(--bk-font-display);font-weight:800;font-size:16px;line-height:1.35}
+.tk-card-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-family:var(--bk-font-display);font-weight:800;font-size:16px;line-height:1.55;padding-bottom:.15em}
 .tk-card-name{text-align:left}
 [class*="direction:rtl"] .tk-card-name{text-align:right}
 .tk-card-price{display:block;margin-top:3px;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
 .tk-card-stock{display:block;margin-top:3px;font-weight:700;font-size:14px}
-.tk-sizes{display:flex;flex-wrap:wrap;gap:2px;margin-top:8px;margin-inline-start:-5px}
-.tk-sizes>li{position:relative;padding:0 5px;font-family:var(--bk-font-display);font-weight:800;font-size:14px;line-height:24px;font-variant-numeric:tabular-nums}
+.tk-sizes{display:flex;flex-wrap:wrap;margin-top:8px;margin-inline-start:-4px}
+.tk-sizes>li{position:relative;padding:0 3px;font-family:var(--bk-font-display);font-weight:800;font-size:13px;line-height:24px;font-variant-numeric:tabular-nums}
 .tk-sizes>li[data-tk-stock="out"]{font-weight:500}
 .tk-sizes>li[data-tk-stock="out"]::after{content:"";position:absolute;inset-inline:3px;top:50%;height:2px;background:currentColor}
 .tk-card-link::after{content:"";position:absolute;inset:0}
 .tk-card-link:focus-visible{outline:none}
 .tk-card:has(.tk-card-link:focus-visible){outline:3px solid var(--paint);outline-offset:-6px}
-.tk-word-box{container-type:inline-size;color:var(--paint);border-bottom:var(--ln) solid var(--paint);overflow:clip}
-.tk-word{display:block;padding:.26em 16px .18em;font-family:var(--bk-font-display);font-weight:900;font-size:min(var(--word-max,96px),calc((100cqw - 32px)/(var(--len)*.6)));line-height:1.2;text-align:start;overflow-wrap:anywhere}
+.tk-word-box{container-type:inline-size;background:var(--paint);color:var(--bk-surface);border-bottom:var(--ln) solid var(--bk-surface);overflow:clip}
+.tk-word{display:block;padding:.34em 16px .26em;font-family:var(--bk-font-display);font-weight:900;font-size:min(var(--word-max,96px),calc((100cqw - 32px)/(var(--len)*.6)));line-height:1.2;text-align:start;overflow-wrap:anywhere}
 .tk-word-sub{padding:0 16px 16px;margin-top:-6px;font-size:16px;line-height:1.6;text-align:start;max-width:60ch}
 .tk-crumb{display:flex;align-items:center;justify-content:space-between;padding-inline:16px;border-bottom:var(--ln) solid var(--paint);font-weight:700;font-size:15px}
 .tk-crumb a{display:inline-flex;min-height:46px;align-items:center;gap:4px}

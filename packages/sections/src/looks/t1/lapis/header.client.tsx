@@ -85,7 +85,7 @@ export function LapisHeader({ props, ctx, categories }: LookHeaderProps) {
           {logo && (
             <Image src={logo} alt="" width={36} height={36} sizes="36px" unoptimized={!isOptimizableImageHost(logo)} className="h-9 w-9 shrink-0 rounded-bk-input object-cover" />
           )}
-          <span translate="no" className="lz-kufi truncate py-1 text-[1.5rem] font-medium leading-[1.5] md:text-[1.75rem]">
+          <span translate="no" className="lz-title truncate py-1 text-[1.5rem] font-medium leading-[1.5] md:text-[1.75rem]">
             {name}
           </span>
         </StoreLink>
@@ -138,7 +138,7 @@ export function LapisHeader({ props, ctx, categories }: LookHeaderProps) {
             <ul>
               {links.map((l) => (
                 <li key={`${l.href}-${l.label}`}>
-                  <StoreLink href={l.href} onClick={close} className="flex min-h-14 items-center lz-kufi text-[1.75rem] font-medium leading-snug">
+                  <StoreLink href={l.href} onClick={close} className="flex min-h-14 items-center lz-title text-[1.75rem] font-medium leading-snug">
                     {l.label}
                   </StoreLink>
                 </li>

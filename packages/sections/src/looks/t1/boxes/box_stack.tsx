@@ -3,8 +3,9 @@
 // =====================================================================
 // A tower of shoe boxes, one per product, each end carrying its label: the
 // name, the price and the sizes, a sold size struck through. A tap pulls a
-// box out and lifts its lid on the piece's own photo; the rest settle. The
-// first box is open on arrival, so a real product is on screen at once.
+// box out and stands the piece on it, large, over its full label; the rest
+// settle. The first piece is out on arrival, so a real product is on screen
+// at once. A photo with its own background keeps a plate behind it.
 //
 // Boxes hold the merchant's chosen products, else the store's first ones,
 // sold-out pieces last. It is native <details>: it works without
@@ -26,6 +27,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { souqString } from "../../../helpers/souq-strings";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { isCutOut } from "../cutout";
 import { ColourChips, labelFacts, Price, SizeRow, type BoxTone, type LabelFacts } from "./box-parts";
 import { BOX_STACK_CSS } from "./box_stack.css";
 import { StackKeeper } from "./box_stack.lazy";
@@ -52,24 +54,24 @@ const defaultProps: Props = {
   },
   cta_label_i18n: { ar: "شوف القطعة", en: "See the piece", ku: "پارچەکە ببینە" },
   manual_product_ids: [],
-  limit: 8,
+  limit: 5,
 };
 
 /** How each box of the tower stands: its colour, its push left or right (px),
  *  and how much of which side face shows. Twelve, then it repeats. */
 const POSES: readonly { tone: BoxTone; dx: number; sw: number; side: "left" | "right" }[] = [
-  { tone: "dark", dx: -4, sw: 16, side: "left" },
-  { tone: "blue", dx: 8, sw: 22, side: "left" },
-  { tone: "dark", dx: -9, sw: 12, side: "right" },
-  { tone: "blue", dx: 3, sw: 26, side: "left" },
+  { tone: "blue", dx: -4, sw: 16, side: "left" },
+  { tone: "dark", dx: 8, sw: 22, side: "left" },
+  { tone: "blue", dx: -9, sw: 12, side: "right" },
+  { tone: "dark", dx: 3, sw: 26, side: "left" },
   { tone: "blue", dx: -6, sw: 14, side: "right" },
   { tone: "dark", dx: 10, sw: 20, side: "right" },
-  { tone: "blue", dx: -2, sw: 18, side: "left" },
-  { tone: "dark", dx: 6, sw: 24, side: "left" },
-  { tone: "dark", dx: -8, sw: 12, side: "right" },
-  { tone: "blue", dx: 9, sw: 16, side: "left" },
-  { tone: "dark", dx: -3, sw: 22, side: "right" },
-  { tone: "blue", dx: 4, sw: 14, side: "left" },
+  { tone: "dark", dx: -2, sw: 18, side: "left" },
+  { tone: "blue", dx: 6, sw: 24, side: "left" },
+  { tone: "blue", dx: -8, sw: 12, side: "right" },
+  { tone: "dark", dx: 9, sw: 16, side: "left" },
+  { tone: "blue", dx: -3, sw: 22, side: "right" },
+  { tone: "dark", dx: 4, sw: 14, side: "left" },
 ];
 
 function pickBoxes(props: Props, ctx: SectionRenderContext): Product[] {
@@ -97,18 +99,17 @@ function OpenedBox({ product, f, cta, first, locale }: { product: Product; f: La
   const image = product.image_url ?? "";
   return (
     <div className="bx-open">
-      <span className="bx-tissue" aria-hidden="true" />
       {/* The photo opens the piece too; the button below names the same link. */}
       <StoreLink href={f.href} className="bx-in" tabIndex={-1} aria-hidden="true">
-        <span className="bx-photo">
+        <span className="bx-photo" data-cut={isCutOut(image) || undefined}>
           <Image
             src={image}
             alt=""
             fill
             priority={first}
-            sizes="(max-width: 1023px) 100vw, 460px"
+            sizes="(max-width: 1023px) 100vw, 620px"
             unoptimized={!isOptimizableImageHost(image)}
-            className={cn("object-cover", f.soldOut && "opacity-60 grayscale")}
+            className={cn(isCutOut(image) ? "object-contain object-bottom" : "object-cover", f.soldOut && "opacity-60 grayscale")}
           />
         </span>
       </StoreLink>
@@ -116,7 +117,7 @@ function OpenedBox({ product, f, cta, first, locale }: { product: Product; f: La
         <div className="bx-tag">
           <div className="bx-top">
             <h2 data-i18n-field>{f.name}</h2>
-            <Price facts={f} className="text-[27px] leading-[1.15] lg:text-[34px]" />
+            <Price facts={f} className="bx-price" />
           </div>
           {f.soldOut ? (
             <p className="mt-2 text-[15px] font-bold text-bk-danger">{souqString("sold_out", locale)}</p>
@@ -154,14 +155,14 @@ function BoxStackRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
   const hint = resolveI18n(props.hint_i18n, locale);
   const cta = resolveI18n(props.cta_label_i18n, locale) || resolveI18n(defaultProps.cta_label_i18n, locale);
   // The tower stands on the reading side and its boxes come out toward the
-  // middle of the page; the lid hinges on the tower's side.
+  // middle of the page.
   const way = rtl ? -1 : 1;
   return (
     <section
       data-box-stack
       data-count={boxes.length <= 3 ? "few" : boxes.length > 9 ? "many" : undefined}
       className={cn("bxs font-bk-body", rtl && "bxs-rtl")}
-      style={{ "--out": `${way * 30}px`, "--pull": `${way * 6}px`, "--hinge": rtl ? "100%" : "0%", "--tilt": `${way * -3}deg` } as CSSProperties}
+      style={{ "--out": `${way * 30}px`, "--pull": `${way * 6}px` } as CSSProperties}
     >
       <style href="bk-box-stack" precedence="bk-sections">
         {BOX_STACK_CSS}

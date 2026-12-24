@@ -51,10 +51,10 @@ function Garment({ h }: { h: number }) {
     <svg aria-hidden="true" viewBox={`0 0 100 ${LONGEST + 34}`} className="block h-auto w-full overflow-visible">
       <path d="M50 22V-2a4 4 0 1 0-7 1.5" className="fill-none stroke-bk-ink/60" strokeWidth="1.5" strokeLinecap="round" />
       <path
-        d={`M42 24Q50 31 58 24L74 31 91 104 77 108 70 72 80 ${hem}Q50 ${hem + 6} 20 ${hem}L30 72 23 108 9 104 26 31Z`}
-        className="fill-bk-primary"
+        d={`M42 24Q50 32 58 24Q70 26 75 34Q84 62 94 101L78 108Q74 88 69 74Q75 ${h * 0.6} 80 ${hem}Q50 ${hem + 6} 20 ${hem}Q25 ${h * 0.6} 31 74Q26 88 22 108L6 101Q16 62 25 34Q30 26 42 24Z`}
+        className="fill-bk-surface-alt stroke-bk-ink" strokeWidth="1.4" strokeLinejoin="round"
       />
-      <path d={`M50 30V${hem + 2}`} className="stroke-bk-surface/40" strokeWidth=".8" />
+      <path d={`M50 30V${hem + 2}`} className="stroke-bk-ink/35" strokeWidth=".9" />
     </svg>
   );
 }
@@ -67,7 +67,7 @@ function LengthGuide({ props, ctx }: { props: Props; ctx: SectionRenderContext }
   const heading = resolveI18n(props.heading_i18n, locale).trim();
   const body = resolveI18n(props.body_i18n, locale).trim();
   return (
-    <section className={cn("overflow-x-clip px-5 py-16 lg:px-8 lg:py-28", readsRtl(locale) ? "[direction:rtl] text-right" : "text-left")}>
+    <section className={cn("ra-wall overflow-x-clip px-5 py-16 lg:px-8 lg:py-28", readsRtl(locale) ? "[direction:rtl] text-right" : "text-left")}>
       <RailStyle />
       <div className="mx-auto max-w-[80rem] lg:grid lg:grid-cols-[5fr_7fr] lg:items-center lg:gap-20">
         <div>

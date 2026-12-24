@@ -4,9 +4,13 @@
 /** The rail, the wire and the hung plate: used by the opening, the cards,
  *  the header, the footer and the length guide. */
 export const RAIL_CSS = `
+/* The wall behind the opening rail and the length guide: the page, shaded with its own green. */
+.ra-wall,.ra-room{--ra-wall:color-mix(in srgb,var(--bk-surface) 84%,var(--bk-primary));background:var(--ra-wall)}
 .ra-rail{height:5px;background:linear-gradient(#77735c,#c9c5ad 34%,#7d7961 64%,#4f4b39);pointer-events:none}
-.ra-wire{position:absolute;overflow:visible;fill:none;stroke:#7a765f;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ra-wire{position:absolute;overflow:visible;fill:none;stroke:#6b675a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .ra-frame{position:relative;display:block;overflow:hidden;background:var(--bk-surface-alt);box-shadow:0 22px 28px -20px rgb(44 49 21/.5)}
+.ra-frame[data-cut]{overflow:visible;background:none;box-shadow:none}
+.ra-frame[data-cut] .ra-shade{display:none}
 .ra-hang{position:relative;display:block;transform-origin:50% -7px}
 .ra-clip{padding-top:30px}
 @keyframes ra-settle{0%{rotate:0deg}16%{rotate:1.7deg}38%{rotate:-1.1deg}60%{rotate:.6deg}80%{rotate:-.25deg}100%{rotate:0deg}}
@@ -55,7 +59,7 @@ function turnFrames(): string {
     const x = `calc(${sign}*(var(--w)*${plates.toFixed(3)} - var(--p)*${far}))`;
     const swing = Number.isInteger(d) ? 0 : far === 0.5 ? 1.8 : 2.4;
     frames.push(
-      `${(50 - d * STEP).toFixed(3)}%{transform:translateX(${x}) perspective(2600px) rotateY(${72 * near}deg) rotateZ(${swing}deg)}`,
+      `${(50 - d * STEP).toFixed(3)}%{transform:translateX(${x}) perspective(9000px) rotateY(${58 * near}deg) rotateZ(${swing}deg)}`,
     );
   }
   return frames.join("");
@@ -91,17 +95,17 @@ export const OPENING_CSS = `
 .ra-i[data-side="on"] .ra-hang{animation:ra-settle 1.5s ease-out}
 }}}
 @media (min-width:1024px){
-.ra-room{--top:20px;--h:clamp(340px,calc(100svh - 366px),780px);--w:min(25vw,calc((var(--h) - var(--drop))*var(--ar)));--g:min(9.8vw,calc(var(--w)*.52));--cap:168px}
+.ra-room{--top:20px;--h:clamp(340px,calc(100svh - 400px),780px);--w:min(25vw,calc((var(--h) - var(--drop))*var(--ar)));--g:min(9.8vw,calc(var(--w)*.52));--cap:168px}
 .ra-list{overflow:visible;padding:0;gap:0;justify-content:center}
 .ra-i{flex-basis:var(--g);z-index:1}
 .ra-i[data-side="on"]{z-index:3}
 .ra-bare{display:block}
 .ra-bare[data-only="phone"]{display:none}
-.ra-turn{transform:translateX(calc(var(--dir)*var(--push,0)*var(--w)*.27)) perspective(2300px) rotateY(calc(var(--dir)*58deg))}
+.ra-turn{transform:translateX(calc(var(--dir)*var(--push,0)*var(--w)*.27)) perspective(9000px) rotateY(calc(var(--dir)*46deg))}
 .ra-i[data-side="before"]{--push:-1}
 .ra-i[data-side="after"]{--push:1}
-.ra-i[data-side="on"] .ra-turn{transform:translateX(0px) perspective(2300px) rotateY(0deg)}
-.ra-shade{opacity:.2}
+.ra-i[data-side="on"] .ra-turn{transform:translateX(0px) perspective(9000px) rotateY(0deg)}
+.ra-shade{opacity:.12}
 .ra-i[data-side="on"] .ra-shade{opacity:0}
 .ra-cap{width:max(var(--w),280px);opacity:0;visibility:hidden}
 .ra-i[data-side="on"] .ra-cap{opacity:1;visibility:visible}

@@ -97,7 +97,7 @@ const outfit: StoreTemplate = {
     pages: {
         home: [
             s("outfit_builder"),
-            s("category_lines"),
+            s("category_lines", { show_count: false }),
             grid({
                 heading_i18n: { ar: "قطعة قطعة", en: "Piece by piece", ku: "پارچە بە پارچە" },
                 see_all_href: "/products",
@@ -128,6 +128,7 @@ const outfit: StoreTemplate = {
                 show_quantity_picker: false,
                 sticky_on_mobile: true,
             }),
+            s("piece_words"),
             s("product_attributes", {
                 layout: "table_folded",
                 attribute_keys: ["material", "fit", "season"],

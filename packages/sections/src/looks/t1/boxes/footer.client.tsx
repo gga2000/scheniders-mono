@@ -57,10 +57,10 @@ export function BoxesFooter({ props, ctx }: LookFooterProps) {
       <div aria-hidden="true" className="relative z-[1] h-6 bg-[color-mix(in_srgb,var(--bk-primary)_86%,var(--bk-surface))] shadow-[0_3px_5px_rgb(0_0_0/0.35)]" />
       <div className="bg-bk-primary">
         <div className={cn("mx-auto max-w-6xl px-4 pb-8 pt-6 sm:pb-10 lg:pt-10", rtl && "[direction:rtl]")}>
-          <div className="rounded-[3px] bg-bk-surface-alt px-5 pb-2 pt-5 text-bk-ink lg:px-8 lg:pb-4 lg:pt-7">
-            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pb-4">
+          <div className="rounded-[3px] bg-bk-surface-alt px-5 pb-1 pt-3 text-bk-ink lg:px-8 lg:pb-2 lg:pt-4">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 pb-3">
               <div className="min-w-0">
-                <p translate="no" className="font-bk-display text-[44px] font-bold leading-[1.2] [overflow-wrap:anywhere] lg:text-[72px]">
+                <p translate="no" className="font-bk-display text-[36px] font-bold leading-[1.4] [overflow-wrap:anywhere] lg:text-[48px]">
                   {wordmark}
                 </p>
                 {tagline && <p className="max-w-md font-bk-body text-[15px] leading-relaxed text-bk-ink-soft">{tagline}</p>}
@@ -125,7 +125,7 @@ export function BoxesFooter({ props, ctx }: LookFooterProps) {
             {props.columns.map((col) => {
               const heading = resolveI18n(col.heading_i18n, locale);
               return (
-                <nav key={heading} aria-label={heading} className="min-w-0">
+                <nav key={heading} aria-label={heading} className={cn("min-w-0", rtl && "text-right")}>
                   <p className="font-bk-display text-[19px] font-semibold">{heading}</p>
                   <ul className="mt-1">
                     {col.links.map((l) => (

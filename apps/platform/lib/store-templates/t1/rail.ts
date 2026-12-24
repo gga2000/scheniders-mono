@@ -68,8 +68,8 @@ const rail: StoreTemplate = {
             primary: "#3b421c",
             secondary: "#2c3115",
             accent: "#d3a09c",
-            surface: "#dcddc6",
-            surface_alt: "#e8e9d8",
+            surface: "#edecdf",
+            surface_alt: "#f7f6ee",
             ink: "#2c3115",
             success: "#3f5a2a",
             danger: "#8a3a3a",
@@ -143,6 +143,7 @@ const rail: StoreTemplate = {
                 show_quantity_picker: false,
                 sticky_on_mobile: true,
             }),
+            s("piece_words"),
             s("product_attributes", {
                 layout: "table_folded",
                 attribute_keys: ["material", "fit", "season"],

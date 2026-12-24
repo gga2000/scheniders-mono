@@ -1,8 +1,9 @@
 // =====================================================================
 // The Boxes product card, shelf heading and department lid
 // =====================================================================
-// Each piece stands on its own box: the photo plate, the lid's edge a hair
-// wider than the box, then the box end carrying a paper label with the
+// Each piece stands on its own box: the photo (a plate behind it unless it
+// is cut out), the lid's edge a hair
+// wider than the box, then the box end printed with the
 // name, the price and the real sizes. The label's lines come from the
 // product's variants only; a piece without sizes shows its colours, and a
 // piece with neither keeps a shorter label.
@@ -18,6 +19,7 @@ import { souqString } from "../../../helpers/souq-strings";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import type { LookCardProps } from "../../types";
+import { isCutOut } from "../cutout";
 import { ColourChips, gridTone, labelFacts, Price, SizeRow, type BoxTone } from "./box-parts";
 import { pieceCount } from "./strings";
 
@@ -31,6 +33,7 @@ const LID: Record<BoxTone, string> = {
 export function BoxCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
   const f = labelFacts(product, locale);
   const tone = gridTone(index);
+  const cut = isCutOut(product.image_url);
   const low = !f.soldOut && lowStockThreshold != null && f.left <= lowStockThreshold;
   const note = f.soldOut ? souqString("sold_out", locale) : low ? souqString("left", locale, { count: f.left }) : null;
   return (
@@ -40,7 +43,7 @@ export function BoxCard({ product, locale, index, priority, lowStockThreshold }:
         aria-label={f.name}
         className="group flex h-full flex-col rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bk-ink"
       >
-        <span className="relative block aspect-square overflow-hidden rounded-t-[3px] bg-[color-mix(in_srgb,var(--bk-surface)_88%,var(--bk-ink))]">
+        <span className={cn("relative block aspect-[1/0.8]", !cut && "overflow-hidden rounded-t-[3px] bg-[color-mix(in_srgb,var(--bk-surface)_88%,var(--bk-ink))]")}>
           {product.image_url && (
             <Image
               src={product.image_url}
@@ -50,7 +53,8 @@ export function BoxCard({ product, locale, index, priority, lowStockThreshold }:
               sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 280px"
               unoptimized={!isOptimizableImageHost(product.image_url)}
               className={cn(
-                "object-cover transition-transform duration-500 ease-out group-hover:-translate-y-1 motion-reduce:transform-none motion-reduce:transition-none",
+                "transition-transform duration-500 ease-out motion-reduce:transform-none motion-reduce:transition-none",
+                cut ? "translate-y-[3.6%] object-contain object-bottom group-hover:translate-y-[1%]" : "object-cover group-hover:-translate-y-1",
                 f.soldOut && "opacity-60 grayscale",
               )}
             />
@@ -63,24 +67,24 @@ export function BoxCard({ product, locale, index, priority, lowStockThreshold }:
             LID[tone],
           )}
         />
-        <span className={cn("flex flex-1 flex-col rounded-b-[3px] p-1.5 pt-2 lg:p-3", FACE[tone])}>
-          <span className="flex flex-1 flex-col rounded-[2px] bg-bk-surface-alt px-2 pb-2 pt-2 text-bk-ink lg:px-3">
-            <span data-i18n-field className="line-clamp-2 font-bk-body text-[13.5px] font-semibold leading-[1.45] lg:text-[15px]">
+        <span className={cn("flex flex-1 flex-col rounded-b-[3px] bg-[linear-gradient(rgb(0_0_0/0.22),transparent_7px)] shadow-[0_12px_12px_-11px_rgb(0_0_0/0.5)]", FACE[tone])}>
+          <span className="flex flex-1 flex-col px-2.5 pb-3 pt-3 lg:px-4 lg:pb-4 lg:pt-4">
+            <span data-i18n-field className="line-clamp-2 font-bk-body pb-0.5 text-[14px] font-semibold leading-[1.6] lg:text-[16px]">
               {f.name}
             </span>
             <span className="mt-auto flex items-baseline justify-between gap-2 pt-1.5">
               <Price facts={f} className="text-[19px] leading-none lg:text-[22px]" />
               {f.sizes.length > 0 && !note && f.colours.length > 1 && <ColourChips colours={f.colours} />}
               {note && (
-                <span data-stock-tag={f.soldOut ? "sold_out" : "low"} className="whitespace-nowrap font-bk-body text-[11.5px] font-bold text-bk-danger">
+                <span data-stock-tag={f.soldOut ? "sold_out" : "low"} className="whitespace-nowrap font-bk-body rounded-[2px] bg-bk-surface-alt px-1.5 py-0.5 text-[11.5px] font-bold text-bk-danger">
                   {note}
                 </span>
               )}
             </span>
             {(f.sizes.length > 0 || f.colours.length > 0) && (
-              <span className="mt-2 flex min-h-[26px] items-end border-t border-bk-ink/25 pt-1.5">
+              <span className="mt-2 flex min-h-[26px] items-end border-t border-current/30 pt-1.5">
                 {f.sizes.length > 0 ? (
-                  <SizeRow sizes={f.sizes} className="w-full gap-x-1 text-[12px] font-semibold leading-[1.35] lg:gap-x-2 lg:text-[15px]" />
+                  <SizeRow sizes={f.sizes} className="w-full gap-x-1 text-[12px] [&_s]:text-current [&_s]:decoration-current [&_s]:opacity-60 font-semibold leading-[1.35] lg:gap-x-2 lg:text-[15px]" />
                 ) : (
                   <span className="flex min-w-0 items-center gap-1.5 font-bk-body text-[12px] font-medium">
                     <ColourChips colours={f.colours} />
@@ -101,7 +105,7 @@ export function BoxHeading({ heading, subheading, eyebrow, locale }: { heading: 
     <header className={cn("mb-6 text-bk-ink lg:mb-9", readsRtl(locale) && "[direction:rtl]")}>
       {/* The small line only stands in for a missing subheading. */}
       {heading && (
-        <h2 data-i18n-field="heading_i18n" className="font-bk-display text-[34px] font-bold leading-[1.15] text-balance lg:text-[52px]">
+        <h2 data-i18n-field="heading_i18n" className="font-bk-display text-[34px] font-bold leading-[1.3] text-balance lg:text-[52px]">
           {heading}
         </h2>
       )}
@@ -126,7 +130,7 @@ export function BoxCategoryHead({ ctx, count }: { ctx: SectionRenderContext; cou
       </StoreLink>
       <div className="rounded-[3px] bg-bk-accent text-bk-on-accent shadow-[0_10px_14px_-10px_rgb(0_0_0/0.45)]">
         <div className="flex items-end justify-between gap-4 px-4 pb-5 pt-9 lg:px-8 lg:pb-8 lg:pt-16">
-          <h1 className="min-w-0 font-bk-display text-[42px] font-bold leading-[1.1] text-balance [overflow-wrap:anywhere] lg:text-[76px]">
+          <h1 className="min-w-0 font-bk-display text-[42px] font-bold leading-[1.3] text-balance [overflow-wrap:anywhere] lg:text-[76px]">
             {category.name}
           </h1>
           <span className="shrink-0 rounded-[2px] bg-bk-surface-alt px-3 py-1.5 font-bk-display text-[15px] font-semibold tabular-nums text-bk-ink lg:text-lg">

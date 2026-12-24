@@ -1,8 +1,8 @@
 // Where the clothes rail sits in a photo that was taken on one. The look's
-// own example photos have a metal rail and a hanger at their top edge, so
-// the crop starts right under that rail and the drawn rail takes its place:
-// the two read as one line. Any other photo has no rail to line up with, so
-// it hangs from a drawn clip hanger instead.
+// own example photos are pieces cut out with their hangers, which end where
+// the metal rail was, so the crop starts there and the drawn rail takes its
+// place. Any other photo has a background and no rail to line up with, so it
+// is a plate on a drawn clip hanger instead.
 
 interface RailPhoto {
   /** Bottom edge of the photographed rail, as a share of the photo's height. */
@@ -12,18 +12,18 @@ interface RailPhoto {
 }
 
 /** Width over height of the example photos. */
-const PHOTO_RATIO = 876 / 1172;
+const PHOTO_RATIO = 876 / 1232;
 
 const OWN_PHOTOS = "/example-products/looks/t1_rail/";
 const RAIL_PHOTOS: Record<string, RailPhoto> = {
-  p1: { rail: 0.0222, hooks: [0.502] },
-  p2: { rail: 0.0222, hooks: [0.502] },
-  p3: { rail: 0.029, hooks: [0.498] },
-  p4: { rail: 0.029, hooks: [0.502] },
-  p5: { rail: 0.0188, hooks: [0.505] },
-  p6: { rail: 0.0239, hooks: [0.514] },
-  p7: { rail: 0.0486, hooks: [0.503] },
-  p8: { rail: 0.0495, hooks: [0.405, 0.51, 0.609] },
+  p1: { rail: 0.0211, hooks: [0.502] },
+  p2: { rail: 0.0211, hooks: [0.502] },
+  p3: { rail: 0.0276, hooks: [0.498] },
+  p4: { rail: 0.0276, hooks: [0.502] },
+  p5: { rail: 0.0179, hooks: [0.505] },
+  p6: { rail: 0.0227, hooks: [0.514] },
+  p7: { rail: 0.0462, hooks: [0.503] },
+  p8: { rail: 0.0471, hooks: [0.405, 0.51, 0.609] },
 };
 
 export function railPhoto(src: string | null | undefined): RailPhoto | null {

@@ -17,7 +17,7 @@ export type BoxTone = "dark" | "blue";
 
 /** Two dark, two blue, one of each: a rhythm that never falls into a
  *  chessboard on two, three or four columns. */
-const GRID_RHYTHM: readonly BoxTone[] = ["dark", "dark", "blue", "blue", "dark", "blue"];
+const GRID_RHYTHM: readonly BoxTone[] = ["blue", "dark", "dark", "blue", "blue", "dark"];
 export const gridTone = (i: number): BoxTone => GRID_RHYTHM[i % GRID_RHYTHM.length];
 
 export interface LabelFacts {
@@ -72,7 +72,7 @@ export function ColourChips({ colours, className }: { colours: ColourChoice[]; c
         <span
           key={c.label}
           className={cn("h-3 w-3 rounded-[1px]", !c.available && "opacity-35")}
-          style={{ backgroundColor: c.hex, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.18)" }}
+          style={{ backgroundColor: c.hex, boxShadow: "0 0 0 1px rgb(255 255 255 / 0.5)" }}
         />
       ))}
     </span>

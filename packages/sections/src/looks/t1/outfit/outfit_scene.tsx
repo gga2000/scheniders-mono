@@ -9,6 +9,7 @@
 // =====================================================================
 
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
@@ -54,7 +55,7 @@ function OutfitSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
   const byId = new Map(ctx.products.map((p) => [p.id, p]));
   const worn = props.worn_product_ids.map((id) => byId.get(id)).filter((p): p is Product => p !== undefined && !p.is_archived);
   return (
-    <section data-outfit-scene={worn.length} className={cn("t1o-scene", rtl && "[direction:rtl]")}>
+    <section data-outfit-scene={worn.length} className={cn("t1o-scene", rtl && "[direction:rtl]")} style={{ "--len": Math.max(4, heading.length) } as CSSProperties}>
       <OutfitStyle />
       <div className="t1o-scene-photo">
         <Image

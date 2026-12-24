@@ -58,7 +58,7 @@ const CSS = `
 .tk-shot[data-measured]{inset:auto;top:-73%;left:${PHONE.left};width:${PHONE.width};aspect-ratio:3/4}
 .tk-say{position:absolute;inset-block:0;inset-inline-start:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;width:calc((100% + var(--ln))/var(--cols));padding:16px 14px 20px;text-align:start}
 .tk-photo-lanes:not([data-lanes]) .tk-say{width:100%;background:linear-gradient(to top,rgb(0 0 0/.6),rgb(0 0 0/.2) 60%,rgb(0 0 0/.45))}
-.tk-say-word{font-family:var(--bk-font-display);font-weight:900;font-size:clamp(2rem,10.6vw,3.25rem);line-height:1.12}
+.tk-say-word{font-family:var(--bk-font-display);font-weight:900;font-size:clamp(2rem,10.6vw,3.25rem);line-height:1.3}
 .tk-say-go{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:8px 14px;background:var(--bk-primary);color:var(--bk-secondary);font-weight:800;font-size:15px;line-height:1.3;text-align:center}
 .tk-say-go:focus-visible{outline:3px solid var(--bk-secondary);outline-offset:-6px}
 @media (min-width:768px){.tk-photo-lanes{--cols:3;aspect-ratio:768/700}.tk-shot[data-measured]{left:${TABLET.left};width:${TABLET.width};top:-88%}}
@@ -66,7 +66,7 @@ const CSS = `
 .tk-photo-lanes{--cols:4;aspect-ratio:1440/800}
 .tk-shot[data-measured]{left:${WIDE.left};width:${WIDE.width};top:-149%}
 .tk-say{padding:28px 24px 36px}
-.tk-say-word{font-size:clamp(3rem,5.2vw,5.5rem)}
+.tk-say-word{font-size:clamp(2.5rem,4.3vw,4.75rem)}
 .tk-say-go{min-height:56px;padding-inline:24px;font-size:18px}
 }
 `;

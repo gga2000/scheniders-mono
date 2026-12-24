@@ -1,10 +1,10 @@
 // =====================================================================
 // Section — velvet_moment
 // =====================================================================
-// One photo of a piece being worn and one line of type. The photo has no
-// frame: its edges sink into the page's own blue, so photo and page are one
-// cloth. On a phone the line sits in the dark space at the top of the photo;
-// on a computer it stands beside it. Without a photo the line stands alone.
+// One photo of a piece being worn and one line of type, edge to edge. On a
+// phone the line sits in the dark space at the top of the photo; on a
+// computer the photo runs to the far edge of the screen and sinks into the
+// page's own blue on the side where the line stands. Without a photo the line stands alone.
 // =====================================================================
 
 import Image from "next/image";
@@ -50,9 +50,9 @@ function VelvetMoment({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   if (!title && !body && !image) return null;
 
   const words = (
-    <div className={cn("relative z-[1] px-6 md:px-0", image ? "pt-14 md:pt-0" : "py-bk-xl")}>
+    <div className={cn("relative z-[1] px-6 md:px-0", image ? "pt-12 md:ps-[max(2rem,calc((100vw-72rem)/2))] md:pt-0" : "mx-auto max-w-[72rem] py-bk-xl md:px-8 xl:px-0")}>
       {title && (
-        <h2 data-i18n-field="title_i18n" className="max-w-[9em] text-balance font-bk-display text-[2.5rem] font-medium leading-[1.25] text-bk-ink md:text-[4.25rem] md:leading-[1.15]">
+        <h2 data-i18n-field="title_i18n" className="max-w-[9em] text-balance font-bk-display text-[2.5rem] font-medium leading-[1.25] text-bk-ink md:text-[4.75rem] md:leading-[1.2]">
           {title}
         </h2>
       )}
@@ -75,22 +75,22 @@ function VelvetMoment({ props, ctx }: { props: Props; ctx: SectionRenderContext 
 
   return (
     <section data-velvet-moment className={cn("relative overflow-hidden", rtl && "[direction:rtl]")}>
-      <div className="mx-auto max-w-[72rem] md:grid md:min-h-[44rem] md:grid-cols-[5fr_7fr] md:items-center md:gap-6 md:px-8 xl:px-0">
+      <div className={cn(image && "md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center")}>
         {words}
         {image && (
-          <div className="absolute inset-0 md:relative md:inset-auto md:h-[44rem]">
+          <div className="absolute inset-0 md:relative md:inset-auto md:h-[clamp(34rem,86svh,54rem)]">
             <Image
               src={image}
               alt=""
               fill
-              sizes="(max-width: 767px) 100vw, 55vw"
+              sizes="(max-width: 767px) 100vw, 60vw"
               unoptimized={!isOptimizableImageHost(image)}
-              className="lz-moment-photo object-cover object-bottom"
+              className={cn("lz-moment-photo object-cover object-bottom", rtl && "lz-moment-rtl")}
             />
           </div>
         )}
         {/* The photo sets the section's height on a phone. */}
-        {image && <div aria-hidden="true" className="aspect-[4/5] md:hidden" />}
+        {image && <div aria-hidden="true" className="aspect-[1/1.02] md:hidden" />}
       </div>
     </section>
   );

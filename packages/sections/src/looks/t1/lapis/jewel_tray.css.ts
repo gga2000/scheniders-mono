@@ -14,7 +14,7 @@ export const TRAY_CSS = `${WELL_CSS}
 .lz-tray .lz-well{border-radius:calc(4px*var(--k,1));box-shadow:0 calc(1px*var(--k,1)) 0 rgb(180 198 255/.24)}
 .lz-place:focus-visible{outline:2px solid var(--bk-primary,#ecc873);outline-offset:2px;z-index:3}
 .lz-place img{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
-.lz-loupe{position:absolute;left:0;top:0;z-index:5;width:8.5rem;height:8.5rem;margin:-4.25rem 0 0 -4.25rem;border-radius:50%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;will-change:transform;box-shadow:0 16px 26px -4px rgb(0 1 14/.8),0 5px 8px rgb(0 1 14/.55);animation:lz-loupe-in .5s ease-out both}
+.lz-loupe{position:absolute;left:0;top:0;z-index:5;width:7.75rem;height:7.75rem;margin:-3.875rem 0 0 -3.875rem;border-radius:50%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;will-change:transform;box-shadow:0 16px 26px -4px rgb(0 1 14/.8),0 5px 8px rgb(0 1 14/.55);animation:lz-loupe-in .5s ease-out both}
 .lz-loupe:active{cursor:grabbing}
 .lz-loupe-glass{position:absolute;inset:0;overflow:hidden;border-radius:50%;background:var(--bk-surface,#07133a)}
 .lz-loupe-copy{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;pointer-events:none}
@@ -26,7 +26,7 @@ export const TRAY_CSS = `${WELL_CSS}
 @media (min-width:768px){
 .lz-tray{padding:14px;--lz-gap:13px}
 .lz-tray-grid{grid-template-areas:var(--lz-areas-wide);aspect-ratio:var(--lz-ratio-wide)}
-.lz-loupe{width:13rem;height:13rem;margin:-6.5rem 0 0 -6.5rem}
+.lz-loupe{width:14rem;height:14rem;margin:-7rem 0 0 -7rem}
 .lz-loupe-rim{border-width:5px}
 }
 @media (prefers-reduced-motion:reduce){.lz-loupe,.lz-readout>*{animation:none}.lz-place img{transition:none}}

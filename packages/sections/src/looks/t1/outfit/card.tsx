@@ -20,6 +20,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { productAxes } from "../../../helpers/variant-axes";
 import type { LookCardProps, LookGrid } from "../../types";
+import { isCutOut } from "../cutout";
 import { OutfitStyle } from "./skin";
 import { outfitString } from "./strings";
 
@@ -37,7 +38,7 @@ function OutfitCard({ product, locale, priority, lowStockThreshold }: LookCardPr
   const colours = colour?.values.slice(0, MAX_COLOURS) ?? [];
   return (
     <StoreLink href={`/products/${encodeURIComponent(product.slug ?? product.id)}`} data-outfit-card={product.id} className="t1o-card">
-      <span className="t1o-card-photo">
+      <span className="t1o-card-photo" data-cut={isCutOut(product.image_url) || undefined}>
         {product.image_url && (
           <Image
             src={product.image_url}
