@@ -2,7 +2,8 @@ import * as Sentry from "@sentry/nextjs";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { COURIER_SHEET_COLUMNS, type CourierSheetOrder } from "@/lib/shipping/courier-sheets";
 import { isPrimeUnreachable, type PrimeClient } from "@/lib/prime/client";
-import { buildPrimeShipment, primeShipmentHash, primeUpdateFields, type PrimeMerchant, type PrimeSkipReason } from "@/lib/prime/shipment-payload";
+import { buildPrimeShipment, primeUpdateFields, type PrimeMerchant, type PrimeSkipReason } from "@/lib/prime/shipment-payload";
+import { primeShipmentHash } from "@/lib/prime/shipment-hash";
 import { primeCaseClosed, primeReadyStatus } from "@/lib/prime/status-map";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;

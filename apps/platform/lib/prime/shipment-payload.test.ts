@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildPrimeShipment, primeAddress, primeShipmentHash, primeUpdateFields } from "./shipment-payload";
+import { buildPrimeShipment, primeAddress, primeUpdateFields } from "./shipment-payload";
+import { primeShipmentHash } from "./shipment-hash";
 import { primePhone, primePhoneDigits } from "./phone";
 import { PRIME_LIMITS } from "./client";
 import type { CourierSheetOrder } from "@/lib/shipping/courier-sheets";
