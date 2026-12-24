@@ -201,6 +201,12 @@ BEGIN
     IF NOT public.is_tenant_admin(v_tenant) THEN
         RAISE EXCEPTION 'admins only' USING ERRCODE = '42501';
     END IF;
+    IF EXISTS (SELECT 1 FROM public.tenant_billing_lock(v_tenant)) THEN
+        RAISE EXCEPTION 'billing_locked' USING ERRCODE = '42501', HINT = 'Pay the subscription to run payroll.';
+    END IF;
+    IF NOT public.tenant_has_feature(v_tenant, 'payroll') THEN
+        RAISE EXCEPTION 'plan_locked_payroll' USING ERRCODE = 'P0001', HINT = 'Payroll opens on the Team plan.';
+    END IF;
     IF p_period_end < p_period_start THEN
         RAISE EXCEPTION 'invalid period' USING ERRCODE = '22023';
     END IF;

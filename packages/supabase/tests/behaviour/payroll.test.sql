@@ -141,7 +141,7 @@ SELECT pg_temp.act_as('a0000000-0000-4000-8000-000000000002');
 SELECT pg_temp.expect_error(format('SELECT public.void_payroll(%L)', (SELECT id FROM r1b)), 'P0002', '7 other shop admin cannot see it');
 SELECT pg_temp.check((SELECT status = 'paid' FROM public.payroll_records WHERE id = (SELECT id FROM r1b)), '7 record still paid');
 
--- ── 8. The orders each payroll paid (20261224152100) ─────────────────────────
+-- ── 8. The orders each payroll paid (20261224154500) ─────────────────────────
 -- Shop T, new employees E5 (paid by period before the list) and E6..E8.
 INSERT INTO public.tenants VALUES ('10000000-0000-4000-8000-000000000001'), ('10000000-0000-4000-8000-000000000002');
 INSERT INTO public.user_profiles (id, current_tenant_id)
@@ -259,5 +259,22 @@ SELECT pg_temp.check(NOT has_table_privilege('authenticated', 'public.payroll_or
 SELECT pg_temp.check(NOT has_function_privilege('authenticated', 'public.payroll_settled_orders(uuid, uuid[])', 'EXECUTE')
                      AND NOT has_function_privilege('anon', 'public.payroll_order_facts(uuid, date, date)', 'EXECUTE')
                      AND has_function_privilege('authenticated', 'public.payroll_order_facts(uuid, date, date)', 'EXECUTE'), '11 function rights');
+
+-- ── 12. Payroll is a paid tool, and closes while the shop has not paid ─────────
+SELECT pg_temp.act_as('a0000000-0000-4000-8000-000000000001');
+SET test.plan = 'starter';
+SELECT pg_temp.expect_error($q$SELECT public.run_payroll('e0000000-0000-4000-8000-000000000004', '2026-10-01', '2026-10-31', 1000, 0, 0, 0, 0)$q$, 'P0001', '12 not on the Start plan');
+RESET test.plan;
+SET test.locked = 'yes';
+SELECT pg_temp.expect_error($q$SELECT public.run_payroll('e0000000-0000-4000-8000-000000000004', '2026-10-01', '2026-10-31', 1000, 0, 0, 0, 0)$q$, '42501', '12 not while unpaid');
+RESET test.locked;
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.payroll_records WHERE employee_id = 'e0000000-0000-4000-8000-000000000004'), '12 nothing written');
+
+-- ── 13. The server has no shop of its own to pay ──────────────────────────────
+SELECT set_config('request.jwt.claims', '{}', false);
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.expect_error($q$SELECT public.run_payroll('e0000000-0000-4000-8000-000000000004', '2026-10-01', '2026-10-31', 1000, 0, 0, 0, 0)$q$, '42501', '13 no signed-in person');
+COMMIT;
 
 SELECT 'payroll: all checks passed' AS result;
