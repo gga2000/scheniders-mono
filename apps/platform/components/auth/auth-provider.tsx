@@ -20,13 +20,14 @@ import { readProfileRow, readTenantAccess } from "@/lib/session-context";
 import { hydrateBootQueries, takeBoot, type TakenBoot } from "@/lib/boot/take";
 import { getQueryClient } from "@/lib/query-client";
 import { KNOWN_ACCESS_PREFIX, forgetAccess, recallAccess, rememberAccess, type KnownAccess } from "@/lib/auth/known-access";
+import { OUTBOX_PREFIX } from "@/lib/outbox";
 import { readStoredUser } from "@/lib/auth/stored-session";
 import { connectionState, subscribeConnection } from "@/lib/connection";
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 /** Browser-storage keys that hold the signed-in user's store data. */
-const DEVICE_KEY_PREFIXES = ["returns:", "chat-drafts", CREATE_ORDER_DRAFT_PREFIX, KNOWN_ACCESS_PREFIX];
+const DEVICE_KEY_PREFIXES = ["returns:", "chat-drafts", CREATE_ORDER_DRAFT_PREFIX, KNOWN_ACCESS_PREFIX, OUTBOX_PREFIX];
 /** Name prefix of the service worker's per-page cache (public/sw.js). */
 const PAGE_CACHE_PREFIX = "schenider-dynamic-";
 

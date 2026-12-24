@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { env } from "./admin-env";
 import { isOAuthClientToken } from "@scheniders/shared";
+import { supabaseServerFetch } from "@scheniders/shared/supabase-fetch";
 import { AdminAuthError } from "./admin-auth-error";
 import { SIGN_IN_ENDED, signInEnded, verifyStaffToken } from "./staff-sign-in";
 import type { AdminRole } from "@/types/admin";
@@ -15,15 +16,8 @@ export function createAdminClient() {
       persistSession: false,
       autoRefreshToken: false,
     },
+    global: { fetch: supabaseServerFetch() },
   });
-}
-
-/**
- * Create a Supabase client for browser use with the anon key.
- * Used for auth operations (login/logout) only.
- */
-export function createBrowserClient() {
-  return createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
 const ALLOWED_ROLES: AdminRole[] = ["super_admin", "support_staff"];
@@ -93,6 +87,7 @@ export async function requireAdmin(accessToken: string) {
       persistSession: false,
       autoRefreshToken: false,
     },
+    global: { fetch: supabaseServerFetch() },
   });
 
   const token = await verifyStaffToken(userClient.auth, accessToken);

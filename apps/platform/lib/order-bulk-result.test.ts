@@ -8,7 +8,8 @@ import {
     findUnaffectedIds,
     MAX_NAMED_FAILURES,
 } from "./order-bulk-result";
-import { ar, en } from "./i18n-errors";
+import { ar } from "./i18n-errors";
+import { en } from "./i18n-errors.en";
 import { ExchangedOrderStatusError } from "./order-status-guard";
 
 const read = (words: Record<string, string>) => (key: string, values: Record<string, string | number>) =>

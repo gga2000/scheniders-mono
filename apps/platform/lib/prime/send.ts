@@ -2,11 +2,16 @@ import * as Sentry from "@sentry/nextjs";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { COURIER_SHEET_COLUMNS, type CourierSheetOrder } from "@/lib/shipping/courier-sheets";
 import { isPrimeUnreachable, type PrimeClient } from "@/lib/prime/client";
-import { buildPrimeShipment, primeReadyStatus, primeShipmentHash, primeUpdateFields, type PrimeMerchant, type PrimeSkipReason } from "@/lib/prime/shipment-payload";
+import { buildPrimeShipment, primeUpdateFields, type PrimeMerchant, type PrimeSkipReason } from "@/lib/prime/shipment-payload";
+import { primeShipmentHash } from "@/lib/prime/shipment-hash";
+import { primeCaseClosed, primeReadyStatus } from "@/lib/prime/status-map";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 
-/** Why an order did not reach Prime through the API. Each one goes in the Excel file instead. */
+/**
+ * Why an order did not reach Prime through the API. It goes in the Excel file
+ * instead, unless the order itself must not ship (primeMustNotShip, lib/prime/desk-state).
+ */
 export type PrimeSendFailure =
     | PrimeSkipReason
     | "not_found"
@@ -30,8 +35,6 @@ export interface PrimeSendOutcome {
 const CONCURRENCY = 4;
 /** Postgres unique_violation. */
 const UNIQUE_VIOLATION = "23505";
-/** A case in one of these takes no parcel any more; a second hand-off is Prime's resend flow, not a new case. */
-const CLOSED_STATUSES = new Set(["CNCL", "FAILED_DELIVER_RETURNED_TO_SENDER"]);
 
 type SendableOrder = CourierSheetOrder & { id: string; status: string };
 type OneResult = "sent" | "rejected" | "unreachable";
@@ -54,7 +57,7 @@ export async function sendOrdersToPrime(
     const outcome: PrimeSendOutcome = { sent: [], skipped: [], failed: [] };
 
     const [ordersRes, existingRes] = await Promise.all([
-        db.from("orders").select(`${COURIER_SHEET_COLUMNS}, status`).eq("tenant_id", tenantId).in("id", orderIds),
+        db.from("orders").select(`${COURIER_SHEET_COLUMNS}, status`).eq("tenant_id", tenantId).is("deleted_at", null).in("id", orderIds),
         db.from("prime_shipments").select("order_id, case_id, shipment_status, cancelled_at").eq("tenant_id", tenantId).in("order_id", orderIds),
     ]);
     if (ordersRes.error) throw new Error(ordersRes.error.message);
@@ -72,13 +75,15 @@ export async function sendOrdersToPrime(
     for (const id of orderIds) {
         const order = orders.get(id);
         const sent = existing.get(id);
-        if (sent?.cancelled) {
+        if (!order) outcome.failed.push({ orderId: id, reason: "not_found" });
+        else if (sent?.cancelled) {
             // The order was cancelled and Prime deleted the case; re-shipping it is a new hand-off a person makes.
             outcome.failed.push({ orderId: id, reason: "prime_closed", message: `Prime case ${sent.caseId} was deleted when the order was cancelled` });
-        } else if (sent && sent.status && CLOSED_STATUSES.has(sent.status)) {
+        } else if (sent && primeCaseClosed(sent.status)) {
             outcome.failed.push({ orderId: id, reason: "prime_closed", message: `Prime case ${sent.caseId} is ${sent.status}` });
-        } else if (sent) outcome.sent.push({ orderId: id, caseId: sent.caseId });
-        else if (!order) outcome.failed.push({ orderId: id, reason: "not_found" });
+        }
+        // Already with Prime: a run sent again, before or after its orders moved to in transit.
+        else if (sent && (order.status === "in_transit" || order.status === primeReadyStatus(order))) outcome.sent.push({ orderId: id, caseId: sent.caseId });
         else if (order.is_test) outcome.skipped.push({ orderId: id, reason: "test_order" });
         // The desk ships confirmed orders (refunds: return_pending) and moves them to in transit afterwards.
         else if (order.status !== primeReadyStatus(order)) outcome.failed.push({ orderId: id, reason: "not_confirmed" });

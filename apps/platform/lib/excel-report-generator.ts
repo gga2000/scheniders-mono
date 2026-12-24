@@ -449,8 +449,8 @@ export async function buildExcelReport(options: ExcelReportOptions): Promise<Exc
         const cityHeaders = [
             t("orders.export.file.governorate"),
             t("orders.export.file.orders"),
-            t("orders.export.file.delivered"),
-            t("orders.export.file.rejected"),
+            t("orders.status.delivered"),
+            t("orders.status.rejected"),
             t("orders.export.file.deliveryRate"),
             t("orders.export.file.revenueIqd"),
         ];
@@ -554,8 +554,8 @@ export async function buildExcelReport(options: ExcelReportOptions): Promise<Exc
         { kind: "value", label: t("orders.export.file.customersPaid"), value: customersPaid, numFmt: money, bold: true },
         { kind: "gap" },
         { kind: "heading", label: t("orders.export.file.deliveryTitle") },
-        { kind: "value", label: t("orders.export.file.delivered"), value: delivered, numFmt: WHOLE, bold: false },
-        { kind: "value", label: t("orders.export.file.rejected"), value: rejected, numFmt: WHOLE, bold: false },
+        { kind: "value", label: t("orders.status.delivered"), value: delivered, numFmt: WHOLE, bold: false },
+        { kind: "value", label: t("orders.status.rejected"), value: rejected, numFmt: WHOLE, bold: false },
         { kind: "value", label: t("orders.export.file.deliveryRate"), value: shareOf(delivered, delivered + rejected), numFmt: PERCENT, bold: false },
         { kind: "value", label: t("orders.export.file.rejectionRate"), value: shareOf(rejected, delivered + rejected), numFmt: PERCENT, bold: false },
     ];

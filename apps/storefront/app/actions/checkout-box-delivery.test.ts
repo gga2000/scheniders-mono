@@ -18,7 +18,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({ get: () => undefined }),
 }));
-vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null }));
+vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null, countPlacedOrder: async () => undefined }));
 
 import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
@@ -206,9 +206,9 @@ describe("delivery day and window", () => {
     });
     expect(res.success).toBe(true);
     expect(recorded(fake)?.delivery_slot).toBe("17:00");
-    expect(fake.writes.find((w) => w.table === "orders" && "scheduled_date" in w.payload)?.payload.scheduled_date).toBe(
-      "2026-11-29",
-    );
+    // Saved by the order call itself: an order whose answer was lost keeps it.
+    expect(recorded(fake)).toMatchObject({ on_create: { scheduled_date: "2026-11-29" } });
+    expect(fake.writes.filter((w) => w.table === "orders")).toEqual([]);
   });
 
   it("refuses today after the cut-off", async () => {
@@ -241,11 +241,13 @@ describe("gift orders", () => {
     const res = await submitCheckout({ tenantId: TENANT, customer, gift, items: [boxLine([BAKLAVA, MAAMOUL, BAKLAVA])] });
     expect(res.success).toBe(true);
     // The order's own phone is the sender's: every confirmation goes there.
-    const data = fake.rpcCalls.find((c) => c.fn === "create_storefront_order")?.args._order_data as { phone: string };
+    const data = fake.rpcCalls.find((c) => c.fn === "create_storefront_order")?.args._order_data as {
+      phone: string;
+      on_create?: { gift?: Record<string, unknown> };
+    };
     expect(data.phone).toBe("07701234567");
-    const saved = fake.writes.find((w) => w.table === "orders" && "recipient_phone" in w.payload)?.payload;
+    const saved = data.on_create?.gift;
     expect(saved).toMatchObject({
-      is_gift: true,
       gift_anonymous: true,
       gift_surprise: true,
       recipient_name: "سارة",

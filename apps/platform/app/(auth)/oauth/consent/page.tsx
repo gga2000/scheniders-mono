@@ -27,11 +27,11 @@ const CANNOT = [
 
 function Shell({ children }: { children: React.ReactNode }) {
     return (
-        <main className="min-h-screen flex items-center justify-center px-4 py-10">
+        <div className="page-grid min-h-screen flex items-center justify-center px-4 py-10">
             <div className="w-full max-w-md rounded-3xl bg-white/90 backdrop-blur shadow-[0_20px_60px_-20px_rgba(30,30,30,0.25)] border border-black/5 p-6 sm:p-8">
                 {children}
             </div>
-        </main>
+        </div>
     );
 }
 

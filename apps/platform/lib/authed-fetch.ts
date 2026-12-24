@@ -1,5 +1,9 @@
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { togetherFetch } from "@/lib/together";
+
+/** Our own small status reads travel with the page's other reads. */
+const sendTogether = togetherFetch("");
 
 /** Thrown when there is no signed-in session to call our API with. */
 export class SignedOutError extends Error {
@@ -53,7 +57,7 @@ export async function authedFetch(input: string, init: RequestInit = {}): Promis
     const send = (token: string) => {
         const headers = new Headers(init.headers);
         headers.set("Authorization", `Bearer ${token}`);
-        return fetch(input, { ...init, headers });
+        return sendTogether(input, { ...init, headers });
     };
     const response = await send(await currentToken());
     if (response.status !== 401) return response;

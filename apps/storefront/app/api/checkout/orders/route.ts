@@ -22,9 +22,13 @@ const GOVERNORATE_CODES = IRAQ_GOVERNORATES.map((g) => g.code) as [
   ...GovernorateCode[],
 ];
 
+/** The most characters an order note may hold. The forms check it before they
+ *  send (NOTES_MAX_LENGTH in @scheniders/sections). */
+const NOTES_MAX = 500;
+
 export const checkoutOrderBodySchema = z.object({
   tenant_id: z.string().uuid(),
-  customer_name: z.string().min(1),
+  customer_name: z.string().trim().min(1),
   phone: z.string().min(1),
   governorate_code: z.enum(GOVERNORATE_CODES),
   city: z.string().min(1),
@@ -34,7 +38,7 @@ export const checkoutOrderBodySchema = z.object({
    *  stored on `orders.secondary_phone` — never smuggled into `notes`. */
   alt_phone: z.string().trim().max(32).optional(),
   email: z.string().email().optional(),
-  notes: z.string().max(500).optional(),
+  notes: z.string().max(NOTES_MAX).optional(),
   payment_method: z.enum(["cod", "card", "fastpay"]).optional().default("cod"),
   items: z
     .array(
@@ -87,11 +91,25 @@ export const checkoutOrderBodySchema = z.object({
   /** The order form's add-on box was on screen: its bump id, counted as
    *  shown for the merchant's Offers page (checked against the order). */
   offer_shown: z.string().uuid().optional(),
+  /** The total the order button showed, delivery included: an order that
+   *  comes to more is not placed (`totalChanged`). */
+  shown_total: z.number().min(0).optional(),
   // accepted and dropped — not forwarded to the order pipeline
   subtotal: z.number().optional(),
   locale: z.string().optional(),
   ab_test_arms: z.record(z.string(), z.string()).optional(),
 });
+
+/** Names what the shopper can fix themselves. `field` lets the form say it in
+ *  the page's own language. */
+function invalidBodyAnswer(error: z.ZodError): { success: false; error: string; field?: "notes" | "customer_name" } {
+  const fields = new Set(error.issues.map((issue) => issue.path[0]));
+  if (fields.has("customer_name")) return { success: false, error: "اكتب اسمك.", field: "customer_name" };
+  if (fields.has("notes")) {
+    return { success: false, error: `الملاحظات طويلة. قصّرها إلى ${NOTES_MAX} حرف أو أقل.`, field: "notes" };
+  }
+  return { success: false, error: "معلومات الطلب مو صحيحة. راجعها وجرّب مرة ثانية." };
+}
 
 /** Warm-up: the order forms call this once the shopper starts on them
  *  (warmOrderRoute in @scheniders/sections). On a fresh server instance the
@@ -117,10 +135,7 @@ export async function POST(req: Request): Promise<NextResponse> {
 
     const parsed = checkoutOrderBodySchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: "معلومات الطلب مو صحيحة. راجعها وجرّب مرة ثانية." },
-        { status: 400 },
-      );
+      return NextResponse.json(invalidBodyAnswer(parsed.error), { status: 400 });
     }
 
     const data = parsed.data;
@@ -146,6 +161,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       loyaltyOrderNumber: data.loyalty_order_number,
       referralCode: data.referral_code,
       ...(data.offer_shown ? { offerShown: data.offer_shown } : {}),
+      ...(data.shown_total !== undefined ? { shownTotal: data.shown_total } : {}),
       delivery: data.delivery,
       ...(data.gift ? { gift: data.gift } : {}),
       customer: {

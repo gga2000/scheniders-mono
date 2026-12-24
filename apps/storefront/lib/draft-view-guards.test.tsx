@@ -5,7 +5,7 @@
 // draft-view.test.ts covers how the flag is WORKED OUT. These tests cover
 // what the flag is supposed to STOP, at each place it acts:
 //   - submitCheckout: no server-side CAPI Purchase, and the order row is
-//     flagged is_test (tenant-scoped) with an unchanged RPC payload
+//     flagged is_test in the order call, whose payload is otherwise the same
 //   - TenantLayout: the browser ad pixels are not mounted
 //   - V2Page: no experiment exposure beacon
 // Each case pairs a draft-view request with a shopper request so a guard
@@ -228,14 +228,13 @@ describe("submitCheckout in draft view", () => {
     expect(res.success).toBe(true);
     await flushAfter();
     expect(sendPurchaseCapi).not.toHaveBeenCalled();
-    expect(orderWrites(fake)).toEqual([
-      { table: "orders", op: "update", payload: { is_test: true }, matched: 1 },
-    ]);
-    expect(isTest(fake, TENANT_ID)).toBe(true);
-    expect(isTest(fake, OTHER_TENANT_ID)).toBe(false);
+    // Marked by the order call itself, for its own tenant.
+    expect(orderWrites(fake)).toEqual([]);
+    const call = fake.rpcCalls.find((c) => c.fn === "create_storefront_order")?.args;
+    expect(call).toMatchObject({ _tenant_id: TENANT_ID, _order_data: { on_create: { is_test: true } } });
   });
 
-  it("the create_storefront_order payload is identical for both", async () => {
+  it("the create_storefront_order payload differs only in the test mark", async () => {
     const orderArgs = (fake: FakeSupabase) =>
       fake.rpcCalls.filter((c) => c.fn === "create_storefront_order").map((c) => c.args);
     jar(undefined);
@@ -245,7 +244,10 @@ describe("submitCheckout in draft view", () => {
     const draft = install();
     await checkout();
     expect(orderArgs(shopper)).toHaveLength(1);
-    expect(orderArgs(draft)).toEqual(orderArgs(shopper));
+    const [draftCall] = orderArgs(draft) as Array<{ _order_data: Record<string, unknown> }>;
+    const { on_create: onCreate, ...orderData } = draftCall._order_data;
+    expect(onCreate).toEqual({ is_test: true });
+    expect([{ ...draftCall, _order_data: orderData }]).toEqual(orderArgs(shopper));
   });
 });
 

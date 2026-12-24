@@ -8,10 +8,12 @@ import { ContactSupportButton } from "@/components/support/contact-support-butto
 
 export default function CustomersError({
     error,
-    reset,
+    retry,
 }: {
     error: Error & { digest?: string };
-    reset: () => void;
+    /** Fetches the page from the server again. `reset` only redraws what the
+     *  browser already has, so after a server failure it did nothing. */
+    retry: () => void;
 }) {
     const { t } = useLanguage();
 
@@ -32,7 +34,7 @@ export default function CustomersError({
             <p dir="auto" className="mb-6 max-w-md text-muted-foreground">{t("common.loadFailedHint")}</p>
 
             <button
-                onClick={reset}
+                onClick={retry}
                 className="flex items-center gap-2 h-11 rounded-xl bg-foreground px-5 font-semibold text-background transition-opacity hover:opacity-90"
             >
                 <RefreshCw className="h-4 w-4" />
