@@ -64,6 +64,18 @@ describe("add to cart tapped before the page's scripts run", () => {
     expect(button()?.hasAttribute("data-early-tapped")).toBe(false);
   });
 
+  it("adds once when the tap itself wakes the button and React handles it", async () => {
+    await act(async () => {
+      root = hydrateRoot(host, <Add />);
+      tap();
+    });
+    await act(async () => {
+      await useCart.persist.rehydrate();
+    });
+    expect(cart()).toEqual([["new", 1]]);
+    expect(button()?.hasAttribute("data-early-tapped")).toBe(false);
+  });
+
   it("adds nothing without a tap, and a later tap adds one", async () => {
     await wake();
     expect(cart()).toEqual([]);
