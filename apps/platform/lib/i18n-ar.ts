@@ -29,6 +29,7 @@ import { ar as notificationCenterAr } from "@/lib/i18n-notification-center";
 import { ar as offersAr } from "@/lib/i18n-offers";
 import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
 import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
+import { ar as offerCodesAr } from "@/lib/i18n-offer-codes";
 import { ar as packingAr } from "@/lib/i18n-packing";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
 
@@ -61,6 +62,7 @@ export const ar: Record<string, string> = {
     ...offersAr,
     ...offerBuilderAr,
     ...offerResultsAr,
+    ...offerCodesAr,
     ...packingAr,
     ...productEditorAr,
     // ── Navigation ──

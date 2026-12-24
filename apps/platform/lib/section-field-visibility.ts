@@ -35,6 +35,14 @@ const hasText = (v: unknown): boolean => typeof v === "string" && v.trim().lengt
 
 const RULE_SETS: readonly RuleSet[] = [
     {
+        // The header, footer and product grid: which template draws them is
+        // the template's business, not a setting (see sections/src/looks).
+        switchKey: "look_id",
+        rules: {
+            look_id: () => false,
+        },
+    },
+    {
         switchKey: "source",
         rules: {
             items: (s) => !fromCategories(s),
