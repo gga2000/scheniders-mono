@@ -2,6 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import type { DateRangeKey, PipelineStage } from "@/lib/analytics/dashboard-calculations";
+import { PIPELINE_STAGE_REGISTRY, type PipelineStageId } from "@/lib/order-pipeline";
 import { useLanguage } from "@/hooks/use-language";
 
 /** Below this share of the bar (about 40 px at 1440) a segment shows no count or label. */
@@ -33,6 +34,8 @@ export function OrderPipeline({ stages, period, onStageClick }: OrderPipelinePro
         'other': t("dashboard.pipeline.other"),
     };
 
+    // The colours of the Orders chips, so a stage looks the same on both pages.
+    const stageFill = (stage: PipelineStage) => PIPELINE_STAGE_REGISTRY[stage.status as PipelineStageId]?.fill ?? stage.color;
     const getLabel = (stage: PipelineStage) => PIPELINE_LABELS[stage.status] ?? stage.label;
     // 'other' gathers several statuses and the refunded and replacement orders Orders keeps out of «مكتمل»: no one chip shows it.
     const isOther = (stage: PipelineStage) => stage.status === OTHER_STAGE;
@@ -75,7 +78,7 @@ export function OrderPipeline({ stages, period, onStageClick }: OrderPipelinePro
                         <div
                             key={stage.status}
                             className={`relative flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-all ${isLinked(stage) ? "cursor-pointer hover:brightness-95 active:scale-95" : ""} ${i > 0 ? "border-l border-white/40" : ""}`}
-                            style={{ flexBasis: `${width}%`, minWidth: '2px', background: stage.color }}
+                            style={{ flexBasis: `${width}%`, minWidth: '2px', background: stageFill(stage) }}
                             onClick={() => openStage(stage)}
                             title={stageTitle(stage)}
                         >
@@ -102,12 +105,12 @@ export function OrderPipeline({ stages, period, onStageClick }: OrderPipelinePro
                             onClick={() => openStage(stage)}
                             title={stageTitle(stage)}
                         >
-                            <div className="w-2 h-2 rounded-full shrink-0" style={{ background: stage.color }} />
+                            <div className="w-2 h-2 rounded-full shrink-0" style={{ background: stageFill(stage) }} />
                             <span className="text-sm text-foreground font-medium flex-1">{getLabel(stage)}</span>
                             <div className="flex-1 bg-[var(--background)] rounded-full h-2 overflow-hidden">
                                 <div
                                     className="h-full rounded-full transition-all"
-                                    style={{ width: `${pct}%`, background: stage.color }}
+                                    style={{ width: `${pct}%`, background: stageFill(stage) }}
                                 />
                             </div>
                             <span className="text-sm font-bold text-foreground w-8 text-right">{count(stage.count)}</span>
@@ -121,7 +124,7 @@ export function OrderPipeline({ stages, period, onStageClick }: OrderPipelinePro
                 {stages.map((stage) =>
                     !isLinked(stage) ? (
                         <span key={stage.status} className="flex items-center gap-1.5 text-xs text-muted" title={stageTitle(stage)}>
-                            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: stage.color }} />
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: stageFill(stage) }} />
                             <span>{getLabel(stage)}</span>
                         </span>
                     ) : (
@@ -130,7 +133,7 @@ export function OrderPipeline({ stages, period, onStageClick }: OrderPipelinePro
                             className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground transition-colors"
                             onClick={() => openStage(stage)}
                         >
-                            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: stage.color }} />
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: stageFill(stage) }} />
                             <span>{getLabel(stage)}</span>
                             <ChevronRight className="w-3 h-3 opacity-50" />
                         </button>

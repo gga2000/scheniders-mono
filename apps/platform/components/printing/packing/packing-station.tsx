@@ -98,7 +98,7 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent hideCloseButton className="gap-0 p-0 md:h-[min(88vh,820px)] md:max-w-[1120px]" onClick={refocus}>
+            <DialogContent flush hideCloseButton className="bidi-text gap-0 md:h-[min(88vh,820px)] md:max-w-[1120px]" onClick={refocus}>
                 <div className="flex h-full min-h-0 flex-col">
                     <header className="flex items-center gap-4 border-b border-[var(--card-border)] px-6 py-4">
                         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--ink)] text-white">

@@ -199,7 +199,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                     {/* View Group. Tablet: the groups wrap onto a second line, and each
                                         group's blur makes its own layer, so the saved views menu opened
                                         here would slide under the groups below; z-20 keeps it on top. */}
-                                    <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group flex-shrink-0 min-w-min md:max-xl:relative md:max-xl:z-20">
+                                    <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group [&>div]:min-h-[42px] flex-shrink-0 min-w-min md:max-xl:relative md:max-xl:z-20">
                                         <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.view")}</span>
                                         <div className="flex items-center gap-1.5">
                                             {/* Saved Views Dropdown */}
@@ -321,7 +321,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                     </div>
 
                                     {/* Filter Group */}
-                                    <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group flex-shrink-0">
+                                    <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group [&>div]:min-h-[42px] flex-shrink-0">
                                         <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.filter")}</span>
                                         <div className="flex items-center gap-1.5">
                                             {/* Date Picker */}
@@ -435,7 +435,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                     </div>
 
                                     {/* Tools Group - NEW */}
-                                    <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group flex-shrink-0">
+                                    <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group [&>div]:min-h-[42px] flex-shrink-0">
                                         <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.tools")}</span>
                                         <div className="flex items-center gap-1.5">
                                             {/* WhatsApp auto-send: moved here from the top bar (Ali, 28 Nov) */}
@@ -541,7 +541,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                         {/* Export Group: beside Actions, outside the scroll strip, so the daily courier
                                             file button never scrolls out of view (critic r18). */}
                                         {canExport && (
-                                        <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group flex-shrink-0">
+                                        <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group [&>div]:min-h-[42px] flex-shrink-0">
                                             <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.export")}</span>
                                             <div className="flex items-center gap-1.5">
 
@@ -567,7 +567,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                             </div>
                                         </div>
                                         )}
-                                        <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group flex-shrink-0 md:max-xl:ms-auto">
+                                        <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group [&>div]:min-h-[42px] flex-shrink-0 md:max-xl:ms-auto">
                                             <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.actions")}</span>
                                             <div className="flex items-center gap-1.5">
                                                 <button

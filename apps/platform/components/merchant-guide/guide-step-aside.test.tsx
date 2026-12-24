@@ -78,6 +78,16 @@ describe("GuideNote steps aside for a page window", () => {
     });
 });
 
+describe("room under a page that fills the window", () => {
+    it("both cards hide their room there, so the editor cannot slide up", () => {
+        renderNote();
+        renderCard(null);
+        for (const id of ["merchant-guide-first-order-room", "merchant-guide-room"]) {
+            expect(screen.getByTestId(id).className).toBe("in-data-fills-window:hidden");
+        }
+    });
+});
+
 describe("GuideCoachCard steps aside for a page window", () => {
     it("hides while a window is open that doesn't hold what it points at", async () => {
         document.body.insertAdjacentHTML("beforeend", '<button data-guide="on-page">x</button>');
