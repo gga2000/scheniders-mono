@@ -10,7 +10,9 @@ import { normalizeShieldPhone } from "@/lib/shield/lookup";
 import { orderChecks, SHIELD_OPEN_STATUSES, trustOf, worstStep } from "@/lib/shield/trust";
 import type { Order } from "@/types/order";
 import { CHECK_TONE, SHIELD_TONE } from "./shield-tone";
-import { ShieldReviewDialog } from "./shield-review-dialog";
+import { LazyPart } from "@/components/layout/lazy-part";
+
+const loadReview = () => import("./shield-review-dialog").then((m) => m.ShieldReviewDialog);
 
 /**
  * Shield on the order card (Ali, 2026-11-04, Trust score 2026-11-05): a ring
@@ -83,17 +85,22 @@ export function OrderShield({ order }: { order: Order }) {
                 ) : null}
             </span>
             {reviewOpen && (
-                <ShieldReviewDialog
-                    open={reviewOpen}
-                    onOpenChange={setReviewOpen}
-                    customerName={order.customer_name}
-                    phone={order.phone}
-                    orderId={order.order_id}
-                    orderedAt={order.created_at}
-                    trust={trust}
-                    checks={checks}
-                    network={shield.data ?? null}
-                    networkFailed={shield.isError}
+                <LazyPart
+                    load={loadReview}
+                    when
+                    props={{
+                        open: reviewOpen,
+                        onOpenChange: setReviewOpen,
+                        customerName: order.customer_name,
+                        phone: order.phone,
+                        orderId: order.order_id,
+                        orderedAt: order.created_at,
+                        trust,
+                        checks,
+                        network: shield.data ?? null,
+                        networkFailed: shield.isError,
+                    }}
+                    onFail={() => setReviewOpen(false)}
                 />
             )}
         </>

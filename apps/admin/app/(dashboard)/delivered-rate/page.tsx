@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { Loader2, Truck } from "lucide-react";
+import { Truck } from "lucide-react";
+import { EmptyState, PageHead, SkeletonRows, TABLE_HEAD } from "@/components/shared/kit";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
@@ -12,6 +13,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { dayOf } from "@/lib/baghdad-day";
 import { formatCount, formatDateKey } from "@/lib/format";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
+import { cn } from "@/lib/utils";
 import { deliveredRateWatchSchema, farBelowLine, watchShopSchema, type WatchFlag } from "@/lib/delivered-rate-watch";
 
 /** GET /api/delivered-rate-watch: the watch with each shop's flags and the rules it used. */
@@ -31,7 +33,7 @@ const FLAG_WORDS: Record<WatchFlag, (stuck: number) => string> = {
   stuck_parcels: (stuck) => `${formatCount(stuck)} stuck`,
 };
 
-const CHIP = "inline-flex rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-[var(--ink-red)]";
+const CHIP = "inline-flex whitespace-nowrap rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-[var(--ink-red)]";
 
 /**
  * «Delivered rate» (Fermi B12 item 6; Ali's pick A, 22 Nov: a new page under
@@ -53,7 +55,12 @@ export default function DeliveredRatePage() {
   const { data, error, isLoading, isError, isFetching, refetch } = pageRead;
 
   if (isError && !data) {
-    return <LoadError what="the delivered rate" onRetry={() => refetch()} retrying={isFetching} error={error} />;
+    return (
+      <div className="p-4 md:p-6 space-y-5">
+        <PageHead title="Delivered rate" />
+        <LoadError what="the delivered rate" onRetry={() => refetch()} retrying={isFetching} error={error} />
+      </div>
+    );
   }
 
   // Flagged shops first, each group in the database's order: lowest rate, then most stuck.
@@ -62,26 +69,20 @@ export default function DeliveredRatePage() {
 
   return (
     <div className="p-4 md:p-6 space-y-5">
-      <div>
-        <h1 className="text-[22px] font-semibold text-foreground">Delivered rate</h1>
-        <p className="text-[13px] text-foreground/70 max-w-3xl">
-          Shops pay the delivered-order fee only when an order is marked delivered.
-          {data && (
-            <>
-              {" "}
-              Here: each shop&apos;s delivered rate on orders made {formatDateKey(dayOf(data.window_from), false)} to{" "}
-              {formatDateKey(dayOf(data.window_to), false)}, against the median of all shops, and orders in transit over{" "}
-              {formatCount(data.stuck_after_days)} days.
-            </>
-          )}{" "}
-          Return and exchange orders are left out. Flagged rows are for a person to check; nothing happens on its own.
-        </p>
-        <StaleLine read={pageRead} what="the delivered rate" className="mt-2" />
-      </div>
+      <PageHead
+        title="Delivered rate"
+        note={
+          data
+            ? `Orders made ${formatDateKey(dayOf(data.window_from), false)} to ${formatDateKey(dayOf(data.window_to), false)}, each shop against the median.`
+            : "Each shop against the median."
+        }
+      />
+      <StaleLine read={pageRead} what="the delivered rate" />
 
       {isLoading || !data ? (
-        <div className="flex items-center justify-center py-32">
-          <Loader2 className="w-8 h-8 animate-spin text-foreground/70" />
+        <div className="space-y-5" aria-label="Loading the delivered rate">
+          <SkeletonRows count={1} row="h-[82px]" />
+          <SkeletonRows count={8} row="h-[52px]" />
         </div>
       ) : (
         <>
@@ -96,10 +97,7 @@ export default function DeliveredRatePage() {
 
           <div className="pastel-card p-0 overflow-hidden">
             {shops.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-foreground/70">
-                <Truck className="w-10 h-10 mb-2" aria-hidden />
-                <p className="text-sm">No shop shipped an order in these days.</p>
-              </div>
+              <EmptyState icon={Truck} title="No shop shipped an order in these days" />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm" data-testid="delivered-rate">
@@ -108,7 +106,7 @@ export default function DeliveredRatePage() {
                       {["Shop", "Shipped", "Delivered", "Rate", `Stuck ${data.stuck_after_days}+ days`, "Why flagged", ""].map((h, i) => (
                         <th
                           key={h || "open"}
-                          className={`p-3 text-xs font-semibold text-foreground/70 ${i >= 1 && i <= 4 ? "text-right" : "text-left"}`}
+                          className={cn(TABLE_HEAD, i >= 1 && i <= 4 && "px-3 text-right")}
                         >
                           {h}
                         </th>
@@ -121,20 +119,20 @@ export default function DeliveredRatePage() {
                       const stuck = s.flags.includes("stuck_parcels");
                       return (
                         <tr key={s.tenant_id} className="border-b border-[var(--card-border)] last:border-0 hover:bg-foreground/[0.02]">
-                          <td className="p-3">
+                          <td className="px-4 py-3">
                             <ShopNameLink id={s.tenant_id} name={s.name} displayId={s.display_id} />
                           </td>
-                          <td className="p-3 text-right tabular-nums">{formatCount(s.shipped)}</td>
-                          <td className="p-3 text-right tabular-nums">{formatCount(s.delivered)}</td>
-                          <td className={`p-3 text-right tabular-nums ${low ? "font-semibold text-[var(--ink-red)]" : ""}`}>
-                            {s.rate === null ? <span className="text-foreground/70">too few</span> : `${s.rate}%`}
+                          <td className="px-3 py-3 text-right tabular-nums">{formatCount(s.shipped)}</td>
+                          <td className="px-3 py-3 text-right tabular-nums">{formatCount(s.delivered)}</td>
+                          <td className={`whitespace-nowrap px-3 py-3 text-right tabular-nums ${low ? "font-semibold text-[var(--ink-red)]" : ""}`}>
+                            {s.rate === null ? <span className="text-foreground/70">too few</span> : `${s.rate.toFixed(1)}%`}
                           </td>
-                          <td className={`p-3 text-right tabular-nums ${stuck ? "font-semibold text-[var(--ink-red)]" : ""}`}>
+                          <td className={`px-3 py-3 text-right tabular-nums ${stuck ? "font-semibold text-[var(--ink-red)]" : ""}`}>
                             {formatCount(s.stuck)}
                           </td>
-                          <td className="p-3">
+                          <td className="px-4 py-3">
                             {s.flags.length === 0 ? (
-                              <span className="text-foreground/70">none</span>
+                              <span className="text-foreground/70">{s.plan === "internal" ? "Our own shop" : "none"}</span>
                             ) : (
                               <span className="flex flex-wrap gap-1">
                                 {s.flags.map((f) => (
@@ -145,7 +143,7 @@ export default function DeliveredRatePage() {
                               </span>
                             )}
                           </td>
-                          <td className="p-3 text-right">
+                          <td className="py-3 pr-4 text-right">
                             <Link
                               href={`/merchants/${s.tenant_id}`}
                               className="inline-flex whitespace-nowrap rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-foreground/5"
@@ -161,8 +159,10 @@ export default function DeliveredRatePage() {
               </div>
             )}
           </div>
-          <p className="text-xs text-foreground/70">
-            Flag rules: rate under {Math.round(data.rules.farBelowMedianShare * 100)}% of the median
+          <p className="max-w-4xl text-[13px] text-foreground/70">
+            Shops pay the delivered-order fee only when an order is marked delivered. Return and exchange orders are left out.
+            Stuck means in transit over {formatCount(data.stuck_after_days)} days. Flagged rows are for a person to check;
+            nothing happens on its own. Flag rules: rate under {Math.round(data.rules.farBelowMedianShare * 100)}% of the median
             {data.median_rate !== null && ` (under ${farBelowLine(data.median_rate)}% now)`}, or {formatCount(data.rules.stuckFlagMin)}+
             orders stuck. A rate needs {formatCount(data.rules.minShippedForRate)} shipped orders. Our own store is never flagged.
           </p>

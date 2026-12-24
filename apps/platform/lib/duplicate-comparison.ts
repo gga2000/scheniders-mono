@@ -63,10 +63,10 @@ export function getRelativeTime(dateStr: string): string {
   const diffDays = Math.floor(diffMs / 86400000);
 
   if (diffMins < 1) return "هسه";
-  if (diffMins < 60) return `منذ ${diffMins} دقيقة`;
-  if (diffHours < 24) return `منذ ${diffHours} ساعة`;
+  if (diffMins < 60) return `قبل ${diffMins} دقيقة`;
+  if (diffHours < 24) return `قبل ${diffHours} ساعة`;
   if (diffDays === 1) return "أمس";
-  if (diffDays < 7) return `منذ ${diffDays} أيام`;
+  if (diffDays < 7) return `قبل ${diffDays} أيام`;
   return date.toLocaleDateString("ar-IQ-u-nu-latn", { month: "short", day: "numeric" });
 }
 

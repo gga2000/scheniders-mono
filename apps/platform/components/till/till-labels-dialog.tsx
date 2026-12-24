@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useMemo, useState } from "react";
 import { Minus, Package, Plus, Search, Tag } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
@@ -120,14 +121,14 @@ export function TillLabelsDialog({
                                 onlyMissing ? `border-transparent ${INK_BUTTON}` : "border-[var(--card-border)] text-foreground",
                             )}
                         >
-                            {t("till.labels.onlyMissing", { n: missing })}
+                            <bdi>{t("till.labels.onlyMissing", { n: missing })}</bdi>
                         </button>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="text-left text-muted" dir="auto">{t("till.labels.fill", { n: shown.length })}</span>
                         <button type="button" onClick={() => fillShown("one")} disabled={!shown.length} className="h-10 rounded-xl border border-[var(--card-border)] px-3 font-semibold text-foreground disabled:opacity-40">
-                            {t("till.labels.oneEach")}
+                            <bdi>{t("till.labels.oneEach")}</bdi>
                         </button>
                         <button type="button" onClick={() => fillShown("stock")} disabled={!shown.length} className="h-10 rounded-xl border border-[var(--card-border)] px-3 font-semibold text-foreground disabled:opacity-40">
                             {t("till.labels.asStock")}
@@ -146,7 +147,7 @@ export function TillLabelsDialog({
                                 <li key={l.key} className="flex items-center gap-3 py-2.5">
                                     <span className="block h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[var(--card-border)]/25">
                                         {l.image_url ? (
-                                            <img src={l.image_url} alt="" className="h-full w-full object-cover" />
+                                            <ThumbImg size={44} src={l.image_url} alt="" className="h-full w-full object-cover" />
                                         ) : (
                                             <span className="flex h-full items-center justify-center text-muted">
                                                 <Package className="h-4 w-4" aria-hidden="true" />
@@ -160,7 +161,7 @@ export function TillLabelsDialog({
                                         </span>
                                         <span className="text-left text-xs text-muted" dir="auto">
                                             {l.barcode ? <span className="tabular-nums">{l.barcode}</span> : t("till.labels.noCode")}
-                                            <span className="ms-2">{t("till.labels.inStock", { n: l.on_hand })}</span>
+                                            <span className="ms-2"><bdi>{t("till.labels.inStock", { n: l.on_hand })}</bdi></span>
                                         </span>
                                     </span>
                                     <span className="flex shrink-0 items-center gap-1">
@@ -203,7 +204,7 @@ export function TillLabelsDialog({
                             disabled={!total || codes.isPending}
                             className={cn("h-12 rounded-2xl px-6 text-sm font-bold", INK_BUTTON, "disabled:bg-[var(--card-border)] disabled:text-foreground/70 dark:disabled:bg-white/10 dark:disabled:text-white/70")}
                         >
-                            {codes.isPending ? t("till.labels.printing") : t("till.labels.print", { n: total })}
+                            <bdi>{codes.isPending ? t("till.labels.printing") : t("till.labels.print", { n: total })}</bdi>
                         </button>
                     </footer>
                 </div>

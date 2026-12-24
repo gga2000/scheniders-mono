@@ -8,7 +8,7 @@ import { convertAction, endAfterDays, shopActionKey } from "@/lib/shop-actions";
 import { isStaffReason } from "@/lib/billing-lock-tools";
 import { requestKey, shopKey, type RequestIds } from "@/lib/request-ids";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
-import { Choice, ConfirmButton, ErrorLine, PanelFields, PanelTitle, useWriteFailed, WillHappen } from "./action-ui";
+import { Choice, ConfirmButton, ErrorLine, PanelFields, PanelTitle, ReasonFirst, useWriteFailed, WillHappen } from "./action-ui";
 import { postJson } from "@/lib/send-json";
 
 const PERIODS = [
@@ -86,6 +86,7 @@ export function ConvertTrialForm({ shopId, shopName, requestIds, locked, renewal
       </WillHappen>
       <StaffReasonInput value={why} onChange={setWhy} placeholder={t("Why? Paid in cash for a year...", "ليش؟ دفع كاش لسنة...")} className="mb-3" />
       <ErrorLine error={convert.error} />
+      <ReasonFirst reason={why} />
       <ConfirmButton disabled={!ready || convert.isPending} onClick={() => convert.mutate()}>
         {convert.isPending
           ? t("Starting...", "دا نبدأ…")

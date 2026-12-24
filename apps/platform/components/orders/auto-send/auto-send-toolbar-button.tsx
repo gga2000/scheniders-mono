@@ -7,8 +7,10 @@ import { useAutoSendSettings } from "@/hooks/use-auto-send";
 import { useAutoSendStatus } from "@/hooks/use-auto-send-status";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
-import { AutoSendPanel } from "./auto-send-panel";
+import { LazyPart, warmPart } from "@/components/layout/lazy-part";
 import { WhatsAppGlyph } from "./whatsapp-glyph";
+
+const loadPanel = () => import("./auto-send-panel").then((m) => m.AutoSendPanel);
 
 /**
  * The first button of the orders page «أدوات» group. It used to switch
@@ -34,6 +36,7 @@ export function AutoSendToolbarButton() {
                     <button
                         type="button"
                         data-testid="auto-send-button"
+                        onPointerEnter={() => warmPart(loadPanel)}
                         data-state-on={enabled ? "true" : "false"}
                         className={cn(
                             "p-2.5 rounded-xl transition-all duration-300",
@@ -78,7 +81,7 @@ export function AutoSendToolbarButton() {
                 onCloseAutoFocus={(e) => e.preventDefault()}
                 className="w-[400px] max-w-[calc(100vw-24px)] max-h-(--radix-popover-content-available-height) overflow-y-auto rounded-[20px] border-(--card-border) bg-(--card-bg) p-0 shadow-[0_18px_40px_-12px_rgba(28,27,25,0.28)]"
             >
-                <AutoSendPanel open={open} onNavigate={() => setOpen(false)} />
+                <LazyPart load={loadPanel} when={open} props={{ open, onNavigate: () => setOpen(false) }} onFail={() => setOpen(false)} />
             </PopoverContent>
         </Popover>
     );

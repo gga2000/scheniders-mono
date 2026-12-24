@@ -1,0 +1,104 @@
+/* ============================================
+   Motion system: one set of timings and curves for the merchant app and the
+   staff console. packages/ui/src/motion.ts holds the same values for
+   framer-motion (motion.test.ts keeps the two equal).
+
+   fast  a finger or pointer: press, hover, focus
+   base  something small arrives or changes: menu, chip, toast
+   slow  something large moves: window, sheet, a list closing a gap
+   exit  anything leaving; quicker than it came
+   ============================================ */
+
+:root {
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --motion-exit: 140ms;
+  /* Arrives quickly, lands softly. */
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Moves from one place to another, both in view. */
+  --motion-ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+  /* A small overshoot, for a success or a count that just went up. */
+  --motion-ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* Tailwind's `ease-out` / `ease-in-out` / `animate-*` follow the tokens. */
+@theme inline {
+  --ease-out: var(--motion-ease-out);
+  --ease-in-out: var(--motion-ease-move);
+  --animate-fade-in: motion-fade-in var(--motion-base) var(--motion-ease-out);
+  --animate-fade-out: motion-fade-out var(--motion-exit) linear both;
+  --animate-window-in: motion-window-in var(--motion-slow) var(--motion-ease-out);
+  --animate-menu-in: motion-menu-in var(--motion-base) var(--motion-ease-out);
+  --animate-pop-in: motion-pop-in var(--motion-slow) var(--motion-ease-pop);
+}
+
+@keyframes motion-fade-in { from { opacity: 0; } }
+@keyframes motion-fade-out { to { opacity: 0; } }
+/* `scale` and `transform` only: Tailwind centres windows with `translate`,
+   which these must not touch. */
+@keyframes motion-window-in { from { opacity: 0; transform: translateY(10px); scale: 0.985; } }
+@keyframes motion-menu-in { from { opacity: 0; transform: translateY(-4px); scale: 0.97; } }
+@keyframes motion-pop-in { from { opacity: 0.2; scale: 0.82; } }
+@keyframes motion-sweep { to { transform: translateX(100%); } }
+@keyframes motion-draw { from { stroke-dashoffset: 1; } }
+
+@layer base {
+  /* Every button answers the finger. In the base layer, so a control that sets
+     its own scale or transition keeps it. */
+  button,
+  [role="button"] {
+    transition-property: color, background-color, border-color, fill, stroke, opacity, box-shadow, scale;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--motion-ease-out);
+  }
+  button:active:not(:disabled, [aria-disabled="true"]) { scale: 0.97; }
+  /* Full-width rows and menu items: 3% of a wide row is a jump. */
+  button:is(.w-full, .flex-1, [role^="menuitem"], [role="option"], [role="tab"]):active:not(:disabled, [aria-disabled="true"]) { scale: 0.985; }
+  /* A switch slides its knob; the track itself stays still. */
+  button[role="switch"]:active { scale: none; }
+}
+
+@layer utilities {
+  /* `transition-colors` on a button must not make its press snap. */
+  :where(button, [role="button"]).transition-colors {
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, scale;
+  }
+}
+
+/* The page a sidebar link opened: a fade only, so nothing on it shifts. */
+.motion-page-in { animation: motion-fade-in var(--motion-base) linear; }
+
+/* A placeholder's light sweep. */
+.motion-sweep { animation: motion-sweep 1.5s var(--motion-ease-move) infinite; }
+
+/* A tick that draws itself: put it on an SVG path with pathLength="1". */
+.motion-draw {
+  stroke-dasharray: 1;
+  animation: motion-draw var(--motion-slow) var(--motion-ease-move) 80ms backwards;
+}
+
+/* A virtual list whose rows changed (use-row-shift.ts): the rows below slide
+   to their new place, and a row that just came in fades up. */
+[data-rows-shifting] > [data-order-row] { transition: transform var(--motion-slow) var(--motion-ease-out); }
+[data-order-row][data-row-new] > * { animation: motion-window-in var(--motion-slow) var(--motion-ease-out); }
+
+/* Less motion asked for: nothing travels or loops. Colour and opacity still
+   change, so a save or an error still shows. A spinner keeps turning: it says
+   "working", and a frozen one says "stuck". */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: color, background-color, border-color, fill, stroke, opacity, box-shadow !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+  button:active { scale: none !important; }
+}

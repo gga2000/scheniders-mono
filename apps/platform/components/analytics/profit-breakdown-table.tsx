@@ -25,7 +25,7 @@ interface ProfitBreakdownTableProps {
 }
 
 export function ProfitBreakdownTable({ breakdowns, maxRows = 10 }: ProfitBreakdownTableProps) {
-    const { language } = useLanguage();
+    const { t, language } = useLanguage();
     const dateLocale = language === "ar" ? "ar-IQ-u-nu-latn" : "en-GB";
     const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
     const [showAll, setShowAll] = useState(false);
@@ -48,7 +48,7 @@ export function ProfitBreakdownTable({ breakdowns, maxRows = 10 }: ProfitBreakdo
         return (
             <div className="text-center py-12 text-muted">
                 <Package className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p>No delivered orders in this period</p>
+                <p>{t("finadv.table.empty")}</p>
             </div>
         );
     }
@@ -58,11 +58,11 @@ export function ProfitBreakdownTable({ breakdowns, maxRows = 10 }: ProfitBreakdo
             {/* Header */}
             <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-semibold text-muted uppercase tracking-wider">
                 <div className="col-span-1">#</div>
-                <div className="col-span-3">Customer</div>
-                <div className="col-span-2 text-right">Revenue</div>
-                <div className="col-span-2 text-right">Total Cost</div>
-                <div className="col-span-2 text-right">Profit</div>
-                <div className="col-span-2 text-right">Margin</div>
+                <div className="col-span-3">{t("finadv.table.customer")}</div>
+                <div className="col-span-2 text-right">{t("finadv.sales")}</div>
+                <div className="col-span-2 text-right">{t("finadv.table.cost")}</div>
+                <div className="col-span-2 text-right">{t("finadv.table.profit")}</div>
+                <div className="col-span-2 text-right">{t("finadv.table.marginCol")}</div>
             </div>
 
             {/* Rows */}
@@ -93,7 +93,7 @@ export function ProfitBreakdownTable({ breakdowns, maxRows = 10 }: ProfitBreakdo
                                     {order.customerName}
                                 </p>
                                 <p className="text-xs text-muted">
-                                    {new Date(order.orderDate).toLocaleDateString(dateLocale)}
+                                    <bdi>{new Date(order.orderDate).toLocaleDateString(dateLocale)}</bdi>
                                 </p>
                             </div>
                             <div className="col-span-2 text-right font-semibold text-foreground">
@@ -104,7 +104,7 @@ export function ProfitBreakdownTable({ breakdowns, maxRows = 10 }: ProfitBreakdo
                             </div>
                             <div className={cn(
                                 "col-span-2 text-right font-bold flex items-center justify-end gap-1",
-                                isProfitable ? "text-green-600" : "text-rose-600"
+                                isProfitable ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                             )}>
                                 {isProfitable ? (
                                     <TrendingUp className="w-3 h-3" />
@@ -115,7 +115,7 @@ export function ProfitBreakdownTable({ breakdowns, maxRows = 10 }: ProfitBreakdo
                             </div>
                             <div className={cn(
                                 "col-span-2 text-right font-semibold",
-                                isProfitable ? "text-green-600" : "text-rose-600"
+                                isProfitable ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                             )}>
                                 {order.profitMargin.toFixed(1)}%
                             </div>
@@ -133,45 +133,45 @@ export function ProfitBreakdownTable({ breakdowns, maxRows = 10 }: ProfitBreakdo
                                 >
                                     <div className="px-4 pb-4 pt-2 bg-[var(--background)] border-t border-[var(--card-border)]">
                                         <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">
-                                            Cost Breakdown
+                                            {t("finadv.costs.title")}
                                         </p>
                                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                                             <CostItem
                                                 icon={Package}
-                                                label="Product Cost"
+                                                label={t("finadv.cost.product")}
                                                 value={order.productCost}
                                                 color="amber"
                                             />
                                             <CostItem
                                                 icon={Truck}
-                                                label="Delivery"
+                                                label={t("finadv.cost.delivery")}
                                                 value={order.deliveryCost}
                                                 color="indigo"
                                             />
                                             <CostItem
                                                 icon={Box}
-                                                label="Packaging"
+                                                label={t("finadv.cost.packaging")}
                                                 value={order.packagingCost}
                                                 color="violet"
-                                                subtitle={`${order.itemCount} bags`}
+                                                subtitle={t("finadv.table.bags", { count: order.itemCount })}
                                             />
                                             <CostItem
                                                 icon={FlaskConical}
-                                                label="Vials"
+                                                label={t("finadv.cost.vials")}
                                                 value={order.vialCost}
                                                 color="cyan"
-                                                subtitle={`${order.uniqueProductCount} vials`}
+                                                subtitle={t("finadv.table.vials", { count: order.uniqueProductCount })}
                                             />
                                             <CostItem
                                                 icon={Droplet}
-                                                label="Sample Perfume"
+                                                label={t("finadv.cost.samplePerfume")}
                                                 value={order.samplePerfumeCost}
                                                 color="pink"
-                                                subtitle={`${order.uniqueProductCount}ml`}
+                                                subtitle={t("finadv.table.ml", { n: order.uniqueProductCount })}
                                             />
                                             <CostItem
                                                 icon={Candy}
-                                                label="Sweets"
+                                                label={t("finadv.cost.sweets")}
                                                 value={order.sweetsCost}
                                                 color="orange"
                                             />
@@ -193,12 +193,12 @@ export function ProfitBreakdownTable({ breakdowns, maxRows = 10 }: ProfitBreakdo
                     {showAll ? (
                         <>
                             <ChevronUp className="w-4 h-4" />
-                            Show Less
+                            {t("finadv.table.less")}
                         </>
                     ) : (
                         <>
                             <ChevronDown className="w-4 h-4" />
-                            Show All ({breakdowns.length} orders)
+                            <bdi>{t("finadv.table.all", { count: breakdowns.length })}</bdi>
                         </>
                     )}
                 </button>
@@ -232,7 +232,7 @@ function CostItem({ icon: Icon, label, value, color, subtitle }: CostItemProps) 
                 <span className="text-xs font-medium">{label}</span>
             </div>
             <p className="text-lg font-bold">{formatIQD(value)}</p>
-            {subtitle && <p className="text-xs opacity-75">{subtitle}</p>}
+            {subtitle && <p className="text-xs opacity-75"><bdi>{subtitle}</bdi></p>}
         </div>
     );
 }

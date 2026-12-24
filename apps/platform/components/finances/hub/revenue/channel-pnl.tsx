@@ -23,7 +23,7 @@ export function ChannelPnL({ rows }: Props) {
                 accent="cyan"
             >
                 <div className="py-10 text-center text-sm text-muted">
-                    {t("finances.channel.emptyBody")}
+                    <bdi>{t("finances.channel.emptyBody")}</bdi>
                 </div>
             </SectionCard>
         );
@@ -50,7 +50,7 @@ export function ChannelPnL({ rows }: Props) {
                         </tr>
                     </thead>
                     <tbody>
-                        {rows.map((r, i) => {
+                        {rows.map((r) => {
                             const bar = (r.revenue / maxRev) * 100;
                             const awaiting = r.delivered_orders === 0;
                             const marginTone = r.margin_pct < 0
@@ -63,14 +63,14 @@ export function ChannelPnL({ rows }: Props) {
                                     key={r.key}
                                     initial={{ opacity: 0, y: 4 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: i * 0.04, duration: 0.25 }}
+                                    transition={{ duration: 0.25 }}
                                     className="border-b border-[var(--card-border)]/60 last:border-0 hover:bg-[var(--background)]/40"
                                 >
                                     <td className="py-2.5 pr-3">
                                         <div className="flex items-center gap-2 min-w-0">
                                             <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 shrink-0" />
                                             <span className="text-foreground font-medium truncate">{r.label}</span>
-                                            <span className="text-[10.5px] text-muted shrink-0">· {t("finances.channel.ord", { count: r.orders })}</span>
+                                            <span className="text-[10.5px] text-muted shrink-0">· <bdi>{t("finances.channel.ord", { count: r.orders })}</bdi></span>
                                         </div>
                                         <div className="mt-1 h-1 rounded-full bg-[var(--card-border)] overflow-hidden max-w-[220px]">
                                             <div

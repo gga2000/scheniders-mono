@@ -82,7 +82,8 @@ describe("get_cash_on_the_road", () => {
     });
 
     it("counts a prepaid parcel at 0, prepaid meaning what lib/order-money means", () => {
-        expect(core).toMatch(/COALESCE\(o\.payment_status IN \('prepaid', 'paid'\), false\) AS prepaid/);
+        // A gift its sender pays for collects nothing either (audit OR-13).
+        expect(core).toMatch(/\(COALESCE\(o\.payment_status IN \('prepaid', 'paid'\), false\)\s+OR COALESCE\(o\.is_gift AND o\.payer = 'sender', false\)\) AS prepaid/);
         expect(core).toMatch(/CASE WHEN t\.prepaid THEN 0 ELSE t\.price END/);
         expect(["prepaid", "paid"].every((s) => isPrepaid(s))).toBe(true);
         expect(["cod", "pending", null, undefined].some((s) => isPrepaid(s))).toBe(false);

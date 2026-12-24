@@ -130,7 +130,7 @@ export function ShipRunDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent hideCloseButton className="gap-0 p-0 md:max-w-[600px]">
+            <DialogContent flush hideCloseButton className="bidi-text gap-0 md:max-w-[600px]">
                 <div className="flex items-start gap-4 px-6 pb-4 pt-6">
                     <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--ink)] text-white">
                         <Truck className="h-5 w-5" />

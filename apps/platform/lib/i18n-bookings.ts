@@ -1,9 +1,8 @@
 // Bookings page strings (T10, the Booking store template): appointments by
 // day, walk-ins, done / didn't come / cancel / move, and who can be booked.
 // Merged into lib/i18n-en.ts and lib/i18n-ar.ts.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "nav.bookings": "Bookings",
 
     "bookings.title": "Bookings",
@@ -87,7 +86,7 @@ const en: Record<string, string> = {
     "bookings.staff.activeHint": "Turn off to stop new bookings with them. Their bookings stay.",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "nav.bookings": "الحجوزات",
 
     "bookings.title": "الحجوزات",
@@ -97,10 +96,10 @@ const ar: Record<string, string> = {
     "bookings.nextWeek": "أيام بعد",
     "bookings.backToToday": "اليوم",
     "bookings.today": "اليوم",
-    "bookings.tomorrow": "باچر",
+    "bookings.tomorrow": "باجر",
     "bookings.dayCount": "{count} محجوز",
     "bookings.empty": "ماكو حجوزات بهاليوم.",
-    "bookings.loadFailed": "ما كدرنا نجيب الحجوزات. حدّث الصفحة وجرب مرة ثانية.",
+    "bookings.loadFailed": "ما كدرنا نجيب الحجوزات. حدّث الصفحة وجرّب مرة ثانية.",
     "bookings.notLive": "متجرك ما يعرض أوقات بعد. حدد أوقات الدوام أول شي.",
     "bookings.setHours": "حدد أوقات الدوام",
     "bookings.noServices": "ماكو شي ينحجز بعد: ضيف منتج نوعه خدمة، حط دقايقه وشغّل الحجز.",
@@ -126,7 +125,7 @@ const ar: Record<string, string> = {
 
     "bookings.taken": "هالوكت محجوز",
     "bookings.takenBody": "هالشخص عنده حجز بهالوكت. اختار وكت ثاني أو شخص ثاني.",
-    "bookings.saveFailed": "ما انحفظ",
+    "bookings.saveFailed": "ما كدرنا نحفظ",
     "bookings.saved": "انحفظ",
 
     "bookings.dialog.addTitle": "إضافة حجز",
@@ -156,7 +155,7 @@ const ar: Record<string, string> = {
     "bookings.staff.edit": "تعديل",
     "bookings.staff.empty": "ماكو أحد بعد. ضيف اللي يشتغلون وياك حتى الزبون يختار ويّا منو.",
     "bookings.staff.allServices": "كل الخدمات",
-    "bookings.staff.servicesCount": "{count} خدمات",
+    "bookings.staff.servicesCount": "الخدمات: {count}",
     "bookings.staff.everyDay": "كل أيام الدوام",
     "bookings.staff.off": "ما ياخذ حجوزات",
     "bookings.staff.dialogAdd": "إضافة شخص",
@@ -170,7 +169,3 @@ const ar: Record<string, string> = {
     "bookings.staff.active": "ياخذ حجوزات",
     "bookings.staff.activeHint": "طفّيه حتى توكف الحجوزات الجديدة وياه. حجوزاته تبقى.",
 };
-
-export function bookingsTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

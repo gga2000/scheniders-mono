@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useEffect, useRef } from "react";
 import {
     CheckCircle, Settings, TrendingDown, AlertCircle, Star,
@@ -82,7 +83,7 @@ function Avatar({ name, avatarUrl }: { name: string; avatarUrl: string | null })
     const initials = name.split(/\s+/).map(p => p.match(/\p{L}/u)?.[0] ?? "").join("").toUpperCase().slice(0, 2) || "?";
 
     if (avatarUrl) {
-        return <img src={avatarUrl} alt={name} className="w-11 h-11 rounded-xl object-cover shrink-0 ring-1 ring-[var(--card-border)]" />;
+        return <ThumbImg size={44} src={avatarUrl} alt={name} className="w-11 h-11 rounded-xl object-cover shrink-0 ring-1 ring-[var(--card-border)]" />;
     }
     return (
         <div role="img" aria-label={name} className="w-11 h-11 rounded-xl bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-center text-foreground font-semibold text-sm shrink-0">
@@ -431,7 +432,7 @@ export function EmployeePayrollCard({
                                 title={t("payroll.card.trendHint")}
                             >
                                 {trendPct > 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                                <span className="sr-only">{t("payroll.card.trendSr")} </span>
+                                <span className="sr-only"><bdi>{t("payroll.card.trendSr")}</bdi> </span>
                                 {trendPct > 0 ? `+${trendPct}%` : `${trendPct}%`}
                             </span>
                         )}
@@ -445,14 +446,14 @@ export function EmployeePayrollCard({
                         <span>
                             <span className="font-semibold">{t("payroll.card.partialOverlap")}</span>
                             {" — "}
-                            {t("payroll.card.partialOverlapBody", { from: fd(overlappingPayroll.period_start), to: fd(overlappingPayroll.period_end) })}
+                            <bdi>{t("payroll.card.partialOverlapBody", { from: fd(overlappingPayroll.period_start), to: fd(overlappingPayroll.period_end) })}</bdi>
                         </span>
                     </div>
                 )}
                 {isOverpaid && (
                     <div className="mx-4 mb-3 flex items-center gap-2 p-2.5 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-700 dark:text-amber-400">
                         <TriangleAlert className="w-3.5 h-3.5 shrink-0" />
-                        <span><span className="font-semibold">{t("payroll.card.unusuallyHigh")}</span> — {overpaidReason}. {t("payroll.card.doubleCheck")}</span>
+                        <span><span className="font-semibold">{t("payroll.card.unusuallyHigh")}</span> — {overpaidReason}. <bdi>{t("payroll.card.doubleCheck")}</bdi></span>
                     </div>
                 )}
 
@@ -512,6 +513,9 @@ export function EmployeePayrollCard({
                                     type="positive"
                                 />
                             )}
+                            {calculation.lateOrders > 0 && perOrderBonus > 0 && (
+                                <p className="py-[3px] text-[11px] text-muted">{t("payroll.card.lateOrders", { count: calculation.lateOrders })}</p>
+                            )}
                             {notCounted > 0 && perOrderBonus > 0 && (
                                 <button
                                     type="button"
@@ -519,7 +523,7 @@ export function EmployeePayrollCard({
                                     title={t("payroll.card.replacementsHint")}
                                     className="flex w-full items-center gap-1 py-[3px] text-[11px] text-muted hover:text-foreground transition-colors"
                                 >
-                                    {t("payroll.card.notCounted", { replacements: breakdown.replacements, refunds: breakdown.refunds })}
+                                    <bdi>{t("payroll.card.notCounted", { replacements: breakdown.replacements, refunds: breakdown.refunds })}</bdi>
                                     <ChevronRight className="w-3 h-3 opacity-60" aria-hidden="true" />
                                 </button>
                             )}
@@ -622,7 +626,7 @@ export function EmployeePayrollCard({
                                             {t("payroll.card.paid")}
                                         </span>
                                         <span className="text-xs text-muted tabular-nums">
-                                            <bdi>{fd(overlappingPayroll.paid_at, true)}</bdi> · <bdi>{formatIqdNumber(overlappingPayroll.net_salary)} {iqd}</bdi>
+                                            <bdi>{fd(overlappingPayroll.paid_at, true)}</bdi> · <bdi>{formatIqdNumber(overlappingPayroll.amount_paid ?? overlappingPayroll.net_salary)} {iqd}</bdi>
                                         </span>
                                     </div>
                                     <p className="text-xs text-muted mt-1 tabular-nums">
@@ -640,7 +644,7 @@ export function EmployeePayrollCard({
                                     </button>
                                 ) : (
                                     <div className="flex items-center gap-1">
-                                        <span className="text-xs text-rose-600 dark:text-rose-400 font-medium">{t("payroll.card.voidAsk")}</span>
+                                        <span className="text-xs text-rose-600 dark:text-rose-400 font-medium"><bdi>{t("payroll.card.voidAsk")}</bdi></span>
                                         <button
                                             onClick={() => setConfirmVoid(false)}
                                             className="px-2 py-1 text-xs bg-[var(--background)] border border-[var(--card-border)] text-muted rounded-lg hover:text-foreground transition-colors"
@@ -674,7 +678,7 @@ export function EmployeePayrollCard({
                                                 className="text-[11px] text-amber-700 dark:text-amber-400 mt-1.5 tabular-nums"
                                                 title={t("payroll.card.cappedHint")}
                                             >
-                                                {t("payroll.card.capped", { amount: formatIqdNumber(-rawNet), currency: iqd })}
+                                                <bdi>{t("payroll.card.capped", { amount: formatIqdNumber(-rawNet), currency: iqd })}</bdi>
                                             </p>
                                         )}
                                     </div>
@@ -710,7 +714,7 @@ export function EmployeePayrollCard({
                                     </p>
                                 )}
                                 {calculation.netSalary === 0 && !overDeducted && (
-                                    <p className="text-xs text-muted mt-2">{t("payroll.card.nothingToPay")}</p>
+                                    <p className="text-xs text-muted mt-2"><bdi>{t("payroll.card.nothingToPay")}</bdi></p>
                                 )}
                                 {lastPayment && (
                                     <p className="text-xs text-muted mt-2 tabular-nums">
@@ -726,7 +730,7 @@ export function EmployeePayrollCard({
                 </div>
 
                 {/* ── F. Action buttons + Details toggle ── */}
-                <div className="px-4 py-3 border-t border-[var(--card-border)] flex gap-2">
+                <div className="px-4 py-3 border-t border-[var(--card-border)] flex max-xl:flex-wrap gap-2">
                     <button
                         onClick={() => setAdvanceOpen(true)}
                         className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-medium border border-[var(--card-border)] bg-[var(--background)] text-foreground hover:border-[var(--ink)]/30 transition-colors"
@@ -753,14 +757,14 @@ export function EmployeePayrollCard({
                         aria-expanded={detailsExpanded}
                         aria-controls={detailsId}
                         className={cn(
-                            "flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition-colors",
+                            "flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap border transition-colors max-xl:flex-1 max-xl:justify-center",
                             detailsExpanded
                                 ? "bg-[var(--ink)] text-white border-[var(--ink)]"
                                 : "bg-[var(--background)] border-[var(--card-border)] text-muted hover:text-foreground"
                         )}
                     >
                         <History className="w-3 h-3" />
-                        {pendingCount > 0 || recentPayments.length > 0 ? t("payroll.card.detailsCount", { count: pendingCount + recentPayments.length }) : t("payroll.card.details")}
+                        <bdi>{pendingCount > 0 || recentPayments.length > 0 ? t("payroll.card.detailsCount", { count: pendingCount + recentPayments.length }) : t("payroll.card.details")}</bdi>
                         {detailsExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                     </button>
                 </div>
@@ -779,10 +783,10 @@ export function EmployeePayrollCard({
                             <div>
                                 <p className="text-xs font-semibold text-rose-600 dark:text-rose-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
                                     <Undo2 className="w-3 h-3" />
-                                    {t("payroll.card.returnedAfter", { count: data.returnedAfterPayment.length })}
+                                    <bdi>{t("payroll.card.returnedAfter", { count: data.returnedAfterPayment.length })}</bdi>
                                 </p>
                                 <p className="text-xs text-muted mb-1">
-                                    {t("payroll.card.returnedAfterHint")}
+                                    <bdi>{t("payroll.card.returnedAfterHint")}</bdi>
                                 </p>
                                 <button
                                     onClick={() => setBreakdownOpen(true)}
@@ -850,13 +854,13 @@ export function EmployeePayrollCard({
                                                     <bdi>{fd(p.period_start)}</bdi> – <bdi>{fd(p.period_end)}</bdi>
                                                 </p>
                                                 <p className="text-xs text-muted tabular-nums">
-                                                    {t("payroll.card.paymentRow", { count: p.completed_orders_count, date: fd(p.paid_at ?? p.period_end) })}
+                                                    <bdi>{t("payroll.card.paymentRow", { count: p.completed_orders_count, date: fd(p.paid_at ?? p.period_end) })}</bdi>
                                                 </p>
                                                 {p.notes && (
                                                     <p className="text-xs text-muted italic mt-0.5">&ldquo;{p.notes}&rdquo;</p>
                                                 )}
                                             </div>
-                                            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">{formatIqdNumber(p.net_salary)} {iqd}</p>
+                                            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">{formatIqdNumber(p.amount_paid ?? p.net_salary)} {iqd}</p>
                                         </div>
                                     ))}
                                 </div>
@@ -864,7 +868,7 @@ export function EmployeePayrollCard({
                         )}
 
                         {pendingCount === 0 && recentPayments.length === 0 && breakdown.completedTotal === 0 && data.returnedAfterPayment.length === 0 && (
-                            <p className="text-xs text-muted text-center py-2">{t("payroll.card.nothingHere")}</p>
+                            <p className="text-xs text-muted text-center py-2"><bdi>{t("payroll.card.nothingHere")}</bdi></p>
                         )}
                     </motion.div>
                 )}

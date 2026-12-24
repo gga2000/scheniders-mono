@@ -48,7 +48,7 @@ export function WeekOverWeek({ metrics }: WeekOverWeekProps) {
         <div className="pastel-card pastel-card-blue p-5 md:p-6 h-full flex flex-col">
             <div className="mb-4">
                 <h3 className="text-sm font-bold text-blue-950">{t("dashboard.wow.title")}</h3>
-                <p className="text-xs text-blue-900/50">{t("dashboard.wow.subtitle")}</p>
+                <p className="text-xs text-blue-900/75">{t("dashboard.wow.subtitle")}</p>
             </div>
 
             <div className="flex flex-col gap-4 flex-1 justify-center">
@@ -61,14 +61,14 @@ export function WeekOverWeek({ metrics }: WeekOverWeekProps) {
                         <div key={m.label} className="flex items-center justify-between gap-3">
                             <div className="flex-1 min-w-0">
                                 <p
-                                    className="text-[10px] font-bold text-blue-900/60 uppercase tracking-wider mb-0.5"
+                                    className="text-[10px] font-bold text-blue-900/75 uppercase tracking-wider mb-0.5"
                                     title={m.isFinancial ? t("dashboard.revenue.definition") : undefined}
                                 >
                                     {translatedLabel}
                                     {/* A real space, not a margin: in an Arabic run the margin lands on the far side. */}
                                     {m.isFinancial && " "}
                                     {m.isFinancial && (
-                                        <span className="normal-case font-normal text-blue-900/40">
+                                        <span className="normal-case font-normal text-blue-900/75">
                                             {t("dashboard.revenue.short")}
                                         </span>
                                     )}
@@ -79,14 +79,14 @@ export function WeekOverWeek({ metrics }: WeekOverWeekProps) {
                                         : <span className="text-xl font-bold text-blue-950 leading-none">{fmtPlain(m.current)}</span>}
                                     <DeltaPill delta={m.delta} deltaPct={m.deltaPct} unit={m.unit} />
                                 </div>
-                                <div className="flex items-center gap-1 mt-1 text-[10px] text-blue-900/40">
+                                <div className="flex items-center gap-1 mt-1 text-[10px] text-blue-900/75">
                                     <span>{t("dashboard.wow.prev")}</span>
                                     {m.isFinancial && m.previous !== null
-                                        ? <FinancialValue amount={m.previous} hideToggle className="text-[10px] text-blue-900/40" />
+                                        ? <FinancialValue amount={m.previous} hideToggle className="text-[10px] text-blue-900/75" />
                                         : <span>{fmtPlain(m.previous)}</span>}
                                     <ArrowRight className="w-2.5 h-2.5" />
                                     {m.isFinancial && m.current !== null
-                                        ? <FinancialValue amount={m.current} hideToggle className="text-[10px] text-blue-900/40" />
+                                        ? <FinancialValue amount={m.current} hideToggle className="text-[10px] text-blue-900/75" />
                                         : <span>{fmtPlain(m.current)}</span>}
                                 </div>
                             </div>

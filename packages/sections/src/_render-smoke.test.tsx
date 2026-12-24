@@ -467,7 +467,7 @@ describe("search_results_grid (P0-7 partial)", () => {
     );
     expect(html).toContain('action="/s/demo/search"');
     expect(html).toContain('name="q"');
-    expect(html).toContain("اشترِ الآن");
+    expect(html).toContain("اطلب الآن");
     expect(html).not.toContain("Buy Now");
   });
 });

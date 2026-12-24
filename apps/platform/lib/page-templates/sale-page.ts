@@ -43,7 +43,7 @@ export const salePageTemplate: PageTemplate = {
                 ...defaults("product_grid"),
                 mode: "auto",
                 query: { sort: "sale", limit: 12 },
-                heading_i18n: { en: "On sale now", ar: "تخفيضات الآن" },
+                heading_i18n: { en: "On sale now", ar: "منتجات عليها تخفيض" },
             },
         },
         {

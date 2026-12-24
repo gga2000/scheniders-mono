@@ -52,8 +52,8 @@ export function SettingsNav({
     };
 
     return (
-        <nav aria-label={t("settings.page.title")} className="pastel-card relative flex flex-col gap-px p-2.5">
-            <div className="relative mb-1.5">
+        <nav aria-label={t("settings.page.title")} className="pastel-card relative flex flex-col gap-px p-2.5 max-xl:flex-row max-xl:flex-wrap max-xl:gap-1">
+            <div className="relative mb-1.5 max-xl:w-full">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                 <input
                     type="search"
@@ -123,8 +123,8 @@ export function SettingsNav({
             <NavItem id="overview" active={active} onOpen={onOpen} count={attention.length} />
 
             {SETTINGS_GROUPS.map((group) => (
-                <div key={group.id} className="flex flex-col gap-px">
-                    <p className="mx-2 mb-1 mt-3 text-[11px] font-semibold text-muted-foreground">{t(group.title)}</p>
+                <div key={group.id} className="flex flex-col gap-px max-xl:contents">
+                    <p className="mx-2 mb-1 mt-3 max-xl:hidden text-[11px] font-semibold text-muted-foreground">{t(group.title)}</p>
                     {SETTINGS_SECTIONS.filter((s) => s.group === group.id).map((s) => (
                         <NavItem key={s.id} id={s.id} active={active} onOpen={onOpen} flagged={flagged.has(s.id)} />
                     ))}

@@ -13,7 +13,9 @@ import type { BrandKit, StoreConfigV2 } from "@scheniders/shared";
 import { resolveStoreTenant, requireStoreTenant } from "@/lib/route-guards";
 import { getRequestOrigin, htmlLangFor, ogLocaleFor, getStorefrontBase, storeDisplayName, storeOgImage } from "@/lib/seo";
 import { StoreBaseProvider } from "@/lib/store-context";
+import { isAddressLinkPath } from "@scheniders/shared/address-link";
 import { resolveV2PageMetadata } from "@/lib/storefront-runtime";
+import { BrokenImageGuard } from "@/components/broken-image-guard";
 import { CartHydrator } from "@/components/cart-hydrator";
 import { HtmlLang } from "@/components/html-lang";
 import { SchneidersAnalyticsPixels } from "@/components/schneiders/analytics-pixels";
@@ -37,6 +39,9 @@ export default async function TenantLayout({ params, children }: Props) {
   // "" = subdomain mode (links are root-relative), "/s/slug" = path-based mode
   const headerList = await headers();
   const storeBase = headerList.get("x-store-base") ?? `/s/${tenantParam}`;
+
+  // A customer on an address link has one thing to do: nothing pops up over it.
+  const onAddressLink = isAddressLinkPath((headerList.get("x-store-path") ?? "").split("?")[0]);
 
   if (tenant.status === "suspended") {
     return (
@@ -224,7 +229,12 @@ export default async function TenantLayout({ params, children }: Props) {
           (typography.display/body), so a second URL for them was a duplicate
           render-blocking stylesheet (RC3). Cairo / Noto Sans Arabic /
           Bricolage / DM Sans come from next/font in the root layout. */}
-      {bkFontsUrl && <link rel="stylesheet" href={bkFontsUrl} />}
+      {bkFontsUrl && (
+        <>
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+          <link rel="stylesheet" href={bkFontsUrl} />
+        </>
+      )}
       {(() => {
         const rawCustomCss = v2?.custom_css ?? tenant.store_config?.custom_css;
         return rawCustomCss ? (
@@ -289,7 +299,8 @@ export default async function TenantLayout({ params, children }: Props) {
             floats over page content any more. */}
         {children}
       </div>
-      <SchneidersNewsletterPopup config={schn.newsletter_popup} />
+      <BrokenImageGuard />
+      {!onAddressLink && <SchneidersNewsletterPopup config={schn.newsletter_popup} />}
     </StoreBaseProvider>
   );
 }
@@ -358,7 +369,7 @@ export async function generateMetadata({ params }: { params: Promise<{ tenant: s
   const description =
     seo?.meta_description ||
     (typeof homeDescription === "string" && homeDescription.trim()) ||
-    `${storeDisplayName(tenant)} — اطلب الآن من أفضل المنتجات`;
+    `${storeDisplayName(tenant)} — شوف أفضل المنتجات واطلب الآن`;
   const origin = await getRequestOrigin();
   const ogImage = storeOgImage(tenant);
   // Home-screen install: the manifest is per tenant and lives under the

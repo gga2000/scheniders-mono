@@ -1,8 +1,7 @@
 // Strings of WhatsApp billing (Fermi B2): the messages card on the billing
 // page, the trial counter, and the order card's "not sent, confirm by hand".
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "whatsapp.usage.title": "WhatsApp messages",
     "whatsapp.usage.month": "This month: {count} messages = {amount}",
     "whatsapp.usage.monthCount": "This month: {count} messages",
@@ -28,8 +27,8 @@ const en: Record<string, string> = {
     "orders.filter.whatsappUnsentTip": "Orders still waiting for the customer whose automatic WhatsApp did not go out, in the last {days} days",
 };
 
-const ar: Record<string, string> = {
-    "whatsapp.usage.title": "رسائل الواتساب",
+export const ar: Record<string, string> = {
+    "whatsapp.usage.title": "رسائل واتساب",
     "whatsapp.usage.month": "هالشهر: {count} رسالة = {amount}",
     "whatsapp.usage.month.two": "هالشهر: رسالتين = {amount}",
     "whatsapp.usage.month.few": "هالشهر: {count} رسائل = {amount}",
@@ -38,12 +37,12 @@ const ar: Record<string, string> = {
     "whatsapp.usage.monthCount.two": "هالشهر: رسالتين",
     "whatsapp.usage.monthCount.few": "هالشهر: {count} رسائل",
     "whatsapp.usage.monthCount.many": "هالشهر: {count} رسالة",
-    "whatsapp.usage.none": "بعد ما وصلت رسائل هالشهر.",
-    "whatsapp.usage.paid": "كل رسالة تنقص من محفظتك لما توصل للزبون. الرسالة اللي ما توصل ما تنحسب.",
+    "whatsapp.usage.none": "ماكو رسائل وصلت هالشهر بعد.",
+    "whatsapp.usage.paid": "كل رسالة تنخصم من محفظتك لما توصل للزبون. الرسالة اللي ما توصل ما تنحسب.",
     "whatsapp.usage.paused": "رصيدك ما يكفي لرسالة، فوقفت الرسائل التلقائية. الطلبات الجديدة تبقى توصلك. اشحن المحفظة حتى ترجع الرسائل.",
     "whatsapp.usage.held": "الرسائل التلقائية موقوفة لمتجرك: أغلب رسائله الأخيرة ما وصلت للزبون، غالباً بسبب أرقام غلط. الطلبات الجديدة تبقى توصلك: أكّدها من واتسابك. راسل الدعم حتى ترجع الرسائل.",
     "whatsapp.trial.counter": "رسائل التجربة: {sent} من {cap}",
-    "whatsapp.trial.free": "مجانية خلال التجربة، علينا. بعد التجربة كل رسالة تنقص من محفظتك.",
+    "whatsapp.trial.free": "مجانية خلال التجربة، علينا. بعد التجربة كل رسالة تنخصم من محفظتك.",
     "whatsapp.trial.capped": "خلصت رسائل التجربة المجانية، فوقفت الرسائل التلقائية. اختار باقة واشحن المحفظة حتى ترجع. الطلبات الجديدة تبقى توصلك: أكّدها من واتسابك.",
     "whatsapp.purpose.confirmation": "تأكيد الطلب",
     "whatsapp.purpose.reminder": "تذكير",
@@ -59,7 +58,3 @@ const ar: Record<string, string> = {
     "orders.filter.whatsappUnsent": "واتساب ما انرسل",
     "orders.filter.whatsappUnsentTip": "طلبات تنتظر الزبون وما انرسل إلها واتساب تلقائي، خلال آخر {days} يوم",
 };
-
-export function whatsappTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

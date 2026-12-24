@@ -27,10 +27,10 @@ export default function GeneralHome({ tenant, products, categories }: TemplateHo
       <section key="hero" className="relative bg-gradient-to-br from-brand-primary to-brand-secondary text-white py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-4xl md:text-6xl font-bold mb-4">
-            {hero?.title ?? `أهلاً بك في ${tenant.business_name}`}
+            {hero?.title ?? `هلا بيك بـ ${tenant.business_name}`}
           </h1>
           <p className="text-lg md:text-xl opacity-90 mb-8 max-w-2xl mx-auto">
-            {hero?.subtitle ?? "تسوّق أحدث المنتجات بأفضل الأسعار"}
+            {hero?.subtitle ?? "تسوّق آخر المنتجات بأحسن الأسعار"}
           </p>
           <a
             href="#products"
@@ -67,7 +67,7 @@ export default function GeneralHome({ tenant, products, categories }: TemplateHo
           <h2 className="text-2xl font-bold mb-6 text-zinc-900">منتجاتنا</h2>
           {products.length === 0 ? (
             <div className="text-center py-12 text-zinc-500">
-              لا توجد منتجات متاحة حالياً
+              ماكو منتجات هسه
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -82,7 +82,7 @@ export default function GeneralHome({ tenant, products, categories }: TemplateHo
 
     about: about?.enabled ? (
       <section key="about" className="py-12 px-4 max-w-4xl mx-auto text-center">
-        <h2 className="text-2xl font-bold mb-4">{about.title || "من نحن"}</h2>
+        <h2 className="text-2xl font-bold mb-4">{about.title || "منو احنا"}</h2>
         <AboutBody className="text-zinc-600 leading-relaxed prose prose-sm max-w-none" body={about.body} />
       </section>
     ) : null,

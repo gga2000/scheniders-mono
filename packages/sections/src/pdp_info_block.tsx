@@ -222,7 +222,7 @@ function PdpInfoBlockRender({
           <p className="font-label font-bold text-sm uppercase tracking-[0.15em] text-bk-primary inline-flex items-center gap-bk-xs">
             <MaterialIcon name="local_fire_department" className="text-xl" />
             {locale !== "en"
-              ? `بقي ${lowStock} فقط`
+              ? `باقي ${lowStock} بس`
               : `Only ${lowStock} left`}
           </p>
         )}

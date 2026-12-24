@@ -24,7 +24,7 @@ export function TillHoursCard({ members }: { members: TillMember[] }) {
                 <p className="text-left text-sm text-muted" dir="auto">{t("till.hours.subtitle")}</p>
             </div>
             {clock.isError ? (
-                <p className="text-sm text-muted">{t("till.hours.failed")}</p>
+                <p className="text-sm text-muted"><bdi>{t("till.hours.failed")}</bdi></p>
             ) : clock.isPending ? (
                 <div className="h-24 animate-pulse rounded-2xl bg-[var(--card-border)]/40" aria-busy="true" />
             ) : people.length === 0 ? (
@@ -47,7 +47,7 @@ export function TillHoursCard({ members }: { members: TillMember[] }) {
                                 </span>
                                 <span className="block truncate text-left text-xs text-muted" dir="auto">
                                     {t("till.hours.days", { n: p.days })}
-                                    {p.forgot > 0 && <span className="text-[#991B1B]"> · {t("till.hours.forgot", { n: p.forgot })}</span>}
+                                    {p.forgot > 0 && <span className="text-[#991B1B]"> · <bdi>{t("till.hours.forgot", { n: p.forgot })}</bdi></span>}
                                 </span>
                             </span>
                             <span className="shrink-0 text-base font-bold tabular-nums text-foreground" dir="auto">

@@ -15,7 +15,9 @@ import { toBaghdadDayKey } from "@/lib/order-window";
 import { SectionCard } from "@/components/finances/hub/primitives/section-card";
 import { FinanceValue } from "@/components/finances/hub/primitives/finance-value";
 import { Sparkline } from "@/components/finances/hub/primitives/sparkline";
-import { cn } from "@/lib/utils";
+import { cn, formatIQD } from "@/lib/utils";
+import { useLanguage } from "@/hooks/use-language";
+import { governorateLabel } from "@scheniders/shared/governorates";
 
 const PRINTED_DAYS = 7;
 
@@ -61,6 +63,7 @@ function usePrintQueueOrders() {
 }
 
 export function PrintShipTab() {
+    const { t, language } = useLanguage();
     const { data: orders = [] } = usePrintQueueOrders();
 
     const stats = useMemo(() => {
@@ -82,7 +85,7 @@ export function PrintShipTab() {
 
         const cityMap = new Map<string, { count: number; value: number }>();
         for (const o of confirmed) {
-            const city = o.city || "Unknown";
+            const city = o.city || "";
             const cur = cityMap.get(city) || { count: 0, value: 0 };
             cur.count += 1;
             cur.value += o.price || 0;
@@ -121,24 +124,24 @@ export function PrintShipTab() {
     const tiles = [
         {
             id: "queue_value",
-            label: "In Print Queue",
-            sublabel: `${stats.queueCount} confirmed orders`,
+            label: t("finadv.print.queue"),
+            sublabel: t("finadv.print.queue.sub", { count: stats.queueCount }),
             value: stats.queueValue,
             Icon: Printer,
             accent: "amber" as const,
         },
         {
             id: "unprinted",
-            label: "Awaiting Label",
-            sublabel: `${stats.unprintedCount} not yet printed`,
+            label: t("finadv.print.waiting"),
+            sublabel: t("finadv.print.waiting.sub", { count: stats.unprintedCount }),
             value: stats.unprintedValue,
             Icon: AlertTriangle,
             accent: stats.ageHours > 24 ? ("rose" as const) : ("amber" as const),
         },
         {
             id: "ready_to_ship",
-            label: "Printed · Awaiting Pickup",
-            sublabel: `${stats.printedNotShippedCount} ready for courier`,
+            label: t("finadv.print.printed"),
+            sublabel: t("finadv.print.printed.sub"),
             value: 0,
             displayCount: stats.printedNotShippedCount,
             Icon: Package,
@@ -146,8 +149,8 @@ export function PrintShipTab() {
         },
         {
             id: "in_transit",
-            label: "In Transit",
-            sublabel: `${stats.inTransitCount} out for delivery`,
+            label: t("finadv.print.road"),
+            sublabel: t("finadv.print.road.sub", { count: stats.inTransitCount }),
             value: stats.inTransitValue,
             Icon: Truck,
             accent: "cyan" as const,
@@ -162,34 +165,33 @@ export function PrintShipTab() {
                 animate={{ opacity: 1, y: 0 }}
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
             >
-                {tiles.map((t) => (
+                {tiles.map((tile) => (
                     <div
-                        key={t.id}
+                        key={tile.id}
                         className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4"
                     >
                         <div className="flex items-start justify-between mb-3">
-                            <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", accentBg(t.accent))}>
-                                <t.Icon className={cn("w-4 h-4", accentText(t.accent))} />
+                            <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", accentBg(tile.accent))}>
+                                <tile.Icon className={cn("w-4 h-4", accentText(tile.accent))} />
                             </div>
                         </div>
                         <div className="text-[11px] font-semibold text-muted uppercase tracking-wider">
-                            {t.label}
+                            {tile.label}
                         </div>
                         <div className="mt-1">
-                            {t.displayCount !== undefined ? (
-                                <span className="text-[22px] font-bold tabular-nums text-foreground">
-                                    {t.displayCount}
+                            {tile.displayCount !== undefined ? (
+                                <span className="text-xl font-bold tabular-nums text-foreground">
+                                    {tile.displayCount}
                                 </span>
                             ) : (
                                 <FinanceValue
-                                    value={t.value}
+                                    value={tile.value}
                                     currency="IQD"
-                                    abbreviate
-                                    className="text-[22px] leading-none text-foreground"
+                                    className="text-xl leading-none text-foreground"
                                 />
                             )}
                         </div>
-                        <div className="text-[11px] text-muted mt-1 truncate">{t.sublabel}</div>
+                        <div className="text-[11px] text-muted mt-1 truncate"><bdi>{tile.sublabel}</bdi></div>
                     </div>
                 ))}
             </motion.div>
@@ -208,21 +210,14 @@ export function PrintShipTab() {
                         </div>
                         <div>
                             <h3 className="text-[15px] font-semibold text-foreground">
-                                Print queue ready
+                                {t("finadv.print.banner")}
                             </h3>
                             <p className="text-[13px] text-muted mt-0.5">
-                                {stats.queueCount > 0
-                                    ? `${stats.queueCount} orders worth `
-                                    : "All caught up — "}
-                                {stats.queueCount > 0 && (
-                                    <FinanceValue
-                                        value={stats.queueValue}
-                                        currency="IQD"
-                                        abbreviate
-                                        className="text-foreground"
-                                    />
-                                )}
-                                {stats.queueCount > 0 ? " waiting to ship." : "no orders waiting to print."}
+                                <bdi>
+                                    {stats.queueCount > 0
+                                        ? t("finadv.print.banner.some", { count: stats.queueCount, amount: formatIQD(stats.queueValue) })
+                                        : t("finadv.print.banner.none")}
+                                </bdi>
                             </p>
                         </div>
                     </div>
@@ -231,7 +226,7 @@ export function PrintShipTab() {
                             href="/printing"
                             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--ink)] text-white text-[13px] font-medium hover:opacity-90 transition-opacity"
                         >
-                            Open Print Queue
+                            {t("finadv.print.open")}
                             <ArrowRight className="w-4 h-4" />
                         </Link>
                     </div>
@@ -242,8 +237,8 @@ export function PrintShipTab() {
             <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
                 <div className="xl:col-span-2">
                     <SectionCard
-                        title="Last 7 days · printed labels"
-                        subtitle="Daily print throughput"
+                        title={t("finadv.print.week")}
+                        subtitle={t("finadv.print.week.sub")}
                         icon={FileText}
                         accent="violet"
                     >
@@ -266,8 +261,8 @@ export function PrintShipTab() {
                 </div>
                 <div className="xl:col-span-3">
                     <SectionCard
-                        title="Queue by city"
-                        subtitle="Top 5 cities by IQD value in queue"
+                        title={t("finadv.print.cities")}
+                        subtitle={t("finadv.print.cities.sub")}
                         icon={MapPin}
                         accent="cyan"
                         action={
@@ -275,12 +270,12 @@ export function PrintShipTab() {
                                 href="/finances/advanced?tab=cash"
                                 className="text-[12px] text-muted hover:text-foreground inline-flex items-center gap-1"
                             >
-                                Cash view <ArrowRight className="w-3 h-3" />
+                                {t("finadv.print.cities.cash")} <ArrowRight className="w-3 h-3" />
                             </Link>
                         }
                     >
                         {stats.topCities.length === 0 ? (
-                            <EmptyRow message="No orders in print queue" icon={CheckCircle2} />
+                            <EmptyRow message={t("finadv.print.cities.none")} icon={CheckCircle2} />
                         ) : (
                             <div className="divide-y divide-[var(--card-border)]">
                                 {stats.topCities.map((c) => {
@@ -297,17 +292,16 @@ export function PrintShipTab() {
                                                 </div>
                                                 <div className="min-w-0">
                                                     <div className="text-[13px] font-medium text-foreground truncate">
-                                                        {c.city}
+                                                        {c.city ? governorateLabel(c.city, language) : t("finadv.print.noCity")}
                                                     </div>
                                                     <div className="text-[11px] text-muted">
-                                                        {c.count} {c.count === 1 ? "order" : "orders"} · {pct.toFixed(0)}% of queue
+                                                        <bdi>{t("finadv.orders", { count: c.count })} · {t("finadv.print.cities.share", { pct: `${pct.toFixed(0)}%` })}</bdi>
                                                     </div>
                                                 </div>
                                             </div>
                                             <FinanceValue
                                                 value={c.value}
                                                 currency="IQD"
-                                                abbreviate
                                                 className="text-[13px] text-foreground"
                                             />
                                         </div>
@@ -321,30 +315,30 @@ export function PrintShipTab() {
 
             {/* Quick actions row */}
             <SectionCard
-                title="Quick actions"
-                subtitle="Jump straight into common workflows"
+                title={t("finadv.print.quick")}
+                subtitle={t("finadv.print.quick.sub")}
                 icon={ExternalLink}
                 accent="slate"
             >
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <QuickActionLink
                         href="/printing"
-                        title="Print labels"
-                        sub={`${stats.unprintedCount} unprinted orders`}
+                        title={t("finadv.print.quick.print")}
+                        sub={t("finadv.print.waiting.sub", { count: stats.unprintedCount })}
                         icon={Printer}
                         accent="amber"
                     />
                     <QuickActionLink
                         href="/printing"
-                        title="Submit to courier"
-                        sub={`${stats.printedNotShippedCount} printed, ready`}
+                        title={t("finadv.print.quick.ship")}
+                        sub={t("finadv.print.quick.ship.sub", { count: stats.printedNotShippedCount })}
                         icon={Truck}
                         accent="violet"
                     />
                     <QuickActionLink
                         href="/finances/advanced?tab=cash"
-                        title="Track in-transit cash"
-                        sub={`${stats.inTransitCount} orders out for delivery`}
+                        title={t("finadv.print.quick.cash")}
+                        sub={t("finadv.print.road.sub", { count: stats.inTransitCount })}
                         icon={Clock}
                         accent="cyan"
                     />
@@ -360,10 +354,10 @@ export function PrintShipTab() {
                     <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                     <div className="text-[13px]">
                         <span className="font-semibold text-rose-700 dark:text-rose-300">
-                            Oldest unprinted order is {stats.ageHours}h old.
+                            <bdi>{t("finadv.print.old", { n: stats.ageHours })}</bdi>
                         </span>{" "}
                         <span className="text-muted">
-                            Customer satisfaction drops sharply after 48h. Print now to keep delivery promises.
+                            <bdi>{t("finadv.print.old.sub")}</bdi>
                         </span>
                     </div>
                 </motion.div>
@@ -395,7 +389,7 @@ function QuickActionLink({
             </div>
             <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-semibold text-foreground truncate">{title}</div>
-                <div className="text-[11px] text-muted truncate">{sub}</div>
+                <div className="text-[11px] text-muted truncate"><bdi>{sub}</bdi></div>
             </div>
             <ArrowRight className="w-4 h-4 text-muted group-hover:text-foreground transition-colors shrink-0" />
         </Link>

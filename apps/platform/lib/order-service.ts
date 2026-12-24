@@ -37,6 +37,13 @@ export async function createOrderForTenant(
     orderData: CreateOrderInput,
     tenantId: string,
 ): Promise<CreateOrderResult> {
+    // This runs with the server's own key, past the database's amount checks. A
+    // refund or replacement is made from its original order (lib/after-sale/create.ts),
+    // which holds the amount to what was sold; the courier pays out what is below zero.
+    if (orderData.is_return || orderData.is_replacement || orderData.price < 0 || (orderData.delivery_fee ?? 0) < 0) {
+        return { success: false, error: "An order amount cannot be below zero, and a refund is made from its original order." };
+    }
+
     const supabase = createSupabaseServiceClient();
 
     try {

@@ -151,7 +151,7 @@ describe("free trial days", () => {
     expect(preview.textContent).toContain("Worth about 2,100 IQD: 7 days of a 9,000 IQD month.");
     expect(preview.textContent).toContain("Ends Mon 7 Dec");
     const line = within(preview).getByText("هدية من فيرمي: 7 أيام مجاناً بقيمة 2,100 د.ع، لغاية 7 كانون الأول");
-    expect(line.getAttribute("dir")).toBe("rtl");
+    expect(line.className).toContain("name-dir");
     expect(line.getAttribute("lang")).toBe("ar");
 
     const give = within(form).getByRole("button", { name: "Give 7 free days" });

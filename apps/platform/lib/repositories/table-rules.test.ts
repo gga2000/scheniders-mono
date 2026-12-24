@@ -30,12 +30,14 @@ const VISITOR_FUNCTIONS: Record<string, string> = {};
 /** Owner-rights functions a member may call that need no caller check. */
 const NO_CALLER_CHECK: Record<string, string> = {
     shield_reasons_that_count: "sorts the reason words it is given; reads no shop's rows",
+    require_plan_feature: "asks plan_opens(), which checks the shop is the caller's (plan-server-lock suite, check 7); returns no rows",
 };
 /** Writable links with no same-shop guard. `table.column` -> why it is safe. */
 const UNGUARDED_LINKS: Record<string, string> = {
     "post_purchase_offers.offer_product_id": "its own trigger checks the products are this shop's",
     "offers.group_id": "tg_offer_scope_guard checks the group is this shop's",
     "order_packs.order_id": "its own trigger refuses another shop's order (order_pack_wrong_shop)",
+    "order_serials.order_id": "its own trigger refuses another shop's order (order_serial_wrong_shop), and shops cannot update a row",
 };
 /** Files that lock their tables in a loop, which this parser cannot read. File -> the line that must stay. */
 const LOCKED_IN_A_LOOP: Record<string, string> = {

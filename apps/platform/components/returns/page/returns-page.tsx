@@ -48,7 +48,7 @@ interface FastDone {
  * with «استلام سريع» on it goes straight back on the shelf. The desk window
  * on the Orders page stays as it is.
  */
-export function ReturnsPage() {
+export function ReturnsPage({ initialOrder = "" }: { /** An order number to start with in the scan box. */ initialOrder?: string }) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const { profile, user, tenantId } = useAuth();
@@ -69,7 +69,7 @@ export function ReturnsPage() {
     const reasonOptions = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
     const dayCardAllowed = usePlanFeature("orders.pro").allowed;
 
-    const [manual, setManual] = useState("");
+    const [manual, setManual] = useState(initialOrder);
     const [fallbackReason, setFallbackReason] = useState("");
     const [fast, setFast] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(FAST_KEY) === "true");
     const [fastDone, setFastDone] = useState<FastDone | null>(null);
@@ -228,15 +228,17 @@ export function ReturnsPage() {
     const tickedIds = [...ticked].filter((id) => laneIds.has(id));
 
     const atPrime = lanes?.atPrime;
+    // «ماكو شي هنا» is only said once Prime's board has been read.
+    const laneState = prime.failed ? "failed" : (prime.connected || !prime.checked) && !lanes ? "loading" : "ready";
 
     return (
-        <div className="flex h-full min-h-0 flex-col gap-4 p-6">
+        <div className="bidi-text flex h-full min-h-0 flex-col gap-4 p-6 md:p-8">
             <header className="flex flex-wrap items-center gap-3">
-                <div dir={dir} className="min-w-0 flex-1 text-start">
-                    <h1 className="text-2xl font-extrabold text-foreground">{t("returnsPage.title")}</h1>
-                    <p className="text-sm text-muted">{t("returnsPage.sub")}</p>
+                <div className="min-w-0 flex-1">
+                    <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("returnsPage.title")}</h1>
+                    <p className="mt-1 text-sm text-muted">{t("returnsPage.sub")}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 max-md:w-full max-md:flex-col max-md:items-stretch">
                     <span className="whitespace-nowrap text-xs text-muted">{t("returnsPage.fallbackReason")}</span>
                     <ReturnReasonPicker value={fallbackReason} onChange={setFallbackReason} options={reasonOptions} />
                 </div>
@@ -278,8 +280,18 @@ export function ReturnsPage() {
             )}
 
             {prime.connected && (
-                <div data-returns-stats dir={dir} className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-[var(--ink)] px-5 py-3 text-white">
-                    {atPrime && atPrime.count > 0 ? (
+                <div data-returns-stats dir={dir} className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-[var(--ink)] px-5 py-3 text-white dark:bg-white/[0.06]">
+                    {prime.failed ? (
+                        <>
+                            <span role="alert" className="text-sm font-semibold">{t("returnsPage.primeFailed")}</span>
+                            <button type="button" onClick={prime.retry} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/15 px-3 text-xs font-bold text-white hover:bg-white/25">
+                                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t("orders.ui.tryAgain")}
+                            </button>
+                        </>
+                    ) : !lanes ? (
+                        <span aria-busy="true" className="my-1 h-5 w-56 animate-pulse rounded-lg bg-white/15" />
+                    ) : atPrime && atPrime.count > 0 ? (
                         <>
                             <span className="text-sm"><b className="text-xl font-extrabold tabular-nums">{atPrime.count}</b> {t("returnsPage.atPrime")}</span>
                             <span className="text-sm"><b className="text-xl font-extrabold tabular-nums">{formatIQD(atPrime.value, language)}</b> <span className="text-white/70">{t("returnsPage.value")}</span></span>
@@ -331,8 +343,9 @@ export function ReturnsPage() {
                 </div>
             )}
 
-            {/* Lanes read in the page's language: right to left in Arabic, parcels moving toward «استلمتها اليوم». */}
-            <div dir={dir} className="grid h-[calc(100vh-21rem)] min-h-[480px] grid-cols-3 gap-4">
+            {/* Lanes read in the page's language: right to left in Arabic, parcels moving toward «استلمتها اليوم».
+                A phone stacks them: three lanes side by side are too narrow to read there. */}
+            <div dir={dir} className="grid grid-cols-1 gap-4 md:h-[calc(100vh-21rem)] md:min-h-[480px] md:grid-cols-3">
                 <ReturnsLane
                     title={t("returnsPage.lane.onTheWay")}
                     hint={prime.connected ? t("returnsPage.lane.onTheWayHint") : undefined}
@@ -341,6 +354,7 @@ export function ReturnsPage() {
                     ticked={ticked}
                     onTick={toggleTick}
                     onArrived={(n) => void session.addByOrderId(n)}
+                    state={laneState}
                     empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
                 />
                 <ReturnsLane
@@ -352,6 +366,7 @@ export function ReturnsPage() {
                     ticked={ticked}
                     onTick={toggleTick}
                     onArrived={(n) => void session.addByOrderId(n)}
+                    state={laneState}
                     empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
                     top={handedBack.length > 0 ? (
                         <div data-lane-group="handed-back" className="flex flex-col gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/5">
@@ -382,6 +397,8 @@ export function ReturnsPage() {
                     onLook={setLookKey}
                     today={today}
                     todayLoading={todayQuery.isPending}
+                    todayFailed={todayQuery.isError && !todayQuery.data}
+                    onRetryToday={() => void todayQuery.refetch()}
                     onUndo={(entry: TodayReturn) => undo(entry.orderId, entry.orderNumber)}
                     undoingId={undoingId}
                     showDayCard={dayCardAllowed}

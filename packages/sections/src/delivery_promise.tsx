@@ -171,7 +171,7 @@ function DeliveryPromise({
     <Section>
       <BentoCard bg="mint" size="md" className="p-6 sm:p-8">
         <div data-i18n-field="heading_i18n">
-          <ScribbleHeading color="pink" className="mb-5">
+          <ScribbleHeading color="pink" tone="inherit" className="mb-5">
             {heading}
           </ScribbleHeading>
         </div>
@@ -194,7 +194,7 @@ function DeliveryPromise({
             {visitorIsBaghdad && (
               <div className="absolute -top-3 -right-3 animate-sticker-pop motion-reduce:animate-none">
                 <Sticker bg="pink" rotate={6} size="xs">
-                  {locale !== "en" ? "أنت هنا" : "You're here"}
+                  {locale !== "en" ? "انت هنا" : "You're here"}
                 </Sticker>
               </div>
             )}
@@ -220,7 +220,7 @@ function DeliveryPromise({
             {visitorGov && !visitorIsBaghdad && (
               <div className="absolute -top-3 -right-3 animate-sticker-pop motion-reduce:animate-none">
                 <Sticker bg="pink" rotate={6} size="xs">
-                  {locale !== "en" ? "أنت هنا" : "You're here"}
+                  {locale !== "en" ? "انت هنا" : "You're here"}
                 </Sticker>
               </div>
             )}
@@ -239,8 +239,8 @@ function DeliveryPromise({
         )}
         {covered.length > 0 && (
           <div className="mt-5">
-            <p className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-ink-soft mb-2">
-              {locale !== "en" ? "نوصل إلى" : "We ship to"}
+            <p className="font-label font-bold text-xs uppercase tracking-[0.2em] mb-2">
+              {locale !== "en" ? "نوصّل لهاي المحافظات" : "We ship to"}
             </p>
             <div className="flex flex-wrap gap-2">
               {covered.map((g) => (
@@ -257,9 +257,9 @@ function DeliveryPromise({
         {inspection && (
           <p
             data-i18n-field={inspection.own ? "inspection_text_i18n" : undefined}
-            className="mt-5 font-body text-sm sm:text-base text-bk-ink-soft inline-flex items-center gap-2"
+            className="mt-5 font-body text-sm sm:text-base inline-flex items-center gap-2"
           >
-            <MaterialIcon name="verified" className="text-xl text-bk-primary" />
+            <MaterialIcon name="verified" className="text-xl" />
             {inspection.text}
           </p>
         )}

@@ -21,7 +21,7 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
                     />
                 ))}
             </div>
-            <span aria-live="polite" className="text-[12px] font-medium min-w-16 text-right" style={{ color: color ?? "#A8A29E" }}>
+            <span aria-live="polite" className="text-[12px] font-medium min-w-16 text-right" style={{ color: color ?? "#78716C" }}>
                 {score > 0 ? t(`pwreset.strength.${score}`) : t("pwreset.new.strength")}
             </span>
         </div>

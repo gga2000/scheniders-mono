@@ -80,6 +80,10 @@ INSERT INTO public.orders (tenant_id, status, is_test) VALUES
   ('a2000000-0000-4000-8000-000000000002', 'delivered', true),
   ('a2000000-0000-4000-8000-000000000002', 'pending_checkout', false),
   ('a2000000-0000-4000-8000-000000000003', 'new', false);
+-- Practice orders from the guide and stock staff took are not sales either.
+INSERT INTO public.orders (tenant_id, status, guide_practice, take_kind) VALUES
+  ('a2000000-0000-4000-8000-000000000002', 'new', true, NULL),
+  ('a2000000-0000-4000-8000-000000000002', 'completed', NULL, 'gift');
 
 -- ---------------------------------------------------------------------------
 -- Access
@@ -179,7 +183,7 @@ UPDATE public.tenants SET store_config_rev = 3 WHERE business_name = 'T1';
 CREATE TEMP TABLE b AS SELECT public.admin_grow_board() AS j;
 SELECT pg_temp.check((SELECT bool_and((x->>'published')::boolean = (x->>'name' = 'T1')) FROM b, jsonb_array_elements(j->'shops') x), 'only T1 published its store');
 SELECT pg_temp.check((SELECT x->>'orders' FROM b, jsonb_array_elements(j->'shops') x WHERE x->>'name' = 'T1') = '0', 'T1 has no order yet');
-SELECT pg_temp.check((SELECT x->>'orders' FROM b, jsonb_array_elements(j->'shops') x WHERE x->>'name' = 'T2') = '4', 'T2 shows its 4 real orders, not the test or unfinished ones');
+SELECT pg_temp.check((SELECT x->>'orders' FROM b, jsonb_array_elements(j->'shops') x WHERE x->>'name' = 'T2') = '4', 'T2 shows its 4 real orders, not the test, unfinished, practice or taken-stock ones');
 SELECT pg_temp.check((SELECT (j->>'paying_now')::int = 1 AND (j->>'paying_4w_ago')::int = 1 FROM b), 'one shop pays now, one paid four weeks ago');
 SELECT pg_temp.check((SELECT jsonb_array_length(j->'shops') = 4 FROM b), 'the open shops: A, T1, T2, T3');
 SELECT pg_temp.check((SELECT bool_and((x->>'paying')::boolean = (x->>'name' = 'T2')) FROM b, jsonb_array_elements(j->'shops') x), 'only T2 is paying');

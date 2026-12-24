@@ -347,6 +347,13 @@ export const getActualNotes = (notes?: string | null) => {
 export const showReorderNote = (notes: string, label: (orderId: string) => string) =>
     notes.replace(/Reorder from #(\S+)/, (_, orderId: string) => label(orderId));
 
+/**
+ * A close reason as people read it. The merge function stores its own code
+ * (`duplicate_merged`) where the team's reasons store their label.
+ */
+export const orderReasonText = (reason: string, t: (key: string) => string): string =>
+    reason === "duplicate_merged" ? t("orders.reason.duplicateMerged") : reason;
+
 export const getOrderReasonInfo = (order: Partial<Order>, isReturn: boolean = false) => {
     const hasReason = order.rejection_reason;
     const isRejected = order.status === 'rejected';

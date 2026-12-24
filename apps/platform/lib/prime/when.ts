@@ -26,3 +26,16 @@ export function primeReasonText(note: { reason: string | null; until: string | n
     const parts = [note.reason, note.until ? t("orders.prime.postponedUntil", { date: note.until }) : null].filter((p): p is string => p !== null);
     return parts.length > 0 ? t("orders.prime.primeSays", { reason: parts.join(" · ") }) : null;
 }
+
+/** A day Prime named (YYYY-MM-DD) in words: «اليوم», «باجر», else the date like everywhere in the app. */
+export function primeDayLabel(day: string, t: Translate, language: Locale, now: number = Date.now()): string {
+    const today = baghdadDayKey(now);
+    if (day === today) return t("prime.day.today");
+    if (day === addDaysToDayKey(today, 1)) return t("prime.day.tomorrow");
+    return formatPrimeDay(day, language, now);
+}
+
+/** A day Prime named (YYYY-MM-DD) as «25 كانون الأول». */
+export function formatPrimeDay(day: string, language: Locale, now: number = Date.now()): string {
+    return formatBaghdadShortDate(`${day}T12:00:00+03:00`, language, new Date(now));
+}

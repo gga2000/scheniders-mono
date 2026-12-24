@@ -20,7 +20,7 @@ type When = "none" | "hour" | "tomorrow" | "own";
 const WHEN: ReadonlyArray<{ value: Exclude<When, "own">; en: string; ar: string }> = [
   { value: "none", en: "No time", ar: "بلا وقت" },
   { value: "hour", en: "In an hour", ar: "بعد ساعة" },
-  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باجر 10:00" },
+  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باچر 10:00" },
 ];
 
 const EVERY: ReadonlyArray<{ value: RepeatEvery | "once"; en: string; ar: string }> = [
@@ -51,7 +51,7 @@ export function GiveTaskDialog({ personId, people, onClose }: GiveTaskDialogProp
   const t = useT();
   return (
     <Dialog open={personId !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[480px]">
+      <DialogContent className="max-w-[480px] md:max-w-[480px]">
         <DialogTitle className="flex items-center gap-2 text-[17px]">
           <Flag className="h-4 w-4 text-amber-600" aria-hidden="true" />
           {t("Give a task", "انطي شغلة")}
@@ -98,7 +98,7 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
   });
 
   const field =
-    "w-full rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground/45 focus:border-foreground/40";
+    "w-full rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40";
 
   return (
     <form
@@ -210,14 +210,19 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
         )}
       </fieldset>
       <ErrorLine error={give.error} />
-      <button
-        type="submit"
-        disabled={!ready || give.isPending}
-        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#1E1E1E] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#2D2D2D] disabled:opacity-50 dark:bg-white dark:text-[#1E1E1E]"
-      >
-        {give.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-        {name ? t(`Give it to ${name}`, `انطيها لـ ${name}`) : t("Give it", "انطيها")}
-      </button>
+      <div className="flex justify-end gap-2 pt-1">
+        <button type="button" onClick={onDone} disabled={give.isPending} className="h-10 rounded-xl px-4 text-[14px] font-semibold text-foreground/70 transition-colors hover:bg-foreground/5 hover:text-foreground">
+          {t("Cancel", "إلغاء")}
+        </button>
+        <button
+          type="submit"
+          disabled={!ready || give.isPending}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#1E1E1E] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#2D2D2D] disabled:bg-foreground/10 disabled:text-foreground/60 dark:bg-white dark:text-[#1E1E1E] dark:disabled:bg-foreground/10 dark:disabled:text-foreground/60"
+        >
+          {give.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          {name ? t(`Give it to ${name}`, `انطيها لـ ${name}`) : t("Give it", "انطيها")}
+        </button>
+      </div>
     </form>
   );
 }

@@ -5,18 +5,17 @@
 // perfume store's own photos: the big top photo, the two category cards
 // and the about photo. A shop of another trade gets photos of its own
 // trade in those four spots instead (Ali, 18 Dec 2026), so a toy shop
-// does not open on a perfume bottle. They are still starter photos: they
+// does not open on a perfume bottle. The about page's top card, which the
+// original store leaves plain, gets a photo too, perfume shops included. They are still starter photos: they
 // sit under tenant-assets/store-templates/, so the editor asks the merchant
 // to swap them for their own (findStarterPhotos in @scheniders/shared).
 //
-// Made cheaply with AI (Z Image via Higgsfield) for the top and about
-// photos; the category cards are crops of the trade's example product
-// photos (apps/storefront/public/example-products). Coffee and food use
-// example photos in all four spots. Names carry a content hash, so a new
-// photo is a new file and no cache ever serves the old one.
+// Made cheaply with AI (Muse Image 2.0 via Higgsfield, 24 Dec 2026), one
+// photo per spot. Names carry a content hash, so a new photo is a new file:
+// no cache serves the old one, and a store already using the old one keeps it.
 // =====================================================================
 
-import type { StoreConfigV2 } from "@scheniders/shared";
+import { findStarterPhotos, type StoreConfigV2 } from "@scheniders/shared";
 import { SIGNATURE_STARTER_PHOTOS } from "./scheniders-signature";
 
 const P =
@@ -31,66 +30,87 @@ export interface PackStarterPhotos {
 /** By content pack id. The perfume pack keeps the original store's photos. */
 export const PACK_STARTER_PHOTOS: Readonly<Record<string, PackStarterPhotos>> = {
     kids: {
-        hero: `${P}kids/hero-15c7441363.webp`,
-        about: `${P}kids/about-6744f772e4.webp`,
-        spotlights: [`${P}kids/spot-1-05550383a6.webp`, `${P}kids/spot-2-5b207c2d39.webp`],
+        hero: `${P}kids/hero-9cf7b97af3.webp`,
+        about: `${P}kids/about-37403297ef.webp`,
+        spotlights: [`${P}kids/spot-1-36ca3ac636.webp`, `${P}kids/spot-2-fa6a97f977.webp`],
     },
     booking: {
-        hero: `${P}booking/hero-98870c4871.webp`,
-        about: `${P}booking/about-aab4bd8cfc.webp`,
-        spotlights: [`${P}booking/spot-1-0f9f1b4883.webp`, `${P}booking/spot-2-4937c0fda2.webp`],
+        hero: `${P}booking/hero-46890e141f.webp`,
+        about: `${P}booking/about-274b772768.webp`,
+        spotlights: [`${P}booking/spot-1-782863cd12.webp`, `${P}booking/spot-2-a29851c142.webp`],
     },
     coffee: {
-        hero: `${P}coffee/hero-249ca01a89.webp`,
-        about: `${P}coffee/about-a528e79b1a.webp`,
-        spotlights: [`${P}coffee/spot-1-41e90abecd.webp`, `${P}coffee/spot-2-1128cfdd38.webp`],
+        hero: `${P}coffee/hero-b35ae7eb68.webp`,
+        about: `${P}coffee/about-88f1a38530.webp`,
+        spotlights: [`${P}coffee/spot-1-976fa7ff6c.webp`, `${P}coffee/spot-2-796966f569.webp`],
     },
     fashion: {
-        hero: `${P}fashion/hero-3e3494c2cc.webp`,
-        about: `${P}fashion/about-15e2a2336a.webp`,
-        spotlights: [`${P}fashion/spot-1-05ddf6345c.webp`, `${P}fashion/spot-2-528841921d.webp`],
+        hero: `${P}fashion/hero-3c43c621f7.webp`,
+        about: `${P}fashion/about-d6718f4780.webp`,
+        spotlights: [`${P}fashion/spot-1-89b2601d46.webp`, `${P}fashion/spot-2-9617c85165.webp`],
     },
     beauty: {
-        hero: `${P}beauty/hero-1062b3dff3.webp`,
-        about: `${P}beauty/about-f03007d200.webp`,
-        spotlights: [`${P}beauty/spot-1-e9023440e2.webp`, `${P}beauty/spot-2-1b5faafb31.webp`],
+        hero: `${P}beauty/hero-c1de727f91.webp`,
+        about: `${P}beauty/about-17bd65bcbf.webp`,
+        spotlights: [`${P}beauty/spot-1-86aff61986.webp`, `${P}beauty/spot-2-040deeb7a5.webp`],
     },
     electronics: {
-        hero: `${P}electronics/hero-c6c8479f9a.webp`,
-        about: `${P}electronics/about-852af6180b.webp`,
-        spotlights: [`${P}electronics/spot-1-4dc11ee628.webp`, `${P}electronics/spot-2-e6e075e4bb.webp`],
+        hero: `${P}electronics/hero-ea14807fb0.webp`,
+        about: `${P}electronics/about-ad6dabc663.webp`,
+        spotlights: [`${P}electronics/spot-1-016d361699.webp`, `${P}electronics/spot-2-89cd03704b.webp`],
     },
     food: {
-        hero: `${P}food/hero-53295d9b60.webp`,
-        about: `${P}food/about-eb1f8ad404.webp`,
-        spotlights: [`${P}food/spot-1-d20e5d17bf.webp`, `${P}food/spot-2-f5e8b3727d.webp`],
+        hero: `${P}food/hero-76c7144c2c.webp`,
+        about: `${P}food/about-220a175bab.webp`,
+        spotlights: [`${P}food/spot-1-c6c201987b.webp`, `${P}food/spot-2-5c4ae69c71.webp`],
     },
     services: {
-        hero: `${P}services/hero-ddc6721606.webp`,
-        about: `${P}services/about-710fa29d1e.webp`,
-        spotlights: [`${P}services/spot-1-10441c5e00.webp`, `${P}services/spot-2-4cdab63dd7.webp`],
+        hero: `${P}services/hero-3e0b7083ac.webp`,
+        about: `${P}services/about-4e4f3d1b3f.webp`,
+        spotlights: [`${P}services/spot-1-6da3af8db2.webp`, `${P}services/spot-2-feb85018ae.webp`],
     },
     furniture: {
-        hero: `${P}furniture/hero-047c5df1ac.webp`,
-        about: `${P}furniture/about-45a78a061c.webp`,
-        spotlights: [`${P}furniture/spot-1-0a3720fe94.webp`, `${P}furniture/spot-2-80e9c21c4c.webp`],
+        hero: `${P}furniture/hero-79263c4e2d.webp`,
+        about: `${P}furniture/about-c3fe3095a8.webp`,
+        spotlights: [`${P}furniture/spot-1-39584b1fd2.webp`, `${P}furniture/spot-2-ff1768b81c.webp`],
     },
     gifts: {
-        hero: `${P}gifts/hero-2084346d18.webp`,
-        about: `${P}gifts/about-93c175664a.webp`,
-        spotlights: [`${P}gifts/spot-1-e9d3393ffe.webp`, `${P}gifts/spot-2-65297daf69.webp`],
+        hero: `${P}gifts/hero-994cee48bb.webp`,
+        about: `${P}gifts/about-b45d44467c.webp`,
+        spotlights: [`${P}gifts/spot-1-ea009e9e7d.webp`, `${P}gifts/spot-2-ba741e4db8.webp`],
     },
     general: {
-        hero: `${P}general/hero-9336efd8a4.webp`,
-        about: `${P}general/about-59d4a4ebd0.webp`,
-        spotlights: [`${P}general/spot-1-1abb496210.webp`, `${P}general/spot-2-f56ca224c8.webp`],
+        hero: `${P}general/hero-ec17c44588.webp`,
+        about: `${P}general/about-390b03a40d.webp`,
+        spotlights: [`${P}general/spot-1-1609382bfd.webp`, `${P}general/spot-2-f7a46e82b4.webp`],
     },
 };
 
-/** The photos for a pack id; the beauty showcase reads as beauty. */
-export function packStarterPhotos(packId: string | undefined): PackStarterPhotos | undefined {
+/** The photo behind the about page's top card, by content pack id. */
+export const PACK_ABOUT_PAGE_PHOTOS: Readonly<Record<string, string>> = {
+    kids: `${P}kids/about-page-103d16ebce.webp`,
+    booking: `${P}booking/about-page-7248d9238a.webp`,
+    coffee: `${P}coffee/about-page-13bad023bd.webp`,
+    fashion: `${P}fashion/about-page-3c69403d80.webp`,
+    beauty: `${P}beauty/about-page-c81f1b2c87.webp`,
+    electronics: `${P}electronics/about-page-02299ab64f.webp`,
+    food: `${P}food/about-page-163931efa3.webp`,
+    services: `${P}services/about-page-5167cf1f2f.webp`,
+    furniture: `${P}furniture/about-page-1beeb1fd9d.webp`,
+    gifts: `${P}gifts/about-page-7322623370.webp`,
+    general: `${P}general/about-page-6e8ffb2ebf.webp`,
+    perfume: `${P}perfume/about-page-1b34c95c92.webp`,
+};
+
+/** A pack's entry; the beauty showcase reads as beauty. */
+function forPack<T>(table: Readonly<Record<string, T>>, packId: string | undefined): T | undefined {
     if (!packId) return undefined;
-    return PACK_STARTER_PHOTOS[packId] ?? (packId.startsWith("beauty") ? PACK_STARTER_PHOTOS.beauty : undefined);
+    return table[packId] ?? (packId.startsWith("beauty") ? table.beauty : undefined);
+}
+
+/** The four home photos for a pack id. */
+export function packStarterPhotos(packId: string | undefined): PackStarterPhotos | undefined {
+    return forPack(PACK_STARTER_PHOTOS, packId);
 }
 
 function swapDeep(value: unknown, swaps: ReadonlyMap<string, string>): unknown {
@@ -105,9 +125,18 @@ function swapDeep(value: unknown, swaps: ReadonlyMap<string, string>): unknown {
 /**
  * Put the pack's own photos where the config still shows the original
  * store's, IN PLACE. Any other photo (a merchant's own, another look's)
- * is left alone, so it is safe on a store already in use.
+ * is left alone, so it is safe on a store already in use. The about page's
+ * top card is filled only in a look that opens on starter photos: a look
+ * that ships without photos stays without them.
  */
 export function applyPackStarterPhotos(cfg: StoreConfigV2, packId: string | undefined): void {
+    const aboutPage = forPack(PACK_ABOUT_PAGE_PHOTOS, packId);
+    if (aboutPage && findStarterPhotos(cfg).length > 0) {
+        const about = cfg.pages.find((p) => p.page_id === "about");
+        const card = about?.sections.find((s) => s.type === "hero_card_float");
+        if (card && !card.base.bg_image_url) card.base = { ...card.base, bg_image_url: aboutPage };
+    }
+
     const photos = packStarterPhotos(packId);
     if (!photos) return;
     const swaps = new Map<string, string>([

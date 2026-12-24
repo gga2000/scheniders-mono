@@ -18,23 +18,27 @@
 "use client";
 
 import { useId } from "react";
-import { resolveI18n } from "@scheniders/shared";
+import { isBookableService, resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
-import { ChunkyButton, MaterialIcon, Section, WhatsAppButton } from "./helpers/primitives";
+import { ChunkyButton, ChunkyLink, MaterialIcon, Section, WhatsAppButton } from "./helpers/primitives";
 import { SchneidersProductCard } from "./helpers/product-card";
 import { PricePillCard } from "./helpers/price-pill-card";
+import { isBuyable } from "./helpers/stock";
 import { useStoreBase } from "./helpers/store-context";
+import { FIELD_BORDER } from "./helpers/utils";
 import { formatCount } from "./helpers/format";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import type { SectionRenderContext } from "./_types";
 import type { Product } from "./types";
 import { filterByQuery } from "./helpers/product-search";
 import type { Props } from "./search_results_grid";
+import { withCurrentSearchCopy } from "./search_results_grid.copy";
 
 const STRINGS = {
-  searchLabel: { en: "Search products", ar: "ابحث عن منتج", ku: "بۆ بەرهەم بگەڕێ" },
+  searchLabel: { en: "Search products", ar: "دوّر على منتج", ku: "بۆ بەرهەم بگەڕێ" },
   searchButton: { en: "Search", ar: "بحث", ku: "گەڕان" },
-  searchedFor: { en: "Searched for", ar: "بحثت عن", ku: "گەڕایت بۆ" },
+  searchedFor: { en: "You searched for", ar: "دوّرت على", ku: "گەڕایت بۆ" },
+  allProducts: { en: "All products", ar: "شوف كل المنتجات", ku: "هەموو بەرهەمەکان" },
   helpTitle: {
     en: "Can't find what you want?",
     ar: "ما لكيت اللي تدوّر عليه؟",
@@ -65,7 +69,11 @@ export function filterProductsByQuery(
   query: string,
   locale: LocaleCode = "ar",
 ): Product[] {
-  return filterByQuery(products, query, locale);
+  // What can be bought comes first, as on the products page; the matcher's
+  // order holds within each half.
+  const matches = filterByQuery(products, query, locale);
+  const buyable = (p: Product) => isBookableService(p) || isBuyable(p);
+  return [...matches.filter(buyable), ...matches.filter((p) => !buyable(p))];
 }
 
 function resultsLine(count: number, query: string, locale: LocaleCode): string {
@@ -77,7 +85,7 @@ function resultsLine(count: number, query: string, locale: LocaleCode): string {
         })
       : formatCount(count, locale, {
           one: "نتيجة واحدة لـ",
-          two: "نتيجتان لـ",
+          two: "نتيجتين لـ",
           few: "{count} نتائج لـ",
           many: "{count} نتيجة لـ",
           other: "{count} نتيجة لـ",
@@ -123,12 +131,13 @@ function HelpCard({
 }
 
 export function SearchResultsGridRender({
-  props,
+  props: stored,
   ctx,
 }: {
   props: Props;
   ctx: SectionRenderContext;
 }) {
+  const props = withCurrentSearchCopy(stored);
   const locale = ctx.runtime.locale;
   const base = useStoreBase();
   const searchId = useId();
@@ -172,7 +181,7 @@ export function SearchResultsGridRender({
         className="min-w-0 flex-1 px-3 py-3 font-body text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
         style={{
           backgroundColor: "var(--bk-surface, #ffffff)",
-          border: INK_BORDER,
+          border: FIELD_BORDER,
           borderRadius: "var(--bk-radius-input, 0.75rem)",
           color: "var(--bk-ink, #1a1a1a)",
         }}
@@ -216,8 +225,23 @@ export function SearchResultsGridRender({
               {resolveI18n(STRINGS.searchedFor, locale)}: "{query}"
             </p>
           )}
+          {/* One card, two ways on: the catalogue, or a person. */}
+          <div className="mt-bk-md flex flex-col items-center gap-bk-xs">
+            <ChunkyLink href={`${base}/products`} bg="cream" size="md">
+              {resolveI18n(STRINGS.allProducts, locale)}
+            </ChunkyLink>
+            {phone && (
+              <>
+                <p className="mt-bk-xs font-body text-sm text-bk-ink-soft">
+                  {resolveI18n(STRINGS.helpBody, locale)}
+                </p>
+                <WhatsAppButton href={`https://wa.me/${whatsappDigits(phone)}`} tone="outline">
+                  {resolveI18n(STRINGS.askUs, locale)}
+                </WhatsAppButton>
+              </>
+            )}
+          </div>
         </div>
-        <HelpCard locale={locale} phone={phone} />
       </Section>
     );
   }

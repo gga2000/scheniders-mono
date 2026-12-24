@@ -159,7 +159,8 @@ export async function GET(
     return new NextResponse(render(entries), {
         headers: {
             "Content-Type": "application/xml; charset=utf-8",
-            "Cache-Control": "public, max-age=0, s-maxage=3600",
+            // The merchant's draft view is theirs alone and never shared.
+            "Cache-Control": tenant.is_draft_view ? "private, no-store" : "public, max-age=0, s-maxage=3600",
         },
     });
 }

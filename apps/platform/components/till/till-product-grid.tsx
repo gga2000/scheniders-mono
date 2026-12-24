@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Flame, Heart, Package, ScanLine, TrendingDown, Wind, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
@@ -187,7 +188,7 @@ export function TillProductGrid({ products, loading, overview, sound, compact, o
                     {low.length > 0 && (
                         <Chip on={filter === "low"} onClick={() => setFilter("low")}>
                             <TrendingDown className="h-4 w-4" aria-hidden="true" />
-                            {t("till.sell.low", { n: low.length })}
+                            <bdi>{t("till.sell.low", { n: low.length })}</bdi>
                         </Chip>
                     )}
                     {inUse.length > 0 && (
@@ -247,7 +248,7 @@ export function TillProductGrid({ products, loading, overview, sound, compact, o
                             <section aria-label={t("till.sell.best")} className="flex flex-col gap-2">
                                 <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
                                     <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                                    {t("till.sell.bestHere")}
+                                    <bdi>{t("till.sell.bestHere")}</bdi>
                                 </h2>
                                 {/* One row only, so the full grid starts above the fold; the chip shows them all. */}
                                 <div className="grid grid-cols-4 gap-2">
@@ -258,7 +259,7 @@ export function TillProductGrid({ products, loading, overview, sound, compact, o
                             </section>
                         )}
                         {matches.length === 0 ? (
-                            <p className="py-10 text-center text-sm text-muted">{products.length ? t("till.sell.noMatch") : t("till.sell.noProducts")}</p>
+                            <p className="py-10 text-center text-sm text-muted"><bdi>{products.length ? t("till.sell.noMatch") : t("till.sell.noProducts")}</bdi></p>
                         ) : (
                             <section aria-label={t("till.sell.allProducts")} className="flex flex-col gap-2">
                                 {showBestRow && shown.length > 0 && <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{t("till.sell.moreProducts")}</h2>}
@@ -355,7 +356,7 @@ function QuickKey({ product, onPick }: { product: TillProduct; onPick: (el: HTML
         >
             <span ref={ref} className="relative block h-[60px] w-[60px] shrink-0 overflow-hidden rounded-xl bg-[var(--card-border)]/25">
                 {product.image_url ? (
-                    <img src={product.image_url} alt="" loading="lazy" className={cn("h-full w-full object-cover")} />
+                    <ThumbImg size={60} src={product.image_url} alt="" loading="lazy" className={cn("h-full w-full object-cover")} />
                 ) : (
                     <span className="flex h-full items-center justify-center text-muted">
                         <Package className="h-5 w-5" aria-hidden="true" />
@@ -386,7 +387,8 @@ function ProductCard({ product, compact, onPick }: { product: TillProduct; compa
         >
             <span ref={photo} className={cn("relative block w-full overflow-hidden bg-[var(--card-border)]/25", compact ? "aspect-[16/9]" : "aspect-[4/3]")}>
                 {product.image_url ? (
-                    <img
+                    <ThumbImg
+                        size={260}
                         src={product.image_url}
                         alt=""
                         loading="lazy"
@@ -400,7 +402,7 @@ function ProductCard({ product, compact, onPick }: { product: TillProduct; compa
                 <InCartBadge n={product.in_cart ?? 0} className="right-2 top-2 px-2.5 py-1 text-xs" />
                 {sizes > 1 && (
                     <span className="absolute left-2 top-2 rounded-full bg-[#1E1E1E]/80 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
-                        {t("till.sell.sizes", { n: sizes })}
+                        <bdi>{t("till.sell.sizes", { n: sizes })}</bdi>
                     </span>
                 )}
             </span>
@@ -425,7 +427,7 @@ function VariantPicker({ product, onPick, onClose }: { product: TillProduct; onP
             <DialogContent className="md:max-w-md">
                 <DialogHeader>
                     <DialogTitle dir="auto" className="text-left">{product.name}</DialogTitle>
-                    <DialogDescription>{t("till.sell.pickSize")}</DialogDescription>
+                    <DialogDescription><bdi>{t("till.sell.pickSize")}</bdi></DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-2">
                     {product.variants.map((v) => (
@@ -438,7 +440,7 @@ function VariantPicker({ product, onPick, onClose }: { product: TillProduct; onP
                             <span>
                                 <span className="block text-base font-semibold text-foreground" dir="auto">{v.name}</span>
                                 <span className={cn("block text-xs", v.available === 0 ? "text-red-600" : "text-muted")}>
-                                    {v.available === 0 ? t("till.sell.out") : t("till.sell.left", { n: v.available })}
+                                    <bdi>{v.available === 0 ? t("till.sell.out") : t("till.sell.left", { n: v.available })}</bdi>
                                 </span>
                             </span>
                             <span className="text-lg font-bold tabular-nums text-foreground">{formatIqdNumber(v.price)}</span>
@@ -475,7 +477,7 @@ function StockTag({ product }: { product: TillProduct }) {
                 out ? "bg-[#FDE7EA] px-2 py-0.5 font-bold text-[#991B1B]" : low ? "bg-[#FEF3C7] px-2 py-0.5 font-bold text-[#92400E]" : "font-medium text-muted",
             )}
         >
-            {allInCart ? t("till.sell.allInCart") : out ? t("till.sell.out") : t("till.sell.left", { n: product.available })}
+            <bdi>{allInCart ? t("till.sell.allInCart") : out ? t("till.sell.out") : t("till.sell.left", { n: product.available })}</bdi>
         </span>
     );
 }

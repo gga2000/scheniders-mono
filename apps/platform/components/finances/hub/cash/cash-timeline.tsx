@@ -7,6 +7,7 @@ import {
 import { formatIqdCompact } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
 import { SectionCard } from "../primitives/section-card";
+import { axisDate } from "../primitives/axis-date";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
 import type { CashPositionResult } from "@/hooks/use-cash-position";
 
@@ -28,7 +29,7 @@ export function CashTimeline({ data }: Props) {
         >
             {!hasData ? (
                 <div className="h-48 flex items-center justify-center text-sm text-muted">
-                    {t("finances.cash.timelineEmpty")}
+                    <bdi>{t("finances.cash.timelineEmpty")}</bdi>
                 </div>
             ) : (
                 <div className="h-64 -mx-2">
@@ -91,7 +92,7 @@ export function CashTimeline({ data }: Props) {
 function shortDate(key: string, locale: string): string {
     if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
         const d = new Date(key);
-        return d.toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" });
+        return axisDate(d, locale, { month: "short", day: "numeric" });
     }
     return key;
 }

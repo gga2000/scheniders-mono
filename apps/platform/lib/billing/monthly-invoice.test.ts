@@ -6,6 +6,7 @@ import {
     chargeKind,
     monthlyInvoiceDocument,
     monthRange,
+    openingBalanceFrom,
     recentMonths,
     type InvoiceTransaction,
 } from "./monthly-invoice";
@@ -156,6 +157,57 @@ describe("buildMonthlyInvoice", () => {
         expect(chargeKind("Something new")).toBe("other");
         expect(chargeKind(null)).toBe("other");
         expect(chargeKind("Order charge")).toBe("orderCharge");
+    });
+});
+
+describe("invoice sums on rows that share one time (written before 24 Dec 2026)", () => {
+    it("closes on opening + the month's amounts, whatever order tied rows come in", () => {
+        // A top-up that paid the month: one transaction, one created_at.
+        const topup = tx({ type: "topup", amount_iqd: 25_000, balance_after_iqd: 25_000, payment_method: "qi_card" });
+        const month = tx({ amount_iqd: -9000, balance_after_iqd: 16_000, description: "Monthly subscription - starter plan" });
+        for (const transactions of [[topup, month], [month, topup]]) {
+            const inv = buildMonthlyInvoice({ month: "2026-11", storeName: "s", displayId: 1, openingBalance: 0, transactions });
+            expect(inv.closingBalance).toBe(16_000);
+        }
+    });
+
+    it("opens on the newest row with a time of its own, plus the rows after it", () => {
+        const rows = [
+            { amount_iqd: 25_000, balance_after_iqd: 25_500, created_at: "2026-10-30T10:00:00Z" },
+            { amount_iqd: -9000, balance_after_iqd: 16_500, created_at: "2026-10-30T10:00:00Z" },
+            { amount_iqd: -55, balance_after_iqd: 500, created_at: "2026-10-29T10:00:00Z" },
+        ];
+        expect(openingBalanceFrom(rows, false)).toBeNull(); // the last read row may be tied with the next one
+        expect(openingBalanceFrom([...rows, { amount_iqd: 555, balance_after_iqd: 555, created_at: "2026-10-28T10:00:00Z" }], false)).toBe(16_500);
+        expect(openingBalanceFrom(rows, true)).toBe(16_500);
+        expect(openingBalanceFrom(rows.slice(0, 2), true)).toBe(16_000); // the whole ledger: its sum
+        expect(openingBalanceFrom([], true)).toBe(0);
+    });
+});
+
+describe("a top-up our staff took back", () => {
+    const inv = buildMonthlyInvoice({
+        month: "2026-11",
+        storeName: "s",
+        displayId: 1,
+        openingBalance: 1000,
+        transactions: [
+            tx({ type: "topup", amount_iqd: 50_000, balance_after_iqd: 51_000, payment_method: "manual" }),
+            tx({ type: "adjustment", amount_iqd: -50_000, balance_after_iqd: 1000, description: "Taken back: wrong shop", reference_id: "take_back:t1", created_at: "2026-11-05T10:05:00Z" }),
+            tx({ amount_iqd: -55, balance_after_iqd: 945, description: "Delivered order 1", created_at: "2026-11-06T10:00:00Z" }),
+        ],
+    });
+
+    it("is its own wallet line, never a fee", () => {
+        expect(inv.charged).toBe(55);
+        expect(inv.lines).toEqual([{ kind: "delivered", count: 1, total: 55 }]);
+        expect(inv.takenBack).toBe(50_000);
+        expect(inv.closingBalance).toBe(945);
+        const html = monthlyInvoiceDocument(inv);
+        expect(html).toContain("شحن رجعناه");
+        expect(html).toContain("−50,000 د.ع");
+        expect(html).not.toContain("wrong shop");
+        expect(html).not.toContain("رسوم أخرى");
     });
 });
 

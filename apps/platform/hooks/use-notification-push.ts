@@ -19,10 +19,8 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
 import { useWebPush } from "@/hooks/chat/use-web-push";
+import { ALL_CATEGORIES, pushPrefKey, pushSignUpsKey, readPushPref, readPushSignUps } from "@/lib/frame-reads";
 import { diag } from "@/lib/diag";
-
-/** Applies to every category; per-category overrides live alongside it. */
-const ALL_CATEGORIES = "*";
 
 export type PushAvailability =
     /** Ready to be switched on (or already on). */
@@ -58,7 +56,7 @@ export function useNotificationPush(): NotificationPushState {
     const qc = useQueryClient();
     const push = useWebPush();
 
-    const key = ["notification-push-pref", user?.id, tenantId] as const;
+    const key = pushPrefKey(user?.id, tenantId);
     const identified = !!user?.id && !!tenantId;
     const held = useSideReadsHeld();
 
@@ -68,32 +66,18 @@ export function useNotificationPush(): NotificationPushState {
         staleTime: 60_000,
         queryFn: async (): Promise<boolean> => {
             if (!user?.id || !tenantId) return true;
-            const { data, error } = await supabase
-                .from("notification_prefs")
-                .select("push")
-                .eq("user_id", user.id)
-                .eq("tenant_id", tenantId)
-                .eq("category", ALL_CATEGORIES)
-                .maybeSingle();
-            if (error) throw error;
-            // No row means nothing has been muted yet.
-            return data ? data.push : true;
+            return readPushPref(supabase, user.id, tenantId);
         },
     });
 
     // Sign-ups this person has anywhere, by the address each was made on.
-    const { data: origins = [] } = useQuery({
-        queryKey: ["push-subscription-origins", user?.id] as const,
+    const { data: signUps } = useQuery({
+        queryKey: pushSignUpsKey(user?.id),
         enabled: identified && !held,
         staleTime: 60_000,
-        queryFn: async (): Promise<(string | null)[]> => {
+        queryFn: async (): Promise<{ origin: string | null; endpoint: string }[]> => {
             if (!user?.id) return [];
-            const { data, error } = await supabase
-                .from("chat_push_subscriptions")
-                .select("origin")
-                .eq("user_id", user.id);
-            if (error) throw error;
-            return (data ?? []).map((r) => r.origin);
+            return readPushSignUps(supabase, user.id);
         },
     });
 
@@ -137,9 +121,14 @@ export function useNotificationPush(): NotificationPushState {
                     ? "loading"
                     : "ready";
 
+    // The server may have dropped this browser's sign-up while the browser
+    // kept its own: a password reset does (api/auth/password). Then nothing
+    // arrives here, so it is off until turned on again. Unread counts as kept.
+    const signedUp = push.subscribed && (!signUps || signUps.some((s) => s.endpoint === push.endpoint));
+
     // Both halves must hold. A stale preference with no subscription is exactly
     // the state that made the old toggle lie.
-    const enabled = push.subscribed && prefEnabled;
+    const enabled = signedUp && prefEnabled;
     const busy = push.busy || writePref.isPending;
 
     const toggle = useCallback(() => {
@@ -153,14 +142,14 @@ export function useNotificationPush(): NotificationPushState {
             }
             // Subscribe first: if the user denies permission there is nothing to
             // record, and recording it anyway would recreate the original lie.
-            if (!push.subscribed) await push.enable();
+            if (!signedUp) await push.enable();
             writePref.mutate(true);
             void qc.invalidateQueries({ queryKey: ["push-subscription-origins", user?.id] });
         })();
-    }, [busy, availability, enabled, push, writePref, qc, user?.id]);
+    }, [busy, availability, enabled, signedUp, push, writePref, qc, user?.id]);
 
     const here = typeof window === "undefined" ? null : window.location.origin;
-    const onOldAddress = !push.subscribed && origins.some((o) => o !== here);
+    const onOldAddress = !push.subscribed && (signUps ?? []).some((s) => s.origin !== here);
 
     return {
         enabled,

@@ -1,3 +1,5 @@
+import { baghdadDayKey } from "@/lib/order-window";
+
 /** A day like "10 Nov 2026", in the app's language with Latin digits. */
 export function formatBillingDate(iso: string, language: string): string {
     return new Date(iso).toLocaleDateString(language === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", {
@@ -9,9 +11,17 @@ export function formatBillingDate(iso: string, language: string): string {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Whole days until `iso`, never below 0. */
-export function daysUntil(iso: string, now: number = Date.now()): number {
-    return Math.max(0, Math.ceil((new Date(iso).getTime() - now) / DAY_MS));
+/**
+ * Baghdad calendar days from today to the trial's last day: 0 when it ends
+ * today, 1 when it ends tomorrow. Rounding hours up made a trial ending at
+ * 18:00 today read "ends tomorrow". The banner, the top-bar chip and the plan
+ * card all count with this.
+ */
+export function trialCalendarDaysLeft(trialEndsAt: string | null): number | null {
+    if (!trialEndsAt) return null;
+    const end = Date.parse(trialEndsAt);
+    if (Number.isNaN(end)) return null;
+    return Math.round((Date.parse(baghdadDayKey(end)) - Date.parse(baghdadDayKey())) / DAY_MS);
 }
 
 /** Whether `iso` is already past. */

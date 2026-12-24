@@ -54,7 +54,7 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
     value: "staff",
     label: "Staff and settings",
     actions: [
-      "grant_admin_access", "remove_admin_access", "update_settings", "update_commission_config",
+      "grant_admin_access", "remove_admin_access", "alert_device_added", "update_settings", "update_commission_config",
       "update_signup_whatsapp", "link_prime", "export_data",
       "create_demo_store", "reset_demo_store", "open_demo_store",
       "save_merchant_view", "delete_merchant_view",
@@ -85,6 +85,18 @@ export function activityKind(action: string): ActivityKind | null {
     (kind) => kind.actions.includes(action) || kind.prefixes.some((prefix) => action.startsWith(prefix)),
   );
   return rule?.value ?? null;
+}
+
+/** Steps that take something away or stop a shop: the only red ones. */
+const STOPS: ReadonlySet<string> = new Set([
+  "delete_shop", "delete_lead", "delete_merchant_view", "remove_admin_access", "suspend", "bulk_suspend", "reject_topup_request", "take_back_topup",
+]);
+
+/** The colour of a step's mark in a list of steps: red when it stops or deletes, green for money, else quiet. */
+export function stepTone(action: string, details: Record<string, unknown> | null): "red" | "green" | "grey" {
+  if (STOPS.has(action)) return "red";
+  if (action === "status_change" && (details?.status === "suspended" || details?.status === "cancelled")) return "red";
+  return activityKind(action) === "money" ? "green" : "grey";
 }
 
 /**

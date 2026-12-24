@@ -75,7 +75,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
     const items = getItemsDisplay(order.items || []);
     const itemsText = items.length > 0
         ? items.map((i) => `${i.name}${i.quantity > 1 ? ` ×${i.quantity}` : ""}`).join(", ")
-        : "No products";
+        : t("orders.mobile.noItems");
 
     const isValidPhone = validatePhoneDetailed(order.phone).isValid;
     const phone2 = order.secondary_phone;
@@ -409,7 +409,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                                         : "bg-gray-200 text-gray-400 cursor-not-allowed",
                                     needsFollowUp && isValidPhone2 && "ring-2 ring-amber-400 ring-offset-1"
                                 )}
-                                aria-label="WhatsApp Secondary"
+                                aria-label={t("orders.mobile.waSecond")}
                             >
                                 <MessageCircle className="w-4 h-4" />
                             </button>
@@ -444,7 +444,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                                     : "bg-gray-200 text-gray-400 cursor-not-allowed",
                                 needsFollowUp && isValidPhone && "ring-2 ring-amber-400 ring-offset-1"
                             )}
-                            aria-label="WhatsApp Primary"
+                            aria-label={t("orders.mobile.waFirst")}
                         >
                             <MessageCircle className="w-4 h-4" />
                             {/* Contact count badge */}

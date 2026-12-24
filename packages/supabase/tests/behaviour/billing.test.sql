@@ -92,9 +92,9 @@ SELECT pg_temp.check(pg_temp.charges('10000000-0000-4000-8000-00000000000a') = 3
 
 -- 5. Returns are free: a refund parcel reaching refund_delivered, or a return
 --    order marked delivered, is never charged.
-INSERT INTO public.orders (id, tenant_id, order_id, status, is_return) VALUES
-  ('a0000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-00000000000a', 'RTN-1', 'return_pending', true),
-  ('a0000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-00000000000a', 'RTN-2', 'return_pending', true);
+INSERT INTO public.orders (id, tenant_id, order_id, status, is_return, original_order_id, price) VALUES
+  ('a0000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-00000000000a', 'RTN-1', 'return_pending', true, 'a0000000-0000-4000-8000-000000000001', -20000),
+  ('a0000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-00000000000a', 'RTN-2', 'return_pending', true, 'a0000000-0000-4000-8000-000000000002', 0);
 UPDATE public.orders SET status = 'refund_delivered' WHERE id = 'a0000000-0000-4000-8000-000000000003';
 UPDATE public.orders SET status = 'delivered' WHERE id = 'a0000000-0000-4000-8000-000000000005';
 SELECT pg_temp.check(pg_temp.charges('10000000-0000-4000-8000-00000000000a') = 3, 'returns are not charged');
@@ -148,3 +148,23 @@ INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES ('10000000-0000-4000-8
 INSERT INTO public.orders (tenant_id, order_id, status) VALUES ('10000000-0000-4000-8000-00000000000f', 'd1', 'delivered');
 SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-00000000000f') = 75000, 'demo store not charged');
 SELECT pg_temp.check(pg_temp.charges('10000000-0000-4000-8000-00000000000f') = 0, 'demo store has no fee row');
+
+-- 12. A sale with the return mark on it is charged: it collects money, or
+--     comes from no order (security audit, 24 Dec 2026, S-4).
+INSERT INTO public.tenants (id, plan, status) VALUES ('10000000-0000-4000-8000-000000000010', 'starter', 'active');
+INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES ('10000000-0000-4000-8000-000000000010', 1000);
+INSERT INTO public.orders (id, tenant_id, order_id, status, is_return, original_order_id, price) VALUES
+  ('a0000000-0000-4000-8000-000000000020', '10000000-0000-4000-8000-000000000010', 'm1', 'in_transit', true, 'a0000000-0000-4000-8000-000000000021', 25000),
+  ('a0000000-0000-4000-8000-000000000022', '10000000-0000-4000-8000-000000000010', 'm2', 'in_transit', true, NULL, 0);
+UPDATE public.orders SET status = 'delivered' WHERE tenant_id = '10000000-0000-4000-8000-000000000010';
+SELECT pg_temp.check(pg_temp.charges('10000000-0000-4000-8000-000000000010') = 2, 'a sale marked as a return is charged');
+
+-- 13. A fee is not given back while Prime says the parcel was delivered (E-07).
+INSERT INTO public.prime_shipments (order_id, shipment_status) VALUES ('a0000000-0000-4000-8000-000000000020', 'DELIVERED');
+UPDATE public.orders SET status = 'in_transit' WHERE id = 'a0000000-0000-4000-8000-000000000020';
+SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-000000000010') = 890, 'set back after Prime delivered it: the fee stays');
+UPDATE public.orders SET status = 'delivered' WHERE id = 'a0000000-0000-4000-8000-000000000020';
+SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-000000000010') = 890, 'and it is not charged twice');
+UPDATE public.prime_shipments SET shipment_status = 'FAILED_DELIVER_RETURNED_TO_SENDER' WHERE order_id = 'a0000000-0000-4000-8000-000000000020';
+UPDATE public.orders SET status = 'rejected' WHERE id = 'a0000000-0000-4000-8000-000000000020';
+SELECT pg_temp.check(pg_temp.balance('10000000-0000-4000-8000-000000000010') = 945, 'once Prime says it came back, the fee is given back');

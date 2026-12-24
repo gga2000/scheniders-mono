@@ -19,8 +19,10 @@ export function projectInTransit(
     calc: { grossSalary: number; carriedIn?: number; absenceDeduction: number; advancesTotal: number; penaltiesTotal: number },
     inTransitOrders: number,
     perOrderBonus: number,
+    /** Orders counted by the share the customer kept; equal to the count when none is partly refunded. */
+    paidUnits: number = inTransitOrders,
 ): InTransitProjection {
-    const extraOrderBonus = Math.round(inTransitOrders * perOrderBonus);
+    const extraOrderBonus = Math.round(paidUnits * perOrderBonus);
     const projectedNet = Math.max(
         0,
         calc.grossSalary + (calc.carriedIn ?? 0) + extraOrderBonus - calc.absenceDeduction - calc.advancesTotal - calc.penaltiesTotal,

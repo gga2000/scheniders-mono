@@ -29,15 +29,11 @@ const schema = z.object({
 type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "As seen in", ar: "ظهرنا في" },
+  heading_i18n: { en: "As seen in", ar: "وين حجوا عنا" },
   layout: "scroll",
-  logos: [
-    { name: "Iraq Vogue", image_url: "", href: undefined },
-    { name: "Niqash", image_url: "", href: undefined },
-    { name: "Al-Mada", image_url: "", href: undefined },
-    { name: "Karbala Daily", image_url: "", href: undefined },
-    { name: "Rudaw", image_url: "", href: undefined },
-  ],
+  // Empty on purpose: a press or partner name here would be a claim the
+  // merchant never made. The strip shows once they add their own.
+  logos: [],
 };
 
 function LogoCell({

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { staffActionText, staffLogSummary, toStaffAction } from "./staff-actions";
+import { detailsFor, staffActionText, staffLogSummary, toStaffAction } from "./staff-actions";
 
 describe("staffActionText", () => {
   it("uses the shop list's words for a shop step", () => {
@@ -21,7 +21,7 @@ describe("staffActionText", () => {
     const row = { shop_id: "t1", shop_number: 100166, shop_name: "فخارة", reason: "test shop", forced: false, counts: { orders: 1 } };
     expect(staffActionText("delete_shop", row)).toBe("Deleted shop #100166 فخارة for good");
     expect(staffActionText("delete_shop", {})).toBe("Deleted shop for good");
-    expect(staffLogSummary("delete_shop", row)).toBe("reason: test shop | forced: false");
+    expect(staffLogSummary("delete_shop", row)).toBe("Reason: test shop · Forced: no");
   });
 
   it("names the lead that was moved to another owner", () => {
@@ -109,8 +109,8 @@ describe("staffActionText", () => {
 // Round 11: the details column showed a look's session_id, a uuid nobody can read.
 describe("staffLogSummary", () => {
   it("shows up to two plain values in words", () => {
-    expect(staffLogSummary("any_step", { days: 7 })).toBe("days: 7");
-    expect(staffLogSummary("any_step", { rows: 40, kind: "leads", format: "csv" })).toBe("rows: 40 | kind: leads");
+    expect(staffLogSummary("any_step", { days: 7 })).toBe("Days: 7");
+    expect(staffLogSummary("any_step", { rows: 40, kind: "leads", format: "csv" })).toBe("Rows: 40 · Kind: leads");
   });
 
   // A converted trial's words name the days and the plan, so the reason comes first, never a raw plan key.
@@ -123,7 +123,7 @@ describe("staffLogSummary", () => {
         current_period_end: "2026-12-19T05:00:00+00:00",
         previous_period_end: "2026-11-22T05:00:00+00:00",
       }),
-    ).toMatch(/^reason: Paid in cash \| current period end: \S/);
+    ).toMatch(/^Reason: Paid in cash · Month ends: \S/);
   });
 
   it("does not repeat a logged call's outcome its words already say", () => {
@@ -136,7 +136,7 @@ describe("staffLogSummary", () => {
     expect(staffLogSummary("receipt_question", { request_id: receipt, topic: "unclear_photo" })).toBeNull();
     expect(
       staffLogSummary("set_transfer_number", { request_id: receipt, transfer_no: "445566", same_number_receipts: 1, other_shop_receipts: 1 }),
-    ).toBe("same number receipts: 1 | other shop receipts: 1");
+    ).toBe("Same number receipts: 1 · Other shop receipts: 1");
   });
 
   it("does not repeat a payment reminder's reason its words already say", () => {
@@ -148,8 +148,8 @@ describe("staffLogSummary", () => {
     expect(staffLogSummary("any_step", { session_id: "5f0c2c1e-0000-4000-8000-000000000001" })).toBeNull();
     expect(
       staffLogSummary("any_step", { setting: "industries", industry_id: "x", id: "y", fields: ["name"], was: null, change: "edited" }),
-    ).toBe("setting: industries | change: edited");
-    expect(staffLogSummary("any_step", { paid: true, said: "ok" })).toBe("paid: true | said: ok");
+    ).toBe("Setting: industries · Change: edited");
+    expect(staffLogSummary("any_step", { paid: true, said: "ok" })).toBe("Paid: yes · Said: ok");
   });
 
   // Round 12: an owner move (admin_change_leads) logs from and to as staff ids.
@@ -161,7 +161,7 @@ describe("staffLogSummary", () => {
         from: "9b1e2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d",
         to: "A0000000-0000-4000-8000-00000000000A",
       }),
-    ).toBe("merchant name: Kawkab");
+    ).toBe("Lead: Kawkab");
   });
 
   // An owner move's and a lead edit's own words name the lead: not twice.
@@ -169,19 +169,19 @@ describe("staffLogSummary", () => {
     const move = { merchant_name: "Kawkab", from: "9b1e2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d", to: null };
     expect(staffActionText("reassign_lead", move)).toBe("Moved a lead to another owner: Kawkab");
     expect(staffLogSummary("reassign_lead", move)).toBeNull();
-    expect(staffLogSummary("edit_lead", { merchant_name: "Kawkab", source: "form" })).toBe("source: form");
+    expect(staffLogSummary("edit_lead", { merchant_name: "Kawkab", source: "form" })).toBe("Source: form");
   });
 
   // Round 13: the summary repeated the step's own words ("Gave 7 free trial
-  // days" over "days: 7", an edit's old name, a pause that ended by itself).
+  // days" over "Days: 7", an edit's old name, a pause that ended by itself).
   it("leaves out what the step's own words already say", () => {
     const trial = { days: 7, reason: "Waiting for the bank", source: "single" };
     expect(staffActionText("extend_trial", trial)).toBe("Gave 7 free trial days");
-    expect(staffLogSummary("extend_trial", trial)).toBe("reason: Waiting for the bank");
+    expect(staffLogSummary("extend_trial", trial)).toBe("Reason: Waiting for the bank");
 
     const edit = { merchant_name: "Kawkab Baghdad", was: "Kawkab", fields: ["merchant_name"], source: "form" };
     expect(staffActionText("edit_lead", edit)).toBe("Edited a lead: Kawkab Baghdad, was Kawkab (name)");
-    expect(staffLogSummary("edit_lead", edit)).toBe("source: form");
+    expect(staffLogSummary("edit_lead", edit)).toBe("Source: form");
 
     const industry = { setting: "industries", change: "edited", name: "Beauty", was: "Cosmetics", fields: ["name"] };
     expect(staffActionText("update_settings", industry)).toBe("Edited industry Beauty, was Cosmetics (name)");
@@ -189,7 +189,7 @@ describe("staffLogSummary", () => {
 
     const lifted = { ended: true, status: "active" };
     expect(staffActionText("unpause_tenant", lifted)).toBe("Pause ended on its end date");
-    expect(staffLogSummary("unpause_tenant", lifted)).toBe("status: active");
+    expect(staffLogSummary("unpause_tenant", lifted)).toBe("Status: Active");
 
     const bulk = { action: "change_status", status: "contacted", changed: 3 };
     expect(staffLogSummary("bulk_leads", bulk)).toBeNull();
@@ -197,10 +197,10 @@ describe("staffLogSummary", () => {
 
   // Round 13: "source: single" under a trial gift was a code word.
   it("says how a step was made only when it was not one shop at a time", () => {
-    expect(staffLogSummary("extend_trial", { days: 7, source: "bulk", reason: "Eid" })).toBe("several shops at once | reason: Eid");
+    expect(staffLogSummary("extend_trial", { days: 7, source: "bulk", reason: "Eid" })).toBe("Several shops at once · Reason: Eid");
     expect(staffLogSummary("status_change", { status: "trial", source: "single" })).toBeNull();
     // A way the console does not know is kept as written.
-    expect(staffLogSummary("edit_lead", { merchant_name: "Kawkab", source: "form" })).toBe("source: form");
+    expect(staffLogSummary("edit_lead", { merchant_name: "Kawkab", source: "form" })).toBe("Source: form");
   });
 
   // Round 20: the shop paying its locked month turns renewal back on with one
@@ -208,26 +208,33 @@ describe("staffLogSummary", () => {
   it("says a renewal the shop turned back on by paying in words, never its code", () => {
     const paid = { auto_renew: true, source: "shop_paid", reason: "The shop paid its month from the lock screen" };
     expect(staffActionText("auto_renew_toggle", paid)).toBe("Monthly renewal turned on");
-    expect(staffLogSummary("auto_renew_toggle", paid)).toBe("reason: The shop paid its month from the lock screen");
+    expect(staffLogSummary("auto_renew_toggle", paid)).toBe("Reason: The shop paid its month from the lock screen");
   });
 
   it("keeps a value the words did not use", () => {
     // An older bulk row has no count, so its words are the general ones.
     expect(staffActionText("bulk_leads", { action: "assign" })).toBe("Changed several leads at once");
-    expect(staffLogSummary("bulk_leads", { action: "assign" })).toBe("action: assign");
+    expect(staffLogSummary("bulk_leads", { action: "assign" })).toBe("Action: assign");
     // Other settings than the industry list keep their name.
-    expect(staffLogSummary("update_settings", { setting: "payment_details" })).toBe("setting: payment_details");
+    expect(staffLogSummary("update_settings", { setting: "payment_details" })).toBe("Setting: payment details");
   });
 
   it("gives a time on the console's clock, and leaves out blank text", () => {
     vi.useFakeTimers({ now: new Date("2026-11-17T12:00:00Z") });
     try {
       expect(staffLogSummary("any_step", { paused_until: "2026-11-17T03:21:24.887769+00:00", note: " " })).toBe(
-        "paused until: Tue 17 Nov, 06:21",
+        "Paused until: Tue 17 Nov, 06:21",
       );
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("writes money, plans and roles in the console's words, never the database's", () => {
+    expect(staffLogSummary("top_up_wallet", { amount: 25000, previous_balance: 159500 })).toBe("25,000 IQD · Balance before: 159,500 IQD");
+    expect(staffLogSummary("plan_change", { from: "starter", to: "internal" })).toBe("From: Start · To: Internal (no billing)");
+    expect(staffLogSummary("grant_admin_access", { target_email: "a@b.co", admin_role: "support_staff" })).toBe("Colleague: a@b.co · Role: Support staff");
+    expect(staffActionText("reject_topup_request", null)).toBe("Refused a receipt");
   });
 
   it("is null for no details", () => {
@@ -247,5 +254,33 @@ describe("toStaffAction", () => {
   it("keeps a shop that is gone, without a name, and no shop for a console step", () => {
     expect(toStaffAction({ ...row, tenant_id: "s1", tenant: null }).shop).toEqual({ id: "s1", name: null });
     expect(toStaffAction({ ...row, tenant_id: null, tenant: null }).shop).toBeNull();
+  });
+});
+
+describe("detailsFor (security audit, 24 Dec)", () => {
+  const me = { id: "noor", role: "support_staff" as const };
+  const boss = { id: "ali", role: "super_admin" as const };
+  const task = { action: "staff_task_given", admin_user_id: "ali", details: { task_id: "t", to: "karrar", title: "Talk to Noor about pay" } };
+  const view = { action: "save_merchant_view", admin_user_id: "karrar", details: { view_id: "v", name: "Shops I may lose", shared: false } };
+
+  it("keeps a colleague's task title and private view name from support staff", () => {
+    expect(detailsFor(me, task)).toEqual({ task_id: "t", to: "karrar" });
+    expect(detailsFor(me, view)).toEqual({ view_id: "v", shared: false });
+    expect(detailsFor(me, { ...view, action: "delete_merchant_view" })).toEqual({ view_id: "v", shared: false });
+  });
+
+  it("shows them to a super admin, to the people in them, and when the view is shared", () => {
+    expect(detailsFor(boss, task)).toBe(task.details);
+    expect(detailsFor(boss, view)).toBe(view.details);
+    expect(detailsFor({ ...me, id: "karrar" }, task)).toBe(task.details);
+    expect(detailsFor({ ...me, id: "karrar" }, view)).toBe(view.details);
+    const shared = { ...view, details: { ...view.details, shared: true } };
+    expect(detailsFor(me, shared)).toBe(shared.details);
+  });
+
+  it("leaves every other row as it is", () => {
+    const row = { action: "extend_trial", admin_user_id: "ali", details: { days: 7, title: "x", name: "y" } };
+    expect(detailsFor(me, row)).toBe(row.details);
+    expect(detailsFor(me, { ...row, details: null })).toBeNull();
   });
 });

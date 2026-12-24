@@ -30,7 +30,7 @@ describe("useFinanceOverview profit", () => {
         ({ id: "o", status: "completed", price: 0, items: [], created_at: "2026-10-10T09:00:00.000Z", updated_at: "2026-10-10T09:00:00.000Z", ...over }) as Order;
     const interval = { start: new Date("2026-10-01T00:00:00.000Z"), end: new Date("2026-10-31T23:59:59.000Z") };
 
-    it("is sales minus product cost, refunds and expenses, as Claude's profit_report defines it", () => {
+    it("is sales minus product cost, refunds and expenses", () => {
         const orders = [
             order({ id: "sale", price: 10000, delivery_fee: 500, items: [{ name: "Shirt", product_id: "p1", quantity: 1, price: 10000 }] }),
             order({ id: "gone", status: "cancelled", price: 9999 }),

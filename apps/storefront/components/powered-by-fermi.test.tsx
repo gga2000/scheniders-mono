@@ -8,12 +8,12 @@ describe("PoweredByFermi", () => {
   it("says who we are, in the shopper's language", () => {
     expect(html("en")).toContain("Powered by Fermi");
     expect(html("en")).toContain("order system for online stores in Iraq");
-    expect(html("ar")).toContain("يعمل بنظام فيرمي");
+    expect(html("ar")).toContain("يشتغل بنظام فيرمي");
     expect(html("ar")).toContain("ما ينسى طلب، ما يغلط، ما يكرر");
   });
 
   it("gives Kurdish readers the Arabic copy", () => {
-    expect(html("ku")).toContain("يعمل بنظام فيرمي");
+    expect(html("ku")).toContain("يشتغل بنظام فيرمي");
   });
 
   it("links to WhatsApp and the site, with the shop as the campaign content", () => {

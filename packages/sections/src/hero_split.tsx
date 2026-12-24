@@ -18,6 +18,8 @@ import {
 } from "./helpers/primitives";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { withPromiseCopy } from "./helpers/promise-copy";
+import { readingAlignClass } from "./helpers/reading";
+import { cn } from "./helpers/utils";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 
@@ -45,16 +47,16 @@ const schema = z.object({
 type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  eyebrow_i18n: { en: "New arrivals", ar: "وصلَ حديثاً" },
+  eyebrow_i18n: { en: "New in", ar: "وصل جديد" },
   title_i18n: {
-    en: "Designed in Baghdad, dropped weekly.",
-    ar: "تصميم بغدادي، إصدارات أسبوعية.",
+    en: "Find your next favourite.",
+    ar: "اختار اللي يعجبك.",
   },
   subtitle_i18n: {
-    en: "Limited-edition pieces engineered for Iraq's daily wear.",
-    ar: "قطع محدودة مصممة لإيقاع حياتك اليومية في العراق.",
+    en: "Delivered to every governorate, and you pay when it arrives.",
+    ar: "توصيل لكل المحافظات، وتدفع لما يوصلك.",
   },
-  cta_label_i18n: { en: "Browse the drop", ar: "تصفّح التشكيلة" },
+  cta_label_i18n: { en: "See the products", ar: "شوف المنتجات" },
   cta_href: "/products",
   image_url: "",
   image_position: "right",
@@ -89,7 +91,7 @@ function HeroSplit({
             (reverse ? "lg:[&>*:first-child]:order-2" : "")
           }
         >
-          <div className="p-6 sm:p-10 flex flex-col justify-center">
+          <div className={cn("p-6 sm:p-10 flex flex-col justify-center", readingAlignClass(locale))}>
             {eyebrow && (
               <div className="mb-bk-sm">
                 <Sticker bg="pink" rotate={-3} size="sm">
@@ -97,10 +99,10 @@ function HeroSplit({
                 </Sticker>
               </div>
             )}
-            <h1 className="font-display font-black text-bk-hero uppercase leading-[0.95] tracking-tight text-bk-ink max-w-[16ch] sm:max-w-2xl">
+            <h1 className="font-display font-black text-bk-hero uppercase leading-[0.95] tracking-tight max-w-[16ch] sm:max-w-2xl">
               {title}
             </h1>
-            <p className="mt-bk-sm font-body text-base sm:text-lg text-bk-ink-soft max-w-md">
+            <p className="mt-bk-sm font-body text-base sm:text-lg max-w-md">
               {subtitle}
             </p>
             <div className="mt-bk-md">
@@ -141,7 +143,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Split Hero", ar: "غلاف مزدوج" },
   description: {
     en: "Two-column hero with image on one side and headline + CTA on the other.",
-    ar: "غلاف بعمودين: صورة في جهة وعنوان وزر في الجهة الأخرى.",
+    ar: "غلاف بعمودين: صورة بجهة، وعنوان وزر بالجهة الثانية.",
   },
   thumbnail: "/sections/hero_split.svg",
   valid_on: ["home"],

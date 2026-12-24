@@ -87,7 +87,7 @@ function req(
   body?: unknown,
 ): NextRequest {
   // Sent from a console page, as the browser marks it: these tests are about roles, not other sites.
-  const headers = new Headers({ "content-type": "application/json", "sec-fetch-site": "same-origin" });
+  const headers = new Headers({ "content-type": "application/json", "sec-fetch-site": "same-origin", "sec-fetch-dest": "document" });
   if (token) headers.set("authorization", `Bearer ${token}`);
   return new NextRequest(`http://admin.test${pathname}`, {
     method,
@@ -388,7 +388,7 @@ const ANY_ADMIN: Case[] = [
     name: "POST /api/wallet-topup-requests/[id]/transfer-number (check_payments)",
     call: async (t) => {
       const { POST } = await import("./wallet-topup-requests/[id]/transfer-number/route");
-      return POST(req(`/api/wallet-topup-requests/${TENANT}/transfer-number`, "POST", t, { transfer_no: "445566", request_id: REQ }), idParams);
+      return POST(req(`/api/wallet-topup-requests/${TENANT}/transfer-number`, "POST", t, { transfer_no: "445566" }), idParams);
     },
   },
   {

@@ -84,7 +84,7 @@ export function StatusSample() {
                 { page: "/merchants", label: "Merchants", opens: 214, people: ["Ali", "Noor"] },
                 { page: "/support", label: "Support", opens: 131, people: ["Noor", "Karrar"] },
                 { page: "/payments", label: "Payments to check", opens: 76, people: ["Ali"] },
-                { page: "/merchants/[id]", label: "Merchants, one item", opens: 58, people: ["Ali"] },
+                { page: "/merchants/[id]", label: "One shop's page", opens: 58, people: ["Ali"] },
                 { page: "/leads", label: "Leads", opens: 33, people: ["Mohammed"] },
                 { page: "/status", label: "System status", opens: 21, people: ["Ali"] },
               ],

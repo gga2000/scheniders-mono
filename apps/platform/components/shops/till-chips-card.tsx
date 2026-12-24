@@ -32,7 +32,7 @@ export function TillChipsCard() {
 
 function ChipsError() {
     const { t } = useLanguage();
-    return <p className="text-sm text-muted">{t("till.chips.loadFailed")}</p>;
+    return <p className="text-sm text-muted"><bdi>{t("till.chips.loadFailed")}</bdi></p>;
 }
 
 function ChipsForm({ initial, categories }: { initial: string[] | null; categories: Category[] }) {
@@ -88,9 +88,9 @@ function ChipsForm({ initial, categories }: { initial: string[] | null; categori
             ) : (
                 <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                     <div className="flex flex-col gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("till.chips.shown", { n: picked.length })}</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-muted"><bdi>{t("till.chips.shown", { n: picked.length })}</bdi></p>
                         {picked.length === 0 ? (
-                            <p className="rounded-2xl border border-dashed border-[var(--card-border)] px-4 py-6 text-center text-sm text-muted">{t("till.chips.none")}</p>
+                            <p className="rounded-2xl border border-dashed border-[var(--card-border)] px-4 py-6 text-center text-sm text-muted"><bdi>{t("till.chips.none")}</bdi></p>
                         ) : (
                             <ol className="flex flex-col gap-2">
                                 {picked.map((id, i) => (
@@ -116,7 +116,7 @@ function ChipsForm({ initial, categories }: { initial: string[] | null; categori
                     <div className="flex flex-col gap-2">
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("till.chips.add")}</p>
                         {rest.length === 0 ? (
-                            <p className="text-sm text-muted">{t("till.chips.allAdded")}</p>
+                            <p className="text-sm text-muted"><bdi>{t("till.chips.allAdded")}</bdi></p>
                         ) : (
                             <div className="flex flex-wrap gap-2">
                                 {rest.map((c) => (
@@ -143,7 +143,7 @@ function ChipsForm({ initial, categories }: { initial: string[] | null; categori
                     disabled={!dirty || save.isPending}
                     className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-40 dark:bg-[#E5243B] dark:text-white"
                 >
-                    {save.isPending ? t("till.shops.saving") : t("till.chips.save")}
+                    <bdi>{save.isPending ? t("till.shops.saving") : t("till.chips.save")}</bdi>
                 </button>
             </div>
         </div>

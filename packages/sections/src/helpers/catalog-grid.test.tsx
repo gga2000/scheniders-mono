@@ -367,7 +367,7 @@ describe("CatalogGrid — search", () => {
     type(container, "zzzz");
     expect(cards(container)).toEqual([]);
     expect(container.textContent).toContain("ما لكينا منتج بهذا الاسم");
-    expect(container.textContent).not.toContain("ما لكينا منتجات بهذا الفلتر");
+    expect(container.textContent).not.toContain("المنتجات: ما لكينا بهذا الفلتر");
   });
 });
 
@@ -475,6 +475,6 @@ describe("CatalogGrid — attribute facets", () => {
     const apply = container.querySelector("[data-catalog-filter-apply]");
     // Two oriental perfumes: Arabic says it with the dual, not a numeral.
     expect(cards(container)).toHaveLength(2);
-    expect(apply?.textContent).toBe("اعرض منتجان");
+    expect(apply?.textContent).toBe("اعرض منتجين");
   });
 });

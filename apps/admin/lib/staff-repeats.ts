@@ -6,7 +6,7 @@ import { TASK_NOTE_MAX, TASK_TITLE_MAX } from "@/lib/staff-tasks";
  * Tasks that repeat (admin app round 1, Ali 24 Dec 2026): a super admin
  * writes a daily, weekly or monthly job once and a task lands on the
  * person's My work on its day. The table and its rules live in the database
- * (staff_task_repeats, 20261224152100); these are the shapes at the edge.
+ * (staff_task_repeats, 20261224172700); these are the shapes at the edge.
  */
 
 const id = z.string().uuid();

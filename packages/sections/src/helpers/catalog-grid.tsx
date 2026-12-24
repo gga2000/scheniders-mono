@@ -44,10 +44,10 @@ const T = {
   under: { ar: "أقل من", en: "Under" },
   over: { ar: "وأكثر", en: "and up" },
   sort: { ar: "ترتيب", en: "Sort" },
-  search: { ar: "دور على منتج", en: "Find a product" },
+  search: { ar: "دوّر على منتج", en: "Find a product" },
   search_clear: { ar: "مسح البحث", en: "Clear search" },
   no_match: {
-    ar: "ما لكينا منتج بهذا الاسم. جرب كلمة أقصر.",
+    ar: "ما لكينا منتج بهذا الاسم. جرّب كلمة أقصر.",
     en: "Nothing by that name. Try a shorter word.",
   },
   price: { ar: "السعر", en: "Price" },
@@ -62,7 +62,7 @@ const T = {
   /** A capped list cannot answer for the store: hand over to /search. */
   search_all: { ar: "شوف كل النتائج عن «{q}»", en: "See every result for “{q}”" },
   filter_title: { ar: "فلتر المنتجات", en: "Filter products" },
-  close: { ar: "سكّر", en: "Close" },
+  close: { ar: "إغلاق", en: "Close" },
   /** The sheet's primary action carries the live yield: «اعرض 12 منتج». */
   show_results: { ar: "اعرض {label}", en: "Show {label}" },
 } as const;
@@ -75,9 +75,9 @@ function t(key: keyof typeof T, locale: LocaleCode): string {
 function resultLabel(n: number, locale: LocaleCode): string {
   return formatCount(n, locale, {
     one: locale === "en" ? "1 product" : "منتج واحد",
-    two: "منتجان",
+    two: "منتجين",
     few: "{count} منتجات",
-    many: "{count} منتجاً",
+    many: "{count} منتج",
     other: locale === "en" ? "{count} products" : "{count} منتج",
   });
 }
@@ -511,7 +511,7 @@ export function CatalogGrid({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("search", locale)}
               aria-label={t("search", locale)}
-              className="w-full border py-3 pe-12 ps-12 font-body text-base outline-none"
+              className="w-full border py-3 pe-12 ps-12 font-body text-base outline-none [&::-webkit-search-cancel-button]:hidden"
               style={{
                 backgroundColor: "var(--bk-surface, #ffffff)",
                 color: "var(--bk-ink, #1a1a1a)",
@@ -520,8 +520,8 @@ export function CatalogGrid({
                 fontFamily: "var(--bk-font-body, inherit)",
               }}
             />
-            {/* `type="search"` gives a native clear on desktop and nothing on
-                most mobile keyboards, which is the surface that matters here. */}
+            {/* One clear for every browser: the native one (Chrome draws a
+                blue cross) is hidden on the field above. */}
             {query !== "" && (
               <button
                 type="button"
@@ -529,7 +529,7 @@ export function CatalogGrid({
                 onClick={() => setQuery("")}
                 aria-label={t("search_clear", locale)}
                 className={cn(
-                  "absolute end-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full font-body text-lg leading-none",
+                  "absolute end-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full font-body text-lg leading-none",
                   PRESSABLE,
                 )}
                 style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}

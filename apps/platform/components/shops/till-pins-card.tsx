@@ -116,7 +116,7 @@ function PinRow({ member, isMe }: { member: TillMember; isMe: boolean }) {
             <span className="min-w-0">
                 <span className="text-left block truncate text-sm font-semibold text-foreground" dir="auto">
                     {member.display_name}
-                    {isMe && <span className="ml-1 font-normal text-muted">{t("till.pin.you")}</span>}
+                    {isMe && <span className="ml-1 font-normal text-muted"><bdi>{t("till.pin.you")}</bdi></span>}
                 </span>
                 <span className={cn("text-xs", member.has_pin ? "text-emerald-700 dark:text-emerald-400" : "text-muted")}>
                     {member.has_pin ? t("till.pin.statusSet") : t("till.pin.statusNone")}

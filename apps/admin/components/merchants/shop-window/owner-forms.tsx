@@ -10,7 +10,7 @@ import { sendJson, failureOf, postJson } from "@/lib/send-json";
 import { shopActionKey } from "@/lib/shop-actions";
 import { OwnerContactAnswerSchema, SharedShopSchema, type SharedShop } from "@/lib/shop-window-steps";
 import { useShopWindow } from "@/store/use-shop-window";
-import { ConfirmButton, ErrorLine, FieldInput, PanelFields, PanelTitle, useWriteFailed, WillHappen } from "@/components/merchants/detail/action-ui";
+import { ConfirmButton, ErrorLine, FieldInput, PanelFields, PanelTitle, ReasonFirst, useWriteFailed, WillHappen } from "@/components/merchants/detail/action-ui";
 
 const REASON_MIN = 3;
 const REASON_MAX = 300;
@@ -168,8 +168,8 @@ export function OwnerContactForm({
         <p className="mb-3 flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-snug text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           {t(
-            "The owner signs in with the new email from now on; the old one stops working. Their password stays the same.",
-            "من هسه صاحب المتجر يدخل بالإيميل الجديد؛ القديم يوكف. الباسوورد يبقى نفسه.",
+            "The owner signs in with the new email from now on. Every device is signed out, and the old email, its Google login and saved passkeys stop working. The password stays the same.",
+            "من هسه صاحب المتجر يدخل بالإيميل الجديد. كل الأجهزة تطلع من الحساب، والإيميل القديم ودخول كوكل مالته ومفاتيح المرور المحفوظة توكف. الباسوورد يبقى نفسه.",
           )}
         </p>
       )}
@@ -177,7 +177,7 @@ export function OwnerContactForm({
       {fresh && shared.length > 0 && (
         <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-400/30 dark:bg-amber-400/10">
           <p className="mb-2 text-[13px] font-semibold text-amber-900 dark:text-amber-200">
-            {t(`This number is on ${shared.length} other ${shared.length === 1 ? "shop" : "shops"}:`, `هذا الرقم على ${shared.length} متجر ثاني:`)}
+            {t(`This number is on ${shared.length} other ${shared.length === 1 ? "shop" : "shops"}:`, `هذا الرقم على ${shared.length === 1 ? "متجر ثاني" : shared.length === 2 ? "متجرين ثانيين" : `${shared.length} متاجر ثانية`}:`)}
           </p>
           <ul className="mb-2 space-y-1">
             {shared.map((shop) => (
@@ -188,7 +188,7 @@ export function OwnerContactForm({
                   className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[13px] text-foreground hover:bg-amber-100/70 dark:hover:bg-amber-400/15"
                 >
                   <Store className="h-3.5 w-3.5 shrink-0 text-foreground/60" aria-hidden />
-                  <bdi className="min-w-0 flex-1 truncate" title={shop.name}>
+                  <bdi className="min-w-0 flex-1 name-dir truncate" title={shop.name}>
                     {shop.name}
                   </bdi>
                   <span className="shrink-0 tabular-nums text-foreground/70">#{shop.code}</span>
@@ -212,6 +212,7 @@ export function OwnerContactForm({
       )}
 
       <ErrorLine error={save.error ?? check.error} />
+      {valueOk && <ReasonFirst reason={reason} />}
       {fresh ? (
         <ConfirmButton disabled={!ready || save.isPending} onClick={() => save.mutate()}>
           {save.isPending ? t("Saving...", "دا نحفظ…") : field === "phone" ? t(`Change the phone to ${checked.to}`, `غيّر الرقم لـ ${checked.to}`) : t(`Move the login to ${checked.to}`, `انقل الدخول لـ ${checked.to}`)}

@@ -13,20 +13,20 @@ export function AccessDenied() {
             <motion.div
                 initial={{ scale: 0.8, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="w-24 h-24 rounded-full bg-rose-100 flex items-center justify-center mb-6"
+                className="w-16 h-16 rounded-2xl bg-rose-100 dark:bg-rose-500/15 flex items-center justify-center mb-6"
             >
-                <ShieldAlert className="w-12 h-12 text-rose-500" />
+                <ShieldAlert className="w-8 h-8 text-rose-500" />
             </motion.div>
 
-            <h1 className="text-3xl font-bold text-foreground mb-3">{t("auth.denied.title")}</h1>
-            <p className="text-muted-foreground text-lg max-w-md mb-8">
-                {t("auth.denied.body")}
+            <h1 className="text-2xl font-bold text-foreground mb-3">{t("auth.denied.title")}</h1>
+            <p className="text-muted-foreground text-[15px] max-w-md mb-8">
+                <bdi>{t("auth.denied.body")}</bdi>
             </p>
 
             <div className="flex gap-4">
                 <Link
                     href="/orders"
-                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium shadow-lg shadow-primary/20"
+                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E] text-sm font-semibold transition-opacity hover:opacity-90"
                 >
                     <ArrowLeft className="w-4 h-4" />
                     {t("auth.denied.back")}

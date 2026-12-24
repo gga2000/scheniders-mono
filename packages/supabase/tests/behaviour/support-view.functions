@@ -3,3 +3,5 @@ member_has_permission
 staff_actor_email
 support_view_start
 support_view_end
+admin_users_end_access
+shield_report_wrong

@@ -13,6 +13,16 @@ import {
 } from "recharts";
 import type { TimeToFirstOrderBucket } from "@/types/dashboard";
 
+/** The API's names are too long to stand side by side under the bars; the pointer shows them in full. */
+const SHORT_LABELS: Readonly<Record<string, string>> = {
+  "Same Day": "0d",
+  "1-3 Days": "3d",
+  "4-7 Days": "7d",
+  "1-2 Weeks": "2w",
+  "2-4 Weeks": "4w",
+  "> 1 Month": "1m+",
+};
+
 interface TimeToFirstOrderProps {
   buckets: TimeToFirstOrderBucket[] | undefined;
 }
@@ -44,29 +54,29 @@ function Skeleton() {
 
 export function TimeToFirstOrder({ buckets }: TimeToFirstOrderProps) {
   return (
-    <div className="pastel-card p-5">
+    <div className="pastel-card flex flex-col p-5">
       {/* Header */}
       <div className="flex items-center gap-2 mb-4">
         <div className="w-8 h-8 rounded-xl bg-[var(--pastel-purple)]/40 flex items-center justify-center">
           <Clock className="w-4 h-4 text-[var(--ink-violet)]" />
         </div>
         <h3 className="font-bold text-foreground text-sm">
-          Time to First Order, every shop
+          Time to first order, every shop
         </h3>
       </div>
 
       {!buckets ? (
         <Skeleton />
-      ) : buckets.length === 0 ? (
+      ) : buckets.every((bucket) => bucket.count === 0) ? (
         <p className="text-sm text-foreground/70 text-center py-8">
-          No data available
+          No shops yet.
         </p>
       ) : (
-        <div style={{ width: "100%", height: 220 }}>
+        <div className="min-h-[220px] w-full flex-1">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={buckets}
-              margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
+              margin={{ top: 4, right: 4, left: -24, bottom: 0 }}
             >
               <CartesianGrid
                 strokeDasharray="3 3"
@@ -79,8 +89,7 @@ export function TimeToFirstOrder({ buckets }: TimeToFirstOrderProps) {
                 axisLine={false}
                 tickLine={false}
                 interval={0}
-                angle={-20}
-                dy={6}
+                tickFormatter={(label: string) => SHORT_LABELS[label] ?? label}
               />
               <YAxis
                 tick={{ fontSize: 13, fill: "var(--foreground)" }}

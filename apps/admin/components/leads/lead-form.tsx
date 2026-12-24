@@ -127,10 +127,10 @@ const ACCENTS = {
 type AccentKey = keyof typeof ACCENTS;
 
 const BASE_INPUT =
-  "w-full h-11 pr-3.5 rounded-xl bg-white dark:bg-[var(--card-bg)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)]/60 focus:outline-none focus:ring-4 focus:ring-[var(--primary)]/10 focus:border-[var(--primary)]/40 transition-all";
+  "w-full h-11 pr-3.5 rounded-xl bg-white dark:bg-[var(--card-bg)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)]/60 focus:outline-none focus:ring-4 focus:ring-foreground/10 focus:border-foreground/40 transition-all";
 
 const BRANCH_INPUT =
-  "w-full h-9 px-3 rounded-lg bg-white dark:bg-[var(--card-bg)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/15 focus:border-[var(--primary)]/40 transition-all";
+  "w-full h-9 px-3 rounded-lg bg-white dark:bg-[var(--card-bg)] border border-[var(--card-border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)]/60 focus:outline-none focus:ring-2 focus:ring-foreground/15 focus:border-foreground/40 transition-all";
 
 /** Per-type leading icon + tint, the visual cue for the field kind. */
 const KIND_META: Record<string, { icon: LucideIcon; color: string }> = {
@@ -338,7 +338,7 @@ function AddChip({
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-1.5 rounded-full border border-dashed border-[var(--card-border)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--primary)]/50 hover:bg-[var(--card-bg)] hover:text-[var(--foreground)]"
+      className="flex items-center gap-1.5 rounded-full border border-dashed border-[var(--card-border)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-foreground/50 hover:bg-[var(--card-bg)] hover:text-[var(--foreground)]"
     >
       <Plus className="h-3 w-3" />
       <Icon className="h-3.5 w-3.5" />
@@ -376,7 +376,7 @@ function Section({
           <Icon className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className={cn("text-xs font-bold uppercase tracking-wider", a.title)}>
+          <div className={cn("text-xs font-bold ", a.title)}>
             {title}
           </div>
           {subtitle && (
@@ -440,6 +440,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
     estimatedDailyOrders,
     estimatedMonthlyRevenue,
     hasPrediction,
+    isDirty,
     saveDraftOnClose,
     update,
     resetForm,
@@ -507,6 +508,8 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebinds on the values submit reads; submit itself is new every render
   }, [open, form, submitting]);
 
+  const willSaveDraft = isDirty && onSaveDraft !== undefined;
+  const canAutofill = ANALYZABLE_PLATFORMS.has(form.platform);
   const PlatformIcon = PLATFORM_ICONS[form.platform];
   const platformColor = PLATFORM_CONFIG[form.platform].color;
 
@@ -533,14 +536,14 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
           <div className="flex items-center justify-between gap-3 border-b border-[var(--card-border)] px-5 py-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-foreground/[0.05]">
-                <UserPlus className="h-5 w-5 text-[#FF8899]" />
+                <UserPlus className="h-5 w-5 text-foreground/70" />
               </div>
               <div>
                 <Dialog.Title className="text-lg font-bold leading-tight text-[var(--foreground)]">
-                  {isEdit ? "Edit Lead" : "Add New Lead"}
+                  {isEdit ? "Edit lead" : "Add a lead"}
                 </Dialog.Title>
                 <p className="mt-0.5 text-xs text-[var(--muted)]">
-                  {isEdit ? "Update this prospect's details" : "Just a name to start — add the rest as you go"}
+                  {isEdit ? "Update this prospect's details" : "Just a name to start. Add the rest as you go"}
                 </p>
               </div>
             </div>
@@ -569,11 +572,94 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
           {/* Scrollable body */}
           <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
             {/* ── Business ─────────────────────────────────────────────── */}
-            <Section icon={Building2} title="Business" accent="indigo">
+            <Section
+              icon={Building2}
+              title="Business"
+              accent="indigo"
+              badge={
+                canAutofill && !showAutofill ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowAutofill(true)}
+                    className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-foreground/30 bg-[var(--card-bg)] px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/5"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Auto-fill from {PLATFORM_CONFIG[form.platform].label}
+                  </button>
+                ) : undefined
+              }
+            >
+              {/* Auto-fill: opened by the button in this section's head, above the fields it fills. */}
+              {canAutofill && showAutofill && (
+                <div className="space-y-2.5 rounded-xl border border-dashed border-foreground/20 bg-foreground/[0.03] p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2 text-xs font-bold text-foreground">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Auto-fill from {PLATFORM_CONFIG[form.platform].label}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowAutofill(false)}
+                      className="flex h-6 w-6 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--foreground)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      autoFocus
+                      value={analyzeHandle}
+                      onChange={(e) => {
+                        setAnalyzeHandle(e.target.value);
+                        setAnalyzeError(null);
+                        setAnalyzeSuccess(false);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAnalyze();
+                        }
+                      }}
+                      className={cn(BASE_INPUT, "flex-1 pl-3.5")}
+                      placeholder="@username or profile URL"
+                      disabled={isAnalyzing}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAnalyze}
+                      disabled={isAnalyzing || !analyzeHandle.trim()}
+                      className={cn(
+                        "flex h-11 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-bold transition-all",
+                        "bg-foreground text-background hover:opacity-90",
+                        (isAnalyzing || !analyzeHandle.trim()) && "cursor-not-allowed opacity-50",
+                      )}
+                    >
+                      {isAnalyzing ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Search className="h-4 w-4" />
+                      )}
+                      {isAnalyzing ? "Analyzing…" : "Analyze"}
+                    </button>
+                  </div>
+                  {analyzeError && (
+                    <p className="flex items-center gap-1 text-xs font-medium text-[var(--ink-red)]">
+                      <AlertCircle className="h-3 w-3" /> {analyzeError}
+                    </p>
+                  )}
+                  {analyzeSuccess && (
+                    <p className="flex items-center gap-1 text-xs font-medium text-[var(--ink-green)]">
+                      <Check className="h-3 w-3" /> Profile loaded: the fields below are filled in.
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-2">
                   <InputField
-                    label={<>Merchant Name</>}
+                    label={<>Merchant name</>}
                     required
                     icon={Store}
                     iconColor="text-[var(--ink-blue)]"
@@ -639,7 +725,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                       iconColor="text-[var(--ink-blue)]"
                       value={form.industry_detail}
                       onChange={(e) => update("industry_detail", e.target.value)}
-                      placeholder="Specify the niche — e.g. herbs & natural products"
+                      placeholder="Specify the niche, e.g. herbs & natural products"
                       onHide={() => {
                         setShowIndustryDetail(false);
                         update("industry_detail", "");
@@ -679,7 +765,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
 
               <div className="grid grid-cols-2 gap-3">
                 <InputField
-                  label="Follower Count"
+                  label="Follower count"
                   kind="number"
                   value={form.follower_count || ""}
                   onChange={(e) => update("follower_count", Number(e.target.value) || 0)}
@@ -693,83 +779,6 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                   placeholder="0"
                 />
               </div>
-
-              {/* Auto-fill — collapsed behind a button to keep the form calm */}
-              {ANALYZABLE_PLATFORMS.has(form.platform) &&
-                (showAutofill ? (
-                  <div className="space-y-2.5 rounded-xl border border-dashed border-[#A78BFA]/40 bg-[#A78BFA]/[0.05] p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#A78BFA]">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        Auto-fill from {PLATFORM_CONFIG[form.platform].label}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowAutofill(false)}
-                        className="flex h-6 w-6 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--card-bg)] hover:text-[var(--foreground)]"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        autoFocus
-                        value={analyzeHandle}
-                        onChange={(e) => {
-                          setAnalyzeHandle(e.target.value);
-                          setAnalyzeError(null);
-                          setAnalyzeSuccess(false);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleAnalyze();
-                          }
-                        }}
-                        className={cn(BASE_INPUT, "flex-1 pl-3.5")}
-                        placeholder="@username or profile URL"
-                        disabled={isAnalyzing}
-                      />
-                      <button
-                        type="button"
-                        onClick={handleAnalyze}
-                        disabled={isAnalyzing || !analyzeHandle.trim()}
-                        className={cn(
-                          "flex h-11 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-bold transition-all",
-                          "bg-foreground text-background hover:opacity-90",
-                          (isAnalyzing || !analyzeHandle.trim()) && "cursor-not-allowed opacity-50",
-                        )}
-                      >
-                        {isAnalyzing ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Search className="h-4 w-4" />
-                        )}
-                        {isAnalyzing ? "Analyzing…" : "Analyze"}
-                      </button>
-                    </div>
-                    {analyzeError && (
-                      <p className="flex items-center gap-1 text-xs font-medium text-[var(--ink-red)]">
-                        <AlertCircle className="h-3 w-3" /> {analyzeError}
-                      </p>
-                    )}
-                    {analyzeSuccess && (
-                      <p className="flex items-center gap-1 text-xs font-medium text-[var(--ink-green)]">
-                        <Check className="h-3 w-3" /> Profile loaded — fields above were auto-filled.
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setShowAutofill(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#A78BFA]/40 bg-[#A78BFA]/[0.04] py-2.5 text-xs font-semibold text-[#A78BFA] transition-colors hover:bg-[#A78BFA]/[0.09]"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    Auto-fill from {PLATFORM_CONFIG[form.platform].label} — followers, posts &amp; more
-                  </button>
-                ))}
             </Section>
 
             {/* ── Contact ──────────────────────────────────────────────── */}
@@ -800,7 +809,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
             >
               <div className="grid grid-cols-2 gap-3">
                 <InputField
-                  label="Management Name"
+                  label="Management name"
                   icon={UserPlus}
                   iconColor="text-[var(--ink-green)]"
                   value={form.management_name}
@@ -808,7 +817,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                   placeholder="Owner / Manager"
                 />
                 <div>
-                  <FieldLabel>Page Phone</FieldLabel>
+                  <FieldLabel>Page phone</FieldLabel>
                   {form.contact_via_dm ? (
                     <div
                       className={cn(
@@ -1021,8 +1030,8 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                 <div className="rounded-xl border border-emerald-200 bg-emerald-500/5 p-3.5 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                   <div className="mb-2.5 flex items-center gap-2">
                     <TrendingUp className="h-3.5 w-3.5 text-[var(--ink-green)]" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-green)]">
-                      Order Prediction
+                    <span className="text-xs font-bold text-[var(--ink-green)]">
+                      Order prediction
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-3">
@@ -1090,7 +1099,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                       <option value="">Select governorate</option>
                       {IRAQ_GOVERNORATES.map((g) => (
                         <option key={g.code} value={g.code}>
-                          {g.name} — {g.name_en}
+                          {g.name} · {g.name_en}
                         </option>
                       ))}
                     </SelectField>
@@ -1127,8 +1136,8 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                     </div>
 
                     {form.branches.length === 0 ? (
-                      <p className="text-xs italic text-[var(--muted)]">
-                        Single location — the fields above are the main branch. Add more for
+                      <p className="text-xs text-[var(--muted)]">
+                        Single location: the fields above are the main branch. Add more for
                         multi-branch stores.
                       </p>
                     ) : (
@@ -1244,14 +1253,27 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
 
           {/* Sticky Footer */}
           <div className="flex items-center justify-between gap-3 border-t border-[var(--card-border)] bg-[var(--card-bg)]/50 px-5 py-3.5">
-            <button
-              type="button"
-              onClick={() => handleOpenChange(false)}
-              disabled={submitting}
-              className="text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)] disabled:opacity-50"
-            >
-              Cancel
-            </button>
+            {/* Closing with something typed keeps it as a draft: the button says so, and Discard is the other way out. */}
+            <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
+              <button
+                type="button"
+                onClick={() => handleOpenChange(false)}
+                disabled={submitting}
+                className="text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)] disabled:opacity-50"
+              >
+                {willSaveDraft ? "Save draft and close" : "Cancel"}
+              </button>
+              {willSaveDraft && (
+                <button
+                  type="button"
+                  onClick={() => onOpenChange(false)}
+                  disabled={submitting}
+                  className="text-sm font-medium text-[var(--ink-red)] transition-opacity hover:opacity-80 disabled:opacity-50"
+                >
+                  Discard
+                </button>
+              )}
+            </div>
 
             {/* Live prediction chip */}
             {hasPrediction ? (
@@ -1262,12 +1284,12 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                 </span>
               </div>
             ) : (
-              <span className="hidden text-xs text-[var(--muted)] sm:block">
-                Add audience metrics to forecast orders
-              </span>
+              !willSaveDraft && (
+                <span className="hidden text-xs text-[var(--muted)] sm:block">Add their average views to see an estimate</span>
+              )
             )}
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
               {!isEdit && (
                 <button
                   type="button"
@@ -1294,7 +1316,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                 ) : (
                   <UserPlus className="h-4 w-4" />
                 )}
-                {submitting ? "Saving…" : isEdit ? "Save Changes" : "Add Lead"}
+                {submitting ? "Saving…" : isEdit ? "Save changes" : "Add lead"}
               </button>
             </div>
           </div>

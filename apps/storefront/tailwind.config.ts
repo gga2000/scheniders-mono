@@ -21,6 +21,7 @@ const bkPalette: Record<string, AlphaColorValue> = {
         "primary-active": bk("bk-primary-active"),
         "primary-soft": bk("bk-primary-soft"),
         "primary-disabled": bk("bk-primary-disabled"),
+        "primary-text": bk("bk-primary-text"),
         "ink-soft": bk("bk-ink-soft"),
         "ink-faint": bk("bk-ink-faint"),
         divider: bk("bk-divider"),

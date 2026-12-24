@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { arIQ } from "@/lib/date-fns-iraqi";
@@ -113,7 +114,7 @@ export function TeamRosterTable({ members, activeUserIds, now, onSelect }: TeamR
                     onClick={() => toggleSort(k)}
                     className={cn(
                         "inline-flex items-center gap-1 text-[11px] uppercase tracking-wide transition-colors",
-                        active ? "text-[#1E1E1E] dark:text-white" : "text-[#9A9A9A] dark:text-gray-500 hover:text-[#1E1E1E] dark:hover:text-white",
+                        active ? "text-[#1E1E1E] dark:text-white" : "text-[#6F6F6F] dark:text-gray-500 hover:text-[#1E1E1E] dark:hover:text-white",
                     )}
                 >
                     {label}
@@ -128,12 +129,12 @@ export function TeamRosterTable({ members, activeUserIds, now, onSelect }: TeamR
             <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
                 <h2 className="text-lg font-bold text-[#1E1E1E] dark:text-white">{t("team.roster.title")}</h2>
                 <p className="text-xs text-[#6B6B6B] dark:text-gray-400 tabular-nums">
-                    {t("team.roster.summary", { count: members.length, online: onlineCount, idle: idleCount })}
+                    <bdi>{t("team.roster.summary", { count: members.length, online: onlineCount, idle: idleCount })}</bdi>
                 </p>
             </div>
 
             {members.length === 0 ? (
-                <p className="px-5 pb-6 text-sm text-[#6B6B6B] dark:text-gray-400">{t("team.roster.empty")}</p>
+                <p className="px-5 pb-6 text-sm text-[#6B6B6B] dark:text-gray-400"><bdi>{t("team.roster.empty")}</bdi></p>
             ) : (
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
@@ -170,8 +171,7 @@ export function TeamRosterTable({ members, activeUserIds, now, onSelect }: TeamR
                                                         idle && "opacity-60",
                                                     )}>
                                                         {m.avatar_url ? (
-                                                            // eslint-disable-next-line @next/next/no-img-element -- avatar URLs come from arbitrary storage hosts not configured for next/image
-                                                            <img src={m.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                                                            <ThumbImg size={36} src={m.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover" />
                                                         ) : (
                                                             displayName(m)[0]?.toUpperCase()
                                                         )}
@@ -199,7 +199,7 @@ export function TeamRosterTable({ members, activeUserIds, now, onSelect }: TeamR
                                                     </span>
                                                     <span className={cn(
                                                         "block text-[11px] font-medium",
-                                                        presence === "away" ? "text-[#9A9A9A] dark:text-gray-500" : "text-emerald-700 dark:text-emerald-400",
+                                                        presence === "away" ? "text-[#6F6F6F] dark:text-gray-500" : "text-emerald-700 dark:text-emerald-400",
                                                     )}>
                                                         {presence === "active"
                                                             ? t("team.roster.workingNow")
@@ -213,7 +213,7 @@ export function TeamRosterTable({ members, activeUserIds, now, onSelect }: TeamR
                                             </button>
                                         </td>
                                         <td className="px-3 py-3 text-right">
-                                            <span className={cn("font-bold tabular-nums", idle ? "text-[#9A9A9A] dark:text-gray-500" : "text-[#1E1E1E] dark:text-white")}>
+                                            <span className={cn("font-bold tabular-nums", idle ? "text-[#6F6F6F] dark:text-gray-500" : "text-[#1E1E1E] dark:text-white")}>
                                                 {m.total_actions.toLocaleString("en-US")}
                                             </span>
                                             <span className="mt-1 ml-auto block h-1 w-16 rounded-full bg-[#F0ECE4] dark:bg-white/10 overflow-hidden" aria-hidden="true">

@@ -16,18 +16,22 @@ import { translations } from "@/lib/i18n";
 const H = vi.hoisted(() => ({
     search: vi.fn(),
     searchByName: vi.fn(),
+    push: vi.fn(),
+    auth: { role: "admin" as string | null, permissions: [] as string[] },
 }));
 
 vi.mock("@/lib/repositories/order-repository", () => ({ orderRepository: { search: H.search } }));
 vi.mock("@/lib/repositories/product-repository", () => ({ productRepository: { searchByName: H.searchByName } }));
 vi.mock("@/components/auth/auth-provider", () => ({
-    useAuth: () => ({ session: { access_token: "t" }, clientReady: true, tenantId: "tenant-1" }),
+    useAuth: () => ({ session: { access_token: "t" }, clientReady: true, tenantId: "tenant-1", ...H.auth }),
 }));
 vi.mock("@/components/providers/language-provider", () => ({
     useLanguage: () => ({ t: (key: string, vars?: Record<string, string | number>) => (vars?.count !== undefined ? `${key}:${vars.count}` : key), language: "en" }),
 }));
 vi.mock("@/hooks/use-status-label", () => ({ useStatusLabel: () => (status: string) => status }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: H.push }) }));
+vi.mock("@/hooks/use-prime-link", () => ({ usePrimeConnection: () => ({ connected: false }) }));
+vi.mock("@/hooks/use-bookings", () => ({ useIsBookingStore: () => false }));
 // TopBar's own pieces, imported by the same module and not rendered by GlobalSearch.
 vi.mock("@/components/chat/chat-trigger", () => ({ ChatTrigger: () => null }));
 vi.mock("@/components/layout/notifications-dropdown", () => ({ NotificationsDropdown: () => null }));
@@ -60,6 +64,9 @@ afterEach(cleanup);
 beforeEach(() => {
     H.search.mockReset();
     H.searchByName.mockReset();
+    H.push.mockReset();
+    H.auth = { role: "admin", permissions: [] };
+    Element.prototype.scrollIntoView = vi.fn();
     H.search.mockResolvedValue([
         match("1", "07701112222", "Ahmed Ali", "2026-09-02T10:00:00Z"),
         match("2", "07701112222", "Ahmed Ali", "2026-10-01T10:00:00Z"),
@@ -136,5 +143,64 @@ describe("the search placeholder", () => {
         const placeholder = translations.ar["search.placeholder"];
         expect(placeholder.length).toBeLessThanOrEqual(28);
         expect(placeholder.startsWith("ابحث")).toBe(true);
+    });
+});
+
+describe("GlobalSearch as a way around the app", () => {
+    const box = () => screen.getByRole("combobox");
+    const rowTexts = () => screen.queryAllByRole("option").map((o) => o.textContent ?? "");
+    const activeText = () => screen.getByRole("option", { selected: true }).textContent;
+
+    it("offers the actions and daily pages before anything is typed, with no request", () => {
+        renderSearch();
+        fireEvent.focus(box());
+        expect(rowTexts().slice(0, 3)).toEqual(["orders.newOrder", "products.addProduct", "nav.orders"]);
+        expect(H.search).not.toHaveBeenCalled();
+        expect(H.searchByName).not.toHaveBeenCalled();
+    });
+
+    it("walks the rows with the arrows and opens one with Enter", () => {
+        renderSearch();
+        fireEvent.focus(box());
+        expect(activeText()).toBe("orders.newOrder");
+        fireEvent.keyDown(box(), { key: "ArrowUp" });
+        expect(activeText()).toBe("nav.finances");
+        fireEvent.keyDown(box(), { key: "ArrowDown" });
+        fireEvent.keyDown(box(), { key: "Enter" });
+        expect(H.push).toHaveBeenCalledWith("/orders?new=1");
+        expect(box().getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("opens a page by its name without waiting for the server", () => {
+        H.search.mockReturnValue(new Promise(() => {}));
+        renderSearch();
+        type("expenses");
+        // The dictionary is keys here, so «expenses» meets the page through its keyword: under the orders, not sure.
+        expect(rowTexts()[0]).toContain("nav.financesExpenses");
+        type("nav.reports");
+        fireEvent.keyDown(box(), { key: "Enter" });
+        expect(H.push).toHaveBeenCalledWith("/reports");
+    });
+
+    it("Enter pressed before the answer opens the order that was typed, never the previous one", async () => {
+        renderSearch();
+        type("ahmed");
+        await waitFor(() => expect(screen.getByText("#LF-3 - Ahmed Kareem")).toBeTruthy(), { timeout: 2000 });
+        H.search.mockResolvedValue([match("9", "07709998888", "Sara", "2026-10-01T10:00:00Z")]);
+        H.searchByName.mockResolvedValue([]);
+        type("LF-9");
+        fireEvent.keyDown(box(), { key: "Enter" });
+        expect(H.push).not.toHaveBeenCalled();
+        await waitFor(() => expect(H.push).toHaveBeenCalledTimes(1), { timeout: 2000 });
+        expect(H.push).toHaveBeenCalledWith("/orders?search=LF-9");
+    });
+
+    it("offers only what the person may open", () => {
+        H.auth = { role: "viewer", permissions: [] };
+        renderSearch();
+        fireEvent.focus(box());
+        expect(rowTexts()).toEqual(["nav.orders", "nav.products", "nav.customers"]);
+        type("nav.settings");
+        expect(rowTexts()).toEqual([]);
     });
 });

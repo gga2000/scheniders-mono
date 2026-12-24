@@ -13,25 +13,11 @@ import { useBillingLock } from "@/hooks/use-billing-lock";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { BILLING_SETTINGS_PATH, isOpenWhileLocked } from "@/lib/billing/lock-routes";
 import { BillingLockPay, billingLockMessage } from "./billing-lock-pay";
-import { baghdadDayKey } from "@/lib/order-window";
-import { hasPassed } from "@/components/settings/billing/billing-format";
+import { hasPassed, trialCalendarDaysLeft } from "@/components/settings/billing/billing-format";
 import { savedTimeText } from "@/components/merchant-guide/saved-time";
 
 /** Orders left in the trial at which the banner starts warning. */
 const ORDERS_LEFT_WARNING = 10;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/**
- * Baghdad calendar days from today to the trial's last day: 0 when it ends
- * today, 1 when it ends tomorrow. Rounding hours up made a trial ending at
- * 18:00 today read "ends tomorrow".
- */
-function trialCalendarDaysLeft(trialEndsAt: string | null): number | null {
-    if (!trialEndsAt) return null;
-    const end = Date.parse(trialEndsAt);
-    if (Number.isNaN(end)) return null;
-    return Math.round((Date.parse(baghdadDayKey(end)) - Date.parse(baghdadDayKey())) / DAY_MS);
-}
 
 export function TrialBanner() {
     const router = useRouter();
@@ -101,9 +87,9 @@ export function TrialBanner() {
                         {isSuspended ? t("billing.suspendedTitle") : t("billing.cancelledTitle")}
                     </h2>
                     <p className="text-gray-600 text-sm mb-6">
-                        {isSuspended
+                        <bdi>{isSuspended
                             ? t(playApp ? "androidApp.play.suspendedBody" : "billing.suspendedBody")
-                            : t("billing.cancelledBody")}
+                            : t("billing.cancelledBody")}</bdi>
                     </p>
                     {!playApp && (
                         <button

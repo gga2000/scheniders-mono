@@ -1,9 +1,8 @@
 // The notification center's strings (rounds 1 and 2, 7 Dec 2026): the bell's
 // kind buttons, the «يحتاجك» strip, the order lines and the side drawer.
 // Merged into lib/i18n-ar.ts and lib/i18n-en.ts like the Till strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     // Kind buttons (lib/notification-kinds.ts)
     "notifications.kind.all": "All",
     "notifications.kind.attention": "Needs you",
@@ -83,7 +82,7 @@ const en: Record<string, string> = {
     "notifications.range.90": "90 days",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "notifications.kind.all": "الكل",
     "notifications.kind.attention": "يحتاجك",
     "notifications.kind.new_orders": "طلبات جديدة",
@@ -92,20 +91,20 @@ const ar: Record<string, string> = {
     "notifications.kind.team": "الفريق",
     "notifications.kind.money": "الفلوس",
     "notifications.kind.other": "غيرها",
-    "notifications.unreadOnly": "غير المقروءة بس",
+    "notifications.unreadOnly": "اللي ما انقرت بس",
     "notifications.openHistory": "افتح السجل كامل",
     "notifications.kindEmpty": "ماكو شي هنا بعد",
     "notifications.device.computer": "الحاسبة",
     "notifications.device.phone": "الموبايل",
-    "notifications.switch.attentionHint": "مخزون، محفظة، Prime، طلبات تنتظر",
+    "notifications.switch.attentionHint": "مخزون، محفظة، برايم، طلبات تنتظر",
     "notifications.switch.changesHint": "أكّد، عند المندوب، وصل، انلغى",
     "notifications.switch.teamHint": "ذكرك، عضو جديد، رد الدعم",
-    "notifications.switch.moneyHint": "دفعات Prime",
+    "notifications.switch.moneyHint": "دفعات برايم",
     "notifications.turnOn.title": "خلي الطلبات توصلك على الحاسبة",
     "notifications.turnOn.body": "توصلك حتى لو الصفحة مسكّرة",
     "notifications.turnOn.button": "شغّل",
     "notifications.turnOn.later": "مو هسه",
-    "notifications.turnOn.movedTitle": "تغيّر عنوان Fermi، شغّل الإشعارات مرة ثانية",
+    "notifications.turnOn.movedTitle": "تغيّر عنوان فيرمي، شغّل الإشعارات مرة ثانية",
     "notifications.turnOn.movedBody": "حتى تجيك من {host} بدل العنوان القديم",
 
     "notifications.needs.more": "+{count} غيرها",
@@ -127,7 +126,7 @@ const ar: Record<string, string> = {
     "notifications.source.storefront": "من المتجر",
     "notifications.source.whatsapp": "من واتساب",
     "notifications.actorWhatsApp": "واتساب",
-    "notifications.cart.afterReminder": "رجع بعد تذكير الواتساب: {name}",
+    "notifications.cart.afterReminder": "رجع بعد تذكير واتساب: {name}",
     "notifications.cart.later": "رجعت سلة متروكة: {name}",
 
     "notifications.now": "هسه: {status}",
@@ -152,13 +151,9 @@ const ar: Record<string, string> = {
     "notifications.drawer.search": "ابحث برقم الطلب أو اسم الزبون أو الموبايل",
     "notifications.drawer.empty": "ماكو شي بهالاختيار",
     "notifications.drawer.close": "سدّ",
-    "notifications.drawer.newOrdersTotal": "الطلبات الجديدة الما انقرت",
+    "notifications.drawer.newOrdersTotal": "الطلبات الجديدة اللي ما انقرت",
     "notifications.range.today": "اليوم",
     "notifications.range.7": "7 أيام",
     "notifications.range.30": "30 يوم",
     "notifications.range.90": "90 يوم",
 };
-
-export function notificationCenterTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

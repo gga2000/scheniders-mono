@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { PlanLockedRow } from "@/components/plans/plan-gate";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useState, useEffect, useRef } from "react";
@@ -298,7 +299,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                     <div className="flex items-center gap-4">
                         <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg overflow-hidden relative group">
                             {avatarUrl ? (
-                                <img loading="lazy" decoding="async" src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
+                                <ThumbImg size={48} loading="lazy" decoding="async" src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
                             ) : (
                                 (displayName || user.email)[0].toUpperCase()
                             )}
@@ -359,7 +360,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                 <div className="relative group">
                                     <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center text-muted-foreground overflow-hidden border-2 border-border shadow-sm">
                                         {avatarUrl ? (
-                                            <img loading="lazy" decoding="async" src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                                            <ThumbImg size={96} loading="lazy" decoding="async" src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
                                         ) : (
                                             <User className="w-10 h-10" />
                                         )}
@@ -385,7 +386,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                 </div>
                                 <div>
                                     <h3 className="font-medium">{t("team.edit.photo")}</h3>
-                                    <p className="text-sm text-muted-foreground">{t("team.edit.photoHint")}</p>
+                                    <p className="text-sm text-muted-foreground"><bdi>{t("team.edit.photoHint")}</bdi></p>
                                 </div>
                             </div>
 
@@ -430,7 +431,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                     {confirmRemove ? (
                                         <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 space-y-3">
                                             <p className="text-sm">
-                                                {t("team.edit.removeConfirm", { name: displayName || user.email })}
+                                                <bdi>{t("team.edit.removeConfirm", { name: displayName || user.email })}</bdi>
                                             </p>
                                             <div className="flex gap-2">
                                                 <button
@@ -470,7 +471,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                 <div className="text-sm">
                                     <p className="font-medium text-blue-700 dark:text-blue-300">{t("team.edit.overridesTitle")}</p>
                                     <p className="text-blue-600/80 dark:text-blue-400/80">
-                                        {t("team.edit.overridesBody")}
+                                        <bdi>{t("team.edit.overridesBody")}</bdi>
                                     </p>
                                 </div>
                             </div>
@@ -570,7 +571,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                                             {getOrderAge(log.created_at, language)}
                                                         </span>
                                                     </div>
-                                                    <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+                                                    <p className="text-xs text-muted-foreground mt-0.5"><bdi>{description}</bdi></p>
                                                 </div>
                                             </div>
                                         );

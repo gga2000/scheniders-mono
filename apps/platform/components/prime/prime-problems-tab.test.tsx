@@ -16,13 +16,19 @@ const t = (key: string, vars?: Record<string, string | number>) => {
 
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t, language: "en" }), useTextDir: () => "ltr" }));
 const mark = vi.hoisted(() => vi.fn().mockResolvedValue(true));
+const closeDelivered = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 const warn = vi.hoisted(() => vi.fn().mockResolvedValue(null));
-vi.mock("@/hooks/use-prime-shipments", () => ({ usePrimeProblemMark: () => mark, usePrimeFailedNoticeSend: () => warn }));
+vi.mock("@/hooks/use-prime-shipments", () => ({ usePrimeProblemMark: () => mark, usePrimeFailedNoticeSend: () => warn, usePrimeCloseDelivered: () => closeDelivered }));
 const whatsapp = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/open-whatsapp-chat", () => ({ openWhatsAppChat: whatsapp }));
 const notice = vi.hoisted(() => ({ enabled: false, loaded: true, saving: false, setEnabled: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/hooks/use-prime-failed-notice", () => ({ usePrimeFailedNotice: () => notice }));
 vi.mock("@/components/orders/card/prime-parcel-panel", () => ({ PrimeParcelPanel: () => <div data-testid="panel" /> }));
+
+vi.mock("@/hooks/use-prime-tickets", () => ({ usePrimeTicketChat: () => ({ isPending: false, isError: false, data: { open: true, messages: [] } }) }));
+
+const addressLink = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-prime-address", () => ({ usePrimeAddressLink: () => addressLink }));
 
 import { PrimeProblemsTab } from "./prime-problems-tab";
 
@@ -83,7 +89,7 @@ function data(): PrimeBoardData {
         ["o3", order("o3", "مريم")],
         ["o4", order("o4", "سارة")],
     ]);
-    return { board: {} as PrimeBoard, views, orders, cash: new Map(), readAt: NOW };
+    return { board: {} as PrimeBoard, views, orders, cash: new Map(), paidBy: new Map(), readAt: NOW };
 }
 
 /** Opens a row's «…» menu, where every step other than the main button lives. */
@@ -131,6 +137,25 @@ describe("PrimeProblemsTab", () => {
         expect(document.querySelectorAll("[data-prime-problem]")).toHaveLength(0);
     });
 
+    it("closes an order Prime delivered in part when the money agrees, else opens the order", () => {
+        const base = data();
+        const part = view({ status: "PART_DELIVERED", stepCode: "PART_SUCC", stepName: "تسليم جزئي" });
+        const d: PrimeBoardData = {
+            ...base,
+            views: new Map([["o5", { ...part, receiptAmountIqd: -29_750 }], ["o6", { ...part, receiptAmountIqd: 20_000 }]]),
+            orders: new Map([["o5", { ...order("o5", "زينب"), is_return: true, price: -34_750, delivery_fee: 5_000 }], ["o6", order("o6", "علي")]]),
+        };
+        render(<PrimeProblemsTab data={d} onAskPrime={vi.fn()} />);
+        const rowOf = (id: string) => document.querySelector(`[data-prime-problem="${id}"]`) as HTMLElement;
+        const close = rowOf("o5").querySelector('[data-prime-main="close"]') as HTMLElement;
+        expect(close.textContent).toBe("Mark refunded");
+        fireEvent.click(close);
+        expect(closeDelivered).toHaveBeenCalledWith("o5");
+        const fix = rowOf("o6").querySelector('[data-prime-main="fix"]') as HTMLElement;
+        expect(fix.getAttribute("href")).toBe("/orders?order=o6");
+        expect(rowOf("o6").textContent).toContain("Prime recorded 20,000, the order says 40,000");
+    });
+
     it("filters by kind", () => {
         render(<PrimeProblemsTab data={data()} onAskPrime={vi.fn()} />);
         fireEvent.click(document.querySelector('[data-problem-filter="postponed"]') as HTMLElement);
@@ -152,7 +177,7 @@ describe("PrimeProblemsTab", () => {
         expect(postponed.querySelector("[data-prime-main]")?.getAttribute("data-prime-main")).toBe("whatsapp");
         openMenu(postponed);
         fireEvent.click(screen.getByText("Ask Prime"));
-        expect(ask).toHaveBeenCalledWith("o2");
+        expect(ask).toHaveBeenCalledWith("o2", undefined);
     });
 
     it("sends the failed-delivery warning by hand after showing the message, and shows when it went out", async () => {
@@ -270,5 +295,58 @@ describe("PrimeProblemsTab", () => {
         fireEvent.change(search, { target: { value: "1261103004" } });
         fireEvent.submit(search.closest("form") as HTMLFormElement);
         await waitFor(() => expect(screen.getByText("Parcel 1261103004")).toBeTruthy());
+    });
+
+    it("says the next step and why on each row, and lists today's calls with one tap for what the customer said", async () => {
+        const d = data();
+        const views = new Map(d.views);
+        views.set("o1", view({ status: "CNCL", stepCode: "RTN_WITHAGENT", returnReason: "NO_ANSWER" }));
+        views.set("o2", view({ status: "CNCL", stepCode: "RTN_WITHAGENT", returnReason: "DENIED" }));
+        render(<PrimeProblemsTab data={{ ...d, views }} onAskPrime={vi.fn()} />);
+        const refused = document.querySelector('[data-prime-problem="o2"]') as HTMLElement;
+        expect(refused.querySelector("[data-prime-next]")?.getAttribute("data-prime-next")).toBe("refused");
+        fireEvent.click(refused.querySelector("[data-prime-main]") as HTMLElement);
+        await waitFor(() => expect(mark).toHaveBeenCalledWith({ action: "handled", orderId: "o2", note: "The customer refused it, waiting for its return" }));
+        fireEvent.click(document.querySelector("[data-prime-calls]") as HTMLElement);
+        const calls = document.querySelectorAll("[data-prime-call]");
+        expect([...calls].map((c) => c.getAttribute("data-prime-call"))).toEqual(["o1"]);
+        fireEvent.click(calls[0].querySelector('[data-call-result="noAnswer"]') as HTMLElement);
+        await waitFor(() => expect(mark).toHaveBeenLastCalledWith({ action: "handled", orderId: "o1", note: "No answer" }));
+        expect(await screen.findByText("1 of 1 done")).toBeTruthy();
+    });
+
+    it("drafts the ticket that stops a delivery", () => {
+        const ask = vi.fn();
+        render(<PrimeProblemsTab data={data()} onAskPrime={ask} />);
+        openMenu(document.querySelector('[data-prime-problem="o1"]') as HTMLElement);
+        fireEvent.click(screen.getByText("Stop the delivery"));
+        expect(ask).toHaveBeenCalledWith("o1", { text: expect.stringContaining("Please stop delivering order"), subject: "UPDATE_STATUS_RQS" });
+    });
+
+    it("asks for the right address with a link in the customer's chat, and closes the empty tab when there is no link", async () => {
+        const d = data();
+        const wrongPlace = new Map(d.views).set("o1", view({ stepCode: "RTN_WITHAGENT", returnReason: "RCV_DIFFERENT_FDE" }));
+        const chat = { closed: false, close: vi.fn(), location: { href: "" } };
+        const opened = vi.spyOn(window, "open").mockReturnValue(chat as unknown as Window);
+        render(<PrimeProblemsTab data={{ ...d, views: wrongPlace }} onAskPrime={vi.fn()} />);
+        const ask = () => screen.getByRole("button", { name: "Ask for address" }) as HTMLButtonElement;
+        addressLink.mockResolvedValueOnce("https://rose.example/address/tok");
+        fireEvent.click(ask());
+        await waitFor(() => expect(decodeURIComponent(chat.location.href)).toContain("https://rose.example/address/tok"));
+        expect(chat.location.href).toContain("wa.me/9647701234567");
+        await waitFor(() => expect(ask().disabled).toBe(false));
+        addressLink.mockRejectedValueOnce(new Error("down"));
+        fireEvent.click(ask());
+        await waitFor(() => expect(chat.close).toHaveBeenCalled());
+        opened.mockRestore();
+    });
+
+    it("shows the address the customer sent, and sends the parcel again with it", () => {
+        const answers = new Map([["o1", { orderId: "o1", address: "Hilla, near the mosque", lat: null, lng: null, answeredAt: "2026-11-04T18:00:00Z" }]]);
+        render(<PrimeProblemsTab data={data()} onAskPrime={vi.fn()} answers={answers} />);
+        const row = document.querySelector("[data-prime-problem=o1]") as HTMLElement;
+        expect(row.querySelector("[data-prime-answered]")?.textContent).toContain("Hilla, near the mosque");
+        expect(row.querySelector("[data-prime-next]")?.getAttribute("data-prime-next")).toBe("addressIn");
+        expect(row.querySelector("[data-prime-main]")?.getAttribute("data-prime-main")).toBe("resend");
     });
 });

@@ -11,13 +11,15 @@ import { useSalaries, type OrderAttributionMode, type EmployeePeriodOverrides, t
 import { useSalaryConfig } from "@/hooks/use-salary-config";
 import { useSalaryDeductions } from "@/hooks/use-salary-deductions";
 import type { PayrollWriteResult } from "@/hooks/payroll-query-keys";
-import { usePayroll } from "@/hooks/use-payroll";
+import { PAYROLL_ORDERS_CHANGED, usePayroll } from "@/hooks/use-payroll";
 import { useAuth } from "@/hooks/use-auth";
+import { useStoreName } from "@/hooks/use-store-name";
 import { toast } from "@/hooks/use-toast";
 import { generatePayslipPDF } from "@/lib/payroll-pdf-generator";
 import { downloadPayslipBlob, fetchPayslipBlob } from "@/lib/payslip-download";
 import { readHiddenMembers, writeHiddenMembers } from "@/lib/hidden-payroll-members";
 import { exportCurrentPeriodCSV } from "@/lib/payroll-csv-export";
+import { payrollTotals } from "@/lib/payroll-totals";
 import { generatePayrollSummaryPDF, downloadSummaryBlob } from "@/lib/payroll-summary-pdf";
 
 import { SalaryOverviewCards } from "./salary-overview-cards";
@@ -53,7 +55,8 @@ export function SalariesTab() {
 }
 
 function SalariesTool() {
-    const { user } = useAuth();
+    const { user, tenantId } = useAuth();
+    const { data: storeName } = useStoreName(tenantId);
     const { t } = useLanguage();
     const [periodMode, setPeriodMode] = useState<PeriodMode>("since_last");
     const [customStart, setCustomStart] = useState(thirtyDaysAgo);
@@ -111,13 +114,18 @@ function SalariesTool() {
         };
     }, [periodMode, customStart, customEnd]);
 
-    const { employeePayrollData, isLoading, totalDue, totalProjected, inTransitOrderCount, totalPendingAdvances, totalPendingPenalties, periodBreakdown, failed: salariesFailed, refresh: refreshSalaries } = useSalaries(periodStart, periodEnd, attributionMode, periodOverrides, periodMode);
+    const { employeePayrollData, isLoading, totalPendingAdvances, totalPendingPenalties, periodBreakdown, failed: salariesFailed, refresh: refreshSalaries } = useSalaries(periodStart, periodEnd, attributionMode, periodOverrides, periodMode);
+
+    const shownMembers = useMemo(
+        () => (showHidden ? employeePayrollData : employeePayrollData.filter(d => !hiddenEmployeeIds.has(d.employee.id))),
+        [employeePayrollData, showHidden, hiddenEmployeeIds],
+    );
+    const totals = useMemo(() => payrollTotals(shownMembers), [shownMembers]);
+    // "Since last payroll" has no single period: count the orders on the cards, not the fetch window.
+    const overviewBreakdown = periodMode === "since_last" ? totals.breakdown : periodBreakdown;
 
     const effectiveEmployeeData = useMemo(() => {
-        let list = [...employeePayrollData];
-        if (!showHidden) {
-            list = list.filter(d => !hiddenEmployeeIds.has(d.employee.id));
-        }
+        let list = [...shownMembers];
         if (search.trim()) {
             const q = search.toLowerCase();
             list = list.filter(d => {
@@ -139,7 +147,7 @@ function SalariesTool() {
             return na.localeCompare(nb);
         });
         return list;
-    }, [employeePayrollData, search, sortBy, showHidden, hiddenEmployeeIds]);
+    }, [shownMembers, search, sortBy]);
 
     // Build employee name map for history/deductions tabs
     const employeeNames = useMemo(() => {
@@ -215,6 +223,7 @@ function SalariesTool() {
                 absence_days: calc.absenceDays,
                 absence_deduction: calc.absenceDeduction,
                 gross_salary: calc.grossSalary,
+                carried_in: calc.carriedIn,
                 net_salary: calc.netSalary,
                 status: "paid",
                 paid_at: new Date().toISOString(),
@@ -259,7 +268,8 @@ function SalariesTool() {
             if (error) {
                 toast({
                     title: t("payroll.toast.failed"),
-                    description: errorCode === "23P01" ? t("payroll.toast.overlap") : error,
+                    description: errorCode === "23P01" ? t("payroll.toast.overlap")
+                        : errorCode === PAYROLL_ORDERS_CHANGED ? t("payroll.toast.ordersChanged") : error,
                     variant: "error",
                 });
             } else {
@@ -357,7 +367,7 @@ function SalariesTool() {
                 <div className="px-4 py-3 bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-200 dark:border-emerald-800 rounded-xl">
                     <div className="flex items-center justify-between mb-1.5">
                         <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                            {t("payroll.processing")} {bulkPayProgress.done} / {bulkPayProgress.total}
+                            <bdi>{t("payroll.processing")}</bdi> {bulkPayProgress.done} / {bulkPayProgress.total}
                         </span>
                         <span className="text-xs text-emerald-600">{Math.round((bulkPayProgress.done / bulkPayProgress.total) * 100)}%</span>
                     </div>
@@ -368,13 +378,13 @@ function SalariesTool() {
             )}
 
             <SalaryOverviewCards
-                totalDue={totalDue}
-                employeeCount={effectiveEmployeeData.length}
+                totalDue={totals.totalDue}
+                employeeCount={shownMembers.length}
                 totalPendingAdvances={totalPendingAdvances}
                 totalPendingPenalties={totalPendingPenalties}
-                breakdown={periodBreakdown}
-                projectedTotal={totalProjected}
-                inTransitOrders={inTransitOrderCount}
+                breakdown={overviewBreakdown}
+                projectedTotal={totals.totalProjected}
+                inTransitOrders={totals.inTransitOrders}
                 onAdvancesClick={() => setActiveSubTab("advances")}
                 onPenaltiesClick={() => setActiveSubTab("penalties")}
             />
@@ -389,7 +399,7 @@ function SalariesTool() {
                 exportDisabled={effectiveEmployeeData.length === 0}
                 onExportCsv={() => exportCurrentPeriodCSV(effectiveEmployeeData, periodStart, periodEnd)}
                 onExportPdf={async () => {
-                    const blob = await generatePayrollSummaryPDF(effectiveEmployeeData, periodStart, periodEnd, undefined, periodBreakdown);
+                    const blob = await generatePayrollSummaryPDF(effectiveEmployeeData, periodStart, periodEnd, storeName ?? "", overviewBreakdown);
                     downloadSummaryBlob(blob, periodStart, periodEnd);
                 }}
                 hiddenCount={hiddenEmployeeIds.size}
@@ -401,7 +411,7 @@ function SalariesTool() {
             {activeSubTab === "current" && (
                 <div className="space-y-4">
                     {salariesFailed ? (
-                        <p role="alert" className="py-12 text-center text-sm text-rose-600">{t("payroll.loadFailed")}</p>
+                        <p role="alert" className="py-12 text-center text-sm text-rose-600"><bdi>{t("payroll.loadFailed")}</bdi></p>
                     ) : isLoading ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                             {[1, 2, 3].map(i => (
@@ -452,7 +462,7 @@ function SalariesTool() {
                             {/* Unhide chips — shown when showHidden is on */}
                             {showHidden && hiddenEmployeeIds.size > 0 && (
                                 <div className="col-span-full flex flex-wrap gap-2 pt-2 border-t border-[var(--card-border)]">
-                                    <span className="text-xs text-muted self-center">{t("payroll.hidden.label")}</span>
+                                    <span className="text-xs text-muted self-center"><bdi>{t("payroll.hidden.label")}</bdi></span>
                                     {[...hiddenEmployeeIds].map(id => {
                                         const emp = employeePayrollData.find(d => d.employee.id === id);
                                         const name = emp?.employee.displayName || emp?.employee.email.split("@")[0] || id;
@@ -590,7 +600,7 @@ function BulkPayAllDialog({
                             </div>
                             <div>
                                 <h2 className="text-lg font-bold text-foreground">{t("payroll.bulk.title")}</h2>
-                                <p className="text-xs text-muted">{t("payroll.bulk.summary", { count: employees.length, total: formatIqdNumber(total), currency: iqd })}</p>
+                                <p className="text-xs text-muted"><bdi>{t("payroll.bulk.summary", { count: employees.length, total: formatIqdNumber(total), currency: iqd })}</bdi></p>
                             </div>
                         </div>
                     </div>
@@ -635,7 +645,7 @@ function BulkPayAllDialog({
                         </div>
 
                         <p className="text-xs text-muted bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 rounded-xl p-3">
-                            {t("payroll.bulk.warning", { count: employees.length })}
+                            <bdi>{t("payroll.bulk.warning", { count: employees.length })}</bdi>
                         </p>
 
                         <div className="flex gap-3">
@@ -647,7 +657,7 @@ function BulkPayAllDialog({
                                 className="flex-1 px-4 py-3 bg-emerald-500 text-white rounded-xl font-medium hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
                             >
                                 <CheckCircle className="w-4 h-4" />
-                                {t("payroll.bulk.submit", { count: employees.length })}
+                                <bdi>{t("payroll.bulk.submit", { count: employees.length })}</bdi>
                             </button>
                         </div>
                     </div>

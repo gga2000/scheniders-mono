@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowUpDown,
   Ban,
@@ -11,15 +11,20 @@ import {
   CircleHelp,
   Clock3,
   Hourglass,
+  Lightbulb,
   MapPin,
   MessageCircle,
+  PackageCheck,
+  PackageOpen,
+  PhoneCall,
   Search,
+  Timer,
   TriangleAlert,
   Undo2,
   X,
   type LucideIcon,
 } from "lucide-react";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Dialog,
   DialogClose,
@@ -37,17 +42,27 @@ import { usePrimeFailedNotice } from "@/hooks/use-prime-failed-notice";
 import { usePrimeProblemMark } from "@/hooks/use-prime-shipments";
 import type { PrimeTicketView } from "@/hooks/use-prime-tickets";
 import { toast } from "@/hooks/use-toast";
+import { primeAnswerFresh, type PrimeAddressAnswer } from "@/lib/prime/address-answer";
+import { primeAmountAgrees } from "@/lib/prime/delivered-amount";
 import { baghdadDayKey } from "@/lib/order-window";
 import { primeChipState } from "@/lib/prime/chip-state";
 import {
-  PRIME_PROBLEM_KINDS,
-  primeProblemsFrom,
-  type PrimeProblem,
-  type PrimeProblemKind,
-} from "@/lib/prime/problems";
-import { primeQueues } from "@/lib/prime/queues";
+  primeFailedTwice,
+  primeNextStep,
+  primePostponedDay,
+} from "@/lib/prime/next-step";
+import type { PrimeTicketDraft } from "@/lib/prime/ticket-drafts";
+import {
+  PRIME_WORK_KINDS,
+  primeWork,
+  type PrimeAreaNorm,
+  type PrimeWorkItem,
+  type PrimeWorkKind,
+} from "@/lib/prime/work";
+import { postponedByDay, primeCalls } from "@/lib/prime/calls";
 import { primeReasonNote, primeTrack } from "@/lib/prime/track";
-import { primeWhen } from "@/lib/prime/when";
+import { formatPrimeDay, primeDayLabel, primeWhen } from "@/lib/prime/when";
+import { orderListTotal } from "@/lib/order-money";
 import { formatTime } from "@/lib/order-format-utils";
 import { cn, formatCount } from "@/lib/utils";
 import {
@@ -56,6 +71,10 @@ import {
 } from "@/components/orders/card/prime-parcel-panel";
 import { PRIME_PROBLEM_CHIP } from "./prime-problem-actions";
 import { PrimeFailedNoticeSwitch } from "./prime-failed-notice-switch";
+import { PrimeCallList } from "./prime-call-list";
+import { PrimeNewAddress } from "./prime-new-address";
+import { PrimeParcelMore } from "./prime-parcel-more";
+import { PrimeTwiceNote } from "./prime-twice-note";
 import { PrimeReasonTag } from "./prime-reason-tag";
 import { PrimeRowActions } from "./prime-row-actions";
 
@@ -80,20 +99,22 @@ export function findPrimeParcel(
   return null;
 }
 
-type Filter = PrimeProblemKind | "all";
+type Filter = PrimeWorkKind | "all";
 
 /** How the work list is ordered: Prime's urgency (the Orders page's order), the biggest amount first, or the longest wait first. */
 export const PRIME_WORK_SORTS = ["urgent", "money", "oldest"] as const;
 export type PrimeWorkSort = (typeof PRIME_WORK_SORTS)[number];
 
 const DAY_MS = 86_400_000;
+const NO_ANSWERS: ReadonlyMap<string, PrimeAddressAnswer> = new Map();
+const NO_NORMS: ReadonlyMap<string, PrimeAreaNorm> = new Map();
 
 /** The list in the picked order. Handled parcels always stay at the bottom. */
 export function sortPrimeWork(
-  problems: readonly PrimeProblem[],
+  problems: readonly PrimeWorkItem[],
   sort: PrimeWorkSort,
   cash: ReadonlyMap<string, number>,
-): PrimeProblem[] {
+): PrimeWorkItem[] {
   const list = [...problems];
   if (sort === "urgent") return list;
   return list.sort((a, b) => {
@@ -123,23 +144,29 @@ const pill = (on: boolean) =>
 export function PrimeProblemsTab({
   data,
   onAskPrime,
+  norms = NO_NORMS,
   tickets,
+  answers = NO_ANSWERS,
   calm,
   viewSwitch,
 }: {
   data: PrimeBoardData;
-  onAskPrime: (orderId: string) => void;
+  onAskPrime: (orderId: string, draft?: PrimeTicketDraft) => void;
+  /** How long delivery usually takes, by governorate code: what makes a parcel «متأخر». */
+  norms?: ReadonlyMap<string, PrimeAreaNorm>;
   /** The store's tickets with Prime; an open one shows on its parcel's row. */
   tickets?: readonly PrimeTicketView[];
+  /** Addresses customers sent through their links, by order id. */
+  answers?: ReadonlyMap<string, PrimeAddressAnswer>;
   /** What the quiet state says when nothing needs anyone: the oldest parcel still on the road and when Prime was last read. */
   calm?: {
     oldest: { orderNumber: string; days: number } | null;
     checkedMinutesAgo: number | null;
   };
-  /** The list / day batches switch, placed at the end of the filter row. */
+  /** The list / day batches switch, placed at the end of the title row. */
   viewSwitch?: ReactNode;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<PrimeWorkSort>("urgent");
   const [sortOpen, setSortOpen] = useState(false);
@@ -147,14 +174,18 @@ export function PrimeProblemsTab({
     orderId: string;
     focus: PrimePanelFocus;
   } | null>(null);
-  // The Orders page's «معالجة» queue. A parcel coming back has its own list, «راجع إلك», where it can be resent.
-  const problems = useMemo(
-    () =>
-      primeQueues(primeProblemsFrom(data.views, data.orders, data.readAt)).fix
-        .problems,
-    [data],
-  );
-  const counts = new Map<PrimeProblemKind, number>();
+  // The customer's new address, until the parcel moves or goes out again with it.
+  const answerOf = (orderId: string): PrimeAddressAnswer | null => {
+    const answer = answers.get(orderId);
+    const view = data.views.get(orderId);
+    return answer && view && primeAnswerFresh(answer, view) ? answer : null;
+  };
+  // The Orders page's «معالجة» queue, plus the late and the never collected. A parcel coming back has its own list, «راجع إلك», where it can be resent.
+  const problems = useMemo(() => primeWork(data, norms), [data, norms]);
+  const today = baghdadDayKey(data.readAt);
+  const calls = useMemo(() => primeCalls(problems, data), [problems, data]);
+  const [calling, setCalling] = useState(false);
+  const counts = new Map<PrimeWorkKind, number>();
   for (const p of problems)
     if (!p.handled) counts.set(p.kind, (counts.get(p.kind) ?? 0) + 1);
   const waiting = problems.filter((p) => !p.handled).length;
@@ -176,7 +207,6 @@ export function PrimeProblemsTab({
   );
   // Parcels someone marked handled today (Baghdad day): the team sees work done.
   const handledToday = useMemo(() => {
-    const today = baghdadDayKey(data.readAt);
     let count = 0;
     for (const view of data.views.values())
       if (
@@ -185,7 +215,7 @@ export function PrimeProblemsTab({
       )
         count += 1;
     return count;
-  }, [data]);
+  }, [data, today]);
 
   // Find a parcel by Prime's case number, the customer's phone or our order number, and open its journey.
   const [query, setQuery] = useState("");
@@ -259,6 +289,18 @@ export function PrimeProblemsTab({
             )}
           </div>
           <div className="flex items-center gap-2">
+            {calls.length > 0 && (
+              <button
+                type="button"
+                data-prime-calls={calls.length}
+                onClick={() => setCalling(true)}
+                className={pill(false)}
+              >
+                <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("prime.calls.button")}
+                <span className="tabular-nums opacity-70">{calls.length}</span>
+              </button>
+            )}
             <WhatsAppChip />
             <Popover open={sortOpen} onOpenChange={setSortOpen}>
               <PopoverTrigger asChild>
@@ -300,6 +342,7 @@ export function PrimeProblemsTab({
                 </div>
               </PopoverContent>
             </Popover>
+            {viewSwitch}
           </div>
         </div>
 
@@ -310,7 +353,7 @@ export function PrimeProblemsTab({
               role="group"
               aria-label={t("prime.page.workTitle")}
             >
-              {(["all", ...PRIME_PROBLEM_KINDS] as const).map((kind) => {
+              {(["all", ...PRIME_WORK_KINDS] as const).map((kind) => {
                 const count = kind === "all" ? null : (counts.get(kind) ?? 0);
                 if (count === 0 && filter !== kind) return null;
                 return (
@@ -357,7 +400,6 @@ export function PrimeProblemsTab({
               className="h-8 w-[250px] rounded-full border border-[#E7E5E4] bg-white pl-8 pr-3 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] dark:border-white/10 dark:bg-transparent"
             />
           </form>
-          {viewSwitch}
         </div>
         {notFound && (
           <span
@@ -433,21 +475,59 @@ export function PrimeProblemsTab({
         </div>
       ) : (
         <ol className="flex flex-col gap-2.5">
-          {shown.map((problem) => (
-            <ProblemRow
-              key={problem.orderId}
-              problem={problem}
-              data={data}
-              onToggle={(focus) => toggle(problem.orderId, focus)}
-              picked={picked.has(problem.orderId)}
-              onPick={problem.handled ? null : () => pick(problem.orderId)}
-              ticket={openTicketOf.get(problem.orderId) ?? null}
-              onAskPrime={() => onAskPrime(problem.orderId)}
-            />
+          {(filter === "postponed" ? postponedByDay(shown, data) : [{ day: undefined, items: shown }]).map(({ day, items }) => (
+            <Fragment key={day ?? "none"}>
+              {day !== undefined && (
+                <li
+                  data-postponed-day={day ?? "none"}
+                  className="flex items-center gap-2 px-1 pt-2 text-[13px] font-bold text-foreground"
+                >
+                  {day === null
+                    ? t("prime.day.unknown")
+                    : day < today
+                      ? t("prime.day.passed", { day: formatPrimeDay(day, language, data.readAt) })
+                      : primeDayLabel(day, t, language, data.readAt)}
+                  <span className="font-semibold tabular-nums text-muted">
+                    {items.length}
+                  </span>
+                </li>
+              )}
+              {/* Keyed by the filter and order, so switching them is instant and only a changed parcel moves. */}
+              <AnimatePresence key={`${filter}-${sort}`} initial={false}>
+              {items.map((problem) => (
+                <ProblemRow
+                  key={problem.orderId}
+                  problem={problem}
+                  data={data}
+                  norm={norms.get(data.orders.get(problem.orderId)?.governorate_code ?? "")}
+                  onToggle={(focus) => toggle(problem.orderId, focus)}
+                  picked={picked.has(problem.orderId)}
+                  onPick={problem.handled ? null : () => pick(problem.orderId)}
+                  ticket={openTicketOf.get(problem.orderId) ?? null}
+                  answer={answerOf(problem.orderId)}
+                  onAskPrime={(draft) => onAskPrime(problem.orderId, draft)}
+                />
+              ))}
+              </AnimatePresence>
+            </Fragment>
           ))}
         </ol>
       )}
-      <ParcelDrawer data={data} open={open} onClose={() => setOpen(null)} />
+      <ParcelDrawer
+        data={data}
+        open={open}
+        tickets={tickets}
+        answer={open ? answerOf(open.orderId) : null}
+        onAskPrime={onAskPrime}
+        onClose={() => setOpen(null)}
+      />
+      {calling && (
+        <PrimeCallList
+          calls={calls}
+          data={data}
+          onClose={() => setCalling(false)}
+        />
+      )}
     </section>
   );
 }
@@ -490,10 +570,16 @@ function WhatsAppChip() {
 function ParcelDrawer({
   data,
   open,
+  tickets,
+  answer,
+  onAskPrime,
   onClose,
 }: {
   data: PrimeBoardData;
   open: { orderId: string; focus: PrimePanelFocus } | null;
+  tickets?: readonly PrimeTicketView[];
+  answer: PrimeAddressAnswer | null;
+  onAskPrime: (orderId: string, draft?: PrimeTicketDraft) => void;
   onClose: () => void;
 }) {
   const { t } = useLanguage();
@@ -528,6 +614,12 @@ function ParcelDrawer({
               </DialogClose>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
+              {answer && <PrimeNewAddress answer={answer} className="mx-6 my-5" />}
+              <PrimeTwiceNote
+                order={shown.order}
+                view={shown.view}
+                readAt={data.readAt}
+              />
               <PrimeParcelPanel
                 order={shown.order}
                 view={shown.view}
@@ -536,6 +628,18 @@ function ParcelDrawer({
                 canResend={
                   primeChipState(shown.view, shown.order.status).canResend
                 }
+                newAddress={answer?.address}
+              />
+              <PrimeParcelMore
+                order={shown.order}
+                view={shown.view}
+                paymentId={data.paidBy.get(shown.open.orderId) ?? null}
+                tickets={(tickets ?? []).filter(
+                  (x) => x.orderId === shown.open.orderId,
+                )}
+                cash={data.cash.get(shown.open.orderId) ?? 0}
+                readAt={data.readAt}
+                onAskPrime={(draft) => onAskPrime(shown.open.orderId, draft)}
               />
             </div>
           </SheetContent>
@@ -546,13 +650,16 @@ function ParcelDrawer({
 }
 
 /** The card's left edge and its status chip: red when the parcel may be lost, amber while it waits, grey for the rest. */
-const KIND_LOOK: Record<PrimeProblemKind, { edge: string; icon: LucideIcon }> =
+const KIND_LOOK: Record<PrimeWorkKind, { edge: string; icon: LucideIcon }> =
   {
     failed: { edge: "bg-[#E5484D]", icon: TriangleAlert },
     returning: { edge: "bg-[#E5484D]", icon: Undo2 },
     confirm: { edge: "bg-[#F5A524]", icon: CircleHelp },
     postponed: { edge: "bg-[#F5A524]", icon: CalendarClock },
     stuck: { edge: "bg-[#F5A524]", icon: Hourglass },
+    late: { edge: "bg-[#F5A524]", icon: Timer },
+    not_picked: { edge: "bg-[#F5A524]", icon: PackageOpen },
+    settle: { edge: "bg-[#A8A29E]", icon: PackageCheck },
     cancelled_by_prime: { edge: "bg-[#A8A29E]", icon: Ban },
   };
 
@@ -571,20 +678,27 @@ function ProblemRow({
   problem,
   data,
   onToggle,
+  norm,
   onAskPrime,
   picked,
   onPick,
   ticket,
+  answer,
 }: {
-  problem: PrimeProblem;
+  problem: PrimeWorkItem;
   data: PrimeBoardData;
   onToggle: (focus: PrimePanelFocus) => void;
-  onAskPrime: () => void;
+  /** How long delivery usually takes in the parcel's governorate. */
+  norm: PrimeAreaNorm | undefined;
+  onAskPrime: (draft?: PrimeTicketDraft) => void;
   picked: boolean;
   /** Null on a handled row: only unhandled ones can be picked. */
   onPick: (() => void) | null;
   ticket: PrimeTicketView | null;
+  /** The address the customer just sent, not used yet. */
+  answer: PrimeAddressAnswer | null;
 }) {
+  const still = useReducedMotion();
   const { t, language } = useLanguage();
   const dir = useTextDir();
   const view = data.views.get(problem.orderId);
@@ -606,6 +720,15 @@ function ProblemRow({
     0,
     Math.floor((data.readAt - Date.parse(problem.since)) / DAY_MS),
   );
+  const next = primeNextStep(problem.kind, view, {
+    canResend: chip.canResend,
+    hasPhone: order.phone !== "",
+    today: baghdadDayKey(data.readAt),
+    newAddress: answer !== null,
+    amountAgrees: primeAmountAgrees(view.receiptAmountIqd, order),
+  });
+  const day = primePostponedDay(view);
+  const twice = primeFailedTwice(view, problem.kind);
   const look = KIND_LOOK[problem.kind];
   const KindIcon = look.icon;
   const ageTone = problem.handled
@@ -617,7 +740,11 @@ function ProblemRow({
         : "bg-black/[0.05] text-foreground/70 dark:bg-white/10";
 
   return (
-    <li
+    // A handled row slides down to the handled ones; one that is done with folds away, and the rest close the gap.
+    <motion.li
+      layout={still ? false : "position"}
+      exit={still ? undefined : { opacity: 0, x: 24 }}
+      transition={{ duration: 0.22, ease: "easeOut" }}
       data-prime-problem={problem.orderId}
       data-problem-kind={problem.kind}
       className={cn(
@@ -707,7 +834,18 @@ function ProblemRow({
           aria-haspopup="dialog"
           className="flex min-w-0 flex-1 flex-col items-start gap-1.5 text-left @max-[760px]/prime-card:order-last @max-[760px]/prime-card:basis-full @max-[760px]/prime-card:border-t @max-[760px]/prime-card:border-black/[0.06] @max-[760px]/prime-card:pt-3 @max-[760px]/prime-card:pl-8 dark:@max-[760px]/prime-card:border-white/10"
         >
-          <PrimeReasonTag view={view} />
+          <span className="flex max-w-full flex-wrap items-center gap-1.5">
+            <PrimeReasonTag view={view} />
+            {twice && (
+              <span
+                data-prime-twice
+                className="inline-flex h-[22px] items-center gap-1 rounded-full bg-[#FBEAE8] px-2 text-[11px] font-semibold text-[#8F1D13] dark:bg-rose-500/15 dark:text-rose-200"
+              >
+                <Undo2 aria-hidden="true" className="h-3 w-3" />
+                {t("prime.twice.tag")}
+              </span>
+            )}
+          </span>
           <span
             dir={dir}
             className="w-full truncate text-left text-[13px] text-[#4A4A4A] dark:text-white/70"
@@ -716,7 +854,9 @@ function ProblemRow({
             {until && (
               <>
                 {what && " · "}
-                {t("orders.prime.postponedUntil", { date: until })}
+                {t("orders.prime.postponedUntil", {
+                  date: day ? primeDayLabel(day, t, language, data.readAt) : until,
+                })}
               </>
             )}
             {when && (
@@ -726,6 +866,37 @@ function ProblemRow({
               </>
             )}
           </span>
+          {!problem.handled && (
+            <span
+              data-prime-next={next.why}
+              dir={dir}
+              className="flex max-w-full items-start gap-1 text-left text-xs font-semibold leading-snug text-foreground"
+            >
+              <Lightbulb
+                aria-hidden="true"
+                className="mt-0.5 h-3 w-3 shrink-0 text-[#B45309] dark:text-amber-300"
+              />
+              <span className="line-clamp-2">
+                {next.why === "late" && norm?.days && order.city
+                  ? t(
+                      norm.days <= 1
+                        ? "prime.next.lateUsualDay"
+                        : "prime.next.lateUsual",
+                      { area: order.city, count: Math.ceil(norm.days) },
+                    )
+                  : t(`prime.next.${next.why}`, {
+                      prime: formatCount(view.receiptAmountIqd ?? 0),
+                      ours: formatCount(orderListTotal(order)),
+                      day: day ? formatPrimeDay(day, language, data.readAt) : "",
+                    })}
+              </span>
+            </span>
+          )}
+          {answer && !problem.handled && (
+            <span data-prime-answered dir={dir} className="line-clamp-2 text-left text-xs font-semibold text-[#165C39] dark:text-emerald-300">
+              <bdi>{answer.address}</bdi>
+            </span>
+          )}
           {view.warnedAt && (
             <span
               data-prime-warned
@@ -823,14 +994,17 @@ function ProblemRow({
         <div className="flex w-[176px] shrink-0 justify-end @max-[760px]/prime-card:ms-auto @max-[760px]/prime-card:w-auto">
           <PrimeRowActions
             problem={problem}
+            next={next}
+            days={days}
             view={view}
             order={order}
             canResend={chip.canResend}
+            answer={answer}
             onResend={() => onToggle("resend")}
             onAskPrime={onAskPrime}
           />
         </div>
       </div>
-    </li>
+    </motion.li>
   );
 }

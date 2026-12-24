@@ -31,7 +31,7 @@ function fakeClient(f: Fake): SupabaseClient {
     function from(table: string) {
         const filters: Record<string, unknown> = {};
         const chain: Record<string, unknown> = {};
-        for (const op of ["select", "is", "gt", "order", "limit"]) chain[op] = () => chain;
+        for (const op of ["select", "is", "in", "gt", "order", "limit"]) chain[op] = () => chain;
         chain.eq = (column: string, value: unknown) => {
             filters[column] = value;
             return chain;
@@ -64,6 +64,10 @@ function fakeClient(f: Fake): SupabaseClient {
 const profileRow = { id: USER, email: "a@b.c", display_name: "A", role: "employee", avatar_url: null, current_tenant_id: SHOP };
 const request = (q: Record<string, string>) => BootRequestSchema.parse(q);
 const now = () => 1_000;
+/** The page's own figures: the answer without what the frame reads on every page (frame.test.ts). */
+const FRAME_KEYS = new Set(["tenant", "plan-switches", "billing_lock", "app-settings", "chat", "notification-prefs", "notification-settings", "notification-push-pref", "push-subscription-origins", "password-reminder", "merchant-guide-progress", "merchant-guide-events"]);
+const pageKeys = (payload: Awaited<ReturnType<typeof readBoot>>) =>
+    (payload.queries?.queries ?? []).map((q) => q.queryKey).filter((key) => !FRAME_KEYS.has(String(key[0])));
 
 describe("first-load read", () => {
     it("reads the user's shop from their own profile, never from the request", async () => {
@@ -81,7 +85,7 @@ describe("first-load read", () => {
     it("puts the dashboard's first figures under the keys its hooks read", async () => {
         const f: Fake = { profile: profileRow, memberRole: "employee", calls: [] };
         const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/dashboard", range: "30d" }), now);
-        const keys = payload.queries?.queries.map((q) => JSON.stringify(q.queryKey));
+        const keys = pageKeys(payload).map((key) => JSON.stringify(key));
         expect(keys).toEqual(expect.arrayContaining([
             JSON.stringify(dashboardMetricsKey("all", SHOP)),
             JSON.stringify(dashboardMetricsKey("30d", SHOP)),
@@ -93,7 +97,7 @@ describe("first-load read", () => {
     it("opens the dashboard on 7 days when the link names no period", async () => {
         const f: Fake = { profile: profileRow, memberRole: "employee", calls: [] };
         const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/dashboard", range: "90d" }), now);
-        const keys = payload.queries?.queries.map((q) => JSON.stringify(q.queryKey));
+        const keys = pageKeys(payload).map((key) => JSON.stringify(key));
         expect(keys).toContain(JSON.stringify(dashboardMetricsKey("7d", SHOP)));
     });
 
@@ -102,7 +106,7 @@ describe("first-load read", () => {
         const stored = { preset: "last7", compareMode: "yoy" } as const;
         const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/finances", financePeriod: JSON.stringify(stored) }), now);
         const { current, compare } = openingSummaryDays(stored, "last30");
-        const keys = payload.queries?.queries.map((q) => JSON.stringify(q.queryKey));
+        const keys = pageKeys(payload).map((key) => JSON.stringify(key));
         expect(keys).toEqual([JSON.stringify(financeSummaryKey(SHOP, current)), JSON.stringify(financeSummaryKey(SHOP, compare))]);
         // The road is "now": one read serves the period and its comparison.
         expect(f.calls.filter((c) => c.kind === "rpc" && c.name === "get_cash_on_the_road")).toHaveLength(1);
@@ -113,21 +117,21 @@ describe("first-load read", () => {
         const f: Fake = { profile: profileRow, memberRole: "admin", calls: [] };
         const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/finances", financePeriod: "{not json" }), now);
         const { current } = openingSummaryDays(null, "last30");
-        expect(payload.queries?.queries[0].queryKey).toEqual([...financeSummaryKey(SHOP, current)]);
+        expect(pageKeys(payload)[0]).toEqual([...financeSummaryKey(SHOP, current)]);
     });
 
     it("leaves out a read the database refuses, so the page asks for it itself", async () => {
         const f: Fake = { profile: profileRow, memberRole: "viewer", rpcFails: new Set(["get_finance_summary"]), calls: [] };
         const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/finances" }), now);
         expect(payload.session?.role).toBe("viewer");
-        expect(payload.queries?.queries).toEqual([]);
+        expect(pageKeys(payload)).toEqual([]);
     });
 
     it("reads no figures for a page that has none to start from", async () => {
         const f: Fake = { profile: profileRow, memberRole: "admin", calls: [] };
         const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/orders" }), now);
-        expect(payload.queries).toBeNull();
-        expect(f.calls.filter((c) => c.kind === "rpc")).toEqual([]);
+        expect(pageKeys(payload)).toEqual([]);
+        expect(f.calls.filter((c) => c.kind === "rpc").map((c) => c.name)).toEqual(["billing_lock_status"]);
     });
 
     it("answers an unprovisioned sign-in with no profile", async () => {

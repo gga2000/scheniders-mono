@@ -4,48 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
+import { billingLockKey, readBillingLock, type BillingLock } from "@/lib/frame-reads";
 
-/**
- * The shop's billing lock (handoff A1), as billing_lock_status returns it
- * (20261116014641_billing_lock_instead_of_suspend.sql). A shop whose trial
- * ended, or whose month could not be paid, is locked: orders, shipping and
- * paying stay open, everything else shows the lock screen, and the storefront
- * takes `orders_left` more orders before it pauses.
- */
-const billingLockSchema = z.object({
-    locked: z.boolean(),
-    reason: z.enum(["trial_ended", "unpaid"]).nullable(),
-    since: z.string().nullable(),
-    orders_left: z.number().int().nullable(),
-    allowance: z.number().int(),
-    plan: z.string().nullable(),
-    price_iqd: z.coerce.number(),
-    /** Only for the shop's admins. */
-    balance_iqd: z.coerce.number().nullable(),
-    /**
-     * What the shop spends from its wallet a day: its last 7 days of
-     * delivered-order fees and WhatsApp messages over 7 (Fermi B3 part 2).
-     * Only for the shop's admins.
-     */
-    daily_spend_iqd: z.coerce.number().nullable().default(null),
-    can_pay: z.boolean(),
-    /**
-     * The trial was ended because the shop matched an earlier store of the
-     * same merchant (Fermi B5: one free trial per merchant). Only a yes/no:
-     * the shop is never told which store or why.
-     */
-    previous_store: z.boolean().default(false),
-});
-
-export type BillingLock = z.infer<typeof billingLockSchema>;
+export type { BillingLock };
 
 const payResultSchema = z.object({
     success: z.boolean(),
     outcome: z.string(),
     error: z.string().optional(),
 });
-
-export const billingLockKey = (tenantId: string | null) => ["billing_lock", tenantId] as const;
 
 export function useBillingLock(enabled = true) {
     const { tenantId } = useAuth();
@@ -57,10 +24,9 @@ export function useBillingLock(enabled = true) {
         staleTime: 30_000,
         refetchInterval: 60_000,
         refetchOnWindowFocus: true,
-        queryFn: async () => {
-            const { data, error } = await supabase.rpc("billing_lock_status", { p_tenant_id: tenantId! });
-            if (error) throw error;
-            return billingLockSchema.parse(data);
+        queryFn: () => {
+            if (!tenantId) throw new Error("No active tenant");
+            return readBillingLock(supabase, tenantId);
         },
     });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState } from "react";
 import { Package, Search, Wind } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
@@ -86,7 +87,7 @@ export function TillScentDialog({ sessionId, products, onClose }: { sessionId: s
                                 onlyEmpty ? `border-transparent ${INK_BUTTON}` : "border-[var(--card-border)] text-foreground",
                             )}
                         >
-                            {t("till.scent.onlyEmpty", { n: empty })}
+                            <bdi>{t("till.scent.onlyEmpty", { n: empty })}</bdi>
                         </button>
                     </div>
 
@@ -99,7 +100,7 @@ export function TillScentDialog({ sessionId, products, onClose }: { sessionId: s
                                     <button type="button" onClick={() => setOpen(open === p.id ? null : p.id)} className="flex items-center gap-3 text-left" aria-expanded={expanded}>
                                         <span className="block h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[var(--card-border)]/25">
                                             {p.image_url ? (
-                                                <img src={p.image_url} alt="" className="h-full w-full object-cover" />
+                                                <ThumbImg size={44} src={p.image_url} alt="" className="h-full w-full object-cover" />
                                             ) : (
                                                 <span className="flex h-full items-center justify-center text-muted">
                                                     <Package className="h-4 w-4" aria-hidden="true" />

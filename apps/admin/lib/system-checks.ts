@@ -1,4 +1,5 @@
 import { storeAddress } from "@scheniders/shared/store-address";
+import type { ZodType } from "zod";
 import type { createAdminClient } from "@/lib/admin-supabase";
 import { checkHourlyJobs } from "@/lib/hourly-check";
 import { jobLabel } from "@/lib/hourly-jobs";
@@ -21,6 +22,7 @@ import {
   type PartState,
   type StoreTry,
 } from "@/lib/system-status";
+import { trialTracksSchema } from "@/lib/trial-tracks";
 
 type Db = ReturnType<typeof createAdminClient>;
 
@@ -36,9 +38,11 @@ export interface CheckRow {
  * The lists the admin app reads most, called exactly as their pages call
  * them, with the app's own (service role) rights: a list that fails here
  * fails for staff. 14 Dec: the Subscriptions list failed for a day this way.
- * Each entry names the page it feeds.
+ * Each entry names the page it feeds. `shape` is what that page can read: 24
+ * Dec, one shop's empty step made the page refuse a list that had answered
+ * fine, so Trials was broken while this check stayed green.
  */
-const LISTS: ReadonlyArray<{ name: string; call: (db: Db) => PromiseLike<{ error: unknown }> }> = [
+const LISTS: ReadonlyArray<{ name: string; call: (db: Db) => PromiseLike<{ data: unknown; error: unknown }>; shape?: ZodType }> = [
   { name: "Subscriptions", call: (db) => db.rpc("admin_subscription_desk", { _state: null, _search: null, _plan: null, _limit: 1, _offset: 0 }) },
   { name: "Payments to check", call: (db) => db.rpc("admin_topup_queue") },
   { name: "Shops at risk", call: (db) => db.rpc("admin_locked_shops") },
@@ -46,6 +50,7 @@ const LISTS: ReadonlyArray<{ name: string; call: (db: Db) => PromiseLike<{ error
   { name: "Support tasks", call: (db) => db.rpc("support_tasks_due") },
   { name: "Wallets running out", call: (db) => db.rpc("admin_shops_needing_money") },
   { name: "Trials", call: (db) => db.rpc("admin_trial_pipeline") },
+  { name: "Trials, 7-day track", call: (db) => db.rpc("admin_trial_tracks"), shape: trialTracksSchema },
   { name: "Weekly numbers", call: (db) => db.rpc("admin_weekly_dashboard", { p_weeks: 1 }) },
   { name: "Paying shops", call: (db) => db.rpc("admin_paying_merchants", { p_months: 1 }) },
   {
@@ -58,11 +63,17 @@ const LISTS: ReadonlyArray<{ name: string; call: (db: Db) => PromiseLike<{ error
 async function timeList(db: Db, list: (typeof LISTS)[number]): Promise<ListTry> {
   const start = performance.now();
   try {
-    const { error } = await list.call(db);
-    return { name: list.name, ok: !error, ms: Math.round(performance.now() - start) };
+    const { data, error } = await list.call(db);
+    const ms = Math.round(performance.now() - start);
+    return { name: list.name, ok: !error && (list.shape?.safeParse(data).success ?? true), ms };
   } catch {
     return { name: list.name, ok: false, ms: Math.round(performance.now() - start) };
   }
+}
+
+/** Every list above, read once: down when one fails or answers something its page cannot read. */
+export async function checkAdminLists(db: Db): Promise<Judged> {
+  return judgeLists(await Promise.all(LISTS.map((list) => timeList(db, list))));
 }
 
 /** Opens the demo store's front page once, as a shopper's phone would, timed. */
@@ -154,7 +165,7 @@ export async function runSystemChecks(db: Db, nowMs: number, fetcher: typeof fet
       const { jobs } = await checkHourlyJobs(db, nowMs);
       return judgeJobs(jobs.map((job) => ({ label: jobLabel(job.job) })));
     }),
-    guarded("admin_lists", async () => judgeLists(await Promise.all(LISTS.map((list) => timeList(db, list))))),
+    guarded("admin_lists", () => checkAdminLists(db)),
     guarded("receipts", async () => judgeReceipts(signals.receipts, nowMs)),
     guarded("phone_alerts", async () => judgePhone(signals.phone_alerts)),
     guarded("whatsapp", async () => {

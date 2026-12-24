@@ -43,7 +43,7 @@ export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
   label_i18n: {
-    ar: "ينتهي عرض الخصم خلال:",
+    ar: "عرض الخصم يخلص بعد:",
     en: "Discount offer ends in:",
   },
   // No clock until the merchant sets the offer's real end time.
@@ -58,7 +58,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Countdown announcement", ar: "شريط عدّاد تنازلي" },
   description: {
     en: "Slim dark top bar with a live HH:MM:SS countdown to the end time you set for an offer.",
-    ar: "شريط علوي داكن رفيع مع عدّاد تنازلي مباشر حتى وقت انتهاء العرض الذي تحدده.",
+    ar: "شريط رفيع وغامق فوق، بيه عدّاد تنازلي لحد وقت انتهاء العرض اللي تحدده.",
   },
   thumbnail: "/sections/countdown_card.svg",
   valid_on: ["home", "category", "product", "cart", "checkout", "about", "faq"],

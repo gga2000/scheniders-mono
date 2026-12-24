@@ -12,6 +12,7 @@ import {
     summarizeBatches,
     type BatchAnalyticsSummary,
     type BatchMetrics,
+    type BatchOrder,
 } from "@/lib/analytics/batch-metrics";
 
 export type { BatchAnalyticsSummary, BatchMetrics };
@@ -58,19 +59,19 @@ export function useBatchAnalytics(dateRange: DateRange): UseBatchAnalyticsResult
             // A batch holds hundreds of order ids; one `.in()` with all of them overflows the URL
             // and the status lookup used to fail silently, reading every batch as 0% delivered.
             const allOrderIds = [...new Set(batches.flatMap(b => b.order_ids || []))];
-            const statuses: [string, string][] = [];
+            const orders: [string, BatchOrder][] = [];
             for (let i = 0; i < allOrderIds.length; i += ID_CHUNK) {
                 const { data, error } = await supabase
                     .from("orders")
-                    .select("id, status")
+                    .select("id, status, price, city")
                     .eq("tenant_id", tenantId)
                     .is("deleted_at", null)
                     .neq("status", "pending_checkout")
                     .in("id", allOrderIds.slice(i, i + ID_CHUNK));
                 if (error) throw new Error(error.message);
-                (data ?? []).forEach(o => statuses.push([o.id, o.status]));
+                (data ?? []).forEach(({ id, ...order }) => orders.push([id, order]));
             }
-            return { batches, statuses };
+            return { batches, orders };
         },
         enabled: !!session && clientReady && !!tenantId,
         staleTime: CACHE_PRESETS.FREQUENT.staleTime,
@@ -79,14 +80,14 @@ export function useBatchAnalytics(dateRange: DateRange): UseBatchAnalyticsResult
     });
 
     const rawBatches = useMemo(() => query.data?.batches ?? [], [query.data]);
-    const orderStatuses = useMemo(() => new Map(query.data?.statuses ?? []), [query.data]);
+    const orders = useMemo(() => new Map(query.data?.orders ?? []), [query.data]);
     const loading = query.isPending;
     const error = query.error ? query.error.message : null;
     const { refetch } = query;
     const refresh = useCallback(async () => { await refetch(); }, [refetch]);
 
-    const batches = useMemo(() => calculateBatchMetrics(rawBatches, orderStatuses), [rawBatches, orderStatuses]);
-    const summary = useMemo(() => summarizeBatches(batches), [batches]);
+    const batches = useMemo(() => calculateBatchMetrics(rawBatches, orders), [rawBatches, orders]);
+    const summary = useMemo(() => summarizeBatches(batches, orders), [batches, orders]);
 
     return {
         batches,

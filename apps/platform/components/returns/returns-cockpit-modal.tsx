@@ -56,7 +56,7 @@ export function ReturnsCockpitModal({
     const processReturn = useProcessReturn();
     const undoReturn = useUndoReturn();
     const bulk = useBulkTakeIn();
-    const { reasons } = useOrderReasons("reject", { enabledOnly: true });
+    const { reasons } = useOrderReasons("reject", { enabledOnly: true, enabled: open });
     const reasonOptions = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
 
     const [qr, setQr] = useState<string>("");
@@ -280,7 +280,7 @@ export function ReturnsCockpitModal({
             <DialogContent className="md:max-w-7xl">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-3">
-                        <span className="bg-gradient-to-r from-orange-500 to-rose-500 bg-clip-text text-transparent font-extrabold">{t("intake.cockpit.title")}</span>
+                        <span className="font-extrabold text-foreground">{t("intake.cockpit.title")}</span>
                         <button
                             type="button"
                             onClick={() => setShowPair((s) => !s)}

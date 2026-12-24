@@ -83,7 +83,7 @@ const FAQ: PackFaqItem[] = [
     {
         q_i18n: { ar: "أكدر أدفع عند الاستلام؟", en: "Can I pay on delivery?", ku: "دەتوانم لە کاتی وەرگرتن پارە بدەم؟" },
         a_i18n: {
-            ar: "نعم، تدفع كاش للمندوب لما يوصلك طلبك.",
+            ar: "إي، تدفع كاش للمندوب لما يوصلك طلبك.",
             en: "Yes, you pay the courier in cash when your order arrives.",
             ku: "بەڵێ، کاتێک داواکارییەکەت گەیشت پارە بە نەختی دەدەیت.",
         },
@@ -91,7 +91,7 @@ const FAQ: PackFaqItem[] = [
     {
         q_i18n: { ar: "شلون أتابع طلبي؟", en: "How do I track my order?", ku: "چۆن بەدواداچوون بۆ داواکارییەکەم بکەم؟" },
         a_i18n: {
-            ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب.",
+            ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب.",
             en: "From the order tracking page, with your phone number and order number.",
             ku: "لە پەڕەی بەدواداچوونی داواکاری، بە ژمارەی مۆبایل و ژمارەی داواکاری.",
         },
@@ -104,7 +104,7 @@ const MENU_FAQ: PackFaqItem[] = [
     {
         q_i18n: { ar: "شلون أختار وقت التوصيل؟", en: "How do I pick a delivery time?", ku: "چۆن کاتی گەیاندن هەڵبژێرم؟" },
         a_i18n: {
-            ar: "إذا المحل محدد أوقات توصيل، تطلع فوق المنيو وبصفحة الطلب. تختار اليوم والوقت اللي يناسبك، ويوصل وياه للطلب.",
+            ar: "إذا المحل محدد أوقات توصيل، تطلع فوق المنيو وبصفحة الطلب. تختار اليوم والوقت اللي يناسبك، ويروح ويا طلبك.",
             en: "If the store has set delivery times, they show above the menu and on the order page. Pick the day and time that suit you and it goes with your order.",
             ku: "ئەگەر فرۆشگاکە کاتی گەیاندنی دیاری کردبێت، لە سەرووی مێنیو و لە پەڕەی داواکاری دەردەکەون. ڕۆژ و کاتی گونجاو هەڵبژێرە.",
         },
@@ -112,7 +112,7 @@ const MENU_FAQ: PackFaqItem[] = [
     {
         q_i18n: { ar: "شلون أسوّي علبة؟", en: "How do I build a box?", ku: "چۆن قوتوویەک دروست بکەم؟" },
         a_i18n: {
-            ar: "اختار حجم العلبة، واضغط على القطع اللي تحبها لحد ما تتعبى، وبعدها أضفها للسلة. تكدر تشيل أي قطعة بضغطة عليها.",
+            ar: "اختار حجم العلبة، واضغط على القطع اللي تحبها لحد ما تتعبى، وبعدها ضيفها للسلة. تكدر تشيل أي قطعة بضغطة عليها.",
             en: "Pick a box size, tap the pieces you like until it is full, then add it to your cart. Tap a piece in the box to take it out.",
             ku: "قەبارەی قوتوو هەڵبژێرە، کرتە لەسەر پارچەکان بکە تا پڕ دەبێت، پاشان بیخە ناو سەبەتە.",
         },
@@ -180,7 +180,7 @@ function buildMenu(): StoreTemplate {
         },
         brand_kit: {
             colors: {
-                primary: "#5f7f22",
+                primary: "#5b7a20",
                 secondary: "#3b2416",
                 accent: "#f2b544",
                 surface: "#fff9ef",

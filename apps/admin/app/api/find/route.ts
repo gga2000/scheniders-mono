@@ -8,8 +8,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET /api/find?q=… — the top search (admin_find): shops by number, name or
- * owner phone; orders by order number or any 6+ digits of the customer's
- * phone; customers as one row per phone. Every staff member may search;
+ * owner phone; orders by order number or the customer's phone (any 6+ digits
+ * for a super admin, the whole number for everyone else, so searching cannot
+ * work out the hidden digits); customers as one row per phone. Every staff member may search;
  * phones come half hidden (0770 ••• 4412) and without the address unless
  * the login is a super admin (build plan, packages 4 and 5). The hiding is
  * done in the database, so a full number never reaches a support login's

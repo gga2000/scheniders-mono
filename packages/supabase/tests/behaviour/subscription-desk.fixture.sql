@@ -37,6 +37,18 @@ ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS branding jsonb DEFAULT '{}':
 ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS lock_orders_left integer;
 ALTER TABLE public.plan_limits ADD COLUMN lock_order_allowance integer NOT NULL DEFAULT 50;
 
+-- Add-ons and their prices: what a month costs on top of the plan.
+ALTER TABLE public.plan_limits ADD COLUMN extra_member_price_iqd integer;
+ALTER TABLE public.plan_limits ADD COLUMN pos_branch_price_iqd integer;
+ALTER TABLE public.plan_limits ADD COLUMN extra_brand_price_iqd integer;
+UPDATE public.plan_limits SET extra_member_price_iqd = 5000, pos_branch_price_iqd = 15000 WHERE plan IN ('growth', 'professional');
+CREATE TABLE public.tenant_addons (
+    tenant_id uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
+    kind text NOT NULL,
+    quantity integer NOT NULL,
+    PRIMARY KEY (tenant_id, kind)
+);
+
 CREATE TABLE public.products (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,

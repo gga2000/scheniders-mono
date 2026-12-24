@@ -39,18 +39,16 @@ export async function GET(request: NextRequest) {
         return fail("link_invalid");
     }
 
-    // The employee's (synthetic) work email — needed to mint the magic link.
-    const { data: profile } = await admin
-        .from("user_profiles")
-        .select("email")
-        .eq("id", row.target_user_id)
-        .single();
-    if (!profile?.email) return fail("link_invalid");
+    // The account's own email, not the profile's copy of it: the link signs in
+    // whoever holds this address.
+    const { data: target } = await admin.auth.admin.getUserById(row.target_user_id);
+    const email = target.user?.email;
+    if (!email) return fail("link_invalid");
 
     // Mint a magic link that lands on our cookie callback, then auto-links Google.
     const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
         type: "magiclink",
-        email: profile.email,
+        email,
         options: {
             redirectTo: `${origin}/api/auth/callback?next=${encodeURIComponent("/settings?linkGoogle=1")}`,
         },

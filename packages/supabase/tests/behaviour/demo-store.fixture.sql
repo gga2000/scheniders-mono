@@ -74,6 +74,8 @@ CREATE TABLE public.wallet_transactions (
     balance_after_iqd numeric,
     description text,
     reference_id text,
+    payment_method text,
+    created_by uuid,
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -206,3 +208,8 @@ CREATE TABLE public.shop_feature_overrides (
     ends_at timestamptz NOT NULL,
     closed_at timestamptz
 );
+
+-- Who may export is not what this suite checks: everyone here may.
+CREATE FUNCTION public.has_tenant_permission(p_tenant_id uuid, p_permission text) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT true
+$$;

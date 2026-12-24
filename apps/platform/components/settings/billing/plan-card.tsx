@@ -5,7 +5,7 @@ import { planName } from "@scheniders/shared/plans";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { PlanLimitsData, SubscriptionData } from "@/hooks/use-billing";
-import { daysUntil, formatBillingDate, hasPassed } from "./billing-format";
+import { formatBillingDate, hasPassed, trialCalendarDaysLeft } from "./billing-format";
 
 const STATUS_STYLE: Record<string, string> = {
     trial: "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
@@ -23,6 +23,7 @@ export function PlanCard({
     trialOrders,
     nextPrice,
     paidMonth,
+    renewalOff,
     playApp = false,
 }: {
     plan: PlanLimitsData | null;
@@ -34,6 +35,8 @@ export function PlanCard({
     nextPrice: number | null;
     /** In a paid month a waiting plan starts at the renewal; otherwise it is what the payment buys. */
     paidMonth: boolean;
+    /** Renewal is switched off (billing_lock_status.renewal_off): the month ends and nothing is charged. */
+    renewalOff: boolean;
     /** Google Play's copy of the app: say the payment failed, not how to pay (hooks/use-play-app.ts). */
     playApp?: boolean;
 }) {
@@ -50,7 +53,9 @@ export function PlanCard({
     // 0 = no order cap: the trial ends on its date only (handoff A1).
     const trialCap = plan?.trial_order_cap ?? 0;
 
-    const daysLeft = trialEndsAt ? daysUntil(trialEndsAt) : null;
+    const daysLeft = trialCalendarDaysLeft(trialEndsAt);
+    // With renewal off the month ends unpaid; once it has, there is no date left to name.
+    const ends = renewalOff && subscription ? !hasPassed(subscription.current_period_end) : null;
 
     return (
         <div className="pastel-card p-6" data-testid="billing-plan-card">
@@ -60,7 +65,7 @@ export function PlanCard({
                         <Crown className="h-4 w-4 text-purple-700" />
                     </div>
                     <h3 className="text-base font-semibold text-foreground">
-                        {plan ? t("billing.plan.named", { plan: planName(plan.plan, language) }) : t("billing.plan.title")}
+                        <bdi>{plan ? t("billing.plan.named", { plan: planName(plan.plan, language) }) : t("billing.plan.title")}</bdi>
                     </h3>
                 </div>
                 <span className={cn("px-2.5 py-1 rounded-full text-xs font-semibold", STATUS_STYLE[status] ?? STATUS_STYLE.active)}>
@@ -71,12 +76,12 @@ export function PlanCard({
             <div className="space-y-4">
                 <div>
                     <p className="text-2xl font-bold tabular-nums text-foreground">
-                        {t("billing.plan.monthly", { amount: formatIQD(base) })}
+                        <bdi>{t("billing.plan.monthly", { amount: formatIQD(base) })}</bdi>
                     </p>
                     <p className="text-sm font-medium text-foreground mt-1">
-                        {t("billing.plan.perOrder", { amount: formatIQD(perOrder) })}
+                        <bdi>{t("billing.plan.perOrder", { amount: formatIQD(perOrder) })}</bdi>
                     </p>
-                    <p className="text-xs text-muted-foreground mt-1">{t("billing.plan.included")}</p>
+                    <p className="text-xs text-muted-foreground mt-1"><bdi>{t("billing.plan.included")}</bdi></p>
                 </div>
 
                 {inTrial ? (
@@ -96,21 +101,23 @@ export function PlanCard({
                             />
                         )}
                         <p className="text-xs text-muted-foreground leading-relaxed">
-                            {trialCap > 0
+                            <bdi>{trialEnded
+                                ? t("billing.trial.noteEnded", { amount: formatIQD(next) })
+                                : trialCap > 0
                                 ? t("billing.trial.note", { days: trialDays, cap: trialCap, amount: formatIQD(next) })
-                                : t("billing.trial.noteNoCap", { days: trialDays, amount: formatIQD(next) })}
+                                : t("billing.trial.noteNoCap", { days: trialDays, amount: formatIQD(next) })}</bdi>
                         </p>
                     </div>
-                ) : subscription ? (
+                ) : subscription && ends !== false ? (
                     <div className="flex items-center gap-3 rounded-xl border border-(--card-border) bg-muted/20 p-4">
                         <CalendarClock className="w-4 h-4 text-muted-foreground shrink-0" />
                         <div>
-                            <p className="text-xs text-muted-foreground">{t("billing.period.next")}</p>
+                            <p className="text-xs text-muted-foreground">{t(ends ? "billing.period.ends" : "billing.period.next")}</p>
                             <p className="text-sm font-medium text-foreground">
-                                {t("billing.period.nextNote", {
+                                <bdi>{t(ends ? "billing.period.endsNote" : "billing.period.nextNote", {
                                     amount: formatIQD(next),
                                     date: formatBillingDate(subscription.current_period_end, language),
-                                })}
+                                })}</bdi>
                             </p>
                         </div>
                     </div>
@@ -120,12 +127,12 @@ export function PlanCard({
                     <div className="flex items-center gap-3 rounded-xl border border-purple-200 bg-purple-50 p-3 dark:border-purple-900 dark:bg-purple-950/30" data-testid="plan-pending">
                         <ArrowLeftRight className="w-4 h-4 text-purple-600 shrink-0" />
                         <p className="text-xs font-medium text-purple-800 dark:text-purple-200">
-                            {paidMonth && subscription?.plan_change_at
+                            <bdi>{paidMonth && subscription?.plan_change_at
                                 ? t("billing.plan.changesOn", {
                                       date: formatBillingDate(subscription.plan_change_at, language),
                                       plan: planName(pending, language),
                                   })
-                                : t(inTrial ? "billing.plan.afterTrial" : "billing.plan.whenPaid", { plan: planName(pending, language) })}
+                                : t(inTrial ? "billing.plan.afterTrial" : "billing.plan.whenPaid", { plan: planName(pending, language) })}</bdi>
                         </p>
                     </div>
                 )}
@@ -133,7 +140,7 @@ export function PlanCard({
                 {(status === "past_due" || status === "suspended") && (
                     <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30">
                         <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
-                        <p className="text-xs text-red-700 dark:text-red-300">{t(playApp ? "androidApp.play.planUnpaid" : "billing.plan.unpaid")}</p>
+                        <p className="text-xs text-red-700 dark:text-red-300"><bdi>{t(playApp ? "androidApp.play.planUnpaid" : "billing.plan.unpaid")}</bdi></p>
                     </div>
                 )}
             </div>

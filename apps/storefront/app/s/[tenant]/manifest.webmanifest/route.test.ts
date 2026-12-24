@@ -169,4 +169,11 @@ describe("the icon does not claim a type it cannot know", () => {
         expect(m.icons?.[0].src).toBe(logo_url);
         expect(m.icons?.[0].type).toBeUndefined();
     });
+
+    it("never lets a shared cache keep the merchant's draft view", async () => {
+        vi.mocked(getTenantBySlug).mockResolvedValue(tenant({ is_draft_view: true }) as never);
+        expect((await call()).headers.get("cache-control")).toBe("private, no-store");
+        vi.mocked(getTenantBySlug).mockResolvedValue(tenant() as never);
+        expect((await call()).headers.get("cache-control")).toContain("s-maxage=300");
+    });
 });

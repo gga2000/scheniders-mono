@@ -120,7 +120,7 @@ describe("planTemplateUpgrade", () => {
     });
 
     it("does not list the thank-you, checkout, product order form, cart and policy pages of a store seeded before their copy rewrite as edited", () => {
-        for (const [templateId, industryId] of [["kinetic_ink", "Coffee"], ["scheniders_signature", "عطور"]] as const) {
+        for (const [templateId, industryId] of [["soft_light", "Coffee"], ["scheniders_signature", "عطور"]] as const) {
             const fresh = seeded(templateId, industryId);
             const p = plan(seededBeforeCopyRewrite(fresh));
             // Exactly what the same store seeded today reports (the starter
@@ -134,7 +134,7 @@ describe("planTemplateUpgrade", () => {
     });
 
     it("still lists a seeded section the merchant edited, or a policy they accepted, as theirs", () => {
-        const fresh = seeded("kinetic_ink", "Coffee");
+        const fresh = seeded("soft_light", "Coffee");
         const old = seededBeforeCopyRewrite(fresh);
         const thanks = required(page(old, "checkout_success").sections.find((s) => s.type === "order_confirmation"), "order_confirmation");
         thanks.base.heading_i18n = { ar: "تسلم إيدك على الطلب", en: "Thanks a lot" };
@@ -203,10 +203,31 @@ describe("applyTemplateUpgrade", () => {
     });
 
     it("upgrades a store on a generic direction with its own pack's words", () => {
-        const old = without(seeded("kinetic_ink", "Coffee"), "home", "delivery_promise");
-        const add = required(plan(old).additions.find((a) => a.type === "delivery_promise"), "delivery_promise");
-        // The re-added section carries the coffee pack's copy, not the perfume default.
-        const inspection = (add.section.base as { inspection_text_i18n?: { ar?: string } }).inspection_text_i18n;
-        expect(inspection?.ar).toBe("افتح الطلب وتأكد قبل ما تدفع");
+        const old = without(seeded("soft_light", "Coffee"), "home", "trust_badge_row");
+        const add = required(plan(old).additions.find((a) => a.type === "trust_badge_row"), "trust_badge_row");
+        // The re-added section carries the coffee pack's copy, not the template's.
+        const items = (add.section.base as { items: { label_i18n: { ar?: string } }[] }).items;
+        expect(items.map((p) => p.label_i18n.ar)).toContain("مطحونة على طلبك");
+    });
+});
+
+describe("starter photos that were refreshed since the store was seeded", () => {
+    const BASE = "https://example.supabase.co/storage/v1/object/public/tenant-assets/store-templates/packs/kids";
+    const isTop = (c: { page_id: PageId; type: string }) => c.type === "hero_card_float";
+
+    it("does not call an older starter photo, or a missing one, the merchant's own", () => {
+        const cfg = seeded("scheniders_original", "kids");
+        for (const [id, url] of [["home", `${BASE}/hero-0000000000.webp`], ["about", undefined]] as const) {
+            const top = required(page(cfg, id).sections.find((s) => s.type === "hero_card_float"), `${id} top card`);
+            top.base = { ...top.base, bg_image_url: url };
+        }
+        expect(plan(cfg).customised.filter(isTop)).toEqual([]);
+    });
+
+    it("still sees a photo the merchant put there", () => {
+        const cfg = seeded("scheniders_original", "kids");
+        const top = required(page(cfg, "home").sections.find((s) => s.type === "hero_card_float"), "home top card");
+        top.base = { ...top.base, bg_image_url: "https://example.com/mine.webp" };
+        expect(plan(cfg).customised.filter(isTop)).toEqual([{ page_id: "home", type: "hero_card_float" }]);
     });
 });

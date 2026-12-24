@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { formatDistanceToNow } from "date-fns";
@@ -131,8 +132,7 @@ export function EmployeeDrawerPanel({
                     <div className="flex items-center gap-4 mt-3">
                         <span className="relative shrink-0 w-14 h-14 rounded-2xl overflow-hidden bg-white dark:bg-white/10 border border-[#E8E4DC] dark:border-white/10 flex items-center justify-center text-xl font-bold text-[#1E1E1E] dark:text-white">
                             {employee.avatarUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element -- avatar URLs come from arbitrary storage hosts not configured for next/image
-                                <img src={employee.avatarUrl} alt="" className="w-full h-full object-cover" />
+                                <ThumbImg size={56} src={employee.avatarUrl} alt="" className="w-full h-full object-cover" />
                             ) : (
                                 name[0]?.toUpperCase()
                             )}
@@ -145,7 +145,7 @@ export function EmployeeDrawerPanel({
                                 </span>
                             </div>
                             <p className="text-sm text-[#6B6B6B] dark:text-gray-400 truncate">{employee.email}</p>
-                            <p className={cn("text-xs font-medium mt-0.5", employee.isOnline ? "text-emerald-700 dark:text-emerald-400" : "text-[#9A9A9A] dark:text-gray-500")}>
+                            <p className={cn("text-xs font-medium mt-0.5", employee.isOnline ? "text-emerald-700 dark:text-emerald-400" : "text-[#6F6F6F] dark:text-gray-500")}>
                                 {employee.isOnline
                                     ? t("team.drawer.online")
                                     : employee.lastLoginAt
@@ -163,7 +163,7 @@ export function EmployeeDrawerPanel({
                             </div>
                         ))}
                     </dl>
-                    <p className="mt-2 text-[11px] text-[#9A9A9A] dark:text-gray-500">{t(`team.drawer.window.${range}`)}</p>
+                    <p className="mt-2 text-[11px] text-[#6F6F6F] dark:text-gray-500">{t(`team.drawer.window.${range}`)}</p>
                 </header>
 
                 <div role="tablist" className="flex gap-5 px-6 border-b border-[#E8E4DC] dark:border-white/10">
@@ -221,19 +221,19 @@ export function EmployeeDrawerPanel({
                                     </div>
                                 ))}
                             </dl>
-                            <p className="text-xs text-[#9A9A9A] dark:text-gray-500">{t("team.drawer.sessionsNote")}</p>
+                            <p className="text-xs text-[#6F6F6F] dark:text-gray-500"><bdi>{t("team.drawer.sessionsNote")}</bdi></p>
                             <SessionGroupedActivities sessions={sessions.sessions} />
                         </div>
                     )}
 
                     {tab === "analytics" && (
                         charts.failed ? (
-                            <p className="py-16 text-center text-sm text-[#6B6B6B] dark:text-gray-400">{t("team.analytics.loadFailed")}</p>
+                            <p className="py-16 text-center text-sm text-[#6B6B6B] dark:text-gray-400"><bdi>{t("team.analytics.loadFailed")}</bdi></p>
                         ) : charts.loading || !charts.insights ? (
                             <Skeleton className="h-64 rounded-2xl" />
                         ) : (
                             <div className="space-y-8">
-                                <p className="text-xs text-[#9A9A9A] dark:text-gray-500">{t(`team.analytics.window.${range}`)}</p>
+                                <p className="text-xs text-[#6F6F6F] dark:text-gray-500">{t(`team.analytics.window.${range}`)}</p>
                                 <PerformanceTrendsChart data={charts.insights.byDay} showMetrics={["totalActions", "ordersCreated"]} height={200} />
                                 <ActionBreakdownChart data={charts.insights.byAction} />
                                 <PeakHoursHeatmap data={charts.insights.byHour} />

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Bell, Check, Loader2, Search, Send, Smartphone, X } from "lucide-react";
 import { Panel } from "@/components/shared/kit";
+import { shopCount } from "@/components/plans/counts";
 import { InkButton, QuietButton } from "@/components/plans/plan-buttons";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatCount, formatDayTime, formatUntil } from "@/lib/format";
@@ -128,7 +129,7 @@ export function MessageComposer({
     <Panel
       title={t("Message to shop owners", "رسالة لأصحاب المتاجر")}
       aside={
-        <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground/60">
+        <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground/70">
           <Bell className="h-4 w-4" aria-hidden />
           {t("One a day", "وحدة باليوم")}
         </span>
@@ -156,8 +157,8 @@ export function MessageComposer({
                         : "border-[var(--card-border)] bg-white text-foreground/75 hover:bg-foreground/5 dark:bg-white/5",
                     )}
                   >
-                    <span dir="auto">{groupName(key, t)}</span>
-                    <span className={cn("tabular-nums", on ? "text-white/60 dark:text-[#1E1E1E]/60" : "text-foreground/45")}>{formatCount(n)}</span>
+                    <span className="name-dir">{groupName(key, t)}</span>
+                    <span className={cn("tabular-nums", on ? "text-white/75 dark:text-[#1E1E1E]/75" : "text-foreground/70")}>{formatCount(n)}</span>
                   </button>
                 );
               })}
@@ -171,7 +172,7 @@ export function MessageComposer({
                       .filter((s) => picked.has(s.tenant_id))
                       .map((s) => (
                         <li key={s.tenant_id} className="inline-flex items-center gap-1 rounded-full bg-white py-1 pl-3 pr-1 text-[13px] font-medium shadow-sm dark:bg-white/10">
-                          <span dir="auto">{s.name ?? `#${s.display_id}`}</span>
+                          <span className="name-dir">{s.name ?? `#${s.display_id}`}</span>
                           <button
                             type="button"
                             aria-label={t(`Remove ${s.name ?? s.display_id}`, `شيل ${s.name ?? s.display_id}`)}
@@ -199,8 +200,7 @@ export function MessageComposer({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={t("Shop name or number", "اسم المتجر أو رقمه")}
-                    dir="auto"
-                    className="w-full rounded-xl border border-[var(--card-border)] bg-white py-2 pl-9 pr-3 text-[14px] outline-none focus:border-foreground/40 dark:bg-white/5"
+                    className="name-dir w-full rounded-xl border border-[var(--card-border)] bg-white py-2 pl-9 pr-3 text-[14px] outline-none focus:border-foreground/40 dark:bg-white/5"
                   />
                 </label>
                 {found.length > 0 && (
@@ -217,8 +217,8 @@ export function MessageComposer({
                           }
                           className="flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] hover:bg-foreground/5"
                         >
-                          <span dir="auto" className="font-medium">{s.name ?? t("No name", "بدون اسم")}</span>
-                          <span className="text-foreground/50">#{s.display_id}</span>
+                          <span className="name-dir font-medium">{s.name ?? t("No name", "بدون اسم")}</span>
+                          <span className="text-foreground/70">#{s.display_id}</span>
                         </button>
                       </li>
                     ))}
@@ -227,10 +227,12 @@ export function MessageComposer({
               </div>
             )}
             {chosen.length > reachable && (
-              <p className="mt-2 text-[13px] text-foreground/60" dir="auto">
+              <p className="name-dir mt-2 text-[13px] text-foreground/70">
                 {t(
-                  `${chosen.length - reachable} of these have no owner login, so they are skipped.`,
-                  `${chosen.length - reachable} من هذني ما عدهم حساب صاحب، فيتعداهم.`,
+                  chosen.length - reachable === 1
+                    ? "1 shop has no owner login, so it is skipped."
+                    : `${shopCount(chosen.length - reachable, t)} have no owner login, so they are skipped.`,
+                  `بدون حساب صاحب: ${shopCount(chosen.length - reachable, t)}، فما توصلهم.`,
                 )}
               </p>
             )}
@@ -239,7 +241,7 @@ export function MessageComposer({
           <label className="block">
             <span className="mb-2 flex items-center justify-between text-[13px] font-semibold text-foreground/70">
               {t("Words", "الكلام")}
-              <span className={cn("tabular-nums font-normal", body.length > MESSAGE_MAX ? "text-[var(--ink-red)]" : "text-foreground/50")}>
+              <span className={cn("tabular-nums font-normal", body.length > MESSAGE_MAX ? "text-[var(--ink-red)]" : "text-foreground/70")}>
                 {body.length} / {MESSAGE_MAX}
               </span>
             </span>
@@ -248,9 +250,8 @@ export function MessageComposer({
               onChange={(e) => edit(() => setBody(e.target.value))}
               rows={5}
               maxLength={MESSAGE_MAX}
-              dir="auto"
               placeholder={t("Short and plain, like a text from a friend.", "قصير وواضح، مثل مسج من صديق.")}
-              className="w-full resize-none rounded-2xl border border-[var(--card-border)] bg-white px-4 py-3 text-[15px] leading-relaxed outline-none focus:border-foreground/40 dark:bg-white/5"
+              className="name-dir w-full resize-none rounded-2xl border border-[var(--card-border)] bg-white px-4 py-3 text-[15px] leading-relaxed outline-none focus:border-foreground/40 dark:bg-white/5"
             />
           </label>
 
@@ -265,20 +266,30 @@ export function MessageComposer({
               <Smartphone className="h-3.5 w-3.5" aria-hidden />
               {t("phone alert", "تنبيه بالتلفون")}
             </span>
-            <span dir="auto">{t("· never WhatsApp", "· مو واتساب")}</span>
+            <span aria-hidden>·</span>
+            <span className="name-dir">{t("never WhatsApp", "مو واتساب")}</span>
           </p>
+
+          {waiting && !sent && (
+            <p className="rounded-2xl bg-amber-500/15 px-4 py-2.5 text-[13px] font-semibold text-[var(--ink-amber)]">
+              {t(
+                `Today's message already went out. The next can go ${formatUntil(nextSendAt, new Date(nowMs), lang)}.`,
+                `رسالة اليوم طلعت. الجاية تكدر تطلع ${formatUntil(nextSendAt, new Date(nowMs), lang)}.`,
+              )}
+            </p>
+          )}
 
           <ol className="space-y-3">
             <li className={cn("flex flex-wrap items-center gap-3 rounded-2xl border p-3", testFits ? "border-emerald-200 bg-emerald-50/60 dark:border-emerald-400/20 dark:bg-emerald-400/5" : "border-[var(--card-border)]")}>
               <StepDot n={1} done={testFits} />
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-semibold" dir="auto">
+                <p className="name-dir text-[14px] font-semibold">
                   {testFits
                     ? t(`On your phone now (${tested.test_shop.name ?? "your shop"}). Check it.`, `وصلت لتلفونك هسه (${tested.test_shop.name ?? "متجرك"}). شوفها.`)
                     : t("Send it to your own phone first", "دزها لتلفونك أول")}
                 </p>
                 {!testFits && tested && (
-                  <p className="text-[13px] text-foreground/60" dir="auto">
+                  <p className="name-dir text-[13px] text-foreground/70">
                     {t("You changed it after the test, so test again.", "غيرت بعد التجربة، جربها مرة ثانية.")}
                   </p>
                 )}
@@ -290,35 +301,29 @@ export function MessageComposer({
             </li>
             <li className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--card-border)] p-3">
               <StepDot n={2} done={sent !== null} />
-              <p className="min-w-0 flex-1 text-[14px] font-semibold" dir="auto">
-                {t(`Send to ${formatCount(reachable)} shops`, `دز لـ ${formatCount(reachable)} متجر`)}
+              <p className="name-dir min-w-0 flex-1 text-[14px] font-semibold">
+                {t("Then to the shops you picked", "وبعدين للمتاجر اللي اخترتها")}
               </p>
               <InkButton disabled={!testFits || busy !== null || waiting || reachable === 0} onClick={() => void runSend()}>
                 {busy === "send" ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Send className="h-4 w-4" />}
-                {t(`Send to ${formatCount(reachable)} shops`, `دز لـ ${formatCount(reachable)} متجر`)}
+                {t(`Send to ${shopCount(reachable, t)}`, `دز لـ ${shopCount(reachable, t)}`)}
               </InkButton>
             </li>
           </ol>
 
-          {waiting && !sent && (
-            <p className="text-[13px] text-foreground/65" dir="auto">
-              {t(
-                `Today's message already went out. The next can go ${formatUntil(nextSendAt, new Date(nowMs), lang)}.`,
-                `رسالة اليوم طلعت. الجاية تكدر تطلع ${formatUntil(nextSendAt, new Date(nowMs), lang)}.`,
-              )}
-            </p>
-          )}
           {sent && (
-            <p role="status" className="flex items-center gap-2 text-[14px] font-semibold text-[var(--ink-green)]" dir="auto">
+            <p role="status" className="flex items-center gap-2 text-[14px] font-semibold text-[var(--ink-green)]">
               <Check className="h-4 w-4" aria-hidden />
-              {t(
-                `Sent to ${formatCount(sent.reached)} shops${sent.skipped ? `, ${sent.skipped} skipped` : ""}.`,
-                `طلعت لـ ${formatCount(sent.reached)} متجر${sent.skipped ? `، تعدينا ${sent.skipped}` : ""}.`,
-              )}
+              <span className="name-dir">
+                {t(
+                  `Sent to ${shopCount(sent.reached, t)}${sent.skipped ? `, ${sent.skipped} skipped` : ""}.`,
+                  `طلعت لـ ${shopCount(sent.reached, t)}${sent.skipped ? `، تعدينا ${sent.skipped}` : ""}.`,
+                )}
+              </span>
             </p>
           )}
           {refusal && (
-            <p role="alert" className="text-[13px] text-[var(--ink-red)]" dir="auto">
+            <p role="alert" className="name-dir text-[13px] text-[var(--ink-red)]">
               {refusal}
             </p>
           )}
@@ -335,7 +340,7 @@ function StepDot({ n, done }: { n: number; done: boolean }) {
     <span
       className={cn(
         "grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold",
-        done ? "bg-emerald-500 text-white" : "bg-foreground/8 text-foreground/70",
+        done ? "bg-emerald-700 text-white" : "bg-foreground/8 text-foreground/70",
       )}
       aria-hidden
     >

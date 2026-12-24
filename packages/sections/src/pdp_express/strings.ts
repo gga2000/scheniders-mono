@@ -51,7 +51,7 @@ export const EXPRESS_STRINGS = {
   addressLabel: { en: "Area and street", ar: "المنطقة والشارع", ku: "ناوچە و شەقام" },
   addressPlaceholder: {
     en: "e.g. Mansour, 14th Ramadan street",
-    ar: "مثل: المنصور، شارع ١٤ رمضان",
+    ar: "مثل: المنصور، شارع 14 رمضان",
     ku: "نموونە: مەنسوور، شەقامی ١٤ی ڕەمەزان",
   },
   landmarkLabel: { en: "Nearest landmark", ar: "أقرب نقطة دالة", ku: "نزیکترین شوێنی ناسراو" },
@@ -103,7 +103,7 @@ export const EXPRESS_STRINGS = {
   ordersWeekMany: { en: "{count} orders this week", ar: "{count} طلب هذا الأسبوع", ku: "{count} داواکاری ئەم هەفتەیە" },
   arrivalRow: { en: "Expected arrival", ar: "الوصول المتوقع", ku: "گەیشتنی چاوەڕوانکراو" },
   arrivalToday: { en: "Today, {date}", ar: "اليوم، {date}", ku: "ئەمڕۆ، {date}" },
-  arrivalTomorrow: { en: "Tomorrow, {date}", ar: "باچر، {date}", ku: "سبەی، {date}" },
+  arrivalTomorrow: { en: "Tomorrow, {date}", ar: "باجر، {date}", ku: "سبەی، {date}" },
   deliveryPending: { en: "Choose governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
   savingsRow: { en: "Your saving", ar: "توفيرك", ku: "پاشەکەوتەکەت" },
   /** The shop's offer the order meets ("each at 25,000 from 2 pieces"). */

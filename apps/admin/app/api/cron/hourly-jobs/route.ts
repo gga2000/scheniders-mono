@@ -49,15 +49,27 @@ export async function GET(request: Request) {
     return refused;
   }
 
+  const failed: string[] = [];
+  /** One check that throws is said out loud and skipped: the others still report what they found. */
+  async function part<T>(name: string, run: Promise<T>, empty: T): Promise<T> {
+    try {
+      return await run;
+    } catch (error) {
+      failed.push(name);
+      console.error(`Scheduled hourly check failed (${name}):`, error);
+      return empty;
+    }
+  }
+
   try {
     const supabase = createAdminClient();
     const nowMs = Date.now();
     const [{ pausesNotLifted, jobs }, { trialsNotBilled, renewalsMissed }, moneyIssues, customWaWaiting, deletedShopFiles] = await Promise.all([
-      checkHourlyJobs(supabase, nowMs),
-      checkBilling(supabase, nowMs),
-      checkMoney(supabase),
-      checkCustomWhatsappAge(supabase, nowMs),
-      removeDeletedShopFiles(supabase, { limit: DELETED_SHOP_FILES_PER_RUN }),
+      part("jobs", checkHourlyJobs(supabase, nowMs), { pausesNotLifted: [], jobs: [] }),
+      part("billing", checkBilling(supabase, nowMs), { trialsNotBilled: [], renewalsMissed: [] }),
+      part("money", checkMoney(supabase), []),
+      part("custom WhatsApp", checkCustomWhatsappAge(supabase, nowMs), []),
+      part("deleted shop files", removeDeletedShopFiles(supabase, { limit: DELETED_SHOP_FILES_PER_RUN }), { removed: 0, left: 0, stuck: 0 }),
     ]);
     const moneyGroups = moneyFaultsByKind(moneyIssues);
     for (const { job, problem, last_run, message } of jobs) {
@@ -94,6 +106,8 @@ export async function GET(request: Request) {
     }
     // The function may stop once it answers: send the events first.
     await Sentry.flush(2000);
+    // Never a clean answer while a check could not run: Vercel shows the hour as failed.
+    if (failed.length > 0) return NextResponse.json({ error: "Some hourly checks could not run", failed }, { status: 500 });
     return NextResponse.json({
       jobs: jobs.length,
       pausesNotLifted: pausesNotLifted.length,

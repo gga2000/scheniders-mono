@@ -9,10 +9,12 @@ import {
   offerShownPrice,
   computeDiscount,
   findActiveDiscount,
+  discountCodeKey,
   discountRedemption,
   stackDiscounts,
   computeBundleDiscounts,
   computePointsRedemption,
+  resolveTierPrice,
   computeReferralDiscount,
   stampCodRisk,
   normalizeReferralCode,
@@ -48,7 +50,7 @@ import { currentVisitorKey, runningPriceTestsFresh, visitorPrices } from "@/lib/
 import { liveOffersFresh } from "@/lib/store-offers";
 import { recordPriceTestOrder } from "@/lib/price-test-events";
 import { recordOfferEvents, type OfferEvent } from "@/lib/offer-events";
-import { orderOfferRows, recordOrderOffers, type LineOfferHit } from "@/lib/order-offers";
+import { orderOfferRows, recordCodeSaving, recordOrderOffers, type LineOfferHit } from "@/lib/order-offers";
 import { checkoutRateLimited } from "@/lib/checkout-rate-limit";
 import { checkoutIsBot } from "@/lib/checkout-bot-check";
 import { submitCheckoutPayloadSchema, type SubmitCheckoutPayload } from "@/lib/checkout-payload";
@@ -100,6 +102,10 @@ interface SubmitCheckoutResult {
    *  was placed: this phone already used the code, or the code has no uses
    *  left. The shopper removes the code to order without the discount. */
   couponRefused?: CouponRefusalReason;
+  /** The points could not pay for the discount the shopper was shown (spent
+   *  a moment ago on another order), so nothing was placed: the form takes
+   *  them off, shows the new total, and the shopper confirms it. */
+  pointsRefused?: true;
   /** EC24: populated on a validation failure so the client can self-heal. */
   issues?: CheckoutIssue[];
   /** Proof that the receiving browser placed this order, for the thank-you
@@ -125,6 +131,12 @@ interface SubmitCheckoutResult {
    *  being that buyer, and an order number plus the phone opens /track. */
   duplicate?: boolean;
 }
+
+const POINTS_REFUSED: SubmitCheckoutResult = {
+  success: false,
+  error: "نقاطك تغيّرت وما تكفي للخصم. راجع المجموع وأكّد الطلب مرة ثانية.",
+  pointsRefused: true,
+};
 
 /** The answer for an order this idempotency key already placed: what was
  *  recorded, with none of a new order's side effects. */
@@ -367,7 +379,7 @@ export async function submitCheckout(
     const schedule = parseDeliverySchedule(tenant.store_config_v2?.commerce?.delivery_schedule);
     const option = schedule ? findDeliveryOption(schedule, payload.delivery, new Date()) : null;
     if (!option) {
-      return { success: false, error: "موعد التوصيل اللي اخترته ما عاد متاح. اختر موعد ثاني." };
+      return { success: false, error: "موعد التوصيل اللي اخترته ما بقى متوفر. اختار موعد ثاني." };
     }
     delivery = { date: option.date, slot: option.from };
   }
@@ -731,7 +743,9 @@ export async function submitCheckout(
   // The line priced at a bump is the order form's add-on: it is marked on
   // the order (`offer`) and counted for the merchant's Offers page.
   const formAddOns = new Map<CheckoutItem, OrderBumpOffer>();
-  candidates.forEach(({ item }, idx) => {
+  // What a plain price offer took off each line, for the Offers page.
+  const lineOfferHits: LineOfferHit[] = [];
+  candidates.forEach(({ item, basePrice }, idx) => {
     const wrap = wrapFor(item);
     const { price: goodsPrice, bump } = serverPrices[idx];
     const unitPrice = goodsPrice + wrap;
@@ -752,6 +766,15 @@ export async function submitCheckout(
     const verified = { ...item, price: unitPrice, gift_wrap: wrapped(item) };
     verifiedItems.push(verified);
     if (bump) formAddOns.set(verified, bump);
+    const hit = plainOfferHits.get(item.variant_id && plainOfferHits.has(item.variant_id) ? item.variant_id : item.product_id);
+    if (hit) {
+      // Only what it saved over the price this quantity had without it: a
+      // quantity price as low or lower earned nothing for the offer.
+      const tiers = tiersByProduct.get(item.product_id);
+      const without = resolveTierPrice(tiers, item.quantity, basePrice + hit.perUnit);
+      const saved = without - resolveTierPrice(tiers, item.quantity, basePrice);
+      if (saved > 0) lineOfferHits.push({ offerId: hit.offerId, perUnit: saved, quantity: item.quantity });
+    }
   });
 
   if (issues.length > 0) {
@@ -940,18 +963,23 @@ export async function submitCheckout(
   let pointsUsed = 0;
   let pointsDiscount = 0;
   if (payload.redeemPoints && payload.redeemPoints > 0 && loyaltyCfg?.enabled) {
-    const { data: bal } = await supabase
+    const { data: bal, error: balErr } = await supabase
       .from("customer_points")
       .select("balance")
       .eq("tenant_id", payload.tenantId)
       .eq("phone", phone)
       .maybeSingle();
-    const redemption = computePointsRedemption({
-      balance: bal?.balance ?? 0,
-      requestedPoints: payload.redeemPoints,
-      subtotalIqd: remainingForPoints,
-      cfg: loyaltyCfg,
-    });
+    // The form previewed this discount. Like the friend's code above, the
+    // order stops rather than charge more than was shown: a read that failed
+    // can be sent again, points that are gone cannot.
+    if (balErr) {
+      console.error("[checkout] points balance read failed:", balErr);
+      return { success: false, error: "ما كدرنا نتأكد من نقاطك. جرّب مرة ثانية.", retryable: isTransientDbError(balErr) };
+    }
+    const priced = { requestedPoints: payload.redeemPoints, subtotalIqd: remainingForPoints, cfg: loyaltyCfg };
+    const redemption = computePointsRedemption({ ...priced, balance: bal?.balance ?? 0 });
+    const shown = computePointsRedemption({ ...priced, balance: payload.redeemPoints });
+    if (redemption.discount_iqd < shown.discount_iqd) return POINTS_REFUSED;
     if (redemption.discount_iqd > 0) {
       const { error: redeemErr } = await supabase.rpc("adjust_customer_points", {
         _tenant_id: payload.tenantId,
@@ -960,10 +988,13 @@ export async function submitCheckout(
         _reason: "redeem",
         _order_id: undefined,
       });
-      if (!redeemErr) {
-        pointsUsed = redemption.points_used;
-        pointsDiscount = redemption.discount_iqd;
+      if (redeemErr) {
+        console.error("[checkout] points redeem failed:", redeemErr);
+        if (redeemErr.message?.includes("insufficient_points")) return POINTS_REFUSED;
+        return { success: false, error: "ما كدرنا نستعمل نقاطك. جرّب مرة ثانية.", retryable: isTransientDbError(redeemErr) };
       }
+      pointsUsed = redemption.points_used;
+      pointsDiscount = redemption.discount_iqd;
     }
   }
 
@@ -1251,15 +1282,22 @@ export async function submitCheckout(
     if (formEvents.length > 0) after(() => recordOfferEvents(supabase, formEvents));
     // The offer builder's offers that priced this order, for its results.
     const offerRows = orderOfferRows(tenant.id, createdRowId, {
-      lines: paidItems.map((i): LineOfferHit | null => {
-        const hit = i.variant_id && plainOfferHits.has(i.variant_id) ? plainOfferHits.get(i.variant_id) : plainOfferHits.get(i.product_id);
-        return hit ? { ...hit, quantity: i.quantity } : null;
-      }),
+      lines: lineOfferHits,
       // Taken off first and never above the goods, so whole.
       basket: basketOffer,
       delivery: { offerId: deliveryOffer.offerId, saved: baseDeliveryFee - deliveryFee },
     });
     if (offerRows.length > 0) after(() => recordOrderOffers(supabase, offerRows));
+    // The code's own part of the discount, for the same results.
+    if (discount && couponDefinition) {
+      const codeUse = {
+        tenantId: tenant.id,
+        orderId: createdRowId,
+        codeLower: discountCodeKey(couponDefinition.code),
+        saved: couponApplied,
+      };
+      after(() => recordCodeSaving(supabase, codeUse));
+    }
   }
   const heldMinutes = dealHoldMinutes(openDeals);
   if (typeof createdRowId === "string" && heldMinutes !== null) {

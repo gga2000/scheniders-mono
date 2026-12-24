@@ -10,6 +10,10 @@ import { supabase } from "@/lib/supabase";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import { primeBucket, primeIsStuck, type PrimeRowFilter } from "@/lib/prime/track";
 import { authedFetch } from "@/lib/authed-fetch";
+import { usePrimeConnection } from "@/hooks/use-prime-link";
+import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
+import { baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
+import type { Order } from "@/types/order";
 
 /** Orders whose card can carry a Prime chip: out with Prime, or cancelled after it was sent. */
 const CHIP_STATUSES = ["confirmed", "in_transit", "cancelled"] as const;
@@ -95,11 +99,106 @@ export function primeViewFromRow(r: z.infer<typeof primeShipmentRowSchema>): Pri
 
 export const primeShipmentsKey = (tenantId: string | null | undefined) => [...orderKeys.lists(), "prime-shipments", tenantId] as const;
 
+const ORDER_COLUMNS = "id, order_id, customer_name, city, governorate_code, phone, status, price, delivery_fee, discount_amount, payment_status, address_details, is_return, is_replacement, deleted_at";
+
+/** The order fields the Prime page shows and the parcel panel (resend form) edits. */
+export type PrimeBoardOrder = Pick<
+    Order,
+    | "id" | "order_id" | "customer_name" | "city" | "governorate_code" | "phone" | "price" | "delivery_fee" | "discount_amount" | "payment_status"
+    | "address_details" | "is_return" | "is_replacement"
+> & { status: string };
+
+const absent = <T>(v: T | null) => v ?? undefined;
+
+const orderSchema = z.object({
+    id: z.string(),
+    order_id: z.string(),
+    customer_name: z.string().nullable().transform((v) => v ?? ""),
+    city: z.string().nullable().transform(absent),
+    governorate_code: z.string().nullable().transform(absent),
+    phone: z.string().nullable().transform((v) => v ?? ""),
+    status: z.string(),
+    price: z.coerce.number().nullable().transform((v) => v ?? 0),
+    delivery_fee: z.coerce.number().nullable().transform(absent),
+    discount_amount: z.coerce.number().nullable().transform(absent),
+    payment_status: z.enum(["pending", "cod", "prepaid", "partial", "paid"]),
+    address_details: z.string().nullable().transform(absent),
+    // A refund collects nothing at the door (lib/order-money doorCashAmounts).
+    is_return: z.boolean().nullable().transform((v) => v ?? false),
+    is_replacement: z.boolean().nullable().transform((v) => v ?? false),
+    deleted_at: z.string().nullable(),
+}) satisfies z.ZodType<PrimeBoardOrder & { deleted_at: string | null }>;
+
+const boardRowSchema = primeShipmentRowSchema.extend({ payment_id: z.coerce.number().nullish(), orders: orderSchema });
+
+async function fetchBoardRows(tenantId: string) {
+    const since = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString();
+    const today = new Date(baghdadDayStart(baghdadDayKey(Date.now()))).toISOString();
+    const select = `${PRIME_VIEW_COLUMNS}, payment_id, orders!inner(${ORDER_COLUMNS})`;
+    // Open parcels (and the ones Prime cancelled), plus whatever moved or was
+    // handed over today; every page is read, since the API stops at 1000 rows
+    // without an error.
+    const [open, todays] = await Promise.all([
+        fetchAllPages<unknown>((from, to) =>
+            supabase.from("prime_shipments").select(select).eq("tenant_id", tenantId)
+                .in("orders.status", [...CHIP_STATUSES]).gte("sent_at", since).order("id").range(from, to),
+        ),
+        fetchAllPages<unknown>((from, to) =>
+            supabase.from("prime_shipments").select(select).eq("tenant_id", tenantId)
+                .or(`sent_at.gte.${today},status_changed_at.gte.${today}`).order("id").range(from, to),
+        ),
+    ]);
+    const byOrder = new Map<string, z.infer<typeof boardRowSchema>>();
+    for (const row of z.array(boardRowSchema).parse([...open, ...todays])) byOrder.set(row.order_id, row);
+    return [...byOrder.values()];
+}
+
+export type BoardRows = Awaited<ReturnType<typeof fetchBoardRows>>;
+
+/**
+ * The one read of a linked shop's parcels: the Prime page, the Orders queues
+ * and the cards' chips each pick their part of it with a stable `select`.
+ * Keyed under the Prime shipments key, so whatever refreshes the chips
+ * refreshes it.
+ */
+export function usePrimeRows<T>(enabled: boolean, select: (rows: BoardRows) => T) {
+    const { session, clientReady, tenantId } = useAuth();
+    return useQuery({
+        queryKey: [...primeShipmentsKey(tenantId), "board"],
+        enabled: enabled && !!session && clientReady && !!tenantId,
+        staleTime: 30_000,
+        refetchInterval: REFRESH_MS,
+        queryFn: () => {
+            if (!tenantId) throw new Error("No active tenant");
+            return fetchBoardRows(tenantId);
+        },
+        select,
+    });
+}
+
+/** Every card reads the chips, so the map is built once per read rather than once per card. */
+const chipCache = new WeakMap<BoardRows, ReadonlyMap<string, PrimeShipmentView>>();
+
+/** The parcels whose card can carry a chip, by order id. Exported for its test. */
+export function chipViews(rows: BoardRows): ReadonlyMap<string, PrimeShipmentView> {
+    const cached = chipCache.get(rows);
+    if (cached) return cached;
+    const oldest = Date.now() - LOOKBACK_DAYS * 86_400_000;
+    const chips = new Map<string, PrimeShipmentView>();
+    for (const row of rows) {
+        // Today's rows also hold parcels already closed; those cards carry no chip.
+        if (!CHIP_STATUSES.some((status) => status === row.orders.status) || Date.parse(row.sent_at) < oldest) continue;
+        chips.set(row.order_id, primeViewFromRow(row));
+    }
+    chipCache.set(rows, chips);
+    return chips;
+}
+
 /**
  * The tenant's Prime shipments by order id, for the order cards' Prime chip.
  *
- * One query for the whole page, not one per card. Keyed under
- * `orderKeys.lists()` so a status change (which invalidates that prefix)
+ * One query for the whole page, not one per card, and for a linked shop the
+ * same one the Orders queues read. Keyed under `orderKeys.lists()` so a status change (which invalidates that prefix)
  * refreshes it. Tenants without the link get an empty map and no polling.
  */
 export function usePrimeShipments(): ReadonlyMap<string, PrimeShipmentView> {
@@ -108,18 +207,22 @@ export function usePrimeShipments(): ReadonlyMap<string, PrimeShipmentView> {
 
 function usePrimeShipmentsQuery() {
     const { session, clientReady, tenantId } = useAuth();
+    const { connected, checked, failed } = usePrimeConnection();
     // Not needed for the first card: waits for the list (see useOrdersListSettledOnce).
     const listSettled = useOrdersListSettledOnce();
-    return useQuery({
+    const linked = usePrimeRows(connected && listSettled, chipViews);
+    // Not linked now (or the link could not be checked): only parcels sent earlier, if any.
+    const earlier = useQuery({
         queryKey: primeShipmentsKey(tenantId),
         queryFn: () => {
             if (!tenantId) throw new Error("No active tenant");
             return fetchPrimeShipments(tenantId);
         },
-        enabled: !!session && clientReady && !!tenantId && listSettled,
+        enabled: !connected && (checked || failed) && !!session && clientReady && !!tenantId && listSettled,
         staleTime: 30_000,
         refetchInterval: (query) => ((query.state.data?.size ?? 0) > 0 ? REFRESH_MS : false),
     });
+    return connected ? linked : earlier;
 }
 
 const NO_SETS: ReadonlyMap<PrimeRowFilter, ReadonlySet<string>> = new Map();
@@ -297,6 +400,27 @@ export function usePrimeProblemMark() {
             return answer.success;
         },
         [token, tenantId, queryClient],
+    );
+}
+
+const closeAnswer = z.object({ success: z.boolean(), error: z.string().optional() });
+
+/** Marks an order Prime delivered in part or at another price as delivered. Resolves with why it was refused, or null. */
+export function usePrimeCloseDelivered() {
+    const { tenantId } = useAuth();
+    const queryClient = useQueryClient();
+    return useCallback(
+        async (orderId: string): Promise<string | null> => {
+            const res = await authedFetch("/api/prime/close-delivered", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ orderId }),
+            });
+            const answer = closeAnswer.parse(await res.json().catch(() => ({ success: false })));
+            await queryClient.invalidateQueries({ queryKey: primeShipmentsKey(tenantId) });
+            return answer.success ? null : (answer.error ?? "failed");
+        },
+        [tenantId, queryClient],
     );
 }
 

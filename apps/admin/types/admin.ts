@@ -91,6 +91,7 @@ export interface SavedView {
     healthFilter: string | null;
     searchQuery?: string;
     dateRange?: { from: string | null; to: string | null };
+    advancedFilters?: AdvancedFilters | null;
   };
   sort?: SortConfig[];
   columns?: string[];
@@ -100,8 +101,10 @@ export interface SavedView {
 export interface FilterCondition {
   field: string;
   operator: "equals" | "not_equals" | "gt" | "gte" | "lt" | "lte" | "between" | "in" | "not_in" | "contains" | "not_contains" | "before" | "after" | "within_last";
-  value: unknown;
-  secondValue?: unknown;
+  /** A list for "in", one typed or picked value for the others. */
+  value: string | string[];
+  /** The far end of "between". */
+  secondValue?: string;
 }
 
 export interface FilterGroup {
@@ -255,7 +258,7 @@ export const MERCHANT_COLUMNS: MerchantColumn[] = [
   { id: "orders", label: "Orders, 30 days" },
   { id: "health", label: "Health" },
   { id: "revenue", label: "Our fees, 30 days" },
-  { id: "lastActive", label: "Last Active" },
+  { id: "lastActive", label: "Last active" },
   { id: "tags", label: "Tags" },
   { id: "sparkline", label: "Trend" },
   { id: "actions", label: "Actions" },
