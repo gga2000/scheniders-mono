@@ -14,7 +14,7 @@ test("a new order is entered by hand", async ({ people }) => {
     const form = page.getByRole("dialog", { name: "طلب جديد" });
 
     const phone = uniquePhone();
-    await type(form.getByLabel("رقم الهاتف"), phone);
+    await type(form.getByLabel("رقم الموبايل"), phone);
     await type(form.getByLabel("اسم الزبون"), "سارة محمود");
     await form.getByRole("button", { name: "اختار المحافظة" }).click();
     await page.getByRole("option", { name: "البصرة" }).click();
