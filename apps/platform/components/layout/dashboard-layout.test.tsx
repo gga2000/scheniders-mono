@@ -25,6 +25,7 @@ vi.mock("@/components/auth/password-reminder-banner", () => ({
     PasswordReminderBanner: () => <div data-testid="password-reminder-banner" />,
 }));
 // The lock gate has its own tests (billing-lock-gate.test.tsx); here it lets the page through.
+vi.mock("@/components/mobile/product-photos/waiting-photos", () => ({ WaitingPhotos: () => null }));
 vi.mock("@/components/billing/billing-lock-gate", () => ({
     BillingLockGate: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
