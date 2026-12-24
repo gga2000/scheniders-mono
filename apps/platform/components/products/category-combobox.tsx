@@ -454,5 +454,3 @@ export function CategoryCombobox({
         </div>
     );
 }
-
-export default CategoryCombobox;

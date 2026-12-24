@@ -8,6 +8,7 @@ import { CountUp, StripCard, TONE } from "@/components/shared/kit";
 import { daysAr, formatCount, formatDay, formatIQD, formatWhen } from "@/lib/format";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { ownerTone, seenDays, waitTone, walletTone, type FactTone, type WindowFacts } from "@/lib/shop-window-facts";
+import { stopDay, stopTone, type ShopStop } from "@/lib/shop-stop";
 import { cn } from "@/lib/utils";
 
 /** A clock that moves every `everyMs`, for "waiting 12 min" and the take-back ring. */
@@ -28,8 +29,8 @@ export interface ShortCharge {
 export type FactsRead = { state: "loading" } | { state: "failed"; onRetry: () => void; retrying: boolean } | { state: "ready"; facts: WindowFacts };
 
 /**
- * The four facts under the band (admin app package 3, idea 8): how long the
- * wallet lasts at the shop's own pace, when the owner was last seen, a
+ * The four facts under the band (admin app package 3, idea 8): the day the
+ * shop stops for money (or how long its wallet lasts where no charge comes), when the owner was last seen, a
  * receipt waiting and an open chat. Grey while all is well; a fact takes
  * colour only when someone should act on it. The receipt and the chat open
  * their own page in a new tab, so the list behind the window stays put.
@@ -37,11 +38,14 @@ export type FactsRead = { state: "loading" } | { state: "failed"; onRetry: () =>
 export function ShopWindowFacts({
   read,
   now,
+  stop = null,
   shortCharge = null,
 }: {
   read: FactsRead;
   now: Date;
-  /** The next plan charge, when the wallet does not cover it: days until it, and what lacks. */
+  /** The day the shop stops (lib/shop-stop); null when its facts are not read. */
+  stop?: ShopStop | null;
+  /** Without `stop`: the next plan charge, when the wallet does not cover it: days until it, and what lacks. */
   shortCharge?: ShortCharge | null;
 }) {
   const t = useT();
@@ -75,7 +79,11 @@ export function ShopWindowFacts({
   const { facts } = read;
   return (
     <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-4" data-testid="shop-window-four-facts">
-      <WalletFact wallet={facts.wallet} shortCharge={shortCharge} />
+      {stop && stop.kind !== "none" ? (
+        <StopFact stop={stop} wallet={facts.wallet} />
+      ) : (
+        <WalletFact wallet={facts.wallet} shortCharge={shortCharge} />
+      )}
       <OwnerFact owner={facts.owner} now={now} />
       <ReceiptFact receipt={facts.receipt} now={now} />
       <ChatFact chat={facts.chat} now={now} />
@@ -148,6 +156,40 @@ function Fact({
     >
       {body}
     </a>
+  );
+}
+
+/**
+ * The day the shop stops for money, and what it lacks; a shop whose wallet
+ * pays the next charge says so and promises nothing after it. The sum is in
+ * the money card under the tabs.
+ */
+function StopFact({ stop, wallet }: { stop: Exclude<ShopStop, { kind: "none" }>; wallet: WindowFacts["wallet"] }) {
+  const t = useT();
+  const lang = useConsoleLang();
+  const near = stopTone(stop);
+  const tone: FactTone = near === "plain" ? "grey" : near;
+  const day = stopDay(stop, lang);
+  const covers = stop.kind === "covers";
+  const value = covers ? t("Covered", "مغطّى") : stop.daysUntil === 0 ? t("Today", "اليوم") : day;
+  const under = covers
+    ? t(`${day}, ${formatCount(stop.left)} left after`, `${day}، يبقى ${formatCount(stop.left)}`)
+    : stop.reason === "renewal_off"
+      ? t("renewal is off", "التجديد مطفي")
+      : stop.reason === "paused"
+        ? t("paused, not charged", "متوقف مؤقتاً، ما ينسحب")
+        : t(`short by ${formatIQD(stop.short)}`, `ناقصه ${formatIQD(stop.short)}`);
+  return (
+    <Fact
+      testId="fact-wallet"
+      tone={tone}
+      icon={Wallet}
+      label={covers ? t("Next plan charge", "سحب الباقة الجاي") : t("Shop stops", "المتجر يوكف")}
+      value={value}
+      valueText={value}
+      under={under}
+      picture={wallet.state === "ok" && wallet.by_day.some((fees) => fees > 0) ? <FeeBars byDay={wallet.by_day} tone={tone} /> : undefined}
+    />
   );
 }
 

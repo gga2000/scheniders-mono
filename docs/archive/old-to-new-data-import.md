@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-06-01. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../README.md).
+
 # Scheniders OLD → NEW migration
 
 One-shot bulk migration from the OLD Supabase project (`ibfdugifekivquwprqjc`, the

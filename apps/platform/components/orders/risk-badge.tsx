@@ -113,14 +113,14 @@ export function RiskBadge({ level, assessment, customerPhone, className, showLab
                                     <div className="flex items-center gap-2 bg-orange-50 dark:bg-orange-500/10 p-2 rounded-lg">
                                         <PackageMinus className="w-4 h-4 text-orange-500" />
                                         <div className="flex flex-col">
-                                            <span className="text-[11px] text-muted-foreground">{t("orders.risk.cancelled")}</span>
+                                            <span className="text-[11px] text-muted-foreground">{t("orders.status.cancelled")}</span>
                                             <span className="text-xs font-bold text-orange-700 dark:text-orange-400">{assessment.historicalData.cancelledCustomerCount} {t("orders.risk.orders")}</span>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2 bg-amber-50 dark:bg-amber-500/10 p-2 rounded-lg">
                                         <Clock className="w-4 h-4 text-amber-500" />
                                         <div className="flex flex-col">
-                                            <span className="text-[11px] text-muted-foreground">{t("orders.risk.noResponse")}</span>
+                                            <span className="text-[11px] text-muted-foreground">{t("orders.status.no_response")}</span>
                                             <span className="text-xs font-bold text-amber-700 dark:text-amber-400">{assessment.historicalData.noResponseCount} {t("orders.risk.orders")}</span>
                                         </div>
                                     </div>

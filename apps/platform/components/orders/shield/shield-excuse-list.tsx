@@ -60,7 +60,7 @@ export function ShieldExcuseList({ phone, open }: { phone: string; open: boolean
                                 </span>
                                 <span className="w-32 shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{dayLabel(r.created_at, language)}</span>
                                 <span dir="auto" className={cn("min-w-0 flex-1 truncate text-sm text-foreground", excused && "text-muted-foreground line-through")}>
-                                    {r.reason || t(`shield.excuse.status.${r.status}`)}
+                                    {r.reason || t(`orders.status.${r.status}`)}
                                 </span>
                                 <span
                                     className={cn(

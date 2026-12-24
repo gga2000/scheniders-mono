@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { SupportCaseRow } from "@/lib/support";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -52,6 +52,12 @@ const supportCase = {
   tenants: null,
 } as SupportCaseRow;
 
+/** Opens the Replies menu and presses one. */
+const pick = (title: string) => {
+  fireEvent.click(screen.getByRole("button", { name: "Replies" }));
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(title) }));
+};
+
 afterEach(cleanup);
 
 describe("SupportConversation: an unsent reply or note", () => {
@@ -72,12 +78,21 @@ describe("SupportConversation: an unsent reply or note", () => {
     Element.prototype.scrollIntoView = () => {};
     render(createElement(SupportConversation, { supportCase, messages: [], notes: [] }));
     const box = screen.getByLabelText("Reply to the merchant") as HTMLTextAreaElement;
-    fireEvent.click(screen.getByText("Welcome"));
+    pick("Welcome");
     expect(box.value).toBe("هلا Ali");
 
     fireEvent.change(box, { target: { value: "Checked it. " } });
-    fireEvent.click(screen.getByText("Welcome"));
+    pick("Welcome");
     expect(box.value).toBe("Checked it.\nهلا Ali");
+  });
+
+  it("puts the cursor at the end of the reply box after a saved reply", async () => {
+    Element.prototype.scrollIntoView = () => {};
+    render(createElement(SupportConversation, { supportCase, messages: [], notes: [] }));
+    pick("Welcome");
+    const box = screen.getByLabelText("Reply to the merchant") as HTMLTextAreaElement;
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    expect(box.selectionStart).toBe(box.value.length);
   });
 
   it("asks while a staff note is typed", () => {

@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # R3 — ENTRY-POINT SECURITY INVENTORY + DR (code @ e3329895; read-only; CSV scratchpad/r3-surface/inventory.csv)
 
 Counts: 121 route handlers (platform 57, admin 57, storefront 7) + 7 server actions + 2 edge fns + 13 pg_cron. Verdicts: OPEN 13, WEAK 39, OK 69. ALL 13 OPEN are service-role (or forward w/ real secret) AND write/send.
