@@ -16,7 +16,7 @@ const AGE_STYLE = {
 
 /** One lane of the returns page: a head, an optional top part, and the parcels with a tick box and «وصل». */
 export function ReturnsLane({
-    title, hint, icon, parcels, ticked, onTick, onArrived, top, footer, empty, count,
+    title, hint, icon, parcels, ticked, onTick, onArrived, top, footer, empty, count, state = "ready",
 }: {
     title: string;
     hint?: string;
@@ -30,6 +30,8 @@ export function ReturnsLane({
     footer?: ReactNode;
     empty: string;
     count?: number;
+    /** Only a lane that has been read may say it is empty or count its parcels. */
+    state?: "ready" | "loading" | "failed";
 }) {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -38,12 +40,14 @@ export function ReturnsLane({
             <header dir={dir} className="flex items-center gap-2 border-b border-(--card-border) px-4 py-3 text-start">
                 {icon}
                 <h2 className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{title}</h2>
-                <span className="rounded-full bg-foreground/10 px-2 text-xs font-bold tabular-nums text-foreground">{count ?? parcels.length}</span>
+                <span className="rounded-full bg-foreground/10 px-2 text-xs font-bold tabular-nums text-foreground">{state === "ready" ? count ?? parcels.length : "–"}</span>
             </header>
             {hint && <p dir={dir} className="px-4 pt-2 text-start text-xs text-muted">{hint}</p>}
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
                 {top}
-                {parcels.length === 0 && !top && <p className="py-8 text-center text-xs text-muted">{empty}</p>}
+                {state === "loading" && [0, 1, 2].map((i) => <div key={i} aria-hidden="true" className="h-[72px] shrink-0 animate-pulse rounded-xl bg-foreground/[0.05]" />)}
+                {state === "failed" && <p className="py-8 text-center text-xs text-muted">{t("returnsPage.lane.notRead")}</p>}
+                {state === "ready" && parcels.length === 0 && !top && <p className="py-8 text-center text-xs text-muted">{empty}</p>}
                 {parcels.map((parcel) => {
                     const says = primeReasonText(primeReasonNote(parcel.view), t);
                     const isTicked = ticked.has(parcel.orderId);

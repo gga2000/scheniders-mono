@@ -12,7 +12,7 @@ import {
 import { useNotificationPush } from "@/hooks/use-notification-push";
 import { useNotificationMute } from "@/hooks/use-notification-settings";
 import { useTitleBadge } from "@/hooks/use-title-badge";
-import { NotificationSettingsDialog } from "./notification-settings-dialog";
+import { LazyPart } from "./lazy-part";
 import { PushTurnOnLine } from "./push-turn-on-line";
 import { buildFeedSections, firstUnreadBoundary } from "@/lib/notification-feed-sections";
 import { NotificationFeedList } from "./notification-feed-list";
@@ -26,6 +26,8 @@ import { useOpenNotification } from "@/hooks/use-open-notification";
 import { useNotificationAttention, useNotificationFacets } from "@/hooks/use-notification-center";
 import { diag } from "@/lib/diag";
 import type { NotificationKind } from "@/lib/notification-kinds";
+
+const loadSettingsDialog = () => import("./notification-settings-dialog").then((m) => m.NotificationSettingsDialog);
 
 /** The bell's buttons, in this order. «الفلوس» only for people who may see money. */
 type BellChip = "all" | NotificationKind;
@@ -385,7 +387,12 @@ export function NotificationsDropdown({ onOpenChange, ownsTitleBadge = false }: 
                 </div>
             </PopoverContent>
 
-            <NotificationSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+            <LazyPart
+                load={loadSettingsDialog}
+                when={settingsOpen}
+                props={{ open: settingsOpen, onOpenChange: setSettingsOpen }}
+                onFail={() => setSettingsOpen(false)}
+            />
         </Popover>
         {drawerOpen && (
             <NotificationDrawer

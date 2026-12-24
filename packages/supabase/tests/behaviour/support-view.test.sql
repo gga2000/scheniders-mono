@@ -483,6 +483,65 @@ SELECT pg_temp.check('binding: the grants are as live',
     AND has_function_privilege('service_role', 'public.support_view_tenant()', 'EXECUTE')
     AND NOT has_function_privilege('anon', 'public.support_view_tenant()', 'EXECUTE'));
 
+-- The wrong-score report writes outside the locked tables: refused in a look
+-- (20261224145058), while a merchant gets its own checks.
+SELECT pg_temp.as_user('30000000-0000-4000-8000-000000000001', '{"app_metadata":{"support_viewer":true}}');
+SELECT pg_temp.check('report: a look cannot send one',
+    pg_temp.refusal($q$SELECT public.shield_report_wrong('07701234567', 'x')$q$) = 'support_view_read_only');
+SELECT pg_temp.as_user('20000000-0000-4000-8000-000000000001', '{"role":"authenticated"}');
+SELECT pg_temp.check('report: a merchant reaches the usual checks',
+    pg_temp.refusal($q$SELECT public.shield_report_wrong('1', 'x')$q$) = 'invalid phone');
+SELECT pg_temp.as_user('', '');
+
+-- Admin access taken away takes the rest with it (20261224144936).
+DO $$
+DECLARE
+    noor constant uuid := 'a0000000-0000-4000-8000-000000000001';
+    noor_viewer constant uuid := '30000000-0000-4000-8000-000000000001';
+    karrar constant uuid := 'a0000000-0000-4000-8000-000000000002';
+    karrar_viewer constant uuid := '30000000-0000-4000-8000-000000000002';
+    boss constant uuid := 'a0000000-0000-4000-8000-0000000000b1';
+    boss2 constant uuid := 'a0000000-0000-4000-8000-0000000000b2';
+    shop constant uuid := '10000000-0000-4000-8000-000000000001';
+BEGIN
+    DELETE FROM auth.sessions;
+    UPDATE public.support_view_sessions SET ended_at = started_at WHERE ended_at IS NULL;
+    PERFORM public.support_view_start(noor, noor_viewer, shop);
+    PERFORM public.support_view_start(karrar, karrar_viewer, shop);
+    INSERT INTO auth.sessions (user_id) VALUES (noor_viewer), (karrar_viewer), (noor);
+    INSERT INTO public.admin_push_subscriptions VALUES (noor, 'https://p/noor'), (karrar, 'https://p/karrar');
+
+    UPDATE public.admin_users SET display_name = 'Noor A' WHERE user_id = noor;
+    PERFORM pg_temp.check('access: another edit ends nothing',
+        (SELECT count(*) FROM public.support_view_sessions WHERE ended_at IS NULL) = 2
+        AND (SELECT count(*) FROM public.admin_push_subscriptions) = 2);
+
+    UPDATE public.admin_users SET is_active = false WHERE user_id = noor;
+    PERFORM pg_temp.check('access: switched off ends the look',
+        NOT EXISTS (SELECT 1 FROM public.support_view_sessions WHERE admin_id = noor AND ended_at IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM auth.sessions WHERE user_id = noor_viewer));
+    PERFORM pg_temp.check('access: switched off ends the phone alerts',
+        NOT EXISTS (SELECT 1 FROM public.admin_push_subscriptions WHERE admin_user_id = noor));
+    PERFORM pg_temp.check('access: nobody else''s look, sign-in or alerts end',
+        EXISTS (SELECT 1 FROM public.support_view_sessions WHERE admin_id = karrar AND ended_at IS NULL)
+        AND EXISTS (SELECT 1 FROM auth.sessions WHERE user_id = karrar_viewer)
+        AND EXISTS (SELECT 1 FROM public.admin_push_subscriptions WHERE admin_user_id = karrar));
+
+    DELETE FROM public.admin_users WHERE user_id = karrar;
+    PERFORM pg_temp.check('access: a deleted row ends them too',
+        NOT EXISTS (SELECT 1 FROM auth.sessions WHERE user_id = karrar_viewer)
+        AND NOT EXISTS (SELECT 1 FROM public.admin_push_subscriptions WHERE admin_user_id = karrar));
+
+    INSERT INTO public.user_profiles (id, email, role) VALUES (boss, 'b1@test', 'super_admin'), (boss2, 'b2@test', 'super_admin');
+    INSERT INTO public.admin_users (user_id, admin_role) VALUES (boss, 'super_admin'), (boss2, 'super_admin');
+    UPDATE public.admin_users SET admin_role = 'support_staff' WHERE user_id = boss;
+    PERFORM pg_temp.check('access: a demoted super admin keeps no super_admin profile',
+        (SELECT role FROM public.user_profiles WHERE id = boss) = 'employee'
+        AND (SELECT role FROM public.user_profiles WHERE id = boss2) = 'super_admin');
+    UPDATE public.admin_users SET is_active = false WHERE user_id = boss2;
+    PERFORM pg_temp.check('access: nor does one switched off', (SELECT role FROM public.user_profiles WHERE id = boss2) = 'employee');
+END $$;
+
 DO $$
 BEGIN
     IF current_setting('tt.failures') <> '' THEN

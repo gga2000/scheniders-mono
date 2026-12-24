@@ -103,7 +103,7 @@ function TopSpendersTable({ rows }: { rows: CustomerSummary[] }) {
         >
             {rows.length === 0 ? (
                 <div className="py-12 text-center text-sm text-muted">
-                    {t("finances.cust.top.empty")}
+                    <bdi>{t("finances.cust.top.empty")}</bdi>
                 </div>
             ) : (
                 <div className="space-y-1.5">
@@ -116,7 +116,7 @@ function TopSpendersTable({ rows }: { rows: CustomerSummary[] }) {
                             className="flex items-center justify-between gap-3 rounded-lg border border-[var(--card-border)] bg-[var(--background)]/40 px-3 py-2 hover:bg-[var(--background)] transition-colors"
                         >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
-                                <span className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center text-[11px] font-bold tabular-nums shrink-0">
+                                <span className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center text-[11px] font-bold tabular-nums shrink-0">
                                     {i + 1}
                                 </span>
                                 <div className="min-w-0">
@@ -139,10 +139,10 @@ function TopSpendersTable({ rows }: { rows: CustomerSummary[] }) {
                                     <FinanceValue
                                         value={c.revenue}
                                         abbreviate
-                                        className="text-[13px] font-semibold text-amber-600 dark:text-amber-400 tabular-nums block"
+                                        className="text-[13px] font-semibold text-amber-700 dark:text-amber-400 tabular-nums block"
                                     />
                                     <div className="text-[10px] text-muted tabular-nums">
-                                        {t("finances.cust.aovShort", { value: Math.round(c.aov / 1000) })}
+                                        <bdi>{t("finances.cust.aovShort", { value: Math.round(c.aov / 1000) })}</bdi>
                                     </div>
                                 </div>
                                 <Link
@@ -178,7 +178,7 @@ function DormantHighValueTable({ rows }: { rows: DormantCustomer[] }) {
         >
             {rows.length === 0 ? (
                 <div className="py-12 text-center text-sm text-muted">
-                    {t("finances.cust.dormant.empty")}
+                    <bdi>{t("finances.cust.dormant.empty")}</bdi>
                 </div>
             ) : (
                 <div className="space-y-1.5">
@@ -198,7 +198,7 @@ function DormantHighValueTable({ rows }: { rows: DormantCustomer[] }) {
                             <div className="min-w-0 flex-1">
                                 <div className="text-[12.5px] font-medium text-foreground truncate">{c.name}</div>
                                 <div className="text-[10.5px] text-muted">
-                                    {c.phone}{c.city ? ` · ${c.city}` : ""} · {t("finances.cust.dormant.orders", { count: c.orders_count })}
+                                    {c.phone}{c.city ? ` · ${c.city}` : ""} · <bdi>{t("finances.cust.dormant.orders", { count: c.orders_count })}</bdi>
                                 </div>
                             </div>
                             <div className="flex items-center gap-3 shrink-0">
@@ -212,9 +212,9 @@ function DormantHighValueTable({ rows }: { rows: DormantCustomer[] }) {
                                         "text-[10px] tabular-nums font-medium",
                                         c.risk_tone === "rose"
                                             ? "text-rose-600 dark:text-rose-400"
-                                            : "text-amber-600 dark:text-amber-400"
+                                            : "text-amber-700 dark:text-amber-400"
                                     )}>
-                                        {t("finances.cust.dormant.silent", { count: c.days_since_last_order })}
+                                        <bdi>{t("finances.cust.dormant.silent", { count: c.days_since_last_order })}</bdi>
                                     </div>
                                 </div>
                                 <Link

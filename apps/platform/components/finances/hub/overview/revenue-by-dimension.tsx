@@ -7,7 +7,9 @@ import {
     LineChart, Line, Area, ComposedChart,
 } from "recharts";
 import { SectionCard } from "../primitives/section-card";
+import { axisDate } from "../primitives/axis-date";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
+import { FinanceValue } from "../primitives/finance-value";
 import { formatIqdCompact } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
@@ -142,7 +144,7 @@ function BarRows({ rows }: { rows: Array<{ label: string; value: number; seconda
                     <div key={r.label} className="group">
                         <div className="flex items-center justify-between text-[12px] mb-0.5">
                             <span className="truncate text-foreground font-medium">{r.label}</span>
-                            <span className="tabular-nums text-foreground font-semibold shrink-0 ml-2">{formatIqdCompact(r.value)} IQD</span>
+                            <span className="tabular-nums text-foreground font-semibold shrink-0 ml-2"><FinanceValue value={r.value} abbreviate compact /></span>
                         </div>
                         <div className="relative h-2 rounded-full bg-[var(--background)] overflow-hidden">
                             <div
@@ -150,7 +152,7 @@ function BarRows({ rows }: { rows: Array<{ label: string; value: number; seconda
                                 style={{ width: `${w}%` }}
                             />
                         </div>
-                        {r.secondary && <div className="text-[11px] text-muted mt-0.5">{r.secondary}</div>}
+                        {r.secondary && <div className="text-[11px] text-muted mt-0.5"><bdi>{r.secondary}</bdi></div>}
                     </div>
                 );
             })}
@@ -171,12 +173,12 @@ function shortLabel(key: string, locale: string): string {
     // yyyy-mm-dd → Mar 14 ;  yyyy-mm → Mar 26 ; otherwise as-is
     if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
         const d = new Date(key);
-        return d.toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" });
+        return axisDate(d, locale, { month: "short", day: "numeric" });
     }
     if (/^\d{4}-\d{2}$/.test(key)) {
         const [y, m] = key.split("-");
         const d = new Date(Date.UTC(Number(y), Number(m) - 1, 1));
-        return d.toLocaleDateString(locale, { month: "short", year: "2-digit", timeZone: "UTC" });
+        return axisDate(d, locale, { month: "short", year: "2-digit" });
     }
     return key;
 }

@@ -209,15 +209,15 @@ export function PayrollHistoryTable({ records: payrollHistory, loading: isLoadin
     }
 
     if (failed && payrollHistory.length === 0) {
-        return <p role="alert" className="py-12 text-center text-sm text-rose-600">{t("payroll.history.loadFailed")}</p>;
+        return <p role="alert" className="py-12 text-center text-sm text-rose-600"><bdi>{t("payroll.history.loadFailed")}</bdi></p>;
     }
 
     if (payrollHistory.length === 0) {
         return (
             <div className="text-center py-12 text-muted">
                 <Clock className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                <p>{t("payroll.history.empty")}</p>
-                <p className="text-xs mt-1">{t("payroll.history.emptyHint")}</p>
+                <p><bdi>{t("payroll.history.empty")}</bdi></p>
+                <p className="text-xs mt-1"><bdi>{t("payroll.history.emptyHint")}</bdi></p>
             </div>
         );
     }
@@ -319,7 +319,7 @@ export function PayrollHistoryTable({ records: payrollHistory, loading: isLoadin
                                     <div className="flex items-center gap-2">
                                         {isCollapsed ? <ChevronDown className="w-3.5 h-3.5 text-muted" /> : <ChevronUp className="w-3.5 h-3.5 text-muted" />}
                                         <span className="text-sm font-semibold text-foreground">{fmtMonth(monthKey, locale)}</span>
-                                        <span className="text-xs text-muted">{t("payroll.history.records", { count: records.length })}</span>
+                                        <span className="text-xs text-muted"><bdi>{t("payroll.history.records", { count: records.length })}</bdi></span>
                                     </div>
                                     <span className="text-xs font-semibold text-foreground tabular-nums">{formatIqdNumber(monthTotal)} {t("common.iqd")}</span>
                                 </button>
@@ -358,7 +358,7 @@ export function PayrollHistoryTable({ records: payrollHistory, loading: isLoadin
                     {filteredHistory.length === 0 && (
                         <div className="text-center py-10 text-muted">
                             <SlidersHorizontal className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                            <p className="text-sm">{t("payroll.history.noMatch")}</p>
+                            <p className="text-sm"><bdi>{t("payroll.history.noMatch")}</bdi></p>
                         </div>
                     )}
 
@@ -366,7 +366,7 @@ export function PayrollHistoryTable({ records: payrollHistory, loading: isLoadin
                     {selectedIds.size > 0 && (
                         <div className="sticky bottom-4 flex items-center gap-3 px-4 py-3 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl shadow-xl">
                             <span className="text-xs font-medium text-foreground">
-                                {t("payroll.history.selected", { count: selectedIds.size })}
+                                <bdi>{t("payroll.history.selected", { count: selectedIds.size })}</bdi>
                                 {canCompare && ` · ${compareEmployeeName}`}
                             </span>
                             <button
@@ -528,7 +528,7 @@ function RecordRow({
                 {/* Void */}
                 {confirmVoidId === record.id ? (
                     <div className="flex items-center gap-1">
-                        <span className="text-xs text-rose-600 font-medium">{t("payroll.history.voidQ")}</span>
+                        <span className="text-xs text-rose-600 font-medium"><bdi>{t("payroll.history.voidQ")}</bdi></span>
                         <button onClick={onConfirmVoid} disabled={voidingId === record.id} className="px-2 py-0.5 text-xs bg-rose-500 text-white rounded-lg hover:bg-rose-600 transition-colors disabled:opacity-50">
                             {voidingId === record.id ? "…" : t("common.yes")}
                         </button>
@@ -550,7 +550,7 @@ function RecordRow({
                             <bdi>{t("payroll.card.ofNet", { amount: formatIqdNumber(record.net_salary) })}</bdi>
                         </p>
                     )}
-                    <p className="text-xs text-muted">{t("payroll.history.orders", { count: record.completed_orders_count })}</p>
+                    <p className="text-xs text-muted"><bdi>{t("payroll.history.orders", { count: record.completed_orders_count })}</bdi></p>
                 </div>
             </div>
         </div>
@@ -607,7 +607,7 @@ function CalendarView({ history, employeeNames, locale }: { history: PayrollReco
         return (
             <div className="text-center py-16 text-muted">
                 <CalendarDays className="w-10 h-10 mx-auto mb-3 opacity-30" aria-hidden="true" />
-                <p className="text-sm">{t("payroll.history.calendarEmpty")}</p>
+                <p className="text-sm"><bdi>{t("payroll.history.calendarEmpty")}</bdi></p>
             </div>
         );
     }
@@ -690,7 +690,7 @@ function MonthCalendar({
                             </span>
                             {count > 0 && (
                                 <span className="text-[10px] font-semibold leading-none text-emerald-700 dark:text-emerald-400 tabular-nums">
-                                    {t("payroll.history.calendarPaidCount", { count })}
+                                    <bdi>{t("payroll.history.calendarPaidCount", { count })}</bdi>
                                 </span>
                             )}
                         </div>
@@ -698,7 +698,7 @@ function MonthCalendar({
                 })}
             </div>
             {monthPayments.length === 0 ? (
-                <p className="mt-3 pt-3 border-t border-[var(--card-border)] text-xs text-muted">{t("payroll.history.calendarNone")}</p>
+                <p className="mt-3 pt-3 border-t border-[var(--card-border)] text-xs text-muted"><bdi>{t("payroll.history.calendarNone")}</bdi></p>
             ) : (
                 <ul className="mt-3 pt-3 border-t border-[var(--card-border)] space-y-1.5">
                     {monthPayments.map((p) => (
@@ -734,7 +734,7 @@ function YTDView({
         return (
             <div className="text-center py-10 text-muted">
                 <BarChart3 className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                <p className="text-sm">{t("payroll.history.ytdEmpty", { year })}</p>
+                <p className="text-sm"><bdi>{t("payroll.history.ytdEmpty", { year })}</bdi></p>
             </div>
         );
     }
@@ -742,8 +742,8 @@ function YTDView({
     return (
         <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl overflow-hidden">
             <div className="px-4 py-3 border-b border-[var(--card-border)]">
-                <p className="text-sm font-semibold text-foreground">{t("payroll.history.ytdTitle", { year })}</p>
-                <p className="text-xs text-muted">{t("payroll.history.ytdCount", { count: grandCount })}</p>
+                <p className="text-sm font-semibold text-foreground"><bdi>{t("payroll.history.ytdTitle", { year })}</bdi></p>
+                <p className="text-xs text-muted"><bdi>{t("payroll.history.ytdCount", { count: grandCount })}</bdi></p>
             </div>
             <div className="overflow-x-auto">
                 <table className="w-full">

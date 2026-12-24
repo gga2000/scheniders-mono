@@ -8,6 +8,8 @@ import { planName } from "@scheniders/shared/plans";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { authedFetch } from "@/lib/authed-fetch";
+import { StepUpDialog } from "@/components/auth/step-up-dialog";
+import { setMemberActive } from "@/lib/team-admin-client";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -75,7 +77,7 @@ function useSeatHolders() {
 /**
  * The way to a plan with fewer seats (plans phase 2, round 5): instead of
  * "remove members first", the plan dialog lists who holds a seat and the
- * shop picks who stops. A person is paused (set_team_member_active false:
+ * shop picks who stops. A person is paused (/api/team/member-active:
  * the account and everything they did stay, they cannot sign in until
  * brought back from the Team page); an invite still waiting is cancelled.
  * Then the plan's quote is asked again.
@@ -99,6 +101,8 @@ export function PausePeople({
     const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
+    /** The admin being paused, while the owner confirms it is them. */
+    const [confirming, setConfirming] = useState<string | null>(null);
     const name = planName(plan, language);
     const left = needed - picked.size;
 
@@ -110,25 +114,40 @@ export function PausePeople({
             return next;
         });
 
-    const pause = async () => {
+    /**
+     * One at a time: pausing an admin asks to confirm it is you, and each
+     * confirmation is good for that one person. The rest wait for it.
+     */
+    const pause = async (proof?: { id: string; token: string }) => {
         const chosen = (holders.data ?? []).filter((holder) => picked.has(holder.id));
+        const waiting = new Set(picked);
+        let anyFailed = proof ? failed : false;
         setBusy(true);
         setFailed(false);
-        const results = await Promise.all(
-            chosen.map(async (holder) => {
-                if (holder.kind === "member") {
-                    const { error } = await supabase.rpc("set_team_member_active", { p_user_id: holder.id, p_is_active: false });
-                    return !error;
+        for (const holder of chosen) {
+            let done = false;
+            if (holder.kind === "member") {
+                const token = proof?.id === holder.id ? proof.token : undefined;
+                const change = tenantId ? await setMemberActive(tenantId, holder.id, false, token) : null;
+                if (change && !change.ok && change.reason === "step_up") {
+                    setPicked(waiting);
+                    setFailed(anyFailed);
+                    setBusy(false);
+                    setConfirming(holder.id);
+                    return;
                 }
-                const res = await authedFetch(`/api/team/invite?id=${holder.id}`, { method: "DELETE" });
-                return res.ok;
-            }),
-        );
+                done = change?.ok ?? false;
+            } else {
+                done = (await authedFetch(`/api/team/invite?id=${holder.id}`, { method: "DELETE" })).ok;
+            }
+            waiting.delete(holder.id);
+            if (!done) anyFailed = true;
+        }
         setBusy(false);
         setPicked(new Set());
         void queryClient.invalidateQueries({ queryKey: seatHoldersKey(tenantId) });
         void queryClient.invalidateQueries({ queryKey: ["team-seats", tenantId] });
-        if (results.some((ok) => !ok)) setFailed(true);
+        if (anyFailed) setFailed(true);
         onDone();
     };
 
@@ -144,9 +163,19 @@ export function PausePeople({
     const list = holders.data ?? [];
     return (
         <div className="space-y-3" data-testid="pause-people">
-            <p className="text-xs leading-relaxed text-muted-foreground">{t("plans.pause.body", { plan: name, count: seatLimit })}</p>
+            {confirming && (
+                <StepUpDialog
+                    purpose="adminRevoke"
+                    onClose={() => setConfirming(null)}
+                    onProven={(token) => {
+                        setConfirming(null);
+                        void pause({ id: confirming, token });
+                    }}
+                />
+            )}
+            <p className="text-xs leading-relaxed text-muted-foreground"><bdi>{t("plans.pause.body", { plan: name, count: seatLimit })}</bdi></p>
             {list.length < needed ? (
-                <p className="text-xs text-muted-foreground">{t("plans.pause.notEnough")}</p>
+                <p className="text-xs text-muted-foreground"><bdi>{t("plans.pause.notEnough")}</bdi></p>
             ) : (
                 <ul className="max-h-56 space-y-1.5 overflow-y-auto">
                     {list.map((holder) => {
@@ -182,17 +211,17 @@ export function PausePeople({
                     })}
                 </ul>
             )}
-            {failed && <p className="text-xs text-rose-600" role="alert">{t("plans.pause.failed")}</p>}
+            {failed && <p className="text-xs text-rose-600" role="alert"><bdi>{t("plans.pause.failed")}</bdi></p>}
             {list.length >= needed && (
                 <button
                     type="button"
-                    onClick={pause}
+                    onClick={() => void pause()}
                     disabled={busy || left > 0}
                     data-testid="pause-people-confirm"
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-foreground py-2.5 text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                     {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {left > 0 ? t("plans.pause.pick", { count: left }) : t("plans.pause.confirm")}
+                    <bdi>{left > 0 ? t("plans.pause.pick", { count: left }) : t("plans.pause.confirm")}</bdi>
                 </button>
             )}
         </div>

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrimeClient, PrimePaymentReceipt } from "./client";
 import type { PrimeStatement, PrimeStatementRow } from "./statement";
-import { acceptPrimePrice, approvePrimePayment, loadPrimeApprovals } from "./payment-check";
+import { acceptPrimePrice, approvePrimePayment, isOwnPrimePayment, loadPrimeApprovals } from "./payment-check";
 
 const statement = vi.hoisted(() => ({ current: null as PrimeStatement | null }));
 
@@ -88,15 +88,15 @@ describe("loadPrimeApprovals", () => {
     it("counts an approval made here and a PDF of the same payment, the one made here first", async () => {
         const { db, calls } = fakeDb({
             delivery_imports: [
-                { receipt_number: "88014", confirmed_at: "2026-11-03T10:00:00Z", created_at: "2026-11-03T10:00:00Z", source: null },
-                { receipt_number: "88014", confirmed_at: "2026-11-04T09:00:00Z", created_at: "2026-11-04T09:00:00Z", source: "prime_api" },
-                { receipt_number: "87960", confirmed_at: null, created_at: "2026-10-28T09:00:00Z", source: null },
+                { id: "imp-pdf", receipt_number: "88014", confirmed_at: "2026-11-03T10:00:00Z", created_at: "2026-11-03T10:00:00Z", processed_count: 3, source: null },
+                { id: "imp-app", receipt_number: "88014", confirmed_at: "2026-11-04T09:00:00Z", created_at: "2026-11-04T09:00:00Z", processed_count: 7, source: "prime_api" },
+                { id: "imp-old", receipt_number: "87960", confirmed_at: null, created_at: "2026-10-28T09:00:00Z", processed_count: null, source: null },
             ],
         });
         const approvals = await loadPrimeApprovals(db, "t1", [88014, 87960]);
 
-        expect(approvals.get(88014)).toEqual({ at: "2026-11-04T09:00:00Z", source: "app" });
-        expect(approvals.get(87960)).toEqual({ at: "2026-10-28T09:00:00Z", source: "pdf" });
+        expect(approvals.get(88014)).toEqual({ at: "2026-11-04T09:00:00Z", source: "app", importId: "imp-app", closed: 7 });
+        expect(approvals.get(87960)).toEqual({ at: "2026-10-28T09:00:00Z", source: "pdf", importId: "imp-old", closed: 0 });
         // Only this tenant's imports, and never a rolled-back one.
         expect(calls[0].filters).toEqual(
             expect.arrayContaining([
@@ -118,7 +118,7 @@ describe("approvePrimePayment", () => {
 
         const outcome = await approvePrimePayment(db, primeClient(), "t1", connection, 88014, "user-1");
 
-        expect(outcome).toEqual({ kind: "approved", completed: 2 });
+        expect(outcome).toEqual({ kind: "approved", completed: 2, importId: "imp-1" });
         expect(rpc).toHaveBeenCalledWith("prime_approve_payment", {
             p_tenant_id: "t1",
             p_payment_id: 88014,
@@ -137,10 +137,10 @@ describe("approvePrimePayment", () => {
     });
 
     it("does nothing for a payment already closed, here or from the PDF", async () => {
-        const { db, rpc } = fakeDb({ delivery_imports: [{ receipt_number: "88014", confirmed_at: "2026-11-03T10:00:00Z", created_at: null, source: null }] });
+        const { db, rpc } = fakeDb({ delivery_imports: [{ id: "imp-pdf", receipt_number: "88014", confirmed_at: "2026-11-03T10:00:00Z", created_at: null, processed_count: 5, source: null }] });
         const outcome = await approvePrimePayment(db, primeClient(), "t1", connection, 88014, "user-1");
 
-        expect(outcome).toEqual({ kind: "already", approval: { at: "2026-11-03T10:00:00Z", source: "pdf" } });
+        expect(outcome).toEqual({ kind: "already", approval: { at: "2026-11-03T10:00:00Z", source: "pdf", importId: "imp-pdf", closed: 5 } });
         expect(rpc).not.toHaveBeenCalled();
     });
 
@@ -153,7 +153,7 @@ describe("approvePrimePayment", () => {
     it("reads a second administrator's simultaneous approval as already done", async () => {
         useRows([row({})]);
         let reads = 0;
-        const later = [{ receipt_number: "88014", confirmed_at: "2026-11-04T09:00:00Z", created_at: null, source: "prime_api" }];
+        const later = [{ id: "imp-2", receipt_number: "88014", confirmed_at: "2026-11-04T09:00:00Z", created_at: null, processed_count: 1, source: "prime_api" }];
         const { db } = fakeDb(
             { delivery_imports: () => (++reads === 1 ? [] : later), user_profiles: { display_name: null } },
             { rpc: { data: null, error: { code: "23505", message: "duplicate key" } } },
@@ -161,7 +161,7 @@ describe("approvePrimePayment", () => {
 
         expect(await approvePrimePayment(db, primeClient(), "t1", connection, 88014, "user-1")).toEqual({
             kind: "already",
-            approval: { at: "2026-11-04T09:00:00Z", source: "app" },
+            approval: { at: "2026-11-04T09:00:00Z", source: "app", importId: "imp-2", closed: 1 },
         });
     });
 });
@@ -192,6 +192,15 @@ describe("acceptPrimePrice", () => {
         });
         // Only this tenant's order, and only the version that was read.
         expect(update?.filters).toEqual(expect.arrayContaining([["eq", "tenant_id", "t1"], ["eq", "id", "o1"], ["eq", "version", 4]]));
+    });
+
+    it("never asks Prime about a payment that is not the merchant's own", async () => {
+        const { db, calls } = fakeDb({ orders: order() });
+        const client = primeClient([receipt(1, 10)]);
+        expect(await acceptPrimePrice(db, client, "t1", connection, 88014, "o1")).toEqual({ kind: "not_on_payment" });
+        expect(await isOwnPrimePayment(client, connection, 88014)).toBe(false);
+        expect(await isOwnPrimePayment(client, connection, 1)).toBe(true);
+        expect(calls).toEqual([]);
     });
 
     it("keeps the delivery fee out of the price", async () => {

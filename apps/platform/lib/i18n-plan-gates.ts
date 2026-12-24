@@ -2,9 +2,8 @@
 // side panel a locked tool opens, the 50-product limit card, the trial card's
 // "what stops on day 8" lines, and the plan highlights on the plans page.
 // Plan names are not here: they live in @scheniders/shared/plans.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "gate.badge.growth": "Team plan",
     "gate.badge.professional": "Business plan",
     "gate.move.growth": "Move to Team",
@@ -232,7 +231,7 @@ const en: Record<string, string> = {
     "gate.prime.statements.count": "{used} of {limit} statements this month · Team: no limit",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "gate.badge.growth": "باقة الفريق",
     "gate.badge.professional": "باقة الأعمال",
     "gate.move.growth": "انتقل للفريق",
@@ -478,7 +477,3 @@ const ar: Record<string, string> = {
     "gate.prime.statements.row": "{used} من {limit} كشوفات هالشهر. الجاي ينفتح بالفريق، أو بالشهر الجاي.",
     "gate.prime.statements.count": "{used} من {limit} كشوفات هالشهر · الفريق بلا حد",
 };
-
-export function planGateTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

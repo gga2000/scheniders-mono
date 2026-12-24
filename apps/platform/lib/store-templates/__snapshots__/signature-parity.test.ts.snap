@@ -1102,8 +1102,8 @@ You may keep and test the perfume for a full week from delivery; if the experien
             "cols_desktop": 4,
             "cols_mobile": 2,
             "empty_state_message_i18n": {
-              "ar": "لا توجد منتجات تطابق بحثك.",
-              "en": "No products matched your search.",
+              "ar": "ما لكينا منتج بهذا الاسم. جرّب كلمة أقصر.",
+              "en": "Nothing matches that name. Try a shorter word.",
             },
           },
           "enabled": true,

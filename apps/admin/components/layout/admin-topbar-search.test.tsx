@@ -15,6 +15,8 @@ import type { ReactNode } from "react";
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: (input: string, init?: RequestInit) => fetch(input, init) }));
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ usePathname: () => "/support", useRouter: () => ({ push }) }));
+let fullPhones = true;
+vi.mock("@/hooks/use-admin-auth", () => ({ useCan: () => () => fullPhones }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }));
 vi.mock("@/components/shared/notification-bell", () => ({ NotificationBell: () => null }));
 
@@ -99,6 +101,13 @@ describe("AdminTopbar find anything", () => {
     render(wrap(<AdminTopbar user={null} />));
     search("0770");
     expect(await screen.findByText(/Type 6 digits or more to find a phone\./)).toBeTruthy();
+    // Support staff find a customer by the whole number only: part of one would give away the hidden digits.
+    cleanup();
+    fullPhones = false;
+    render(wrap(<AdminTopbar user={null} />));
+    search("0770");
+    expect(await screen.findByText(/Type the whole phone number to find a customer\./)).toBeTruthy();
+    fullPhones = true;
     expect(fetchMock).toHaveBeenCalledWith("/api/find?q=0770", expect.anything());
   });
 

@@ -112,9 +112,9 @@ export function TillTestersDialog({
                                             >
                                                 <Thumb url={pick.product.image_url} />
                                                 <span className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-foreground" dir="auto">{pick.label}</span>
-                                                <span className="text-xs tabular-nums text-muted">{t("till.sell.left", { n: pick.available })}</span>
+                                                <span className="text-xs tabular-nums text-muted"><bdi>{t("till.sell.left", { n: pick.available })}</bdi></span>
                                                 <span className={cn("rounded-full px-3 py-1.5 text-xs font-bold", INK_BUTTON)}>
-                                                    {busy ? t("till.testers.opening") : t("till.testers.open")}
+                                                    <bdi>{busy ? t("till.testers.opening") : t("till.testers.open")}</bdi>
                                                 </span>
                                             </button>
                                         </li>
@@ -125,7 +125,7 @@ export function TillTestersDialog({
                     </div>
 
                     <div className="flex flex-col gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("till.testers.onShelf", { n: list.length })}</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-muted"><bdi>{t("till.testers.onShelf", { n: list.length })}</bdi></p>
                         {testers.isPending ? (
                             <div className="h-16 animate-pulse rounded-2xl bg-[var(--card-border)]/40" aria-busy="true" />
                         ) : list.length === 0 ? (

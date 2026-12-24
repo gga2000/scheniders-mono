@@ -15,13 +15,12 @@ import { formatBaghdadDate } from "@/lib/customer-format";
 
 interface Props {
     userProfileId: string;
-    currentAdminId?: string;
     displayName: string;
 }
 
 const BOT_HANDLE = "Scheniderbot";
 
-export function TelegramLinkCard({ userProfileId, currentAdminId, displayName }: Props) {
+export function TelegramLinkCard({ userProfileId, displayName }: Props) {
     const { tenantId, session } = useAuth();
     const { t } = useLanguage();
     const [status, setStatus] = useState<TelegramLinkStatus | null>(null);
@@ -50,7 +49,7 @@ export function TelegramLinkCard({ userProfileId, currentAdminId, displayName }:
             return;
         }
         setGenerating(true);
-        const res = await generateTelegramLinkCodeAction(userProfileId, tenantId, currentAdminId, session?.access_token ?? "");
+        const res = await generateTelegramLinkCodeAction(userProfileId, tenantId, session?.access_token ?? "");
         setGenerating(false);
         if (res.success) {
             toast.success(t("settings.tg.generated"));
@@ -95,7 +94,7 @@ export function TelegramLinkCard({ userProfileId, currentAdminId, displayName }:
                 {loading ? (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        {t("common.loading")}
+                        <bdi>{t("common.loading")}</bdi>
                     </div>
                 ) : status?.linked ? (
                     <LinkedView status={status} onUnlink={onUnlink} unlinking={unlinking} />
@@ -117,7 +116,7 @@ export function TelegramLinkCard({ userProfileId, currentAdminId, displayName }:
                 <a href={`https://t.me/${BOT_HANDLE}`} target="_blank" rel="noreferrer" className="text-sky-600 hover:underline">
                     @{BOT_HANDLE}
                 </a>{" "}
-                {t("settings.tg.hintAfter")}
+                <bdi>{t("settings.tg.hintAfter")}</bdi>
             </p>
         </div>
     );
@@ -130,7 +129,7 @@ function NoLinkView({ onGenerate, generating }: { onGenerate: () => void; genera
             <div className="text-sm">
                 <p className="font-medium">{t("settings.tg.notLinked")}</p>
                 <p className="text-muted-foreground">
-                    {t("settings.tg.howTo")}{" "}
+                    <bdi>{t("settings.tg.howTo")}</bdi>{" "}
                     <span className="font-mono mx-1">/start CODE</span>
                 </p>
             </div>
@@ -167,7 +166,7 @@ function ActiveCodeView({
         <div className="space-y-3">
             <div className="text-sm">
                 <p className="font-medium text-amber-700 dark:text-amber-400">{t("settings.tg.codeReady")}</p>
-                <p className="text-muted-foreground">{t("settings.tg.codeHint", { time: expiresIn })}</p>
+                <p className="text-muted-foreground"><bdi>{t("settings.tg.codeHint", { time: expiresIn })}</bdi></p>
             </div>
             <div className="rounded-lg bg-muted/40 border border-border/60 p-3 font-mono text-sm">
                 <div className="text-xs text-muted-foreground mb-1">{t("settings.tg.open")}</div>
@@ -194,7 +193,7 @@ function ActiveCodeView({
                     disabled={generating}
                     className="text-xs text-muted-foreground hover:text-foreground underline disabled:opacity-50"
                 >
-                    {generating ? t("settings.tg.regenerating") : t("settings.tg.regenerate")}
+                    <bdi>{generating ? t("settings.tg.regenerating") : t("settings.tg.regenerate")}</bdi>
                 </button>
             </div>
         </div>
@@ -219,8 +218,8 @@ function LinkedView({
                     {t("settings.tg.linked")}
                 </p>
                 <p className="text-muted-foreground truncate">
-                    {status.telegram_username ? `@${status.telegram_username}` : t("settings.tg.id", { id: String(status.telegram_user_id) })}
-                    {status.linked_at && <span className="opacity-70"> · {t("settings.tg.since", { date: formatBaghdadDate(status.linked_at, language) })}</span>}
+                    <bdi>{status.telegram_username ? `@${status.telegram_username}` : t("settings.tg.id", { id: String(status.telegram_user_id) })}</bdi>
+                    {status.linked_at && <span className="opacity-70"> · <bdi>{t("settings.tg.since", { date: formatBaghdadDate(status.linked_at, language) })}</bdi></span>}
                 </p>
             </div>
             <button

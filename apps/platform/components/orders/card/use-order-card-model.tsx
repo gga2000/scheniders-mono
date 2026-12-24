@@ -7,7 +7,7 @@ import type { OrderRiskData } from "@/lib/customer-trust-risk";
 
 import { useOrderStore } from "@/store/use-order-store";
 
-import { formatScheduledDate, getOrderAge, getAgeUrgency, getScheduledState, isScheduledToday, getItemsDisplay, getFullAddress, cleanSystemNotes, getActualNotes, showReorderNote, getOrderReasonInfo, getGovernorateCode } from "@/lib/order-format-utils";
+import { formatScheduledDate, getOrderAge, getAgeUrgency, getScheduledState, isScheduledToday, getItemsDisplay, getFullAddress, cleanSystemNotes, getActualNotes, showReorderNote, getOrderReasonInfo, orderReasonText, getGovernorateCode } from "@/lib/order-format-utils";
 import { useLanguage } from "@/hooks/use-language";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { manualConfirmMessage } from "@/lib/orders/whatsapp-unsent";
@@ -212,7 +212,10 @@ export function useOrderCardModel(props: OrderCardProps) {
     const actualNotes = showReorderNote(getActualNotes(order.notes), (orderId) => t("orders.note.reorderFrom", { orderId }));
     const actualInternalNotes = cleanSystemNotes(order.internal_notes);
 
-    const orderReasonInfo = useMemo(() => getOrderReasonInfo(order, isReturn), [order, isReturn]);
+    const orderReasonInfo = useMemo(() => {
+        const info = getOrderReasonInfo(order, isReturn);
+        return info && { ...info, reason: info.reason && orderReasonText(info.reason, t) };
+    }, [order, isReturn, t]);
 
     const governorateCode = getGovernorateCode(order);
 

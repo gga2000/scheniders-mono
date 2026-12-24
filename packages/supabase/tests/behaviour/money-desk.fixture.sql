@@ -13,3 +13,6 @@
 -- the migration must take that back itself.
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
+
+-- As live: the admin app reads these with the service role.
+GRANT SELECT ON public.tenants, public.wallet_transactions, public.wallet_topup_requests TO service_role;

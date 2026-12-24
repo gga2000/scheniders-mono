@@ -139,7 +139,7 @@ export function TillCartPanel({ tickets, activeId, onSwitch, onNew, onChange, on
                         className="flex h-12 shrink-0 items-center gap-1.5 rounded-2xl border border-[var(--card-border)] px-4 text-sm font-semibold text-foreground"
                     >
                         <Bookmark className="h-4 w-4" aria-hidden="true" />
-                        {t("till.holds.tab", { n: holdsCount })}
+                        <bdi>{t("till.holds.tab", { n: holdsCount })}</bdi>
                     </button>
                 )}
                 <button
@@ -175,7 +175,7 @@ export function TillCartPanel({ tickets, activeId, onSwitch, onNew, onChange, on
                                 phoneBad && "border-red-500",
                             )}
                         />
-                        {phoneBad && <p className="col-span-2 text-xs text-red-600">{t("till.cart.phoneBad")}</p>}
+                        {phoneBad && <p className="col-span-2 text-xs text-red-600"><bdi>{t("till.cart.phoneBad")}</bdi></p>}
                         {customer.data && (
                             <CustomerCard
                                 c={customer.data}
@@ -183,12 +183,12 @@ export function TillCartPanel({ tickets, activeId, onSwitch, onNew, onChange, on
                                 onUseName={(name) => onChange({ ...ticket, customerName: name })}
                             />
                         )}
-                        {customer.data === null && normalPhone && <p className="col-span-2 text-xs text-muted">{t("till.cart.newCustomer")}</p>}
+                        {customer.data === null && normalPhone && <p className="col-span-2 text-xs text-muted"><bdi>{t("till.cart.newCustomer")}</bdi></p>}
                     </div>
                 ) : (
                     <button type="button" onClick={() => setCustomerOpen(true)} className="flex h-12 items-center gap-2 text-sm font-semibold text-muted hover:text-foreground">
                         <UserRound className="h-4 w-4" aria-hidden="true" />
-                        {t("till.cart.addCustomer")}
+                        <bdi>{t("till.cart.addCustomer")}</bdi>
                     </button>
                 )}
             </div>
@@ -254,7 +254,7 @@ export function TillCartPanel({ tickets, activeId, onSwitch, onNew, onChange, on
                                         )}
                                     </button>
                                 ) : (
-                                    <span className="text-xs tabular-nums text-muted">{t("till.cart.each", { price: formatIqdNumber(l.price) })}</span>
+                                    <span className="text-xs tabular-nums text-muted"><bdi>{t("till.cart.each", { price: formatIqdNumber(l.price) })}</bdi></span>
                                 )}
                             </span>
                             <span className="flex h-12 items-center rounded-2xl border border-[var(--card-border)]">
@@ -319,14 +319,14 @@ export function TillCartPanel({ tickets, activeId, onSwitch, onNew, onChange, on
                                 onClick={() => setDiscountOpen(true)}
                                 className="h-12 rounded-2xl border border-[var(--card-border)] px-4 text-sm font-semibold text-foreground"
                             >
-                                {t("till.cart.addDiscount")}
+                                <bdi>{t("till.cart.addDiscount")}</bdi>
                             </button>
                         )}
                         {approval && approved && overLimit ? (
                             <span className={cn("flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors", approvalTone(approval.expiresAt - now))} dir="auto">
                                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>
-                                    {t("till.manager.allowedFor", { name: approval.managerName, amount: formatIqdNumber(approval.maxOff) })}{" "}
+                                    <bdi>{t("till.manager.allowedFor", { name: approval.managerName, amount: formatIqdNumber(approval.maxOff) })}</bdi>{" "}
                                     <span className="whitespace-nowrap font-bold tabular-nums">· {approvalClock(approval.expiresAt - now)}</span>
                                 </span>
                             </span>
@@ -371,7 +371,7 @@ export function TillCartPanel({ tickets, activeId, onSwitch, onNew, onChange, on
                 <div className="flex items-end justify-between">
                     <span className="text-sm font-semibold text-muted">
                         {t("till.cart.total")}
-                        {ticket.cart.length > 0 && <span className="block text-xs font-normal">{t("till.cart.items", { count: itemCount(ticket.cart) })}</span>}
+                        {ticket.cart.length > 0 && <span className="block text-xs font-normal"><bdi>{t("till.cart.items", { count: itemCount(ticket.cart) })}</bdi></span>}
                     </span>
                     <span className="text-5xl font-bold tabular-nums tracking-tight text-foreground">
                         {formatIqdNumber(total)} <span className="text-lg font-semibold text-muted">{t("till.iqd")}</span>

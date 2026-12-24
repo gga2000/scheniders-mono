@@ -68,3 +68,6 @@ CREATE TABLE public.leads (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     converted_tenant_id uuid REFERENCES public.tenants (id)
 );
+
+-- The service role reads every table, as live.
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role;

@@ -1,7 +1,7 @@
 // Column definitions for resizable columns
 export const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
-    rowNum: 48, checkbox: 40, orderId: 100, customer: 180, phone: 120, phone2: 120,
-    city: 100, address: 200, products: 220, amount: 100, status: 120, source: 72, date: 100,
+    rowNum: 48, checkbox: 40, orderId: 100, customer: 180, phone: 140, phone2: 140,
+    city: 100, address: 170, products: 190, amount: 100, status: 140, source: 72, date: 100,
 };
 
 export const COLUMN_KEYS = ['rowNum', 'checkbox', 'orderId', 'customer', 'phone', 'phone2', 'city', 'address', 'products', 'amount', 'status', 'source', 'date'] as const;

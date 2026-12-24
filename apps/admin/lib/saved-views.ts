@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AdvancedFiltersSchema } from "@/lib/advanced-filters";
 import { SaveRequestIdSchema } from "@/lib/saved-once";
 
 /*
@@ -25,6 +26,8 @@ export const SavedViewFiltersSchema = z.object({
   dateRange: z
     .object({ from: z.string().max(40).nullable(), to: z.string().max(40).nullable() })
     .optional(),
+  /** Views saved before the Advanced filters worked carry none. */
+  advancedFilters: AdvancedFiltersSchema.nullable().optional(),
 });
 
 /** POST /api/merchants/saved-views: a name, the list's filters, and whether the team sees it. */

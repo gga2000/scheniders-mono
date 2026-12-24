@@ -39,9 +39,9 @@ function StaffTexts({ langSwitch }: { langSwitch: React.ReactNode }) {
       >
         {langSwitch}
       </PageHead>
-      <StaleLine read={read} what="the WhatsApp texts" kept="list" />
+      <StaleLine read={read} what={t("the WhatsApp texts", "نصوص الواتساب")} kept="list" />
       {read.isError && !read.data ? (
-        <LoadError what="the WhatsApp texts" error={read.error} onRetry={() => read.refetch()} retrying={read.isFetching} shows="list" />
+        <LoadError what={t("the WhatsApp texts", "نصوص الواتساب")} error={read.error} onRetry={() => read.refetch()} retrying={read.isFetching} shows="list" />
       ) : read.data ? (
         <StaffTextsView rows={read.data} canEdit={can("edit_staff_texts")} now={now} />
       ) : (

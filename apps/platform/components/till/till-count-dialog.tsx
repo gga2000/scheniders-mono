@@ -205,10 +205,10 @@ export function TillCountDialog({
 
                     <footer className="flex flex-col gap-3 border-t border-[var(--card-border)] pt-4">
                         <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums" dir="auto">
-                            <span className="font-semibold text-foreground">{t("till.count.sumScanned", { n: summary.scanned })}</span>
-                            <span className={summary.missing ? "font-semibold text-red-700 dark:text-red-300" : "text-muted"}>{t("till.count.sumMissing", { n: summary.missing })}</span>
-                            <span className={summary.extra ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-muted"}>{t("till.count.sumExtra", { n: summary.extra })}</span>
-                            <span className="text-muted">{t("till.count.sumNotCounted", { n: summary.notCounted })}</span>
+                            <span className="font-semibold text-foreground"><bdi>{t("till.count.sumScanned", { n: summary.scanned })}</bdi></span>
+                            <span className={summary.missing ? "font-semibold text-red-700 dark:text-red-300" : "text-muted"}><bdi>{t("till.count.sumMissing", { n: summary.missing })}</bdi></span>
+                            <span className={summary.extra ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-muted"}><bdi>{t("till.count.sumExtra", { n: summary.extra })}</bdi></span>
+                            <span className="text-muted"><bdi>{t("till.count.sumNotCounted", { n: summary.notCounted })}</bdi></span>
                         </p>
                         <div className="flex flex-wrap items-center gap-3">
                             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm text-foreground">
@@ -244,11 +244,11 @@ export function TillCountDialog({
                                             sure ? "bg-red-700 text-white hover:bg-red-800" : INK_BUTTON,
                                         )}
                                     >
-                                        {apply.isPending
+                                        <bdi>{apply.isPending
                                             ? t("till.count.saving")
                                             : sure
                                               ? t("till.count.fixSure", { n: bigLoss })
-                                              : t("till.count.fix", { n: summary.changes.length })}
+                                              : t("till.count.fix", { n: summary.changes.length })}</bdi>
                                     </button>
                                 </>
                             ) : (
@@ -258,7 +258,7 @@ export function TillCountDialog({
                                     disabled={summary.changes.length === 0}
                                     className={cn("h-12 rounded-2xl px-6 text-sm font-bold", INK_BUTTON, "disabled:bg-[var(--card-border)] disabled:text-foreground/70 dark:disabled:bg-white/10 dark:disabled:text-white/70")}
                                 >
-                                    {summary.changes.length ? t("till.count.review", { n: summary.changes.length }) : t("till.count.allMatch")}
+                                    <bdi>{summary.changes.length ? t("till.count.review", { n: summary.changes.length }) : t("till.count.allMatch")}</bdi>
                                 </button>
                             )}
                         </div>
@@ -298,7 +298,7 @@ function CountRow({ line, counted, fresh, onBump }: { line: CountLine; counted: 
                         diff < 0 ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
                     )}
                 >
-                    {diff < 0 ? t("till.count.missing", { n: -diff }) : t("till.count.extra", { n: diff })}
+                    <bdi>{diff < 0 ? t("till.count.missing", { n: -diff }) : t("till.count.extra", { n: diff })}</bdi>
                 </span>
             )}
             {diff === 0 && <span className="rounded-full bg-[var(--card-border)]/40 px-2.5 py-1 text-xs font-bold text-foreground">{t("till.count.match")}</span>}

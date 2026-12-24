@@ -57,6 +57,9 @@ const queries = vi.hoisted(() => ({
 
 let currentTenant: Tenant;
 
+// The preview opens on the shop's own address or a developer's machine.
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "localhost:3001" }) }));
+
 vi.mock("@/lib/tenant", () => ({
   getTenantBySlug: async () => currentTenant,
   getTenantByCustomDomain: async () => currentTenant,

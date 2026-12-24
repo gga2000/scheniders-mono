@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import { Tags, Plus, Pencil, Trash2, Filter, GitCompare, AlertTriangle, Check, LayoutList } from "lucide-react";
 import { resolveI18n, type ProductAttributeDef } from "@scheniders/shared";
 import {
@@ -186,14 +185,11 @@ export function AttributesTab() {
                 </div>
             ) : (
                 <div className="space-y-2">
-                    {defs.map((def, i) => {
+                    {defs.map((def) => {
                         const used = usage[def.id] ?? 0;
                         return (
-                            <motion.div
+                            <div
                                 key={def.id}
-                                initial={{ opacity: 0, y: 6 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: Math.min(i * 0.03, 0.2) }}
                                 className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4"
                             >
                                 <div className="flex items-start justify-between gap-3">
@@ -273,7 +269,7 @@ export function AttributesTab() {
                                         </div>
                                     </div>
                                 )}
-                            </motion.div>
+                            </div>
                         );
                     })}
                 </div>

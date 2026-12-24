@@ -281,11 +281,10 @@ export const topupNoteBodySchema = z.object({
 export const TRANSFER_NO_TYPED_MAX = 80;
 
 /**
- * The transfer number as staff typed it, empty to clear it, with the press's
- * id (a save again after a lost answer logs once). The database cleans and
- * checks it.
+ * The transfer number as staff typed it, empty to clear it. The database
+ * cleans and checks it, and logs a change.
  */
-export const transferNoSchema = z.object({ transfer_no: z.string().max(TRANSFER_NO_TYPED_MAX), request_id: staffRequestIdSchema });
+export const transferNoSchema = z.object({ transfer_no: z.string().max(TRANSFER_NO_TYPED_MAX) });
 
 const OUTCOME_WORDS: Record<NonNullable<TransferRepeat["outcome"]>, string> = { approved: "approved", rejected: "refused" };
 

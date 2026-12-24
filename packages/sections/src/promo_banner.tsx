@@ -34,13 +34,14 @@ const schema = z.object({
 
 export type Props = z.infer<typeof schema>;
 
+// A percentage or a season here would be an offer the merchant never made.
 const defaultProps: Props = {
-  heading_i18n: { en: "Mid-season sale — 30% off", ar: "تخفيض منتصف الموسم — 30٪" },
+  heading_i18n: { en: "Offers", ar: "العروض" },
   body_i18n: {
-    en: "Site-wide. No code needed. Cash on delivery as always.",
-    ar: "خصم على كل الموقع. لا حاجة لكود. الدفع عند الاستلام كالعادة.",
+    en: "Every product with a lowered price, in one place.",
+    ar: "كل المنتجات اللي نزل سعرها بمكان واحد.",
   },
-  cta_label_i18n: { en: "Shop the sale", ar: "تسوّق التخفيض" },
+  cta_label_i18n: { en: "See the offers", ar: "شوف العروض" },
   cta_href: "/products?sort=sale",
   countdown_to_iso: undefined,
   bg: "pink",

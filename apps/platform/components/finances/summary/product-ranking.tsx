@@ -19,7 +19,7 @@ interface ProductRankingProps {
 const FOLD = 8;
 /** The database sends at most this many products. */
 const SERVER_LIMIT = 50;
-const COLUMNS = "grid grid-cols-[52px_minmax(0,1.15fr)_minmax(160px,1fr)_176px_112px] items-center gap-x-3.5";
+const COLUMNS = "grid grid-cols-[52px_minmax(0,1.15fr)_minmax(160px,1fr)_176px_112px] items-center gap-x-3.5 max-xl:grid-cols-[52px_minmax(0,1.6fr)_minmax(88px,1fr)_148px_84px] max-xl:gap-x-3";
 
 /**
  * The products of the period, the one that earned most first: picture, full
@@ -64,7 +64,7 @@ export function ProductRanking({ rows }: ProductRankingProps) {
                                         {row.imageUrl ? <ProductThumb src={row.imageUrl} alt="" sizes="52px" /> : <Package className="size-6" aria-hidden="true" />}
                                     </span>
                                     <div className="min-w-0">
-                                        <div className="truncate text-left text-[15px] font-semibold text-foreground" dir="auto" title={name}>{name}</div>
+                                        <div className="xl:truncate max-xl:line-clamp-2 text-left text-[15px] font-semibold text-foreground" dir="auto" title={name}>{name}</div>
                                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
                                             <span dir={dir}>
                                                 {row.profitPerPiece === null
@@ -115,7 +115,7 @@ export function ProductRanking({ rows }: ProductRankingProps) {
                                     onClick={() => setAll((v) => !v)}
                                     className="text-[13px] font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-current"
                                 >
-                                    {all ? t("fin.products.showLess") : t("fin.products.showAll", { n: formatWhole(rows.length) })}
+                                    <bdi>{all ? t("fin.products.showLess") : t("fin.products.showAll", { n: formatWhole(rows.length) })}</bdi>
                                 </button>
                             ) : <span />}
                             {rows.length >= SERVER_LIMIT && <span className="text-[12.5px] text-muted" dir={dir}>{t("fin.products.top")}</span>}

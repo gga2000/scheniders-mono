@@ -9,6 +9,7 @@ import { ON_TRIAL_FILTER } from "@/lib/effective-status";
 import { DEFAULT_MERCHANT_SORT, readMerchantSort } from "@/lib/merchant-sort";
 import { readShopCity } from "@/lib/shop-city";
 import { SHOP_COLUMNS, SHOP_IDENTITY_PATHS, SHOP_WALLET_COLUMNS, withShopIdentity } from "@/lib/shop-columns";
+import { readAdvancedFilters } from "@/lib/advanced-filters";
 import { CUSTOMER_SHOP } from "@/lib/customer-shops";
 import { shopHealth } from "@/lib/shop-health-score";
 import { isSubscriptionRunning } from "@/lib/shop-actions";
@@ -46,6 +47,8 @@ export async function readMerchantsList(searchParams: URLSearchParams, caller: {
   // Sign-up days, on the Baghdad calendar.
   const days = readDayRange(searchParams);
   if ("error" in days) return { badRequest: days.error };
+  const advanced = readAdvancedFilters(searchParams.get("advanced"));
+  if ("error" in advanced) return { badRequest: advanced.error };
   const sort = readMerchantSort(searchParams.get("sort") || DEFAULT_MERCHANT_SORT);
   if ("error" in sort) return { badRequest: sort.error };
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"));
@@ -98,6 +101,7 @@ export async function readMerchantsList(searchParams: URLSearchParams, caller: {
   }
 
   if (search) query = query.or(merchantSearchFilter(search));
+  if (advanced.or) query = query.or(advanced.or);
 
   if (days.gte) query = query.gte("created_at", days.gte);
   if (days.lt) query = query.lt("created_at", days.lt);

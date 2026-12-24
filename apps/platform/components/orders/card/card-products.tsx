@@ -41,6 +41,9 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
             : entry.lines[0]),
         is_short: entry.lines.some((line) => short.has(stockLineKey(line))),
     }));
+    const photoOf = (item: (typeof items)[number]) => (item.image_url && !failedImageUrls.has(item.image_url) ? item.image_url : null);
+    // The last of the stack lies on top: a line with no photo goes to the back, so the card never shows an empty box over a photo.
+    const stack = items.slice(0, 3).sort((a, b) => Number(photoOf(a) !== null) - Number(photoOf(b) !== null));
     const attention = order.needs_attention ? (order.attention_reasons ?? []) : [];
     const openStatus = ['new', 'contacted', 'confirmed'].includes(order.status);
     // A partial delivery on an order of two pieces or more opens the split as «شنو استلم الزبون؟».
@@ -65,8 +68,8 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                 {/* Product Thumbnail - hidden in semi-compact */}
                 {compact === 0 && items.length > 1 && (
                     <div className="relative h-12 w-14 flex-shrink-0" data-multi-item-stack="true">
-                        {items.slice(0, 3).map((item, idx, shown) => {
-                            const url = item.image_url && !failedImageUrls.has(item.image_url) ? item.image_url : null;
+                        {stack.map((item, idx, shown) => {
+                            const url = photoOf(item);
                             const behind = shown.length - 1 - idx;
                             return (
                                 <div

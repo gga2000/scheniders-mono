@@ -1,4 +1,5 @@
 import { baghdadDayKey } from "@/lib/order-window";
+import { primeCountedReason } from "@/lib/prime/reasons";
 import { primeTrack } from "@/lib/prime/track";
 
 /** One row of prime_returns_groups(): Prime parcels of the last 60 days that share every field but the count. */
@@ -20,7 +21,7 @@ export interface PrimeReturnsGroup {
 }
 
 export interface PrimeReturnsReason {
-    /** As the team (or else Prime) wrote it; null for parcels coming back with no reason recorded yet. */
+    /** The team's or else Prime's, counted under one name (primeCountedReason); null for parcels coming back with no reason recorded yet. */
     reason: string | null;
     parcels: number;
 }
@@ -34,6 +35,8 @@ export interface PrimeReturnsArea {
     rate: number;
     /** Average days from handover to delivery for the parcels delivered there; null when the hours are not known. */
     days: number | null;
+    /** Why parcels come back from there, most first; the "none recorded yet" bucket last. */
+    reasons: PrimeReturnsReason[];
 }
 
 export interface PrimeReturnsSummary {
@@ -58,8 +61,23 @@ export interface PrimeReturnsSummary {
 export const PRIME_RETURNS_DAYS = 30;
 const DAY_MS = 86_400_000;
 
+/** What Prime's status and step say became of a group of parcels; null while they are on the way or cancelled. */
+export function primeGroupOutcome(g: Pick<PrimeReturnsGroup, "shipmentStatus" | "stepCode" | "cancelled">): "delivered" | "returned" | null {
+    const { state } = primeTrack({ status: g.shipmentStatus, stepCode: g.stepCode, cancelledAt: g.cancelled ? "cancelled" : null, pushError: null, cancelRefusedAt: null });
+    if (state === "delivered") return "delivered";
+    return state === "returning" ? "returned" : null;
+}
+
+/** Reasons with their parcels, most first, the parcels with no reason yet last. */
+export function primeSortReasons(reasons: ReadonlyMap<string | null, number>): PrimeReturnsReason[] {
+    return [...reasons]
+        .map(([reason, parcels]) => ({ reason, parcels }))
+        .sort((a, b) => Number(a.reason === null) - Number(b.reason === null) || b.parcels - a.parcels);
+}
+
 const average = (hours: number, parcels: number) => (parcels === 0 || hours <= 0 ? null : Math.round((hours / parcels) * 10) / 10);
-const share = (returned: number, finished: number) => (finished === 0 ? null : Math.round((returned / finished) * 1000) / 10);
+/** A share of finished parcels, 0–100 with one decimal; null when Prime finished none. */
+export const primeShare = (returned: number, finished: number) => (finished === 0 ? null : Math.round((returned / finished) * 1000) / 10);
 
 /**
  * Why the store's Prime parcels come back, over the last 30 Baghdad days
@@ -74,35 +92,31 @@ export function primeReturnsSummary(groups: readonly PrimeReturnsGroup[], now: n
     const before30 = { delivered: 0, returned: 0, hours: 0 };
     let savedByResend = 0;
     const reasons = new Map<string | null, number>();
-    const areas = new Map<string | null, { parcels: number; returned: number; delivered: number; hours: number }>();
+    const areas = new Map<string | null, { parcels: number; returned: number; delivered: number; hours: number; reasons: Map<string | null, number> }>();
 
     for (const g of groups) {
         if (g.changedDay < previousFrom) continue;
-        const { state } = primeTrack({
-            status: g.shipmentStatus,
-            stepCode: g.stepCode,
-            cancelledAt: g.cancelled ? g.changedDay : null,
-            pushError: null,
-            cancelRefusedAt: null,
-        });
-        if (state !== "delivered" && state !== "returning") continue;
+        const outcome = primeGroupOutcome(g);
+        if (outcome === null) continue;
         const counts = g.changedDay >= from ? now30 : before30;
-        if (state === "delivered") {
+        if (outcome === "delivered") {
             counts.delivered += g.parcels;
             counts.hours += g.deliverHours ?? 0;
         } else counts.returned += g.parcels;
         if (counts !== now30) continue;
 
-        if (state === "delivered" && g.resent) savedByResend += g.parcels;
-        const area = areas.get(g.governorate) ?? { parcels: 0, returned: 0, delivered: 0, hours: 0 };
+        if (outcome === "delivered" && g.resent) savedByResend += g.parcels;
+        const area = areas.get(g.governorate) ?? { parcels: 0, returned: 0, delivered: 0, hours: 0, reasons: new Map<string | null, number>() };
         area.parcels += g.parcels;
-        if (state === "delivered") {
+        if (outcome === "delivered") {
             area.delivered += g.parcels;
             area.hours += g.deliverHours ?? 0;
         }
-        if (state === "returning") {
+        if (outcome === "returned") {
             area.returned += g.parcels;
-            reasons.set(g.reason, (reasons.get(g.reason) ?? 0) + g.parcels);
+            const reason = primeCountedReason(g.reason);
+            reasons.set(reason, (reasons.get(reason) ?? 0) + g.parcels);
+            area.reasons.set(reason, (area.reasons.get(reason) ?? 0) + g.parcels);
         }
         areas.set(g.governorate, area);
     }
@@ -110,16 +124,14 @@ export function primeReturnsSummary(groups: readonly PrimeReturnsGroup[], now: n
     return {
         finished: now30.delivered + now30.returned,
         returned: now30.returned,
-        rate: share(now30.returned, now30.delivered + now30.returned),
-        previousRate: share(before30.returned, before30.delivered + before30.returned),
+        rate: primeShare(now30.returned, now30.delivered + now30.returned),
+        previousRate: primeShare(before30.returned, before30.delivered + before30.returned),
         hoursToDeliver: average(now30.hours, now30.delivered),
         previousHoursToDeliver: average(before30.hours, before30.delivered),
         savedByResend,
-        reasons: [...reasons]
-            .map(([reason, parcels]) => ({ reason, parcels }))
-            .sort((a, b) => Number(a.reason === null) - Number(b.reason === null) || b.parcels - a.parcels),
+        reasons: primeSortReasons(reasons),
         areas: [...areas]
-            .map(([governorate, a]) => ({ governorate, parcels: a.parcels, returned: a.returned, rate: share(a.returned, a.parcels) ?? 0, days: a.hours > 0 && a.delivered > 0 ? Math.round((a.hours / a.delivered / 24) * 10) / 10 : null }))
+            .map(([governorate, a]) => ({ governorate, parcels: a.parcels, returned: a.returned, rate: primeShare(a.returned, a.parcels) ?? 0, days: a.hours > 0 && a.delivered > 0 ? Math.round((a.hours / a.delivered / 24) * 10) / 10 : null, reasons: primeSortReasons(a.reasons) }))
             .sort((a, b) => b.rate - a.rate || b.parcels - a.parcels),
     };
 }

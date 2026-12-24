@@ -55,10 +55,10 @@ function RefundsHero({ data }: { data: ReturnType<typeof useRefundAnalytics> }) 
             <HeroTile
                 label={t("finances.refundsTab.value")}
                 accent="rose"
-                main={<FinanceValue value={Math.abs(data.totalValue)} currency="IQD" abbreviate className="text-2xl text-rose-600 dark:text-rose-400" />}
+                main={<FinanceValue value={Math.abs(data.totalValue)} currency="IQD" className="text-xl text-rose-600 dark:text-rose-400" />}
                 sub={
                     data.valuePrev > 0 ? (
-                        <Delta value={((data.totalValue - data.valuePrev) / data.valuePrev) * 100} variant="inline" size="sm" />
+                        <Delta value={((data.totalValue - data.valuePrev) / data.valuePrev) * 100} variant="inline" size="sm" inverse />
                     ) : (
                         <span className="text-[11px] text-muted">{t("finances.refundsTab.noPrior")}</span>
                     )
@@ -97,7 +97,7 @@ function RefundsHero({ data }: { data: ReturnType<typeof useRefundAnalytics> }) 
                 main={<span className="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">{data.pendingReturns}</span>}
                 sub={
                     data.pendingReturnsValue > 0 ? (
-                        <FinanceValue value={data.pendingReturnsValue} abbreviate className="text-[11px] text-muted" />
+                        <FinanceValue value={data.pendingReturnsValue} className="text-[11px] text-muted" />
                     ) : (
                         <span className="text-[11px] text-muted">{t("finances.refundsTab.awaiting")}</span>
                     )
@@ -140,7 +140,7 @@ function HeroTile({
         >
             <div className="text-[10px] uppercase tracking-wider text-muted font-semibold">{label}</div>
             <div className="mt-1.5 mb-1">{main}</div>
-            <div>{sub}</div>
+            <div><bdi>{sub}</bdi></div>
         </motion.div>
     );
 }
@@ -162,7 +162,7 @@ function RefundsTimeline({ data }: { data: ReturnType<typeof useRefundAnalytics>
         >
             {!hasData ? (
                 <div className="py-12 text-center text-sm text-muted">
-                    {t("finances.refundsTab.trendEmpty")}
+                    <bdi>{t("finances.refundsTab.trendEmpty")}</bdi>
                 </div>
             ) : (
                 <div className="h-[280px] -mx-2">
@@ -210,10 +210,10 @@ function RefundReasons({ rows, totalValue }: { rows: ReturnType<typeof useRefund
             accent="amber"
         >
             {rows.length === 0 ? (
-                <div className="py-10 text-center text-sm text-muted">{t("finances.refundsTab.noRefunds")}</div>
+                <div className="py-10 text-center text-sm text-muted"><bdi>{t("finances.refundsTab.noRefunds")}</bdi></div>
             ) : (
                 <div className="space-y-2">
-                    {rows.slice(0, 6).map((r, i) => {
+                    {rows.slice(0, 6).map((r) => {
                         const absTotal = Math.abs(totalValue);
                         const pct = absTotal > 0 ? (Math.abs(r.value) / absTotal) * 100 : 0;
                         const pctLabel = pct >= 1 ? `${pct.toFixed(0)}%` : pct > 0 ? "<1%" : "—";
@@ -222,7 +222,6 @@ function RefundReasons({ rows, totalValue }: { rows: ReturnType<typeof useRefund
                                 key={r.reason}
                                 initial={{ opacity: 0, x: -6 }}
                                 animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: i * 0.04 }}
                                 className="relative rounded-lg border border-[var(--card-border)] bg-[var(--background)]/40 overflow-hidden"
                             >
                                 <div className="absolute inset-y-0 left-0 bg-amber-500/10" style={{ width: `${pct}%` }} />
@@ -232,12 +231,12 @@ function RefundReasons({ rows, totalValue }: { rows: ReturnType<typeof useRefund
                                             {reasonText(r.reason)}
                                         </div>
                                         <div className="text-[10.5px] text-muted">
-                                            {t(r.count === 1 ? "finances.refundsTab.reasonRowOne" : "finances.refundsTab.reasonRow", { count: r.count, pct: pctLabel })}
+                                            <bdi>{t(r.count === 1 ? "finances.refundsTab.reasonRowOne" : "finances.refundsTab.reasonRow", { count: r.count, pct: pctLabel })}</bdi>
                                         </div>
                                     </div>
                                     <FinanceValue
                                         value={Math.abs(r.value)}
-                                        abbreviate
+                                       
                                         className="text-[13px] font-semibold text-foreground tabular-nums shrink-0"
                                     />
                                 </div>
@@ -260,7 +259,7 @@ function TopRefundedProducts({ rows }: { rows: ReturnType<typeof useRefundAnalyt
             accent="violet"
         >
             {rows.length === 0 ? (
-                <div className="py-10 text-center text-sm text-muted">{t("finances.refundsTab.productsEmpty")}</div>
+                <div className="py-10 text-center text-sm text-muted"><bdi>{t("finances.refundsTab.productsEmpty")}</bdi></div>
             ) : (
                 <div className="space-y-2">
                     {rows.map((p, i) => (
@@ -268,7 +267,6 @@ function TopRefundedProducts({ rows }: { rows: ReturnType<typeof useRefundAnalyt
                             key={p.name}
                             initial={{ opacity: 0, y: 4 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: i * 0.03 }}
                             className="flex items-center justify-between gap-3 rounded-lg border border-[var(--card-border)] bg-[var(--background)]/40 px-3 py-2"
                         >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -278,13 +276,13 @@ function TopRefundedProducts({ rows }: { rows: ReturnType<typeof useRefundAnalyt
                                 <div className="min-w-0">
                                     <div className="text-[12.5px] font-medium text-foreground truncate">{p.name}</div>
                                     <div className="text-[10.5px] text-muted">
-                                        {t("finances.refundsTab.productRow", { units: p.units, orders: p.orders })}
+                                        <bdi>{t("finances.refundsTab.productRow", { units: p.units, orders: p.orders })}</bdi>
                                     </div>
                                 </div>
                             </div>
                             <FinanceValue
                                 value={p.value}
-                                abbreviate
+                               
                                 className="text-[13px] font-semibold text-rose-600 dark:text-rose-400 tabular-nums shrink-0"
                             />
                         </motion.div>
@@ -306,7 +304,7 @@ function RefundsByCity({ rows }: { rows: ReturnType<typeof useRefundAnalytics>["
             accent="cyan"
         >
             {rows.length === 0 ? (
-                <div className="py-10 text-center text-sm text-muted">{t("finances.refundsTab.citiesEmpty")}</div>
+                <div className="py-10 text-center text-sm text-muted"><bdi>{t("finances.refundsTab.citiesEmpty")}</bdi></div>
             ) : (
                 <div className="space-y-1.5">
                     {rows.map((r) => {
@@ -324,7 +322,7 @@ function RefundsByCity({ rows }: { rows: ReturnType<typeof useRefundAnalytics>["
                                 </div>
                                 <div className="w-24 shrink-0 flex items-center justify-end gap-2 text-[11px] tabular-nums">
                                     <span className="text-muted">{r.count}</span>
-                                    <FinanceValue value={r.value} abbreviate className="text-foreground" />
+                                    <FinanceValue value={r.value} className="text-foreground" />
                                 </div>
                             </div>
                         );
@@ -374,7 +372,7 @@ function RefundOrdersTable({ orders }: { orders: ReturnType<typeof useRefundAnal
         >
             {orders.length === 0 ? (
                 <div className="py-12 text-center text-sm text-muted">
-                    {t("finances.refundsTab.ordersEmpty")}
+                    <bdi>{t("finances.refundsTab.ordersEmpty")}</bdi>
                 </div>
             ) : (
                 <>
@@ -402,7 +400,7 @@ function RefundOrdersTable({ orders }: { orders: ReturnType<typeof useRefundAnal
                                         className="border-b border-[var(--card-border)]/60 last:border-0 hover:bg-[var(--background)]/40"
                                     >
                                         <td className="py-2.5 pr-3 font-mono text-[11.5px] text-foreground">
-                                            #{o.order_id}
+                                            <bdi dir="ltr">#{o.order_id}</bdi>
                                         </td>
                                         <td className="py-2 px-2">
                                             <div className="text-foreground font-medium truncate max-w-[160px]">{o.customer_name}</div>
@@ -414,10 +412,10 @@ function RefundOrdersTable({ orders }: { orders: ReturnType<typeof useRefundAnal
                                         </td>
                                         <td className="py-2 px-2 text-right tabular-nums text-muted">{o.items}</td>
                                         <td className="py-2 px-2 text-right tabular-nums">
-                                            <FinanceValue value={o.price} abbreviate className="text-rose-600 dark:text-rose-400" />
+                                            <FinanceValue value={o.price} className="text-rose-600 dark:text-rose-400" />
                                         </td>
                                         <td className="py-2 px-2 text-right tabular-nums text-muted">
-                                            {t("finances.refundsTab.days", { count: o.days_since })}
+                                            <bdi>{t("finances.refundsTab.days", { count: o.days_since })}</bdi>
                                         </td>
                                         <td className="py-2 pl-2 text-right">
                                             <Link
@@ -439,7 +437,7 @@ function RefundOrdersTable({ orders }: { orders: ReturnType<typeof useRefundAnal
                                 onClick={() => setShowAll(s => !s)}
                                 className="text-[12px] text-muted hover:text-foreground font-medium px-3 py-1.5 rounded-lg hover:bg-[var(--background)] transition-colors"
                             >
-                                {showAll ? t("finances.refundsTab.showLess") : t("finances.refundsTab.showAll", { count: filtered.length })}
+                                <bdi>{showAll ? t("finances.refundsTab.showLess") : t("finances.refundsTab.showAll", { count: filtered.length })}</bdi>
                             </button>
                         </div>
                     )}

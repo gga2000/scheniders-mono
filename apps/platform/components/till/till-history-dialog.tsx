@@ -77,7 +77,7 @@ export function TillHistoryDialog({ sessionId, shop, storeName, initialQuery = "
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="till-screen flex max-h-[86vh] flex-col md:max-w-3xl">
                 <DialogHeader>
-                    <DialogTitle className="text-left">{past.data ? t("till.history.foundTitle", { code }) : past.isSuccess ? t("till.history.lookupTitle") : t("till.history.title")}</DialogTitle>
+                    <DialogTitle className="text-left"><bdi>{past.data ? t("till.history.foundTitle", { code }) : past.isSuccess ? t("till.history.lookupTitle") : t("till.history.title")}</bdi></DialogTitle>
                     <DialogDescription className="flex flex-wrap gap-2 text-left tabular-nums">
                         {past.data ? (
                             <span dir="auto">{t("till.history.foundSub", { cashier: past.data.cashier || "—" })}</span>
@@ -113,7 +113,7 @@ export function TillHistoryDialog({ sessionId, shop, storeName, initialQuery = "
                             ))}
                         </div>
                     ) : sales.isError ? (
-                        <p className="py-10 text-center text-sm text-muted">{t("till.history.failed")}</p>
+                        <p className="py-10 text-center text-sm text-muted"><bdi>{t("till.history.failed")}</bdi></p>
                     ) : past.data ? (
                         <ul className="flex flex-col">
                             <SaleRow sale={past.data} receipt={toReceipt(past.data, shop, storeName)} withDay />
@@ -133,7 +133,7 @@ export function TillHistoryDialog({ sessionId, shop, storeName, initialQuery = "
                             </p>
                             {code && sales.data.length > 0 && (
                                 <button type="button" onClick={() => setQ("")} className="h-12 rounded-2xl border border-[var(--card-border)] px-5 text-sm font-semibold text-foreground">
-                                    {t("till.history.showAll", { n: sales.data.length })}
+                                    <bdi>{t("till.history.showAll", { n: sales.data.length })}</bdi>
                                 </button>
                             )}
                         </div>

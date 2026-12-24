@@ -1,9 +1,8 @@
 // The notification center's strings (rounds 1 and 2, 7 Dec 2026): the bell's
 // kind buttons, the «يحتاجك» strip, the order lines and the side drawer.
 // Merged into lib/i18n-ar.ts and lib/i18n-en.ts like the Till strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     // Kind buttons (lib/notification-kinds.ts)
     "notifications.kind.all": "All",
     "notifications.kind.attention": "Needs you",
@@ -83,7 +82,7 @@ const en: Record<string, string> = {
     "notifications.range.90": "90 days",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "notifications.kind.all": "الكل",
     "notifications.kind.attention": "يحتاجك",
     "notifications.kind.new_orders": "طلبات جديدة",
@@ -158,7 +157,3 @@ const ar: Record<string, string> = {
     "notifications.range.30": "30 يوم",
     "notifications.range.90": "90 يوم",
 };
-
-export function notificationCenterTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

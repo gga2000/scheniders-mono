@@ -107,6 +107,8 @@ export interface ExpressModel {
     opts?: SubmitOptions,
   ) => Promise<void>;
   onFormFocus: (e: React.FocusEvent<HTMLFormElement>) => void;
+  /** The order form, for what was typed before the scripts ran. */
+  formRef: React.RefObject<HTMLFormElement | null>;
   status: SubmitStatus;
   errorMsg: string | null;
   submitting: boolean;

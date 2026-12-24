@@ -147,7 +147,7 @@ export function TillPayView({ ticket, total, pending, print, onPrint, hasPhone, 
                                     </button>
                                 </span>
                             ))}
-                            <span className="inline-flex h-12 items-center text-sm text-muted">{t("till.pay.ofTotal", { total: formatIqdNumber(total) })}</span>
+                            <span className="inline-flex h-12 items-center text-sm text-muted"><bdi>{t("till.pay.ofTotal", { total: formatIqdNumber(total) })}</bdi></span>
                         </div>
                     )}
                 </div>
@@ -272,7 +272,7 @@ export function TillPayView({ ticket, total, pending, print, onPrint, hasPhone, 
                         >
                             <span className="text-lg font-semibold" dir="auto">
                                 {result.ok ? t("till.pay.giveBack") : given > 0 ? t("till.pay.shortBy") : t("till.pay.short")}
-                                <span className="font-normal opacity-80"> · {given > 0 ? t("till.pay.gave", { amount: formatIqdNumber(given) }) : t("till.pay.tapNotes")}</span>
+                                <span className="font-normal opacity-80"> · <bdi>{given > 0 ? t("till.pay.gave", { amount: formatIqdNumber(given) }) : t("till.pay.tapNotes")}</bdi></span>
                             </span>
                             <span className="text-left text-7xl font-bold tabular-nums tracking-tight">{formatIqdNumber(result.ok ? change : result.short)}</span>
                             <span className="flex min-h-9 flex-wrap gap-2">

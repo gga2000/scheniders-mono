@@ -196,7 +196,8 @@ INSERT INTO public.tenants (id, business_name, plan, status) VALUES
     ('20000000-0000-4000-8000-000000000028', 'free days ended, waiting',  'starter', 'active'),
     ('20000000-0000-4000-8000-000000000029', 'moved to Internal, waiting', 'internal', 'active'),
     ('20000000-0000-4000-8000-000000000030', 'renewal off, waiting',      'starter', 'active'),
-    ('20000000-0000-4000-8000-000000000031', 'Internal subscription',     'starter', 'active');
+    ('20000000-0000-4000-8000-000000000031', 'Internal subscription',     'starter', 'active'),
+    ('20000000-0000-4000-8000-000000000032', 'second renewal waiting',    'starter', 'active');
 
 CREATE TEMP TABLE r AS SELECT date_trunc('second', now()) AS t;
 
@@ -225,7 +226,11 @@ SELECT x.id::uuid, 'charge', -9000, x.ref, x.at
     -- Each month ended 5 hours ago, and no renewal will charge it.
     ('20000000-0000-4000-8000-000000000029', 'subscription:k9:1', r.t - interval '30 days 5 hours'),
     ('20000000-0000-4000-8000-000000000030', 'subscription:k10:1', r.t - interval '30 days 5 hours'),
-    ('20000000-0000-4000-8000-000000000031', 'subscription:k11:1', r.t - interval '30 days 5 hours')
+    ('20000000-0000-4000-8000-000000000031', 'subscription:k11:1', r.t - interval '30 days 5 hours'),
+    -- Its second month: the charge names the first month's end in whole seconds,
+    -- the subscription keeps the fraction.
+    ('20000000-0000-4000-8000-000000000032', 'subscription:k12:1', r.t - interval '60 days 5 hours'),
+    ('20000000-0000-4000-8000-000000000032', pg_temp.ref('k12', r.t - interval '30 days 5 hours'), r.t - interval '30 days 5 hours')
  ) AS x(id, ref, at);
 
 INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start, current_period_end)
@@ -241,7 +246,8 @@ SELECT x.id::uuid, 'starter', x.status::public.subscription_status, x.ends - int
     ('20000000-0000-4000-8000-000000000028', 'active',   r.t - interval '5 hours'),
     ('20000000-0000-4000-8000-000000000029', 'active',   r.t - interval '5 hours'),
     ('20000000-0000-4000-8000-000000000030', 'active',   r.t - interval '5 hours'),
-    ('20000000-0000-4000-8000-000000000031', 'active',   r.t - interval '5 hours')
+    ('20000000-0000-4000-8000-000000000031', 'active',   r.t - interval '5 hours'),
+    ('20000000-0000-4000-8000-000000000032', 'active',   r.t - interval '5 hours' + interval '0.93 seconds')
  ) AS x(id, status, ends);
 -- Free days keep the paid month's start, as admin_extend_subscription does.
 UPDATE public.subscriptions s SET current_period_start = r.t - interval '40 days'
@@ -281,15 +287,18 @@ BEGIN
         -- subscription): the month ends on its day.
         '20000000-0000-4000-8000-000000000029 -30 days -05:00:00 -05:00:00 | -05:00:00',
         '20000000-0000-4000-8000-000000000030 -30 days -05:00:00 -05:00:00 | -05:00:00',
-        '20000000-0000-4000-8000-000000000031 -30 days -05:00:00 -05:00:00 | -05:00:00');
+        '20000000-0000-4000-8000-000000000031 -30 days -05:00:00 -05:00:00 | -05:00:00',
+        -- Its second month waits for its renewal as a first month does.
+        '20000000-0000-4000-8000-000000000032 -60 days -05:00:00 -30 days -05:00:00 | -30 days -05:00:00',
+        '20000000-0000-4000-8000-000000000032 -30 days -05:00:00 19:00:00 | -05:00:00');
     IF got IS DISTINCT FROM want THEN
         RAISE EXCEPTION E'paid months:\n%\nexpected:\n%', got, want;
     END IF;
 
-    -- Paying now: the renewed shop, the one paid after its lock, and the one
-    -- waiting for its renewal, soonest end first.
+    -- Paying now: the renewed shop, the one paid after its lock, and the two
+    -- waiting for their renewal, soonest end first.
     IF (SELECT array_agg(s->>'tenant_id' ORDER BY ord) FROM jsonb_array_elements(shops) WITH ORDINALITY x(s, ord))
-       IS DISTINCT FROM ARRAY['20000000-0000-4000-8000-000000000023', '20000000-0000-4000-8000-000000000021',
+       IS DISTINCT FROM ARRAY['20000000-0000-4000-8000-000000000023', '20000000-0000-4000-8000-000000000032', '20000000-0000-4000-8000-000000000021',
                 '20000000-0000-4000-8000-000000000022'] THEN
         RAISE EXCEPTION 'paying now with renewals: %', shops;
     END IF;
@@ -297,15 +306,23 @@ BEGIN
     -- waiting for its renewal is paid until tomorrow, its month ended today.
     IF (shops->0->>'paid_until')::timestamptz <> t + interval '19 hours'
        OR (shops->0->>'month_end')::timestamptz <> t - interval '5 hours'
-       OR (shops->1->>'month_end')::timestamptz <> t + interval '20 days'
-       OR (shops->1->>'paid_until')::timestamptz <> t + interval '20 days' THEN
+       OR (shops->2->>'month_end')::timestamptz <> t + interval '20 days'
+       OR (shops->2->>'paid_until')::timestamptz <> t + interval '20 days' THEN
         RAISE EXCEPTION 'month ends in the list: %', shops;
     END IF;
 END;
 $r$;
 
 DO $g$
+DECLARE
+    _paying integer;
 BEGIN
+    SET LOCAL ROLE service_role;
+    SELECT count(*) INTO _paying FROM public.paid_plan_months() p WHERE p.paid_at <= now() AND p.paid_until > now();
+    RESET ROLE;
+    IF _paying <> 4 THEN
+        RAISE EXCEPTION 'the service role reads % paying shops, not 4', _paying;
+    END IF;
     IF has_function_privilege('authenticated', 'public.admin_paying_merchants(integer)', 'EXECUTE')
        OR has_function_privilege('anon', 'public.admin_paying_merchants(integer)', 'EXECUTE') THEN
         RAISE EXCEPTION 'browser roles can call admin_paying_merchants';

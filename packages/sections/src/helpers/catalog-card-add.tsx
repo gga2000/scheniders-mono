@@ -18,6 +18,7 @@ import { useCart, useCartHydrated } from "./cart-store";
 import { trackPixel } from "./pixels";
 import { MaterialIcon } from "./primitives";
 import { souqString } from "./souq-strings";
+import { QuantityNumber } from "./quantity-number";
 import { cn, PRESSABLE } from "./utils";
 
 export function CatalogCardAdd({
@@ -96,7 +97,7 @@ export function CatalogCardAdd({
         aria-label={souqString("in_cart", locale, { count: shown })}
         className="min-w-5 text-center font-bk-display text-base font-black tabular-nums"
       >
-        {shown}
+        <QuantityNumber value={shown} />
       </bdi>
       <button
         type="button"

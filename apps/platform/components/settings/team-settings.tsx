@@ -16,6 +16,8 @@ import {
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth/auth-provider";
+import { StepUpDialog } from "@/components/auth/step-up-dialog";
+import { setMemberActive } from "@/lib/team-admin-client";
 import { useLanguage } from "@/hooks/use-language";
 import { formatBaghdadDate } from "@/lib/customer-format";
 import { formatTime, getOrderAge } from "@/lib/order-format-utils";
@@ -35,6 +37,8 @@ import { ROLE_CONFIG, UserProfile, formatActivityDescription, isUserOnline } fro
 
 export function TeamSettings() {
     const { role: currentRole, tenantId } = useAuth();
+    /** The admin being paused, while the caller confirms it is them. */
+    const [pausingAdmin, setPausingAdmin] = useState<string | null>(null);
     const { t, language } = useLanguage();
     const isAdmin = isAdminRole(currentRole);
 
@@ -163,22 +167,20 @@ export function TeamSettings() {
         fetchUsers();
     }, [fetchUsers]);
 
-    // Toggle user status
-    const toggleUserStatus = async (userId: string, isActive: boolean) => {
+    // Toggle user status. Pausing an admin asks to confirm it is you first,
+    // and the change goes again with the proof.
+    const toggleUserStatus = async (userId: string, isActive: boolean, stepUpToken?: string) => {
+        if (!tenantId) return;
         try {
-            // Another user's profile row is not writable through RLS; the
-            // definer RPC checks that the caller administers the user's tenant.
-            const { error } = await supabase.rpc("set_team_member_active", {
-                p_user_id: userId,
-                p_is_active: !isActive,
-            });
-            // A paused person holds no seat: bringing one back into a full team
-            // is refused by the seat check (PT402, hint TEAM_LIMIT).
-            if (error?.hint === "TEAM_LIMIT") {
-                toast.error(t("team.err.full"));
+            const change = await setMemberActive(tenantId, userId, !isActive, stepUpToken);
+            if (!change.ok && change.reason === "step_up") {
+                setPausingAdmin(userId);
                 return;
             }
-            if (error) throw error;
+            if (!change.ok) {
+                toast.error(t(change.reason === "full" ? "team.err.full" : "team.err.status"));
+                return;
+            }
             setUsers(prev => prev.map(u => (u.id === userId ? { ...u, is_active: !isActive } : u)));
         } catch (err) {
             console.error("Error toggling status:", err);
@@ -198,6 +200,16 @@ export function TeamSettings() {
 
     return (
         <div className="max-w-6xl mx-auto space-y-6">
+            {pausingAdmin && (
+                <StepUpDialog
+                    purpose="adminRevoke"
+                    onClose={() => setPausingAdmin(null)}
+                    onProven={(token) => {
+                        setPausingAdmin(null);
+                        void toggleUserStatus(pausingAdmin, true, token);
+                    }}
+                />
+            )}
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -381,7 +393,7 @@ export function TeamSettings() {
                                 {!loading && filteredUsers.length === 0 && (
                                     <tr>
                                         <td colSpan={4} className="p-8 text-center text-sm text-muted-foreground">
-                                            {users.length === 0 ? t("team.empty.none") : t("team.empty.search")}
+                                            <bdi>{users.length === 0 ? t("team.empty.none") : t("team.empty.search")}</bdi>
                                         </td>
                                     </tr>
                                 )}
@@ -409,8 +421,8 @@ export function TeamSettings() {
                                                     <div className="flex flex-col">
                                                         <p className="text-xs text-muted-foreground">{user.email}</p>
                                                         {user.last_login_at && (
-                                                            <p className="text-[10px] text-muted-foreground/70 mt-0.5">
-                                                                {t("team.lastActive", { date: `${formatBaghdadDate(user.last_login_at, language)} ${formatTime(user.last_login_at, language)}` })}
+                                                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                                                                <bdi>{t("team.lastActive", { date: `${formatBaghdadDate(user.last_login_at, language)} ${formatTime(user.last_login_at, language)}` })}</bdi>
                                                             </p>
                                                         )}
                                                     </div>
@@ -500,7 +512,7 @@ export function TeamSettings() {
                                                     <span className="text-xs text-primary font-medium">
                                                         {log.user_email?.split('@')[0] || 'System'}
                                                     </span>
-                                                    <span className="text-xs text-muted-foreground">{description}</span>
+                                                    <span className="text-xs text-muted-foreground"><bdi>{description}</bdi></span>
                                                 </div>
                                             </div>
                                         </div>

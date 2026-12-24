@@ -102,7 +102,7 @@ export function PayrollAdjustmentModal({ kind, isOpen, onClose, employeeName, on
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                         <label htmlFor={`adjust-${kind}-amount`} className="block text-sm font-medium text-foreground mb-2">
-                            {t("payroll.adjust.amount")} *
+                            <bdi>{t("payroll.adjust.amount")}</bdi> *
                         </label>
                         <input
                             id={`adjust-${kind}-amount`}

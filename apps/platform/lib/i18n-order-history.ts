@@ -1,8 +1,7 @@
 // Order history (السجل) strings. Kept out of the 12,000-line dictionary in
 // lib/i18n.ts and merged into it, like the team strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "orders.history.loading": "Loading history…",
     "orders.history.loadFailed": "History could not load.",
     "orders.history.retry": "Try again",
@@ -131,7 +130,7 @@ const en: Record<string, string> = {
     "orders.history.related.open": "Open #{number}",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "orders.history.loading": "دا نحمّل السجل…",
     "orders.history.loadFailed": "ما كدرنا نحمّل السجل.",
     "orders.history.retry": "إعادة المحاولة",
@@ -262,7 +261,3 @@ const ar: Record<string, string> = {
     "orders.history.related.linked": "انسوّى طلب مرتبط",
     "orders.history.related.open": "فتح #{number}",
 };
-
-export function orderHistoryTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

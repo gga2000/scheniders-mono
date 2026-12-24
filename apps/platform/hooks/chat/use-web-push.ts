@@ -44,6 +44,8 @@ export interface WebPushState {
     permission: NotificationPermission | null;
     /** Whether a push subscription is currently active for this user */
     subscribed: boolean;
+    /** The address of that subscription; null without one. */
+    endpoint: string | null;
     /** Request permission → subscribe → POST /api/chat/push/subscribe */
     enable: () => Promise<void>;
     /** Unsubscribe → POST /api/chat/push/unsubscribe */
@@ -61,7 +63,8 @@ export function useWebPush(): WebPushState {
     const { t } = useLanguage();
 
     const [permission, setPermission] = useState<NotificationPermission | null>(null);
-    const [subscribed, setSubscribed] = useState(false);
+    const [endpoint, setEndpoint] = useState<string | null>(null);
+    const subscribed = endpoint !== null;
     const [busy, setBusy] = useState(false);
 
     // Feature detection — all browser-only; safe to default to false on SSR.
@@ -89,7 +92,7 @@ export function useWebPush(): WebPushState {
             try {
                 const reg = await navigator.serviceWorker.ready;
                 const sub = await reg.pushManager.getSubscription();
-                if (!cancelled) setSubscribed(sub !== null);
+                if (!cancelled) setEndpoint(sub?.endpoint ?? null);
             } catch (e) {
                 // Non-critical, but log it: a failure here makes the control
                 // render as "off" when it may not be.
@@ -154,7 +157,7 @@ export function useWebPush(): WebPushState {
                 throw new Error(`subscribe endpoint returned ${res.status} ${(await res.text()).slice(0, 200)}`);
             }
 
-            setSubscribed(true);
+            setEndpoint(sub.endpoint);
         } catch (e) {
             // Never swallow this. A failure here is indistinguishable from
             // "nothing happened" for the person clicking the switch.
@@ -176,7 +179,7 @@ export function useWebPush(): WebPushState {
             const reg = await navigator.serviceWorker.ready;
             const sub = await reg.pushManager.getSubscription();
             if (!sub) {
-                setSubscribed(false);
+                setEndpoint(null);
                 return;
             }
 
@@ -194,7 +197,7 @@ export function useWebPush(): WebPushState {
                 });
             }
 
-            setSubscribed(false);
+            setEndpoint(null);
         } catch (e) {
             const reason = e instanceof Error ? e.message : String(e);
             diag.warn(`[push] disable failed: ${reason}`);
@@ -212,6 +215,7 @@ export function useWebPush(): WebPushState {
         configured,
         permission,
         subscribed,
+        endpoint,
         enable,
         disable,
         busy,

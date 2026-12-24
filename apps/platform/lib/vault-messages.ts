@@ -38,8 +38,9 @@ const ERROR_FALLBACKS = {
     unsupportedFormat: "This file can't be read. Use a .fermi or .xlsx backup.",
 } as const;
 
-/** A user-facing message for anything thrown by the vault; server and network messages pass through. */
+/** A user-facing message for anything thrown by the vault. Server messages pass through; a lost
+ *  connection (the browser throws a TypeError in English) reads as the fallback. */
 export function describeVaultError(error: unknown, t: Translate, fallback: string): string {
     if (error instanceof VaultError) return t(`vault.error.${error.code}`, ERROR_FALLBACKS[error.code]);
-    return error instanceof Error ? error.message : fallback;
+    return error instanceof Error && !(error instanceof TypeError) ? error.message : fallback;
 }

@@ -23,7 +23,7 @@ export function TeamPageHeader({ isConnected, refreshing, onRefresh, timeRange, 
     const { t } = useLanguage();
     return (
         <div
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="flex flex-col xl:flex-row xl:items-center justify-between gap-4"
         >
             <div>
                 <div className="flex items-center gap-3">

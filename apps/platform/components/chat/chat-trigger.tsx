@@ -7,6 +7,8 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { useOnlineTeammates } from "@/hooks/chat/use-tenant-presence";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { warmPart } from "@/components/layout/lazy-part";
+import { loadChatSheet } from "@/components/chat/load-chat-sheet";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 
 export function ChatTrigger() {
@@ -24,6 +26,7 @@ export function ChatTrigger() {
         : t("chat.trigger.title", "Team chat");
     return (
         <button
+            onPointerEnter={() => chat.allowed && warmPart(loadChatSheet)}
             onClick={() => (chat.allowed ? open() : showUpgrade("team.chat"))}
             className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-muted transition-all hover:border-[var(--foreground-muted)] hover:text-foreground active:scale-95"
             title={label}
