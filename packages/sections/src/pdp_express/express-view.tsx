@@ -199,7 +199,9 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
         )}
 
         <form
+          ref={m.formRef}
           id={DIRECT_ORDER_FORM_ID}
+          suppressHydrationWarning // data-early-submit (helpers/early-form)
           noValidate
           onSubmit={(e) => {
             // The express phone check is stricter than the shared one (it
