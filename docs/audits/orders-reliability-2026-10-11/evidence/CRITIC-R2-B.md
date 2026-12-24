@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # Critic R2-B (completeness/root-cause/ranking/actionability/method) — AUDIT 6/10, APP 2/10
 
 Why not 8: missed live P0 class (unauth service-role API routes, G1); no backup/DR before DDL-heavy plan (G3); Stage 0 self-contradiction (freeze DDL vs DDL fixes); re-baseline too late; SEC-2 fix repeats contract-before-expand (invoker view references o.product_cost → revoke breaks view reads); order lifecycle integrity unexamined (27% history gap; delivery reconciliation stalled since 09-12 → ORD-2 "complete" money baseline stale); acceptance criteria unmeasurable (RUM custom marks no sink, no E2E/load env, no alert channel, "/" 43 samples/7d).

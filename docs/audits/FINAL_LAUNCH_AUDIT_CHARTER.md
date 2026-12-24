@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written before November 2026. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # FINAL PRE-LAUNCH AUDIT — MASTER PROMPT
 
 > Paste everything from `===BEGIN===` into a **fresh session opened at the repo root** (`/Users/ali/scheniders-mono`).

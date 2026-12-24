@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -9,7 +9,7 @@ import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 import { ShopWindowHost } from "@/components/merchants/shop-window/shop-window";
-import { MyWorkView } from "@/components/my-work/my-work-view";
+import { MyWorkView, todoShopIds } from "@/components/my-work/my-work-view";
 import { AlertsReminder } from "@/components/my-work/alerts-reminder";
 import { RepeatsPanel } from "@/components/my-work/repeats-panel";
 import { GiveTaskDialog } from "@/components/my-work/give-task-dialog";
@@ -81,6 +81,12 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
   });
 
   const work = read.data;
+  // The shop window pages through the list on this page, in its order.
+  const setShopQueue = useShopWindow((s) => s.setQueue);
+  const queueKey = work ? todoShopIds(work).join(",") : "";
+  useEffect(() => {
+    setShopQueue(queueKey ? queueKey.split(",") : []);
+  }, [queueKey, setShopQueue]);
   // Also while someone else's page is loading or failed to load, so the way back never disappears.
   const lookingAtOther = person !== null || Boolean(work?.person && user?.id && work.person.id !== user.id);
   const now = work ? new Date(work.now) : new Date();
