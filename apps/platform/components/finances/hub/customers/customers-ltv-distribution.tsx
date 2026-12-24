@@ -44,6 +44,12 @@ export function CustomersLtvDistribution({ buckets }: Props) {
             icon={BarChart3}
             accent="violet"
         >
+            <div className="mb-2 grid grid-cols-[80px_1fr_56px_72px] gap-3 text-[10.5px] uppercase tracking-wider text-muted font-semibold">
+                <div>{t("finances.cust.ltvDist.range")}</div>
+                <div>{t("finances.cust.ltvDist.customers")}</div>
+                <div className="text-right">{t("finances.cust.ltvDist.share")}</div>
+                <div className="text-right">{t("finances.cust.ltvDist.revenue")}</div>
+            </div>
             <div className="space-y-2">
                 {buckets.map((b, i) => {
                     const widthPct = (b.count / maxCount) * 100;
@@ -73,12 +79,6 @@ export function CustomersLtvDistribution({ buckets }: Props) {
                         </motion.div>
                     );
                 })}
-            </div>
-            <div className="mt-3 grid grid-cols-[80px_1fr_56px_72px] gap-3 text-[10.5px] uppercase tracking-wider text-muted font-semibold">
-                <div>{t("finances.cust.ltvDist.range")}</div>
-                <div>{t("finances.cust.ltvDist.customers")}</div>
-                <div className="text-right">{t("finances.cust.ltvDist.share")}</div>
-                <div className="text-right">{t("finances.cust.ltvDist.revenue")}</div>
             </div>
         </SectionCard>
     );

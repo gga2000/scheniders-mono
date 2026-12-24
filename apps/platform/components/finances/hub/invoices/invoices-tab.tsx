@@ -188,7 +188,7 @@ function KpiStrip({
                             </div>
                             <div className="text-[10.5px] uppercase tracking-wider text-muted font-semibold">{tile.label}</div>
                         </div>
-                        <FinanceValue value={tile.value} abbreviate className="text-2xl font-bold text-foreground tabular-nums block" />
+                        <FinanceValue value={tile.value} abbreviate className="text-2xl font-bold text-foreground tabular-nums block text-left" />
                         <div className="text-[10.5px] text-muted"><bdi>{tile.sub}</bdi></div>
                     </motion.div>
                 );
