@@ -11618,6 +11618,10 @@ export type Database = {
         Returns: string
       }
       start_qi_auto_refill: { Args: { _tenant_id: string }; Returns: Json }
+      storage_object_readable: {
+        Args: { p_bucket: string; p_name: string; p_owner_id: string }
+        Returns: boolean
+      }
       storage_object_writable: {
         Args: { p_bucket: string; p_name: string; p_owner_id: string }
         Returns: boolean
