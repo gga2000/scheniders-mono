@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written before November 2026. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Categories Tab V2 — Comprehensive Test Checklist
 
 **Scope:** Phases 1 & 2 of the Categories V2 upgrade. Covers DB migrations, type system, hooks, storefront queries, V2 UI, i18n, keyboard, persistence, RLS, and edge cases.

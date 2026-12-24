@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-06-21. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../../README.md).
+
 # Team Chat — Phase 2A: Conversation Management — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.

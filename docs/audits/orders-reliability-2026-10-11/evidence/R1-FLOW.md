@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # R1 — CLIENT DATA-FLOW investigator report (prod 0cb1b8ca)
 
 Read code only; DB read-only + EXPLAIN ANALYZE in rolled-back txn as authenticated w/ employee JWT; Node scripts vs installed @tanstack/query-core@5.96.2 at scratchpad/bench/race.mjs, prefetch.mjs.
