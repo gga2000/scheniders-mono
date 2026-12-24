@@ -51,12 +51,14 @@ function keepOpenForPortals(e: { target: EventTarget | null; preventDefault: () 
 // Standard dialog content (existing behavior)
 interface DialogContentProps extends ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
     hideCloseButton?: boolean;
+    /** The window's own parts set their padding and run to its edges (a footer band, a side panel). */
+    flush?: boolean;
 }
 
 const DialogContent = forwardRef<
     ElementRef<typeof DialogPrimitive.Content>,
     DialogContentProps
->(({ className, children, hideCloseButton = false, ...props }, ref) => (
+>(({ className, children, hideCloseButton = false, flush = false, ...props }, ref) => (
     <DialogPortal>
         <DialogOverlay />
         <DialogPrimitive.Content
@@ -84,10 +86,10 @@ const DialogContent = forwardRef<
         >
             {/* Inner scrollable area — stays inside the rounded clip */}
             <div
-                className="flex-1 overflow-y-auto p-4 md:p-6"
+                className={cn("flex-1 overflow-y-auto", !flush && "p-4 md:p-6")}
                 style={{
-                    paddingTop: "max(1rem, env(safe-area-inset-top))",
-                    paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
+                    paddingTop: `max(${flush ? "0px" : "1rem"}, env(safe-area-inset-top))`,
+                    paddingBottom: `max(${flush ? "0px" : "1rem"}, env(safe-area-inset-bottom))`,
                 }}
             >
                 {children}

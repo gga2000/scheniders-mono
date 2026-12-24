@@ -186,7 +186,7 @@ export function ExpenseFormModal({
                         </div>
 
                         {formData.category === "marketing" && (
-                            <p className="text-[12px] text-muted -mt-3">{t("finances.expense.form.marketingAutoHint")}</p>
+                            <p className="text-[12px] text-muted -mt-3"><bdi>{t("finances.expense.form.marketingAutoHint")}</bdi></p>
                         )}
 
                         {/* Description */}

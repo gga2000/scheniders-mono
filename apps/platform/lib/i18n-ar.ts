@@ -2,55 +2,61 @@
 // the app loads only the language in use (components/providers/language-provider.tsx).
 
 import { orderStatusTranslations } from "@/lib/order-status-labels";
-import { teamTranslations } from "@/lib/i18n-team";
-import { orderHistoryTranslations } from "@/lib/i18n-order-history";
-import { orderWhatsAppTranslations } from "@/lib/i18n-order-whatsapp";
-import { autoSendTranslations } from "@/lib/i18n-auto-send";
-import { shieldTranslations } from "@/lib/i18n-shield";
-import { stepUpTranslations } from "@/lib/i18n-step-up";
-import { tillTranslations } from "@/lib/i18n-till";
-import { guideTranslations } from "@/lib/i18n-guide";
-import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
-import { androidAppTranslations } from "@/lib/i18n-android-app";
-import { manyItemsTranslations } from "@/lib/i18n-many-items";
-import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
-import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
-import { adsTranslations } from "@/lib/i18n-ads";
-import { planTranslations } from "@/lib/i18n-plans";
-import { planGateTranslations } from "@/lib/i18n-plan-gates";
-import { whatsappTranslations } from "@/lib/i18n-whatsapp";
-import { shipExportTranslations } from "@/lib/i18n-ship-export";
-import { bookingsTranslations } from "@/lib/i18n-bookings";
-import { notificationCenterTranslations } from "@/lib/i18n-notification-center";
-import { offersTranslations } from "@/lib/i18n-offers";
-import { packingTranslations } from "@/lib/i18n-packing";
-import { productEditorTranslations } from "@/lib/i18n-product-editor";
+import { ar as teamAr } from "@/lib/i18n-team";
+import { ar as orderHistoryAr } from "@/lib/i18n-order-history";
+import { ar as orderWhatsAppAr } from "@/lib/i18n-order-whatsapp";
+import { ar as autoSendAr } from "@/lib/i18n-auto-send";
+import { ar as shieldAr } from "@/lib/i18n-shield";
+import { ar as stepUpAr } from "@/lib/i18n-step-up";
+import { ar as tillAr } from "@/lib/i18n-till";
+import { ar as guideAr } from "@/lib/i18n-guide";
+import { ar as computerSetupAr } from "@/lib/i18n-computer-setup";
+import { ar as androidAppAr } from "@/lib/i18n-android-app";
+import { ar as manyItemsAr } from "@/lib/i18n-many-items";
+import { ar as financeSummaryAr } from "@/lib/i18n-finance-summary";
+import { ar as financeAdvancedAr } from "@/lib/i18n-finance-advanced";
+import { ar as reportsSummaryAr } from "@/lib/i18n-reports-summary";
+import { ar as adsAr } from "@/lib/i18n-ads";
+import { ar as planAr } from "@/lib/i18n-plans";
+import { ar as planGateAr } from "@/lib/i18n-plan-gates";
+import { ar as whatsappAr } from "@/lib/i18n-whatsapp";
+import { ar as shipExportAr } from "@/lib/i18n-ship-export";
+import { ar as bookingsAr } from "@/lib/i18n-bookings";
+import { ar as notificationCenterAr } from "@/lib/i18n-notification-center";
+import { ar as offersAr } from "@/lib/i18n-offers";
+import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
+import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
+import { ar as packingAr } from "@/lib/i18n-packing";
+import { ar as productEditorAr } from "@/lib/i18n-product-editor";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
-    ...teamTranslations("ar"),
-    ...orderHistoryTranslations("ar"),
-    ...orderWhatsAppTranslations("ar"),
-    ...autoSendTranslations("ar"),
-    ...shieldTranslations("ar"),
-    ...stepUpTranslations("ar"),
-    ...tillTranslations("ar"),
-    ...guideTranslations("ar"),
-    ...computerSetupTranslations("ar"),
-    ...androidAppTranslations("ar"),
-    ...manyItemsTranslations("ar"),
-    ...financeSummaryTranslations("ar"),
-    ...reportsSummaryTranslations("ar"),
-    ...adsTranslations("ar"),
-    ...planTranslations("ar"),
-    ...planGateTranslations("ar"),
-    ...whatsappTranslations("ar"),
-    ...shipExportTranslations("ar"),
-    ...bookingsTranslations("ar"),
-    ...notificationCenterTranslations("ar"),
-    ...offersTranslations("ar"),
-    ...packingTranslations("ar"),
-    ...productEditorTranslations("ar"),
+    ...teamAr,
+    ...orderHistoryAr,
+    ...orderWhatsAppAr,
+    ...autoSendAr,
+    ...shieldAr,
+    ...stepUpAr,
+    ...tillAr,
+    ...guideAr,
+    ...computerSetupAr,
+    ...androidAppAr,
+    ...manyItemsAr,
+    ...financeSummaryAr,
+    ...financeAdvancedAr,
+    ...reportsSummaryAr,
+    ...adsAr,
+    ...planAr,
+    ...planGateAr,
+    ...whatsappAr,
+    ...shipExportAr,
+    ...bookingsAr,
+    ...notificationCenterAr,
+    ...offersAr,
+    ...offerBuilderAr,
+    ...offerResultsAr,
+    ...packingAr,
+    ...productEditorAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",
@@ -861,7 +867,9 @@ export const ar: Record<string, string> = {
     "orders.duplicate.shipAnyway": "شحن على أي حال",
     "orders.duplicate.exportWarningTitle": "{count} من هاي الطلبات إلها توأم مؤكد",
     "orders.duplicate.exportWarningBody": "نفس الزبون خلال 48 ساعة — شحن الاثنين يعني أجرة توصيل مرتين. ألغِ الطلب المكرر أو ادمجه أول، أو شيل تحديده.",
-    "orders.errorTitle": "خطأ في تحميل الطلبات",
+    "nav.showPages": "اعرض صفحات {place}",
+    "nav.hidePages": "اخفي صفحات {place}",
+    "orders.reason.duplicateMerged": "اندمج بطلب ثاني",
     "orders.searchPlaceholder": "البحث بالاسم أو الهاتف أو رقم الطلب...",
     "orders.dateRange": "التاريخ",
     "orders.archive": "الأرشيف",
@@ -1365,6 +1373,9 @@ export const ar: Record<string, string> = {
     "returnsPage.lane.ready": "عند برايم، جاهزة تستلمها",
     "returnsPage.lane.readyHint": "وصلت لمندوب الاستلام. روح استلمها.",
     "returnsPage.lane.today": "استلمتها اليوم",
+    "returnsPage.primeFailed": "ما كدرنا نقرا طرود برايم",
+    "returnsPage.lane.notRead": "ما انقرت بعد",
+    "returnsPage.todayFailed": "ما كدرنا نجيب استلامات اليوم",
     "returnsPage.lane.empty": "ماكو شي هنا",
     "returnsPage.lane.noPrime": "برايم مو مربوط. امسح الطرود الراجعة وتنحط باستلمتها اليوم.",
     "returnsPage.age.today": "اليوم",
@@ -6483,7 +6494,7 @@ export const ar: Record<string, string> = {
     "prime.cash.error.unknownPayment": "برايم ما بقت تعرض هاي الدفعة.",
     "prime.cash.error.failed": "ما انحفظ. جرّب مرة ثانية.",
     "prime.money.out": "دفعها برايم وبعدها ما وصلتك",
-    "prime.money.toApprove": "{amount} د.ع تنتظر تدقيقك، ما محسوبة بالمجموع.",
+    "prime.money.toApprove": "{amount} د.ع تنتظر تدقيقك.",
     "prime.sheet.closes": "الاعتماد يسكّر {count} طلب كمدفوعة.",
     "prime.sheet.closes.one": "الاعتماد يسكّر طلب واحد كمدفوع.",
     "prime.sheet.closes.two": "الاعتماد يسكّر طلبين كمدفوعين.",
@@ -6636,6 +6647,109 @@ export const ar: Record<string, string> = {
     "prime.returns.unknownArea": "بلا محافظة",
     "prime.returns.areasNote": "سجلّ الزبون ويا برايم يطلع بمكالمة التأكيد، قبل ما تأكد طلبه الجاي.",
     "prime.returns.empty": "برايم ما خلّصت أي طرد بآخر 30 يوم.",
+    "prime.problems.kind.not_picked": "ما استلمته برايم",
+    "prime.problems.kind.late": "متأخر",
+    "prime.problems.wa.address": "هلا {name}، المندوب ما لكى عنوانك لطلبك رقم {order}. دزّلنا العنوان الصحيح وأقرب نقطة دالة حتى نوصله إلك.",
+    "prime.problems.wa.dayLater": "هلا {name}، طلبك رقم {order} راح يوصلك يوم {day} مثل ما اتفقنا. إذا تغيّر الموعد خبّرنا.",
+    "prime.next.twice": "انعاد وما توصّل مرة ثانية، اتصل قبل ما تعيده",
+    "prime.next.refused": "رفضه الزبون، توصيلة ثانية ما تفيد",
+    "prime.next.address": "العنوان غلط، اطلب الصحيح وأعد التوصيل",
+    "prime.next.phoneOff": "هاتفه مسدود، دز واتساب يقراها لما يفتحه",
+    "prime.next.messaged": "وصلته رسالتك، أعد التوصيل",
+    "prime.next.noAnswer": "ما رد على المندوب، يمكن يرد عليك",
+    "prime.next.price": "مختلف على السعر، اتفق وياه بالموبايل",
+    "prime.next.wrongItem": "يكول مو اللي طلبه، اتصل وافهم منه",
+    "prime.next.already": "يكول استلمه من قبل، خلّي برايم تتأكد",
+    "prime.next.dayCame": "وصل موعده، تأكد إنه موجود",
+    "prime.next.dayLater": "أجّله إلى {day}، ذكّره بالموعد",
+    "prime.next.dayUnknown": "أجّله بلا موعد، اسأله أي يوم يناسبه",
+    "prime.next.again": "تكدر تعيد توصيله هسه",
+    "prime.next.confirm": "برايم تنتظر جوابك حتى تكمّل",
+    "prime.next.cancelled": "برايم ألغته، اسألهم ليش",
+    "prime.next.late": "طوّل أكثر من المعتاد، اسأل برايم وينه",
+    "prime.next.lateUsualDay": "عادةً يوصل {area} خلال يوم، هذا طوّل",
+    "prime.next.lateUsual": "عادةً يوصل {area} خلال {count} يوم، هذا طوّل",
+    "prime.next.lateUsual.two": "عادةً يوصل {area} خلال يومين، هذا طوّل",
+    "prime.next.lateUsual.few": "عادةً يوصل {area} خلال {count} أيام، هذا طوّل",
+    "prime.next.stuck": "ما تحرك من 3 أيام، اسأل برايم وينه",
+    "prime.next.notPicked": "صار يوم وما استلموه منك، ذكّرهم",
+    "prime.next.ask": "اسأل برايم شنو صار بيه",
+    "prime.next.letback": "خلّيه يرجع",
+    "prime.next.letbackNote": "الزبون رفضه، ينتظر الرجوع",
+    "prime.stop.button": "وكّف التوصيل",
+    "prime.twice.tag": "انعاد مرتين",
+    "prime.twice.title": "انعاد وما توصّل مرة ثانية",
+    "prime.twice.body": "اتصل بالزبون وتأكد قبل ما تدزه مرة ثالثة.",
+    "prime.twice.bodyFee": "أجرة برايم عليه لهسه {fee} د.ع. اتصل بالزبون وتأكد قبل ما تدزه مرة ثالثة.",
+    "prime.paidBy.none": "بعد ما دخل بأي دفعة",
+    "prime.paidBy.payment": "مدفوع بالدفعة {id}",
+    "prime.paidBy.soon": "توصّل، وبرايم راح تدفعه بكشف جاي.",
+    "prime.paidBy.notDelivered": "برايم تدفعه بعد ما يتوصّل.",
+    "prime.more.chat": "كلامك ويا برايم عن هذا الطرد",
+    "prime.more.noChat": "ماكو تذكرة على هذا الطرد.",
+    "prime.day.today": "اليوم",
+    "prime.day.tomorrow": "باجر",
+    "prime.day.unknown": "بلا موعد",
+    "prime.day.passed": "فات موعده · {day}",
+    "prime.calls.button": "اتصالات اليوم",
+    "prime.calls.title": "اتصالات اليوم",
+    "prime.calls.progress": "خلّصت {done} من {total}",
+    "prime.calls.copy": "انسخ القائمة",
+    "prime.calls.copied": "انتسخت القائمة",
+    "prime.calls.copyFailed": "ما كدرنا ننسخها. جرّب مرة ثانية.",
+    "prime.page.list.arriving_today": "يوصل اليوم",
+    "prime.arriving.title": "يوصل اليوم",
+    "prime.arriving.more": "وغيرها",
+    "prime.notBack.title": "راجع وما وصلك",
+    "prime.notBack.goods": "بضاعة بـ {amount} د.ع",
+    "prime.notBack.open": "شوفهن",
+    "prime.notBack.askAll": "تذكرة وحدة عن الكل",
+    "prime.notBack.arrived": "وصل، استلمه",
+    "prime.notBack.primeSaysBack": "برايم تكول رجع إلك",
+    "prime.turn.shop": "بانتظار ردّك",
+    "prime.turn.prime": "ينتظر برايم من {count} يوم",
+    "prime.turn.prime.two": "ينتظر برايم من يومين",
+    "prime.turn.prime.few": "ينتظر برايم من {count} أيام",
+    "prime.turn.prime.many": "ينتظر برايم من {count} يوم",
+    "prime.nudge.button": "ذكّر برايم",
+    "prime.nudge.text": "تذكير بخصوص الطلب {order} (قضية {case}): صار {count} يوم بلا رد. رجاءً خبّرونا شنو صار.",
+    "prime.nudge.text.two": "تذكير بخصوص الطلب {order} (قضية {case}): صار يومين بلا رد. رجاءً خبّرونا شنو صار.",
+    "prime.nudge.text.few": "تذكير بخصوص الطلب {order} (قضية {case}): صار {count} أيام بلا رد. رجاءً خبّرونا شنو صار.",
+    "prime.nudge.text.many": "تذكير بخصوص الطلب {order} (قضية {case}): صار {count} يوم بلا رد. رجاءً خبّرونا شنو صار.",
+    "prime.draft.late": "الطلب {order} (قضية {case}) متأخر، صارله {count} يوم على الطريق. رجاءً خبّرونا وينه وشوكت يوصل.",
+    "prime.draft.late.one": "الطلب {order} (قضية {case}) متأخر، صارله يوم على الطريق. رجاءً خبّرونا وينه وشوكت يوصل.",
+    "prime.draft.late.two": "الطلب {order} (قضية {case}) متأخر، صارله يومين على الطريق. رجاءً خبّرونا وينه وشوكت يوصل.",
+    "prime.draft.late.few": "الطلب {order} (قضية {case}) متأخر، صارله {count} أيام على الطريق. رجاءً خبّرونا وينه وشوكت يوصل.",
+    "prime.draft.late.many": "الطلب {order} (قضية {case}) متأخر، صارله {count} يوم على الطريق. رجاءً خبّرونا وينه وشوكت يوصل.",
+    "prime.draft.late.zero": "الطلب {order} (قضية {case}) متأخر على الطريق. رجاءً خبّرونا وينه وشوكت يوصل.",
+    "prime.draft.stuck": "الطلب {order} (قضية {case}) ما تحرك من {count} يوم. رجاءً خبّرونا وينه وشوكت يوصل.",
+    "prime.draft.stuck.one": "الطلب {order} (قضية {case}) ما تحرك من يوم. رجاءً خبّرونا وينه وشوكت يوصل.",
+    "prime.draft.stuck.two": "الطلب {order} (قضية {case}) ما تحرك من يومين. رجاءً خبّرونا وينه وشوكت يوصل.",
+    "prime.draft.stuck.few": "الطلب {order} (قضية {case}) ما تحرك من {count} أيام. رجاءً خبّرونا وينه وشوكت يوصل.",
+    "prime.draft.stuck.many": "الطلب {order} (قضية {case}) ما تحرك من {count} يوم. رجاءً خبّرونا وينه وشوكت يوصل.",
+    "prime.draft.notPicked": "الطلب {order} (قضية {case}) ندز إلكم من {count} يوم وبعد ما استلمتوه منا. رجاءً دزّوا المندوب يستلمه.",
+    "prime.draft.notPicked.one": "الطلب {order} (قضية {case}) ندز إلكم من يوم وبعد ما استلمتوه منا. رجاءً دزّوا المندوب يستلمه.",
+    "prime.draft.notPicked.two": "الطلب {order} (قضية {case}) ندز إلكم من يومين وبعد ما استلمتوه منا. رجاءً دزّوا المندوب يستلمه.",
+    "prime.draft.notPicked.few": "الطلب {order} (قضية {case}) ندز إلكم من {count} أيام وبعد ما استلمتوه منا. رجاءً دزّوا المندوب يستلمه.",
+    "prime.draft.notPicked.many": "الطلب {order} (قضية {case}) ندز إلكم من {count} يوم وبعد ما استلمتوه منا. رجاءً دزّوا المندوب يستلمه.",
+    "prime.draft.already": "الطلب {order} (قضية {case}) يكول الزبون استلمه من قبل. رجاءً تأكدوا من المندوب وخبّرونا.",
+    "prime.draft.stop": "رجاءً وكّفوا توصيل الطلب {order} (قضية {case}) ورجّعوه إلنا.",
+    "prime.draft.notBack": "الطلب {order} (قضية {case}) راجع من {count} يوم وما وصلنا. رجاءً خبّرونا وينه وشوكت نستلمه.",
+    "prime.draft.notBack.one": "الطلب {order} (قضية {case}) راجع من يوم وما وصلنا. رجاءً خبّرونا وينه وشوكت نستلمه.",
+    "prime.draft.notBack.two": "الطلب {order} (قضية {case}) راجع من يومين وما وصلنا. رجاءً خبّرونا وينه وشوكت نستلمه.",
+    "prime.draft.notBack.few": "الطلب {order} (قضية {case}) راجع من {count} أيام وما وصلنا. رجاءً خبّرونا وينه وشوكت نستلمه.",
+    "prime.draft.notBack.many": "الطلب {order} (قضية {case}) راجع من {count} يوم وما وصلنا. رجاءً خبّرونا وينه وشوكت نستلمه.",
+    "prime.draft.notBackHead": "اكو {count} طرد راجع ما وصلنا:",
+    "prime.draft.notBackHead.one": "اكو طرد راجع ما وصلنا:",
+    "prime.draft.notBackHead.two": "اكو طردين راجعة ما وصلتنا:",
+    "prime.draft.notBackHead.few": "اكو {count} طرود راجعة ما وصلتنا:",
+    "prime.draft.notBackHead.many": "اكو {count} طرد راجع ما وصلنا:",
+    "prime.draft.notBackLine": "{order} (قضية {case}) من {count} يوم",
+    "prime.draft.notBackLine.one": "{order} (قضية {case}) من يوم",
+    "prime.draft.notBackLine.two": "{order} (قضية {case}) من يومين",
+    "prime.draft.notBackLine.few": "{order} (قضية {case}) من {count} أيام",
+    "prime.draft.notBackLine.many": "{order} (قضية {case}) من {count} يوم",
+    "prime.draft.notBackFoot": "رجاءً خبّرونا وينها وشوكت نستلمها.",
     "prime.tickets.new": "تذكرة جديدة",
     "prime.tickets.orderNumber": "رقم الطلب",
     "prime.tickets.find": "ابحث",
@@ -7125,6 +7239,7 @@ export const ar: Record<string, string> = {
     "billing.trial.ordersUsed.few": "{used} من {count} طلبات",
     "billing.trial.ordersUsed.many": "{used} من {count} طلب",
     "billing.trial.note": "التجربة تخلص بعد {days} أيام أو {cap} طلب، يا هو الأسبق. بعدها ينخصم {amount} من محفظتك للشهر الأول.",
+    "billing.trial.noteEnded": "تجربتك المجانية خلصت. شهرك الأول يبدي أول ما ينخصم {amount} من محفظتك.",
     "billing.trial.noteNoCap": "تجربتك مجانية {days} أيام على باقة الفريق كاملة، بلا حد للطلبات. بعدها ينخصم {amount} من محفظتك للشهر الأول.",
     "billing.period.next": "التجديد القادم",
     "billing.period.nextNote": "ينخصم {amount} من محفظتك يوم {date}",
@@ -7207,6 +7322,8 @@ export const ar: Record<string, string> = {
     "billing.invoices.soFar": "لحد هسه",
     "billing.invoices.error": "ما كدرنا نحمّل هاي الفاتورة. جرّب مرة ثانية.",
     "billing.tx.empty": "ماكو حركات بعد",
+    "billing.tx.showAll": "اعرض كل الحركات ({count})",
+    "billing.tx.showLess": "اعرض أقل",
     "billing.tx.topup": "شحن",
     "billing.tx.delivered": "طلب مُسلَّم #{id}",
     "billing.tx.monthly": "الاشتراك الشهري",
@@ -7625,6 +7742,10 @@ export const ar: Record<string, string> = {
     "common.edit": "تعديل",
     "common.close": "إغلاق",
     "common.loading": "دا نحمّل...",
+    "auth.missing.title": "حسابك بعده مو مربوط بمتجر",
+    "auth.missing.body": "دخلت بهذا الإيميل، بس ما لكينا متجر عليه.",
+    "auth.missing.help": "إذا تشتغل ويا متجر، اطلب من صاحبه يدزلك دعوة من صفحة الفريق. وإذا النت ضعيف، جرّب مرة ثانية.",
+    "auth.missing.signOut": "اطلع وادخل بحساب ثاني",
     "auth.denied.title": "ما عندك صلاحية لهاي الصفحة",
     "auth.denied.body": "حسابك ما يكدر يفتحها. اطلب من صاحب المتجر يعطيك صلاحية من صفحة الفريق.",
     "auth.denied.back": "رجوع للطلبات",
@@ -8051,6 +8172,7 @@ export const ar: Record<string, string> = {
 
     // ── Search ──
     "search.placeholder": "ابحث عن طلب أو زبون أو منتج",
+    "search.goTo": "وين تريد تروح؟",
     "search.in": "في",
     "search.noResults": "ماكو نتائج لـ",
     "search.customerOrders": "{count} طلب",

@@ -30,7 +30,7 @@ export function LeakedPasswordNote({ fix, onUseFix }: { fix: string | null; onUs
                     data-testid="leaked-password-fix"
                     className="mt-2 ml-6 rounded-lg bg-[#1E1E1E] px-3 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-black"
                 >
-                    {t("password.leaked.use", { password: fix })}
+                    <bdi>{t("password.leaked.use", { password: fix })}</bdi>
                 </button>
             )}
         </div>

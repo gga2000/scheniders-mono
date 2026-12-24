@@ -29,7 +29,7 @@ function OrderReasonsSection() {
         <div className="space-y-4" data-setting="order-reasons">
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("settings.orders.reasons")}</h2>
-                <p className="text-sm text-muted-foreground">{t("settings.reasons.subtitle")}</p>
+                <p className="text-sm text-muted-foreground"><bdi>{t("settings.reasons.subtitle")}</bdi></p>
             </div>
             <div className="pastel-card p-4">
                 <OrderReasonsManager />
@@ -44,7 +44,7 @@ function WaseetSection() {
         <div className="space-y-4" data-setting="waseet">
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("settings.nav.waseet")}</h2>
-                <p className="text-sm text-muted-foreground">{t("settings.waseet.subtitle")}</p>
+                <p className="text-sm text-muted-foreground"><bdi>{t("settings.waseet.subtitle")}</bdi></p>
             </div>
             {/* A store not switched on for the account sees why, not buttons every call refuses. */}
             <WaseetGate>
@@ -91,6 +91,12 @@ const SECTION_SCREENS: Record<SettingsSectionId, ComponentType> = {
 /** How long a section may take to draw the block a link points at before we stop waiting. */
 const FOCUS_WAIT_MS = 6000;
 
+/** The element that scrolls: the section itself, or under 1280 the box that also holds the list. */
+function scrollPane(section: HTMLElement): HTMLElement {
+    const own = getComputedStyle(section).overflowY === "auto";
+    return own ? section : section.parentElement ?? section;
+}
+
 /**
  * Scrolls to the `data-setting` block a search result or link names and lights
  * it up for a moment. Sections load their data first, so it waits for the
@@ -103,8 +109,9 @@ function useFocusSetting(container: RefObject<HTMLElement | null>, section: Sett
         const selector = `[data-setting="${CSS.escape(focus)}"]`;
         const light = (el: HTMLElement) => {
             // Scroll only the settings pane (scrollIntoView would also move the page around it).
-            const top = el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - 24;
-            root.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+            const pane = scrollPane(root);
+            const top = el.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 24;
+            pane.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
             el.animate(
                 [
                     { boxShadow: "0 0 0 3px rgb(251 227 142 / 1)", backgroundColor: "rgb(255 251 235 / 1)" },
@@ -155,7 +162,7 @@ function SettingsPageContent() {
 
     const open = (next: SettingsSectionId, nextFocus?: string) => {
         router.replace(settingsHref(next, nextFocus), { scroll: false });
-        if (next !== section) main.current?.scrollTo({ top: 0 });
+        if (next !== section && main.current) scrollPane(main.current).scrollTo({ top: 0 });
     };
 
     const Screen = SECTION_SCREENS[section];
@@ -169,11 +176,12 @@ function SettingsPageContent() {
                 <h1 className="text-xl font-bold leading-tight text-foreground">{t("settings.page.title")}</h1>
             </div>
 
-            <div className="flex flex-1 gap-5 overflow-hidden px-6 pb-6">
-                <div className="w-64 shrink-0 overflow-y-auto pb-2">
+            {/* Under 1280 the list sits on top as buttons, so a section gets the whole width. */}
+            <div className="flex flex-1 gap-5 overflow-hidden px-6 pb-6 max-xl:flex-col max-xl:overflow-y-auto">
+                <div className="w-64 shrink-0 overflow-y-auto pb-2 max-xl:w-full max-xl:overflow-visible max-xl:pb-0">
                     <SettingsNav active={section} attention={attention} onOpen={open} />
                 </div>
-                <main ref={main} className="min-w-0 flex-1 overflow-y-auto">
+                <main ref={main} className="min-w-0 flex-1 overflow-y-auto max-xl:flex-none max-xl:overflow-visible">
                     <div key={section} className="mx-auto w-full max-w-5xl animate-in fade-in duration-200">
                         <Screen />
                     </div>

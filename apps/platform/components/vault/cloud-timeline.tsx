@@ -38,7 +38,7 @@ export function CloudTimeline({ vaults, isLoading, downloading, onSelect, deleti
                 </div>
 
                 <p className="text-sm text-[var(--foreground-muted)] mb-6">
-                    {t("vault.cloud.desc", "Restore from secure, zero-knowledge snapshots saved in your cloud bucket.")}
+                    <bdi>{t("vault.cloud.desc", "Restore from secure, zero-knowledge snapshots saved in your cloud bucket.")}</bdi>
                 </p>
 
                 <div className="flex-1 overflow-y-auto space-y-3 pr-2 min-h-[200px] scrollbar-thin scrollbar-thumb-[var(--card-border)] scrollbar-track-transparent">
@@ -49,19 +49,19 @@ export function CloudTimeline({ vaults, isLoading, downloading, onSelect, deleti
                     ) : vaults.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-12 text-center">
                             <div className="w-12 h-12 rounded-full bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-center mb-3">
-                                <Cloud className="w-6 h-6 text-[var(--foreground-subtle)]" />
+                                <Cloud className="w-6 h-6 text-[var(--foreground-muted)]" />
                             </div>
-                            <p className="text-sm text-[var(--foreground-muted)]">{t("vault.cloud.empty", "No cloud backups found.")}</p>
-                            <p className="text-xs text-[var(--foreground-subtle)] mt-1 max-w-[200px]">{t("vault.cloud.emptyHint", "Sync an encrypted vault to start your timeline.")}</p>
+                            <p className="text-sm text-[var(--foreground-muted)]"><bdi>{t("vault.cloud.empty", "No cloud backups found.")}</bdi></p>
+                            <p className="text-xs text-[var(--foreground-muted)] mt-1 max-w-[200px]"><bdi>{t("vault.cloud.emptyHint", "Sync an encrypted vault to start your timeline.")}</bdi></p>
                         </div>
                     ) : (
                         vaults.map((vault) => (
                             <div key={vault.name} className="bg-[var(--background)] border border-[var(--card-border)] p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 group hover:border-[var(--vault-border)] transition-all">
                                 <div className="flex items-center gap-3 overflow-hidden min-w-0 flex-1 basis-40">
-                                    <Cloud className="w-8 h-8 text-[var(--foreground-subtle)] group-hover:text-[var(--vault-accent)] flex-shrink-0 transition-colors" />
+                                    <Cloud className="w-8 h-8 text-[var(--foreground-muted)] group-hover:text-[var(--vault-accent)] flex-shrink-0 transition-colors" />
                                     <div className="overflow-hidden">
                                         <p className="text-sm font-medium">{vault.createdAt ? formatVaultDate(vault.createdAt) : vault.name}</p>
-                                        <p className="text-[10px] text-[var(--foreground-subtle)] uppercase tracking-wide">{((vault.size ?? 0) / 1024 / 1024).toFixed(2)} MB • {t("vault.cloud.sync", "Sync")}</p>
+                                        <p className="text-[10px] text-[var(--foreground-muted)] uppercase tracking-wide">{((vault.size ?? 0) / 1024 / 1024).toFixed(2)} MB • {t("vault.cloud.sync", "Sync")}</p>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2 flex-shrink-0">

@@ -1,10 +1,8 @@
 // Offers page strings: the order-form add-on, the offer after the order with
 // its last chance, the confirm helper, their numbers and the offer editor.
 // Merged into lib/i18n-en.ts and lib/i18n-ar.ts.
-import type { Locale } from "@/lib/i18n";
-import { offerBuilderTranslations } from "@/lib/i18n-offer-builder";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "nav.offers": "Offers",
 
     "offers.title": "Offers",
@@ -311,7 +309,7 @@ const en: Record<string, string> = {
         "Only orders with this product count, and only its own lines. Profit = its price - its cost - courier ({courier}) - Fermi fee (55). Cancelled = 0. Refused at the door = minus the courier fee. Orders not done yet count at your own rates: {ship}% of orders ship and {deliver}% of shipped parcels are delivered.",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "nav.offers": "العروض",
 
     "offers.title": "العروض",
@@ -624,7 +622,3 @@ const ar: Record<string, string> = {
     "priceTest.howCounted":
         "تنحسب بس الطلبات اللي بيها هذا العطر، وبس سطره. الربح = سعره - كلفته - التوصيل ({courier}) - رسوم فيرمي (55). الملغي = 0. اللي يرجع من الباب = ناقص كلفة التوصيل. الطلبات اللي بعدها ما خلصت تنحسب بنسبك انت: {ship}% من الطلبات تنشحن و{deliver}% من المشحون يوصل.",
 };
-
-export function offersTranslations(locale: Locale): Record<string, string> {
-    return { ...(locale === "ar" ? ar : en), ...offerBuilderTranslations(locale) };
-}

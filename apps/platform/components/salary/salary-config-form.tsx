@@ -127,7 +127,7 @@ export function SalaryConfigForm({
                             <div className="space-y-4">
                                 <div>
                                     <label className="block text-sm font-medium text-foreground mb-2">
-                                        {t("payroll.config.base")}
+                                        <bdi>{t("payroll.config.base")}</bdi>
                                     </label>
                                     <input
                                         type="number"
@@ -140,7 +140,7 @@ export function SalaryConfigForm({
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-foreground mb-2">
-                                        {t("payroll.config.perOrder")}
+                                        <bdi>{t("payroll.config.perOrder")}</bdi>
                                     </label>
                                     <input
                                         type="number"
@@ -190,7 +190,7 @@ export function SalaryConfigForm({
                                 className="flex items-center gap-2 text-xs font-medium text-muted hover:text-foreground transition-colors mb-3"
                             >
                                 <History className="w-3.5 h-3.5" />
-                                {t("payroll.config.history", { count: history.length })}
+                                <bdi>{t("payroll.config.history", { count: history.length })}</bdi>
                                 <span className="ml-auto">{historyOpen ? "▲" : "▼"}</span>
                             </button>
                             {historyOpen && (
@@ -211,17 +211,17 @@ export function SalaryConfigForm({
                                                     <div className="flex items-center gap-1.5 text-foreground">
                                                         <span className="text-muted line-through">{fmtIQD(row.old_base_salary)}</span>
                                                         <span>→</span>
-                                                        <span className="font-medium">{t("payroll.config.baseSuffix", { amount: fmtIQD(row.new_base_salary) })}</span>
+                                                        <span className="font-medium"><bdi>{t("payroll.config.baseSuffix", { amount: fmtIQD(row.new_base_salary) })}</bdi></span>
                                                     </div>
                                                 )}
                                                 {(row.old_per_order !== row.new_per_order) && (
                                                     <div className="flex items-center gap-1.5 text-foreground">
                                                         <span className="text-muted line-through">{fmtIQD(row.old_per_order)}</span>
                                                         <span>→</span>
-                                                        <span className="font-medium">{t("payroll.config.orderSuffix", { amount: fmtIQD(row.new_per_order) })}</span>
+                                                        <span className="font-medium"><bdi>{t("payroll.config.orderSuffix", { amount: fmtIQD(row.new_per_order) })}</bdi></span>
                                                     </div>
                                                 )}
-                                                {row.note && <p className="text-muted italic">{row.note}</p>}
+                                                {row.note && <p className="text-muted italic"><bdi>{row.note}</bdi></p>}
                                             </div>
                                         );
                                     })}

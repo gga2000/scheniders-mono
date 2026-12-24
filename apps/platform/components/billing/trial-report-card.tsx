@@ -83,7 +83,7 @@ export function TrialReportCard({
                                 <div key={line.key} className="flex items-baseline justify-between gap-4 py-2.5" data-testid={`trial-report-${line.key}`}>
                                     <dt dir={dir} className="text-left text-sm text-foreground">
                                         {line.label}
-                                        {line.note && <span className="mt-0.5 block text-xs text-muted-foreground">{line.note}</span>}
+                                        {line.note && <span className="mt-0.5 block text-xs text-muted-foreground"><bdi>{line.note}</bdi></span>}
                                     </dt>
                                     <dd className="shrink-0 text-sm font-bold tabular-nums text-foreground">
                                         {line.amountIqd === undefined ? line.value : <FinancialValue amount={line.amountIqd} />}

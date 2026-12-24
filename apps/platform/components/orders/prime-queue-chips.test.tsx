@@ -9,6 +9,8 @@ const state: { value: PrimeQueues } = {
     value: {
         connected: true,
         checked: true,
+        failed: false,
+        retry: () => {},
         data: null,
         queues: {
             fix: { problems: [], orderIds: ["a", "b", "c"], waiting: 2, byOrder: new Map() },

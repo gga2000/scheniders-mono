@@ -385,7 +385,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                 </div>
                                 <div>
                                     <h3 className="font-medium">{t("team.edit.photo")}</h3>
-                                    <p className="text-sm text-muted-foreground">{t("team.edit.photoHint")}</p>
+                                    <p className="text-sm text-muted-foreground"><bdi>{t("team.edit.photoHint")}</bdi></p>
                                 </div>
                             </div>
 
@@ -430,7 +430,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                     {confirmRemove ? (
                                         <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 space-y-3">
                                             <p className="text-sm">
-                                                {t("team.edit.removeConfirm", { name: displayName || user.email })}
+                                                <bdi>{t("team.edit.removeConfirm", { name: displayName || user.email })}</bdi>
                                             </p>
                                             <div className="flex gap-2">
                                                 <button
@@ -470,7 +470,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                 <div className="text-sm">
                                     <p className="font-medium text-blue-700 dark:text-blue-300">{t("team.edit.overridesTitle")}</p>
                                     <p className="text-blue-600/80 dark:text-blue-400/80">
-                                        {t("team.edit.overridesBody")}
+                                        <bdi>{t("team.edit.overridesBody")}</bdi>
                                     </p>
                                 </div>
                             </div>
@@ -570,7 +570,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                                             {getOrderAge(log.created_at, language)}
                                                         </span>
                                                     </div>
-                                                    <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+                                                    <p className="text-xs text-muted-foreground mt-0.5"><bdi>{description}</bdi></p>
                                                 </div>
                                             </div>
                                         );

@@ -113,7 +113,7 @@ export function NewCardCustomer({ m }: { m: OrderCardModel }) {
                 <SourceBadge source={order.source} />
                 {/* How many orders this customer has, right of the source (Ali, round 12). */}
                 <CustomerOrdersChip m={m} />
-                <ClaudeChip createdVia={order.created_via} />
+                <ClaudeChip createdVia={order.created_via} iconOnly />
                 <EnteredByMark enteredBy={order.entered_by} source={order.source} />
                 <GiftChip isGift={order.is_gift} />
                 <TakeChip kind={order.take_kind} />

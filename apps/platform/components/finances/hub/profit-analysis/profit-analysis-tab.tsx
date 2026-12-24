@@ -13,7 +13,7 @@ import { useOrderProfits } from "@/hooks/use-order-profits";
 import { useOrderCostDefaults } from "@/hooks/use-order-cost-defaults";
 import type { CostSnapshots } from "@/lib/finance/item-cost";
 import { useLanguage } from "@/hooks/use-language";
-import { cn } from "@/lib/utils";
+import { cn, formatIQD } from "@/lib/utils";
 import type { Order, Product } from "@/lib/supabase";
 import type { Expense } from "@/types/expense";
 import type { useExpenses } from "@/hooks/use-expenses";
@@ -87,14 +87,14 @@ export function ProfitAnalysisTab({ orders, products, expenses, period, dateRang
             <div className="flex items-center justify-end gap-2 flex-wrap">
                 <button
                     onClick={() => setIsDeliveryImportOpen(true)}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 transition-colors shadow-sm"
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground text-sm font-medium hover:bg-[var(--background)] transition-colors"
                 >
                     <Truck className="w-4 h-4" />
                     {t("analytics.importDelivery")}
                 </button>
                 <button
                     onClick={() => setIsMarketingModalOpen(true)}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 transition-colors shadow-sm"
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--ink)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
                 >
                     <Target className="w-4 h-4" />
                     {t("analytics.marketing")}
@@ -110,7 +110,7 @@ export function ProfitAnalysisTab({ orders, products, expenses, period, dateRang
                     <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
                         <Target className="w-5 h-5 text-indigo-600" />
                         {t("analytics.pipeline")}
-                        <span className="text-xs font-normal text-muted">{t("analytics.pipelineDesc")}</span>
+                        <span className="text-xs font-normal text-muted"><bdi>{t("analytics.pipelineDesc")}</bdi></span>
                     </h2>
                     <PipelineSummaryCard pipeline={pipelineSummary} />
                 </div>
@@ -119,7 +119,7 @@ export function ProfitAnalysisTab({ orders, products, expenses, period, dateRang
                     <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
                         <TrendingUp className="w-5 h-5 text-green-600" />
                         {t("analytics.realizedProfit")}
-                        <span className="text-xs font-normal text-muted">{t("analytics.realizedProfitDesc")}</span>
+                        <span className="text-xs font-normal text-muted"><bdi>{t("analytics.realizedProfitDesc")}</bdi></span>
                     </h2>
                     <ProfitSummaryCards summary={profitSummary} />
                 </div>
@@ -130,7 +130,7 @@ export function ProfitAnalysisTab({ orders, products, expenses, period, dateRang
                 <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
                     <ListChecks className="w-5 h-5 text-teal-600" />
                     {t("analytics.orderFunnel")}
-                    <span className="text-xs font-normal text-muted">{t("analytics.orderFunnelDesc")}</span>
+                    <span className="text-xs font-normal text-muted"><bdi>{t("analytics.orderFunnelDesc")}</bdi></span>
                 </h2>
                 <OrderFunnelCard funnel={funnelSummary} />
             </div>
@@ -152,11 +152,11 @@ export function ProfitAnalysisTab({ orders, products, expenses, period, dateRang
                         {productProfitAnalysis.slice(0, 10).map((product, index) => (
                             <div
                                 key={product.name}
-                                className="flex items-center justify-between p-3 rounded-xl bg-[var(--background)] hover:bg-[var(--card-border)] transition-colors"
+                                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--background)] hover:bg-[var(--card-border)] transition-colors"
                             >
-                                <div className="flex items-center gap-3">
+                                <div className="flex min-w-0 items-center gap-3">
                                     <span className={cn(
-                                        "w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold",
+                                        "w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold",
                                         index === 0 ? "bg-amber-100 text-amber-700" :
                                             index === 1 ? "bg-gray-200 text-gray-700" :
                                                 index === 2 ? "bg-orange-100 text-orange-700" :
@@ -165,18 +165,18 @@ export function ProfitAnalysisTab({ orders, products, expenses, period, dateRang
                                         {index + 1}
                                     </span>
                                     <div>
-                                        <p className="text-sm font-medium text-foreground truncate max-w-[200px]">
+                                        <p className="text-sm font-medium text-foreground line-clamp-2">
                                             {product.name}
                                         </p>
                                         <p className="text-xs text-muted">{product.sold} {t("analytics.productSold")}</p>
                                     </div>
                                 </div>
-                                <div className="text-right">
+                                <div className="shrink-0 text-right">
                                     <p className={cn(
                                         "font-semibold",
-                                        product.profit >= 0 ? "text-green-600" : "text-rose-600"
+                                        product.profit >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                                     )}>
-                                        {new Intl.NumberFormat("en-IQ").format(product.profit)} IQD
+                                        {formatIQD(product.profit)}
                                     </p>
                                     <p className="text-xs text-muted">
                                         {product.revenue > 0

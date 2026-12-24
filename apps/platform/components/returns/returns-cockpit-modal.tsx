@@ -280,7 +280,7 @@ export function ReturnsCockpitModal({
             <DialogContent className="md:max-w-7xl">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-3">
-                        <span className="bg-gradient-to-r from-orange-500 to-rose-500 bg-clip-text text-transparent font-extrabold">{t("intake.cockpit.title")}</span>
+                        <span className="font-extrabold text-foreground">{t("intake.cockpit.title")}</span>
                         <button
                             type="button"
                             onClick={() => setShowPair((s) => !s)}

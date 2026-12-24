@@ -1,9 +1,8 @@
 // Merchant guide chrome (labels and buttons around the spoken lines), merged
 // into lib/i18n.ts like the Till strings. The spoken lines themselves live in
 // lib/merchant-guide/script.ts with their recording ids.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "guide.name": "Your guide",
     "guide.phase.foundation": "The basics",
     "guide.progress": "{done} of {total}",
@@ -207,6 +206,21 @@ const en: Record<string, string> = {
     "guide.tour.notShown": "Nothing to show here yet. This shows up once there is.",
     "guide.list.minutes": "{count} min",
     "guide.list.hide": "Hide the guide",
+    "guide.day.label": "Today's step",
+    "guide.day.order.title": "Try your *first* *order*",
+    "guide.day.products.title": "Get to *3* *products*",
+    "guide.day.delivery.title": "Set your *delivery* *prices*",
+    "guide.day.share.title": "Share your *shop* *link*",
+    "guide.day.ring.title": "Hear *every* *order*",
+    "guide.day.look.title": "Make it *look* *yours*",
+    "guide.day.ring.on": "Turn the ring on",
+    "guide.day.ring.phone": "Get Fermi on your phone",
+    "guide.day.streak": "days in a row",
+    "guide.day.first": "Well *done*",
+    "guide.day.tomorrow": "Tomorrow: {step}",
+    "guide.day.more": "Keep going now",
+    "guide.day.ok": "Done",
+    "guide.day.all": "All *seven* done",
     "guide.staff.title": "Your pages",
     "guide.staff.skip": "Not now",
     "guide.settings.title": "Setup guide",
@@ -216,7 +230,7 @@ const en: Record<string, string> = {
     "guide.fo.findCard": "Can't see it? Open the New tab and look for the card stamped Practice.",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "guide.name": "دليلك",
     "guide.phase.foundation": "الأساس",
     "guide.progress": "{done} من {total}",
@@ -435,6 +449,21 @@ const ar: Record<string, string> = {
     "guide.tour.notShown": "ماكو شي يبين هنا هسه. يطلع من يصير عندك.",
     "guide.list.minutes": "{count} دقايق",
     "guide.list.hide": "خفي الدليل",
+    "guide.day.label": "خطوة اليوم",
+    "guide.day.order.title": "جرّب *أول* *طلب*",
+    "guide.day.products.title": "كمّل *3* *منتجات*",
+    "guide.day.delivery.title": "حدد أجور *التوصيل*",
+    "guide.day.share.title": "شارك رابط *محلك*",
+    "guide.day.ring.title": "كل طلب *يرن* عندك",
+    "guide.day.look.title": "خلي محلك على *ذوقك*",
+    "guide.day.ring.on": "شغّل الرنة",
+    "guide.day.ring.phone": "نزّل فيرمي على موبايلك",
+    "guide.day.streak": "يوم ورا يوم",
+    "guide.day.first": "عاشت *إيدك*",
+    "guide.day.tomorrow": "باچر: {step}",
+    "guide.day.more": "كمّل هسه",
+    "guide.day.ok": "تمام",
+    "guide.day.all": "كملت *السبعة*",
     "guide.staff.title": "صفحاتك",
     "guide.staff.skip": "مو هسه",
     "guide.settings.title": "دليل الإعداد",
@@ -443,7 +472,3 @@ const ar: Record<string, string> = {
     "guide.settings.replay": "ابدي من جديد",
     "guide.fo.findCard": "ما تشوفه؟ افتح تبويب «جديد» ودوّر على الكارت اللي عليه ختم «تجربة».",
 };
-
-export function guideTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

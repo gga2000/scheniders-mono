@@ -41,7 +41,15 @@ $$;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.uid', true), '')::uuid
 $$;
-CREATE TABLE auth.users (id uuid PRIMARY KEY, email varchar(255));
+CREATE TABLE auth.users (
+    id uuid PRIMARY KEY,
+    email varchar(255),
+    encrypted_password varchar(255),
+    confirmation_sent_at timestamptz,
+    email_confirmed_at timestamptz,
+    invited_at timestamptz,
+    raw_app_meta_data jsonb
+);
 
 CREATE TYPE public.plan_tier AS ENUM ('starter', 'growth', 'professional', 'enterprise', 'internal');
 CREATE TYPE public.tenant_status AS ENUM ('trial', 'active', 'suspended', 'cancelled', 'limited');

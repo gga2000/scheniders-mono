@@ -20,6 +20,9 @@ export interface PrimeQueues {
     queues: Record<PrimeQueueId, PrimeQueue> | null;
     /** The parcels and their orders the queues were read from, for the card strips. */
     data: PrimeBoardData | null;
+    /** The board could not be read and there is no earlier read to show. */
+    failed: boolean;
+    retry: () => void;
 }
 
 /**
@@ -29,8 +32,8 @@ export interface PrimeQueues {
  */
 export function usePrimeQueues(): PrimeQueues {
     const { connected, checked } = usePrimeConnection();
-    const { data } = usePrimeBoard(connected);
-    return { connected, checked, queues: data ? queuesOf(data) : null, data };
+    const { data, isError, refetch } = usePrimeBoard(connected);
+    return { connected, checked, queues: data ? queuesOf(data) : null, data, failed: isError && !data, retry: () => void refetch() };
 }
 
 /** Built once per board read and shared by every chip and card. */

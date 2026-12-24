@@ -15,6 +15,7 @@ import { z } from "zod";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
+import { SEARCH_RESULTS_COPY, withCurrentSearchCopy } from "./search_results_grid.copy";
 import { SearchResultsGridRender } from "./search_results_grid.lazy";
 
 const schema = z.object({
@@ -29,10 +30,7 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  empty_state_message_i18n: {
-    en: "No products matched your search.",
-    ar: "لا توجد منتجات تطابق بحثك.",
-  },
+  empty_state_message_i18n: SEARCH_RESULTS_COPY.empty_state_message_i18n,
   cols_mobile: 2,
   cols_desktop: 4,
 };
@@ -49,6 +47,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["search"],
   schema,
   defaultProps,
+  withCurrentCopy: withCurrentSearchCopy,
   render: SearchResultsGridRender,
 };
 

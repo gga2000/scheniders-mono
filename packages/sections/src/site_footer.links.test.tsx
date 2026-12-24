@@ -47,15 +47,19 @@ function render(): string {
 
 /** The <ul> holding the flattened policy links. */
 function linkList(html: string): string {
-  const m = html.match(/<ul class="([^"]*grid-cols-2[^"]*|[^"]*space-y-0\.5[^"]*)"/);
+  const m = html.match(/<ul class="([^"]*space-y-0\.5[^"]*)"/);
   expect(m, "no link list in the footer markup").not.toBeNull();
   return m![1];
 }
 
 describe("site_footer — policy links on a phone", () => {
   it("pairs the links below sm and returns to one column above it", () => {
-    const cls = linkList(render());
-    expect(cls).toContain("grid-cols-2");
+    const html = render();
+    const cls = linkList(html);
+    // Two half-width links a row, the first one on the Arabic reading side.
+    expect(cls).toContain("flex-wrap");
+    expect(cls).toContain("flex-row-reverse");
+    expect(html).toMatch(/<li class="w-\[calc\(50%-0\.5rem\)\] sm:w-full/);
     // From `sm` up the footer is already a three-column grid; a second
     // column inside one of those columns would be too narrow.
     expect(cls).toContain("sm:block");
@@ -68,7 +72,7 @@ describe("site_footer — policy links on a phone", () => {
     // the class", which is what the first version of this asserted, and
     // which stayed green when the class was deleted.
     const html = render();
-    const start = html.search(/<ul class="[^"]*grid-cols-2/);
+    const start = html.search(/<ul class="[^"]*flex-wrap/);
     expect(start, "no paired link list").toBeGreaterThan(-1);
     const list = html.slice(start, html.indexOf("</ul>", start));
     const anchors = list.match(/<a\b[^>]*>/g) ?? [];

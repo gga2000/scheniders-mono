@@ -102,7 +102,7 @@ export function UnpaidOrders({ orders, total, totalPrime }: UnpaidOrdersProps) {
                                             title={dayFormat.format(new Date(order.day))}
                                             data-late={days > LATE_AFTER_DAYS || undefined}
                                         >
-                                            {t("fin.money.unpaid.row.age", { n: formatWhole(days), count: days })}
+                                            <bdi>{t("fin.money.unpaid.row.age", { n: formatWhole(days), count: days })}</bdi>
                                         </span>
                                         {" · "}
                                         {t(order.prime ? "fin.money.unpaid.row.prime" : "fin.money.unpaid.row.courier")}
@@ -118,7 +118,7 @@ export function UnpaidOrders({ orders, total, totalPrime }: UnpaidOrdersProps) {
             )}
             {folds && (
                 <button type="button" className={`${CARD_LINK} mt-2`} aria-expanded={open} onClick={() => setOpen((was) => !was)}>
-                    {open ? t("fin.money.unpaid.showLess") : t("fin.money.unpaid.showAll", { n: formatWhole(orders.length) })}
+                    <bdi>{open ? t("fin.money.unpaid.showLess") : t("fin.money.unpaid.showAll", { n: formatWhole(orders.length) })}</bdi>
                 </button>
             )}
             {anyLate && (

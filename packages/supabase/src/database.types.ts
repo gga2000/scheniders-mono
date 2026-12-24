@@ -1993,6 +1993,51 @@ export type Database = {
         }
         Relationships: []
       }
+      coupon_redemptions: {
+        Row: {
+          code_lower: string
+          created_at: string
+          id: string
+          order_id: string
+          phone_normalized: string
+          saved_iqd: number | null
+          tenant_id: string
+        }
+        Insert: {
+          code_lower: string
+          created_at?: string
+          id?: string
+          order_id: string
+          phone_normalized: string
+          saved_iqd?: number | null
+          tenant_id: string
+        }
+        Update: {
+          code_lower?: string
+          created_at?: string
+          id?: string
+          order_id?: string
+          phone_normalized?: string
+          saved_iqd?: number | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupon_redemptions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupon_redemptions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_filter_presets: {
         Row: {
           created_at: string
@@ -6713,6 +6758,7 @@ export type Database = {
           is_filler: boolean
           sell_unit: string | null
           unit_step: number | null
+          track_serials: boolean
           is_supply: boolean
           is_visible: boolean
           license_key_pattern: string | null
@@ -6777,6 +6823,7 @@ export type Database = {
           is_filler?: boolean
           sell_unit?: string | null
           unit_step?: number | null
+          track_serials?: boolean
           is_supply?: boolean
           is_visible?: boolean
           license_key_pattern?: string | null
@@ -6841,6 +6888,7 @@ export type Database = {
           is_filler?: boolean
           sell_unit?: string | null
           unit_step?: number | null
+          track_serials?: boolean
           is_supply?: boolean
           is_visible?: boolean
           license_key_pattern?: string | null
@@ -10323,6 +10371,8 @@ export type Database = {
         }
         Returns: number
       }
+      auth_invite_link_is_fresh: { Args: { p_token_hash: string }; Returns: boolean }
+      auth_mailbox_proven: { Args: { p_user_id: string }; Returns: boolean }
       book_slot: {
         Args: {
           _booking: Json
@@ -11114,6 +11164,20 @@ export type Database = {
         Returns: boolean
       }
       offer_insights: { Args: { _tenant_id: string }; Returns: Json }
+      offer_result_detail: {
+        Args: {
+          _from: string
+          _ids: string[]
+          _kind: string
+          _tenant_id: string
+          _to: string
+        }
+        Returns: Json
+      }
+      offer_results: {
+        Args: { _from: string; _tenant_id: string; _to: string }
+        Returns: Json
+      }
       offer_stats: {
         Args: { _since: string; _tenant_id: string }
         Returns: Json

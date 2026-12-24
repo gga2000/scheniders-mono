@@ -10,6 +10,7 @@ import {
 import { tenantMemberRoleFor } from "@/lib/tenant-member-role";
 import { withFailureReport } from "@/lib/job-monitor";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
+import { teamAddRefusal } from "@/lib/team-invite-limit";
 import { isTeamLimitError, teamLimitResponse } from "@/lib/team-invites";
 import { bearerStepUpSession, withSpentProof } from "@/lib/auth/step-up";
 import { adminStepUpRequired, proofToGiveRole } from "@/lib/auth/step-up-admin";
@@ -112,6 +113,9 @@ async function handlePOST(request: Request) {
         if (seatCount && seatCount.limit !== null && seatCount.used >= seatCount.limit) {
             return teamLimitResponse();
         }
+
+        const tooMany = await teamAddRefusal(resolvedTenantId, normalizedEmail);
+        if (tooMany) return tooMany;
 
         // A login made as admin is a new admin of the store: the admin making
         // it proves it is them first (lib/auth/step-up-admin.ts).

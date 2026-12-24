@@ -1,9 +1,8 @@
 // Strings of the redesigned reports page (/reports): the tabs, the dark band,
 // «وين راحت طلباتك», the alert strips and the insight cards. Merged into both
 // dictionaries like the Finances summary strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "reports.subtitle.hint": "An order counts on the day it arrived and on the day it is scheduled for, as on the Orders page.",
     "reports.tabs.label": "Report topics",
     "reports.tab.summary": "Summary",
@@ -96,7 +95,7 @@ const en: Record<string, string> = {
     "reports.team.col.member": "Member",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "reports.subtitle.hint": "الطلب ينحسب بيوم وصوله وباليوم المجدول إله، مثل صفحة الطلبات.",
     "reports.tabs.label": "أقسام التقارير",
     "reports.tab.summary": "الملخص",
@@ -202,7 +201,3 @@ const ar: Record<string, string> = {
     "reports.sources.other": "غيرها",
     "reports.team.col.member": "الموظف",
 };
-
-export function reportsSummaryTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

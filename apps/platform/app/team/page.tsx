@@ -185,7 +185,7 @@ export default function TeamPage() {
     if (!authLoading && !isAdmin) return <TeamAccessDenied />;
 
     return (
-        <div className="min-h-screen px-4 py-5 sm:p-6 max-w-7xl mx-auto space-y-6 pb-24">
+        <div className="min-h-screen px-4 py-5 sm:p-6 lg:px-8 max-w-[1480px] mx-auto space-y-6 pb-24">
             <TeamPageHeader
                 isConnected={isConnected}
                 refreshing={refreshing}
@@ -273,7 +273,7 @@ export default function TeamPage() {
                             {employeesAdapter.length >= 2 ? (
                                 <EmployeeComparison employees={employeesAdapter} />
                             ) : (
-                                <p className="text-center py-10 text-[#6B6B6B] dark:text-gray-400">{t("team.comparison.notEnough")}</p>
+                                <p className="text-center py-10 text-[#6B6B6B] dark:text-gray-400"><bdi>{t("team.comparison.notEnough")}</bdi></p>
                             )}
                         </PlanGate>
                     </motion.div>

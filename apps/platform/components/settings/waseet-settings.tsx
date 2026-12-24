@@ -182,7 +182,7 @@ export function WaseetSettingsPanel() {
                         <Truck className="h-5 w-5 text-cyan-700" />
                     </div>
                     <div>
-                        <h3 className="text-base font-bold">{t("waseet.title")}</h3>
+                        <h3 className="text-base font-bold"><bdi>{t("waseet.title")}</bdi></h3>
                         <p className="text-xs text-muted-foreground">{t("waseet.subtitle")}</p>
                     </div>
                 </div>
@@ -218,7 +218,7 @@ export function WaseetSettingsPanel() {
             <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-200">
                 <div>
                     <div className="text-sm font-semibold">{t("waseet.autoSync")}</div>
-                    <div className="text-xs text-muted-foreground">{t("waseet.autoSyncDesc")}</div>
+                    <div className="text-xs text-muted-foreground"><bdi>{t("waseet.autoSyncDesc")}</bdi></div>
                 </div>
                 <button
                     onClick={handleToggleSync}

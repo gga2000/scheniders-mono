@@ -60,7 +60,7 @@ export function BillingSettings() {
         return (
             <div className="flex items-center justify-center py-20 text-muted-foreground">
                 <Loader2 className="w-5 h-5 animate-spin me-2" />
-                {t("billing.loading")}
+                <bdi>{t("billing.loading")}</bdi>
             </div>
         );
     }
@@ -80,7 +80,8 @@ export function BillingSettings() {
         subscription?.status === "active" &&
         !hasPassed(subscription.current_period_end) &&
         !lock?.locked;
-    const mode: PlanMode = inTrial ? "trial" : paidMonth ? "paid" : "locked";
+    // A trial that ran out keeps status "trial" until it is paid; by then a plan is paid for now, not later.
+    const mode: PlanMode = inTrial && !(tenant?.trial_ends_at && hasPassed(tenant.trial_ends_at)) ? "trial" : paidMonth ? "paid" : "locked";
     const canChange = lock?.can_pay ?? false;
     const addonPlanKey = subscription ? (paidMonth ? subscription.plan : (subscription.pending_plan ?? subscription.plan)) : null;
     const addonPlan = allPlans.find((p) => p.plan === addonPlanKey) ?? null;
@@ -178,11 +179,11 @@ export function BillingSettings() {
                             )}
                             {plan && !exempt && (
                                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                                    {t("billing.wallet.pays", {
+                                    <bdi>{t("billing.wallet.pays", {
                                         amount: formatIQD(plan.order_price_iqd),
                                         wa: formatIQD(plan.whatsapp_message_price_iqd),
                                         waOffer: formatIQD(plan.whatsapp_marketing_price_iqd),
-                                    })}
+                                    })}</bdi>
                                 </p>
                             )}
                         </div>

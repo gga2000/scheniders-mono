@@ -35,7 +35,7 @@ export function FormatCard({
             {icon}
             <div className="text-center mt-1">
                 <div className={cn("text-sm font-medium", active ? "text-[var(--foreground)]" : "text-[var(--foreground-muted)]")}>{label}</div>
-                <div className="text-[10px] text-[var(--foreground-subtle)] mt-0.5 uppercase tracking-wide">{ext}</div>
+                <div className="text-[10px] text-[var(--foreground-muted)] mt-0.5 uppercase tracking-wide">{ext}</div>
             </div>
         </button>
     );

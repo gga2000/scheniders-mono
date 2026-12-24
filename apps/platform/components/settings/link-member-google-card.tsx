@@ -90,7 +90,7 @@ export function LinkMemberGoogleCard() {
                 <h3 className="text-base font-semibold text-foreground">{t("team.link.title")}</h3>
             </div>
             <p className="text-sm text-muted-foreground mb-5">
-                {t("team.link.desc")}
+                <bdi>{t("team.link.desc")}</bdi>
             </p>
 
             <div className="flex flex-col sm:flex-row gap-2.5">
@@ -111,14 +111,14 @@ export function LinkMemberGoogleCard() {
                     disabled={busy || !selected}
                     className="h-10 px-5 rounded-xl text-sm font-semibold text-white bg-[var(--button-success)] hover:bg-[var(--button-success-hover)] shadow-sm disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
                 >
-                    {busy ? t("team.link.generating") : t("team.link.generate")}
+                    <bdi>{busy ? t("team.link.generating") : t("team.link.generate")}</bdi>
                 </button>
             </div>
 
             {claimUrl && (
                 <div className="mt-4 rounded-xl border border-(--card-border) bg-background p-3">
                     <p className="text-xs text-muted-foreground mb-2">
-                        {t("team.link.hint")}
+                        <bdi>{t("team.link.hint")}</bdi>
                     </p>
                     <div className="flex items-center gap-2">
                         <code className="flex-1 text-xs text-foreground bg-(--card-bg) rounded-lg px-3 py-2 truncate">{claimUrl}</code>

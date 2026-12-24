@@ -83,9 +83,9 @@ export function SalaryOverviewCards({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: "easeOut" }}
             aria-label={t("payroll.overview.label")}
-            className="flex items-stretch bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl overflow-hidden divide-x divide-[var(--card-border)]"
+            className="flex max-xl:flex-wrap items-stretch bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl overflow-hidden divide-x divide-[var(--card-border)]"
         >
-            <div className="px-5 py-4 min-w-[240px]">
+            <div className="px-5 py-4 min-w-[240px] max-xl:flex-1">
                 <p className="text-xs text-muted mb-1">{t("payroll.overview.totalDue")}</p>
                 <p className="text-2xl font-bold text-foreground tabular-nums tracking-tight leading-tight">
                     <bdi>{fmtNumber(totalDue)} <span className="text-sm font-medium text-muted">{iqd}</span></bdi>
@@ -103,7 +103,7 @@ export function SalaryOverviewCards({
             <Figure label={t("payroll.overview.advances")} value={`${fmtNumber(totalPendingAdvances)} ${iqd}`} onClick={onAdvancesClick} />
             <Figure label={t("payroll.overview.penalties")} value={`${fmtNumber(totalPendingPenalties)} ${iqd}`} onClick={onPenaltiesClick} />
 
-            <div className="flex-1 px-5 py-4 min-w-0">
+            <div className="flex-1 px-5 py-4 min-w-0 max-xl:basis-full max-xl:border-t max-xl:border-[var(--card-border)]">
                 <p className="text-xs text-muted mb-1.5">
                     <bdi>{t("payroll.overview.ordersTitle", { count: fmtNumber(breakdown.completedTotal) })}</bdi>
                 </p>

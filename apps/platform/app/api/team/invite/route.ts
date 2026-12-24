@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { assertNotBlocked, blockedResponseBody, TenantBlockedError } from "@/lib/restrictions";
 import { sendTeamInviteEmail } from "@/lib/team-invite-email";
+import { teamAddRefusal } from "@/lib/team-invite-limit";
 import { withFailureReport } from "@/lib/job-monitor";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
 import { normalizeIraqiPhone } from "@/lib/order-utils";
@@ -125,6 +126,9 @@ async function handlePOST(request: Request) {
 
         const refused = await adminGate(caller, tenantId);
         if (refused) return refused;
+
+        const tooMany = await teamAddRefusal(tenantId, email || phone);
+        if (tooMany) return tooMany;
 
         // An admin invite needs the inviting admin's fresh proof (lib/auth/step-up-admin.ts).
         const proof = await proofToGiveRole(admin, caller.session, role, stepUpTokenOf(body));
@@ -272,6 +276,9 @@ async function handlePATCH(request: Request) {
         if (invite.status !== "pending") {
             return NextResponse.json({ error: "This invite is no longer pending" }, { status: 409 });
         }
+
+        const tooMany = await teamAddRefusal(invite.tenant_id, invite.email ?? invite.phone ?? invite.id);
+        if (tooMany) return tooMany;
 
         const body: unknown = await request.json().catch(() => null);
         const proof = await proofToGiveRole(admin, caller.session, String(invite.role ?? ""), stepUpTokenOf(body));

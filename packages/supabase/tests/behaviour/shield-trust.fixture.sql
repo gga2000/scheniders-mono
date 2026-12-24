@@ -111,3 +111,19 @@ CREATE FUNCTION shield.phone_key(p_norm text) RETURNS bytea LANGUAGE sql STABLE 
       FROM vault.decrypted_secrets s
      WHERE s.name = 'shield_phone_pepper';
 $$;
+
+-- What shield_lookup reads besides the ledger.
+CREATE TABLE shield.lookup_log (
+    tenant_id uuid NOT NULL,
+    phones integer NOT NULL,
+    at timestamptz NOT NULL DEFAULT now()
+);
+CREATE VIEW public.customer_trust AS
+    SELECT DISTINCT o.tenant_id, public.normalize_phone_for_search(o.phone) AS phone
+      FROM public.orders o WHERE o.phone IS NOT NULL AND o.deleted_at IS NULL;
+CREATE FUNCTION public.tenant_has_feature(_tenant_id uuid, _feature text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
+-- shield.compute is a SQL function, so this must exist before the migration;
+-- shield-trust.functions loads the newest copy on top.
+CREATE FUNCTION public.tenant_is_demo(_tenant_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
+    SELECT COALESCE((SELECT t.is_demo FROM public.tenants t WHERE t.id = _tenant_id), false)
+$$;

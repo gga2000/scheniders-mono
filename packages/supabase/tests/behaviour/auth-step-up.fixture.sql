@@ -26,6 +26,7 @@ CREATE TABLE auth.users (
     email_confirmed_at timestamptz,
     phone_confirmed_at timestamptz,
     confirmation_token character varying(255),
+    confirmation_sent_at timestamptz,
     raw_app_meta_data jsonb,
     updated_at timestamptz
 );

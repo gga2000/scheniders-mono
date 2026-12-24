@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPullList, pullPieces } from "@/lib/packing/pull-list";
-import { barcodeKey, classifyProductScan, findDeskOrder, packLines, packVerifiedBy, stillOnDesk } from "@/lib/packing/pack-scan";
+import { barcodeKey, classifyProductScan, findDeskOrder, packLines, serialsLeft, serialTaken, serialTarget, serialWrites, startSerials, packVerifiedBy, stillOnDesk } from "@/lib/packing/pack-scan";
 import { readOrderPacks, summarizePacks, type OrderPack } from "@/lib/packing/order-packs";
 import { pullListDocument } from "@/lib/packing/pull-list-print";
 import type { StockTodayItem } from "@/lib/orders/stock-today";
@@ -155,5 +155,49 @@ describe("pullListDocument", () => {
         expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
         expect(html).not.toContain("<b>x</b>");
         expect(html).toContain("علبة مفتوحة");
+    });
+});
+
+describe("serial numbers at packing", () => {
+    const order = {
+        items: [
+            item({ name: "Phone", product_id: "phone", quantity: 2 }),
+            item({ name: "Case", product_id: "case" }),
+        ],
+    };
+    const lines = packLines(order, new Map([["case", "111"]]), new Set(["phone"]));
+    const [phone, cover] = lines;
+
+    it("asks only for the tracked product, one number per piece", () => {
+        expect(lines.map((l) => l.serials)).toEqual([true, false]);
+        expect(serialsLeft(phone, new Map())).toBe(2);
+        expect(serialsLeft(phone, new Map([[phone.key, ["A"]]]))).toBe(1);
+        expect(serialsLeft(cover, new Map())).toBe(0);
+    });
+
+    it("takes a number before the photo tap when only one tracked line waits and it has no barcode", () => {
+        expect(serialTarget(lines, new Set(), new Map())?.key).toBe(phone.key);
+        const withBarcode = packLines(order, new Map([["phone", "222"]]), new Set(["phone"]));
+        expect(serialTarget(withBarcode, new Set(), new Map())).toBeNull();
+        expect(serialTarget(withBarcode, new Set([withBarcode[0].key]), new Map())?.key).toBe(withBarcode[0].key);
+        const twoPhones = packLines(order, new Map(), new Set(["phone", "case"]));
+        expect(serialTarget(twoPhones, new Set(), new Map())).toBeNull();
+    });
+
+    it("sees the same number typed another way", () => {
+        expect(serialTaken("sn 1-a", new Map([[phone.key, ["SN1A"]]]))).toBe(true);
+        expect(serialTaken("SN2", new Map([[phone.key, ["SN1A"]]]))).toBe(false);
+    });
+
+    it("starts from the numbers already on the order and writes one list per product", () => {
+        const open = packLines(
+            { items: [item({ name: "Phone", product_id: "phone" }), item({ name: "Phone", product_id: "phone", is_open_box: true })] },
+            new Map(),
+            new Set(["phone"]),
+        );
+        const saved = ["A", "B"].map((serial) => ({ order_id: "o", product_id: "phone", variant_id: null, serial, added_at: "" }));
+        const start = startSerials(open, saved);
+        expect(open.map((l) => start.get(l.key))).toEqual([["A"], ["B"]]);
+        expect(serialWrites(open, start)).toEqual([{ productId: "phone", variantId: null, serials: ["A", "B"] }]);
     });
 });

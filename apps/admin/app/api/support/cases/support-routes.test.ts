@@ -52,6 +52,10 @@ vi.mock("@/lib/admin-supabase", () => ({
   resolveAdminRole: vi.fn(),
 }));
 
+let limited: Response | null = null;
+const staffRateLimit = vi.fn(async (_userId: string, _step: string) => limited);
+vi.mock("@/lib/staff-rate-limit", () => ({ staffRateLimit }));
+
 vi.mock("@/lib/admin-env", () => ({
   env: {
     NEXT_PUBLIC_SUPABASE_URL: "https://db.test",
@@ -75,6 +79,8 @@ beforeEach(() => {
   dbCalls.length = 0;
   dbQueue.length = 0;
   dbResult = { data: null, error: null };
+  limited = null;
+  staffRateLimit.mockClear();
 });
 
 function req(pathname: string, method: string, token: string | null, body?: unknown): NextRequest {
@@ -1301,6 +1307,33 @@ describe("one conversation and its shop card", () => {
     expect(selected("tenants")).toEqual(expect.arrayContaining(["is_demo", "status", "restrictions", "trial_ends_at"]));
   });
 
+  // Read oldest first, a conversation past the 500 message cap never showed the newest ones.
+  it("reads the newest messages and notes, and answers them oldest first", async () => {
+    const message = (id: string, at: string) => ({ id, case_id: CASE_ID, sender_kind: "merchant", sender_name: "Owner", body: id, context: {}, created_at: at });
+    dbQueue.push(
+      { data: { id: CASE_ID, tenant_id: TENANT, status: "waiting_us", reason: null }, error: null },
+      { data: [message("new", "2026-12-24T10:00:00Z"), message("old", "2026-12-24T09:00:00Z")], error: null },
+      { data: [{ id: "n2" }, { id: "n1" }], error: null },
+      { data: { id: TENANT, business_name: "kut", identity_name: null, plan: "starter", status: "active", is_demo: false }, error: null },
+      { data: { balance_iqd: "0" }, error: null },
+      { data: SUBSCRIPTION, error: null },
+      { data: null, error: null, count: 0 },
+      { data: null, error: null, count: 0 },
+      { data: null, error: null, count: 0 },
+      { data: [], error: null },
+      { data: [], error: null },
+      { data: null, error: null },
+      { data: [], error: null },
+    );
+    const answer = await (await get()).json();
+    expect(answer.messages.map((m: { id: string }) => m.id)).toEqual(["old", "new"]);
+    expect(answer.notes.map((n: { id: string }) => n.id)).toEqual(["n1", "n2"]);
+    for (const table of ["support_messages", "support_case_notes"]) {
+      const at = dbCalls.findIndex((c) => c.method === "from" && c.args[0] === table);
+      expect(dbCalls.slice(at, at + 6)).toContainEqual({ method: "order", args: ["created_at", { ascending: false }] });
+    }
+  });
+
   it("answers 404 for a conversation that does not exist, and reads no shop", async () => {
     dbQueue.push({ data: null, error: null }, { data: [], error: null }, { data: [], error: null });
     const res = await get();
@@ -1490,5 +1523,31 @@ describe("support writes whose database answer was lost", () => {
     const res = await (await import("../notices/route")).GET(req("/api/support/notices", "GET", "support"));
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toContain("SECRET");
+  });
+});
+
+describe("messages that ring merchants have a limit per staff login (security audit, 24 Dec)", () => {
+  const sends = {
+    "support-reply": () => post("support", { action: "reply", body: "Salam" }),
+    "support-start": async () =>
+      (await import("../needs-us/route")).POST(
+        req("/api/support/needs-us", "POST", "support", withId({ tenantId: TENANT, body: "Salam" })),
+      ),
+    "support-notice": async () =>
+      (await import("../notices/route")).POST(
+        req("/api/support/notices", "POST", "support", withId({ body: "Prime is slow today", hours: 4 })),
+      ),
+  };
+
+  it.each(Object.entries(sends))("%s: past the limit nothing is sent", async (step, send) => {
+    limited = new Response(JSON.stringify({ error: "Too many" }), { status: 429 });
+    expect((await send()).status).toBe(429);
+    expect(staffRateLimit).toHaveBeenCalledWith(SUPPORT_ID, step);
+    expect(rpcCall()).toBeUndefined();
+  });
+
+  it("solving a conversation is not counted", async () => {
+    await post("support", { action: "solve", reason: "orders" });
+    expect(staffRateLimit).not.toHaveBeenCalled();
   });
 });

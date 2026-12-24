@@ -24,6 +24,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * and only the search is set: the date range and status chip the merchant was
  * using stay as they were, so clearing the search returns to that view.
  *
+ * And `/orders?new=1` — "New order" in the top search: opens the New order window.
+ *
  * The parameter is then removed from the URL, so following the same link again
  * — after the search box was cleared — applies it again rather than being a
  * no-op on an unchanged URL.
@@ -34,6 +36,7 @@ export function OrderSearchParamSync() {
     const router = useRouter();
     const term = searchParams.get("search");
     const orderId = searchParams.get("order");
+    const newOrder = searchParams.get("new") === "1";
     const { setFilters, filtersSettled } = useOrdersContext();
     const { t } = useLanguage();
     // The id last opened from the URL. Removing the parameter re-runs the
@@ -51,6 +54,15 @@ export function OrderSearchParamSync() {
         const query = rest.toString();
         router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     }, [term, filtersSettled, setFilters, searchParams, pathname, router]);
+
+    useEffect(() => {
+        if (!newOrder || pathname !== "/orders") return;
+        useOrderStore.getState().setIsCreateModalOpen(true);
+        const rest = new URLSearchParams(searchParams.toString());
+        rest.delete("new");
+        const query = rest.toString();
+        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    }, [newOrder, searchParams, pathname, router]);
 
     useEffect(() => {
         if (!orderId) {

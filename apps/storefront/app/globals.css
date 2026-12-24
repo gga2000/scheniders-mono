@@ -136,6 +136,12 @@ dd,
   font-variation-settings: "FILL" 1;
 }
 
+/* The order was tapped before the page's scripts arrived; it is sent as soon
+   as they do (sections helpers/early-form.ts). */
+form[data-early-submit] [type="submit"] {
+  opacity: 0.6;
+}
+
 /* The signature chunky-bordered card with hard offset shadow */
 .bento-card {
   border: var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a);
@@ -568,16 +574,25 @@ html[data-deal-cover]::before {
   }
 }
 
+/* A picture that failed to load (components/broken-image-guard): a quiet
+   picture glyph on the kit's own ground, never the browser's broken icon. */
+img[data-broken] {
+  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='15' rx='2.5'/%3E%3Ccircle cx='8.5' cy='10' r='1.6'/%3E%3Cpath d='m4 17 5-4.5 3.5 3 3-2.5 4.5 4'/%3E%3C/svg%3E");
+  object-fit: none;
+  background-color: var(--bk-surface-alt, #f7f4ee);
+}
+
 /* Cart and checkout on computer screens (lg): the cart lines / delivery
    form and the order summary side by side, the summary staying in view.
    The page sections are siblings under the store root, so the root becomes
    the grid on these two pages only; every other child (bars, header,
    footer) keeps the full width. Arabic and Kurdish read from the right, so
    the main column sits on the right there. `dense` lets the summary take
-   the row beside the lines whichever side it sits on. Phones are untouched. */
+   the row beside the lines whichever side it sits on. An empty cart draws no
+   summary, so the page stays one column. Phones are untouched. */
 @media (min-width: 1024px) {
-  [data-store-root]:has(> div > [data-section-type="cart_summary"]),
-  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]) {
+  [data-store-root]:has(> div > [data-section-type="cart_summary"]:not(:empty)),
+  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]:not(:empty)) {
     display: grid;
     grid-auto-flow: row dense;
     align-content: start;
@@ -588,8 +603,8 @@ html[data-deal-cover]::before {
       [side-start] minmax(0, 25.5rem) [side-end]
       minmax(1rem, 1fr) [full-end];
   }
-  [data-store-root]:is(:lang(ar), :lang(ckb), :lang(ku)):has(> div > [data-section-type="cart_summary"]),
-  [data-store-root]:is(:lang(ar), :lang(ckb), :lang(ku)):has(> div > [data-section-type="checkout_order_summary"]) {
+  [data-store-root]:is(:lang(ar), :lang(ckb), :lang(ku)):has(> div > [data-section-type="cart_summary"]:not(:empty)),
+  [data-store-root]:is(:lang(ar), :lang(ckb), :lang(ku)):has(> div > [data-section-type="checkout_order_summary"]:not(:empty)) {
     grid-template-columns:
       [full-start] minmax(1rem, 1fr)
       [side-start] minmax(0, 25.5rem) [side-end]
@@ -597,25 +612,25 @@ html[data-deal-cover]::before {
       [main-start] minmax(0, 44rem) [main-end]
       minmax(1rem, 1fr) [full-end];
   }
-  [data-store-root]:has(> div > [data-section-type="cart_summary"]) > *,
-  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]) > * {
+  [data-store-root]:has(> div > [data-section-type="cart_summary"]:not(:empty)) > *,
+  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]:not(:empty)) > * {
     grid-column: full;
     min-width: 0;
   }
   [data-store-root] > div:has(> [data-section-type="cart_line_items"]),
-  [data-store-root]:has(> div > [data-section-type="cart_summary"]) > div:has(> [data-section-type="trust_strip"]),
-  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]) > div:has(> [data-section-type="trust_strip"]),
+  [data-store-root]:has(> div > [data-section-type="cart_summary"]:not(:empty)) > div:has(> [data-section-type="trust_strip"]),
+  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]:not(:empty)) > div:has(> [data-section-type="trust_strip"]),
   [data-store-root] > div:has(> [data-section-type="checkout_form"]) {
     grid-column: main;
   }
   /* In the main column a trust strip keeps the phone gutter, so its pills
      line up with the cart lines' card instead of sitting 1rem further in. */
-  [data-store-root]:has(> div > [data-section-type="cart_summary"]) > div > [data-section-type="trust_strip"] > section,
-  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]) > div > [data-section-type="trust_strip"] > section {
+  [data-store-root]:has(> div > [data-section-type="cart_summary"]:not(:empty)) > div > [data-section-type="trust_strip"] > section,
+  [data-store-root]:has(> div > [data-section-type="checkout_order_summary"]:not(:empty)) > div > [data-section-type="trust_strip"] > section {
     padding-inline: 1rem;
   }
-  [data-store-root] > div:has(> [data-section-type="cart_summary"]),
-  [data-store-root] > div:has(> [data-section-type="checkout_order_summary"]) {
+  [data-store-root] > div:has(> [data-section-type="cart_summary"]:not(:empty)),
+  [data-store-root] > div:has(> [data-section-type="checkout_order_summary"]:not(:empty)) {
     grid-column: side;
     grid-row: span 2;
     align-self: start;

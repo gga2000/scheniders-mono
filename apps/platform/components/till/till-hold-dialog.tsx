@@ -161,11 +161,11 @@ export function TillHoldDialog({
                         disabled={!ready}
                         className={cn("h-14 w-full rounded-2xl text-base font-bold", INK_BUTTON, "disabled:bg-[var(--card-border)] disabled:text-foreground/70 dark:disabled:bg-white/10 dark:disabled:text-white/70")}
                     >
-                        {hold.isPending
+                        <bdi>{hold.isPending
                             ? t("till.hold.saving")
                             : name.trim()
                               ? t("till.hold.keep", { n: pieces, name: name.trim() })
-                              : t("till.hold.needName")}
+                              : t("till.hold.needName")}</bdi>
                     </button>
                 </div>
             </DialogContent>

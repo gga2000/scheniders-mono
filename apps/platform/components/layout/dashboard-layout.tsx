@@ -83,10 +83,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     // (lib/computer-setup-gate.ts): ComputerSetupGate shows that screen in
     // place of the app until the basics are done. Everyone else: the app.
     if (isImmersivePage) {
+        // `data-fills-window`: these pages scroll inside themselves, so the
+        // guide's cards add no room under them (guide-room.ts). That room made
+        // the editor slide up and hid its publish bar.
         return (
             <ComputerSetupGate>
             <PageGuard>
-                <div className="flex h-screen flex-col bg-background text-foreground">
+                <div data-fills-window="" className="flex h-screen flex-col bg-background text-foreground">
                     <div className="shrink-0">
                         <TrialBanner />
                         <TenantPausedBanner />

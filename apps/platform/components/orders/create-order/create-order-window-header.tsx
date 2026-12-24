@@ -27,7 +27,7 @@ export function CreateOrderWindowHeader({ m, onClose }: { m: CreateOrderModel; o
 
     return (
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--card-border)] px-6 py-3.5">
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2">
                 <span aria-hidden="true" className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", SECTION_TONE.products)}>
                     <Package className="h-[18px] w-[18px]" />
                 </span>
@@ -42,7 +42,7 @@ export function CreateOrderWindowHeader({ m, onClose }: { m: CreateOrderModel; o
                             aria-checked={orderType === type}
                             onClick={() => handleOrderTypeChange(type)}
                             className={cn(
-                                "inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold transition-colors",
+                                "inline-flex h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-semibold transition-colors",
                                 orderType === type
                                     ? "bg-[var(--card-bg)] text-green-700 shadow-[0_1px_3px_rgba(0,0,0,0.12)] dark:text-green-400"
                                     : "text-muted hover:text-foreground",
