@@ -60,6 +60,8 @@ export function RowCardWho({ customer }: { customer: PaginatedCustomer }) {
                 {/* A real link, so a profile opens in a new tab; a plain click opens the drawer. */}
                 <Link
                     href={`/customers/${encodeURIComponent(customer.phone)}`}
+                    // A plain click opens the window instead; only "open in a new tab" uses the page.
+                    prefetch={false}
                     onClick={(e) => {
                         if (e.metaKey || e.ctrlKey || e.shiftKey) { e.stopPropagation(); return; }
                         e.preventDefault();

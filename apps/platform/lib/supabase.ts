@@ -2,6 +2,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import { env } from '@/lib/env';
 import { diag } from '@/lib/diag';
 import { perfTrace } from '@/lib/perf-trace';
+import { togetherFetch } from '@/lib/together';
 import { noteServerAnswered, noteServerUnreachable, setConnectionProbe } from '@/lib/connection';
 
 // =============================================
@@ -89,6 +90,9 @@ export function supabaseTimeoutReason(timeoutMs = SUPABASE_FETCH_TIMEOUT_MS): DO
 /** Statuses the gateway gives when nothing behind it answered: the line is up, the server is not. */
 const NO_ANSWER_STATUSES = new Set([502, 503, 504, 522, 523, 524]);
 
+/** Sends the reads of one moment as one request to our own address. */
+const sendTogether = togetherFetch(env.NEXT_PUBLIC_SUPABASE_URL);
+
 /** Every Supabase request of this browser: never cached, never hanging, and telling lib/connection how it went. */
 const supabaseFetch: typeof fetch = (url, options) => {
     const _t = performance.now();
@@ -110,7 +114,8 @@ const supabaseFetch: typeof fetch = (url, options) => {
     diag.log(`[Supabase:Fetch] START url=${shortUrl} method=${options?.method ?? 'GET'}`);
     const traceId = perfTrace.requestStart(urlStr, options);
 
-    return fetch(url, { ...options, signal: controller.signal, cache: 'no-store' as RequestCache })
+    const init: RequestInit = { ...options, signal: controller.signal, cache: 'no-store' };
+    return (typeof url === 'string' ? sendTogether(url, init) : fetch(url, init))
         .then(response => {
             if (NO_ANSWER_STATUSES.has(response.status)) noteServerUnreachable();
             else noteServerAnswered();
