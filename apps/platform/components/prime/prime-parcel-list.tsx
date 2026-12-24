@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, MessageSquareText, RotateCw } from "lucide-react";
+import { ChevronDown, MessageCircle, MessageSquareText, RotateCw } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { PrimeBoardData } from "@/hooks/use-prime-board";
+import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
+import { primeCustomerLine } from "@/lib/prime/customer-line";
 import type { PrimeBoardList, PrimeNeedReason } from "@/lib/prime/board";
 import { primeChipState } from "@/lib/prime/chip-state";
 import { primeReasonNote, primeTrack } from "@/lib/prime/track";
@@ -76,6 +78,8 @@ export function PrimeParcelList({
                         const days = Math.floor((data.readAt - Date.parse(since)) / DAY_MS);
                         const primeSays = primeReasonText(primeReasonNote(view), t);
                         const detail = reason === "stuck" ? t("prime.page.stuckFor", { count: days }) : (primeSays ?? view.stepName ?? primeWhen(since, t, language));
+                        // Out with the driver today: one tap tells the customer to keep their phone on (idea k1).
+                        const tell = list === "arriving_today" && order.phone !== "" ? primeCustomerLine(view, order, data.cash.get(orderId) ?? 0, t, language, data.readAt) : null;
                         const isOpen = open?.orderId === orderId;
                         return (
                             <li key={orderId} data-prime-parcel={orderId} className="border-t border-[#F0EDE7] first:border-t-0 dark:border-white/10">
@@ -109,6 +113,11 @@ export function PrimeParcelList({
                                         <button type="button" onClick={() => onAskPrime(orderId)} className={button}>
                                             <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
                                             {t("prime.page.askPrime")}
+                                        </button>
+                                    ) : tell ? (
+                                        <button type="button" data-prime-tell-row onClick={() => openWhatsAppChat(order.phone, tell, t)} className={button}>
+                                            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                            {t("prime.tell.button")}
                                         </button>
                                     ) : (
                                         <span />

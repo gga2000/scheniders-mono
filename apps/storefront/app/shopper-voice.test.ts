@@ -39,6 +39,7 @@ const FILES = [
   "app/api/newsletter/route.ts",
   "lib/tenant-order-gate.ts",
   "lib/coupon-limits.ts",
+  "components/storefront/AddressForm.tsx",
 ] as const;
 
 /** The sections a shopper fills in to order, sign up and track, by their

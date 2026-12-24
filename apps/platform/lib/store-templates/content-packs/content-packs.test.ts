@@ -114,16 +114,16 @@ describe("content packs", () => {
     });
 
     it("overlays a pack onto a generic direction: copy changes, structure stays", () => {
-        const kinetic = required(getStoreTemplate("kinetic_ink"), "kinetic_ink");
-        const before = applyStoreTemplate(emptyStoreConfigV2(), kinetic);
-        const cfg = applyStoreTemplate(emptyStoreConfigV2(), kinetic);
+        const softLight = required(getStoreTemplate("soft_light"), "soft_light");
+        const before = applyStoreTemplate(emptyStoreConfigV2(), softLight);
+        const cfg = applyStoreTemplate(emptyStoreConfigV2(), softLight);
         applyContentPack(cfg, resolveContentPack("coffee"));
         const home = required(cfg.pages.find((p) => p.page_id === "home"), "home page");
         const homeBefore = required(before.pages.find((p) => p.page_id === "home"), "home page before");
         expect(home.sections.map((s) => s.type)).toEqual(homeBefore.sections.map((s) => s.type));
-        const hero = baseOf(required(home.sections.find((s) => s.type === "hero_image"), "hero_image"));
-        const heroBefore = baseOf(required(homeBefore.sections.find((s) => s.type === "hero_image"), "hero_image before"));
-        expect(hero.title_i18n).toEqual(resolveContentPack("coffee").hero.headline_i18n);
+        const hero = baseOf(required(home.sections.find((s) => s.type === "hero_card_float"), "hero_card_float"));
+        const heroBefore = baseOf(required(homeBefore.sections.find((s) => s.type === "hero_card_float"), "hero_card_float before"));
+        expect(hero.headline_i18n).toEqual(resolveContentPack("coffee").hero.headline_i18n);
         expect(hero.image_url).toEqual(heroBefore.image_url);
         // Fabricated social proof is gone.
         const reviews = home.sections.find((s) => s.type === "testimonials_carousel");

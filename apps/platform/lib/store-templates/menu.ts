@@ -180,7 +180,7 @@ function buildMenu(): StoreTemplate {
         },
         brand_kit: {
             colors: {
-                primary: "#5f7f22",
+                primary: "#5b7a20",
                 secondary: "#3b2416",
                 accent: "#f2b544",
                 surface: "#fff9ef",

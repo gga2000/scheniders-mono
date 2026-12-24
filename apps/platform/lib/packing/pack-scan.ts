@@ -1,5 +1,6 @@
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { labelReceiptNumber } from "@/lib/dispatch-label";
+import { needsSerials, serialKey, serialsByLine, type OrderSerial } from "@/lib/serials/serials";
 import type { Order, OrderItem } from "@/types/order";
 
 /**
@@ -9,7 +10,8 @@ import type { Order, OrderItem } from "@/types/order";
  * A parcel is opened by its label (barcode, QR or the typed receipt number).
  * Each product line is then confirmed by the product's own barcode, or, for a
  * product the shop gave no barcode, by tapping its photo. A code that is a
- * barcode but not one of the parcel's is a wrong product.
+ * barcode but not one of the parcel's is a wrong product. A product the shop
+ * tracks by serial number then takes one number per piece before it closes.
  */
 
 /** Product id (or `product:variant`) to its barcode, for the products that have one. */
@@ -30,9 +32,13 @@ export interface PackLine {
     giftWrap: boolean;
     /** The product's barcode; null means it is confirmed by tapping its photo. */
     barcode: string | null;
+    productId: string | null;
+    variantId: string | null;
+    /** Every piece takes its serial number (lib/serials/serials.ts). */
+    serials: boolean;
 }
 
-type LineItem = Pick<OrderItem, "name" | "quantity" | "product_id" | "variant_id" | "variant_name" | "image_url" | "is_open_box" | "gift_wrap">;
+type LineItem = Pick<OrderItem, "name" | "quantity" | "product_id" | "variant_id" | "variant_name" | "image_url" | "is_open_box" | "gift_wrap" | "unit" | "unit_step">;
 
 function barcodeOf(item: LineItem, book: BarcodeBook): string | null {
     if (!item.product_id) return null;
@@ -41,7 +47,7 @@ function barcodeOf(item: LineItem, book: BarcodeBook): string | null {
 }
 
 /** The lines a packer confirms for this order, in the order they are written on it. */
-export function packLines(order: Pick<Order, "items">, book: BarcodeBook): PackLine[] {
+export function packLines(order: Pick<Order, "items">, book: BarcodeBook, tracked: ReadonlySet<string> = new Set()): PackLine[] {
     return mergeOrderItems(order.items as LineItem[]).map((item, index) => ({
         key: `${index}:${item.product_id ?? item.name}:${item.variant_id ?? ""}`,
         name: item.name,
@@ -51,7 +57,57 @@ export function packLines(order: Pick<Order, "items">, book: BarcodeBook): PackL
         openBox: item.is_open_box === true,
         giftWrap: item.gift_wrap === true,
         barcode: barcodeOf(item, book),
+        productId: item.product_id ?? null,
+        variantId: item.variant_id ?? null,
+        serials: needsSerials(item, tracked),
     }));
+}
+
+/** The numbers taken so far, by line key. */
+export type ParcelSerials = ReadonlyMap<string, readonly string[]>;
+
+/** How many of this line's pieces still have no number. */
+export function serialsLeft(line: PackLine, serials: ParcelSerials): number {
+    return line.serials ? Math.max(0, line.quantity - (serials.get(line.key)?.length ?? 0)) : 0;
+}
+
+/** Numbers already written on the order (in the order window, or before an undo), put back on their lines. */
+export function startSerials(lines: readonly PackLine[], rows: readonly OrderSerial[]): ParcelSerials {
+    const asLines = lines.map((line) => ({ product_id: line.productId, variant_id: line.variantId, quantity: line.quantity }));
+    const { byLine } = serialsByLine(asLines, rows);
+    return new Map(lines.flatMap((line, index) => (line.serials ? [[line.key, byLine[index]] as const] : [])));
+}
+
+/**
+ * The line a scanned number belongs to: the confirmed one still short of
+ * numbers. Before anything is confirmed, a number is taken only when a single
+ * tracked line waits and it has no barcode to scan first; otherwise the code
+ * could be a wrong product's barcode, or either of two phones.
+ */
+export function serialTarget(lines: readonly PackLine[], confirmed: ReadonlySet<string>, serials: ParcelSerials): PackLine | null {
+    const short = lines.filter((line) => serialsLeft(line, serials) > 0);
+    const ready = short.find((line) => confirmed.has(line.key));
+    if (ready) return ready;
+    return short.length === 1 && short[0].barcode === null ? short[0] : null;
+}
+
+/** Whether this number is already on a piece of the open parcel. */
+export function serialTaken(serial: string, serials: ParcelSerials): boolean {
+    const key = serialKey(serial);
+    return [...serials.values()].some((list) => list.some((s) => serialKey(s) === key));
+}
+
+/** What to write per product and size: two lines of one product are one list. */
+export function serialWrites(lines: readonly PackLine[], serials: ParcelSerials): { productId: string; variantId: string | null; serials: string[] }[] {
+    const out = new Map<string, { productId: string; variantId: string | null; serials: string[] }>();
+    for (const line of lines) {
+        if (!line.serials || !line.productId) continue;
+        const key = barcodeKey(line.productId, line.variantId);
+        const entry = out.get(key) ?? { productId: line.productId, variantId: line.variantId, serials: [] };
+        entry.serials.push(...(serials.get(line.key) ?? []));
+        out.set(key, entry);
+    }
+    return [...out.values()];
 }
 
 /** How a finished parcel was confirmed: all by barcode, or at least one line by its photo. */

@@ -108,6 +108,9 @@ const openRow = (fields: Record<string, unknown> = {}) => ({
     outcome: "not_linked",
     prime_shops: null,
     kind: "existing",
+    new_name: null,
+    new_state: null,
+    new_shop_name: null,
     new_login_id: null,
     approved_at: null,
     prime_login_id: null,
@@ -466,6 +469,8 @@ describe("the code that proves the account (D-01)", () => {
 
 describe("POST /api/prime/link with a new account", () => {
     const account = { name: "متجر سارة", phone: "+964 770 123 4567", state: "BGD", loginId: "sara_shop", password: "pass-1234" };
+    /** What our team approved: the same person and shop as `account`. */
+    const approvedDetails = { prime_phone: "07701234567", new_name: "متجر سارة", new_state: "BGD", new_shop_name: "متجر سارة" };
     const write = (table: string) => fake.calls.find((c) => c.table === table && c.op !== "select");
 
     it("saves the password sealed and waits for our team, without asking Prime", async () => {
@@ -509,8 +514,19 @@ describe("POST /api/prime/link with a new account", () => {
     });
 
     it("a login Prime refused goes again as approved, with the new login", async () => {
-        state.open = openRow({ kind: "new", new_login_id: "sara_shop", approved_at: "2026-11-26T18:00:00Z", outcome: "login_taken" });
+        state.open = openRow({ kind: "new", ...approvedDetails, new_login_id: "sara_shop", approved_at: "2026-11-26T18:00:00Z", outcome: "login_taken" });
         expect((await post({ newAccount: { ...account, loginId: "sara_shop2" } })).status).toBe(200);
         expect(write("prime_link_requests")?.payload).toMatchObject({ new_login_id: "sara_shop2", approved_at: "2026-11-26T18:00:00Z", outcome: null });
+    });
+
+    it.each([
+        ["name", { name: "Someone Else" }],
+        ["phone", { phone: "07801234567" }],
+        ["shop", { shopName: "Another shop" }],
+        ["governorate", { state: "BAS" }],
+    ])("a changed %s after a refused login waits for our team again", async (_what, change) => {
+        state.open = openRow({ kind: "new", ...approvedDetails, new_login_id: "sara_shop", approved_at: "2026-11-26T18:00:00Z", outcome: "login_taken" });
+        expect((await post({ newAccount: { ...account, ...change } })).status).toBe(200);
+        expect(write("prime_link_requests")?.payload).toMatchObject({ approved_at: null, outcome: "awaiting_approval" });
     });
 });

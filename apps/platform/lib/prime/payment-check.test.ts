@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrimeClient, PrimePaymentReceipt } from "./client";
 import type { PrimeStatement, PrimeStatementRow } from "./statement";
-import { acceptPrimePrice, approvePrimePayment, loadPrimeApprovals } from "./payment-check";
+import { acceptPrimePrice, approvePrimePayment, isOwnPrimePayment, loadPrimeApprovals } from "./payment-check";
 
 const statement = vi.hoisted(() => ({ current: null as PrimeStatement | null }));
 
@@ -192,6 +192,15 @@ describe("acceptPrimePrice", () => {
         });
         // Only this tenant's order, and only the version that was read.
         expect(update?.filters).toEqual(expect.arrayContaining([["eq", "tenant_id", "t1"], ["eq", "id", "o1"], ["eq", "version", 4]]));
+    });
+
+    it("never asks Prime about a payment that is not the merchant's own", async () => {
+        const { db, calls } = fakeDb({ orders: order() });
+        const client = primeClient([receipt(1, 10)]);
+        expect(await acceptPrimePrice(db, client, "t1", connection, 88014, "o1")).toEqual({ kind: "not_on_payment" });
+        expect(await isOwnPrimePayment(client, connection, 88014)).toBe(false);
+        expect(await isOwnPrimePayment(client, connection, 1)).toBe(true);
+        expect(calls).toEqual([]);
     });
 
     it("keeps the delivery fee out of the price", async () => {
