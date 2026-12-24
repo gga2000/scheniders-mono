@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useReducedMotion } from "framer-motion";
-import { useElementSize } from "@/hooks/use-element-size";
+import { useElementSize } from "@scheniders/ui/use-element-size";
 import { easeOutCubic, smoothCircular, smoothPath, type Pt } from "./chart-geometry";
 import type { TooltipContent } from "./chart-tooltip";
 
