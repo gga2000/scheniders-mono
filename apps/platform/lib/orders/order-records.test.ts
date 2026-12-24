@@ -27,7 +27,7 @@ describe("order records", () => {
         const [insert] = queriesOn("order_notes");
         expect(insert.ops[0]).toEqual({
             op: "insert",
-            args: [[{ order_id: "o1", note: "called, no answer", tenant_id: TENANT }]],
+            args: [{ id: expect.any(String), order_id: "o1", note: "called, no answer", tenant_id: TENANT }],
         });
     });
 
