@@ -22,6 +22,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.25.76";
 import { alertPicture } from "../_shared/alert-picture.ts";
+import { deliverAll, SEND_LIMIT_MS } from "../_shared/deliver.ts";
 import { compose, type DispatchPayload } from "../_shared/push-compose.ts";
 
 const EDGE_PUSH_SECRET = Deno.env.get("EDGE_PUSH_SECRET");
@@ -527,6 +528,7 @@ async function accessToken(sa: ServiceAccount): Promise<string> {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
+        signal: AbortSignal.timeout(SEND_LIMIT_MS),
     });
     const parsed = z.object({ access_token: z.string(), expires_in: z.number() }).safeParse(await res.json());
     if (!res.ok || !parsed.success) throw new Error(`google token ${res.status}`);
@@ -743,13 +745,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
         };
     }
 
-    const token = await accessToken(sa.data);
     const endpoint = `https://fcm.googleapis.com/v1/projects/${sa.data.project_id}/messages:send`;
+    // One sign-in with Google for all phones. If it fails, each phone gets its failed row.
+    const signedIn = accessToken(sa.data);
 
-    const deliveries: Record<string, unknown>[] = [];
-    let sent = 0;
-
-    await Promise.all(devices.map(async (d) => {
+    const results = await deliverAll(devices, async (d) => {
+        const token = await signedIn;
         const quiet = selfDevices.has(d.id);
         const res = await fetch(endpoint, {
             method: "POST",
@@ -767,25 +768,27 @@ Deno.serve(async (req: Request): Promise<Response> => {
                     },
                 },
             }),
+            signal: AbortSignal.timeout(SEND_LIMIT_MS),
         });
-        const text = res.ok ? "" : await res.text();
-        if (res.ok) {
-            sent++;
-        } else if (isDeadToken(res.status, text)) {
-            await sb.from("app_devices").update({ fcm_token: null }).eq("id", d.id);
+        if (res.ok) return { status: "sent", detail: `${n.kind}${quiet ? " (own change)" : ""}` };
+        const text = await res.text();
+        const dead = isDeadToken(res.status, text);
+        if (dead) {
+            const { error } = await sb.from("app_devices").update({ fcm_token: null }).eq("id", d.id);
+            if (error) console.error(`send-app-alert: dead phone ${d.id} not cleared: ${error.message}`);
         }
-        deliveries.push({
-            notification_id: notificationId,
-            tenant_id: n.tenant_id,
-            user_id: d.user_id,
-            channel: "app",
-            status: res.ok ? "sent" : isDeadToken(res.status, text) ? "pruned" : "failed",
-            detail: res.ok
-                ? `${n.kind}${quiet ? " (own change)" : ""}`
-                : `${n.kind} status ${res.status} — ${text.slice(0, 300)}`,
-        });
-    }));
+        return { status: dead ? "pruned" : "failed", detail: `${n.kind} status ${res.status} — ${text.slice(0, 300)}` };
+    });
 
-    const { error: logError } = await sb.from("notification_deliveries").insert(deliveries);
+    const { error: logError } = await sb.from("notification_deliveries").insert(results.map(({ device, outcome }) => ({
+        notification_id: notificationId,
+        tenant_id: n.tenant_id,
+        user_id: device.user_id,
+        channel: "app",
+        status: outcome.status,
+        detail: outcome.detail ?? null,
+    })));
+    if (logError) console.error(`send-app-alert: deliveries not recorded: ${logError.message}`);
+    const sent = results.filter((r) => r.outcome.status === "sent").length;
     return json({ sent, of: devices.length, ...(logError ? { log_error: logError.message } : {}) });
 });

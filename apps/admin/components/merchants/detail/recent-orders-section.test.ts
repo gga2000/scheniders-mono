@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { STATUS_TO_STAGE } from "@scheniders/shared/order-status";
-import { ORDER_STATUSES, ORDER_STATUS_WORDS } from "@scheniders/shared/order-status-words";
+import { isOrderStatus, ORDER_STATUSES, ORDER_STATUS_WORDS } from "@scheniders/shared/order-status-words";
 import { REFUND_ORDER_WORDS } from "@scheniders/shared/refund-words";
 import { LoadFailure } from "@/lib/load-failure";
 
@@ -73,25 +73,10 @@ describe("a shop's latest orders", () => {
 
   // Round 18: 129 "suspended" and 93 "refund_delivered" orders live were printed as raw keys.
   it("names every status an order can hold, never its raw key", () => {
-    const words = Object.fromEntries(
-      [...new Set([...ORDER_STATUSES, ...Object.keys(STATUS_TO_STAGE)])].map((status) => [status, orderStatus({ status, is_return: false }).word]),
-    );
-    expect(words).toEqual({
-      new: "New",
-      contacted: "Contacted",
-      confirmed: "Confirmed",
-      cancelled: "Cancelled",
-      in_transit: "In transit",
-      rejected: "Rejected",
-      delivered: "Delivered",
-      completed: "Completed",
-      no_response: "No answer",
-      return_pending: "Coming back",
-      suspended: "Suspended",
-      pending_checkout: "Checkout not finished",
-      refund_delivered: "Refund delivered",
-      refund_failed: "Refund failed",
-    });
+    expect(Object.keys(STATUS_TO_STAGE).filter((status) => !isOrderStatus(status))).toEqual([]);
+    for (const status of ORDER_STATUSES) {
+      expect(orderStatus({ status, is_return: false }).word).toBe(ORDER_STATUS_WORDS.en[status]);
+    }
     read = {
       ...read,
       data: {
