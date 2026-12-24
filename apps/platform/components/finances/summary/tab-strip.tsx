@@ -27,7 +27,7 @@ interface TabStripProps {
     hint: string;
     /** The one large lime figure. */
     figure: ReactNode;
-    /** The quiet line under it: a change chip, a sentence. */
+    /** The quiet line under it: a change chip, a sentence. Its height is kept while it is null, so a loading strip does not jump. */
     note?: ReactNode;
     /** StripCells. */
     children: ReactNode;
@@ -55,7 +55,7 @@ export function TabStrip({ name, label, hint, figure, note, children, action, ce
                 <div className="mt-1 whitespace-nowrap text-[42px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#dcfb3a]">
                     {figure}
                 </div>
-                <div className="mt-2 flex min-h-[18px] items-center gap-2 text-[12px] text-stone-400">{note}</div>
+                {note !== undefined && <div className="mt-2 flex min-h-[18px] items-center gap-2 text-[12px] text-stone-400">{note}</div>}
             </div>
             <div
                 className={cn(

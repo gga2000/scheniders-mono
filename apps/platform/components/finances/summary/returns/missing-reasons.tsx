@@ -8,9 +8,11 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useOrderReasons } from "@/hooks/use-order-reasons";
 import { usePermission } from "@/hooks/use-permission";
 import type { RefundOrderRow } from "@/hooks/use-refund-analytics";
-import { useOrdersContext } from "@/components/providers/orders-provider";
+import { useUpdateOrderMutation } from "@/hooks/use-orders-query";
+import { toast } from "@/hooks/use-toast";
 import { ReturnReasonPicker } from "@/components/returns/return-reason-picker";
 import { isFallbackReason } from "@/lib/order-reasons";
+import { orderWriteErrorMessage } from "@/lib/order-status-guard";
 import { PERMISSIONS } from "@/lib/permissions";
 import { Money, formatWhole } from "../money";
 
@@ -27,7 +29,8 @@ export function MissingReasons({ rows }: { rows: readonly RefundOrderRow[] }) {
     const [open, setOpen] = useState(false);
     const { reasons } = useOrderReasons("refund", { enabledOnly: true, enabled: open });
     const options = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
-    const { updateOrder } = useOrdersContext();
+    // The write alone: Finances does not mount the order book.
+    const { mutateAsync: updateOrder } = useUpdateOrderMutation();
     const queryClient = useQueryClient();
     /** What was picked per order while it is being saved. */
     const [saving, setSaving] = useState<Record<string, string>>({});
@@ -37,12 +40,14 @@ export function MissingReasons({ rows }: { rows: readonly RefundOrderRow[] }) {
         if (!reason || saving[orderId]) return;
         setSaving((s) => ({ ...s, [orderId]: label }));
         try {
-            // A failed save is told by updateOrder itself; the row then stays, unpicked.
-            const saved = await updateOrder(orderId, {
-                rejection_reason: label,
-                ...(isFallbackReason(reason) ? {} : { reason_id: reason.id }),
+            await updateOrder({
+                orderId,
+                updates: { rejection_reason: label, ...(isFallbackReason(reason) ? {} : { reason_id: reason.id }) },
             });
-            if (saved.success) await queryClient.invalidateQueries({ queryKey: ["finance-orders"] });
+            await queryClient.invalidateQueries({ queryKey: ["finance-orders"] });
+        } catch (error) {
+            // The row stays, unpicked, to be tried again.
+            toast.error(orderWriteErrorMessage(error, t));
         } finally {
             setSaving(({ [orderId]: _done, ...rest }) => rest);
         }

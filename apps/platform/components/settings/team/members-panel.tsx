@@ -41,7 +41,7 @@ export function MembersPanel({ members, loading, pendingInvites, onOpenInvites, 
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder={t("team.search")}
                             aria-label={t("team.search")}
-                            className="h-12 w-full bg-transparent pl-12 pr-6 text-sm text-foreground outline-none placeholder:text-muted"
+                            className="h-12 w-full bg-transparent pl-12 pr-6 text-sm text-foreground outline-none placeholder:text-muted-foreground"
                         />
                     </div>
                 )}
