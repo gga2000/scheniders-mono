@@ -10,6 +10,7 @@ import { isOptimizableImageHost } from "./helpers/image";
 import { menuString } from "./helpers/menu-strings";
 import { MaterialIcon } from "./helpers/primitives";
 import { trackPixel } from "./helpers/pixels";
+import { QuantityNumber } from "./helpers/quantity-number";
 import { StoreLink } from "./helpers/store-context";
 import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
@@ -116,14 +117,14 @@ function QuickAdd({ row, locale }: { row: MenuRow; locale: LocaleCode }) {
         type="button"
         aria-label={menuString("less", locale, { name: row.name })}
         onClick={() => updateQuantity(row.id, null, qty - 1)}
-        className="h-10 w-9 font-bk-body text-lg font-bold"
+        className={cn("h-10 w-9 font-bk-body text-lg font-bold", PRESSABLE)}
       >
         −
       </button>
       <b aria-live="polite" className="min-w-4 text-center font-bk-body text-sm font-bold tabular-nums">
-        {qty}
+        <QuantityNumber value={qty} />
       </b>
-      <button type="button" aria-label={menuString("more", locale, { name: row.name })} onClick={add} className="h-10 w-9 font-bk-body text-lg font-bold">
+      <button type="button" aria-label={menuString("more", locale, { name: row.name })} onClick={add} className={cn("h-10 w-9 font-bk-body text-lg font-bold", PRESSABLE)}>
         +
       </button>
     </span>

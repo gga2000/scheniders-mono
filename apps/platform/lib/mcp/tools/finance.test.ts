@@ -118,7 +118,7 @@ describe("delivery_report", () => {
         const res = await call("delivery_report", { from: "2026-10-01", to: "2026-10-31" });
         expect(res.text).toContain("4");
         expect(res.text).toContain("delivered/completed 2, rejected 1, still open 1. Delivery rate 67%.");
-        expect(res.text).toContain("البصرة: 1 orders");
+        expect(res.text).toContain('"البصرة": 1 orders');
     });
 });
 

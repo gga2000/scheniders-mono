@@ -19,6 +19,7 @@ import { EXPORT_COLUMNS, LIST_COLUMNS, ORDER_READ_COLUMNS } from "@/lib/reposito
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { runInSequentialBatches, type BatchOutcome, type BulkProgress } from "@/lib/order-bulk-batches";
 import { normalizePhoneForSearch } from "@/lib/order-utils";
+import { cleanSerial, serialKey } from "@/lib/serials/serials";
 import {
     MAX_SEARCH_RESULTS,
     MIN_PHONE_DIGITS,
@@ -973,6 +974,33 @@ export const orderRepository = {
             .maybeSingle();
         if (error) throw error;
         return data ? normalizeOrder(data as unknown as Order) : null;
+    },
+
+    /**
+     * The order a piece's serial number went out on (table order_serials); the
+     * newest one, for a piece that came back and was sold again.
+     */
+    async findBySerial(tenantId: string, ref: string): Promise<Order | null> {
+        const serial = cleanSerial(ref ?? "");
+        if (!serial) return null;
+        const { data, error } = await supabase
+            .from("order_serials")
+            .select("order_id")
+            .eq("tenant_id", tenantId)
+            .eq("serial_key", serialKey(serial))
+            .order("added_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+        if (error) throw error;
+        if (!data) return null;
+        const { data: order, error: orderError } = await supabase
+            .from("v_orders_with_risk")
+            .select("*")
+            .eq("tenant_id", tenantId)
+            .eq("id", data.order_id)
+            .maybeSingle();
+        if (orderError) throw orderError;
+        return order ? normalizeOrder(order as unknown as Order) : null;
     },
 
     /**

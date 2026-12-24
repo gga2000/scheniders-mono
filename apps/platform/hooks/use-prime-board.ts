@@ -17,12 +17,12 @@ import type { Order } from "@/types/order";
 const LOOKBACK_DAYS = 60;
 const REFRESH_MS = 60_000;
 
-const ORDER_COLUMNS = "id, order_id, customer_name, city, phone, status, price, delivery_fee, discount_amount, payment_status, address_details, is_return, is_replacement";
+const ORDER_COLUMNS = "id, order_id, customer_name, city, governorate_code, phone, status, price, delivery_fee, discount_amount, payment_status, address_details, is_return, is_replacement";
 
 /** The order fields the Prime page shows and the parcel panel (resend form) edits. */
 export type PrimeBoardOrder = Pick<
     Order,
-    | "id" | "order_id" | "customer_name" | "city" | "phone" | "price" | "delivery_fee" | "discount_amount" | "payment_status"
+    | "id" | "order_id" | "customer_name" | "city" | "governorate_code" | "phone" | "price" | "delivery_fee" | "discount_amount" | "payment_status"
     | "address_details" | "is_return" | "is_replacement"
 > & { status: string };
 
@@ -33,6 +33,7 @@ const orderSchema = z.object({
     order_id: z.string(),
     customer_name: z.string().nullable().transform((v) => v ?? ""),
     city: z.string().nullable().transform(absent),
+    governorate_code: z.string().nullable().transform(absent),
     phone: z.string().nullable().transform((v) => v ?? ""),
     status: z.string(),
     price: z.coerce.number().nullable().transform((v) => v ?? 0),
@@ -45,7 +46,7 @@ const orderSchema = z.object({
     is_replacement: z.boolean().nullable().transform((v) => v ?? false),
 }) satisfies z.ZodType<PrimeBoardOrder>;
 
-const boardRowSchema = primeShipmentRowSchema.extend({ orders: orderSchema });
+const boardRowSchema = primeShipmentRowSchema.extend({ payment_id: z.coerce.number().nullish(), orders: orderSchema });
 
 export interface PrimeBoardData {
     board: PrimeBoard;
@@ -53,6 +54,8 @@ export interface PrimeBoardData {
     orders: ReadonlyMap<string, PrimeBoardOrder>;
     /** What Prime collects for each parcel (what we sent, else the order's COD amount; 0 where the driver pays the customer). */
     cash: ReadonlyMap<string, number>;
+    /** The Prime payment that paid the store for a delivered parcel; absent until Prime pays it. */
+    paidBy: ReadonlyMap<string, number>;
     /** When the shipments were read (ms). */
     readAt: number;
 }
@@ -60,7 +63,7 @@ export interface PrimeBoardData {
 async function fetchBoardRows(tenantId: string) {
     const since = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString();
     const today = new Date(baghdadDayStart(baghdadDayKey(Date.now()))).toISOString();
-    const select = `${PRIME_VIEW_COLUMNS}, orders!inner(${ORDER_COLUMNS})`;
+    const select = `${PRIME_VIEW_COLUMNS}, payment_id, orders!inner(${ORDER_COLUMNS})`;
     // Open parcels (and the ones Prime cancelled), plus whatever moved or was
     // handed over today. Trashed orders are left out, as the list leaves them
     // out; every page is read, since the API stops at 1000 rows without an error.
@@ -130,6 +133,7 @@ export function buildBoardData(rows: BoardRows, readAt: number): PrimeBoardData 
     const views = new Map<string, PrimeShipmentView>();
     const orders = new Map<string, PrimeBoardOrder>();
     const cash = new Map<string, number>();
+    const paidBy = new Map<string, number>();
     const parcels: PrimeBoardParcel[] = [];
     for (const row of rows) {
         const view = primeViewFromRow(row);
@@ -138,7 +142,8 @@ export function buildBoardData(rows: BoardRows, readAt: number): PrimeBoardData 
         views.set(row.order_id, view);
         orders.set(row.order_id, order);
         cash.set(row.order_id, collect);
+        if (row.payment_id != null) paidBy.set(row.order_id, row.payment_id);
         parcels.push({ orderId: row.order_id, orderStatus: order.status, view, cash: collect });
     }
-    return { board: primeBoard(parcels, readAt), views, orders, cash, readAt };
+    return { board: primeBoard(parcels, readAt), views, orders, cash, paidBy, readAt };
 }

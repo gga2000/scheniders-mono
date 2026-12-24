@@ -20,8 +20,7 @@
 // over a limiter fault, while the order path keeps its own database guards.
 // =====================================================================
 
-import { createHash } from "node:crypto";
-import { clientIp, consumeRateLimit, type RateLimitResult } from "@/lib/rate-limit";
+import { clientIp, consumeRateLimit, phoneBucket, type RateLimitResult } from "@/lib/rate-limit";
 
 export const CHECKOUT_WINDOW_SECONDS_PER_IP = 600;
 export const CHECKOUT_LIMIT_PER_IP = 20;
@@ -34,8 +33,6 @@ export async function checkoutRateLimited(
   tenantId: string,
   phone: string,
 ): Promise<number | null> {
-  const phoneDigits = phone.replace(/\D/g, "").slice(-10);
-  const phoneKey = createHash("sha256").update(`${tenantId}:${phoneDigits}`).digest("hex").slice(0, 32);
   // "unknown" only happens off the edge (local dev); one shared bucket for
   // every such caller would throttle them together, so it is skipped.
   const ip = clientIp(headers);
@@ -43,7 +40,7 @@ export async function checkoutRateLimited(
     ip !== "unknown"
       ? consumeRateLimit(`checkout:ip:${ip}`, CHECKOUT_LIMIT_PER_IP, CHECKOUT_WINDOW_SECONDS_PER_IP, "fail-open")
       : null,
-    consumeRateLimit(`checkout:phone:${phoneKey}`, CHECKOUT_LIMIT_PER_PHONE, CHECKOUT_WINDOW_SECONDS_PER_PHONE, "fail-open"),
+    consumeRateLimit(`checkout:phone:${phoneBucket(tenantId, phone)}`, CHECKOUT_LIMIT_PER_PHONE, CHECKOUT_WINDOW_SECONDS_PER_PHONE, "fail-open"),
   ]);
   const blocked = checks.filter((c): c is RateLimitResult => c !== null && !c.allowed);
   if (blocked.length === 0) return null;

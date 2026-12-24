@@ -82,18 +82,18 @@ export function useNotificationPush(): NotificationPushState {
     });
 
     // Sign-ups this person has anywhere, by the address each was made on.
-    const { data: origins = [] } = useQuery({
+    const { data: signUps } = useQuery({
         queryKey: ["push-subscription-origins", user?.id] as const,
         enabled: identified && !held,
         staleTime: 60_000,
-        queryFn: async (): Promise<(string | null)[]> => {
+        queryFn: async (): Promise<{ origin: string | null; endpoint: string }[]> => {
             if (!user?.id) return [];
             const { data, error } = await supabase
                 .from("chat_push_subscriptions")
-                .select("origin")
+                .select("origin, endpoint")
                 .eq("user_id", user.id);
             if (error) throw error;
-            return (data ?? []).map((r) => r.origin);
+            return data ?? [];
         },
     });
 
@@ -137,9 +137,14 @@ export function useNotificationPush(): NotificationPushState {
                     ? "loading"
                     : "ready";
 
+    // The server may have dropped this browser's sign-up while the browser
+    // kept its own: a password reset does (api/auth/password). Then nothing
+    // arrives here, so it is off until turned on again. Unread counts as kept.
+    const signedUp = push.subscribed && (!signUps || signUps.some((s) => s.endpoint === push.endpoint));
+
     // Both halves must hold. A stale preference with no subscription is exactly
     // the state that made the old toggle lie.
-    const enabled = push.subscribed && prefEnabled;
+    const enabled = signedUp && prefEnabled;
     const busy = push.busy || writePref.isPending;
 
     const toggle = useCallback(() => {
@@ -153,14 +158,14 @@ export function useNotificationPush(): NotificationPushState {
             }
             // Subscribe first: if the user denies permission there is nothing to
             // record, and recording it anyway would recreate the original lie.
-            if (!push.subscribed) await push.enable();
+            if (!signedUp) await push.enable();
             writePref.mutate(true);
             void qc.invalidateQueries({ queryKey: ["push-subscription-origins", user?.id] });
         })();
-    }, [busy, availability, enabled, push, writePref, qc, user?.id]);
+    }, [busy, availability, enabled, signedUp, push, writePref, qc, user?.id]);
 
     const here = typeof window === "undefined" ? null : window.location.origin;
-    const onOldAddress = !push.subscribed && origins.some((o) => o !== here);
+    const onOldAddress = !push.subscribed && (signUps ?? []).some((s) => s.origin !== here);
 
     return {
         enabled,

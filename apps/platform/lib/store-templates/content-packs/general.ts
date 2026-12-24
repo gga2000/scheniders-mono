@@ -34,8 +34,8 @@ export const generalPack: ContentPack = {
             en: "Who we are",
         },
         body_i18n: {
-            ar: "متجر عراقي نختار منتجاتنا بأنفسنا ونفحص كل طلب قبل ما يطلع. الدفع عند الاستلام، والتوصيل لكل المحافظات.",
-            en: "An Iraqi store that picks its own products and checks every order before it leaves. Cash on delivery, to every governorate.",
+            ar: "متجر عراقي. اختار اللي يعجبك، واسألنا عن أي منتج قبل ما تطلب. الدفع عند الاستلام، والتوصيل لكل المحافظات.",
+            en: "An Iraqi store. Choose what you like, and ask us about any product before you order. Cash on delivery, to every governorate.",
         },
     },
     about: {
@@ -44,29 +44,19 @@ export const generalPack: ContentPack = {
             en: "Who we are",
         },
         body_i18n: {
-            ar: "نختار منتجاتنا بأنفسنا ونفحص كل طلب قبل ما يطلع.",
-            en: "We pick our products ourselves and check every order before it leaves.",
-        },
-    },
-    founder: {
-        quote_i18n: {
-            ar: "ما نبيع شي ما نشتريه لأهل بيتنا.",
-            en: "We sell nothing we would not buy for our own family.",
-        },
-        role_i18n: {
-            ar: "المؤسِّس",
-            en: "Founder",
+            ar: "اختار اللي يعجبك، ونوصله لبابك وتدفع لما تستلم.",
+            en: "Choose what you like, and we bring it to your door and you pay when it arrives.",
         },
     },
     pillars: [
         {
             title_i18n: {
-                ar: "جودة مفحوصة",
-                en: "Checked quality",
+                ar: "الدفع عند الاستلام",
+                en: "Cash on delivery",
             },
             body_i18n: {
-                ar: "كل قطعة تنفحص قبل الشحن حتى يوصلك بالضبط اللي شفته.",
-                en: "Every piece is checked before shipping so what arrives is what you saw.",
+                ar: "تدفع كاش للمندوب لما يوصلك الطلب، وما تدفع شي مقدماً.",
+                en: "Pay the courier in cash when your order arrives; nothing is paid up front.",
             },
         },
         {
@@ -85,8 +75,8 @@ export const generalPack: ContentPack = {
                 en: "We follow up",
             },
             body_i18n: {
-                ar: "من الطلب لحد الاستلام، فريقنا يرد عليك على واتساب.",
-                en: "From order to delivery, our team answers you on WhatsApp.",
+                ar: "من الطلب لحد الاستلام، راسلنا على واتساب ونتابع وياك.",
+                en: "From order to delivery, message us on WhatsApp and we follow it with you.",
             },
         },
     ],
@@ -123,7 +113,7 @@ export const generalPack: ContentPack = {
                 en: "Can I pay on delivery?",
             },
             a_i18n: {
-                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                ar: "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
                 en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
@@ -131,7 +121,7 @@ export const generalPack: ContentPack = {
     faq_orders: [
         {
             q_i18n: {
-                ar: "كيف ألغي طلبي؟",
+                ar: "شلون ألغي طلبي؟",
                 en: "How do I cancel an order?",
             },
             a_i18n: {
@@ -153,7 +143,7 @@ export const generalPack: ContentPack = {
                 en: "How do I track my order?",
             },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلنا على واتساب.",
+                ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
                 en: "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
             },
         },
@@ -210,8 +200,8 @@ export const generalPack: ContentPack = {
     ],
     pdp: {
         urgency_i18n: {
-            ar: "عليه طلب كبير — باقي {count} فقط",
-            en: "In high demand — only {count} left",
+            ar: "باقي {count} بس",
+            en: "Only {count} left",
         },
         feature_title_i18n: {
             ar: "شنو يميز هذا المنتج؟",
@@ -220,23 +210,23 @@ export const generalPack: ContentPack = {
     },
     bestsellers: {
         eyebrow_i18n: {
-            ar: "الأكثر مبيعاً",
-            en: "Best sellers",
+            ar: "من متجرنا",
+            en: "From our store",
         },
         heading_i18n: {
-            ar: "أكثر منتجاتنا مبيعاً",
-            en: "Our best sellers",
+            ar: "منتجاتنا",
+            en: "Our products",
         },
         sub_i18n: {
-            ar: "اللي حبوه زبائننا أكثر شي",
-            en: "What our customers loved most",
+            ar: "اختار اللي يعجبك وادفع لما يوصلك",
+            en: "Pick what you like and pay when it arrives",
         },
     },
     spotlights: [
         {
             slug: "new",
             name_i18n: {
-                ar: "وصل حديثاً",
+                ar: "وصل جديد",
                 en: "New arrivals",
             },
         },
@@ -256,8 +246,8 @@ export const generalPack: ContentPack = {
                 en: "Offers",
             },
             sub_i18n: {
-                ar: "أسعار أقل لفترة محدودة",
-                en: "Lower prices for a limited time",
+                ar: "أسعار أقل",
+                en: "Lower prices",
             },
             cta_label_i18n: {
                 ar: "شوفهم",
@@ -304,7 +294,7 @@ export const generalPack: ContentPack = {
         {
             slug: "new",
             name_i18n: {
-                ar: "وصل حديثاً",
+                ar: "وصل جديد",
                 en: "New arrivals",
             },
         },
@@ -350,7 +340,7 @@ export const generalPack: ContentPack = {
                 {
                     value: "other",
                     label_i18n: {
-                        ar: "أخرى",
+                        ar: "غيرها",
                         en: "Other",
                     },
                 },

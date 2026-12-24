@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const reportError = vi.fn();
 /** What the code exchange answers with; null is a session. */
 let exchangeError: { message: string } | null = null;
-const exchangeCodeForSession = vi.fn(async () => ({ data: { user: null }, error: exchangeError }));
+let opened: { user: object | null; session: object | null } = { user: null, session: null };
+const exchangeCodeForSession = vi.fn(async () => ({ data: opened, error: exchangeError }));
 /** Who the request's cookies sign in; null for nobody. */
 let signedIn: { id: string } | null = { id: "u1" };
 const getUser = vi.fn(async () => ({ data: { user: signedIn }, error: signedIn ? null : { message: "Auth session missing!" } }));
@@ -11,18 +12,22 @@ const getUser = vi.fn(async () => ({ data: { user: signedIn }, error: signedIn ?
 vi.mock("@/lib/env", () => ({
     env: { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" },
 }));
-vi.mock("@/lib/team-provisioning", () => ({ provisionInvitedUserIfNeeded: vi.fn() }));
+const provision = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/team-provisioning", () => ({ provisionInvitedUserIfNeeded: provision }));
 vi.mock("@/lib/report-error", () => ({ reportError: (...args: unknown[]) => reportError(...args) }));
 vi.mock("@supabase/ssr", () => ({
     createServerClient: () => ({ auth: { exchangeCodeForSession, getUser } }),
 }));
 
+import { accessTokenWith, TEST_SESSION_ID } from "@/lib/testing/signed-in-session";
 import { NextRequest } from "next/server";
 import { GET } from "./route";
 
 beforeEach(() => {
     vi.clearAllMocks();
     exchangeError = null;
+    opened = { user: null, session: null };
+    provision.mockResolvedValue({ provisioned: false, reason: "no-invite-logged" });
     signedIn = { id: "u1" };
 });
 
@@ -109,5 +114,43 @@ describe("auth callback after linking Google", () => {
         exchangeError = { message: "invalid flow state" };
         expect(await callback("code=c&next=%2Forders")).toBe("https://app.test/login");
         expect(reportError).not.toHaveBeenCalled();
+    });
+});
+
+describe("a team invite taken by signing in with Google (audit S-1)", () => {
+    const signIn = (method: string, google: { email: string; email_verified?: boolean } | null) => {
+        opened = {
+            user: {
+                id: "u1",
+                email: "hire@example.com",
+                email_confirmed_at: "2026-12-24T00:00:00Z",
+                identities: google ? [{ provider: "google", identity_data: google }] : [{ provider: "email", identity_data: {} }],
+            },
+            session: { access_token: accessTokenWith({ session_id: TEST_SESSION_ID, amr: [{ method, timestamp: 1 }] }) },
+        };
+    };
+    const mailbox = async () => {
+        await redirectFor("/orders");
+        return provision.mock.lastCall?.[0].mailbox;
+    };
+
+    it("counts only a Google sign-in with the account's own verified address", async () => {
+        const own = { email: "Hire@example.com", email_verified: true };
+        signIn("oauth", own);
+        expect(await mailbox()).toBe("opened");
+        signIn("otp", own);
+        expect(await mailbox()).toBe("none");
+        signIn("oauth", { email: "other@example.com", email_verified: true });
+        expect(await mailbox()).toBe("none");
+        signIn("oauth", { email: "hire@example.com" });
+        expect(await mailbox()).toBe("none");
+        signIn("password", null);
+        expect(await mailbox()).toBe("none");
+    });
+
+    it("never moves someone who has a shop into another one: that needs the invite's own link", async () => {
+        signIn("oauth", { email: "hire@example.com", email_verified: true });
+        await redirectFor("/orders");
+        expect(provision).toHaveBeenCalledWith(expect.objectContaining({ byInvite: false }));
     });
 });

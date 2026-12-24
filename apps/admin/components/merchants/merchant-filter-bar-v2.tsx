@@ -340,6 +340,7 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
     balanceFilter,
     healthFilter,
     dateRange,
+    advancedFilters,
     setPlanFilter,
     setStatusFilter,
     setCityFilter,
@@ -355,6 +356,7 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
     balanceFilter,
     healthFilter,
     hasDateFilter ? "date" : null,
+    advancedFilters,
   ].filter(Boolean).length;
 
   // ── Status counts (server-aggregated; ignore current status filter

@@ -9,8 +9,6 @@ import { LanguageProvider } from "@/components/providers/language-provider";
 const db = vi.hoisted(() => ({
     members: [] as unknown[],
     invites: [] as unknown[],
-    rpcError: null as null | { message: string },
-    rpc: vi.fn(),
 }));
 const api = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 
@@ -28,11 +26,15 @@ vi.mock("@/lib/supabase", () => ({
             };
             return query;
         },
-        rpc: (fn: string, args: unknown) => {
-            db.rpc(fn, args);
-            return Promise.resolve({ data: null, error: db.rpcError });
-        },
     },
+}));
+
+vi.mock("@/components/auth/step-up-dialog", () => ({
+    StepUpDialog: ({ onProven }: { onProven: (token: string) => void }) => (
+        <button type="button" data-testid="prove" onClick={() => onProven("tok")}>
+            prove
+        </button>
+    ),
 }));
 
 const { PausePeople } = await import("./pause-people");
@@ -41,6 +43,9 @@ const profile = (id: string, name: string, active = true) => ({
     user_id: id,
     user_profiles: { id, display_name: name, email: `${id}@shop.iq`, is_active: active },
 });
+
+const pauseCalls = () =>
+    api.authedFetch.mock.calls.filter(([url]) => url === "/api/team/member-active").map(([, init]) => JSON.parse((init as { body: string }).body) as unknown);
 
 const onDone = vi.fn();
 const show = (needed: number) =>
@@ -55,8 +60,6 @@ const show = (needed: number) =>
 beforeEach(() => {
     db.members = [profile("owner", "صاحب المتجر"), profile("u-noor", "نور"), profile("u-karrar", "كرار"), profile("u-old", "موقوف", false)];
     db.invites = [{ id: "inv-1", email: null, phone: "07701234567", display_name: null }];
-    db.rpcError = null;
-    db.rpc.mockReset();
     api.authedFetch.mockReset();
     onDone.mockReset();
 });
@@ -97,12 +100,36 @@ describe("PausePeople", () => {
         fireEvent.click(screen.getByText("07701234567"));
         fireEvent.click(screen.getByTestId("pause-people-confirm"));
         await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-        expect(db.rpc).toHaveBeenCalledWith("set_team_member_active", { p_user_id: "u-noor", p_is_active: false });
+        expect(pauseCalls()).toEqual([{ tenantId: "store-1", userId: "u-noor", active: false }]);
         expect(api.authedFetch).toHaveBeenCalledWith("/api/team/invite?id=inv-1", { method: "DELETE" });
     });
 
+    it("asks to confirm it is you before pausing an admin, then goes on with the rest", async () => {
+        api.authedFetch.mockImplementation(async (url: string, init?: { body?: string }) => {
+            const body = init?.body ? (JSON.parse(init.body) as { userId: string; step_up_token?: string }) : null;
+            if (url === "/api/team/member-active" && body?.userId === "u-karrar" && !body.step_up_token) {
+                return Response.json({ code: "step_up_required" }, { status: 403 });
+            }
+            return Response.json({ success: true });
+        });
+        show(3);
+        fireEvent.click(await screen.findByText("نور"));
+        fireEvent.click(screen.getByText("كرار"));
+        fireEvent.click(screen.getByText("07701234567"));
+        fireEvent.click(screen.getByTestId("pause-people-confirm"));
+        fireEvent.click(await screen.findByTestId("prove"));
+        await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+        expect(pauseCalls()).toEqual([
+            { tenantId: "store-1", userId: "u-noor", active: false },
+            { tenantId: "store-1", userId: "u-karrar", active: false },
+            { tenantId: "store-1", userId: "u-karrar", active: false, step_up_token: "tok" },
+        ]);
+        expect(api.authedFetch).toHaveBeenCalledWith("/api/team/invite?id=inv-1", { method: "DELETE" });
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
     it("says so when a pause fails, and still asks the plan again for the ones that went through", async () => {
-        db.rpcError = { message: "denied" };
+        api.authedFetch.mockResolvedValue(Response.json({ success: false, error: "not_changed" }, { status: 403 }));
         show(1);
         fireEvent.click(await screen.findByText("نور"));
         fireEvent.click(screen.getByTestId("pause-people-confirm"));

@@ -2,9 +2,8 @@
 // the main switch with its status line, one row per automatic message with its
 // own switch, time and last-30-day numbers, and the sending hours. Merged into
 // the dictionaries like the order WhatsApp strings.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "orders.bot.title": "Auto-send",
     "orders.bot.main": "Turn auto-send on or off",
     "orders.bot.state.off": "Off · nothing goes out",
@@ -56,7 +55,7 @@ const en: Record<string, string> = {
     "orders.bot.retry": "Try again",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "orders.bot.title": "الإرسال التلقائي",
     "orders.bot.main": "شغّل أو طفّي الإرسال التلقائي",
     "orders.bot.state.off": "طافي · ماكو رسائل تطلع",
@@ -113,7 +112,3 @@ const ar: Record<string, string> = {
     "orders.bot.readFailed": "ما كدرنا نقرا الإعدادات.",
     "orders.bot.retry": "جرّب مرة ثانية",
 };
-
-export function autoSendTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

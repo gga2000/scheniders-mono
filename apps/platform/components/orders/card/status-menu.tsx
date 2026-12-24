@@ -5,6 +5,7 @@ import type { Order } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { getDropdownItemStyle } from "@/lib/order-format-utils";
 import { useLanguage } from "@/hooks/use-language";
+import { useJustChanged } from "@/hooks/use-just-changed";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import {
     DropdownMenu,
@@ -50,6 +51,7 @@ export function CardStatusMenu({
     const { t } = useLanguage();
     const orderStatusLabel = useStatusLabel();
     const isReturn = order.is_return;
+    const statusChanged = useJustChanged(order.status);
     const handleInlineStatusUpdate = (newStatus: Order["status"]) => {
         if (newStatus === "cancelled" && onCancelWithReason) {
             onCancelWithReason(order);
@@ -68,7 +70,8 @@ export function CardStatusMenu({
                         type="button"
                         className="block w-full text-start cursor-pointer hover:opacity-80 hover:scale-105 active:scale-95 transition-all outline-none"
                     >
-                        {children}
+                        {/* The badge pops once when the order moves on, never on first paint. */}
+                        <span key={order.status} className={cn("block", statusChanged && "animate-pop-in")}>{children}</span>
                     </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-[180px] p-2 space-y-1 rounded-xl bg-[var(--card-bg)] border-[var(--card-border)] shadow-xl dark:shadow-[0_10px_40px_rgba(0,0,0,0.8)] dark:border-[#333]">

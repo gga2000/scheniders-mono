@@ -342,7 +342,7 @@ export function DateRangePicker({
                         className={cn(
                             "h-9 w-9 rounded-xl text-sm font-medium transition-all relative",
                             !day && "invisible",
-                            day && "hover:bg-black/5 dark:hover:bg-white/10",
+                            day && !isStart(day) && !isEnd(day) && "hover:bg-black/5 dark:hover:bg-white/10",
                             isInRange(day!) && !isStart(day!) && !isEnd(day!) && "bg-black/5 dark:bg-white/10",
                             (isStart(day!) || isEnd(day!)) &&
                             "bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E]",

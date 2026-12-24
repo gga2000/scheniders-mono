@@ -39,7 +39,6 @@ const goodCopy: StoreCopy = {
     hero: { headline: i("قهوتك محمصة طازج", "Coffee roasted fresh"), sub: i("حبوب مختارة ونطحنها على كيفك.", "Chosen beans, ground your way."), cta: i("شوف الحبوب", "See the beans") },
     story: { title: i("منو احنا", "Who we are"), body: i("محمصة صغيرة بالكرادة نشتري حبوبنا بأنفسنا.", "A small roastery in Karrada that buys its own beans.") },
     about: { title: i("محمصة صغيرة", "A small roastery"), body: i("نحمّص بكميات صغيرة.", "We roast in small batches.") },
-    founder: { quote: i("ما نبيع قهوة ما نشربها.", "We don't sell coffee we wouldn't drink.") },
     pillars: [
         { title: i("تحميص طازج", "Fresh roast"), body: i("نحمّص كل أسبوع.", "We roast every week.") },
         { title: i("مطحنة على كيفك", "Ground your way"), body: i("حبوب كاملة أو مطحونة.", "Whole bean or ground.") },

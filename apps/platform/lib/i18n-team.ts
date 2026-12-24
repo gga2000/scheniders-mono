@@ -1,8 +1,7 @@
 // Settings → Team strings. Kept out of the 12,000-line dictionary in lib/i18n.ts
 // and merged into it, like the order status labels.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "team.settings.title": "Team & Permissions",
     "team.settings.subtitle": "Manage user access and roles",
     "team.permissionsMatrix": "Permissions Matrix",
@@ -205,7 +204,7 @@ const en: Record<string, string> = {
     "settings.pages.route.dataImport": "Data import",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "team.settings.title": "الفريق والصلاحيات",
     "team.settings.subtitle": "إدارة وصول المستخدمين وأدوارهم",
     "team.permissionsMatrix": "مصفوفة الصلاحيات",
@@ -410,7 +409,3 @@ const ar: Record<string, string> = {
     "settings.pages.route.shippingExport": "ملف دفعة شركة التوصيل",
     "settings.pages.route.dataImport": "استيراد البيانات",
 };
-
-export function teamTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

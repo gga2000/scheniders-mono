@@ -16,15 +16,20 @@ const overlay: React.CSSProperties = {
     justifyContent: "center", background: "rgba(0,0,0,0.7)", zIndex: 3,
 };
 
-/** The laptop answers every scan; these three mean it was not added. */
+const WARNINGS = new Set(["duplicate", "not_found", "anomaly", "pack_wrong", "pack_gone", "pack_already", "pack_serial_twice", "pack_serial_ask"]);
+
+/** The laptop answers every scan; these mean it was not added. */
 function isWarning(result: string): boolean {
-    return result === "duplicate" || result === "not_found" || result === "anomaly" || result === "pack_wrong" || result === "pack_gone" || result === "pack_already";
+    return WARNINGS.has(result);
 }
 
 /** The packing station's answers (hooks/use-pack-pairing.ts), worded for the packer. */
 const PACK_ACK_KEY: Record<string, string> = {
     pack_open: "packing.phone.ack.open",
     pack_line: "packing.phone.ack.line",
+    pack_serial: "packing.phone.ack.serial",
+    pack_serial_twice: "packing.phone.ack.serialTwice",
+    pack_serial_ask: "packing.phone.ack.serialAsk",
     pack_done: "packing.phone.ack.done",
     pack_wrong: "packing.phone.ack.wrong",
     pack_gone: "packing.phone.ack.gone",

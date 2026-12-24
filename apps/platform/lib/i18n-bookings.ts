@@ -1,9 +1,8 @@
 // Bookings page strings (T10, the Booking store template): appointments by
 // day, walk-ins, done / didn't come / cancel / move, and who can be booked.
 // Merged into lib/i18n-en.ts and lib/i18n-ar.ts.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "nav.bookings": "Bookings",
 
     "bookings.title": "Bookings",
@@ -87,7 +86,7 @@ const en: Record<string, string> = {
     "bookings.staff.activeHint": "Turn off to stop new bookings with them. Their bookings stay.",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "nav.bookings": "الحجوزات",
 
     "bookings.title": "الحجوزات",
@@ -170,7 +169,3 @@ const ar: Record<string, string> = {
     "bookings.staff.active": "ياخذ حجوزات",
     "bookings.staff.activeHint": "طفّيه حتى توكف الحجوزات الجديدة وياه. حجوزاته تبقى.",
 };
-
-export function bookingsTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

@@ -77,7 +77,7 @@ vi.mock("@/lib/admin-fetch", () => ({
 }));
 
 const { useAdminStore } = await import("@/store/use-admin-store");
-const { SavedViewsMenu } = await import("./saved-views-menu");
+const { SavedViewsMenu, viewMatchesFilters } = await import("./saved-views-menu");
 
 const store = () => useAdminStore.getState();
 
@@ -115,6 +115,29 @@ describe("the saved views menu", () => {
     // Built-in views are gone; the All merchants row stays.
     expect(screen.getByRole("button", { name: "All merchants" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /At Risk/ })).toBeNull();
+  });
+
+  it("keeps the Advanced filters in a view, and a view without any takes them off", async () => {
+    const advanced = (order: "asked" | "stored") => {
+      const line = { field: "orders", operator: "gt" as const, value: "5" };
+      // The database hands a view's keys back in an order of its own.
+      return order === "asked"
+        ? { logic: "and" as const, groups: [{ logic: "and" as const, conditions: [line] }] }
+        : { groups: [{ conditions: [{ value: "5", field: "orders", operator: "gt" as const }], logic: "and" as const }], logic: "and" as const };
+    };
+    served = [TRIALS, { ...BIG, filters: { ...BIG.filters, advancedFilters: advanced("stored") } }];
+    await openMenu();
+    fireEvent.click(screen.getByRole("button", { name: /^My big shops/ }));
+    expect(store().advancedFilters).toEqual(advanced("asked"));
+
+    const view = { filters: { ...BIG.filters, advancedFilters: advanced("stored") } };
+    const now = { ...store(), advancedFilters: advanced("asked") };
+    expect(viewMatchesFilters(view, now)).toBe(true);
+    expect(viewMatchesFilters(BIG, now)).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Saved views/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Trials ending this week/ }));
+    expect(store().advancedFilters).toBeNull();
   });
 
   it("applies a view's filters and clears the rest", async () => {

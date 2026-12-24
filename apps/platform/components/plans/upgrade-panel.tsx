@@ -94,7 +94,7 @@ const ALSO_OPENS = 3;
  * there it is a lock and the tool's name only.
  * Mounted once in the root layout; opened with useUpgradeStore().show().
  */
-export function UpgradePanelHost() {
+export function UpgradePanel() {
     const feature = useUpgradeStore((s) => s.feature);
     const shield = useUpgradeStore((s) => s.shield);
     const hide = useUpgradeStore((s) => s.hide);

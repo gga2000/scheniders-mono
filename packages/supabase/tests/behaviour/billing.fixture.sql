@@ -52,11 +52,20 @@ CREATE TABLE public.orders (
     status text NOT NULL,
     is_test boolean DEFAULT false,
     is_return boolean DEFAULT false,
+    original_order_id uuid,
+    price numeric DEFAULT 0,
     guide_practice boolean DEFAULT false,
     take_kind text,
     till_session_id uuid,
     billing_phase text
 );
+
+-- What the courier says about the parcel (20261103184319_prime_courier_link).
+CREATE TABLE public.prime_shipments (
+    order_id uuid NOT NULL UNIQUE,
+    shipment_status text
+);
+
 
 -- tenants.is_demo (Fermi B13): the demo store is never charged, never sends.
 ALTER TABLE public.tenants ADD COLUMN is_demo boolean NOT NULL DEFAULT false;

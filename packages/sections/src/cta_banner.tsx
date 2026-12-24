@@ -48,15 +48,16 @@ type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
   heading_i18n: {
-    en: "Get it before it's gone",
-    ar: "خذها قبل أن تنتهي",
+    en: "Found something you like?",
+    ar: "عجبك شي؟",
   },
   sub_i18n: {
     en: "Cash on delivery, to every governorate.",
     ar: "الدفع عند الاستلام، والتوصيل لكل المحافظات.",
   },
-  eyebrow_i18n: { en: "Limited time", ar: "وقت محدود" },
-  cta_label_i18n: { en: "Shop now", ar: "تسوّق الآن" },
+  // No deadline line: only the merchant can set one.
+  eyebrow_i18n: undefined,
+  cta_label_i18n: { en: "Shop now", ar: "تسوّق هسه" },
   cta_href: "/products",
   background_image_url: undefined,
   bg_tint: "pink",

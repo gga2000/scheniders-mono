@@ -117,6 +117,8 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
     toggleStar,
     searchQuery,
     clearFilters,
+    advancedFilters,
+    setAdvancedFilters,
     setSearchQuery,
     toolbarCollapsed,
     setToolbarCollapsed,
@@ -329,7 +331,7 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
                 <ToolbarIconButton
                   icon={SlidersHorizontal}
                   label={t("Advanced filters", "فلاتر متقدمة")}
-                  tone={showAdvancedFilters ? "on" : "plain"}
+                  tone={showAdvancedFilters || advancedFilters ? "on" : "plain"}
                   onClick={() => setShowAdvancedFilters(true)}
                 />
                 <MerchantSortMenu />
@@ -559,14 +561,13 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
       />
 
       {/* ── Advanced Filter Builder ─────────────────────────────────── */}
-      <AdvancedFilterBuilder
-        isOpen={showAdvancedFilters}
-        onClose={() => setShowAdvancedFilters(false)}
-        onApply={() => {
-          // Advanced filters are applied through the modal
-          // Future: pass filters to API via query param
-        }}
-      />
+      {showAdvancedFilters && (
+        <AdvancedFilterBuilder
+          applied={advancedFilters}
+          onClose={() => setShowAdvancedFilters(false)}
+          onApply={setAdvancedFilters}
+        />
+      )}
 
       {/* ── Keyboard Shortcuts Overlay ─────────────────────────────── */}
       <KeyboardShortcutsOverlay

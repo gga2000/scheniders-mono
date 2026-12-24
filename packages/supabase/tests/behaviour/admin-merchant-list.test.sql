@@ -36,6 +36,12 @@
 --   Merchants page header:
 --     * the fees of a set of shops over the same 30 days, as one number, equal
 --       to the list's fees added up.
+--   Merchants, Advanced filters (staff_orders_30d, staff_fees_30d,
+--   staff_last_active, staff_tags):
+--     * each is the number the list shows for the shop, for every shop here;
+--     * an order on the first of the 30 days counts and one a second before
+--       does not; a shop with nothing has zeros and an empty tag list;
+--     * the service role filters the shops by them.
 --   Team page, per member of staff:
 --     * leads added, converted and built into stores, counted for the person
 --       who added the lead and the person it is assigned to;
@@ -82,7 +88,11 @@ BEGIN
         'public.admin_fees_30d(uuid[], timestamptz)',
         'public.admin_team_counts()',
         'public.admin_locked_shops()',
-        'public.admin_last_actors(uuid[])'
+        'public.admin_last_actors(uuid[])',
+        'public.staff_orders_30d(public.tenants)',
+        'public.staff_fees_30d(public.tenants)',
+        'public.staff_last_active(public.tenants)',
+        'public.staff_tags(public.tenants)'
     ] LOOP
         PERFORM pg_temp.check('access: anon can run ' || _fn, NOT has_function_privilege('anon', _fn, 'EXECUTE'));
         PERFORM pg_temp.check('access: authenticated can run ' || _fn, NOT has_function_privilege('authenticated', _fn, 'EXECUTE'));
@@ -496,6 +506,47 @@ BEGIN
         (SELECT count(*) FROM jsonb_object_keys(public.admin_last_actors(_many))) = 250);
     PERFORM pg_temp.check('last done by: no shops asked, no badges',
         public.admin_last_actors(ARRAY[]::uuid[]) = '{}'::jsonb);
+END $$;
+
+-- Advanced filters --------------------------------------------------------------
+DO $$
+DECLARE
+    _a uuid := gen_random_uuid();   -- orders, fees, a gift after them, tags
+    _b uuid := gen_random_uuid();   -- nothing
+    _start timestamptz := ((now() AT TIME ZONE 'Asia/Baghdad')::date - 29)::timestamp AT TIME ZONE 'Asia/Baghdad';
+    _n bigint;
+    _bad text;
+BEGIN
+    INSERT INTO public.tenants (id, business_name, slug, plan, status) VALUES
+        (_a, 'tt af a', 'tt-af-a', 'starter', 'active'),
+        (_b, 'tt af b', 'tt-af-b', 'starter', 'active');
+    INSERT INTO public.orders (tenant_id, order_id, customer_name, phone, items, price, status, created_at) VALUES
+        (_a, 'AF1', 'x', '07701111111', '[]', 10000, 'new', _start),
+        (_a, 'AF2', 'x', '07701111112', '[]', 10000, 'new', _start - interval '1 second'),
+        (_a, 'AF3', 'x', '07701111113', '[]', 10000, 'new', now() - interval '2 hours');
+    INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, description, reference_id, created_at) VALUES
+        (_a, 'topup', 20000, 20000, 'tt', 'tt-af-1', now() - interval '3 hours'),
+        (_a, 'charge', -55, 19945, 'tt', 'delivered:' || gen_random_uuid(), now() - interval '3 hours');
+    INSERT INTO public.staff_shop_tags (tenant_id, tags) VALUES (_a, ARRAY['vip', 'a,b']);
+
+    SET LOCAL ROLE service_role;
+    SELECT string_agg(t.slug, ', ') INTO _bad
+      FROM public.tenants t
+      JOIN public.admin_merchant_list_stats(ARRAY(SELECT id FROM public.tenants), now()) s ON s.tenant_id = t.id
+     WHERE public.staff_orders_30d(t) <> s.orders_30d
+        OR public.staff_fees_30d(t) <> s.fees_30d
+        OR public.staff_last_active(t) IS DISTINCT FROM greatest(s.last_order_at, s.last_wallet_at)
+        OR public.staff_tags(t) IS NULL;
+    -- As the API filters: by the column's name.
+    SELECT count(*) INTO _n FROM public.tenants t
+     WHERE t.staff_orders_30d = 2 AND t.staff_fees_30d = 55 AND t.staff_tags @> ARRAY['a,b']
+       AND t.staff_last_active = now() - interval '2 hours' AND t.id = _a;
+    RESET ROLE;
+    PERFORM pg_temp.check('advanced filters differ from the list for ' || coalesce(_bad, ''), _bad IS NULL);
+    PERFORM pg_temp.check('advanced filters: find the busy shop by all four, got ' || (SELECT concat_ws(' ', t.staff_orders_30d, t.staff_fees_30d, t.staff_tags::text, now() - t.staff_last_active) FROM public.tenants t WHERE t.id = _a), _n = 1);
+    PERFORM pg_temp.check('advanced filters: a shop with nothing has 0, 0, no last activity and no tags',
+        (SELECT t.staff_orders_30d = 0 AND t.staff_fees_30d = 0 AND t.staff_last_active IS NULL AND t.staff_tags = '{}'::text[]
+           FROM public.tenants t WHERE t.id = _b));
 END $$;
 
 -- Every failed check is collected, then raised together, so psql -v ON_ERROR_STOP=1

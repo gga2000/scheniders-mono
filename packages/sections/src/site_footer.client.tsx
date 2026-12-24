@@ -15,6 +15,7 @@
 "use client";
 
 import { formatIraqiPhoneDisplay, resolveI18n } from "@scheniders/shared";
+import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 import { BrandMark, MaterialIcon, TrustPill } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
@@ -50,6 +51,10 @@ export function SiteFooterRender({
     ? resolveI18n(props.tagline_i18n, locale)
     : null;
   const year = new Date().getFullYear();
+  const text = readingTextClass(locale);
+  const row = readingRowClass(locale);
+  // A width-capped line hugs the reading edge (physical: the page is LTR).
+  const capped = readsRtl(locale) && "ml-auto";
 
   if (props.layout === "boutique") {
     return <BoutiqueFooter props={props} ctx={ctx} />;
@@ -99,12 +104,12 @@ export function SiteFooterRender({
                 {wordmark || name}
               </p>
               {tagline && (
-                <p className="max-w-xs font-body text-sm opacity-70">
+                <p className={cn("max-w-xs font-body text-sm opacity-75", capped)}>
                   {tagline}
                 </p>
               )}
               {socials.length > 0 && (
-                <div className="flex items-center gap-2 pt-1">
+                <div className={cn("flex items-center gap-2 pt-1", row)}>
                   {socials.map(({ key, label, path }) => (
                     <a
                       key={key}
@@ -149,12 +154,12 @@ export function SiteFooterRender({
                   cost 368px of a 390px screen; paired, they cost half that
                   and the targets are untouched. One column from `sm` up,
                   where the footer already sits in a three-column grid. */}
-              <ul className="grid grid-cols-2 gap-x-4 sm:block sm:space-y-0.5">
+              <ul className={cn("flex flex-wrap gap-x-4 sm:block sm:space-y-0.5", row)}>
                 {links.map((l, i) => (
-                  <li key={`${l.href}-${i}`}>
+                  <li key={`${l.href}-${i}`} className={cn("w-[calc(50%-0.5rem)] sm:w-full", text)}>
                     <StoreLink
                       href={l.href}
-                      className="inline-flex min-h-11 items-center font-body text-sm opacity-75 transition-opacity duration-bk-fast motion-reduce:transition-none underline-offset-4 hover:opacity-100 hover:underline active:opacity-60"
+                      className="inline-flex min-h-11 items-center font-body text-sm opacity-80 transition-opacity duration-bk-fast motion-reduce:transition-none underline-offset-4 hover:opacity-100 hover:underline active:opacity-60"
                     >
                       {resolveI18n(l.label_i18n, locale)}
                     </StoreLink>
@@ -178,7 +183,7 @@ export function SiteFooterRender({
                   addressLines.length > 0 ||
                   props.legal?.company_name ||
                   props.legal?.business_license) && (
-              <div className="space-y-2 font-body text-sm opacity-70">
+              <div className={cn("space-y-2 font-body text-sm opacity-75", text)}>
                 {phoneDisplay && phoneHref && (
                   <p>
                     <span className="font-bold">
@@ -257,7 +262,7 @@ export function SiteFooterRender({
                 "color-mix(in srgb, var(--bk-ink, #1a1a1a) 12%, transparent)",
             }}
           >
-            <p className="font-body text-xs opacity-60">{rights}</p>
+            <p className="font-body text-xs opacity-75">{rights}</p>
           </div>
         </div>
       </footer>
@@ -284,15 +289,22 @@ export function SiteFooterRender({
               logoUrl={logo}
               name={wordmark || name}
               size="sm"
-              className="[--bm-ink:var(--bk-surface,#ffffff)] [--bm-mark-border:var(--bk-surface,#ffffff)]"
+              className={cn(
+                "[--bm-ink:var(--bk-surface,#ffffff)] [--bm-mark-border:var(--bk-surface,#ffffff)]",
+                // The lockup is a row, an uploaded logo a lone image: each
+                // sits on the reading edge.
+                logo ? readsRtl(locale) && "ml-auto block" : row,
+              )}
             />
             {tagline && (
-              <p className="font-body text-sm text-bk-surface/70 max-w-xs">{tagline}</p>
+              <p className={cn("max-w-xs font-body text-sm text-bk-surface/80", capped)}>{tagline}</p>
             )}
             {props.show_cod_badge && (
-              <TrustPill icon={<MaterialIcon name="payments" className="text-lg" />} bg="mint">
-                {chromeString("cash_on_delivery", locale)}
-              </TrustPill>
+              <div className={cn("flex", row)}>
+                <TrustPill icon={<MaterialIcon name="payments" className="text-lg" />} bg="mint">
+                  {chromeString("cash_on_delivery", locale)}
+                </TrustPill>
+              </div>
             )}
           </div>
 
@@ -310,16 +322,16 @@ export function SiteFooterRender({
             >
               <h3
                 className="font-label font-bold text-xs bk-caps tracking-[0.2em]"
-                style={{ color: "var(--bk-accent, #ffd84a)" }}
+                style={{ color: "var(--bk-accent-on-ink, var(--bk-accent, #ffd84a))" }}
               >
                 {resolveI18n(col.heading_i18n, locale)}
               </h3>
               <ul className="space-y-0.5">
                 {col.links.map((l) => (
-                  <li key={`${l.href}-ci${ci}`}>
+                  <li key={`${l.href}-ci${ci}`} className={text}>
                     <StoreLink
                       href={l.href}
-                      className="inline-flex min-h-11 items-center font-body text-sm text-bk-surface/75 transition-colors duration-bk-fast motion-reduce:transition-none hover:text-bk-surface hover:underline underline-offset-4 active:opacity-60"
+                      className="inline-flex min-h-11 items-center font-body text-sm text-bk-surface/80 transition-colors duration-bk-fast motion-reduce:transition-none hover:text-bk-surface hover:underline underline-offset-4 active:opacity-60"
                     >
                       {resolveI18n(l.label_i18n, locale)}
                     </StoreLink>
@@ -331,10 +343,10 @@ export function SiteFooterRender({
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-bk-surface/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-body text-xs text-bk-surface/60">
+          <p className="font-body text-xs text-bk-surface/75">
             © {year} {name}
           </p>
-          <p className="font-label font-bold text-[11px] bk-caps tracking-[0.2em] text-bk-surface/60">
+          <p className="font-label font-bold text-[11px] bk-caps tracking-[0.2em] text-bk-surface/75">
             {chromeString("made_in_iraq", locale)}
           </p>
         </div>

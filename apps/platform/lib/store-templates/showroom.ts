@@ -190,7 +190,7 @@ function buildShowroom(): StoreTemplate {
         },
         brand_kit: {
             colors: {
-                primary: "#b9573a",
+                primary: "#b25236",
                 secondary: "#3a251b",
                 accent: "#e5a88c",
                 surface: "#faf6ef",
