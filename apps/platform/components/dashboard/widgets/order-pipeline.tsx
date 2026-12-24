@@ -28,7 +28,7 @@ export function OrderPipeline({ stages, period, onStageClick }: OrderPipelinePro
         'new': t("orders.status.new"),
         'contacted': t("orders.status.contacted"),
         'confirmed': t("orders.status.confirmed"),
-        'in_transit': t("dashboard.pipeline.inTransit"),
+        'in_transit': t("orders.status.in_transit"),
         'delivered': t("orders.status.delivered"),
         'completed': t("orders.status.completed"),
         'other': t("dashboard.pipeline.other"),

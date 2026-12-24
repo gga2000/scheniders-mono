@@ -34,6 +34,13 @@ const ran = (jobname: string | null, minutes: number, status = "succeeded", jobi
   last_message: status === "failed" ? "ERROR: something" : "1 row",
 });
 
+/** What the last hour's alerts came to; clean unless told otherwise. */
+const alerts = (problems: { failed?: Row; refused?: Row; unheard?: Row } = {}) => ({
+  failed: { count: 0, tenant_ids: [], sample: null, ...problems.failed },
+  refused: { count: 0, sample: null, ...problems.refused },
+  unheard: { count: 0, tenant_ids: [], channels: [], oldest_at: null, ...problems.unheard },
+});
+
 beforeEach(() => {
   cron.refuse = null;
   sentry.captureException.mockClear();
@@ -45,6 +52,7 @@ beforeEach(() => {
   stub.state.functions.staff_cron_latest_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13)], error: null });
   stub.state.functions.staff_vercel_cron_runs = () => ({ data: [], error: null });
   stub.state.functions.admin_money_check = () => ({ data: { shops: 6, orders: 8, issues: [] }, error: null });
+  stub.state.functions.alert_delivery_problems = () => ({ data: alerts(), error: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   return () => vi.useRealTimers();
@@ -53,8 +61,35 @@ beforeEach(() => {
 describe("GET /api/cron/hourly-jobs", () => {
   it("sends nothing while the jobs run", async () => {
     const res = await run();
-    expect(await res.json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0, deletedShopFiles: NO_FILES });
+    expect(await res.json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0, alertProblems: 0, deletedShopFiles: NO_FILES });
     expect(sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it("sends new orders that rang nowhere and a refused sender, each as its own issue (R-14)", async () => {
+    stub.state.functions.alert_delivery_problems = () => ({
+      data: alerts({ refused: { count: 2, sample: "401 unauthorized" }, unheard: { count: 2, tenant_ids: ["shop-1"], channels: ["app"], oldest_at: minutesAgo(30) } }),
+      error: null,
+    });
+    const res = await run();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ alertProblems: 2 });
+    expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
+      [
+        "Error: New orders rang on no phone or computer",
+        { fingerprint: ["alerts-not-delivered", "unheard"], extra: { count: 2, tenant_ids: ["shop-1"], channels: ["app"], oldest_at: minutesAgo(30) } },
+      ],
+      [
+        "Error: The alert sender refused the database's call",
+        { fingerprint: ["alerts-not-delivered", "refused"], extra: { count: 2, sample: "401 unauthorized" } },
+      ],
+    ]);
+  });
+
+  it("says the hour failed when the alerts could not be read", async () => {
+    stub.state.functions.alert_delivery_problems = () => ({ data: null, error: { message: "db down" } });
+    const res = await run();
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ failed: ["alerts"] });
   });
 
   it("sends a platform cron job that stopped or failed, as its own issue (WJ-R4-02)", async () => {
@@ -78,7 +113,7 @@ describe("GET /api/cron/hourly-jobs", () => {
     await run();
     stub.state.functions.staff_cron_latest_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13, "failed")], error: null });
     const res = await run();
-    expect(await res.json()).toEqual({ jobs: 1, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0, deletedShopFiles: NO_FILES });
+    expect(await res.json()).toEqual({ jobs: 1, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0, alertProblems: 0, deletedShopFiles: NO_FILES });
 
     expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
       [
@@ -139,7 +174,7 @@ describe("GET /api/cron/hourly-jobs", () => {
       { id: "b", business_name: "Shop b", status: "limited", is_demo: false, is_prospect: false, restrictions: { paused_until: minutesAgo(20) } },
       { id: "demo", business_name: "Demo", status: "limited", is_demo: true, is_prospect: false, restrictions: { paused_until: minutesAgo(90) } },
     ];
-    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 1, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0, deletedShopFiles: NO_FILES });
+    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 1, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 0, customWaWaiting: 0, alertProblems: 0, deletedShopFiles: NO_FILES });
     expect(sentry.captureException).toHaveBeenCalledWith(new Error("Paused shops past their end were not lifted"), {
       fingerprint: ["hourly-pause-not-lifted"],
       extra: { shops: 1, tenant_ids: ["a"] },
@@ -158,7 +193,7 @@ describe("GET /api/cron/hourly-jobs", () => {
       // Due at 03:00 and not yet a day late: the next run takes it.
       { id: "s4", tenant_id: "t4", status: "active", plan: "starter", current_period_end: minutesAgo(20 * 60), tenants: shop("active") },
     ];
-    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 1, renewalsMissed: 2, moneyIssues: 0, customWaWaiting: 0, deletedShopFiles: NO_FILES });
+    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 1, renewalsMissed: 2, moneyIssues: 0, customWaWaiting: 0, alertProblems: 0, deletedShopFiles: NO_FILES });
     expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
       [
         "Error: Trials past their end were never billed",
@@ -198,7 +233,7 @@ describe("GET /api/cron/hourly-jobs", () => {
       },
       error: null,
     });
-    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 4, customWaWaiting: 0, deletedShopFiles: NO_FILES });
+    expect(await (await run()).json()).toEqual({ jobs: 0, pausesNotLifted: 0, trialsNotBilled: 0, renewalsMissed: 0, moneyIssues: 4, customWaWaiting: 0, alertProblems: 0, deletedShopFiles: NO_FILES });
     expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
       [
         "Error: Money check: Delivered orders with no fee",
@@ -238,6 +273,7 @@ describe("GET /api/cron/hourly-jobs", () => {
       renewalsMissed: 0,
       moneyIssues: 0,
       customWaWaiting: 3,
+      alertProblems: 0,
       deletedShopFiles: NO_FILES,
     });
     expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
