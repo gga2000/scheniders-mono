@@ -199,8 +199,8 @@ export function exportReportsToCSV(data: ReportsExportData): { success: boolean 
 
     rows.push([t("reports.city.title")]);
     rows.push([
-        t("reports.city.col.city"), t("reports.common.ordersCap"), t("reports.common.delivered"),
-        t("reports.common.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
+        t("reports.city.col.city"), t("reports.common.ordersCap"), t("orders.status.delivered"),
+        t("orders.status.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
     ]);
     data.cityPerformance.forEach(c => {
         rows.push([
@@ -300,8 +300,8 @@ export function exportReportsToExcel(data: ReportsExportData): { success: boolea
     // City Performance Sheet
     xml += `<Worksheet ss:Name="${sheetName(t("reports.city.title"))}">\n<Table>\n`;
     xml += headerRow([
-        t("reports.city.col.city"), t("reports.common.ordersCap"), t("reports.common.delivered"),
-        t("reports.common.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
+        t("reports.city.col.city"), t("reports.common.ordersCap"), t("orders.status.delivered"),
+        t("orders.status.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
     ]);
     data.cityPerformance.forEach(city => {
         xml += `<Row>`;
@@ -418,8 +418,8 @@ export function printOperationalReport(data: ReportsExportData) {
         <table>
             <thead>
                 ${thRow([
-                    t("reports.city.col.city"), t("reports.common.ordersCap"), t("reports.common.delivered"),
-                    t("reports.common.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
+                    t("reports.city.col.city"), t("reports.common.ordersCap"), t("orders.status.delivered"),
+                    t("orders.status.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
                 ])}
             </thead>
             <tbody>
