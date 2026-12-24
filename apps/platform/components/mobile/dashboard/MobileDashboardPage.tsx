@@ -9,9 +9,12 @@ import { FinancialValue } from "@/components/ui/financial-value";
 import { useAuth } from "@/hooks/use-auth";
 import { useDashboardMetricsQuery } from "@/hooks/use-dashboard-metrics-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useStatusLabel } from "@/hooks/use-status-label";
 import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
 import { baghdadHour, ordersDrillQuery } from "@/lib/analytics/dashboard-calculations";
 import { workQueueFromStatusCounts } from "@/lib/analytics/dashboard-work-queue";
+import { getStatusBadgeStyle } from "@/lib/order-format-utils";
+import { ALL_ORDER_STATUSES } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
 
@@ -24,6 +27,12 @@ const STAGE_LABEL_KEYS: Record<string, string> = {
     delivered: "orders.status.delivered",
     completed: "orders.status.completed",
 };
+
+/** The Orders chip colour of a status the server names; an unknown one stays plain. */
+function badgeStyle(status: string): string {
+    const known = ALL_ORDER_STATUSES.find((candidate) => candidate === status);
+    return known ? getStatusBadgeStyle(known) : "bg-foreground/10 text-foreground";
+}
 
 interface Need {
     id: string;
@@ -46,6 +55,7 @@ export function MobileDashboardPage() {
     const aggregatesQuery = useOrdersAggregates({});
     const { t, language } = useLanguage();
     const dir = useTextDir();
+    const statusLabel = useStatusLabel();
     const { profile } = useAuth();
     const Chevron = language === "ar" ? ChevronLeft : ChevronRight;
 
@@ -90,6 +100,7 @@ export function MobileDashboardPage() {
     // «حالات ثانية» gathers several statuses, so no one Orders chip shows it.
     const stages = metrics.pipeline.filter((stage) => stage.count > 0 && stage.status in STAGE_LABEL_KEYS);
 
+    const recent = metrics.recentOrders.slice(0, 4);
     const waiting = needs?.reduce((sum, need) => sum + need.count, 0) ?? 0;
 
     return (
@@ -178,6 +189,34 @@ export function MobileDashboardPage() {
                             </QuietLink>
                         ))}
                     </div>
+                </section>
+            )}
+
+            {recent.length > 0 && (
+                <section aria-labelledby="phone-home-recent" className="space-y-2">
+                    <div className="flex items-center justify-between px-1 pt-2">
+                        <h2 id="phone-home-recent" className="text-[15px] font-bold text-foreground">{t("phone.home.recent")}</h2>
+                        <QuietLink href="/orders" className="flex min-h-[44px] items-center gap-1 text-[15px] font-bold text-foreground">
+                            {t("phone.home.allOrders")}
+                            <Chevron className="h-4 w-4" />
+                        </QuietLink>
+                    </div>
+                    <ul className="overflow-hidden rounded-[28px] bg-[var(--card-bg)]">
+                        {recent.map((order, index) => (
+                            <li key={order.id} className={cn(index > 0 && "border-t border-[var(--card-border)]/60")}>
+                                <QuietLink href={`/orders?order=${order.id}`} className="flex min-h-[68px] items-center gap-3 px-4 py-2.5 active:bg-foreground/[0.04]">
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-[16px] font-bold text-foreground">{order.customer_name}</span>
+                                        <span className="block truncate text-[14px] text-[var(--foreground-muted)]">{order.items?.map((item) => item.name).join("، ")}</span>
+                                    </span>
+                                    <span className="flex shrink-0 flex-col items-end gap-1">
+                                        <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-bold", badgeStyle(order.status))}>{statusLabel(order.status, false)}</span>
+                                        {order.price != null && <FinancialValue amount={order.price} className="text-[14px] font-bold text-foreground tabular-nums" iconSize={14} />}
+                                    </span>
+                                </QuietLink>
+                            </li>
+                        ))}
+                    </ul>
                 </section>
             )}
         </div>

@@ -6,6 +6,7 @@ import { useState, useMemo, useCallback, useEffect, useRef, Suspense } from "rea
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useProductsCrud } from "@/hooks/use-products-crud";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useRecomputeInventoryMutation } from "@/hooks/use-products-query";
 import { StockCountDialog } from "@/components/products/stock-count-dialog";
 import { usePermission } from "@/hooks/use-permission";
@@ -63,6 +64,8 @@ type ProductsTab = (typeof PRODUCTS_TABS)[number];
 // /products does not parse their code (supplies, QC, categories, attributes,
 // grouped/kanban/heatmap views: tens of thousands of lines).
 const tabFallback = () => <TableSkeleton rows={6} cols={4} />;
+// The phone list (under 768 px); the computer never downloads it.
+const PhoneProductsPage = dynamic(() => import("@/components/mobile/products/phone-products-page").then((m) => m.PhoneProductsPage), { loading: () => <PageSkeleton /> });
 const SuppliesTab = dynamic(() => import("@/components/products/supplies-tab").then((m) => m.SuppliesTab), { loading: tabFallback });
 const AttributesTab = dynamic(() => import("@/components/products/attributes-tab").then((m) => m.AttributesTab), { loading: tabFallback });
 const PagePartsTab = dynamic(() => import("@/components/products/page-parts/page-parts-tab").then((m) => m.PagePartsTab), { loading: tabFallback });
@@ -94,9 +97,22 @@ import { ProductsFirstRunPreview } from "@/components/first-run/previews-on-dema
 export default function ProductsPage() {
     return (
         <Suspense fallback={<div className="min-h-screen bg-[var(--background)]"><PageSkeleton /></div>}>
-            <ProductsContent />
+            <ProductsEntry />
         </Suspense>
     );
+}
+
+/**
+ * Phones open the short phone list (components/mobile/products); its tools
+ * button, or a link that names a tab or a filter, shows the full page below.
+ */
+function ProductsEntry() {
+    const isPhone = useIsMobile();
+    const searchParams = useSearchParams();
+    const [fullTools, setFullTools] = useState(false);
+    const linked = ["tab", "view", "filters", "filter"].some((key) => searchParams.has(key));
+    if (isPhone && !fullTools && !linked) return <PhoneProductsPage onFullTools={() => setFullTools(true)} />;
+    return <ProductsContent />;
 }
 
 // Memoized IQD formatter cache
