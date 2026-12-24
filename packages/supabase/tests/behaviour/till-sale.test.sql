@@ -16,7 +16,7 @@ DROP FUNCTION pg_temp.patch_fn(text, text[][]);
 \ir ../../migrations/20261108222703_security_r7_till_approval_purpose.sql
 \ir ../../migrations/20261109230228_security_r8_till_approval_purpose_required.sql
 \ir ../../migrations/20261129162226_create_order_keeps_internal_notes.sql
-\ir ../../migrations/20261224152000_till_sale_retry_completion_day_and_header.sql
+\ir ../../migrations/20261224162704_till_sale_retry_completion_day_and_header.sql
 
 CREATE TRIGGER orders_stamp_delivered_at BEFORE INSERT OR UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_stamp_delivered_at();
 CREATE TRIGGER orders_snapshot_item_costs BEFORE INSERT OR UPDATE OF status, items, is_return, product_cost, item_unit_costs ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_snapshot_item_costs();

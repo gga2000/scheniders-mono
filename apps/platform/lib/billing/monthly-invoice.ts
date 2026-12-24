@@ -102,7 +102,7 @@ export type BalanceRow = Pick<InvoiceTransaction, "amount_iqd" | "balance_after_
 
 /**
  * The wallet's balance after `rows` (newest first). Rows of one transaction
- * share their time when written before 20261224150100, so which of them came
+ * share their time when written before 20261224162018, so which of them came
  * last, and whose balance_after counts, cannot be told: the newest row with a
  * time of its own does, plus the amounts of the rows after it. `complete` says
  * the rows reach the start of the ledger; without it the last row may be tied

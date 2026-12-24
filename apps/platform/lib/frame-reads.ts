@@ -106,7 +106,7 @@ const billingLockSchema = z.object({
     /**
      * What a delivered order takes from this shop now (plan_order_fee): the fee
      * in force when its paid month started, which a price change since does not
-     * reach. Null until 20261224150400 is live; then the plan's own price stands in.
+     * reach. Null until 20261224162337 is live; then the plan's own price stands in.
      */
     order_fee_iqd: z.coerce.number().nullable().default(null),
 });

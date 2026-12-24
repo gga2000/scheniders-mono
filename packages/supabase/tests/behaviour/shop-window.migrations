@@ -2,5 +2,5 @@
 20261216030500_shop_window_log_call.sql
 20261216031000_take_back_topup.sql
 20261216031500_owner_contact_change.sql
-20261224150200_money_in_one_rule.sql
-20261224150300_custom_message_is_income.sql
+20261224162211_money_in_one_rule.sql
+20261224162213_custom_message_is_income.sql

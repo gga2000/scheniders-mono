@@ -20,7 +20,7 @@ END $$;
 
 -- Reference: the counts of refresh_tenant_public_stats from
 -- 20261104011510_orders_stock_taken_excluded_from_sales.sql, every shop, with
--- one change (20261224153200): a delivered order counts like a completed one.
+-- one change (20261224162832): a delivered order counts like a completed one.
 CREATE FUNCTION pg_temp.full_count()
 RETURNS TABLE (tenant_id uuid, completed_orders bigint, customers bigint, governorates_served bigint,
                first_order_at timestamptz, orders_7d bigint)

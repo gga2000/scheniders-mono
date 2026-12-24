@@ -62,7 +62,7 @@ export const moneyInDayAnswerSchema = z.object({
   total_iqd: z.number(),
   by_source: z.array(z.object({ source: z.enum(MONEY_SOURCES), count: z.number(), iqd: z.number() })),
   qi_test_reversed_iqd: z.number(),
-  /** Top-ups staff took back; not in the answer until 20261224150200 is live. */
+  /** Top-ups staff took back; not in the answer until 20261224162211 is live. */
   taken_back_iqd: z.number().default(0),
   by_staff: z.array(staffDaySchema),
   gifts: z.object({ count: z.number(), days: z.number(), worth_iqd: z.number() }),

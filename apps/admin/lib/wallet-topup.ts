@@ -14,7 +14,7 @@ const rpcResultSchema = z.discriminatedUnion("success", [
     success: z.literal(true),
     /** The credit's own ledger balance: a credit can pay a waiting month at once, which takes money again. */
     new_balance: z.coerce.number(),
-    /** What the wallet holds after that; absent until 20261224150100 is live. */
+    /** What the wallet holds after that; absent until 20261224162018 is live. */
     wallet_now: z.coerce.number().optional(),
     duplicate: z.boolean().optional(),
   }),

@@ -141,7 +141,7 @@ SELECT pg_temp.act_as('a0000000-0000-4000-8000-000000000002');
 SELECT pg_temp.expect_error(format('SELECT public.void_payroll(%L)', (SELECT id FROM r1b)), 'P0002', '7 other shop admin cannot see it');
 SELECT pg_temp.check((SELECT status = 'paid' FROM public.payroll_records WHERE id = (SELECT id FROM r1b)), '7 record still paid');
 
--- ── 8. The orders each payroll paid (20261224154500) ─────────────────────────
+-- ── 8. The orders each payroll paid (20261224163128) ─────────────────────────
 -- Shop T, new employees E5 (paid by period before the list) and E6..E8.
 INSERT INTO public.tenants VALUES ('10000000-0000-4000-8000-000000000001'), ('10000000-0000-4000-8000-000000000002');
 INSERT INTO public.user_profiles (id, current_tenant_id)
