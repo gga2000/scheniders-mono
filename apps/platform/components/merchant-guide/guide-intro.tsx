@@ -19,7 +19,7 @@ export const INTRO_CHAPTERS = [
     { id: "old", ms: 5600 },
     { id: "magic", ms: 8200 },
     { id: "shop", ms: 6200 },
-    { id: "road", ms: 6400 },
+    { id: "road", ms: 7000 },
     { id: "dusk", ms: 0 },
 ] as const;
 export type IntroChapter = (typeof INTRO_CHAPTERS)[number]["id"];
