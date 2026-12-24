@@ -7260,6 +7260,7 @@ export const en: Record<string, string> = {
     "categories.scope.website": "Website only",
     "categories.scope.websiteHint": "A browse category customers see on the store.",
     "categories.scope.both": "Both",
+    "categories.scope.bothHint": "Used for staff organisation and shown on the store.",
     "categories.kpi.onWebsite": "On the website",
     "categories.kpi.inStore": "for the store",
 

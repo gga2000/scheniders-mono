@@ -330,3 +330,24 @@ describe("shopStatusLine in Arabic", () => {
     expect(shopStatusLine(shop({ tenant: { status: "cancelled" } }), now, "ar")).toMatchObject({ label: "طلع", next: null });
   });
 });
+
+describe("the shop window's line, with the stop day read", () => {
+  const stop = {
+    kind: "stops", reason: "short", day: "2026-11-19", daysUntil: 3, onTrial: false,
+    walletNow: 8_000, feesUntil: 1_200, dailyFees: 400, charge: 9_000, short: 2_200,
+  } as const;
+
+  it("counts the order fees until the charge in what lacks, as the card does", () => {
+    expect(shopStatusLine(shop({ wallet: 8_000 }), now, "en", stop).next).toBe(
+      "Next charge 9,000 IQD on Thu 19 Nov. Wallet 8,000 IQD, order fees until then about 1,200 IQD, short by 2,200 IQD. It locks that day unless money is added.",
+    );
+  });
+
+  it("warns a shop that has the price today and will not on the day", () => {
+    const later = { ...stop, walletNow: 9_500, short: 700 };
+    expect(shopStatusLine(shop({ wallet: 9_500 }), now, "en", later).next).toContain("short by 700 IQD. It locks that day");
+    expect(shopStatusLine(shop({ wallet: 9_500 }), now, "ar", later).next).toContain("ناقصها 700 IQD");
+    // The shop's own page has no pace and keeps its line.
+    expect(shopStatusLine(shop({ wallet: 9_500 }), now).next).toBe("Next charge 9,000 IQD on Thu 19 Nov.");
+  });
+});

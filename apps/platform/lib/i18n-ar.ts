@@ -8166,6 +8166,7 @@ export const ar: Record<string, string> = {
     "categories.scope.website": "للموقع بس",
     "categories.scope.websiteHint": "تصنيف يتصفحه الزبون بالموقع.",
     "categories.scope.both": "الاثنين",
+    "categories.scope.bothHint": "تنظيم داخلي ويبين بالموقع بنفس الوقت.",
     "categories.kpi.onWebsite": "بالموقع",
     "categories.kpi.inStore": "للمحل",
 

@@ -101,7 +101,7 @@ describe("the money desk's tabs", () => {
     expect(screen.getByText("Receipts to check, shops that need money, free days and today's money.")).toBeTruthy();
     const tabs = ["Receipts", "Needs money", "Give", "Today"].map((name) => screen.getByRole("button", { name }));
     expect(tabs.map((tab) => tab.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false"]);
-    expect(await screen.findByText("Kut Perfumes")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Kut Perfumes" })).toBeTruthy();
     expect(address.replace).not.toHaveBeenCalled();
   });
 

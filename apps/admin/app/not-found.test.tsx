@@ -3,6 +3,8 @@ import { createElement, type ReactNode } from "react";
 import { prerender } from "react-dom/static";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import type { PageName } from "@/components/layout/admin-topbar";
+import { ConsoleLangProvider } from "@/lib/console-lang";
 
 /*
  * A wrong link inside the console showed the framework's bare "404" with no
@@ -23,13 +25,13 @@ vi.mock("next/navigation", async (real) => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }));
-vi.mock("@/components/shared/notification-bell", () => ({ NotificationBell: () => null }));
+vi.mock("@/components/layout/bell/notification-bell", () => ({ NotificationBell: () => null }));
 vi.mock("@/components/layout/find-anything", () => ({ FindAnything: () => null }));
 vi.mock("@/components/layout/admin-shell", () => {
   shell.loaded = true;
   return {
-    AdminShell: ({ children, pageName }: { children: ReactNode; pageName?: string }) =>
-      createElement("div", { "data-shell": "menu", "data-page-name": pageName }, children),
+    AdminShell: ({ children, pageName }: { children: ReactNode; pageName?: PageName }) =>
+      createElement("div", { "data-shell": "menu", "data-page-name": pageName?.en, "data-page-name-ar": pageName?.ar }, children),
   };
 });
 
@@ -55,13 +57,20 @@ describe("an address the console has no page for", () => {
 
   it("is drawn inside the console's menu in the first answer, which names the tab", async () => {
     const html = await firstAnswer();
-    expect(html).toMatch(/<div data-shell="menu" data-page-name="Page not found">/);
+    expect(html).toMatch(/<div data-shell="menu" data-page-name="Page not found" data-page-name-ar="الصفحة ما موجودة">/);
     expect(html).toContain("This page does not exist");
   });
 
   it("names the tab in the top bar's first draw, not the menu page the address starts with", () => {
-    render(createElement(AdminTopbar, { user: null, pageName: "Page not found" }));
+    const pageName = { en: "Page not found", ar: "الصفحة ما موجودة" };
+    render(createElement(AdminTopbar, { user: null, pageName }));
     expect(document.title).toBe("Page not found · Fermi Admin");
+    render(
+      <ConsoleLangProvider lang="ar">
+        <AdminTopbar user={null} pageName={pageName} />
+      </ConsoleLangProvider>,
+    );
+    expect(document.title).toBe("الصفحة ما موجودة · Fermi Admin");
   });
 
   it("names the address and leads to the Dashboard", () => {
