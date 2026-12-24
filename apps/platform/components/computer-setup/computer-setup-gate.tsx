@@ -14,8 +14,12 @@ import { computerSetupGate, mayNeedComputerSetup } from "@/lib/computer-setup-ga
 import { computerOpenedHint, phoneOpenHint, rememberPhoneOpen } from "@/lib/computer-setup-hints";
 import { FOUNDATION_STEPS } from "@/lib/merchant-guide/foundation";
 import { useGuideProgress, useGuideShop, useSaveGuideProgress } from "@/components/merchant-guide/use-merchant-guide-data";
-import { PhoneReadyScreen } from "./phone-ready-screen";
-import { PhoneSetupScreen } from "./phone-setup-screen";
+import { LazyPart } from "@/components/layout/lazy-part";
+
+// Only a new shop's owner, on a phone, ever sees these two.
+const loadReady = () => import("./phone-ready-screen").then((m) => m.PhoneReadyScreen);
+const loadSetup = () => import("./phone-setup-screen").then((m) => m.PhoneSetupScreen);
+const BLANK = <div aria-busy="true" className="min-h-screen bg-background" />;
 
 export function ComputerSetupGate({ children }: { children: React.ReactNode }) {
     const { t } = useLanguage();
@@ -78,24 +82,25 @@ export function ComputerSetupGate({ children }: { children: React.ReactNode }) {
     const status = shopQ.data?.status ?? null;
     if (gate === "ready") {
         return (
-            <PhoneReadyScreen
-                status={status}
-                saving={saving}
-                onOpen={() => openApp("phone_open_at")}
-            />
+            <LazyPart load={loadReady} when props={{ status, saving, onOpen: () => openApp("phone_open_at") }} fallback={BLANK} />
         );
     }
 
     const computerOpen = computerOpenedHint() || (status !== null && FOUNDATION_STEPS.some((step) => status[step])) || !!progress?.answers.channel;
     return (
-        <PhoneSetupScreen
-            status={status}
-            loadFailed={shopQ.isError && !shopQ.data}
-            onRetry={() => void shopQ.refetch()}
-            computerOpen={computerOpen}
-            saving={saving}
-            onUsePhone={() => openApp("phone_setup_at")}
-            onSignOut={() => void signOut()}
+        <LazyPart
+            load={loadSetup}
+            when
+            props={{
+                status,
+                loadFailed: shopQ.isError && !shopQ.data,
+                onRetry: () => void shopQ.refetch(),
+                computerOpen,
+                saving,
+                onUsePhone: () => openApp("phone_setup_at"),
+                onSignOut: () => void signOut(),
+            }}
+            fallback={BLANK}
         />
     );
 }
