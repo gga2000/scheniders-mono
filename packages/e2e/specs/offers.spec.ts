@@ -49,8 +49,8 @@ test("an offer made in the builder is the price the shopper sees and pays", asyn
     const merchant = await people.merchant(shop.owner);
     await merchant.goto("/offers/builder");
     await merchant.getByTestId("ob-reward-percent").click();
-    // What they get, on what, the condition, when: the whole store, no condition, no end.
-    for (const step of ["reward", "scope", "cond", "when"]) {
+    // What they get, on what, the condition, when, how they get it: the whole store, no condition, no end, by itself.
+    for (const step of ["reward", "scope", "cond", "when", "how"]) {
         await expect(merchant.getByTestId(`ob-step-${step}`)).toBeVisible();
         await merchant.getByTestId("ob-next").click();
     }
@@ -75,7 +75,7 @@ test("an offer below cost asks the merchant first", async ({ people }) => {
     const merchant = await people.merchant(shop.owner);
     await merchant.goto("/offers/builder");
     await merchant.getByTestId("ob-reward-percent").click();
-    for (let step = 0; step < 4; step++) await merchant.getByTestId("ob-next").click();
+    for (let step = 0; step < 5; step++) await merchant.getByTestId("ob-next").click();
     await merchant.getByTestId("ob-save").click();
     await expect(merchant.getByTestId("offers-loss-dialog")).toBeVisible();
     expect(await offers()).toEqual([]);
