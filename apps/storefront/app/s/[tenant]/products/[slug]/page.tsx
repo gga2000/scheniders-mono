@@ -85,7 +85,7 @@ export default async function ProductPage({ params }: Props) {
     ]);
     const locale = cfg?.default_locale ?? "ar";
     const notice = <ExampleProductNotice product={product} locale={locale} base={storeBase} />;
-    if (!cfg) return notice;
+    if (!cfg) return <main>{notice}</main>;
     return (
       <V2Page
         v2={cfg}
