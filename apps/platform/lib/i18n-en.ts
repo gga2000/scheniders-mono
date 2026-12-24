@@ -7677,8 +7677,6 @@ export const en: Record<string, string> = {
     "orders.autoSend.off": "Auto-send: OFF — Click to enable",
     "nav.expandSidebar": "Expand sidebar",
     "nav.collapseSidebar": "Collapse sidebar",
-    "nav.showPages": "Show the pages under {place}",
-    "nav.hidePages": "Hide the pages under {place}",
     "nav.recentActivity": "Recent notifications",
     "nav.recentActivityCount": "Recent notifications ({count})",
     "nav.openMenu": "Open menu",

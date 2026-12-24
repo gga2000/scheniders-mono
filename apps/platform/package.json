@@ -10,7 +10,6 @@
     "lint": "eslint",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
-    "analyze": "ANALYZE=true next build",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test:e2e": "playwright test",
@@ -31,8 +30,6 @@
     "@scheniders/supabase": "workspace:*",
     "@scheniders/ui": "workspace:*",
     "@sentry/nextjs": "^10.78.0",
-    "@serwist/next": "^9.5.0",
-    "@serwist/sw": "^9.5.0",
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.3.3",
     "@sparticuz/chromium": "^143.0.4",
@@ -54,7 +51,6 @@
     "@zxing/browser": "^0.2.0",
     "@zxing/library": "^0.22.0",
     "date-fns": "^4.1.0",
-    "dompurify": "3.4.17",
     "exceljs": "^4.4.0",
     "framer-motion": "^11.15.0",
     "fuse.js": "^7.1.0",
@@ -102,7 +98,11 @@
     "typescript": "^5",
     "vite": "^8.0.0",
     "vitest": "^2.1.9",
-    "webpack": "5.105.4",
-    "webpack-bundle-analyzer": "^5.1.0"
+    "webpack": "5.105.4"
+  },
+  "lint-staged": {
+    "*.{js,ts,jsx,tsx}": [
+      "eslint --fix"
+    ]
   }
 }

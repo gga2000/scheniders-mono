@@ -8563,8 +8563,6 @@ export const ar: Record<string, string> = {
     "orders.autoSend.off": "الإرسال التلقائي طافي: اضغط حتى تشغّله",
     "nav.expandSidebar": "توسيع القائمة",
     "nav.collapseSidebar": "طي القائمة",
-    "nav.showPages": "طلّع صفحات {place}",
-    "nav.hidePages": "ضم صفحات {place}",
     "nav.recentActivity": "آخر الإشعارات",
     "nav.recentActivityCount": "آخر الإشعارات ({count})",
     "nav.openMenu": "افتح القائمة",

@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { PlanLockedTile, PlanTabLock } from "@/components/plans/plan-gate";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { noFormula } from "@/lib/customer-csv";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 
 interface ExpensesTabProps {
@@ -194,10 +195,10 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
             ...expenses.map((e) => [
                 e.expense_date,
                 categoryLabel(e.category),
-                e.description ?? "",
+                noFormula(e.description),
                 e.amount.toString(),
                 e.is_recurring ? t("finances.expense.csv.yes") : t("finances.expense.csv.no"),
-                (e.notes ?? "").replace(/[\n\r]/g, " "),
+                noFormula(e.notes).replace(/[\n\r]/g, " "),
             ]),
         ];
         const csv = rows
