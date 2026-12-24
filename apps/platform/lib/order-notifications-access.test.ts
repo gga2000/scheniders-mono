@@ -118,7 +118,7 @@ describe("order notifications access path", () => {
         );
         expect(opener).toContain("openOrderDetails");
         expect(opener).toContain("orderRepository.findById");
-        for (const file of ["components/layout/notifications-dropdown.tsx", "components/layout/notification-drawer.tsx"]) {
+        for (const file of ["components/layout/notifications-panel.tsx", "components/layout/notification-drawer.tsx"]) {
             expect(fs.readFileSync(path.join(APP_ROOT, file), "utf8")).toContain("useOpenNotification(");
         }
     });
