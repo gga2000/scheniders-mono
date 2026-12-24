@@ -6,6 +6,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePrimeStatementAction, type PrimeStatementRowView } from "@/hooks/use-prime-statements";
 import { toast } from "@/hooks/use-toast";
 import { primeCollectDiffers, primeFeeDiffers, primePaidButNotDelivered } from "@/lib/prime/statement";
+import { PRIME_TICKET_SUBJECT, type PrimeTicketDraft } from "@/lib/prime/ticket-drafts";
 import { cn } from "@/lib/utils";
 import { useActionProblem } from "./use-action-problem";
 
@@ -34,7 +35,7 @@ export function PrimeStatementRows({
     paymentId: number;
     rows: readonly PrimeStatementRowView[];
     /** Opens a drafted ticket about one parcel; without it the fee rows only say they differ. */
-    onAskPrime?: (orderId: string, draft: string, label: string) => void;
+    onAskPrime?: (orderId: string, draft: PrimeTicketDraft, label: string) => void;
     /** `hide` keeps the matching parcels out altogether (the quick review). */
     matches?: "fold" | "hide";
 }) {
@@ -89,7 +90,10 @@ export function PrimeStatementRows({
                     onClick={() =>
                         onAskPrime(
                             ours.orderId,
-                            t("prime.cash.ticketDraft", { payment: paymentId, fee: amount.format(row.primeFee), expected: amount.format(ours.fee ?? 0) }),
+                            {
+                                text: t("prime.cash.ticketDraft", { payment: paymentId, fee: amount.format(row.primeFee), expected: amount.format(ours.fee ?? 0) }),
+                                subject: PRIME_TICKET_SUBJECT.amount,
+                            },
                             [ours.customerName, ours.orderNumber].filter(Boolean).join(" · "),
                         )
                     }

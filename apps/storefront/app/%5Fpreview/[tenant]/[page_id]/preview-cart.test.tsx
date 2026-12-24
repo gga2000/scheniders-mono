@@ -24,6 +24,8 @@ const products = [
   { id: "p2", name: "محفظة", slug: "wallet", price: 15_000, image_url: null },
 ] as Product[];
 
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "localhost:3001" }) }));
+
 vi.mock("@/lib/tenant", () => ({
   getTenantForPreview: async () => currentTenant,
   getTenantByCustomDomainForPreview: async () => currentTenant,

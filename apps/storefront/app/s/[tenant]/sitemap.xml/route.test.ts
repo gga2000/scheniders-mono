@@ -191,4 +191,12 @@ describe("what it refuses to list", () => {
         const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
         expect(new Set(locs).size).toBe(locs.length);
     });
+
+    it("never lets a shared cache keep the merchant's draft view", async () => {
+        vi.mocked(getTenantBySlug).mockResolvedValue({ ...tenant, is_draft_view: true } as never);
+        const res = await GET(new Request("https://shop.example/sitemap.xml"), {
+            params: Promise.resolve({ tenant: "scheniders-iraq" }),
+        });
+        expect(res.headers.get("cache-control")).toBe("private, no-store");
+    });
 });

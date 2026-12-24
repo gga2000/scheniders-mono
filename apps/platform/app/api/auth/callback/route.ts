@@ -1,11 +1,16 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import type { User } from '@supabase/supabase-js';
+import { z } from 'zod';
 import { env } from '@/lib/env';
 import { provisionInvitedUserIfNeeded } from '@/lib/team-provisioning';
 import { safeRedirectPath } from '@scheniders/shared/safe-redirect-path';
 import { withFailureReport } from "@/lib/job-monitor";
+import { sessionClaims, type SessionClaims } from '@/lib/auth/step-up';
 import { reportError } from "@/lib/report-error";
 import { GOOGLE_LINK_FAILED_PARAM, GOOGLE_LINK_RETURN_PARAM } from "@/lib/auth/google-link-return";
+
+const googleIdentitySchema = z.object({ email: z.string(), email_verified: z.literal(true) });
 
 /** An OAuth error word or error code: anything else in the query is not one. */
 const ERROR_WORD = /^[a-z0-9_]{1,64}$/;
@@ -78,6 +83,19 @@ async function refusedGoogleLink(
 }
 
 /**
+ * Whether this session came in through a Google account that holds the same,
+ * verified address as the account: as good as a link opened in that mailbox.
+ */
+function cameWithOwnGoogle(user: User, claims: SessionClaims | null): boolean {
+    if (!user.email || !claims?.amr?.some((step) => step.method === 'oauth')) return false;
+    const email = user.email.toLowerCase();
+    return (user.identities ?? []).some((identity) => {
+        const google = googleIdentitySchema.safeParse(identity.identity_data);
+        return identity.provider === 'google' && google.success && google.data.email.toLowerCase() === email;
+    });
+}
+
+/**
  * Auth Callback Handler
  * 
  * Handles Supabase auth callbacks for:
@@ -106,16 +124,19 @@ async function handleGET(request: NextRequest) {
 
         if (!error) {
             // Auto-provision an invited user (e.g. first Google sign-in whose email
-            // is on the team_invites allowlist). No-op if already provisioned or no
-            // matching invite. Best-effort — never blocks the redirect.
+            // is on the team_invites allowlist). Someone who already has a shop
+            // joins another through the invite's own link instead. Best-effort — never blocks the redirect.
             const u = data?.user;
             if (u) {
                 const meta = u.user_metadata as { full_name?: string; name?: string } | undefined;
+                const claims = data.session ? sessionClaims(data.session.access_token) : null;
                 await provisionInvitedUserIfNeeded({
                     id: u.id,
                     email: u.email,
                     name: meta?.full_name ?? meta?.name ?? null,
                     emailConfirmed: Boolean(u.email_confirmed_at),
+                    byInvite: false,
+                    mailbox: cameWithOwnGoogle(u, claims) ? 'opened' : 'none',
                 });
             }
             return response;

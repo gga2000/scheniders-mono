@@ -8,6 +8,7 @@ import { usePrimeStatements, type PrimeStatementEntryView } from "@/hooks/use-pr
 import { formatBaghdadShortDate } from "@/lib/customer-format";
 import { primeMoneyPlace } from "@/lib/prime/money-state";
 import { primeWhen } from "@/lib/prime/when";
+import type { PrimeTicketDraft } from "@/lib/prime/ticket-drafts";
 import { cn } from "@/lib/utils";
 import { PrimeMonthReport } from "./prime-month-report";
 import { PrimePaymentDetail } from "./prime-payment-detail";
@@ -97,7 +98,7 @@ export function PrimeStatementsTab({
     onSelect: (id: number) => void;
     /** Starts the one-by-one review of the statements nobody approved. */
     onReview: () => void;
-    onAskPrime: (orderId: string, draft: string, label: string) => void;
+    onAskPrime: (orderId: string, draft: PrimeTicketDraft, label: string) => void;
 }) {
     const { t } = useLanguage();
     const dir = useTextDir();

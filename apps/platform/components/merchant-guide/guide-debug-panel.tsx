@@ -45,6 +45,12 @@ const EVENT_LABEL: Record<string, string> = {
     open_done: "Shop opened",
     basics_done: "Basics finished",
     done_card_closed: "Finished card closed",
+    day_order_done: "Day step: first order tried",
+    day_products_done: "Day step: 3 products",
+    day_delivery_done: "Day step: delivery prices",
+    day_share_done: "Day step: link copied",
+    day_ring_done: "Day step: orders ring",
+    day_look_done: "Day step: shop look",
 };
 
 const eventRows = z.array(z.object({ event: z.string(), created_at: z.string() }));

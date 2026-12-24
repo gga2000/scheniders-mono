@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { isSortableMerchantColumn } from "@/lib/merchant-sort";
 import type {
+  AdvancedFilters,
   TableDensity,
   ViewMode,
   SavedView,
@@ -42,6 +43,9 @@ interface AdminFilterState {
   healthFilter: string | null;
   searchQuery: string;
   dateRange: { from: string | null; to: string | null };
+  /** What the Advanced filters window put on the list; null when nothing. */
+  advancedFilters: AdvancedFilters | null;
+  setAdvancedFilters: (filters: AdvancedFilters | null) => void;
   /** Only my shops with a support call due today or late ("My calls due"); the server works out which. */
   callsDueFilter: boolean;
   setCallsDueFilter: (on: boolean) => void;
@@ -157,11 +161,11 @@ const noTicks = () => ({ selectedMerchants: new Set<string>(), lastSelectedIndex
  * range was left out, so "Today" with no new shop said "No merchants yet".
  */
 export function merchantFiltersOn(
-  s: Pick<AdminFilterState, "planFilter" | "statusFilter" | "cityFilter" | "balanceFilter" | "healthFilter" | "dateRange" | "callsDueFilter">,
+  s: Pick<AdminFilterState, "planFilter" | "statusFilter" | "cityFilter" | "balanceFilter" | "healthFilter" | "dateRange" | "callsDueFilter" | "advancedFilters">,
 ): boolean {
   return !!(
     s.planFilter || s.statusFilter || s.cityFilter || s.balanceFilter || s.healthFilter ||
-    s.dateRange.from || s.dateRange.to || s.callsDueFilter
+    s.dateRange.from || s.dateRange.to || s.callsDueFilter || s.advancedFilters
   );
 }
 
@@ -186,6 +190,9 @@ export const useAdminStore = create<AdminStore>()(
       searchQuery: "",
       dateRange: { from: null, to: null },
       callsDueFilter: false,
+      advancedFilters: null,
+      setAdvancedFilters: (filters) =>
+        set((s) => (s.advancedFilters === filters ? s : { advancedFilters: filters, ...noTicks() })),
       setCallsDueFilter: (on) => set((s) => (s.callsDueFilter === on ? s : { callsDueFilter: on, ...noTicks() })),
       setPlanFilter: (plan) => set((s) => (s.planFilter === plan ? s : { planFilter: plan, ...noTicks() })),
       setStatusFilter: (status) => set((s) => (s.statusFilter === status ? s : { statusFilter: status, ...noTicks() })),
@@ -208,6 +215,7 @@ export const useAdminStore = create<AdminStore>()(
           searchQuery: "",
           dateRange: { from: null, to: null },
           callsDueFilter: false,
+          advancedFilters: null,
         }),
 
       // ── Selection ──
