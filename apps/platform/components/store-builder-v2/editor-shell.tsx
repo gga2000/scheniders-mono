@@ -2280,6 +2280,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                 editingGlobal={editing_global}
                                 onEditGlobal={handleEditGlobal}
                                 pageId={builder.active_page}
+                                livePage={activeRuntimePageId}
                                 pageLabel={getPageLabel(builder.active_page, builder.active_locale)}
                                 sections={activeSections}
                                 onChangeSections={handleSectionsChange}

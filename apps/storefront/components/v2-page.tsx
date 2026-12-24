@@ -11,6 +11,8 @@ import {
 import { StorefrontGlobals } from "./storefront-globals";
 import { ExperimentBeacon } from "./experiment-beacon";
 import { CartSignal } from "./cart-signal";
+import { RoadNotice } from "@scheniders/sections/helpers/road-notice";
+import { BlocksBeacon } from "./blocks-beacon";
 import { FunnelBeacon } from "./funnel-beacon";
 import { SpeedBeacon } from "./speed-beacon";
 import { speedPageOf } from "@/lib/store-speed";
@@ -24,6 +26,8 @@ import type {
   SegmentEvalContext,
 } from "@scheniders/shared";
 import type { SectionRenderContext } from "@scheniders/sections";
+
+const SAYS_ROAD_ITSELF: ReadonlySet<string> = new Set(["checkout", "track"]);
 
 /** Renders a v2 page body wrapped by the global promo/header (top) and footer
  *  (bottom). Caller resolves the page via pickV2Page and builds runtime + renderCtx.
@@ -142,6 +146,9 @@ export async function V2Page({
     articles: listArticleSummaries(v2.custom_pages, { now: new Date() }),
   };
 
+  const { shipping, delivery_promise, road_now } = sectionCtx.tenant.store_config_v2?.commerce ?? {};
+  const road = govRaw && road_now ? { shipping, delivery_promise, road_now } : null;
+
   // EC13: resolve the locale to actually render for THIS visitor — explicit
   // switcher cookie, else Accept-Language, else the store default — constrained
   // to the store's enabled_locales. The page passed `runtime.locale` (the store
@@ -176,10 +183,21 @@ export async function V2Page({
             pageId={String(runtime.page_id)}
             productId={runtime.product_id}
           />
+          <BlocksBeacon
+            tenantId={renderCtx.tenant.id}
+            pageId={String(runtime.page_id)}
+            blockIds={page.sections.map((s) => s.id)}
+          />
           <SpeedBeacon page={speedPageOf(String(runtime.page_id))} />
         </>
       )}
       <SectionReveal />
+      {/* A shopper who ordered before is remembered by governorate, so the
+          late road is said the moment they arrive. The checkout says it
+          under the governorate they pick; the order page on the order. */}
+      {road && !SAYS_ROAD_ITSELF.has(String(runtime.page_id)) ? (
+        <RoadNotice settings={road} governorate={govRaw} locale={resolvedLocale} bar />
+      ) : null}
       {Object.keys(abArms).length > 0 && !draftView && (
         <ExperimentBeacon tenantId={renderCtx.tenant.id} arms={abArms} />
       )}

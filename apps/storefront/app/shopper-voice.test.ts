@@ -54,6 +54,7 @@ const FORMS = [
   "sticky_cta_bar.strings.ts",
   // The piece counts the cart, the sticky bar and the tracker print.
   "helpers/format.ts",
+  "helpers/road-notice.tsx",
   "checkout_form.client.tsx",
   "checkout_order_summary.client.tsx",
   "pdp_direct_order.client.tsx",

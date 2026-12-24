@@ -11,6 +11,7 @@
     "./helpers/format": "./src/helpers/format.ts",
     "./helpers/product-tint": "./src/helpers/product-tint.ts",
     "./helpers/primitives": "./src/helpers/primitives.tsx",
+    "./helpers/road-notice": "./src/helpers/road-notice.tsx",
     "./helpers/reading": "./src/helpers/reading.ts",
     "./helpers/soft-commerce": "./src/helpers/soft-commerce.tsx",
     "./helpers/product-card": "./src/helpers/product-card.tsx",

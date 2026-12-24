@@ -72,6 +72,7 @@ import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { useEditorMode } from "@/lib/editor-mode-context";
 import { SectionEditPanel } from "./section-edit-panel";
+import { BlockNumbers } from "./block-numbers";
 import { SavePresetDialog } from "./save-preset-dialog";
 import { PageTemplateEmptyState } from "./page-template-empty-state";
 import { templatesForPage } from "@/lib/page-templates";
@@ -86,6 +87,9 @@ import { PlanTabLock } from "@/components/plans/plan-gate";
 export interface SectionListPanelProps {
     pageId: PageId;
     pageLabel: string;
+    /** The page as the live store names it (a custom page's slug): turns on
+     *  "where shoppers stop", its numbers beside each block. */
+    livePage?: string;
     sections: SectionInstance[];
     onChange: (next: SectionInstance[]) => void;
     onAdd: () => void;
@@ -488,6 +492,7 @@ export function SectionListPanel(props: SectionListPanelProps): React.ReactEleme
     const {
         pageId,
         pageLabel,
+        livePage,
         sections,
         onChange,
         onAdd,
@@ -670,6 +675,9 @@ export function SectionListPanel(props: SectionListPanelProps): React.ReactEleme
     const count = sections.length;
     const isEmpty = count === 0;
 
+    const [view, setView] = useState<"edit" | "numbers">("edit");
+    const showNumbers = livePage !== undefined && view === "numbers" && !isEmpty;
+
     // Item 1 (Phase 3c): when the page is empty, surface the five
     // curated page templates as a bento grid in this panel. Merchant
     // can dismiss with "Or start blank ↓" to reveal the legacy empty
@@ -711,9 +719,39 @@ export function SectionListPanel(props: SectionListPanelProps): React.ReactEleme
                 </div>
             </header>
 
+            {livePage !== undefined && !isEmpty && (
+                <div role="group" aria-label={t(STRINGS.block_numbers.tabs, locale)} className="mx-3 mt-3 grid shrink-0 grid-cols-2 gap-1 rounded-xl bg-(--background-soft) p-1">
+                    {(["edit", "numbers"] as const).map((v) => (
+                        <button
+                            key={v}
+                            type="button"
+                            aria-pressed={view === v}
+                            data-testid={`section-list-view-${v}`}
+                            onClick={() => setView(v)}
+                            className={cn(
+                                "h-8 rounded-lg text-xs font-semibold",
+                                view === v ? "bg-(--card-bg) text-foreground shadow-(--card-shadow)" : "text-muted-foreground hover:text-foreground",
+                            )}
+                        >
+                            {t(v === "edit" ? STRINGS.block_numbers.tab_edit : STRINGS.block_numbers.tab_numbers, locale)}
+                        </button>
+                    ))}
+                </div>
+            )}
+
             {/* Body */}
             <div className="flex-1 overflow-y-auto p-3">
-                {isEmpty && !templatesDismissed ? (
+                {showNumbers ? (
+                    <BlockNumbers
+                        tenantId={tenantId}
+                        page={livePage}
+                        sections={sections}
+                        onChange={onChange}
+                        onSelectSection={onSelectSection}
+                        selectedSectionId={selectedSectionId}
+                        locale={locale}
+                    />
+                ) : isEmpty && !templatesDismissed ? (
                     <div data-testid="section-list-empty" className="flex flex-col gap-4">
                         <PageTemplateEmptyState
                             currentSectionCount={count}

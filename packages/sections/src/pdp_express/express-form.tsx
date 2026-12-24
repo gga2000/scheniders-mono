@@ -37,6 +37,7 @@ import {
 } from "../helpers/express-order-store";
 import { NOTES_MAX_LENGTH } from "../helpers/order-notes";
 import { FloatingField } from "../helpers/floating-field";
+import { RoadNotice } from "../helpers/road-notice";
 import { MaterialIcon } from "../helpers/primitives";
 import type { FieldElement, FieldKey } from "../pdp_direct_order.client";
 import { formProgressReport } from "./form-progress";
@@ -552,6 +553,7 @@ export function ExpressForm({
             </span>
           </FloatingField>
           {err("governorate_code")}
+          <RoadNotice settings={m.promises} governorate={m.governorate} locale={locale} className="mt-2" />
         </StageItem>
 
         <StageItem open={addressOpen && !hideRest} late className={text}>

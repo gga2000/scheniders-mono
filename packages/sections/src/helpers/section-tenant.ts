@@ -49,7 +49,9 @@
 //                           announcement_bar, pillars_grid, feature_grid,
 //                           faq_accordion, faq_contact_split,
 //                           accordion_richtext, pdp_info_tabs,
-//                           delivery_promise, pdp_buy_box (CodCard)
+//                           delivery_promise, pdp_buy_box (CodCard);
+//                           road_now (helpers/road-notice): the order
+//                           forms, order_tracker, delivery_promise
 //   store_config_v2.enabled_locales
 //                           helpers/locale-switch (site_header locale switch)
 //   slug, status, contact_email, city
@@ -62,12 +64,16 @@
 // =====================================================================
 
 import type { StoreConfigV2 } from "@scheniders/shared";
+import { withRoadNow } from "@scheniders/shared/road-notice";
 import type { SectionTenant } from "../types";
 
 /** The brand kit identity fields that override the signup name and logo. */
 export type SectionBrandIdentity = Pick<StoreConfigV2["brand_kit"]["identity"], "name" | "logo_url">;
 
 /**
+ * The road notices in force are found here, once a render, so no section
+ * reads the clock for them and no planned one is sent to a browser.
+ *
  * @param identity the brand kit identity of the config being rendered: the
  *   published config on the live store, the draft in the editor preview.
  */
@@ -96,7 +102,7 @@ export function toSectionTenant(
       : null,
     store_config_v2: v2
       ? {
-          commerce: v2.commerce,
+          commerce: withRoadNow(v2.commerce, new Date()),
           enabled_locales: v2.enabled_locales,
         }
       : null,

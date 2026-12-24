@@ -30,10 +30,8 @@
 // so what this screen promises and what checkout charges cannot drift apart.
 //
 // Fees only. Free delivery over an amount is an offer (the offer builder's
-// delivery offers), and the delivery time and the open-before-paying promise
-// are no longer set here: the store keeps reading whatever a store already
-// holds for them (commerce.delivery_promise, a rate's eta_hours,
-// commerce.returns_policy.inspect_before_paying), untouched by this screen.
+// delivery offers); the delivery time and the open-before-paying promise
+// are set on Delivery times (delivery-times-screen), untouched here.
 // =====================================================================
 
 import { useCallback, useEffect, useMemo, useState } from "react";

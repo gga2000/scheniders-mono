@@ -29,6 +29,7 @@ export * from "./referral";
 export * from "./cod-risk";
 export * from "./contact-line";
 export * from "./delivery-schedule";
+export * from "./road-notice";
 export * from "./box-fill";
 export * from "./piece-size";
 export * from "./sell-unit";

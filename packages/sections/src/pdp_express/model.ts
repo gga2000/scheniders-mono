@@ -9,6 +9,8 @@ import type {
   LocaleCode,
   StoreContactConfig,
 } from "@scheniders/shared";
+import type { GovernorateCode } from "@scheniders/shared/governorates";
+import type { PromiseSettings } from "@scheniders/shared/service-promises";
 import type { ClientSectionContext } from "../_types";
 import type { Product } from "../types";
 import type { SelectedVariant } from "../helpers/variant-store";
@@ -88,6 +90,9 @@ export interface ExpressModel {
    *  picked governorate's, else the slowest when every governorate has one
    *  (governorateDeliveryHours); null = the shop set none. */
   arrivalHours: number | null;
+  /** The settings the road notice under the governorate reads. */
+  promises: PromiseSettings;
+  governorate: GovernorateCode | null;
   reviewCount: number;
   avgRating: number;
   form: FormState;
