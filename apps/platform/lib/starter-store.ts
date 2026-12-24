@@ -281,6 +281,14 @@ export function starterTaxonomy(packId: string | undefined): {
     return { pack, categories: packCategoryRows(pack), attribute_defs: pack.attributes };
 }
 
+/** Upsert options for starter categories: a slug the store already has is left as it is. */
+export const CATEGORIES_UPSERT = { onConflict: "tenant_id,slug", ignoreDuplicates: true };
+
+/** A pack's starter categories as rows of `categories` for one store. */
+export function starterCategoryRows(packId: string, tenantId: string) {
+    return starterTaxonomy(packId).categories.map((c) => ({ ...c, tenant_id: tenantId, is_visible: true }));
+}
+
 /** The direction a brand-new store is published with at sign-up: Scheniders
  *  own store, starter photos and all (Ali, 16 Dec 2026). */
 export const SIGNUP_TEMPLATE_ID = ORIGINAL_ID;

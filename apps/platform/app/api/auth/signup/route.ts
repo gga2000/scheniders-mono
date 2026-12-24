@@ -8,7 +8,7 @@ import { consumeRateLimit, rateLimitHeaders } from '@/lib/rate-limit';
 import { requestIp } from '@/lib/request-ip';
 import { reportOrderError } from '@/lib/order-telemetry';
 import { verifyTurnstile } from '@/lib/turnstile';
-import { buildStarterStoreConfigV2, SIGNUP_TEMPLATE_ID } from '@/lib/starter-store';
+import { buildStarterStoreConfigV2, CATEGORIES_UPSERT, SIGNUP_TEMPLATE_ID, starterCategoryRows } from '@/lib/starter-store';
 import { DEFAULT_PACK_ID } from '@/lib/store-templates/content-packs';
 import { ATTRIBUTE_DEFS_UPSERT, attributeTemplatesFor, BUSINESS_TYPE_IDS, mergeAttributeSets, packIdFor } from '@/lib/business-types';
 import { withFailureReport } from "@/lib/job-monitor";
@@ -231,9 +231,10 @@ async function handlePOST(request: NextRequest) {
         // Published from day one so the store's own address shows a designed
         // store, not a blank page. Stamped "signup": the onboarding wizard
         // still runs and seeds the merchant's real choice over it.
+        const packId = packIdFor(business_types) ?? DEFAULT_PACK_ID;
         const starterConfig = buildStarterStoreConfigV2({
             templateId: SIGNUP_TEMPLATE_ID,
-            packId: packIdFor(business_types) ?? DEFAULT_PACK_ID,
+            packId,
             businessName: business_name,
             whatsappNumber: contact_phone ?? undefined,
             source: 'signup',
@@ -357,7 +358,7 @@ async function handlePOST(request: NextRequest) {
         }
 
         // ── 4-7. Create supporting records (tenant_members, subscription, wallet, usage_tracking) ──
-        // If any of these fail, mark the tenant as 'incomplete' for admin review.
+        // If any of these fail, the tenant is marked (metadata.signup_incomplete) for admin review.
         // We don't rollback — the user + tenant are already created and valuable.
         try {
             // ── 4. Create tenant membership ──
@@ -436,13 +437,30 @@ async function handlePOST(request: NextRequest) {
             partialFailure = true;
             const errMsg = setupErr instanceof Error ? setupErr.message : 'Unknown setup error';
             setupErrors.push(errMsg);
-            console.error('[Signup] Partial failure during tenant setup:', errMsg);
+            reportOrderError(new Error(`Signup left a half-made shop: ${errMsg}`), {
+                operation: 'signup-setup-incomplete',
+                tenantId: tenant.id,
+            });
 
-            // Mark tenant as incomplete for admin review
-            await adminClient
+            // Marked for admin review in metadata: a shop's status has no
+            // "incomplete", and it stays on trial so its owner can use it
+            // once the missing rows are there.
+            const { error: markError } = await adminClient
                 .from('tenants')
-                .update({ status: 'incomplete' })
+                .update({
+                    metadata: {
+                        ...tenant.metadata,
+                        signup_incomplete: { at: new Date().toISOString(), error: errMsg },
+                    },
+                })
                 .eq('id', tenant.id);
+            if (markError) {
+                reportOrderError(new Error(`Half-made shop not marked: ${markError.message}`), {
+                    operation: 'signup-mark-incomplete',
+                    tenantId: tenant.id,
+                });
+                setupErrors.push(`tenants.metadata: ${markError.message}`);
+            }
         }
 
         // ── 8. Starter attributes for what the store sells (B10) ──
@@ -468,6 +486,21 @@ async function handlePOST(request: NextRequest) {
                 });
                 setupErrors.push(`product_attribute_defs: ${attributesError.message}`);
             }
+        }
+
+        // ── 8b. The trade's starter categories ──
+        // The published home page's tiles open them; without the rows every
+        // new store's two largest tiles led to "page not found". The same rows
+        // the onboarding wizard seeds, which skips the ones already here.
+        const { error: categoriesError } = await adminClient
+            .from('categories')
+            .upsert(starterCategoryRows(packId, tenant.id), CATEGORIES_UPSERT);
+        if (categoriesError) {
+            reportOrderError(new Error(`Starter categories not saved: ${categoriesError.message}`), {
+                operation: 'signup-starter-categories',
+                tenantId: tenant.id,
+            });
+            setupErrors.push(`categories: ${categoriesError.message}`);
         }
 
         // ── 9. Welcome on WhatsApp (B11) ──
