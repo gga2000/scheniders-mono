@@ -145,7 +145,8 @@ describe("an editor open while the draft changes elsewhere", () => {
     const written = server.draft as StoreConfigV2;
     expect(written.default_locale).toBe("en");
     expect(identity(written)).toEqual({ name: NEW_NAME, tagline: "kept", logo_url: LOGO });
-    expect(identity(result.current.config).name).toBe(NEW_NAME);
+    // The server can hold the retried save before the editor has drawn the merged copy.
+    await waitFor(() => expect(identity(result.current.config).name).toBe(NEW_NAME));
     unmount();
   }, 12_000);
 
