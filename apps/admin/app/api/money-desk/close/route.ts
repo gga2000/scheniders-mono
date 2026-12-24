@@ -1,0 +1,54 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/admin-supabase";
+import { requireAdminPermission } from "@/lib/api-auth";
+import { closeRefusal, moneyCloseSchema, saveCloseSchema } from "@/lib/money-close";
+import { moneyDaySchema } from "@/lib/money-in-day";
+
+export const dynamic = "force-dynamic";
+
+/** GET ?day=YYYY-MM-DD: our receipts for the day and the last seven, each with its close. */
+export async function GET(request: NextRequest) {
+  const auth = await requireAdminPermission(request, "check_payments");
+  if (auth instanceof NextResponse) return auth;
+
+  const typed = new URL(request.url).searchParams.get("day");
+  const day = typed ? moneyDaySchema.safeParse(typed) : null;
+  if (day && !day.success) {
+    return NextResponse.json({ error: day.error.issues[0]?.message ?? "Not a day" }, { status: 400 });
+  }
+  const { data, error } = await createAdminClient().rpc("admin_money_close", day ? { _day: day.data } : {});
+  const parsed = error ? null : moneyCloseSchema.safeParse(data);
+  if (!parsed?.success) {
+    console.error("[money-close] read failed:", error?.message ?? parsed?.error.issues[0]);
+    return NextResponse.json({ error: "Failed to read the day's close" }, { status: 500 });
+  }
+  return NextResponse.json(parsed.data);
+}
+
+/**
+ * POST {day, qi_iqd, zain_iqd, note}: closes the day, or corrects its close.
+ * admin_money_close_save checks the person again and writes the staff log.
+ */
+export async function POST(request: NextRequest) {
+  const auth = await requireAdminPermission(request, "check_payments");
+  if (auth instanceof NextResponse) return auth;
+
+  const parsed = saveCloseSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
+  }
+  const { error } = await createAdminClient().rpc("admin_money_close_save", {
+    _admin: auth.user.id,
+    _day: parsed.data.day,
+    _qi: parsed.data.qi_iqd,
+    _zain: parsed.data.zain_iqd,
+    _note: parsed.data.note || null,
+  });
+  const refusal = closeRefusal(error);
+  if (refusal) return NextResponse.json({ error: refusal.error }, { status: refusal.status });
+  if (error) {
+    console.error("[money-close] save failed:", error.message);
+    return NextResponse.json({ error: "The day was not closed. Try again." }, { status: 500 });
+  }
+  return NextResponse.json({ success: true });
+}

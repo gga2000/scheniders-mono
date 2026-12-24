@@ -5,6 +5,7 @@ import { planName } from "@scheniders/shared/plans";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { PlanLimitsData, SubscriptionData } from "@/hooks/use-billing";
+import { RenewalSwitch } from "./renewal-switch";
 import { formatBillingDate, hasPassed, trialCalendarDaysLeft } from "./billing-format";
 
 const STATUS_STYLE: Record<string, string> = {
@@ -24,6 +25,7 @@ export function PlanCard({
     nextPrice,
     paidMonth,
     renewalOff,
+    canSwitchRenewal = false,
     playApp = false,
 }: {
     plan: PlanLimitsData | null;
@@ -37,6 +39,8 @@ export function PlanCard({
     paidMonth: boolean;
     /** Renewal is switched off (billing_lock_status.renewal_off): the month ends and nothing is charged. */
     renewalOff: boolean;
+    /** In a paid month the shop's admin turns renewal on and off here (set_shop_renewal). */
+    canSwitchRenewal?: boolean;
     /** Google Play's copy of the app: say the payment failed, not how to pay (hooks/use-play-app.ts). */
     playApp?: boolean;
 }) {
@@ -108,7 +112,7 @@ export function PlanCard({
                                 : t("billing.trial.noteNoCap", { days: trialDays, amount: formatIQD(next) })}</bdi>
                         </p>
                     </div>
-                ) : subscription && ends !== false ? (
+                ) : subscription && ends !== false && !canSwitchRenewal ? (
                     <div className="flex items-center gap-3 rounded-xl border border-(--card-border) bg-muted/20 p-4">
                         <CalendarClock className="w-4 h-4 text-muted-foreground shrink-0" />
                         <div>
@@ -122,6 +126,10 @@ export function PlanCard({
                         </div>
                     </div>
                 ) : null}
+
+                {canSwitchRenewal && subscription && (
+                    <RenewalSwitch on={!renewalOff} amount={next} periodEnd={subscription.current_period_end} />
+                )}
 
                 {pending && (
                     <div className="flex items-center gap-3 rounded-xl border border-purple-200 bg-purple-50 p-3 dark:border-purple-900 dark:bg-purple-950/30" data-testid="plan-pending">

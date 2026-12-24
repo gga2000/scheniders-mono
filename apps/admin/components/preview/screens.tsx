@@ -6,6 +6,7 @@ import { Package3Sample } from "./package-3-sample";
 import { PlansSample } from "./plans-sample";
 import { StatusSample } from "./status-sample";
 import { SetupSample } from "@/components/setup/setup-sample";
+import { CloseDaySample } from "@/components/payments/close-day-sample";
 import { MyWorkSample } from "@/components/my-work/my-work-sample";
 import { WhoCanDoWhatSample } from "@/components/team/who-can-do-what-sample";
 import { StaffTextsSample, TrialToolsSample } from "./trial-tools-sample";
@@ -54,6 +55,13 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     page: "/setup",
     note: "Noor on the phone with a new perfume shop: products and logo done, delivery prices next. Save prices and Send work on this page only.",
     render: () => <SetupSample />,
+  },
+  {
+    key: "close-day",
+    title: "Close the day",
+    page: "/payments",
+    note: "Payments, Today tab: type what the Qi and Zain Cash apps say beside our receipts. Yesterday is 25,000 apart; press the days at the top.",
+    render: () => <CloseDaySample />,
   },
   {
     key: "who-can-do-what",

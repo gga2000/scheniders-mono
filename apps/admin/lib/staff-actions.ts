@@ -74,6 +74,7 @@ const TEAM_WORDS: Record<string, string> = {
   staff_repeat_ended: "Stopped a task that repeats",
   setup_call_started: "Started a set-up call",
   setup_call_finished: "Finished a set-up call",
+  money_day_closed: "Closed the day's money",
   setup_delivery_prices: "Set a new shop's delivery prices",
   status_part_on: "Watched a part again on System status",
   status_test_alert: "Sent a test status alert",
@@ -289,6 +290,8 @@ const SOURCE_WORDS: ReadonlyMap<string, string | null> = new Map([
   // The shop paid its locked month on its lock screen, which turned renewal
   // back on (pay_billing_lock); the row's reason already says so.
   ["shop_paid", null],
+  // The shop's own switch on its billing page (set_shop_renewal): the reason says it.
+  ["shop_settings", null],
 ]);
 
 /**
@@ -300,6 +303,8 @@ const KEY_WORDS: Readonly<Record<string, string>> = {
   amount: "",
   amount_iqd: "",
   credited_iqd: "Added",
+  apps_iqd: "Qi and Zain Cash",
+  ours_iqd: "Approved here",
   refunded_iqd: "Refunded",
   previous_balance: "Balance before",
   previous_balance_iqd: "Balance before",
@@ -317,7 +322,7 @@ const KEY_WORDS: Readonly<Record<string, string>> = {
   previous_period_end: "Month ended before",
 };
 /** Whole dinars. */
-const MONEY_KEYS = new Set(["amount", "amount_iqd", "credited_iqd", "refunded_iqd", "previous_balance", "previous_balance_iqd", "new_balance", "new_balance_iqd"]);
+const MONEY_KEYS = new Set(["amount", "amount_iqd", "credited_iqd", "apps_iqd", "ours_iqd", "refunded_iqd", "previous_balance", "previous_balance_iqd", "new_balance", "new_balance_iqd"]);
 /** Numbers that name a thing: no thousands separator. */
 const NUMBER_NAMES = new Set(["shop_number", "receipt_no", "transfer_no"]);
 const PLAN_KEYS_OF_LOG = new Set(["plan", "previous_plan"]);

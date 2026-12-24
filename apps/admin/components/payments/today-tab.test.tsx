@@ -59,6 +59,13 @@ const issue = (kind: string) => ({
   at: "2026-11-29T09:00:00Z",
 });
 
+const closeOf = (day: string, over: Record<string, unknown> = {}) => ({
+  day,
+  ours: { qi_iqd: 18000, zain_iqd: 0, waiting_iqd: 0, refused_iqd: 0 },
+  close: null,
+  ...over,
+});
+let closes: ReturnType<typeof closeOf>[];
 let days: Record<string, ReturnType<typeof dayOf>>;
 let issues: unknown[];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -67,8 +74,13 @@ const dayReads = () => send.mock.calls.map(([url]) => String(url)).filter((url) 
 beforeEach(() => {
   days = { today: dayOf("2026-11-29"), "2026-11-28": dayOf("2026-11-28", { total_iqd: 9000, by_source: [{ source: "zain_cash", count: 1, iqd: 9000 }] }) };
   issues = [];
+  closes = [closeOf("2026-11-28", { close: { qi_iqd: 43000, zain_iqd: 0, note: "Asked Kut Perfumes", closed_by: "Karrar", closed_at: "2026-11-28T19:05:00Z" } }), closeOf("2026-11-29")];
   send.mockImplementation((url: string) => {
     if (url === "/api/billing-check") return Promise.resolve(json({ trialsNotBilled: [], renewalsMissed: [], moneyIssues: issues }));
+    if (url.startsWith("/api/money-desk/close")) {
+      const day = new URL(url, "http://admin.test").searchParams.get("day") ?? "2026-11-29";
+      return Promise.resolve(json({ day, today: "2026-11-29", days: closes }));
+    }
     const asked = new URL(url, "http://admin.test").searchParams.get("day") ?? "today";
     const day = days[asked];
     return Promise.resolve(day ? json(day) : json({ error: "not in this test" }, 500));
@@ -184,5 +196,32 @@ describe("the money check line", () => {
     const line = await screen.findByTestId("today-money-check");
     await waitFor(() => expect(line.textContent).toContain("Money check: 2 problems"));
     expect(within(line).getByTestId("billing-check-alert")).toBeTruthy();
+  });
+});
+
+describe("close the day", () => {
+  const posts = () => send.mock.calls.filter(([url, init]) => url === "/api/money-desk/close" && init?.method === "POST").map(([, init]) => JSON.parse(init.body));
+
+  it("sets the apps' figures beside ours, says what a difference means, and sends whole dinars", async () => {
+    drawTab();
+    const qi = await screen.findByLabelText("Qi Card: what the app says, IQD");
+    const press = within(screen.getByTestId("close-day")).getByRole("button", { name: "Close the day" }) as HTMLButtonElement;
+    expect(press.disabled).toBe(true);
+    fireEvent.change(qi, { target: { value: "43,000" } });
+    fireEvent.change(screen.getByLabelText("Zain Cash: what the app says, IQD"), { target: { value: "0" } });
+    expect(screen.getByTestId("close-gap").textContent).toBe("25,000 IQD more in the apps than here. Someone paid and sent no receipt.");
+    fireEvent.click(press);
+    await waitFor(() => expect(posts()).toEqual([{ day: "2026-11-29", qi_iqd: 43000, zain_iqd: 0, note: null }]));
+  });
+
+  it("shows a closed day with who closed it, and opens it to correct", async () => {
+    drawTab();
+    fireEvent.click(await screen.findByRole("button", { name: "28 Nov: closed with a difference" }));
+    await screen.findByText(/Closed by Karrar/);
+    expect(screen.getByTestId("close-figures").textContent).toContain("+25,000 IQD");
+    expect(screen.getByText("Asked Kut Perfumes")).toBeTruthy();
+    expect(dayReads()).toContain("/api/money-desk/today?day=2026-11-28");
+    fireEvent.click(screen.getByRole("button", { name: "Correct it" }));
+    expect((screen.getByLabelText("Qi Card: what the app says, IQD") as HTMLInputElement).value).toBe("43,000");
   });
 });

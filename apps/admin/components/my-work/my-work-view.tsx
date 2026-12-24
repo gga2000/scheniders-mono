@@ -44,8 +44,8 @@ import {
   SHOP_PROBLEM_LABELS_AR,
   SHOP_PROBLEMS,
   SUPPORT_TASK_KINDS,
-  SUPPORT_TASK_LABELS,
-  SUPPORT_TASK_LABELS_AR,
+  renewalReason,
+  taskLabel,
   type ShopProblemCode,
   type SupportTaskKind,
 } from "@/lib/support";
@@ -139,9 +139,9 @@ function OpenShopButton({ shopId, main, onOpenShop }: { shopId: string; main?: b
 
 const isTaskKind = (kind: string): kind is SupportTaskKind => (SUPPORT_TASK_KINDS as readonly string[]).includes(kind);
 
-function taskTitle(kind: string, lang: ConsoleLang): string {
+function taskTitle({ kind, topic }: Pick<MyWorkCall, "kind" | "topic">, lang: ConsoleLang): string {
   if (!isTaskKind(kind)) return kind.replace(/_/g, " ");
-  return (lang === "ar" ? SUPPORT_TASK_LABELS_AR : SUPPORT_TASK_LABELS)[kind].title;
+  return taskLabel({ kind, topic }, lang).title;
 }
 
 /** The last call's outcome in Support's words; one it does not know is shown as stored. */
@@ -167,8 +167,9 @@ function lateWords(dueAt: string, now: Date, lang: ConsoleLang): string {
 }
 
 function callLine(call: MyWorkCall, now: Date, lang: ConsoleLang): string {
-  const parts = [taskTitle(call.kind, lang)];
-  if (call.topic) parts.push(call.topic);
+  const parts = [taskTitle(call, lang)];
+  const why = renewalReason(call.topic, lang);
+  if (why) parts.push(why);
   if (call.trial_ends_at && call.shop_status === "trial") {
     parts.push(lang === "ar" ? `التجربة تخلص ${formatUntil(call.trial_ends_at, now, lang)}` : `trial ends ${formatUntil(call.trial_ends_at, now, lang)}`);
   }

@@ -24,6 +24,8 @@ const MERCHANT_APP = new Set([
   "shield_report_wrong",
   // Called by a signed-in member; tried in order-money, payroll, products-sold and price-test-report.test.sql.
   "merge_orders_atomic", "split_order_atomic", "payroll_order_facts", "run_payroll", "void_payroll", "get_product_sales", "price_test_report",
+  // The shop's own renewal switch, tried as a signed-in member in shop-renewal.test.sql.
+  "set_shop_renewal",
   // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll and public-stats.test.sql).
   "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats",
 ]);

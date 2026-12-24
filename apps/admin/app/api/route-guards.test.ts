@@ -70,6 +70,7 @@ const GUARDS: Record<string, AdminAction | typeof ANY_ADMIN> = {
   "merchants/[id]/window/take-back/route.ts POST": "take_back_money",
   "merchants/saved-views/[id]/route.ts DELETE": ANY_ADMIN,
   "merchants/saved-views/route.ts POST": ANY_ADMIN,
+  "money-desk/close/route.ts POST": "check_payments",
   "money-desk/reminder/route.ts POST": "check_payments",
   "page-opens/route.ts POST": ANY_ADMIN,
   "plans/route.ts POST": "update_settings",

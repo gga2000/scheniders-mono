@@ -6,6 +6,17 @@
 // (apps/admin/lib/staff-push-payload.test.ts checks every kind the
 // migrations send).
 
+/** A call's topic (support_tasks.topic) as the alert says it. */
+const CALL_TOPICS: Record<string, string> = {
+    setup: "The shop asked for help setting up.",
+    renewal_no_orders: "Turned renewal off: no orders came.",
+    renewal_price: "Turned renewal off: the price.",
+    renewal_too_hard: "Turned renewal off: too hard to use.",
+    renewal_closing: "Turned renewal off: closing the shop.",
+    renewal_other: "Turned renewal off: another reason.",
+};
+const callWords = (topic: string): string => CALL_TOPICS[topic] ?? "The shop is waiting for this call.";
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface SupportPushPayload {
@@ -272,7 +283,7 @@ export function compose(p: Payload): StaffNotification {
         }
         return {
             title: `Call at ${p.dueTime}${p.shop ? ` · ${p.shop}` : ""}`,
-            body: p.topic || "The shop is waiting for this call.",
+            body: callWords(p.topic),
             url: "/my-work",
             tag: `call:${p.taskId}`,
         };

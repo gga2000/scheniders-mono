@@ -427,6 +427,20 @@ const ANY_ADMIN: Case[] = [
     },
   },
   {
+    name: "GET /api/money-desk/close (check_payments)",
+    call: async (t) => {
+      const { GET } = await import("./money-desk/close/route");
+      return GET(req("/api/money-desk/close?day=2026-11-28", "GET", t));
+    },
+  },
+  {
+    name: "POST /api/money-desk/close (check_payments)",
+    call: async (t) => {
+      const { POST } = await import("./money-desk/close/route");
+      return POST(req("/api/money-desk/close", "POST", t, { day: "2026-11-28", qi_iqd: 0, zain_iqd: 0, note: null }));
+    },
+  },
+  {
     name: "GET /api/revenue/given-away (the same admins as Revenue)",
     call: async (t) => {
       const { GET } = await import("./revenue/given-away/route");

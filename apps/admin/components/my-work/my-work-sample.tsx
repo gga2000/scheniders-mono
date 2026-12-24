@@ -42,7 +42,7 @@ export const SAMPLE_WORK: MyWork = {
         trial_ends_at: at(-8000), shop_status: "trial", last_call: null,
       },
       {
-        id: uid(13), kind: "call_back", topic: "Wants help with Prime", due_at: at(-240), attempts: 0, late: false, phone: null,
+        id: uid(13), kind: "staff_call_back", topic: "renewal_no_orders", due_at: at(-240), attempts: 0, late: false, phone: null,
         requested_by: "Ali", tenant_id: uid(103), business_name: "Basra Kids", display_id: 100198,
         trial_ends_at: null, shop_status: "active", last_call: null,
       },

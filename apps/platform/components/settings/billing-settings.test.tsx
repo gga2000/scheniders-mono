@@ -153,6 +153,12 @@ vi.mock("@/hooks/use-plan-change", async (importOriginal) => {
     };
 });
 
+const setRenewal = vi.fn();
+vi.mock("@/hooks/use-shop-renewal", async (importOriginal) => {
+    const real = await importOriginal<typeof import("@/hooks/use-shop-renewal")>();
+    return { ...real, useSetRenewal: () => ({ isPending: false, mutate: setRenewal }) };
+});
+
 vi.mock("@/hooks/use-plan-gate-numbers", () => ({
     usePlanGateNumber: (feature: string | null, enabled: boolean) => (enabled && feature ? (state.gateNumbers[feature] ?? null) : null),
 }));
@@ -274,6 +280,7 @@ beforeEach(() => {
     quotedPlans.length = 0;
     applyPlan.mockReset();
     applyAddon.mockReset();
+    setRenewal.mockReset();
     qiPay.mockReset();
     qiCardUpdate.mockReset();
     qiCardRemove.mockReset();
@@ -303,6 +310,43 @@ describe("BillingSettings", () => {
         expect(card).not.toContain("تخلص اليوم");
     });
 
+    it("the shop's admin turns renewal off only after saying why, and back on with one press", () => {
+        show();
+        const row = screen.getByTestId("renewal-switch");
+        expect(row.textContent).toContain("يتجدد وحده كل شهر");
+        fireEvent.click(within(row).getByRole("switch"));
+        const dialog = screen.getByTestId("renewal-dialog");
+        expect(dialog.textContent).toContain("متجرك يبقى شغّال ليوم");
+        const stop = within(dialog).getByTestId("renewal-stop") as HTMLButtonElement;
+        expect(stop.disabled).toBe(true);
+        expect(setRenewal).not.toHaveBeenCalled();
+        fireEvent.click(within(dialog).getByRole("radio", { name: "ما إجتني طلبات" }));
+        fireEvent.click(stop);
+        expect(setRenewal.mock.calls[0][0]).toEqual({ on: false, reason: "no_orders" });
+        cleanup();
+
+        state.lock = { ...LOCK, renewal_off: true };
+        show();
+        expect(screen.getByTestId("renewal-switch").textContent).toContain("مطفي");
+        fireEvent.click(screen.getByRole("switch", { name: "يتجدد وحده كل شهر" }));
+        expect(setRenewal.mock.calls[1][0]).toEqual({ on: true });
+    });
+
+    it("no renewal switch in a trial, while locked, or for someone who may not pay", () => {
+        state.lock = { ...LOCK, can_pay: false };
+        show();
+        expect(screen.queryByTestId("renewal-switch")).toBeNull();
+        cleanup();
+        state.lock = { ...LOCK, locked: true, reason: "unpaid" };
+        show();
+        expect(screen.queryByTestId("renewal-switch")).toBeNull();
+        cleanup();
+        state.lock = { ...LOCK };
+        state.tenant = tenant("trial", new Date(Date.now() + 4 * 86_400_000).toISOString());
+        show();
+        expect(screen.queryByTestId("renewal-switch")).toBeNull();
+    });
+
     it("a paying shop under 3 days of its own spend is told calmly how long the wallet lasts", () => {
         // 900 a day: 3 days = 2,700. 1,800 lasts about 2 days.
         state.balance = 1800;
@@ -324,7 +368,7 @@ describe("BillingSettings", () => {
         state.lock = { ...LOCK, balance_iqd: 2700, daily_spend_iqd: 900 };
         show();
         expect(screen.queryByTestId("wallet-runway")).toBeNull();
-        expect(screen.getByTestId("billing-plan-card").textContent).toContain("التجديد القادم");
+        expect(screen.getByTestId("billing-plan-card").textContent).toContain("الجاي:");
         cleanup();
         state.balance = 0;
         state.lock = { ...LOCK, balance_iqd: 0, daily_spend_iqd: 0 };

@@ -83,11 +83,15 @@ describe("every push the database sends, the edge function reads", () => {
 });
 
 describe("a call due and the 9 AM list (round 1, 24 Dec)", () => {
-  const call = { kind: "call", task_id: UUID, tenant_id: UUID, call_kind: "call_back", shop: "ساعات دجلة", topic: "Prime", due_time: "11:30", recipients: [STAFF] };
+  const call = { kind: "call", task_id: UUID, tenant_id: UUID, call_kind: "call_back", shop: "ساعات دجلة", topic: "renewal_price", due_time: "11:30", recipients: [STAFF] };
 
   it("names the time, the shop and what the call is about", () => {
     const read = parse(call);
-    expect(read && compose(read)).toEqual({ title: "Call at 11:30 · ساعات دجلة", body: "Prime", url: "/my-work", tag: `call:${UUID}` });
+    expect(read && compose(read)).toEqual({ title: "Call at 11:30 · ساعات دجلة", body: "Turned renewal off: the price.", url: "/my-work", tag: `call:${UUID}` });
+    const setup = parse({ ...call, topic: "setup" });
+    expect(setup && compose(setup).body).toBe("The shop asked for help setting up.");
+    const plain = parse({ ...call, topic: "" });
+    expect(plain && compose(plain).body).toBe("The shop is waiting for this call.");
   });
 
   it("opens the set-up desk for a new shop's welcome call", () => {

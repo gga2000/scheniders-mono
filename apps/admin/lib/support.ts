@@ -751,8 +751,33 @@ export const SETUP_HELP_LABEL_AR = {
   hint: "متجر جديد طلب مساعدة مجانية بالإعداد. اتصل، وبعدين رتّب المتجر وياه.",
 };
 
-/** What the Today row says a task is: a setup-help call reads as its own kind. */
-export function taskLabel(task: Pick<SupportTask, "kind" | "topic">, lang: ConsoleLang = "en"): { title: string; hint: string } {
+/** Why a shop turned its own renewal off (set_shop_renewal, 20261224190000), as staff read it before they call. */
+export const RENEWAL_REASONS = {
+  renewal_no_orders: { en: "no orders came", ar: "ما إجته طلبات" },
+  renewal_price: { en: "the price", ar: "السعر" },
+  renewal_too_hard: { en: "too hard to use", ar: "صعب عليه" },
+  renewal_closing: { en: "closing the shop", ar: "راح يسد المتجر" },
+  renewal_other: { en: "another reason", ar: "سبب ثاني" },
+} as const;
+type RenewalTopic = keyof typeof RENEWAL_REASONS;
+export const TASK_TOPICS = ["setup", "renewal_no_orders", "renewal_price", "renewal_too_hard", "renewal_closing", "renewal_other"] as const;
+const isRenewalTopic = (topic: string | null): topic is RenewalTopic => topic !== null && topic in RENEWAL_REASONS;
+
+/** The shop's reason on a stopped-renewal call; null on any other call. */
+export function renewalReason(topic: string | null, lang: ConsoleLang = "en"): string | null {
+  return isRenewalTopic(topic) ? RENEWAL_REASONS[topic][lang] : null;
+}
+
+function renewalLabel(topic: RenewalTopic, lang: ConsoleLang): { title: string; hint: string } {
+  const why = RENEWAL_REASONS[topic][lang];
+  return lang === "ar"
+    ? { title: "طفّى التجديد", hint: `المتجر طفّى التجديد الشهري. السبب: ${why}. اتصل اليوم، بعده بيك مجال ترجعه.` }
+    : { title: "Turned renewal off", hint: `The shop turned its monthly renewal off. Why: ${why}. Call today, you can still keep it.` };
+}
+
+/** What a task is: a setup-help call and a stopped renewal each read as their own kind. */
+export function taskLabel(task: { kind: SupportTaskKind; topic: string | null }, lang: ConsoleLang = "en"): { title: string; hint: string } {
+  if (isRenewalTopic(task.topic)) return renewalLabel(task.topic, lang);
   if (lang === "ar") return task.topic === "setup" ? SETUP_HELP_LABEL_AR : SUPPORT_TASK_LABELS_AR[task.kind];
   return task.topic === "setup" ? SETUP_HELP_LABEL : SUPPORT_TASK_LABELS[task.kind];
 }
@@ -790,8 +815,8 @@ const callSchema = z.object({
 export const SupportTaskSchema = z.object({
   id: z.string().uuid(),
   kind: z.enum(SUPPORT_TASK_KINDS),
-  /** Only on call-backs: "setup" when asked from the setup wizard. */
-  topic: z.enum(["setup"]).nullable(),
+  /** Only on call-backs: "setup" when asked from the setup wizard, or why the shop turned renewal off. */
+  topic: z.enum(TASK_TOPICS).nullable(),
   due_at: z.string(),
   attempts: z.number().int().min(0),
   /** Only on call-backs: the number the merchant left, 07XXXXXXXXX. */

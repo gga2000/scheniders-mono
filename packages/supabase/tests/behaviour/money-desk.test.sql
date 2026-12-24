@@ -154,7 +154,9 @@ BEGIN
       'public.topup_alert_recipients()',
       'public.topup_alert_waiting(timestamptz)',
       'public.admin_shops_needing_money(timestamptz)',
-      'public.admin_money_in_day(date)'] LOOP
+      'public.admin_money_in_day(date)',
+      'public.admin_money_close(date)',
+      'public.admin_money_close_save(uuid, date, bigint, bigint, text)'] LOOP
     PERFORM pg_temp.check(NOT has_function_privilege('anon', fn, 'EXECUTE'), 'anon runs ' || fn);
     PERFORM pg_temp.check(NOT has_function_privilege('authenticated', fn, 'EXECUTE'), 'authenticated runs ' || fn);
     PERFORM pg_temp.check(has_function_privilege('service_role', fn, 'EXECUTE'), 'the service role cannot run ' || fn);
@@ -1258,3 +1260,50 @@ ROLLBACK;
 SELECT pg_temp.check(NOT has_table_privilege('anon', 'public.admin_money_in_facts', 'SELECT')
                      AND NOT has_table_privilege('authenticated', 'public.admin_money_in_facts', 'SELECT'),
   'no shop reads the money in view');
+
+-- Close the day (20261224190100): 5 Dec 2025 in Baghdad. A receipt sent at 23:50
+-- and approved the next morning is the first day's, one still waiting and one
+-- refused are told apart, and an old day keeps the last seven beside it.
+INSERT INTO public.wallet_topup_requests (id, tenant_id, requested_by, amount_iqd, method, receipt_path, created_at) VALUES
+  ('d9000000-0000-4000-8000-000000000071', 'f3000000-0000-4000-8000-000000000402', 'e3000000-0000-4000-8000-0000000000a1', 25000, 'qi_card',
+   'f3000000-0000-4000-8000-000000000402/d9000000-0000-4000-8000-000000000071.jpg', '2025-12-05 23:50+03'),
+  ('d9000000-0000-4000-8000-000000000072', 'f3000000-0000-4000-8000-000000000402', 'e3000000-0000-4000-8000-0000000000a1', 9000, 'zain_cash',
+   'f3000000-0000-4000-8000-000000000402/d9000000-0000-4000-8000-000000000072.jpg', '2025-12-05 12:00+03');
+INSERT INTO public.wallet_topup_requests (tenant_id, requested_by, amount_iqd, method, receipt_path, created_at, decided_at, decided_by, outcome, reject_reason) VALUES
+  ('f3000000-0000-4000-8000-000000000402', 'e3000000-0000-4000-8000-0000000000a1', 7000, 'qi_card',
+   'f3000000-0000-4000-8000-000000000402/d9000000-0000-4000-8000-000000000073.jpg', '2025-12-05 13:00+03', '2025-12-05 14:00+03',
+   'e3000000-0000-4000-8000-000000000002', 'rejected', 'Photo is unclear');
+SELECT pg_temp.check((public.decide_wallet_topup_request('d9000000-0000-4000-8000-000000000071', true, 'e3000000-0000-4000-8000-000000000001'))->>'success' = 'true', 'approved the next day');
+CREATE FUNCTION pg_temp.close_day(_day text) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT d FROM jsonb_array_elements(public.admin_money_close(_day::date)->'days') d WHERE d->>'day' = _day $$;
+SELECT pg_temp.check(pg_temp.close_day('2025-12-05')->'ours' = '{"qi_iqd": 25000, "zain_iqd": 0, "waiting_iqd": 9000, "refused_iqd": 7000}'
+    AND pg_temp.close_day('2025-12-05')->'close' = 'null', 'the day the shop sent it: ' || pg_temp.close_day('2025-12-05')::text);
+SELECT pg_temp.check(jsonb_array_length(public.admin_money_close('2025-12-05')->'days') = 8
+    AND jsonb_array_length(public.admin_money_close()->'days') = 7, 'the last seven days, and the day asked');
+
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT public.admin_money_close_save('e3000000-0000-4000-8000-000000000002', '2025-12-05', 50000, 9000, '  Someone sent no receipt ');
+COMMIT;
+SELECT pg_temp.check(pg_temp.close_day('2025-12-05')->'close' @> '{"qi_iqd": 50000, "zain_iqd": 9000, "note": "Someone sent no receipt", "closed_by": "sara"}',
+  'closed: ' || pg_temp.close_day('2025-12-05')::text);
+SELECT public.admin_money_close_save('e3000000-0000-4000-8000-000000000001', '2025-12-05', 25000, 9000);
+SELECT pg_temp.check((SELECT count(*) = 1 AND bool_and(qi_iqd = 25000 AND note IS NULL) FROM public.money_day_closes)
+    AND (SELECT count(*) = 2 AND bool_or(details @> '{"day": "2025-12-05", "apps_iqd": 59000, "ours_iqd": 25000}')
+           FROM public.admin_activity_logs WHERE action = 'money_day_closed'), 'closing again corrects it, each time in the staff log');
+DO $$
+BEGIN
+  PERFORM public.admin_money_close_save('e3000000-0000-4000-8000-000000000001', current_date + 2, 0, 0);
+  RAISE EXCEPTION 'FAILED: a day to come was closed';
+EXCEPTION WHEN SQLSTATE 'P0001' THEN
+  PERFORM pg_temp.check(SQLERRM = 'close_day_not_yet', SQLERRM);
+END $$;
+DO $$
+BEGIN
+  PERFORM public.admin_money_close_save('e3000000-0000-4000-8000-000000000003', '2025-12-05', 0, 0);
+  RAISE EXCEPTION 'FAILED: a removed staff member closed a day';
+EXCEPTION WHEN insufficient_privilege OR SQLSTATE 'P0001' THEN
+  PERFORM pg_temp.check(SQLERRM NOT LIKE 'FAILED%', SQLERRM);
+END $$;
+SELECT pg_temp.check(NOT has_table_privilege('authenticated', 'public.money_day_closes', 'SELECT')
+    AND NOT has_table_privilege('anon', 'public.money_day_closes', 'SELECT'), 'no shop reads the closes');

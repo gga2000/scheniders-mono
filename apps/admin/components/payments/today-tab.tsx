@@ -6,11 +6,12 @@ import { CheckCircle2, ChevronLeft, ChevronRight, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { adminFetch } from "@/lib/admin-fetch";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
-import { addDays } from "@/lib/baghdad-day";
+import { addDays, dayOf } from "@/lib/baghdad-day";
 import { countAr, daysAr, type ArabicCount, formatCount, formatDateKey, formatIQD, formatTime } from "@/lib/format";
 import { moneyFaults } from "@/lib/money-check";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { MONEY_IN_DAY_KEY, MONEY_SOURCE_LABELS, MONEY_SOURCE_LABELS_AR, moneyInDaySchema, sourceRows, type MoneyInDay } from "@/lib/money-in-day";
+import { CloseDay } from "@/components/payments/close-day";
 import { BillingCheckAlert, useBillingCheck } from "@/components/shared/billing-check-alert";
 import { SkeletonRows } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
@@ -54,6 +55,7 @@ export function TodayTab() {
       ) : (
         <Day data={data} onWalk={(by) => walk(data, by)} />
       )}
+      <CloseDay day={day} onPickDay={(picked) => setDay(picked === dayOf(Date.now()) ? null : picked)} />
       <MoneyCheckLine />
     </div>
   );
