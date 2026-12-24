@@ -9,6 +9,7 @@ import { Textarea } from "@scheniders/ui/textarea";
 import { Button } from "@scheniders/ui/button";
 import { supabase } from "@/lib/supabase";
 import { uploadFile } from "@/lib/upload-file";
+import { useObjectUrls } from "@/hooks/use-object-urls";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "@/hooks/use-toast";
 import { useToast } from "@/hooks/use-toast";
@@ -78,6 +79,7 @@ export function Composer({
     const [refs, setRefs] = useState<ChatReference[]>([]);
     const [mentions, setMentions] = useState<string[]>([]);
     const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
+    const previews = useObjectUrls();
     const [isUploading, setIsUploading] = useState(false);
     const [emojiOpen, setEmojiOpen] = useState(false);
 
@@ -149,16 +151,6 @@ export function Composer({
     // conversationId is the only dep that should trigger a reset
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [conversationId]);
-
-    // Revoke any outstanding object URLs when the pending list changes out from
-    // under us or the component unmounts, so we don't leak blob handles.
-    useEffect(() => {
-        return () => {
-            for (const pf of pendingFiles) {
-                if (pf.previewUrl) URL.revokeObjectURL(pf.previewUrl);
-            }
-        };
-    }, [pendingFiles]);
 
     /** Write the draft to the store after a debounce delay. */
     const scheduleDraftWrite = useCallback(
@@ -251,7 +243,7 @@ export function Composer({
             }
             accepted.push({
                 file,
-                previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : null,
+                previewUrl: file.type.startsWith("image/") ? previews.create(file) : null,
             });
         }
         if (accepted.length) {
@@ -317,11 +309,9 @@ export function Composer({
     };
 
     const removeFile = (index: number) => {
-        setPendingFiles((prev) => {
-            const target = prev[index];
-            if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
-            return prev.filter((_, i) => i !== index);
-        });
+        const removed = pendingFiles[index];
+        if (removed?.previewUrl) previews.release(removed.previewUrl);
+        setPendingFiles((prev) => prev.filter((_, i) => i !== index));
     };
 
     /**
@@ -524,7 +514,7 @@ export function Composer({
         });
 
         for (const pf of pendingFiles) {
-            if (pf.previewUrl) URL.revokeObjectURL(pf.previewUrl);
+            if (pf.previewUrl) previews.release(pf.previewUrl);
         }
         setBody("");
         setRefs([]);

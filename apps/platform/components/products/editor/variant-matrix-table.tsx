@@ -1,10 +1,11 @@
 "use client";
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { useState, useRef, useCallback, useMemo } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import {
     Grid3X3,
     Camera,
+    Loader2,
     Wand2,
     ChevronDown,
     ChevronUp,
@@ -19,6 +20,9 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { cn, formatIQD, formatCount } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
+import { toast } from "@/hooks/use-toast";
+import { reportError } from "@/lib/report-error";
+import { uploadProductImage } from "@/lib/upload-product-image";
 import type { VariantOptionType, OptionValueMetadata } from "@/types/product";
 
 // ---------------------------------------------------------------------------
@@ -66,6 +70,9 @@ interface VariantMatrixTableProps {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
+
+/** The storage keeps product photos up to 5 MB, as the main photo does. */
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 const OPTION_BADGE_STYLES = [
     "bg-[var(--pastel-blue)] text-blue-800",
@@ -467,21 +474,41 @@ export function VariantMatrixTable({
         fileInputRefs.current[index]?.click();
     }, []);
 
-    const prevBlobUrlsRef = useRef<Map<number, string>>(new Map());
+    /** The variant whose photo is on its way up, by name: a row can move or go meanwhile. */
+    const [uploadingPhoto, setUploadingPhoto] = useState<string | null>(null);
+    const latestVariants = useRef(variants);
+    useEffect(() => {
+        latestVariants.current = variants;
+    }, [variants]);
 
     const handleImageChange = useCallback(
-        (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+        async (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
             const file = e.target.files?.[0];
-            if (file) {
-                // Revoke previous blob URL to prevent memory leak
-                const prevUrl = prevBlobUrlsRef.current.get(index);
-                if (prevUrl) URL.revokeObjectURL(prevUrl);
-                const url = URL.createObjectURL(file);
-                prevBlobUrlsRef.current.set(index, url);
-                onUpdateVariant(index, { image_url: url });
+            // The same photo can be picked again after a failed try.
+            e.target.value = "";
+            const name = latestVariants.current[index]?.name;
+            if (!file || name === undefined) return;
+            if (!file.type.startsWith("image/")) {
+                toast.error(t("products.image.notImage"));
+                return;
+            }
+            if (file.size > MAX_PHOTO_BYTES) {
+                toast.error(t("products.image.tooLarge"));
+                return;
+            }
+            setUploadingPhoto(name);
+            try {
+                const url = await uploadProductImage(file);
+                const row = latestVariants.current.findIndex((v) => v.name === name);
+                if (row >= 0) onUpdateVariant(row, { image_url: url });
+            } catch (error) {
+                reportError(error);
+                toast.error(t("products.image.uploadFailed"));
+            } finally {
+                setUploadingPhoto(null);
             }
         },
-        [onUpdateVariant],
+        [onUpdateVariant, t],
     );
 
     // Bulk actions
@@ -1400,11 +1427,14 @@ export function VariantMatrixTable({
                                                     <button
                                                         type="button"
                                                         onClick={() => handleImageClick(index)}
-                                                        disabled={disabled}
+                                                        disabled={disabled || uploadingPhoto !== null}
+                                                        aria-busy={uploadingPhoto === variant.name}
                                                         aria-label={`${t("products.variants.image")}: ${variant.name}`}
                                                         className="w-8 h-8 rounded-lg border border-[var(--card-border)] bg-[var(--background)] overflow-hidden flex items-center justify-center hover:border-[var(--foreground)]/30 transition-colors disabled:opacity-50"
                                                     >
-                                                        {variant.image_url ? (
+                                                        {uploadingPhoto === variant.name ? (
+                                                            <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                                                        ) : variant.image_url ? (
                                                             <ThumbImg
                                                                 size={32}
                                                                 src={variant.image_url}
@@ -1425,7 +1455,7 @@ export function VariantMatrixTable({
                                                             }
                                                         }}
                                                         onChange={(e) =>
-                                                            handleImageChange(index, e)
+                                                            void handleImageChange(index, e)
                                                         }
                                                     />
                                                 </td>
