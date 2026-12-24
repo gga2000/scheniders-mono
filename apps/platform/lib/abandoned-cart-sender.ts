@@ -66,7 +66,7 @@ export function buildCartRecoveryBody(cart: RecoverableCart): InteraktBody {
       name: TEMPLATE.name,
       languageCode: TEMPLATE.language,
       bodyValues: [
-        "عميلنا العزيز", // {{1}} — customer name (not captured for carts)
+        "زبوننا العزيز", // {{1}} — customer name (not captured for carts)
         itemsList(cart.items), // {{2}} — products
         `IQD ${subtotal.toLocaleString("en-US")}`, // {{3}} — total
       ].map(sanitizeVar),

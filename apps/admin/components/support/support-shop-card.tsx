@@ -80,7 +80,6 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
   const t = useT();
   const lang = useConsoleLang();
   const ar = lang === "ar";
-  const heading = ar ? "tracking-normal" : "uppercase tracking-wider";
   const { tenant } = shop;
   const now = useLiveTick(60_000);
   const day = (at: string) => formatDay(at, new Date(now), lang);
@@ -88,13 +87,13 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
   return (
     <div className="flex h-full flex-col overflow-y-auto">
       <div className="border-b border-[var(--card-border)] p-4">
-        <p dir="auto" className="text-base font-bold text-foreground">
+        <p className="name-dir text-base font-bold text-foreground">
           {tenant.business_name}
         </p>
-        <p className="mt-0.5 text-xs text-foreground-muted">
-          {tenant.display_id ? t(`Shop #${tenant.display_id}`, `متجر #${tenant.display_id}`) : t("Shop", "متجر")}
-          {tenant.city ? ` · ${tenant.city}` : ""}
-        </p>
+        <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-foreground/70">
+          {tenant.display_id ? <span className="tabular-nums">#{tenant.display_id}</span> : null}
+          {tenant.city && <span className="name-dir">{tenant.city}</span>}
+        </div>
         <Link
           href={`/merchants/${tenant.id}`}
           className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/5"
@@ -135,13 +134,13 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
 
       {shop.pinnedNotes.length > 0 && (
         <div className="border-t border-[var(--card-border)] p-4">
-          <p className={`mb-2 flex items-center gap-1.5 text-xs font-semibold ${heading} text-foreground/70`}>
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-foreground/70">
             <Pin className="h-3.5 w-3.5" />
             {t("Pinned notes", "ملاحظات مثبّتة")}
           </p>
           <ul className="space-y-2">
             {shop.pinnedNotes.map((note) => (
-              <li key={note.id} dir="auto" className="rounded-lg bg-amber-500/5 p-2.5 text-[13px] text-foreground">
+              <li key={note.id} className="name-dir rounded-lg bg-amber-500/5 p-2.5 text-[13px] text-foreground">
                 {note.content}
               </li>
             ))}
@@ -151,7 +150,7 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
 
       {shop.calls.length > 0 && (
         <div className="border-t border-[var(--card-border)] p-4">
-          <p className={`mb-2 flex items-center gap-1.5 text-xs font-semibold ${heading} text-foreground/70`}>
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-foreground/70">
             <Phone className="h-3.5 w-3.5" />
             {t("Last calls", "آخر الاتصالات")}
           </p>
@@ -160,7 +159,7 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
       )}
 
       <div className="border-t border-[var(--card-border)] p-4">
-        <p className={`mb-2 text-xs font-semibold ${heading} text-foreground/70`}>
+        <p className="mb-2 text-xs font-semibold text-foreground/70">
           {t("Earlier conversations", "محادثات قبل")}
         </p>
         {shop.earlierCases.length === 0 ? (
@@ -195,7 +194,7 @@ function ShopOwner({ tenantId, owner }: { tenantId: string; owner: ShopCard["own
         <p className="text-xs text-foreground-muted">{t("Support person", "مسؤول الدعم")}</p>
         <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
           <UserRound className="h-3.5 w-3.5 shrink-0" />
-          {owner === null ? t("Nobody yet", "محد بعد") : owner.isMe ? t("You", "إنت") : <span dir="auto">{owner.name}</span>}
+          {owner === null ? t("Nobody yet", "محد بعد") : owner.isMe ? t("You", "إنت") : <span className="name-dir">{owner.name}</span>}
         </p>
       </div>
       {!owner?.isMe && (

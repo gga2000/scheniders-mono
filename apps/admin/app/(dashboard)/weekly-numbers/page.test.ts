@@ -67,7 +67,7 @@ describe("Weekly numbers", () => {
     expect(html).toContain("Paying shops");
     expect(html).toContain(">9<");
     expect(html).toContain("14 to 20 Nov");
-    expect(html).toContain("Still running");
+    expect(html).toContain("still running");
     expect(html).toMatch(/text-\[var\(--ink-red\)\][^>]*>1</);
   });
 

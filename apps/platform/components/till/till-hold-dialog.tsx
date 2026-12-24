@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState } from "react";
 import { Bookmark } from "lucide-react";
 import { normalizeIraqiMobile } from "@scheniders/shared";
@@ -99,7 +100,7 @@ export function TillHoldDialog({
                         {lines.map((l) => (
                             <li key={l.key} className="flex items-center gap-3">
                                 <span className="block h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[var(--card-border)]/25">
-                                    {l.image_url && <img src={l.image_url} alt="" className="h-full w-full object-cover" />}
+                                    {l.image_url && <ThumbImg size={44} src={l.image_url} alt="" className="h-full w-full object-cover" />}
                                 </span>
                                 <span className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-foreground" dir="auto">
                                     {l.name}

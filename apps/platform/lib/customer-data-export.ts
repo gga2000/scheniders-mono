@@ -2,6 +2,7 @@ import type { Database } from "@scheniders/supabase/database.types";
 import { supabase } from "@/lib/supabase";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { normalizePhoneForSearch } from "@/lib/order-utils";
+import { baghdadDayKey } from "@/lib/order-window";
 
 type OrderHistoryRow = Database["public"]["Functions"]["get_customer_order_history"]["Returns"][number];
 type ReliabilityRow = Database["public"]["Functions"]["get_customer_reliability"]["Returns"][number];
@@ -192,7 +193,7 @@ class CustomerDataExportService {
 
         const link = document.createElement("a");
         link.href = url;
-        link.download = `customer-data-${phone}-${new Date().toISOString().split("T")[0]}.json`;
+        link.download = `customer-data-${phone}-${baghdadDayKey()}.json`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);

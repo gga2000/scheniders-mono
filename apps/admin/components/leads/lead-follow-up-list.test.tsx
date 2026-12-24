@@ -27,7 +27,7 @@ afterEach(() => {
 describe("LeadFollowUpList: a follow-up being written", () => {
   it("asks before the page is left, and lets it go once the form is closed", () => {
     render(createElement(LeadFollowUpList, { followUps: [], leadId: "l1" }));
-    fireEvent.click(screen.getByText("Schedule Follow-up"));
+    fireEvent.click(screen.getByText("Schedule follow-up"));
     expect(leaving()).toBe(false);
 
     fireEvent.change(screen.getByPlaceholderText("Follow-up title..."), { target: { value: "Call back about the store" } });
@@ -54,7 +54,7 @@ describe("LeadFollowUpList: the time typed", () => {
 
   it("is saved as Baghdad time, whatever the browser's zone", () => {
     const view = render(createElement(LeadFollowUpList, { followUps: [], leadId: "l1" }));
-    fireEvent.click(screen.getByText("Schedule Follow-up"));
+    fireEvent.click(screen.getByText("Schedule follow-up"));
     fireEvent.change(screen.getByPlaceholderText("Follow-up title..."), { target: { value: "Call back" } });
     const when = view.container.querySelector('input[type="datetime-local"]') as HTMLInputElement;
     fireEvent.change(when, { target: { value: "2026-11-18T14:30" } });

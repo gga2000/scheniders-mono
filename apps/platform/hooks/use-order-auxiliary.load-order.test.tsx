@@ -3,10 +3,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { queriesOn, resetRecording, respond } from "@/lib/__fixtures__/recording-supabase";
 
-const H = vi.hoisted(() => ({ listSettled: false }));
+const H = vi.hoisted(() => ({ listSettled: false, sideRead: vi.fn(async (_name: string, _tenantId: string) => []) }));
 
+vi.mock("@/lib/side-read", () => ({ sideRead: H.sideRead }));
 vi.mock("@/lib/supabase", async () =>
     (await import("@/lib/__fixtures__/recording-supabase")).recordingSupabaseModule());
 vi.mock("@/components/auth/auth-provider", () => ({
@@ -23,24 +23,17 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 );
 
-beforeEach(() => {
-    resetRecording();
-    respond(() => ({ data: [], error: null }));
-});
+beforeEach(() => H.sideRead.mockClear());
 
 describe("useOrderAuxiliary load order", () => {
-    it("reads the blacklist with the tenant, and reasons and templates only once the list is in", async () => {
+    it("reads the blacklist with the tenant, and templates only once the list is in", async () => {
         H.listSettled = false;
         const hook = renderHook(() => useOrderAuxiliary({ orders: [], archivedOrders: [], searchOrders: null }), { wrapper });
 
-        await waitFor(() => expect(queriesOn("blacklist")).toHaveLength(1));
-        expect(queriesOn("order_reasons")).toEqual([]);
-        expect(queriesOn("message_templates")).toEqual([]);
+        await waitFor(() => expect(H.sideRead.mock.calls).toEqual([["blacklist", "tenant-1"]]));
 
         H.listSettled = true;
         hook.rerender();
-        await waitFor(() => expect(queriesOn("message_templates")).toHaveLength(1));
-        expect(queriesOn("order_reasons")).toHaveLength(1);
-        expect(queriesOn("blacklist")).toHaveLength(1);
+        await waitFor(() => expect(H.sideRead.mock.calls).toEqual([["blacklist", "tenant-1"], ["messageTemplates", "tenant-1"]]));
     });
 });

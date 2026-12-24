@@ -19,6 +19,25 @@ export function cashOnTheRoadKey(tenantId: string | null) {
 }
 
 /**
+ * finance_summary_core's answer as it stands, read as the client's user
+ * through its gate: a member who may see the shop's finances, and none while
+ * its bill is unpaid. For readers of the profit statement alone
+ * (buildStatement), which the money on the road is no part of. `get` sends a
+ * GET: Claude's connector may only read with one (mcp_request_guard).
+ */
+export async function readStatementSummary(
+    client: SupabaseClient,
+    tenantId: string,
+    range: DayRange,
+    options?: { get: true },
+): Promise<FinanceSummary> {
+    const args = { _tenant_id: tenantId, _from: range.startDate, _to: range.endDate };
+    const { data, error } = await (options ? client.rpc("get_finance_summary", args, options) : client.rpc("get_finance_summary", args));
+    if (error) throw error;
+    return FinanceSummarySchema.parse(data);
+}
+
+/**
  * Every figure of the Finances summary for `range`, counted once in the
  * database over the whole book (get_finance_summary, gated to members who may
  * see the shop's finances) and read as the client's user. The browser hook and
@@ -40,15 +59,6 @@ export async function readFinanceSummary(
     range: DayRange,
     roadNow: Promise<CashOnTheRoad>,
 ): Promise<FinanceSummary> {
-    const [summary, road] = await Promise.all([
-        client.rpc("get_finance_summary", {
-            _tenant_id: tenantId,
-            _from: range.startDate,
-            _to: range.endDate,
-        }),
-        roadNow,
-    ]);
-    if (summary.error) throw summary.error;
-    const parsed = FinanceSummarySchema.parse(summary.data);
-    return { ...parsed, cash: { ...parsed.cash, in_transit: road.in_transit, stuck: road.stuck } };
+    const [summary, road] = await Promise.all([readStatementSummary(client, tenantId, range), roadNow]);
+    return { ...summary, cash: { ...summary.cash, in_transit: road.in_transit, stuck: road.stuck } };
 }

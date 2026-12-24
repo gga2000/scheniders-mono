@@ -1,91 +1,77 @@
 "use client";
 
 import { useMemo } from "react";
-import { cn } from "@/lib/utils";
+import Link from "next/link";
 import { Inbox } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { StaffAction } from "@/types/leads";
-import { formatWhen } from "@/lib/format";
+import { EmptyState, TONE } from "@/components/shared/kit";
+import { stepTone } from "@/lib/activity-kinds";
+import { dayOf } from "@/lib/baghdad-day";
+import { formatDay, formatTime } from "@/lib/format";
 
-interface TeamActionFeedProps {
-  actions: StaffAction[];
+/** The steps under their Baghdad day, in the order they came (newest first). */
+function byDay(actions: StaffAction[]): { day: string; steps: StaffAction[] }[] {
+  const days: { day: string; steps: StaffAction[] }[] = [];
+  for (const step of actions) {
+    const day = dayOf(step.created_at);
+    const last = days.at(-1);
+    if (last?.day === day) last.steps.push(step);
+    else days.push({ day, steps: [step] });
+  }
+  return days;
 }
 
-/** Lead work, a shop, or the console itself. */
-function getActionCategory(item: StaffAction): "lead" | "merchant" | "system" {
-  if (item.action.includes("lead")) return "lead";
-  if (item.shop) return "merchant";
-  return "system";
-}
+/** What one team member did, day by day. */
+export function TeamActionFeed({ actions }: { actions: StaffAction[] }) {
+  const days = useMemo(() => byDay(actions), [actions]);
 
-const categoryColors: Record<string, { dot: string; bg: string }> = {
-  lead: { dot: "bg-blue-400", bg: "bg-blue-500/5" },
-  merchant: { dot: "bg-purple-400", bg: "bg-purple-500/5" },
-  system: { dot: "bg-gray-400", bg: "bg-gray-500/5" },
-};
-
-export function TeamActionFeed({ actions }: TeamActionFeedProps) {
-  const items = useMemo(() => {
-    return actions.map((action) => {
-      const category = getActionCategory(action);
-      return {
-        ...action,
-        category,
-        colors: categoryColors[category],
-        relativeTime: formatWhen(action.created_at),
-      };
-    });
-  }, [actions]);
-
-  if (items.length === 0) {
+  if (days.length === 0) {
     return (
-      <div className="pastel-card p-6">
-        <div className="flex flex-col items-center justify-center py-12 text-foreground/70">
-          <Inbox className="w-10 h-10 mb-3" />
-          <p className="text-sm font-medium">No actions recorded</p>
-          <p className="text-xs mt-1">Activity will appear here as actions are performed.</p>
-        </div>
-      </div>
+      <section className="pastel-card">
+        <EmptyState icon={Inbox} title="No steps yet">
+          What this person does in the console shows here.
+        </EmptyState>
+      </section>
     );
   }
 
   return (
-    <div className="pastel-card p-5">
-      <div className="space-y-0">
-        {items.map((item) => (
-          <div
-            key={item.id}
-            className="flex gap-3 py-3 border-b border-[var(--card-border)] last:border-0"
-          >
-            {/* Category dot */}
-            <div className="mt-0.5 flex-shrink-0">
-              <div className="mt-1">
-                <div className={cn("w-2 h-2 rounded-full", item.colors.dot)} />
-              </div>
-            </div>
-
-            {/* Content */}
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-foreground">{item.text}</p>
-              {item.shop && (
-                <span
-                  className={cn(
-                    "inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium",
-                    item.colors.bg,
-                    item.category === "lead" ? "text-[var(--ink-blue)]" : "text-[var(--ink-violet)]"
-                  )}
-                >
-                  {item.shop.name ?? `Shop #${item.shop.id.slice(0, 8)}`}
-                </span>
-              )}
-            </div>
-
-            {/* Timestamp */}
-            <span className="text-xs text-foreground/70 flex-shrink-0 mt-0.5 whitespace-nowrap">
-              {item.relativeTime}
-            </span>
-          </div>
-        ))}
-      </div>
+    <div className="pastel-card overflow-hidden">
+      {days.map(({ day, steps }) => (
+        <section key={day} aria-label={formatDay(steps[0].created_at)}>
+          <h2 className="border-b border-[var(--card-border)] bg-foreground/[0.03] px-5 py-2 text-[13px] font-semibold text-foreground/80">
+            {formatDay(steps[0].created_at)}
+          </h2>
+          <ul>
+            {steps.map((step) => (
+              <li key={step.id} className="grid grid-cols-[2.75rem_auto_minmax(0,1.6fr)_minmax(0,1fr)] items-baseline gap-3 border-b border-[var(--card-border)] px-5 py-2.5">
+                <span className="w-11 shrink-0 text-[13px] tabular-nums text-foreground/70">{formatTime(step.created_at)}</span>
+                <span className={cn("h-2 w-2 shrink-0 self-center rounded-full", TONE[stepTone(step.action, null)].solid)} aria-hidden="true" />
+                <p className="name-dir min-w-0 text-sm text-foreground">{step.text}</p>
+                <StepShop step={step} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
+  );
+}
+
+/** The shop a step was about, as a link. A deleted shop has no page, and "Deleted shop #100171" already says which. */
+function StepShop({ step }: { step: StaffAction }) {
+  if (!step.shop) return null;
+  if (step.shop.name === null) {
+    return step.action === "delete_shop" ? null : <span className="shrink-0 text-[13px] text-foreground/70">Deleted shop</span>;
+  }
+  return (
+    <Link
+      href={`/merchants/${step.shop.id}`}
+      title={step.shop.name}
+      className="name-dir block min-w-0 truncate text-[13px] font-semibold text-foreground underline-offset-2 hover:underline"
+    >
+      {step.shop.name}
+    </Link>
   );
 }

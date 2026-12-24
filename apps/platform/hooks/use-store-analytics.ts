@@ -27,9 +27,11 @@ export function useStoreAnalytics(tenantId: string) {
             const rows = await fetchAllPages<KpiOrderRow>(async (offset) => {
                 const { data, error, count } = await supabase
                     .from("orders")
-                    .select("status, is_return, price", { count: "exact" })
+                    .select("status, is_return, is_test, price", { count: "exact" })
                     .eq("tenant_id", tenantId)
                     .is("deleted_at", null)
+                    // Stock taken by hand is not an order sold; the test orders go in summarizeSales.
+                    .is("take_kind", null)
                     .gte("created_at", from.toISOString())
                     .order("created_at", { ascending: false })
                     .order("id", { ascending: false })

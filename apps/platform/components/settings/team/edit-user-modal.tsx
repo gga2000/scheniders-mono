@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { PlanLockedRow } from "@/components/plans/plan-gate";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useState, useEffect, useRef } from "react";
@@ -296,7 +297,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                     <div className="flex items-center gap-4">
                         <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg overflow-hidden relative group">
                             {avatarUrl ? (
-                                <img loading="lazy" decoding="async" src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
+                                <ThumbImg size={48} loading="lazy" decoding="async" src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
                             ) : (
                                 (displayName || user.email)[0].toUpperCase()
                             )}
@@ -357,7 +358,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                 <div className="relative group">
                                     <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center text-muted-foreground overflow-hidden border-2 border-border shadow-sm">
                                         {avatarUrl ? (
-                                            <img loading="lazy" decoding="async" src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                                            <ThumbImg size={96} loading="lazy" decoding="async" src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
                                         ) : (
                                             <User className="w-10 h-10" />
                                         )}

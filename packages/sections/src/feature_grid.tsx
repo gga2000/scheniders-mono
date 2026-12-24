@@ -57,7 +57,7 @@ const COLS_CLASS: Readonly<Record<1 | 2 | 3 | 4, string>> = {
  * they can stand behind.
  */
 const defaultProps: Props = {
-  heading_i18n: { en: "Why shop with us", ar: "لماذا تتسوّق معنا" },
+  heading_i18n: { en: "Why shop with us", ar: "ليش تتسوّق ويانا" },
   columns: 3,
   items: [
     {
@@ -135,7 +135,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Feature grid", ar: "شبكة ميزات" },
   description: {
     en: "3- or 4-up feature blocks with icon, title, and body copy.",
-    ar: "مزايا في 3 أو 4 أعمدة، لكل منها أيقونة وعنوان ووصف.",
+    ar: "مزايا في 3 أو 4 أعمدة ولكل وحدة أيقونة وعنوان ووصف.",
   },
   thumbnail: "/sections/feature_grid.svg",
   valid_on: ["home", "about", "product"],

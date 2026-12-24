@@ -10,6 +10,7 @@ import {
     SUPPORT_VOICE_BUCKET,
     supportPostSchema,
     supportRefusal,
+    type SupportBadge,
     type SupportCallBack,
     type SupportCase,
     type SupportMessage,
@@ -24,6 +25,8 @@ type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 
 /** How far back the chat shows; older lines stay on record for staff. */
 const THREAD_LIMIT = 200;
+/** Cases of one member the chat looks back over. */
+const CASE_LIMIT = 20;
 /** How long a link to a picture or a voice note works. The chat refetches well before. */
 const FILE_LINK_SECONDS = 60 * 60;
 
@@ -148,7 +151,7 @@ async function loadThread(db: ServiceDb, caller: Caller): Promise<SupportThread>
         .eq("tenant_id", caller.tenantId)
         .eq("opened_by", caller.userId)
         .order("created_at", { ascending: false })
-        .limit(20);
+        .limit(CASE_LIMIT);
     if (caseError) throw new Error(`Support cases read failed: ${caseError.message}`);
 
     const cases = (caseRows ?? []) as (SupportCase & {
@@ -190,12 +193,48 @@ async function loadThread(db: ServiceDb, caller: Caller): Promise<SupportThread>
     };
 }
 
-/** GET /api/support — my conversation with the support team. */
+/**
+ * What the closed Help button shows: replies not opened yet and the notice on
+ * now. Every open tab asks once a minute, so it reads only that, not the chat.
+ */
+async function loadBadge(db: ServiceDb, caller: Caller): Promise<SupportBadge> {
+    const [cases, notice] = await Promise.all([
+        db
+            .from("support_cases")
+            .select("id, merchant_last_read_at")
+            .eq("tenant_id", caller.tenantId)
+            .eq("opened_by", caller.userId)
+            .order("created_at", { ascending: false })
+            .limit(CASE_LIMIT),
+        liveNotice(db),
+    ]);
+    if (cases.error) throw new Error(`Support cases read failed: ${cases.error.message}`);
+    const readAt = new Map(((cases.data ?? []) as { id: string; merchant_last_read_at: string }[]).map((c) => [c.id, c.merchant_last_read_at]));
+    if (readAt.size === 0) return { unread: 0, noticeId: notice?.id ?? null };
+
+    const { data, error } = await db
+        .from("support_messages")
+        .select("case_id, created_at")
+        .eq("tenant_id", caller.tenantId)
+        .in("case_id", [...readAt.keys()])
+        .eq("sender_kind", "staff")
+        .gt("created_at", [...readAt.values()].sort()[0])
+        .limit(THREAD_LIMIT);
+    if (error) throw new Error(`Support messages read failed: ${error.message}`);
+    const unread = ((data ?? []) as { case_id: string; created_at: string }[]).filter((m) => m.created_at > (readAt.get(m.case_id) ?? m.created_at)).length;
+    return { unread, noticeId: notice?.id ?? null };
+}
+
+/** GET /api/support — my conversation with the support team; `?part=badge` is only what the Help button shows. */
 async function handleGET(request: NextRequest) {
     const caller = await requireRequestCaller(request, "member");
     if (!caller.ok) return caller.response;
 
-    const thread = await loadThread(createSupabaseServiceClient(), caller);
+    const db = createSupabaseServiceClient();
+    if (request.nextUrl.searchParams.get("part") === "badge") {
+        return NextResponse.json({ success: true, data: await loadBadge(db, caller) });
+    }
+    const thread = await loadThread(db, caller);
     return NextResponse.json({ success: true, data: thread });
 }
 

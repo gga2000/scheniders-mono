@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useEffect } from "react";
 import { calculateTotal } from "@/lib/order-utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@scheniders/ui/dialog";
@@ -13,6 +14,7 @@ import { toast } from "@/hooks/use-toast";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { moveOnePiece } from "@/lib/orders/split-lines";
 import { keptDiscount } from "@/lib/orders/line-shares";
+import { offTheLines } from "@/lib/orders/order-total";
 import { computeCodAmount } from "@/lib/order-money";
 import { useTextDir } from "@/hooks/use-language";
 
@@ -43,7 +45,11 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
         }
     }, [open, order.items]);
 
-    const globalDiscount = order.discount_amount || 0;
+    // What is off the lines is read from the order's price, as split_order_atomic
+    // does, so a price the courier changed is shared too (audit OR-8).
+    const initialTotal = calculateTotal(order.items || []);
+    // Below zero when the order sold for more than its lines.
+    const globalDiscount = offTheLines(order);
     const deliveryFee = order.delivery_fee || 0;
 
     // One click moves one piece. Lines match on product, size and price, so
@@ -64,12 +70,11 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
     // The order discount spreads over the lines by price, rounded the way
     // split_order_atomic rounds it, so these are the amounts the split saves
     // (many-item board, idea 16).
-    const initialTotal = calculateTotal(order.items || []);
     const keptOff = keptDiscount(globalDiscount, keptTotal, initialTotal);
     const newPrice = keptTotal - keptOff;
     const returnPrice = returnedTotal - (globalDiscount - keptOff);
     /** What a line is really worth after the order discount; null with no discount. */
-    const paidFor = (item: OrderItem) => globalDiscount > 0 && initialTotal > 0
+    const paidFor = (item: OrderItem) => globalDiscount !== 0 && initialTotal > 0
         ? Math.round((item.price * item.quantity * (initialTotal - globalDiscount)) / initialTotal)
         : null;
 
@@ -138,9 +143,7 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
                                         <div className="flex items-center gap-3">
                                             {item.image_url && (
                                                 <picture>
-                                                    <source srcSet={`${item.image_url}?format=avif&width=40`} type="image/avif" />
-                                                    <source srcSet={`${item.image_url}?format=webp&width=40`} type="image/webp" />
-                                                    <img loading="lazy" decoding="async" fetchPriority="low" src={item.image_url} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
+                                                    <ThumbImg size={40} loading="lazy" decoding="async" fetchPriority="low" src={item.image_url} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
                                                 </picture>
                                             )}
                                             <div>
@@ -217,9 +220,7 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
                                             </div>
                                             {item.image_url && (
                                                 <picture>
-                                                    <source srcSet={`${item.image_url}?format=avif&width=40`} type="image/avif" />
-                                                    <source srcSet={`${item.image_url}?format=webp&width=40`} type="image/webp" />
-                                                    <img loading="lazy" decoding="async" fetchPriority="low" src={item.image_url} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
+                                                    <ThumbImg size={40} loading="lazy" decoding="async" fetchPriority="low" src={item.image_url} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
                                                 </picture>
                                             )}
                                         </div>

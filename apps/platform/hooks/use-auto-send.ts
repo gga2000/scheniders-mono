@@ -7,6 +7,7 @@ import { useSideReadsHeld } from "@/lib/first-load-hold";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { authedFetch } from "@/lib/authed-fetch";
+import { sideRead } from "@/lib/side-read";
 import { parseAutoSendSettings, type AutoSendPatch, type AutoSendSettings } from "@/lib/auto-send-settings";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
@@ -17,12 +18,6 @@ import { useUpgradeStore } from "@/store/use-upgrade-store";
  * a change in one shows in the others at once.
  */
 const KEY = ["settings", "auto-send"] as const;
-
-async function fetchAutoSend(): Promise<AutoSendSettings> {
-    const res = await authedFetch("/api/settings/auto-send");
-    if (!res.ok) throw new Error(`auto-send GET failed: ${res.status}`);
-    return parseAutoSendSettings(await res.json());
-}
 
 async function putAutoSend(patch: AutoSendPatch): Promise<AutoSendSettings> {
     const res = await authedFetch("/api/settings/auto-send", {
@@ -42,8 +37,11 @@ export function useAutoSendSettings() {
     const held = useSideReadsHeld();
     const query = useQuery({
         queryKey: KEY,
-        queryFn: fetchAutoSend,
-        enabled: accessToken !== "" && !held,
+        queryFn: () => {
+            if (!tenantId) throw new Error("No active store");
+            return sideRead("autoSend", tenantId);
+        },
+        enabled: accessToken !== "" && !!tenantId && !held,
         staleTime: 60_000,
     });
     const mutation = useMutation({

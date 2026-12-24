@@ -38,7 +38,8 @@ function useOverHero(barRef: React.RefObject<HTMLDivElement | null>): boolean {
     // The hero counts as "under the chips" until its bottom edge passes
     // the bar's bottom edge, so shrink the root by the bar's height.
     const io = new IntersectionObserver(
-      ([entry]) => {
+      (entries) => {
+        const entry = entries.at(-1);
         if (!entry) return;
         // Still visible under the bar, or not yet scrolled into view.
         const below =

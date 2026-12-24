@@ -66,6 +66,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({
     success: true,
     newBalance: result.newBalance,
+    walletNow: result.walletNow,
     duplicate: result.duplicate,
   });
 }

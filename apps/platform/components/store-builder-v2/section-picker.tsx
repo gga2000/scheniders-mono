@@ -605,6 +605,7 @@ function PresetRow({
     onPick: () => void;
     onDelete?: () => void;
 }): React.ReactElement {
+    const locale = useEditorLocale();
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
 
     return (
@@ -635,7 +636,7 @@ function PresetRow({
                 <>
                     <button
                         type="button"
-                        aria-label={`Delete preset ${preset.name}`}
+                        aria-label={tFormat(STRINGS.section_picker.preset_delete_aria, locale, { name: preset.name })}
                         data-testid={`section-picker-preset-${preset.id}-delete`}
                         onClick={(e) => {
                             e.stopPropagation();
@@ -654,11 +655,9 @@ function PresetRow({
                             className="md:max-w-md"
                         >
                             <DialogHeader>
-                                <DialogTitle>Delete this preset?</DialogTitle>
+                                <DialogTitle>{t(STRINGS.section_picker.preset_delete_title, locale)}</DialogTitle>
                                 <DialogDescription>
-                                    “{preset.name}” will be removed from your
-                                    preset library. Sections you've already
-                                    added from it are unaffected.
+                                    {tFormat(STRINGS.section_picker.preset_delete_body, locale, { name: preset.name })}
                                 </DialogDescription>
                             </DialogHeader>
                             <DialogFooter>
@@ -668,7 +667,7 @@ function PresetRow({
                                     data-testid={`section-picker-preset-${preset.id}-confirm-cancel`}
                                     className="inline-flex h-9 items-center justify-center rounded-md border border-(--card-border) bg-(--card-bg) px-3 text-sm font-medium text-foreground/80 hover:text-foreground"
                                 >
-                                    Cancel
+                                    {t(STRINGS.section_picker.preset_delete_cancel, locale)}
                                 </button>
                                 <button
                                     type="button"
@@ -679,7 +678,7 @@ function PresetRow({
                                     data-testid={`section-picker-preset-${preset.id}-confirm-delete`}
                                     className="inline-flex h-9 items-center justify-center rounded-md bg-destructive px-3 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90"
                                 >
-                                    Delete preset
+                                    {t(STRINGS.section_picker.preset_delete_yes, locale)}
                                 </button>
                             </DialogFooter>
                         </DialogContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
@@ -634,7 +635,8 @@ function ReorderItemRow({
                 {/* Image/icon */}
                 <div className="w-10 h-10 rounded-lg overflow-hidden bg-[var(--background)] flex items-center justify-center ring-1 ring-[var(--card-border)] shrink-0">
                     {item.supply.image_url ? (
-                        <img
+                        <ThumbImg
+                            size={40}
                             src={item.supply.image_url}
                             alt={item.supply.name}
                             className="w-full h-full object-cover"

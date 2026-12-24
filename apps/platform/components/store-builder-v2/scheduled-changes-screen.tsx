@@ -52,6 +52,7 @@ import type {
 import { cn } from "@/lib/utils";
 import { getPageLabel } from "./page-tree";
 import { STRINGS, t as tx, tFormat } from "@/lib/editor-i18n";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useEditorLocale } from "@/lib/editor-locale-context";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { ScreenHeader, screenHeaderActionCls, screenHeaderQuietCls } from "./screen-header";
@@ -192,6 +193,7 @@ export function ScheduledChangesScreen({
     nowOverride,
 }: ScheduledChangesScreenProps): ReactElement {
     const locale = useEditorLocale();
+    const errorText = useErrorText();
     const [schedules, setSchedules] = useState<StoredSchedule[] | null>(initialSchedules ?? null);
     const [loading, setLoading] = useState<boolean>(!initialSchedules);
     const [error, setError] = useState<string | null>(null);
@@ -409,7 +411,7 @@ export function ScheduledChangesScreen({
             {error && (
                 <div className="flex shrink-0 items-center gap-2 border-b border-rose-500/20 bg-rose-500/10 px-5 py-2 text-[12px] text-rose-800 dark:text-rose-300">
                     <AlertCircle className="h-3.5 w-3.5" />
-                    {error}
+                    {errorText(error)}
                 </div>
             )}
 
@@ -932,6 +934,7 @@ function ScheduleCreatorModal({
     onCreated,
 }: ScheduleCreatorModalProps): ReactElement {
     const locale = useEditorLocale();
+    const errorText = useErrorText();
     const [label, setLabel] = useState<string>("");
     const [startInput, setStartInput] = useState<string>("");
     const [endInput, setEndInput] = useState<string>("");
@@ -1238,7 +1241,7 @@ function ScheduleCreatorModal({
                             className="flex items-center gap-2 rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-800 dark:text-rose-300"
                         >
                             <AlertCircle className="h-3.5 w-3.5" />
-                            {formError}
+                            {errorText(formError)}
                         </div>
                     )}
                 </div>

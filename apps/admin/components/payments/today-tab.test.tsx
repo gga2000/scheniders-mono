@@ -39,6 +39,7 @@ const dayOf = (day: string, over: Record<string, unknown> = {}) => ({
     { source: "by_hand", count: 1, iqd: 5000 },
   ],
   qi_test_reversed_iqd: 0,
+  taken_back_iqd: 0,
   by_staff: [person],
   gifts: { count: 1, days: 7, worth_iqd: 2100 },
   refused_count: 1,
@@ -107,17 +108,17 @@ describe("one day's money", () => {
     const facts = within(screen.getByTestId("today-facts"));
     expect(facts.getByText("Receipts refused").nextElementSibling?.textContent).toBe("1");
     expect(facts.getByText("Credited above receipts").nextElementSibling?.textContent).toBe("1,000 IQD");
-    expect(facts.getByText("Given away: free days").nextElementSibling?.textContent).toBe("7 days(1 gift)");
+    expect(facts.getByText("Given away: free days").nextElementSibling?.textContent).toBe("7 daysin 1 gift");
     expect(facts.getByText("Given away: worth").nextElementSibling?.textContent).toBe("2,100 IQD");
     expect(facts.getByText("Receipts waiting now").nextElementSibling?.textContent).toBe("3");
 
     const ali = within(screen.getByTestId("today-by-staff")).getByText("Ali").closest("tr") as HTMLElement;
     expect(Array.from(ali.querySelectorAll("td")).map((cell) => cell.textContent)).toEqual([
       "Ali",
-      "2 · 18,000 IQD",
-      "1 · 5,000 IQD",
+      "218,000 IQD",
+      "15,000 IQD",
       "1",
-      "7 days · 2,100 IQD",
+      "7 days2,100 IQD",
     ]);
     expect(dayReads()).toEqual(["/api/money-desk/today"]);
   });
@@ -126,6 +127,12 @@ describe("one day's money", () => {
     days.today = dayOf("2026-11-29", { qi_test_reversed_iqd: 1000 });
     drawTab();
     expect(await screen.findByText("Qi test payments taken back this day: 1,000 IQD, left out of the total.")).toBeTruthy();
+  });
+
+  it("says the top-ups staff took back, left out of the total", async () => {
+    days.today = dayOf("2026-11-29", { taken_back_iqd: 50_000 });
+    drawTab();
+    expect(await screen.findByText("Top-ups staff took back this day: 50,000 IQD, left out of the total.")).toBeTruthy();
   });
 
   it("says no one on the team did anything with money on a quiet day", async () => {

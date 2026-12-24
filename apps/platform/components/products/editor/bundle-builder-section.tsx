@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { formatIQD } from "@/lib/utils";
 
 import { useState, useMemo } from "react";
@@ -146,7 +147,8 @@ export function BundleBuilderSection({ formData, updateField, currentProductId }
                                     className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-[var(--background)] transition-colors text-left"
                                 >
                                     {product.image_url ? (
-                                        <img
+                                        <ThumbImg
+                                            size={32}
                                             src={product.image_url}
                                             alt=""
                                             className="w-8 h-8 rounded-lg object-cover"
@@ -186,7 +188,8 @@ export function BundleBuilderSection({ formData, updateField, currentProductId }
                             <GripVertical className="w-4 h-4 text-muted shrink-0 cursor-grab" />
 
                             {item.image_url ? (
-                                <img
+                                <ThumbImg
+                                    size={40}
                                     src={item.image_url}
                                     alt=""
                                     className="w-10 h-10 rounded-lg object-cover shrink-0"

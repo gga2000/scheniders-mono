@@ -16,6 +16,9 @@ import {
   type CustomWaStep,
 } from "@/lib/custom-whatsapp-queue";
 import { formatIQD, formatWhen } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { INTERAKT_COST_IQD } from "@/lib/whatsapp-report";
+import { customTemplateSubmitCategory } from "@scheniders/shared/whatsapp-custom-templates";
 import { sendStep } from "@/lib/send-json";
 
 const PURPOSE_LABEL: Record<CustomWaItem["purpose"], string> = {
@@ -29,7 +32,7 @@ const STATUS_LABEL: Record<CustomWaItem["status"], { text: string; tone: string 
   at_meta: { text: "Waiting on Meta", tone: "bg-amber-500/15 text-[var(--ink-amber)]" },
   live: { text: "Live", tone: "bg-green-500/15 text-[var(--ink-green)]" },
   rejected: { text: "Rejected by Meta, refunded", tone: "bg-rose-500/15 text-[var(--ink-red)]" },
-  declined: { text: "Declined by us, refunded", tone: "bg-rose-500/15 text-[var(--ink-red)]" },
+  declined: { text: "Refused by us, refunded", tone: "bg-rose-500/15 text-[var(--ink-red)]" },
   withdrawn: { text: "Withdrawn by the shop, refunded", tone: "bg-foreground/10 text-foreground/70" },
   replaced: { text: "Replaced by a newer one", tone: "bg-foreground/10 text-foreground/70" },
 };
@@ -95,7 +98,8 @@ export function CustomMessageCard({
   });
   const open = item.status === "review" || item.status === "at_meta";
   const status = statusLabel(item);
-  // Waiting on us: decline. Waiting on Meta: Meta's rejection.
+  const askedCategory = customTemplateSubmitCategory(item.purpose);
+  // Waiting on us: refuse. Waiting on Meta: Meta's rejection.
   const refusal = item.status === "review" ? "declined" : "rejected";
 
   return (
@@ -119,7 +123,12 @@ export function CustomMessageCard({
             <div key={field.label} className="contents">
               <dt className="font-semibold text-foreground/70">{field.label}</dt>
               <dd className="min-w-0">
-                <CopyableText value={field.value} className="whitespace-pre-wrap break-words" iconClassName="opacity-100" />
+                <CopyableText
+                  wrap
+                  value={field.value}
+                  className="items-start [&>span:first-child]:name-dir [&>span:first-child]:min-w-0 [&>span:first-child]:whitespace-pre-wrap"
+                  iconClassName="mt-0.5 opacity-100"
+                />
               </dd>
             </div>
           ))}
@@ -137,11 +146,11 @@ export function CustomMessageCard({
       )}
 
       {!open && (
-        <p dir="auto" className="whitespace-pre-wrap break-words text-xs text-foreground/80 line-clamp-3">
+        <p className="name-dir whitespace-pre-wrap break-words text-xs text-foreground/80 line-clamp-3">
           {item.body}
         </p>
       )}
-      {item.reason && <p className="text-xs text-foreground/70">Reason the shop read: {item.reason}</p>}
+      {item.reason && <p className="text-xs text-foreground/70">Reason the shop read: <bdi>{item.reason}</bdi></p>}
 
       {open && canReview && (
         <div className="flex flex-wrap items-center gap-2">
@@ -165,7 +174,12 @@ export function CustomMessageCard({
                   type="button"
                   onClick={() => step.mutate({ step: "live", category })}
                   disabled={step.isPending}
-                  className={`${buttonClass} bg-foreground text-background`}
+                  className={cn(
+                    buttonClass,
+                    category === askedCategory
+                      ? "bg-foreground text-background"
+                      : "border border-[var(--card-border)] text-foreground hover:bg-foreground/5",
+                  )}
                 >
                   {category === "utility" ? "Utility" : "Marketing"}
                 </button>
@@ -178,19 +192,24 @@ export function CustomMessageCard({
                 value={refuseReason}
                 onChange={setRefuseReason}
                 placeholder="Why, in words the shop reads (Arabic is fine)"
-                className="min-w-[16rem] flex-1"
+                rows={3}
+                className="w-full max-w-xl"
               />
               <button
                 type="button"
                 onClick={() => step.mutate({ step: refusal, reason: refuseReason.trim() })}
                 disabled={step.isPending || !isStaffReason(refuseReason)}
-                className={`${buttonClass} bg-[var(--ink-red)] text-white`}
+                className={`${buttonClass} bg-rose-700 text-white hover:bg-rose-800`}
               >
                 {step.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
-                {refusal === "declined" ? "Decline and refund" : "Rejected by Meta, refund"}
+                {refusal === "declined" ? "Refuse and refund" : "Rejected by Meta, refund"}
               </button>
-              <button type="button" onClick={() => setRefusing(false)} className="text-xs text-foreground/70 hover:text-foreground">
-                Cancel
+              <button
+                type="button"
+                onClick={() => setRefusing(false)}
+                className={`${buttonClass} border border-[var(--card-border)] text-foreground hover:bg-foreground/5`}
+              >
+                Back
               </button>
             </>
           ) : (
@@ -200,8 +219,14 @@ export function CustomMessageCard({
               disabled={step.isPending}
               className={`${buttonClass} border border-[var(--card-border)] text-foreground hover:bg-foreground/5`}
             >
-              {refusal === "declined" ? "Decline" : "Meta rejected it"}
+              {refusal === "declined" ? "Refuse" : "Meta rejected it"}
             </button>
+          )}
+          {item.status === "at_meta" && !refusing && (
+            <p className="w-full text-xs text-foreground/70">
+              We asked for {askedCategory}. Pick what Meta answered: a {askedCategory === "utility" ? "marketing" : "utility"} message
+              costs another price (about {INTERAKT_COST_IQD.utility} IQD utility, {INTERAKT_COST_IQD.marketing} IQD marketing).
+            </p>
           )}
           {step.isError && <span className="text-xs text-[var(--ink-red)]">{step.error.message}</span>}
         </div>
@@ -215,14 +240,15 @@ export function CustomMessageCard({
                 value={takeDownReason}
                 onChange={setTakeDownReason}
                 placeholder="Why it is taken down, in words the shop reads (Arabic is fine)"
-                className="min-w-[16rem] flex-1"
+                rows={3}
+                className="w-full max-w-xl"
               />
               {canRefundTakeDown && (
                 <button
                   type="button"
                   onClick={() => step.mutate({ step: "withdrawn", reason: takeDownReason.trim(), refund: true })}
                   disabled={step.isPending || !isStaffReason(takeDownReason)}
-                  className={`${buttonClass} bg-[var(--ink-red)] text-white`}
+                  className={`${buttonClass} bg-rose-700 text-white hover:bg-rose-800`}
                 >
                   {step.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
                   Take down, refund {formatIQD(item.price_iqd)}
@@ -236,8 +262,12 @@ export function CustomMessageCard({
               >
                 Take down, no refund
               </button>
-              <button type="button" onClick={() => setTakingDown(false)} className="text-xs text-foreground/70 hover:text-foreground">
-                Cancel
+              <button
+                type="button"
+                onClick={() => setTakingDown(false)}
+                className={`${buttonClass} border border-[var(--card-border)] text-foreground hover:bg-foreground/5`}
+              >
+                Back
               </button>
               <p className="w-full text-xs text-foreground/70">
                 The shop&apos;s sends go back to Fermi&apos;s message, and the shop reads this reason. The refund

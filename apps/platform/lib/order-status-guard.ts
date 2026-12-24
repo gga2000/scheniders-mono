@@ -25,6 +25,13 @@ export function isExchangedOriginalStatusViolation(error: unknown): boolean {
     return code === "23514" && typeof message === "string" && message.includes(EXCHANGED_ORIGINAL_MESSAGE);
 }
 
+/** Whether an error is `orders_refuse_second_refund`: another refund already took these pieces back. */
+export function isSecondRefundViolation(error: unknown): boolean {
+    if (typeof error !== "object" || error === null) return false;
+    const { code, message } = error as { code?: unknown; message?: unknown };
+    return code === "23514" && typeof message === "string" && message.includes("already taken back by another refund");
+}
+
 /**
  * The message staff see for a failed order write, in their language: the
  * exchange guard and a version conflict get their own wording, anything else
@@ -34,6 +41,7 @@ export function orderWriteErrorMessage(error: unknown, t: (key: string) => strin
     if (error instanceof ExchangedOrderStatusError || isExchangedOriginalStatusViolation(error)) {
         return t("orders.status.exchangedOriginal");
     }
+    if (isSecondRefundViolation(error)) return t("orders.status.secondRefund");
     if (error instanceof Error && error.message === "CONFLICT_DETECTED") return t("orders.error.conflict");
     // No answer: the browser's own words for it are English and say nothing useful.
     if (isConnectionFailure(error)) return t("connection.noAnswer");

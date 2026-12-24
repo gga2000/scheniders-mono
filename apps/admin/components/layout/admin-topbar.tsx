@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { Sun, Moon, Menu, Shield } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -73,7 +74,7 @@ export function AdminTopbar({ user, onMenuClick, isMobile, onOpenCommandPalette,
             <div className="w-px h-6 bg-[var(--card-border)] mx-1.5" />
             <div className="flex items-center gap-2.5">
               <div className="hidden sm:flex flex-col items-end leading-tight">
-                <span className="text-[13px] font-semibold text-foreground truncate max-w-[160px]" title={user.full_name || user.email?.split("@")[0]}>
+                <span className="text-[13px] font-semibold text-foreground name-dir truncate max-w-[160px]" title={user.full_name || user.email?.split("@")[0]}>
                   {user.full_name || user.email?.split("@")[0]}
                 </span>
                 {user.role && (
@@ -85,7 +86,8 @@ export function AdminTopbar({ user, onMenuClick, isMobile, onOpenCommandPalette,
               </div>
               <div className="w-9 h-9 rounded-full bg-[#FBE38E] flex items-center justify-center flex-shrink-0 overflow-hidden ring-2 ring-[var(--primary)]/20 shadow-sm">
                 {user.avatar_url ? (
-                  <img
+                  <ThumbImg
+                    size={32}
                     src={user.avatar_url}
                     alt=""
                     className="w-full h-full object-cover"

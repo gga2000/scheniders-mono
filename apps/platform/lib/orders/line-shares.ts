@@ -30,7 +30,8 @@ export function linePaidShares(lines: readonly PricedLine[], discount: number): 
 
 /** The discount the kept part of a split keeps, as the database rounds it. */
 export function keptDiscount(discount: number, keptTotal: number, allTotal: number): number {
-    const d = Math.max(0, Number(discount) || 0);
+    const d = Number(discount) || 0;
     if (allTotal <= 0) return d;
-    return Math.round((d * keptTotal) / allTotal);
+    // Postgres rounds a half away from zero on both sides.
+    return Math.sign(d) * Math.round((Math.abs(d) * keptTotal) / allTotal);
 }

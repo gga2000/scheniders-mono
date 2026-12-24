@@ -21,12 +21,15 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.25.76";
+import { alertPicture } from "../_shared/alert-picture.ts";
 import { compose, type DispatchPayload } from "../_shared/push-compose.ts";
 
 const EDGE_PUSH_SECRET = Deno.env.get("EDGE_PUSH_SECRET");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const FCM_SERVICE_ACCOUNT = Deno.env.get("FCM_SERVICE_ACCOUNT");
+/** The merchant app, which also makes the small order pictures. */
+const MERCHANT_APP = "https://app.usefermi.com";
 
 /** JSON.parse that reports bad text as `null`, for zod to reject with a reason. */
 function parseJson(text: string): unknown {
@@ -428,13 +431,13 @@ function composeOrder(
         ? `${first.name}${first.quantity && first.quantity > 1 ? ` ×${first.quantity}` : ""}`
         : "";
     const productLine = items.length > 1 && firstLine ? `${firstLine} ${t.more(items.length - 1)}` : firstLine;
-    const image = items.find((i) => typeof i.image_url === "string" && i.image_url.startsWith("https://"))?.image_url ?? "";
+    const photo = items.find((i) => typeof i.image_url === "string" && i.image_url.startsWith("https://"))?.image_url ?? "";
     const phone = intlPhone(order.phone);
     const actions = rule.actions.filter((a) => a === "open" || phone !== "");
     const stage = rule.stage ?? stageBefore(history[0]?.from_status);
 
     const shared = {
-        image,
+        image: alertPicture(photo, MERCHANT_APP),
         sound: quiet ? "none" as const : rule.sound,
         // A silent change never brings back a card the person already dealt with.
         update_only: quiet || rule.sound === "none" ? "1" as const : "0" as const,
@@ -641,11 +644,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
         const start = today.start.toISOString();
         const [created, deliveredRows, withCourier, backRows, cancelledRows] = await Promise.all([
             sb.from("orders").select("id", { count: "exact", head: true })
-                .eq("tenant_id", n.tenant_id).is("deleted_at", null).neq("status", "pending_checkout").gte("created_at", start),
+                .eq("tenant_id", n.tenant_id).is("deleted_at", null).neq("status", "pending_checkout").gte("created_at", start)
+                // Orders from customers: no test order, no stock taken by hand, no refund.
+                .not("is_test", "is", true).is("take_kind", null).not("is_return", "is", true),
+            // Sales only: a refund that closed today, or a sale since sent back, is not a delivery.
             sb.from("orders").select("price")
-                .eq("tenant_id", n.tenant_id).is("deleted_at", null).gte("delivered_at", start),
+                .eq("tenant_id", n.tenant_id).is("deleted_at", null).gte("delivered_at", start)
+                .in("status", ["delivered", "completed"]).not("is_return", "is", true)
+                .not("is_test", "is", true).is("take_kind", null),
             sb.from("orders").select("id", { count: "exact", head: true })
-                .eq("tenant_id", n.tenant_id).is("deleted_at", null).eq("status", "in_transit"),
+                .eq("tenant_id", n.tenant_id).is("deleted_at", null).eq("status", "in_transit").not("is_test", "is", true),
             sb.from("order_status_history").select("order_id")
                 .eq("tenant_id", n.tenant_id).in("to_status", ["rejected", "return_pending"]).gte("changed_at", start),
             sb.from("order_status_history").select("order_id")

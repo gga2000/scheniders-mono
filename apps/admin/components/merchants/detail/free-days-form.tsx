@@ -10,7 +10,7 @@ import { RENEWAL_OFF_THEN_LOCKS, RENEWAL_OFF_THEN_LOCKS_AR } from "@/lib/billing
 import { requestKey, shopKey, type RequestIds } from "@/lib/request-ids";
 import { MAX_TRIAL_EXTENSION_DAYS } from "@/lib/trial-extension";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
-import { Choice, ConfirmButton, ErrorLine, FieldInput, PanelFields, PanelTitle, useWriteFailed, WillHappen } from "./action-ui";
+import { Choice, ConfirmButton, ErrorLine, FieldInput, PanelFields, PanelTitle, ReasonFirst, useWriteFailed, WillHappen } from "./action-ui";
 import { postJson } from "@/lib/send-json";
 
 const PRESETS: Record<FreeDaysKind, number[]> = { trial: [3, 7, 14], month: [7, 30] };
@@ -120,6 +120,7 @@ export function FreeDaysForm({ shopId, shopName, kind, endsAt, locked, renewalOf
         </WillHappen>
       )}
       <ErrorLine error={give.error} />
+      {daysOk && <ReasonFirst reason={why} />}
       <ConfirmButton disabled={!ready || give.isPending} onClick={() => daysOk && give.mutate(days)}>
         {give.isPending
           ? t("Giving...", "دا نعطي…")

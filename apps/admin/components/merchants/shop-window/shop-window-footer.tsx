@@ -8,7 +8,7 @@ import { moreActionLabel, type MoreAction } from "@/lib/shop-actions";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import type { Pager } from "./shop-window-header";
-import { SW_BTN } from "./ui";
+import { CLOSE_FORM_FIRST, SW_BTN } from "./ui";
 
 const ITEM = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-medium text-foreground hover:bg-foreground/[0.05]";
 
@@ -152,6 +152,7 @@ export function ShopWindowFooter({
           <button
             type="button"
             disabled={pagerWaits}
+            title={pagerWaits ? CLOSE_FORM_FIRST[lang] : undefined}
             onClick={() => pager.next && onGo(pager.next)}
             className={cn(SW_BTN, "h-[42px] px-4 text-[14px]")}
           >

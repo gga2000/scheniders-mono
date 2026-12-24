@@ -16,7 +16,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel, productSoldBy } from "@scheniders/shared";
 import { pickerOnPage, stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
 import { trackPixel } from "./helpers/pixels";
-import { ChunkyButton, ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
+import { AddToCartButton } from "./helpers/add-to-cart-button";
+import { ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { boxBuilderPath, isBoxProduct } from "./helpers/box";
 import { useCart } from "./helpers/cart-store";
 import { menuString } from "./helpers/menu-strings";
@@ -56,7 +57,7 @@ export function PdpAddToCartRender({
   useEffect(() => {
     const el = inlineRef.current;
     if (!props.sticky_on_mobile || !el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => setInlineOnScreen(entry?.isIntersecting ?? false));
+    const io = new IntersectionObserver((entries) => setInlineOnScreen(entries.at(-1)?.isIntersecting ?? false));
     io.observe(el);
     return () => io.disconnect();
   }, [props.sticky_on_mobile]);
@@ -202,12 +203,11 @@ export function PdpAddToCartRender({
           </div>
         </div>
       )}
-      <ChunkyButton
-        type="button"
+      <AddToCartButton
         bg="pink"
         size="lg"
         fullWidth
-        onClick={handleAdd}
+        onAdd={handleAdd}
         disabled={oos || needsVariant}
       >
         <MaterialIcon name="shopping_bag" />
@@ -216,7 +216,7 @@ export function PdpAddToCartRender({
             ? "نفد المخزون"
             : "Out of stock"
           : primaryLabel}
-      </ChunkyButton>
+      </AddToCartButton>
       {whatsappButton}
     </div>
   );
@@ -247,12 +247,11 @@ export function PdpAddToCartRender({
               add-to-cart stays reachable on long product pages without a giant
               full-bleed slab. */}
           <div className="mx-auto sm:max-w-md">
-            <ChunkyButton
-              type="button"
+            <AddToCartButton
               bg="pink"
               size="md"
               fullWidth
-              onClick={handleAdd}
+              onAdd={handleAdd}
               disabled={oos || needsVariant}
             >
               <MaterialIcon name="shopping_bag" />
@@ -267,7 +266,7 @@ export function PdpAddToCartRender({
                   {primaryLabel} — <bdi>{formatPrice(unitPrice * qty, locale)}</bdi>
                 </>
               )}
-            </ChunkyButton>
+            </AddToCartButton>
           </div>
         </div>
       )}

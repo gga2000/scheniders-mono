@@ -11,11 +11,14 @@ import {
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
+import { EmptyState, PageHead, SkeletonRows, TABLE_HEAD } from "@/components/shared/kit";
+import { ShopNameLink } from "@/components/shared/shop-name-link";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
 import { formatCount, formatIQD } from "@/lib/format";
 import { shopFormHref } from "@/lib/shop-actions";
 import { shopsAtRiskLine } from "@/lib/merchant-health";
 import { useCan } from "@/hooks/use-admin-auth";
+import { cn } from "@/lib/utils";
 import { adminFetch } from "@/lib/admin-fetch";
 import { planLabel } from "@/types/admin";
 
@@ -63,6 +66,8 @@ interface HealthData {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** The points behind each risk (app/api/health/route.ts). */
+const RISK_POINTS = "Wallet under its alert amount: 3. Locked: 3. No orders in 30 days: 2. On hold: 2.";
 
 /*
  * Every shop on this list scored 3 or more (app/api/health/route.ts), so none
@@ -100,7 +105,12 @@ export default function HealthPage() {
   const { data, isLoading, isError, error, refetch, isFetching } = pageRead;
 
   if (isError && !data) {
-    return <LoadError what="the health numbers" error={error} onRetry={() => refetch()} retrying={isFetching} />;
+    return (
+      <div className="p-4 md:p-6 space-y-6">
+        <PageHead title="Shops at risk" />
+        <LoadError what="the health numbers" error={error} onRetry={() => refetch()} retrying={isFetching} />
+      </div>
+    );
   }
 
   const health = data?.platformHealth;
@@ -119,10 +129,8 @@ export default function HealthPage() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-[22px] font-semibold text-foreground">Shops at risk</h1>
-        <StaleLine read={pageRead} what="the health numbers" className="mt-2" />
-      </div>
+      <PageHead title="Shops at risk" />
+      <StaleLine read={pageRead} what="the health numbers" />
 
       {/* Platform Status Bar. While the read runs, a neutral bar of the same
           height holds its place, so the numbers under it do not drop 70 px when
@@ -135,7 +143,7 @@ export default function HealthPage() {
           <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
           Checking shops...
         </div>
-      ) : (
+      ) : !hasIssues && !health?.totalTenants ? null : (
         <div
           className={`rounded-2xl px-4 py-3 flex items-center gap-3 text-sm font-semibold ${
             hasIssues
@@ -151,7 +159,7 @@ export default function HealthPage() {
           ) : (
             <>
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              All systems operational
+              No shop needs a look right now
             </>
           )}
         </div>
@@ -181,26 +189,18 @@ export default function HealthPage() {
       <div className="pastel-card overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--card-border)] flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-foreground/70" />
-          <h2 className="text-sm font-semibold text-foreground">
-            Shops at risk
-          </h2>
-          {!isLoading && (
-            <span className="ml-auto text-xs text-foreground/70">
-              {riskIndicators.length} {riskIndicators.length === 1 ? "shop" : "shops"}
-            </span>
-          )}
+          <h2 className="text-[15px] font-semibold text-foreground">Why they are at risk</h2>
+          <p className="ml-auto text-[13px] text-foreground/70" title={RISK_POINTS}>
+            Listed from 3 points, red from 7
+          </p>
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-6 h-6 animate-spin text-foreground/70" />
-          </div>
+          <SkeletonRows count={4} className="p-4" />
         ) : riskIndicators.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-foreground/70">
-            <CheckCircle2 className="w-10 h-10 mb-2" />
-            <p className="text-sm font-medium">No shops at risk</p>
-            <p className="text-xs mt-1">All merchants are operating normally</p>
-          </div>
+          <EmptyState icon={CheckCircle2} title="No shops at risk">
+            No shop meets a risk rule: a low wallet, a lock, a hold, or no orders in 30 days.
+          </EmptyState>
         ) : (
           <div className="divide-y divide-[var(--card-border)]">
             {riskIndicators.map((ri) => (
@@ -210,12 +210,7 @@ export default function HealthPage() {
               >
                 {/* Business info */}
                 <div className="md:w-1/4 min-w-0">
-                  <Link
-                    href={`/merchants/${ri.tenant_id}`}
-                    className="font-semibold text-foreground hover:underline truncate name-dir block"
-                   title={ri.business_name}>
-                    {ri.business_name}
-                  </Link>
+                  <ShopNameLink id={ri.tenant_id} name={ri.business_name} displayId={null} />
                   <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-foreground/5 text-foreground/70 mt-1 inline-block">
                     {planLabel(ri.plan)}
                   </span>
@@ -238,7 +233,7 @@ export default function HealthPage() {
                         }}
                       />
                     </div>
-                    <span className="text-xs font-bold text-foreground/70 tabular-nums shrink-0">
+                    <span className="text-xs font-bold text-foreground/70 tabular-nums shrink-0" title={RISK_POINTS}>
                       Risk {ri.risk_score} of 10
                     </span>
                   </div>
@@ -258,7 +253,8 @@ export default function HealthPage() {
 
                 {/* Balance */}
                 <div className="md:w-32 text-right">
-                  <p className="text-sm font-medium text-foreground/70 tabular-nums">
+                  <p className="text-[13px] text-foreground/70">Wallet</p>
+                  <p className="text-sm font-medium text-foreground tabular-nums">
                     {formatIQD(ri.balance_iqd)}
                   </p>
                 </div>
@@ -272,7 +268,7 @@ export default function HealthPage() {
       <div className="pastel-card overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--card-border)] flex items-center gap-2">
           <Wallet className="w-4 h-4 text-foreground/70" />
-          <h2 className="text-sm font-semibold text-foreground">
+          <h2 className="text-[15px] font-semibold text-foreground">
             Wallets under their alert amount
           </h2>
           {!isLoading && (
@@ -284,37 +280,32 @@ export default function HealthPage() {
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-6 h-6 animate-spin text-foreground/70" />
-          </div>
+          <SkeletonRows count={4} className="p-4" />
         ) : lowBalanceWallets.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-foreground/70">
-            <CheckCircle2 className="w-10 h-10 mb-2" />
-            <p className="text-sm font-medium">All wallets healthy</p>
-            <p className="text-xs mt-1">
-              No wallet is under its alert amount
-            </p>
-          </div>
+          <EmptyState icon={CheckCircle2} title="No wallet is under its alert amount" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--card-border)]">
-                  <th className="p-3 text-left text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-                    Business Name
+                  <th className={TABLE_HEAD}>
+                    Shop
                   </th>
-                  <th className="p-3 text-right text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className={cn(TABLE_HEAD, "text-right")}>
                     Balance
                   </th>
-                  <th className="p-3 text-right text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className={cn(TABLE_HEAD, "text-right")}>
                     Alert amount
                   </th>
-                  <th className="p-3 text-right text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                  <th className={cn(TABLE_HEAD, "text-right")}>
                     Short by
                   </th>
-                  <th className="p-3 text-center text-xs font-semibold text-foreground/70 uppercase tracking-wider">
-                    Action
-                  </th>
+                  {/* The shop page's Add money form exists only for a login that may top up. */}
+                  {canTopUp && (
+                    <th className={TABLE_HEAD}>
+                      <span className="sr-only">Add money</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -325,35 +316,29 @@ export default function HealthPage() {
                       key={w.tenant_id}
                       className="border-b border-[var(--card-border)] last:border-0 hover:bg-foreground/[0.02] transition-colors"
                     >
-                      <td className="p-3">
-                        <Link
-                          href={`/merchants/${w.tenant_id}`}
-                          className="font-medium text-foreground hover:underline"
-                        >
-                          {w.business_name}
-                        </Link>
+                      <td className="px-4 py-3">
+                        <ShopNameLink id={w.tenant_id} name={w.business_name} displayId={null} />
                       </td>
-                      <td className="p-3 text-right font-medium tabular-nums">
+                      <td className="px-4 py-3 text-right font-medium tabular-nums">
                         {formatIQD(w.balance_iqd)}
                       </td>
-                      <td className="p-3 text-right text-foreground/70 tabular-nums">
+                      <td className="px-4 py-3 text-right text-foreground/70 tabular-nums">
                         {formatIQD(w.threshold_iqd)}
                       </td>
-                      <td className="p-3 text-right font-semibold text-[var(--ink-red)] tabular-nums">
+                      <td className="px-4 py-3 text-right font-semibold text-[var(--ink-red)] tabular-nums">
                         {formatIQD(deficit)}
                       </td>
-                      <td className="p-3 text-center">
-                        {/* The shop page's Add money form exists only for a login that may top up. */}
-                        {canTopUp && (
+                      {canTopUp && (
+                        <td className="px-4 py-3 text-right">
                           <Link
                             href={shopFormHref(w.tenant_id, "money")}
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-foreground/5 hover:bg-foreground/10 text-foreground/70 hover:text-foreground text-xs font-semibold transition-all border border-[var(--card-border)]"
+                            className="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-xl bg-[var(--card-bg)] hover:bg-foreground/5 text-foreground text-xs font-semibold transition-colors border border-[var(--card-border)]"
                           >
                             <Wallet className="w-3 h-3" />
-                            Top Up
+                            Add money
                           </Link>
-                        )}
-                      </td>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

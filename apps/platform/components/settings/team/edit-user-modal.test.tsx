@@ -46,7 +46,7 @@ const MEMBER: UserProfile = {
 };
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-const stepUp = () => json(403, { error: "قبل ما تخلّي أحد مسؤول بالمتجر، لازم نتأكد انه انت.", code: "step_up_required" });
+const stepUp = () => json(403, { error: "قبل ما تخلّي أحد مدير بالمتجر، لازم نتأكد إنه انت.", code: "step_up_required" });
 
 /** The member-role route's answers, in order. */
 function answers(...replies: Response[]) {

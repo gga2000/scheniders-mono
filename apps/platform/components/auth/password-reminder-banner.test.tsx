@@ -11,7 +11,7 @@ vi.mock("next/link", () => ({
         <a href={href} className={className}>{children}</a>
     ),
 }));
-vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: "u1" }, profileLoaded: true }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k }), useTextDir: () => "ltr" }));
 vi.mock("@/lib/supabase", () => ({
     supabase: {

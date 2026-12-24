@@ -44,7 +44,7 @@ const CHROME_STRINGS = {
   /** Pill on a product card whose stock is gone (or oversold). */
   sold_out: { ar: "نفد المخزون", en: "Sold out", ku: "لە کۆگا نەماوە" },
   // ---- footer ---------------------------------------------------------
-  phone_label: { ar: "رقم الهاتف:", en: "Phone:", ku: "ژمارەی تەلەفۆن:" },
+  phone_label: { ar: "رقم الموبايل:", en: "Phone:", ku: "ژمارەی تەلەفۆن:" },
   address_label: { ar: "العنوان:", en: "Address:", ku: "ناونیشان:" },
   company_legal_name_label: {
     ar: "الاسم القانوني للشركة:",

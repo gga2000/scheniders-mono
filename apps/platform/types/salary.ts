@@ -146,7 +146,7 @@ export interface CountedOrderDetail {
     share: number;
 }
 
-/** A return/refund order dated inside an already-paid period (advisory flag). */
+/** A return made after the payroll that paid for its order (advisory flag). */
 export interface ReturnedAfterPayment {
     id: string;
     orderId: string;
@@ -163,6 +163,12 @@ export interface PayrollCalculation {
     baseSalary: number;
     /** Payable (genuine) order count — drives the bonus. */
     completedOrdersCount: number;
+    /** Ids of those orders, stored with the payroll so none is paid twice. */
+    orderIds: string[];
+    /** How they were picked: every order of the store, or those this person moved last. */
+    ordersCounted: "all" | "last_touched";
+    /** How many of them were finished on days already paid, after that payroll ran. */
+    lateOrders: number;
     /** Full completed-order breakdown for display. */
     orderBreakdown: OrderBreakdown;
     /** Whole-pipeline status breakdown of orders created in the period. */
@@ -197,6 +203,8 @@ export interface OverlappingPayroll {
     period_start: string;
     period_end: string;
     net_salary: number;
+    /** What was handed over when less than net_salary; null = paid in full. */
+    amount_paid: number | null;
     paid_at: string;
     /** true = fully covers the employee's current period (scenario A) */
     fullyCovered: boolean;
@@ -218,6 +226,8 @@ export interface EmployeePayrollData {
     overlappingPayroll: OverlappingPayroll | null;
     /** Per-order detail for the drill-down modal. */
     orderDetails: CountedOrderDetail[];
-    /** Returns/refunds dated inside an already-paid period (advisory). */
+    /** Returns made after the payroll that paid for their order (advisory). */
     returnedAfterPayment: ReturnedAfterPayment[];
+    /** Orders now with the courier that would pay this person. */
+    inTransitOrderIds: string[];
 }

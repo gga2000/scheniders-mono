@@ -54,7 +54,6 @@ describe("saveShopIdentity", () => {
         expect(invalidatedKeys(client)).toEqual([
             ["tenant", "tenant-a"],
             ["tenant-store", "tenant-a"],
-            ["chat", "tenant-brand", "tenant-a"],
             ["auth-store-name", "tenant-a"],
             ["till", "store", "tenant-a"],
         ]);

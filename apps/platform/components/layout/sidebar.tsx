@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { cn } from "@/lib/utils";
 import {
@@ -8,7 +9,6 @@ import {
     X,
     LogOut,
 } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
@@ -22,6 +22,7 @@ import { FermiMark, FermiName } from "./fermi-logo";
 import { NotificationCenter } from "@/components/ui/notification-center";
 import { useSettingsAttention } from "@/hooks/use-settings-attention";
 import { useScrollEdgeFade } from "@/hooks/use-scroll-edge-fade";
+import { QuietLink } from "./quiet-link";
 import { TransitionLink } from "./transition-link";
 import { NavInkIcon } from "./nav-ink-icon";
 import { RailStack, RailStackToggle, RailTip, railPageClass, useRailStacks } from "@scheniders/ui/rail-stack";
@@ -135,7 +136,6 @@ export function Sidebar({
                 <div className="relative">
                 <TransitionLink
                     href={item.href}
-                    prefetch={true}
                     data-guide={navGuideId(item.href)}
                     onMouseEnter={() => {
                         // Intent-based rigorous prefetching
@@ -390,7 +390,7 @@ export function Sidebar({
                         )}>
                             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#FBE38E] to-[#F4C7CF] flex items-center justify-center flex-shrink-0 overflow-hidden">
                                 {profile?.avatar_url ? (
-                                    <img loading="lazy" decoding="async" src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
+                                    <ThumbImg size={32} loading="lazy" decoding="async" src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
                                 ) : (
                                     <span className="text-[#1E1E1E] font-semibold text-sm">
                                         {(profile?.display_name || user.email)?.charAt(0).toUpperCase()}
@@ -431,7 +431,7 @@ export function Sidebar({
                                     <NotificationCenter />
                                 </div>
                                 {canOpenSettings && !collapsed && <div className="w-px self-center h-5 bg-white/8" />}
-                                {canOpenSettings && <Link
+                                {canOpenSettings && <QuietLink
                                     href="/settings"
                                     className={cn(
                                         "relative flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/6 transition-all",
@@ -445,7 +445,7 @@ export function Sidebar({
                                             {settingsAttention}
                                         </span>
                                     )}
-                                </Link>}
+                                </QuietLink>}
                                 {!collapsed && <div className="w-px self-center h-5 bg-white/8" />}
                                 <button
                                     onClick={() => setShowLogoutConfirm(true)}
@@ -550,7 +550,6 @@ export function Sidebar({
                                         <TransitionLink
                                             key={item.href}
                                             href={item.href}
-                                            prefetch={true}
                                             data-guide={navGuideId(item.href)}
                                             onClick={handleNavClick}
                                             onMouseEnter={() => {
@@ -584,7 +583,7 @@ export function Sidebar({
                                 <div className="flex items-center gap-3 mb-4">
                                     <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#FBE38E] to-[#F4C7CF] flex items-center justify-center flex-shrink-0 overflow-hidden">
                                         {profile?.avatar_url ? (
-                                            <img loading="lazy" decoding="async" src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
+                                            <ThumbImg size={40} loading="lazy" decoding="async" src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
                                         ) : (
                                             <span className="text-[#1E1E1E] font-semibold text-base">
                                                 {(profile?.display_name || user.email)?.charAt(0).toUpperCase()}

@@ -162,7 +162,7 @@ export function PricePillCard({
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center font-bold text-sm bk-caps text-bk-ink-faint">
-              {t ? "لا توجد صورة" : "No image"}
+              {t ? "ماكو صورة" : "No image"}
             </div>
           )}
           {/* Sold-out chip — greying the photo alone was too subtle. */}

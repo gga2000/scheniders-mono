@@ -256,6 +256,32 @@ describe("loyalty at checkout", () => {
     expect(fake.rpcCalls.some((c) => c.fn === "create_storefront_order")).toBe(false);
   });
 
+  describe("the discount shown can no longer be given (audit OR-14)", () => {
+    const redeem = { tenantId: TENANT, customer, items, redeemPoints: 3000, loyaltyOrderNumber: PREVIOUS_ORDER };
+    const placed = (fake: ReturnType<typeof install>) => fake.rpcCalls.some((c) => c.fn === "create_storefront_order");
+
+    it("stops when the points were spent on another order a moment ago", async () => {
+      const fake = install(tables(1000));
+      expect(await submitCheckout(redeem)).toMatchObject({ success: false, pointsRefused: true });
+      expect(pointsCalls(fake)).toEqual([]);
+      expect(placed(fake)).toBe(false);
+    });
+
+    it("stops when they go between the read and the spend", async () => {
+      const fake = install(tables(3000), { adjust_customer_points: () => ({ data: null, error: { message: "insufficient_points" } }) });
+      expect(await submitCheckout(redeem)).toMatchObject({ success: false, pointsRefused: true });
+      expect(placed(fake)).toBe(false);
+    });
+
+    it("asks to try again when the spend itself failed", async () => {
+      const fake = install(tables(3000), { adjust_customer_points: () => ({ data: null, error: { message: "boom" } }) });
+      const res = await submitCheckout(redeem);
+      expect(res).toMatchObject({ success: false, error: expect.stringContaining("نقاطك") });
+      expect(res.pointsRefused).toBeUndefined();
+      expect(placed(fake)).toBe(false);
+    });
+  });
+
   it("refunds the points when the order then fails", async () => {
     const fake = install(tables(3000), {
       create_storefront_order: () => ({ data: null, error: { message: "boom" } }),

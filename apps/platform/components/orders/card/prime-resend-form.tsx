@@ -33,7 +33,7 @@ const inputClass =
  * amount is a discount on the order: Prime collects `price + delivery`, so
  * the price drops by the difference and the discount grows by it.
  */
-export function PrimeResendForm({ order, autoFocus }: { order: PrimeResendOrder; autoFocus: boolean }) {
+export function PrimeResendForm({ order, autoFocus, newAddress }: { order: PrimeResendOrder; autoFocus: boolean; /** The address the customer just sent: filled in, not saved until sent. */ newAddress?: string }) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const { updateOrder } = useOrdersContext();
@@ -51,7 +51,7 @@ export function PrimeResendForm({ order, autoFocus }: { order: PrimeResendOrder;
 
     const [phone, setPhone] = useState(order.phone ?? "");
     const [amountText, setAmountText] = useState(String(collect));
-    const [address, setAddress] = useState(order.address_details ?? "");
+    const [address, setAddress] = useState(newAddress ?? order.address_details ?? "");
     const [note, setNote] = useState("");
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);

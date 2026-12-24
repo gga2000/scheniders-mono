@@ -54,7 +54,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         id: "team",
         question: { ar: "شلون أضيف موظف؟", en: "How do I add a staff member?" },
         answer: {
-            ar: "من الإعدادات، الفريق: ادعُ الموظف واختر دوره وصلاحياته.",
+            ar: "من الإعدادات، «الفريق والصلاحيات»: ضيف الموظف واختار دوره وصلاحياته.",
             en: "In Settings, Team: invite them and choose their role and permissions.",
         },
         href: "/settings?section=team",
@@ -62,9 +62,9 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
     },
     {
         id: "prime",
-        question: { ar: "شلون أرسل الطلبات لبرايم؟", en: "How do I send orders to Prime?" },
+        question: { ar: "شلون أدز الطلبات لبرايم؟", en: "How do I send orders to Prime?" },
         answer: {
-            ar: "اربط برايم من صفحة برايم، وبعدها ترسل الطلبات له مباشرة بدل ملف الإكسل.",
+            ar: "اربط برايم من صفحة برايم، وبعدها تدز الطلبات إله مباشرة بدل ملف الإكسل.",
             en: "Link Prime from the Prime page; then orders go to them directly instead of an Excel file.",
         },
         href: "/prime",
@@ -74,7 +74,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         id: "print_labels",
         question: { ar: "شلون أطبع ملصقات الشحن؟", en: "How do I print shipping labels?" },
         answer: {
-            ar: "من صفحة الطباعة اختار الطلبات واطبعها دفعة وحدة. شكل الملصق تغيّره من الإعدادات، الطباعة.",
+            ar: "من «مكتب الشحن» اختار الطلبات واطبعها دفعة وحدة. شكل الملصق تغيّره من الإعدادات، «الملصق».",
             en: "On the Printing page pick the orders and print them in one batch. Change the label in Settings, Printing.",
         },
         href: "/printing",
@@ -84,7 +84,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         id: "order_status",
         question: { ar: "شلون أغيّر حالة الطلب؟", en: "How do I change an order's status?" },
         answer: {
-            ar: "من صفحة الطلبات اضغط على حالة الطلب ببطاقته واختر الحالة الجديدة.",
+            ar: "من صفحة الطلبات اضغط على حالة الطلب ببطاقته واختار الحالة الجديدة.",
             en: "On the Orders page press the status on the order's card and pick the new one.",
         },
         href: "/orders",
@@ -114,7 +114,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         id: "expense",
         question: { ar: "شلون أسجّل مصروف؟", en: "How do I record an expense?" },
         answer: {
-            ar: "من المالية، المصاريف: اضغط إضافة مصروف. ينحسب من صافي ربحك.",
+            ar: "من المالية، «المصروفات»: اضغط إضافة مصروف. ينخصم من صافي ربحك.",
             en: "In Finances, Expenses: press Add expense. It comes off your net profit.",
         },
         href: "/finances?tab=expenses",
@@ -134,7 +134,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         id: "order_reasons",
         question: { ar: "شلون أغيّر أسباب الإلغاء والرفض؟", en: "How do I change the cancel and reject reasons?" },
         answer: {
-            ar: "من الإعدادات، أسباب الطلبات: ضيف السبب أو عدّله أو احذفه.",
+            ar: "من الإعدادات، «أسباب الإلغاء والرفض»: ضيف السبب أو عدّله أو احذفه.",
             en: "In Settings, Order reasons: add, edit or remove a reason.",
         },
         href: "/settings?section=order-reasons",
@@ -154,7 +154,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         id: "reports",
         question: { ar: "وين أشوف مبيعاتي؟", en: "Where do I see my sales?" },
         answer: {
-            ar: "من صفحة التقارير: المبيعات والطلبات حسب الفترة والمدينة ومصدر الطلب، والرواجع.",
+            ar: "من صفحة التقارير: المبيعات والطلبات حسب الفترة والمدينة ومصدر الطلب، والمرتجعات.",
             en: "On the Reports page: sales and orders by period, city and order source, and returns.",
         },
         href: "/reports",
