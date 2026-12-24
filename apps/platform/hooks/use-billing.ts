@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { sideRead } from "@/lib/side-read";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import type { PlanTier } from "@/lib/tenant";
@@ -173,9 +174,7 @@ export function useTrialOrderCount(enabled: boolean) {
         queryKey: ["trial_order_count", tenantId],
         queryFn: async () => {
             if (!tenantId) return null;
-            const { data, error } = await supabase.rpc("trial_order_count", { p_tenant_id: tenantId });
-            if (error) throw error;
-            return data;
+            return sideRead("trialOrderCount", tenantId);
         },
         enabled: enabled && !!tenantId,
     });
