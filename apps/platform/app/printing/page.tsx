@@ -192,8 +192,9 @@ export default function PrintingPage() {
     // Orders that left the desk during this visit. When a run empties it, the desk shows them leaving.
     const [sentOut, setSentOut] = useState<ReadonlySet<string>>(new Set());
     const shipRun = async (list: Order[], options: { moveToTransit: boolean }) => {
-        if (!(await run.ship(list, options))) return;
-        if (options.moveToTransit) setSentOut((sent) => new Set([...sent, ...list.filter((o) => !o.is_test).map((o) => o.id)]));
+        const moved: string[] = [];
+        if (!(await run.ship(list, { ...options, onMoved: (ids) => moved.push(...ids) }))) return;
+        setSentOut((sent) => new Set([...sent, ...moved]));
         setShipOpen(false);
         setTicks(new Map());
         await refreshQueue();
