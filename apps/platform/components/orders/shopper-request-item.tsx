@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeftRight, Ban, CalendarClock, Check, MessageSquareWarning, Truck, X } from "lucide-react";
+import { ArrowLeftRight, Ban, CalendarClock, Check, MessageCircle, MessageSquareWarning, Truck, X } from "lucide-react";
 import type { ShopperRequestKind } from "@scheniders/shared/order-page";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useOrderPageUrl } from "@/hooks/use-order-page-url";
 import { usePermission } from "@/hooks/use-permission";
 import { usePrimeTicketWrite } from "@/hooks/use-prime-tickets";
 import { useAnswerShopperRequest, type ShopperRequestRow } from "@/hooks/use-shopper-requests";
 import { toast } from "@/hooks/use-toast";
 import { formatOrderNamedDateTime } from "@/lib/order-format-utils";
+import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { shopperRequestText } from "@/lib/orders/shopper-request-text";
 import { PERMISSIONS } from "@/lib/permissions";
 import { PRIME_TICKET_SUBJECT } from "@/lib/prime/ticket-drafts";
@@ -31,6 +33,7 @@ export function ShopperRequestItem({ order, request, onCancel }: { order: Order;
     const { can } = usePermission();
     const answer = useAnswerShopperRequest(order.id);
     const writeTicket = usePrimeTicketWrite();
+    const pageUrl = useOrderPageUrl();
     const [reply, setReply] = useState("");
     const [busy, setBusy] = useState(false);
 
@@ -49,6 +52,18 @@ export function ShopperRequestItem({ order, request, onCancel }: { order: Order;
             toast.error(t("orders.shopperRequest.failed"));
         }
         setBusy(false);
+    };
+    /** The answer in the shopper's own WhatsApp, with their page under it. */
+    const tellShopper = async () => {
+        setBusy(true);
+        const url = await pageUrl(order.id);
+        setBusy(false);
+        if (!url) {
+            toast.error(t("orders.pageLink.failed"));
+            return;
+        }
+        const said = request.reply || t(`orders.shopperRequest.waAnswer.${request.kind === "problem" ? "solved" : request.status}`);
+        openWhatsAppChat(order.phone, t("orders.shopperRequest.waMessage", { order: order.order_id, answer: said, url }), t);
     };
     const tellPrime = async () => {
         setBusy(true);
@@ -95,6 +110,12 @@ export function ShopperRequestItem({ order, request, onCancel }: { order: Order;
                 )}
             </p>
             {request.reply && <p dir="auto" className="mt-1 text-left text-xs text-muted">{t("orders.shopperRequest.youSaid", { reply: request.reply })}</p>}
+            {!open && order.phone && can(PERMISSIONS.EDIT_ORDERS) && (
+                <button type="button" disabled={busy} onClick={() => void tellShopper()} className={cn(OW_BTN, "mt-2")}>
+                    <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t("orders.shopperRequest.waSend")}
+                </button>
+            )}
             {mayAnswer && (
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                     <input

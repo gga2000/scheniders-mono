@@ -27,6 +27,8 @@ import {
     DropdownMenuTrigger,
 } from "@scheniders/ui/dropdown-menu";
 import { RefundOrderChip, OriginalRefundChip } from "@/components/orders/refund-chips";
+import { SelfConfirmedChip } from "@/components/orders/card/self-confirmed-chip";
+import { ShopperRequestChip } from "@/components/orders/card/shopper-request-chip";
 import { CourierNameChip } from "@/components/orders/card/courier-name-chip";
 import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 import { orderListTotal } from "@/lib/order-money";
@@ -99,7 +101,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
     /* eslint-enable react-hooks/purity */
 
     // Determine which follow-up cue to show
-    const isContacted = order.status === "contacted";
+    const isContacted = order.status === "contacted" && !order.self_confirmed_at;
     const needsDiscount = isContacted && hoursSinceCreated >= DISCOUNT_DELAY_HOURS;
     const needsReminder = isContacted && !needsDiscount && hoursSinceCreated >= REMINDER_DELAY_HOURS;
     const needsFollowUp = needsReminder || needsDiscount;
@@ -243,6 +245,14 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                     {(isReturn || (order.refund_status && order.refund_status !== "none" && order.refund_status !== "failed")) && (
                         <div className="flex flex-wrap gap-1.5 items-center mt-1">
                             {isReturn ? <RefundOrderChip /> : <OriginalRefundChip refundStatus={order.refund_status} />}
+                        </div>
+                    )}
+
+                    {/* The shopper's own page: they confirmed it, or wait for an answer */}
+                    {(order.self_confirmed_at || order.shopper_request) && (
+                        <div className="flex flex-wrap gap-1.5 items-center mt-1 empty:hidden">
+                            <ShopperRequestChip request={order.shopper_request} />
+                            <SelfConfirmedChip order={order} />
                         </div>
                     )}
 

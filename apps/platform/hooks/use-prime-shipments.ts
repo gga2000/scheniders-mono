@@ -99,13 +99,13 @@ export function primeViewFromRow(r: z.infer<typeof primeShipmentRowSchema>): Pri
 
 export const primeShipmentsKey = (tenantId: string | null | undefined) => [...orderKeys.lists(), "prime-shipments", tenantId] as const;
 
-const ORDER_COLUMNS = "id, order_id, customer_name, city, governorate_code, phone, status, price, delivery_fee, discount_amount, payment_status, address_details, is_return, is_replacement, deleted_at";
+const ORDER_COLUMNS = "id, order_id, customer_name, city, governorate_code, phone, status, price, delivery_fee, discount_amount, payment_status, address_details, is_return, is_replacement, shopper_request, deleted_at";
 
 /** The order fields the Prime page shows and the parcel panel (resend form) edits. */
 export type PrimeBoardOrder = Pick<
     Order,
     | "id" | "order_id" | "customer_name" | "city" | "governorate_code" | "phone" | "price" | "delivery_fee" | "discount_amount" | "payment_status"
-    | "address_details" | "is_return" | "is_replacement"
+    | "address_details" | "is_return" | "is_replacement" | "shopper_request"
 > & { status: string };
 
 const absent = <T>(v: T | null) => v ?? undefined;

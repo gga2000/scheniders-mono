@@ -18,7 +18,7 @@ import { ActionRow, SubmitRow, type Say } from "./parts";
 import { AddForm, ExchangeForm, SwapForm } from "./piece-forms";
 import { LineImage } from "./product-picker";
 import { Sheet } from "./sheet";
-import { REQUEST_LABEL, S } from "./strings";
+import { REQUEST_LABEL, S, STEP_NAMES } from "./strings";
 import { useOrderPage } from "./use-order-page";
 
 type Panel = "address" | "phone" | "swap" | "add" | "cancel" | "door" | "exchange" | "problem" | NotHomeDetails["choice"];
@@ -41,14 +41,17 @@ const SAVES: ReadonlySet<OrderPageAction["action"]> = new Set(["confirm", "addre
 
 const CARD = "overflow-hidden rounded-bk-card border-bk border-bk-divider bg-bk-surface text-bk-ink";
 
-/** Four steps, one line. */
-function Steps({ index, locale }: { index: number; locale: LocaleCode }) {
+/** Four steps, named, the reached ones filled. */
+function Steps({ index, locale, t }: { index: number; locale: LocaleCode; t: Say }) {
   return (
-    <div aria-hidden="true" className={cn("mt-4 flex gap-1.5", readingRowClass(locale))}>
-      {[0, 1, 2, 3].map((i) => (
-        <span key={i} className={cn("h-1.5 flex-1 rounded-bk-pill", i <= index ? "bg-bk-ink" : "bg-bk-ink/15")} />
+    <ol className={cn("mt-4 flex gap-1.5", readingRowClass(locale))}>
+      {STEP_NAMES.map((name, i) => (
+        <li key={name.en} aria-current={i === index ? "step" : undefined} className="min-w-0 flex-1 text-center">
+          <span aria-hidden="true" className={cn("block h-1.5 rounded-bk-pill", i <= index ? "bg-bk-ink" : "bg-bk-ink/15")} />
+          <span className={cn("mt-1.5 block font-bk-body text-[12px] leading-tight", i === index ? "font-bold text-bk-ink" : "text-bk-ink-soft")}>{t(name)}</span>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }
 
@@ -77,10 +80,10 @@ export function OrderPage({
   narratives: Record<OrderPageOrder["stage"], Pick<ResolvedNarrative, "title" | "body">>;
   whatsapp: string | null;
 }) {
-  const { data, run } = useOrderPage(tenantId, initial);
   const [orderId, setOrderId] = useState(initial.orders[0]?.id ?? "");
   const [panel, setPanel] = useState<Panel | null>(null);
   const [busy, setBusy] = useState(false);
+  const { data, run } = useOrderPage(tenantId, initial, panel !== null || busy);
   const [error, setError] = useState<OrderPageError | null>(null);
   const [notice, setNotice] = useState<I18nString | null>(null);
   const order = data.orders.find((o) => o.id === orderId) ?? data.orders[0];
@@ -153,7 +156,7 @@ export function OrderPage({
             {hero.title}
           </p>
           <p className={cn("mt-1 text-pretty font-bk-body text-[15px] text-bk-ink-soft", side)}>{hero.body}</p>
-          {step !== undefined ? <Steps index={step} locale={locale} /> : null}
+          {step !== undefined ? <Steps index={step} locale={locale} t={t} /> : null}
           {can.confirm && address ? (
             <div className="mt-4">
               <div className="divide-y divide-bk-divider rounded-bk-card bg-bk-surface px-4">
@@ -177,6 +180,24 @@ export function OrderPage({
             <MaterialIcon name="check_circle" className="text-xl" />
             {t(notice)}
           </p>
+        ) : null}
+
+        {order.requests.length > 0 ? (
+          <section>
+            <h2 className={cn("mb-2 font-bk-display text-lg font-black", side)}>{t(S.requests)}</h2>
+            <ul className={cn(CARD, "divide-y divide-bk-divider")}>
+              {order.requests.map((r) => (
+                <li key={r.created_at + r.kind} className={cn("flex items-start gap-3 p-4", readingRowClass(locale))}>
+                  <MaterialIcon name={r.status === "open" ? "schedule" : r.status === "done" ? "check_circle" : "info"} className="shrink-0 text-2xl" />
+                  <span className={cn("min-w-0 flex-1 font-bk-body", side)}>
+                    <span className="block text-[15px] font-bold">{t(REQUEST_LABEL[r.kind])}</span>
+                    <span className="block text-[13px] text-bk-ink-soft">{t(r.kind === "problem" && r.status !== "open" ? S.answered : S[r.status])}</span>
+                    {r.reply ? <span className="mt-1 block text-sm">{r.reply}</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         ) : null}
 
         {order.stage === "shipped" || order.stage === "confirmed" ? (
@@ -226,24 +247,6 @@ export function OrderPage({
             {can.exchange ? <ActionRow icon="cached" label={t(S.exchange)} note={t(S.exchangeNote)} locale={locale} onClick={() => open("exchange")} /> : null}
             {can.problem ? <ActionRow icon="error" label={t(S.problem)} note={t(S.problemNote)} locale={locale} onClick={() => open("problem")} /> : null}
           </div>
-        ) : null}
-
-        {order.requests.length > 0 ? (
-          <section>
-            <h2 className={cn("mb-2 font-bk-display text-lg font-black", side)}>{t(S.requests)}</h2>
-            <ul className={cn(CARD, "divide-y divide-bk-divider")}>
-              {order.requests.map((r) => (
-                <li key={r.created_at + r.kind} className={cn("flex items-start gap-3 p-4", readingRowClass(locale))}>
-                  <MaterialIcon name={r.status === "open" ? "schedule" : r.status === "done" ? "check_circle" : "info"} className="shrink-0 text-2xl" />
-                  <span className={cn("min-w-0 flex-1 font-bk-body", side)}>
-                    <span className="block text-[15px] font-bold">{t(REQUEST_LABEL[r.kind])}</span>
-                    <span className="block text-[13px] text-bk-ink-soft">{t(r.kind === "problem" && r.status !== "open" ? S.answered : S[r.status])}</span>
-                    {r.reply ? <span className="mt-1 block text-sm">{r.reply}</span> : null}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
         ) : null}
 
         <section>

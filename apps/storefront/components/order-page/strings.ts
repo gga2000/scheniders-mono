@@ -162,3 +162,11 @@ export const ERROR_LINE: Record<OrderPageError, I18nString> = {
   gone: { ar: "ما كدرنا نفتح طلبك. افتحه من الموبايل اللي طلبت بيه.", en: "We could not open your order. Open it on the phone you ordered with." },
   server: { ar: "ما كدرنا نتصل. جرّب مرة ثانية.", en: "We could not connect. Try again." },
 };
+
+/** The order's four steps, under the line that fills up. */
+export const STEP_NAMES: readonly I18nString[] = [
+  { ar: "وصلنا", en: "Received" },
+  { ar: "مؤكد", en: "Confirmed" },
+  { ar: "بالطريق", en: "On the way" },
+  { ar: "استلمته", en: "Delivered" },
+];

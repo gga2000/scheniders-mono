@@ -2,14 +2,11 @@
 
 import { useState } from "react";
 import { Link2, MessageCircle } from "lucide-react";
-import { orderPageLinkAction } from "@/app/actions/order-page-link";
-import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
-import { useStorefrontUrl } from "@/hooks/use-storefront-url";
+import { useOrderPageUrl } from "@/hooks/use-order-page-url";
 import { useTenant } from "@/hooks/use-tenant";
 import { toast } from "@/hooks/use-toast";
-import { freshAccessToken } from "@/lib/authed-fetch";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { PERMISSIONS } from "@/lib/permissions";
 import type { Order } from "@/types/order";
@@ -18,22 +15,17 @@ import { OW_CHIP_BTN } from "./order-window/ui";
 /** The customer's own page for this order: copy its link, or send it on WhatsApp. */
 export function OrderPageLink({ order }: { order: Order }) {
     const { t } = useLanguage();
-    const { tenantId } = useAuth();
     const { can } = usePermission();
     const { data: tenant } = useTenant();
-    const store = useStorefrontUrl(tenant?.slug ?? "", tenantId);
+    const pageUrl = useOrderPageUrl();
     const [busy, setBusy] = useState(false);
     if (!tenant?.slug || !can(PERMISSIONS.EDIT_ORDERS) || order.is_return || order.take_kind) return null;
 
     const withLink = async (send: (url: string) => Promise<void> | void) => {
         setBusy(true);
-        try {
-            const link = await orderPageLinkAction(order.id, await freshAccessToken());
-            if (link.success) await send(`${store}${link.path}`);
-            else toast.error(t("orders.pageLink.failed"));
-        } catch {
-            toast.error(t("orders.pageLink.failed"));
-        }
+        const url = await pageUrl(order.id);
+        if (url) await send(url);
+        else toast.error(t("orders.pageLink.failed"));
         setBusy(false);
     };
 

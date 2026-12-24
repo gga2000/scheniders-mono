@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { OrderPageAction } from "@/lib/order-page-actions";
 import type { OrderPageData, OrderPageError, PickerProduct } from "@/lib/order-page-view";
 
@@ -10,10 +10,38 @@ const errorOf = (body: unknown): OrderPageError => {
   return typeof code === "string" && KNOWN.has(code) ? (code as OrderPageError) : "server";
 };
 
+/** How often an open page asks again while someone looks at it. */
+const REFRESH_MS = 60_000;
+
 /** The page's data and its one way to change it: every change answers with
  *  the order as it now stands. */
-export function useOrderPage(tenantId: string, initial: OrderPageData) {
+export function useOrderPage(tenantId: string, initial: OrderPageData, paused: boolean) {
   const [data, setData] = useState(initial);
+
+  // The parcel moves and the shop answers while the page is open: read it
+  // again on coming back to it and every minute it is in view. Never under an
+  // open sheet, whose choices belong to the order as it was opened.
+  useEffect(() => {
+    if (paused) return;
+    const stop = new AbortController();
+    const refresh = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch(`/api/my-order?tenant_id=${tenantId}`, { signal: stop.signal });
+        if (res.ok) setData((await res.json()) as OrderPageData);
+      } catch {
+        // Offline or left the page: what is shown stays, the next turn asks again.
+      }
+    };
+    const timer = setInterval(() => void refresh(), REFRESH_MS);
+    const onShow = () => void refresh();
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      stop.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [tenantId, paused]);
 
   const run = useCallback(
     async (orderId: string, action: OrderPageAction): Promise<OrderPageError | null> => {

@@ -46,6 +46,11 @@ export const en: Record<string, string> = {
     "orders.shopperRequest.cancelOrder": "Cancel the order",
     "orders.shopperRequest.tellPrime": "Send it to Prime",
     "orders.shopperRequest.primeMessage": "Order {order}. The customer will not be home. {text}",
+    "orders.shopperRequest.waSend": "Tell them on WhatsApp",
+    "orders.shopperRequest.waMessage": "Hello, about your order {order}: {answer}\n{url}",
+    "orders.shopperRequest.waAnswer.done": "We agreed to what you asked.",
+    "orders.shopperRequest.waAnswer.declined": "Sorry, we can't do what you asked.",
+    "orders.shopperRequest.waAnswer.solved": "We sorted it out.",
     "orders.shopperRequest.answered": "The shopper sees your answer",
     "orders.shopperRequest.already": "Someone answered it before you",
     "orders.shopperRequest.failed": "We could not save it. Try again.",
@@ -61,6 +66,7 @@ export const en: Record<string, string> = {
     "orders.history.shopperRequest": "Asked the shop",
     "orders.history.shopperRequestDone": "Agreed to the shopper's request",
     "orders.history.shopperRequestDeclined": "Declined the shopper's request",
+    "templates.var.order_link": "Order page link",
     "notifications.msgShopperRequest": "{request}: order {ref}",
 };
 
@@ -108,6 +114,11 @@ export const ar: Record<string, string> = {
     "orders.shopperRequest.cancelOrder": "ألغي الطلب",
     "orders.shopperRequest.tellPrime": "دزها لبرايم",
     "orders.shopperRequest.primeMessage": "الطلب {order}. الزبون ما راح يكون بالبيت. {text}",
+    "orders.shopperRequest.waSend": "قله عالواتساب",
+    "orders.shopperRequest.waMessage": "هلا، بخصوص طلبك {order}: {answer}\n{url}",
+    "orders.shopperRequest.waAnswer.done": "صار، وافقنا على طلبك.",
+    "orders.shopperRequest.waAnswer.declined": "نعتذر منك، ما نكدر نسويها.",
+    "orders.shopperRequest.waAnswer.solved": "انحلّت، شكراً لأنك خبرتنا.",
     "orders.shopperRequest.answered": "الزبون راح يشوف ردك",
     "orders.shopperRequest.already": "واحد من الفريق رد قبلك",
     "orders.shopperRequest.failed": "ما كدرنا نحفظ. جرّب مرة ثانية.",
@@ -123,5 +134,6 @@ export const ar: Record<string, string> = {
     "orders.history.shopperRequest": "طلب من المتجر",
     "orders.history.shopperRequestDone": "وافق على طلب الزبون",
     "orders.history.shopperRequestDeclined": "ما وافق على طلب الزبون",
+    "templates.var.order_link": "رابط صفحة الطلب",
     "notifications.msgShopperRequest": "{request}: الطلب {ref}",
 };

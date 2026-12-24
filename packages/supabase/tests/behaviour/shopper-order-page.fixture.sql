@@ -54,10 +54,13 @@ CREATE TABLE public.orders (
     reason_id uuid,
     last_status_changed_by_name text,
     last_status_changed_by_avatar text,
-    deleted_at timestamptz
+    deleted_at timestamptz,
+    is_archived boolean DEFAULT false,
+    is_test boolean DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE public.order_packs (order_id uuid PRIMARY KEY, tenant_id uuid NOT NULL);
-CREATE TABLE public.prime_shipments (order_id uuid NOT NULL, tenant_id uuid NOT NULL, cancelled_at timestamptz);
+CREATE TABLE public.prime_shipments (order_id uuid NOT NULL, tenant_id uuid NOT NULL, cancelled_at timestamptz, problem_checked_at timestamptz);
 CREATE TABLE public.order_reasons (
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL, kind text NOT NULL, label_ar text NOT NULL, is_active boolean NOT NULL DEFAULT true
 );
@@ -84,8 +87,18 @@ CREATE TABLE public.notifications (
     entity_id uuid,
     entity_label text,
     payload jsonb NOT NULL DEFAULT '{}'::jsonb,
-    group_key text
+    group_key text,
+    priority text NOT NULL DEFAULT 'normal',
+    recipient_id uuid,
+    created_at timestamptz NOT NULL DEFAULT now()
 );
+-- What notification_attention() reads beside the requests.
+CREATE TABLE public.notification_feed_state (user_id uuid PRIMARY KEY, read_before timestamptz);
+CREATE TABLE public.notification_user_state (notification_id uuid, user_id uuid, read_at timestamptz, dismissed_at timestamptz);
+CREATE TABLE public.notification_mutes (user_id uuid, entity_type text, entity_id uuid, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE public.products (id uuid PRIMARY KEY, tenant_id uuid, stock_quantity integer, low_stock_threshold integer, is_archived boolean);
+CREATE TABLE public.wallet (tenant_id uuid PRIMARY KEY, balance_iqd integer, threshold_iqd integer);
+CREATE FUNCTION public.notification_hidden_categories(p_user_id uuid, p_tenants uuid[]) RETURNS text[] LANGUAGE sql STABLE AS $$ SELECT '{}'::text[] $$;
 
 -- Live: increment_orders_version.
 CREATE FUNCTION public.increment_order_version() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -111,6 +124,9 @@ LANGUAGE sql STABLE AS $$
        AND p_perm = ANY (string_to_array(coalesce(current_setting('test.perms', true), ''), ','))
 $$;
 CREATE FUNCTION public.get_user_tenant_ids() RETURNS SETOF uuid LANGUAGE sql STABLE AS $$
+    SELECT nullif(current_setting('test.tenant', true), '')::uuid
+$$;
+CREATE FUNCTION public.get_current_tenant_id() RETURNS uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.tenant', true), '')::uuid
 $$;
 GRANT EXECUTE ON FUNCTION public.has_tenant_permission(uuid, text), public.get_user_tenant_ids() TO authenticated, service_role;

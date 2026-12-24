@@ -132,10 +132,17 @@ SELECT set_config('test.tenant', pg_temp.shop('a')::text, true), set_config('tes
 SELECT pg_temp.expect((SELECT count(*)::text FROM public.order_shopper_requests), '3', 'the shop reads its own');
 SELECT pg_temp.refused($q$SELECT public.resolve_shopper_request(current_setting('test.request')::uuid, true)$q$, '42501', 'a member without orders.edit answers');
 SELECT set_config('test.perms', 'orders.edit', true);
+RESET ROLE;
+INSERT INTO public.notification_user_state (notification_id, user_id, read_at)
+    SELECT id, '00000000-0000-0000-0000-0000000000f1', now() FROM public.notifications WHERE entity_id = pg_temp.ord('a4');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.expect((SELECT count(*)::text FROM public.notification_attention() WHERE entity_id = pg_temp.ord('a4')), '1', 'read but not answered: still waiting');
 SELECT pg_temp.expect(public.resolve_shopper_request(current_setting('test.request')::uuid, true, ' ok ', pg_temp.ord('a5'))::text, 'true', 'staff answer');
 SELECT pg_temp.expect(public.resolve_shopper_request(current_setting('test.request')::uuid, false)::text, 'false', 'answered once');
 SELECT pg_temp.expect((SELECT concat_ws(' ', status, reply, right(result_order_id::text, 2), right(resolved_by::text, 2))
     FROM public.order_shopper_requests WHERE id = current_setting('test.request')::uuid), 'done ok a5 f1', 'the answer');
+
+SELECT pg_temp.expect((SELECT count(*)::text FROM public.notification_attention() WHERE entity_id = pg_temp.ord('a4')), '0', 'answered: off the list');
 
 -- The browser: no shopper function, no direct write, no self-confirm mark.
 SELECT pg_temp.refused($q$SELECT public.shopper_confirm_order(pg_temp.ord('a1'), pg_temp.shop('a'))$q$, '42501', 'a member confirms for the shopper');
