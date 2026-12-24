@@ -119,10 +119,6 @@ export function classifyVerdict(input: VerdictInput): ExperimentVerdict {
     return "learning";
 }
 
-export function canPromoteWinner(input: VerdictInput): boolean {
-    return classifyVerdict(input) === "winning" && input.orders >= 100;
-}
-
 /* ─────────────────────────────────────────────────────────────────── */
 /* Helpers                                                              */
 /* ─────────────────────────────────────────────────────────────────── */

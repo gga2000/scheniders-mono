@@ -1,8 +1,10 @@
 "use client";
 
-import React, { Component, type ErrorInfo, type ReactNode } from "react";
+import React, { Component, useEffect, useState, type ErrorInfo, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
 import { reportOrderError } from "@/lib/order-telemetry";
+import { whenPageQuiet } from "@/lib/page-quiet";
 
 interface Props {
     children: ReactNode;
@@ -57,14 +59,21 @@ export class OrderModalBoundary extends Component<Props, State> {
     }
 }
 
-export default OrderModalBoundary;
-
 /** Props every orders modal exposes for open state and dismissal. */
 type ModalLikeProps = {
     open?: boolean;
     isOpen?: boolean;
     onClose?: () => void;
 };
+
+/** True once the modal is first opened, or once the page has its own data, whichever is sooner. */
+function useWorthHaving(isOpen: boolean): boolean {
+    const queryClient = useQueryClient();
+    const [had, setHad] = useState(isOpen);
+    if (isOpen && !had) setHad(true);
+    useEffect(() => (had ? undefined : whenPageQuiet(queryClient, () => setHad(true))), [had, queryClient]);
+    return had;
+}
 
 /**
  * Wraps a modal component in its own {@link OrderModalBoundary}.
@@ -73,6 +82,10 @@ type ModalLikeProps = {
  * modals rendered in more than one place. The boundary is keyed on the open
  * flag, so each time the modal is opened it gets a fresh boundary and a single
  * earlier failure does not leave the dialog permanently dead.
+ *
+ * A closed modal is left out until the page is quiet: rendering it is what
+ * downloads its code, and on a slow link the code of seven windows nobody had
+ * opened arrived before the orders did.
  */
 export function withOrderModalBoundary<P extends ModalLikeProps>(
     name: string,
@@ -80,6 +93,7 @@ export function withOrderModalBoundary<P extends ModalLikeProps>(
 ): React.ComponentType<P> {
     function BoundedModal(props: P) {
         const isOpen = props.open ?? props.isOpen ?? false;
+        if (!useWorthHaving(isOpen)) return null;
         return (
             <OrderModalBoundary key={`${name}-${isOpen}`} name={name} onClose={props.onClose}>
                 <Modal {...props} />

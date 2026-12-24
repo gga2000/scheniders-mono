@@ -78,8 +78,8 @@ export function CityPerformance({ data }: CityPerformanceProps) {
                         <tr>
                             <th scope="col" className="px-4 py-3 text-left font-medium">{t("reports.city.col.city")}</th>
                             <SortHeader label={t("reports.common.ordersCap")} column="totalOrders" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
-                            <SortHeader label={t("reports.common.delivered")} column="delivered" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
-                            <SortHeader label={t("reports.common.rejected")} column="rejected" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                            <SortHeader label={t("orders.status.delivered")} column="delivered" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                            <SortHeader label={t("orders.status.rejected")} column="rejected" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                             <SortHeader label={t("reports.city.col.rate")} column="deliveryRate" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                             <SortHeader label={t("reports.city.col.days")} column="avgDeliveryDays" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                         </tr>

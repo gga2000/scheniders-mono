@@ -118,16 +118,3 @@ export function getEmojiList(): Array<{ shortcode: string; emoji: string; catego
 
     return result;
 }
-
-/**
- * Convert actual emojis back to shortcodes (for editing)
- */
-export function emojisToShortcodes(text: string): string {
-    if (!text) return text;
-
-    let result = text;
-    for (const [shortcode, emoji] of Object.entries(EMOJI_MAP)) {
-        result = result.replaceAll(emoji, `{e:${shortcode}}`);
-    }
-    return result;
-}

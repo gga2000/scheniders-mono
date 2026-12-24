@@ -27,8 +27,7 @@
   },
   "workspaces": [
     "apps/*",
-    "packages/*",
-    "scripts/*"
+    "packages/*"
   ],
   "packageManager": "pnpm@10.34.1",
   "engines": {

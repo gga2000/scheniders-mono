@@ -8,13 +8,6 @@ export interface Permission {
 
 export const ROLES: UserRole[] = ["super_admin", "admin", "employee", "viewer"];
 
-/**
- * Roles with full administrative access (super_admin is a superset of admin).
- * Use this rather than checking `role === "admin"` directly so super_admin
- * users aren't accidentally locked out of admin features.
- */
-export const ADMIN_LEVEL_ROLES: UserRole[] = ["super_admin", "admin"];
-
 export function isAdminRole(role: UserRole | string | undefined | null): boolean {
     return role === "admin" || role === "super_admin";
 }
