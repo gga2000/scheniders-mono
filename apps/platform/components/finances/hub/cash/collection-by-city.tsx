@@ -6,7 +6,7 @@ import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
-import { governorateLabel } from "@/lib/governorate-normalize";
+import { governorateLabel } from "@scheniders/shared";
 import type { GovernorateCollection } from "@/hooks/use-cash-position";
 
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
 }
 
 export function CollectionByCity({ rows }: Props) {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     // Starts with an amount like 81K, so the direction cannot be read off the first letter.
     const textDir = useTextDir();
     const top = rows.slice(0, 10);
@@ -62,7 +62,7 @@ export function CollectionByCity({ rows }: Props) {
                         >
                             <div className="flex items-center justify-between gap-3 mb-1">
                                 <span className="text-[13px] font-medium text-foreground truncate" title={r.code}>
-                                    {governorateLabel(r.code)}
+                                    {governorateLabel(r.code, language)}
                                 </span>
                                 <div className="flex items-center gap-3 shrink-0 tabular-nums">
                                     <span className={cn("text-[12px] font-semibold", rateTone)}>

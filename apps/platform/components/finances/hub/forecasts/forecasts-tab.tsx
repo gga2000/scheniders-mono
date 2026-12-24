@@ -99,7 +99,7 @@ function ScenarioStrip({
                             </div>
                             <div className="text-[10.5px] uppercase tracking-wider text-muted font-semibold">{c.label}</div>
                         </div>
-                        <FinanceValue value={c.data.likely} abbreviate className="text-2xl font-bold text-foreground tabular-nums block" />
+                        <FinanceValue value={c.data.likely} abbreviate className="text-2xl font-bold text-foreground tabular-nums block text-left" />
                         <div className="text-[10.5px] text-muted mt-1 flex items-center gap-3">
                             <span>{t("finances.forecast.worst")} <bdi><FinanceValue value={c.data.worst} abbreviate className="text-rose-600 dark:text-rose-400 inline" /></bdi></span>
                             <span>{t("finances.forecast.best")} <bdi><FinanceValue value={c.data.best} abbreviate className="text-emerald-600 dark:text-emerald-400 inline" /></bdi></span>

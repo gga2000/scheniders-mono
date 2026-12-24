@@ -6,6 +6,7 @@ import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 import { SectionCard } from "../primitives/section-card";
+import { axisDate } from "../primitives/axis-date";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
 import { FinanceValue } from "../primitives/finance-value";
 import type { AcquisitionMixPoint } from "@/hooks/use-finance-customers";
@@ -149,15 +150,15 @@ function Stat({ color, label, value, share }: { color: string; label: string; va
 
 /** Bucket keys are Baghdad day keys; format them as UTC so the browser's zone never shifts the day. */
 function prettyLabel(key: string, locale: string, week: (date: string) => string): string {
-    const day = { month: "short", day: "numeric", timeZone: "UTC" } as const;
+    const day = { month: "short", day: "numeric" } as const;
     if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
-        return new Date(`${key}T00:00:00Z`).toLocaleDateString(locale, day);
+        return axisDate(new Date(`${key}T00:00:00Z`), locale, day);
     }
     if (key.startsWith("W-")) {
-        return week(new Date(`${key.slice(2)}T00:00:00Z`).toLocaleDateString(locale, day));
+        return week(axisDate(new Date(`${key.slice(2)}T00:00:00Z`), locale, day));
     }
     if (/^\d{4}-\d{2}$/.test(key)) {
-        return new Date(`${key}-01T00:00:00Z`).toLocaleDateString(locale, { month: "short", year: "2-digit", timeZone: "UTC" });
+        return axisDate(new Date(`${key}-01T00:00:00Z`), locale, { month: "short", year: "2-digit" });
     }
     return key;
 }

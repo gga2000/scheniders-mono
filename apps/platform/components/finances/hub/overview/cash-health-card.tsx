@@ -96,7 +96,7 @@ function Tile({ label, value, accent, sublabel }: { label: string; value: number
                 currency="IQD"
                 abbreviate
                 className={cn(
-                    "text-lg block mt-0.5",
+                    "text-lg block text-left mt-0.5",
                     accent === "emerald" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                 )}
             />
