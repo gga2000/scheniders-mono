@@ -24,6 +24,7 @@ import { ar as planGateAr } from "@/lib/i18n-plan-gates";
 import { ar as whatsappAr } from "@/lib/i18n-whatsapp";
 import { ar as shipExportAr } from "@/lib/i18n-ship-export";
 import { ar as bookingsAr } from "@/lib/i18n-bookings";
+import { ar as dayBriefAr } from "@/lib/i18n-day-brief";
 import { ar as notificationCenterAr } from "@/lib/i18n-notification-center";
 import { ar as offersAr } from "@/lib/i18n-offers";
 import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
@@ -55,6 +56,7 @@ export const ar: Record<string, string> = {
     ...whatsappAr,
     ...shipExportAr,
     ...bookingsAr,
+    ...dayBriefAr,
     ...notificationCenterAr,
     ...offersAr,
     ...offerBuilderAr,

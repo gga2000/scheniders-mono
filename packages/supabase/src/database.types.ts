@@ -2564,6 +2564,32 @@ export type Database = {
           },
         ]
       }
+      day_brief_seen: {
+        Row: {
+          day: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          day: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          day?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_brief_seen_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       delivery_import_items: {
         Row: {
           action: string | null
@@ -10943,6 +10969,12 @@ export type Database = {
           month: string
         }[]
       }
+      day_brief_facts: {
+        Args: { p_now?: string; p_tenant_id: string }
+        Returns: Json
+      }
+      get_day_brief: { Args: { p_tenant_id: string }; Returns: Json }
+      mark_day_brief_seen: { Args: { p_tenant_id: string }; Returns: undefined }
       get_dashboard_metrics:
         | { Args: { p_range?: string }; Returns: Json }
         | { Args: { p_range: string; p_tenant_id: string }; Returns: Json }

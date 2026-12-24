@@ -24,6 +24,7 @@ import { en as planGateEn } from "@/lib/i18n-plan-gates.en";
 import { en as whatsappEn } from "@/lib/i18n-whatsapp.en";
 import { en as shipExportEn } from "@/lib/i18n-ship-export.en";
 import { en as bookingsEn } from "@/lib/i18n-bookings.en";
+import { en as dayBriefEn } from "@/lib/i18n-day-brief.en";
 import { en as notificationCenterEn } from "@/lib/i18n-notification-center.en";
 import { en as offersEn } from "@/lib/i18n-offers.en";
 import { en as offerBuilderEn } from "@/lib/i18n-offer-builder.en";
@@ -55,6 +56,7 @@ export const en: Record<string, string> = {
     ...whatsappEn,
     ...shipExportEn,
     ...bookingsEn,
+    ...dayBriefEn,
     ...notificationCenterEn,
     ...offersEn,
     ...offerBuilderEn,
