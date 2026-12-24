@@ -25,6 +25,8 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
 
+CREATE TYPE public.tenant_status AS ENUM ('active', 'trial', 'limited', 'suspended', 'cancelled');
+
 CREATE TABLE public.tenants (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     business_name text NOT NULL,
@@ -34,6 +36,8 @@ CREATE TABLE public.tenants (
     is_demo boolean NOT NULL DEFAULT false,
     is_prospect boolean NOT NULL DEFAULT false,
     trial_ends_at timestamptz,
+    status public.tenant_status NOT NULL DEFAULT 'active',
+    restrictions jsonb NOT NULL DEFAULT '{}'::jsonb,
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -45,9 +49,23 @@ CREATE TABLE public.orders (
     is_test boolean,
     guide_practice boolean,
     take_kind text,
+    is_return boolean,
+    delivered_at timestamptz,
+    completed_at timestamptz,
     deleted_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- The console's real orders, as live (20261116075307), with the columns the
+-- brief reads.
+CREATE VIEW public.admin_order_facts WITH (security_invoker = true) AS
+SELECT o.id, o.tenant_id, o.status, o.price, o.created_at,
+       o.status IN ('delivered', 'completed') AND NOT coalesce(o.is_return, false) AS is_earned,
+       coalesce(o.delivered_at, o.completed_at) AT TIME ZONE 'Asia/Baghdad' AS earned_local
+  FROM public.orders o
+ WHERE o.deleted_at IS NULL AND o.status <> 'pending_checkout' AND NOT coalesce(o.is_test, false)
+   AND NOT coalesce(o.guide_practice, false) AND o.take_kind IS NULL
+   AND NOT EXISTS (SELECT 1 FROM public.tenants dt WHERE dt.id = o.tenant_id AND dt.is_demo);
 
 CREATE TABLE public.prime_connections (
     tenant_id uuid PRIMARY KEY,

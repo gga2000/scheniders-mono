@@ -82,7 +82,10 @@ INSERT INTO public.tenants (id, business_name, slug, plan, is_demo, is_prospect,
     ('00000000-0000-4000-8000-000000000001', 'Real shop', 'real', 'starter', false, false, '2026-12-16 23:00:00+03', '2026-12-15 10:00:00+03'),
     ('00000000-0000-4000-8000-000000000002', 'Our shop', 'ours', 'internal', false, false, NULL, '2026-11-01 10:00:00+03'),
     ('00000000-0000-4000-8000-000000000003', 'Demo', 'demo-shop', 'starter', true, false, NULL, '2026-11-01 10:00:00+03'),
-    ('00000000-0000-4000-8000-000000000004', 'Lead store', 'lead', 'starter', false, true, NULL, '2026-12-15 11:00:00+03');
+    ('00000000-0000-4000-8000-000000000004', 'Lead store', 'lead', 'starter', false, true, NULL, '2026-12-15 11:00:00+03'),
+    ('00000000-0000-4000-8000-000000000005', 'Paid early', 'paid-early', 'starter', false, false, '2026-12-16 20:00:00+03', '2026-12-09 10:00:00+03');
+-- Its trial date is today, but it already pays: no trial ends.
+UPDATE public.tenants SET status = 'trial' WHERE slug IN ('real', 'demo-shop', 'lead');
 
 INSERT INTO public.orders (tenant_id, created_at, price, is_test, deleted_at, status) VALUES
     -- Counted: last hour (2), earlier today (1), same hour 7 and 14 days ago (3), yesterday (2).
@@ -115,6 +118,15 @@ INSERT INTO public.notification_deliveries (channel, status, created_at) VALUES
     ('app', 'failed', '2026-12-16 11:31:00+03'),
     ('in_app', 'sent', '2026-12-16 11:59:00+03'),
     ('push', 'sent', '2026-12-16 08:00:00+03');
+
+-- Sales are what was delivered yesterday, whenever it was ordered: 40,000 from
+-- the 2nd, not the return, not the cancelled order, not the practice one.
+INSERT INTO public.orders (tenant_id, created_at, price, status, is_return, guide_practice, delivered_at) VALUES
+    ('00000000-0000-4000-8000-000000000001', '2026-11-20 12:00:00+03', 40000, 'delivered', NULL, NULL, '2026-12-15 18:00:00+03'),
+    ('00000000-0000-4000-8000-000000000001', '2026-11-20 12:00:00+03', -34750, 'completed', true, NULL, '2026-12-15 18:00:00+03'),
+    ('00000000-0000-4000-8000-000000000001', '2026-11-20 12:00:00+03', 70000, 'cancelled', NULL, NULL, NULL),
+    ('00000000-0000-4000-8000-000000000001', '2026-11-20 12:00:00+03', 60000, 'delivered', NULL, true, '2026-12-15 18:00:00+03'),
+    ('00000000-0000-4000-8000-000000000001', '2026-11-20 12:00:00+03', 80000, 'delivered', NULL, NULL, '2026-12-16 00:10:00+03');
 
 INSERT INTO public.wallet_topup_requests (id, tenant_id, amount_iqd, outcome, decided_at, created_at) VALUES
     (gen_random_uuid(), '00000000-0000-4000-8000-000000000001', 25000, NULL, NULL, '2026-12-16 09:30:00+03'),
@@ -272,9 +284,12 @@ SELECT pg_temp.check('switch: and back on, logged',
     AND EXISTS (SELECT 1 FROM public.admin_activity_logs WHERE action = 'status_part_on'));
 
 -- Morning brief -----------------------------------------------------------------
+-- The demo store's own receipt waits on nobody.
+INSERT INTO public.wallet_topup_requests (tenant_id, amount_iqd, created_at)
+VALUES ('00000000-0000-4000-8000-000000000003', 10000, '2026-12-16 11:00:00+03');
 SELECT set_config('tt.brief', COALESCE(public.system_morning_brief('2026-12-16 09:00:00+03'), ''), true);
 SELECT pg_temp.check('brief: yesterday''s numbers',
-    current_setting('tt.brief') LIKE 'Yesterday: 1 new shop, 2 orders, 25,000 IQD sales, 62,000 IQD added to wallets.%');
+    current_setting('tt.brief') LIKE 'Yesterday: 1 new shop, 2 orders, 40,000 IQD sales, 62,000 IQD added to wallets.%');
 SELECT pg_temp.check('brief: today''s trials and receipts',
     current_setting('tt.brief') LIKE '%Today: 1 trial ends, 2 receipts waiting.%');
 SELECT pg_temp.check('brief: names the part that is down',

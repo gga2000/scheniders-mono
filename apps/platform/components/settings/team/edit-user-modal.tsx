@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { X, Clock, RefreshCw, Shield, Loader2, User, Camera, Check } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { uploadFile } from "@/lib/upload-file";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
@@ -143,10 +144,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
             // their own folder, or a store admin write a member's, in a store
             // both belong to.
             const filePath = `${tenantId}/${user.id}/${crypto.randomUUID()}.${ext}`;
-            const { error: uploadError } = await supabase.storage
-                .from("avatars")
-                .upload(filePath, file, { contentType: file.type, cacheControl: "31536000" });
-            if (uploadError) throw uploadError;
+            await uploadFile("avatars", filePath, file, { contentType: file.type, cacheControl: "31536000" });
 
             const { data: { publicUrl } } = supabase.storage.from("avatars").getPublicUrl(filePath);
             setAvatarUrl(publicUrl);

@@ -27,16 +27,16 @@ export function orderDraftKey(tenantId: string, productId: string): string {
   return `${KEY_PREFIX}${tenantId}:${productId}`;
 }
 
-function isRecord(v: unknown): v is Record<string, unknown> {
+export function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
 }
 
-function str(v: unknown): string {
+export function str(v: unknown): string {
   return typeof v === "string" ? v : "";
 }
 
 /** A key says nothing without the order it was minted for. */
-function orderKey(v: unknown): OrderKey | null {
+export function readOrderKey(v: unknown): OrderKey | null {
   if (!isRecord(v)) return null;
   const { key, eventId, content } = v;
   if (typeof key !== "string" || typeof eventId !== "string" || typeof content !== "string") return null;
@@ -44,7 +44,7 @@ function orderKey(v: unknown): OrderKey | null {
 }
 
 /** A saved code the store no longer recognises is dropped, not restored. */
-function governorate(v: unknown): string {
+export function governorate(v: unknown): string {
   const code = str(v);
   return IRAQ_GOVERNORATES.some((g) => g.code === code) ? code : "";
 }
@@ -64,7 +64,7 @@ export function readOrderDraft(tenantId: string, productId: string): OrderDraft 
         governorate_code: governorate(f.governorate_code),
         address_details: str(f.address_details),
       },
-      orderKey: orderKey(parsed.orderKey),
+      orderKey: readOrderKey(parsed.orderKey),
     };
   } catch {
     // Storage blocked or the value corrupt: there is no draft to restore,

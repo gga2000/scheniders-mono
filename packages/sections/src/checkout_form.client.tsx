@@ -57,6 +57,12 @@ import {
 } from "./helpers/order-submission";
 import { NOTES_MAX_LENGTH } from "./helpers/order-notes";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
+import {
+  clearCheckoutDraft,
+  mergeCheckoutDraft,
+  readCheckoutDraft,
+  writeCheckoutDraft,
+} from "./helpers/checkout-draft";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
 import {
   clearCustomerMemory,
@@ -371,6 +377,24 @@ export function CheckoutFormRender({
     };
   }, [referralProgram?.enabled, referralCode, form.phone]);
 
+  // What was typed before a reload of this tab, and the key of an order that
+  // was sent and never answered (helpers/checkout-draft). Declared before the
+  // customer-memory prefill, which only fills what is still blank.
+  useEffect(() => {
+    const draft = readCheckoutDraft(tenantId);
+    if (!draft) return;
+    orderKeyRef.current = draft.orderKey;
+    setForm((prev) => mergeCheckoutDraft(prev, draft.form));
+  }, [tenantId]);
+  useEffect(() => {
+    writeCheckoutDraft(tenantId, { form, orderKey: orderKeyRef.current });
+  }, [tenantId, form]);
+  /** Remember (or, with null, drop) the order that is waiting for its answer. */
+  function keepOrderKey(key: OrderKey | null): void {
+    orderKeyRef.current = key;
+    writeCheckoutDraft(tenantId, { form, orderKey: key });
+  }
+
   // A returning shopper's details, from THIS browser only — see
   // helpers/customer-memory for why nothing is looked up by phone. Applied
   // after mount so server HTML and first client render agree; only blank
@@ -629,7 +653,8 @@ export function CheckoutFormRender({
       ...(deliveryPick ? { delivery: { date: deliveryPick.date, window_id: deliveryPick.window_id } } : {}),
     };
     const orderKey = orderKeyFor(orderKeyRef.current, JSON.stringify(order));
-    orderKeyRef.current = orderKey;
+    // Written before the request, so a reload while it runs still knows it.
+    keepOrderKey(orderKey);
     // A deadline per attempt and one resend of this same body, so the same
     // key, when an attempt is not answered (helpers/submit-order). A bare
     // fetch here had no deadline: on a stalled connection the spinner ran
@@ -668,14 +693,14 @@ export function CheckoutFormRender({
       const { couponRefused, pointsRefused, issues, totalChanged } = refusal;
       if (couponRefused) {
         setCoupon(null);
-        orderKeyRef.current = null;
+        keepOrderKey(null);
         setErrorLines([s(couponRefused === "used_by_phone" ? "errCouponUsedByPhone" : "errCouponUsedUp")]);
         setStatus("error");
         return;
       }
       if (pointsRefused) {
         setRedeemPoints(0);
-        orderKeyRef.current = null;
+        keepOrderKey(null);
         setErrorLines([s("errPointsChanged")]);
         setStatus("error");
         return;
@@ -708,7 +733,7 @@ export function CheckoutFormRender({
         }
       }
       if (issues.length > 0) {
-        orderKeyRef.current = null;
+        keepOrderKey(null);
         setErrorLines([
           namedSubmit ? s("errReviewAction").replace("{action}", () => namedSubmit) : s("errReview"),
           ...lines,
@@ -724,7 +749,7 @@ export function CheckoutFormRender({
       // That order was counted when it was placed, so no Purchase fires
       // and there is no new order for the thank-you page; the cart stays
       // as it is because nothing new was placed.
-      orderKeyRef.current = null;
+      keepOrderKey(null);
       setStatus("duplicate");
       return;
     }
@@ -780,6 +805,7 @@ export function CheckoutFormRender({
     // EC17: order placed — retire the key so a future order isn't deduped
     // against this one.
     orderKeyRef.current = null;
+    clearCheckoutDraft(tenantId);
     // Pixel Purchase — same event_id the server sent to CAPI (dedup),
     // handed to the thank-you page so the navigation below cannot cancel
     // it (helpers/pixels handOffPurchase).
