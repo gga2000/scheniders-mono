@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ar, en } from "./i18n-step-up";
+import { ar } from "./i18n-step-up";
+import { en } from "./i18n-step-up.en";
 
 describe("step-up strings", () => {
     it("has every line in both languages", () => {

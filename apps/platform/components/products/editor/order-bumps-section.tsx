@@ -217,6 +217,7 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                                     type="button"
                                     role="switch"
                                     aria-checked={bump.is_active}
+                                    aria-label={bump.bump_product_name || t("products.ed.related.unknown")}
                                     disabled={fixed !== null}
                                     title={fixed !== null ? t("offers.links.fixedHint") : undefined}
                                     onClick={() => updateBump(index, { is_active: !bump.is_active })}
@@ -274,6 +275,7 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                                 <button
                                     type="button"
                                     onClick={() => removeBump(index)}
+                                    aria-label={t("common.delete")}
                                     className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors shrink-0 dark:hover:bg-rose-500/15"
                                 >
                                     <Trash2 className="w-4 h-4" />
@@ -311,6 +313,7 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                                 <div className="flex items-center gap-2">
                                     <input
                                         type="number"
+                                        aria-label={t("products.ed.bump.percent")}
                                         value={bump.discount_percentage}
                                         onChange={(e) =>
                                             updateBump(index, {

@@ -144,10 +144,10 @@ function TimelineItem({
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay, duration: 0.2 }}
-            className="relative flex gap-3 pb-4 last:pb-2 group/item"
+            className="relative flex gap-3 pb-4 last:pb-2"
         >
             {/* Connector to the next item in the same hour */}
-            <div className="absolute top-9 bottom-0 left-4 w-px bg-[#F0ECE4] dark:bg-white/5 group-last/item:hidden" aria-hidden="true" />
+            <div className="absolute top-9 bottom-0 left-4 w-px bg-[#F0ECE4] dark:bg-white/5 [:last-child>&]:hidden" aria-hidden="true" />
 
             <div
                 className={cn(

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { AlertTriangle, Plus, Minus, Check, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,7 @@ function VariantChip({ variant, type }: { variant: VariantFormData; type: "added
 }
 
 export function VariantChangesDialog({ diff, onConfirm, onCancel }: VariantChangesDialogProps) {
+    const modalRef = useModalFocus<HTMLElement>(true);
     const { t } = useLanguage();
 
     // Close on Escape
@@ -61,6 +63,7 @@ export function VariantChangesDialog({ diff, onConfirm, onCancel }: VariantChang
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-label={t("products.variants.changes")}

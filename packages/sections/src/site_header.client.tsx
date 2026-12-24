@@ -21,14 +21,13 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
 import { resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { cn } from "./helpers/utils";
 import { BrandMark, MaterialIcon } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
 import { useCart } from "./helpers/cart-store";
-import { isOptimizableImageHost } from "./helpers/image";
+import { LogoImg } from "./helpers/logo-img";
 import { chromeString } from "./helpers/chrome-strings";
 import { LocaleSwitch, readEnabledLocales } from "./helpers/locale-switch";
 import type { ClientSectionContext } from "./_types";
@@ -281,17 +280,7 @@ export function SiteHeaderRender({
                 {wordmark}
               </span>
               {pillLogo && (
-                <Image
-                  src={pillLogo}
-                  alt=""
-                  width={40}
-                  height={40}
-                  // Allowlisted hosts get a 40px AVIF/WebP instead of the
-                  // full upload (P2-20); arbitrary hosts must stay raw.
-                  unoptimized={!isOptimizableImageHost(pillLogo)}
-                  sizes="40px"
-                  className="h-10 w-10 shrink-0 rounded-full object-cover"
-                />
+                <LogoImg src={pillLogo} className="h-10 w-10 shrink-0 rounded-full object-cover" />
               )}
             </StoreLink>
           </div>

@@ -1,6 +1,7 @@
 import { expect, test as base, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { ADMIN_URL, PLATFORM_URL } from "./backend";
 import { openAs, type Session } from "./session";
+import { uniqueAddress } from "./shop";
 
 export { expect };
 
@@ -47,7 +48,13 @@ export const test = base.extend<{ people: People }>({
         await use({
             merchant: (session) => enter({ ...DESKTOP, baseURL: PLATFORM_URL }, session),
             staff: (session) => enter({ ...DESKTOP, baseURL: ADMIN_URL, locale: "en-GB" }, session),
-            shopper: () => enter(PHONE),
+            shopper: async () => {
+                const page = await enter(PHONE);
+                // The store takes a few orders at a time from one address, so every shopper has their own.
+                const address = uniqueAddress();
+                await page.context().route(/^http:\/\/[^/]+\.localhost:3001\/api\//, (route) => route.fallback({ headers: { ...route.request().headers(), "x-forwarded-for": address } }));
+                return page;
+            },
             visitor: () => enter({ ...DESKTOP, baseURL: PLATFORM_URL }),
         });
         await Promise.all(open.map((context) => context.close()));

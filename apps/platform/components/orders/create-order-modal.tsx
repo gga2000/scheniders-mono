@@ -18,6 +18,7 @@ import { CreateOrderDraftNotes } from "./create-order/create-order-draft-notes";
 import { CreateOrderDraftsMenu } from "./create-order/create-order-drafts-menu";
 import { CreateOrderTestFill } from "./create-order/create-order-test-fill";
 import { CreateOrderWindow } from "./create-order/create-order-window";
+import { CreateOrderSavedEarlier } from "./create-order/create-order-saved-earlier";
 export type { CreateOrderModalInitialData } from "./create-order/use-create-order-model";
 
 export function CreateOrderModal(props: CreateOrderModalProps) {
@@ -138,6 +139,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                         </div>
                     </CreateOrderScrollArea>
 
+                    <CreateOrderSavedEarlier m={m} />
                     {stockWarning && (
                         <div role="alert" className="mx-6 mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-right text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                             <p className="font-bold">{t("orders.create.lowStock")}</p>

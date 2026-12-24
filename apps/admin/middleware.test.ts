@@ -45,6 +45,8 @@ let staffReadTokens: string[];
  * only once the auth server had answered.
  */
 let sessionInUse: Promise<void> | null;
+/** The auth server takes the question and never answers. */
+let authServerSilent: boolean;
 
 // The staff row's own client, which sends the session's token.
 vi.mock("@supabase/supabase-js", async (importOriginal) => ({
@@ -76,6 +78,7 @@ vi.mock("@supabase/ssr", () => ({
         steps.push("auth server asked");
         let answered = () => {};
         sessionInUse = new Promise((resolve) => (answered = resolve));
+        if (authServerSilent) return new Promise<never>(() => {});
         if (refreshedCookies.length > 0) cookies.setAll(refreshedCookies);
         await Promise.resolve();
         steps.push("auth server answered");
@@ -129,6 +132,7 @@ beforeEach(() => {
   steps = [];
   staffReadTokens = [];
   sessionInUse = null;
+  authServerSilent = false;
   errors = vi.spyOn(console, "error").mockImplementation(() => {});
   errors.mockClear();
 });
@@ -238,6 +242,18 @@ describe("middleware access check", () => {
     expect((await call("/api/leads")).status).toBe(503);
     getUser = { data: { user: null }, error: new AuthApiError("server error", 500, "unexpected_failure") };
     expect((await call("/api/leads")).status).toBe(503);
+  });
+
+  it("answers 503 within the time a middleware has when the auth server never answers", async () => {
+    vi.useFakeTimers();
+    try {
+      authServerSilent = true;
+      const answer = call("/api/merchants");
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect((await answer).status).toBe(503);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reports each failed check to Sentry with its stage, and a plain sign-out not at all", async () => {
