@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { hasPermission } from "@/lib/admin-permissions";
 import { PAYMENTS_DESK_TABS, deskTabFrom, type PaymentsDeskTab } from "@/lib/payments-desk-tabs";
+import { PageHead } from "@/components/shared/kit";
 import { SupportAlertsToggle } from "@/components/support/support-alerts-toggle";
 import { ReceiptsTab } from "@/components/payments/receipts-tab";
 import { NeedsMoneyTab } from "@/components/payments/needs-money-tab";
@@ -69,28 +70,23 @@ function PaymentsDeskPage({ langSwitch }: { langSwitch: ReactNode }) {
 
   return (
     <div className="p-4 md:p-6 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-semibold text-foreground">{t("Payments", "الدفعات")}</h1>
-          <p className="text-[13px] text-foreground/70 max-w-2xl">
-            {t(
-              "Receipts to check, shops that need money, free days and today's money.",
-              "وصولات لازم تنشاف، متاجر تحتاج فلوس، أيام مجانية وفلوس اليوم.",
-            )}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-start gap-3">
-          {canHaveAlerts && (
-            <div className="flex flex-col items-end gap-1" data-testid="payments-alerts">
-              <SupportAlertsToggle />
-              <p className="text-xs text-foreground/70">
-                {t("Phone alerts for new receipts and support chats", "تنبيهات بالموبايل للوصولات الجديدة ومحادثات الدعم")}
-              </p>
-            </div>
-          )}
-          {langSwitch}
-        </div>
-      </div>
+      <PageHead
+        title={t("Payments", "الدفعات")}
+        note={t(
+          "Receipts to check, shops that need money, free days and today's money.",
+          "وصولات لازم تنشاف، متاجر تحتاج فلوس، أيام مجانية وفلوس اليوم.",
+        )}
+      >
+        {canHaveAlerts && (
+          <div className="flex flex-col items-end gap-1" data-testid="payments-alerts">
+            <SupportAlertsToggle />
+            <p className="text-xs text-foreground/70">
+              {t("Phone alerts for new receipts and support chats", "تنبيهات بالموبايل للوصولات الجديدة ومحادثات الدعم")}
+            </p>
+          </div>
+        )}
+        {langSwitch}
+      </PageHead>
 
       <div className="flex gap-1 border-b border-[var(--card-border)]">
         {PAYMENTS_DESK_TABS.map((tab) => (
@@ -100,7 +96,7 @@ function PaymentsDeskPage({ langSwitch }: { langSwitch: ReactNode }) {
             aria-pressed={activeTab === tab.id}
             onClick={() => openTab(tab.id)}
             className={cn(
-              "px-4 py-2.5 text-sm font-semibold transition-colors",
+              "inline-flex items-center gap-2 whitespace-nowrap px-4 py-2.5 text-sm font-semibold transition-colors",
               activeTab === tab.id ? "text-foreground border-b-2 border-foreground" : "text-foreground/70 hover:text-foreground",
             )}
           >
@@ -110,7 +106,7 @@ function PaymentsDeskPage({ langSwitch }: { langSwitch: ReactNode }) {
                 {" "}
                 <span
                   className={cn(
-                    "ml-1 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
+                    "rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
                     tab.id === "needs-money" ? "bg-rose-500/15 text-[var(--ink-red)]" : "bg-amber-500/15 text-[var(--ink-amber)]",
                   )}
                 >

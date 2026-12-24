@@ -12,7 +12,7 @@ import { dayOf } from "@/lib/baghdad-day";
 import { giftTitle, type GiftKind } from "@/lib/gift-words";
 import { NEEDS_MONEY_REASONS, REMINDER_REASON_WORDS } from "@/lib/needs-money";
 import { planLabel } from "@/types/admin";
-import { CALL_OUTCOMES, CALL_OUTCOME_LABELS, type CallOutcome } from "@/lib/support";
+import { CALL_OUTCOMES, CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, type CallOutcome } from "@/lib/support";
 import { RECEIPT_QUESTION_LABELS, RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-questions";
 
 const callOutcomeOf = (value: unknown): CallOutcome | null => CALL_OUTCOMES.find((o) => o === value) ?? null;
@@ -84,6 +84,8 @@ export interface TimelineEntry {
    * Only super admins see the button; the database checks every rule again.
    */
   takeBack?: { txId: string; until: string };
+  /** A call staff logged or changed, and how it ended: its row shows a phone. */
+  call?: CallOutcome;
 }
 
 /** The title, detail and who of an entry in the page's language. */
@@ -104,6 +106,7 @@ const STAFF = "Staff";
 const CREDIT = new Set(["topup", "top_up", "deposit", "refund"]);
 const DEBIT = new Set(["charge", "debit"]);
 const TOP_UP_ACTIONS = new Set(["top_up_wallet", "top_up"]);
+const CALL_ACTIONS = new Set(["support_task_logged", "support_call_edited"]);
 /** The note itself is in the list; the end of a look-only visit has no shop. */
 const SKIP_ACTIONS = new Set(["add_note", "mention_in_note", "support_view_end"]);
 /** Their `reason` is a topic the system set, not words staff typed. */
@@ -159,11 +162,6 @@ const RECEIPT_TOPIC_AR: Record<string, string> = {
   wrong_amount: "المبلغ غلط",
   unclear_photo: "الصورة مو واضحة",
   not_found: "الحوالة ما موجودة",
-};
-const CALL_OUTCOME_AR: Record<CallOutcome, string> = {
-  done: "خلص",
-  no_answer: "ما رد",
-  later: "بعدين",
 };
 const CUSTOM_PURPOSE_AR: Record<string, string> = {
   confirmation: "التأكيد",
@@ -446,11 +444,11 @@ function changeTitleAr(action: string, details: Record<string, unknown> | null):
     case "support_task_logged": {
       const outcome = callOutcomeOf(d.outcome);
       if (!outcome) return "انسجلت مهمة دعم";
-      return `${d.task_id ? "اتصل بالمتجر لمهمة دعم" : "اتصل بالمتجر"}: ${CALL_OUTCOME_AR[outcome]}`;
+      return `${d.task_id ? "اتصل بالمتجر لمهمة دعم" : "اتصل بالمتجر"}: ${CALL_OUTCOME_LABELS_AR[outcome]}`;
     }
     case "support_call_edited": {
       const outcome = callOutcomeOf(d.outcome);
-      return outcome ? `تعدّل اتصال: ${CALL_OUTCOME_AR[outcome]}` : "تعدّل اتصال";
+      return outcome ? `تعدّل اتصال: ${CALL_OUTCOME_LABELS_AR[outcome]}` : "تعدّل اتصال";
     }
     case "take_back_topup": {
       const amount = num(d.amount_iqd);
@@ -659,6 +657,7 @@ export function toTimelineEntries(input: {
       TOP_UP_ACTIONS.has(row.action) || row.action === "bulk_top_up"
         ? (num(row.details?.amount_iqd) ?? num(row.details?.amount))
         : null;
+    const call = CALL_ACTIONS.has(row.action) ? callOutcomeOf(row.details?.outcome) : null;
     changes.push({
       id: `log-${row.id}`,
       kind: amount === null ? "change" : "money",
@@ -669,6 +668,7 @@ export function toTimelineEntries(input: {
       who: logActor(row, names),
       amount,
       walletAfter: num(row.details?.new_balance_iqd),
+      ...(call && { call }),
     });
   }
 

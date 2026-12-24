@@ -14,7 +14,7 @@ const render = (unknown: { orderCount: number; revenue: number }) =>
 
 describe("IraqHeatmap", () => {
   it("names its window", () => {
-    expect(render({ orderCount: 0, revenue: 0 })).toContain("Geographic Distribution, last 90 days");
+    expect(render({ orderCount: 0, revenue: 0 })).toContain("Geographic distribution, last 90 days");
   });
 
   it("says how many orders it could not place", () => {

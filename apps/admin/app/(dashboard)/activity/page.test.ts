@@ -42,7 +42,7 @@ describe("Activity log after a failed read again", () => {
     const html = render(true);
     expect(html).toMatch(/Could not refresh the activity log\. This list is from (Sun 22 Nov, )?20:00\./);
     expect(html).toContain("Kut Perfumes");
-    expect(html).toContain("1 log entry");
+    expect(html).toContain("1 step, newest first");
   });
 
   it("says nothing extra after a good read", () => {

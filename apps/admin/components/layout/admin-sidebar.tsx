@@ -91,7 +91,7 @@ function MenuEntry({
         href={section.href}
         onClick={onNavigate}
         aria-current={open && page === section.href ? "page" : undefined}
-        title={collapsed ? section.label : undefined}
+        title={collapsed ? (badge ? `${section.label}: ${badge.label}` : section.label) : undefined}
         className={cn(
           "relative flex items-center rounded-xl py-2.5 transition-colors",
           collapsed ? "justify-center" : "gap-3 px-3",
@@ -123,7 +123,7 @@ function MenuEntry({
           onToggle={() => stacks.toggle(section.href, stackOpen)}
           label={section.label}
           accent={MARK}
-          className="bottom-0.5 right-1.5"
+          className="bottom-0 right-1"
         />
       )}
       </div>
@@ -297,7 +297,7 @@ export function AdminSidebar({
               <Avatar user={user} size="sm" />
               {!collapsed && (
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-white" title={user.full_name || user.email?.split("@")[0]}>{user.full_name || user.email?.split("@")[0]}</p>
+                  <p className="name-dir truncate text-sm font-medium text-white" title={user.full_name || user.email?.split("@")[0]}>{user.full_name || user.email?.split("@")[0]}</p>
                   <p className="truncate text-[13px] text-zinc-400" title={user.email}>{user.email}</p>
                 </div>
               )}
@@ -355,7 +355,7 @@ export function AdminSidebar({
                 <div className="mb-4 flex items-center gap-3 px-1">
                   <Avatar user={user} size="md" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-base font-medium text-white" title={user.full_name || user.email?.split("@")[0]}>{user.full_name || user.email?.split("@")[0]}</p>
+                    <p className="name-dir truncate text-base font-medium text-white" title={user.full_name || user.email?.split("@")[0]}>{user.full_name || user.email?.split("@")[0]}</p>
                     <p className="truncate text-sm text-zinc-400" title={user.email}>{user.email}</p>
                   </div>
                 </div>

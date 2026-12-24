@@ -7,7 +7,7 @@ import { isStaffReason } from "@/lib/billing-lock-tools";
 import { reactivateWords, shopActionKey, type Comeback } from "@/lib/shop-actions";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
-import { ConfirmButton, ErrorLine, PanelFields, PanelTitle, useWriteFailed, WillHappen } from "./action-ui";
+import { ConfirmButton, ErrorLine, PanelFields, PanelTitle, ReasonFirst, useWriteFailed, WillHappen } from "./action-ui";
 import { postJson } from "@/lib/send-json";
 
 interface HoldFormProps {
@@ -65,6 +65,7 @@ export function HoldForm({ shopId, shopName, mode, comeback, trialEndsAt, onDone
           : reactivateWords(comeback, trialEndsAt, now, lang)}
       </WillHappen>
       <ErrorLine error={change.error} />
+      {mode === "hold" && <ReasonFirst reason={why} />}
       <ConfirmButton
         tone={mode === "hold" ? "stop" : "go"}
         disabled={!ready || change.isPending}

@@ -78,7 +78,7 @@ export function ReceiptClaim({
   if (mine) {
     return (
       <p className="inline-flex items-center gap-1 rounded-full bg-emerald-600/10 px-2 py-0.5 text-xs font-semibold text-[var(--ink-green)]" data-testid="receipt-claim">
-        <UserCheck className="h-3 w-3" />
+        <UserCheck className="h-3 w-3 shrink-0" />
         {t("You are checking this", "إنت دتشوف هذا")}{since}
       </p>
     );
@@ -89,8 +89,8 @@ export function ReceiptClaim({
       <div className="space-y-1" data-testid="receipt-claim">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-xs font-semibold text-[var(--ink-blue)]">
-            <UserCheck className="h-3 w-3" />
-            <bdi>{holder}</bdi> {t("is checking", "ديشوفه")}{since}
+            <UserCheck className="h-3 w-3 shrink-0" />
+            <span className="name-dir"><bdi>{holder}</bdi> {t("is checking", "ديشوفه")}{since}</span>
           </span>
           {canClaim && !confirming && (
             <button
@@ -104,7 +104,7 @@ export function ReceiptClaim({
         </div>
         {confirming && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold text-foreground">
+            <span className="name-dir text-xs font-semibold text-foreground">
               {t("Take over from", "تستلمه من")} <bdi>{holder}</bdi>
               {t("?", "؟")}
             </span>

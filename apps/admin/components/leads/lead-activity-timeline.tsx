@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { LeadActivity, LeadActivityType } from "@/types/leads";
+import { LEAD_STATUS_CONFIG, type LeadActivity, type LeadActivityType } from "@/types/leads";
 import { toast } from "sonner";
 import { useCreateActivity } from "@/hooks/use-lead-activities";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
@@ -54,6 +54,25 @@ const QUICK_ADD_TYPES: { type: LeadActivityType; label: string }[] = [
 ];
 
 // ── Helpers ─────────────────────────────────────────────────────────────
+
+/** What a hand-logged step did. It is saved as "WhatsApp added", which reads as if a number was added. */
+const DONE: Partial<Record<LeadActivityType, string>> = {
+  note: "Note",
+  call: "Called",
+  whatsapp: "WhatsApp sent",
+  email: "Email sent",
+  meeting: "Met",
+};
+
+function activityTitle(activity: LeadActivity): string {
+  return / added$/.test(activity.title) ? (DONE[activity.activity_type] ?? activity.title) : activity.title;
+}
+
+/** A stage by its name on the board, not its word in the database. */
+function stageName(stage: unknown): string {
+  const key = String(stage);
+  return key in LEAD_STATUS_CONFIG ? LEAD_STATUS_CONFIG[key as keyof typeof LEAD_STATUS_CONFIG].label : key;
+}
 
 // ── Component ───────────────────────────────────────────────────────────
 
@@ -123,10 +142,9 @@ export function LeadActivityTimeline({ activities, leadId, noteRequest = 0 }: Le
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all",
                   isActive
-                    ? "text-white"
+                    ? "bg-foreground text-background"
                     : "text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-black/[0.04] dark:hover:bg-white/[0.04]",
                 )}
-                style={isActive ? { backgroundColor: cfg.color } : undefined}
               >
                 <Icon className="w-3.5 h-3.5" />
                 {label}
@@ -143,14 +161,14 @@ export function LeadActivityTimeline({ activities, leadId, noteRequest = 0 }: Le
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={`Add a ${QUICK_ADD_TYPES.find((t) => t.type === selectedType)?.label.toLowerCase() ?? "note"}...`}
-            className="flex-1 rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] outline-none focus:border-[var(--primary)] transition-colors"
+            className="flex-1 rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] outline-none focus:border-foreground transition-colors"
           />
           <button
             type="submit"
             disabled={!description.trim() || createActivity.isPending}
             className={cn(
               "flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-all",
-              "bg-[var(--primary)] text-[var(--primary-fg)]",
+              "bg-foreground text-background",
               "disabled:opacity-40 disabled:cursor-not-allowed",
               "hover:opacity-90",
             )}
@@ -203,12 +221,12 @@ export function LeadActivityTimeline({ activities, leadId, noteRequest = 0 }: Le
                   <div className="flex-1 min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-3 transition-colors hover:border-[color-mix(in_srgb,var(--card-border),var(--foreground)_10%)]">
                     {/* Title */}
                     <p className="text-sm font-semibold text-[var(--foreground)] leading-snug">
-                      {activity.title}
+                      {activityTitle(activity)}
                     </p>
 
                     {/* Description */}
                     {activity.description ? (
-                      <p className="mt-1 text-sm text-[var(--muted)] leading-relaxed">
+                      <p className="name-dir mt-1 text-sm text-[var(--muted)] leading-relaxed">
                         {String(activity.description)}
                       </p>
                     ) : null}
@@ -219,11 +237,11 @@ export function LeadActivityTimeline({ activities, leadId, noteRequest = 0 }: Le
                       activity.metadata?.to != null ? (
                         <div className="mt-2 flex items-center gap-2 text-xs">
                           <span className="rounded px-1.5 py-0.5 bg-black/[0.05] dark:bg-white/[0.05] text-[var(--muted)] font-medium">
-                            {String(activity.metadata.from)}
+                            {stageName(activity.metadata.from)}
                           </span>
                           <ArrowRight className="w-3 h-3 text-[var(--muted)]" />
                           <span className="rounded px-1.5 py-0.5 bg-black/[0.05] dark:bg-white/[0.05] text-[var(--foreground)] font-medium">
-                            {String(activity.metadata.to)}
+                            {stageName(activity.metadata.to)}
                           </span>
                         </div>
                       ) : null}
@@ -242,8 +260,8 @@ export function LeadActivityTimeline({ activities, leadId, noteRequest = 0 }: Le
                               color:
                                 Number(activity.metadata.new_score) >
                                 Number(activity.metadata.old_score)
-                                  ? "#22C55E"
-                                  : "#EF4444",
+                                  ? "var(--ink-green)"
+                                  : "var(--ink-red)",
                             }}
                           >
                             {String(activity.metadata.new_score)}

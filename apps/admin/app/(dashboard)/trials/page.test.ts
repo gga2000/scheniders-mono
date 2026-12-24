@@ -99,14 +99,15 @@ describe("a paused trial on Trials", () => {
   it("sends staff who may lift the pause to the shop page", () => {
     const html = render("super_admin");
     expect(html).toContain(`href="/merchants/${PAUSED_TRIAL.id}"`);
-    expect(html).toContain("Paused: lift it to give days");
+    // The chip is one word; what to do about it is on its hover title.
+    expect(html).toMatch(/title="Lift the pause on the shop page to give days"[^>]*>Paused</);
     expect(html).not.toContain("Extend");
   });
 
   it("tells support staff, who cannot lift it, whom to ask", () => {
     const html = render("support_staff");
-    expect(html).toContain("Paused: ask a super admin to lift it");
-    expect(html).not.toContain("Paused: lift it to give days");
+    expect(html).toMatch(/title="Ask a super admin to lift the pause"[^>]*>Paused</);
+    expect(html).not.toContain("Lift the pause on the shop page");
     expect(html).not.toContain("Extend");
   });
 });
@@ -136,7 +137,7 @@ describe("the follow-up line on Trials", () => {
     expect(html).toContain("Mark contacted");
     expect(html).toContain("Copy report for WhatsApp");
     // The row above it is as it was.
-    expect(html).toContain("Paused: ask a super admin to lift it");
+    expect(html).toMatch(/title="Ask a super admin to lift the pause"[^>]*>Paused</);
     expect(html).toContain("Najaf Gifts");
   });
 
@@ -145,7 +146,7 @@ describe("the follow-up line on Trials", () => {
     expect(html).not.toContain("Not called");
     expect(html).not.toContain("WhatsApp owner");
     expect(html).toContain("Najaf Gifts");
-    expect(html).toContain("Paused: ask a super admin to lift it");
+    expect(html).toMatch(/title="Ask a super admin to lift the pause"[^>]*>Paused</);
   });
 
   it("keeps the list and its facts after a failed re-read, and says how old each is (round 22, R3-10)", () => {
@@ -165,7 +166,7 @@ describe("Trials in Arabic", () => {
     pageLang.lang = "en";
     expect(html).toContain('<div lang="ar">');
     expect(html).toContain(">التجارب</h1>");
-    expect(html).toContain("متوقف مؤقتاً: اطلب من سوبر أدمن يشيل الإيقاف");
+    expect(html).toMatch(/title="اطلب من سوبر أدمن يشيل الإيقاف"[^>]*>متوقف مؤقتاً</);
     expect(html).toContain(">الكل<");
     expect(html).toContain(">EN</button>");
     // Shop names, numbers and amounts stay as they are.

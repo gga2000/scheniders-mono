@@ -55,7 +55,7 @@ export function ReceiptNotes({ row, canWrite, now }: { row: TopupQueueItem; canW
 
   return (
     <section className="space-y-2" aria-label={t("Team notes", "ملاحظات الفريق")} data-testid="receipt-notes">
-      <h3 className={`flex items-center gap-1 text-xs font-semibold text-foreground/70 ${ar ? "tracking-normal" : "uppercase tracking-wide"}`}>
+      <h3 className={`flex items-center gap-1 text-xs font-semibold text-foreground/70 ${ar ? "tracking-normal" : ""}`}>
         <StickyNote className="h-3 w-3" />
         {t("Team notes", "ملاحظات الفريق")}
       </h3>
@@ -68,7 +68,7 @@ export function ReceiptNotes({ row, canWrite, now }: { row: TopupQueueItem; canW
               <p className="text-xs text-foreground/70">
                 <bdi className="font-semibold text-foreground">{note.admin_name}</bdi> · {formatWhen(note.created_at, new Date(now), lang)}
               </p>
-              <p dir="auto" className="whitespace-pre-wrap break-words text-sm text-foreground">
+              <p className="name-dir whitespace-pre-wrap break-words text-sm text-foreground">
                 {note.body}
               </p>
             </li>
@@ -82,10 +82,9 @@ export function ReceiptNotes({ row, canWrite, now }: { row: TopupQueueItem; canW
             onChange={(e) => setText(e.target.value)}
             rows={2}
             maxLength={TOPUP_NOTE_MAX}
-            dir="auto"
             placeholder={t("Add a note for the team", "اكتب ملاحظة للفريق")}
             aria-label={t("Add a note for the team", "اكتب ملاحظة للفريق")}
-            className="min-w-0 flex-1 resize-none rounded-xl bg-white/80 px-3 py-1.5 text-sm ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
+            className="name-dir min-w-0 flex-1 resize-none rounded-xl bg-white/80 px-3 py-1.5 text-sm ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
           />
           <button
             type="button"

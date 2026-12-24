@@ -33,7 +33,8 @@ export function MerchantSearchField({
         placeholder={placeholder ?? t("Search by name, email, slug, or ID...", "ابحث بالاسم، الإيميل، الـslug، أو الـID...")}
         aria-label={t("Search merchants", "ابحث بالتجار")}
         className={cn(
-          "w-full pl-10 pr-9 text-sm bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30 focus:ring-2 focus:ring-foreground/5 transition-all placeholder:text-foreground/40",
+          "w-full pl-10 text-sm bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30 focus:ring-2 focus:ring-foreground/5 transition-all placeholder:text-foreground/40",
+          searchQuery ? "pr-9" : "pr-2",
           size === "large" ? "py-3 rounded-2xl" : "py-2 rounded-xl",
         )}
       />
