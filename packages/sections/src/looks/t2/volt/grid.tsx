@@ -1,0 +1,129 @@
+// Volt's product tiles. The photo melts into a white tile, the price is the
+// biggest thing on it, and every fifth product takes the full row on a phone
+// so a long list keeps a beat.
+
+import type { LookCardProps, LookGrid } from "../../types";
+import { formatPriceParts, formatCount, formatPercent } from "../../../helpers/format";
+import { StoreLink } from "../../../helpers/store-context";
+import { cn } from "../../../helpers/utils";
+import { AddButton } from "../add.lazy";
+import { T2Icon } from "../icons";
+import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
+import { Pic } from "../pic";
+import { Paint } from "../paint";
+import { VOLT_PARTS } from "./css";
+
+function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
+  const f = cardFacts(product, lowStockThreshold);
+  const price = formatPriceParts(product.price, locale);
+  const wide = index % 5 === 0;
+  return (
+    <article
+      className={cn(
+        "volt-rise group relative flex flex-col overflow-hidden rounded-[24px] bg-bk-surface-alt",
+        wide && "col-span-2 min-h-[212px] lg:row-span-2 lg:min-h-[480px]",
+      )}
+    >
+      <Paint look="volt" css={VOLT_PARTS} />
+      <div className={cn("relative", wide ? "absolute inset-y-0 end-0 w-[56%] lg:relative lg:w-full lg:flex-1" : "aspect-square")}>
+        <Pic
+          src={product.image_url}
+          alt=""
+          priority={priority}
+          sizes={wide ? "(max-width:1024px) 60vw, 46vw" : "(max-width:1024px) 48vw, 23vw"}
+          className={cn(
+            "p-5 transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none",
+            wide && "p-3 lg:p-16",
+            f.soldOut && "opacity-40 grayscale",
+          )}
+        />
+      </div>
+      <div className={cn("relative flex flex-1 flex-col p-4 pt-0", wide && "w-[54%] justify-between pt-4 lg:w-full lg:flex-none lg:p-7 lg:pt-0")}>
+        <div>
+          <h3 className={cn("line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.55]", wide && "font-bk-display text-[21px] font-bold leading-[1.4] lg:text-[34px]")}>
+            {/* The whole tile opens the product. */}
+            <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
+              {f.name}
+            </StoreLink>
+          </h3>
+          {(f.colours.length > 0 || f.low || f.soldOut) && (
+            <p className="mt-1.5 flex items-center gap-1.5 font-bk-body text-[12px] font-bold">
+              {f.colours.map((c) => (
+                <span key={c.label} aria-hidden="true" className={cn("h-3.5 w-3.5 rounded-full border border-bk-ink/15", !c.available && "opacity-30")} style={{ backgroundColor: c.hex }} />
+              ))}
+              {f.soldOut ? t2String("sold_out", locale) : f.low ? t2String("left", locale, { n: f.left }) : null}
+            </p>
+          )}
+        </div>
+        <div className="mt-auto flex items-end justify-between gap-1 pt-3">
+          <p className="min-w-0">
+            {f.off !== null && (
+              <span className="block font-bk-body text-[12px] tabular-nums text-bk-ink-soft">
+                <s>
+                  <bdi>{formatPriceParts(product.compare_at_price ?? 0, locale).amount}</bdi>
+                </s>{" "}
+                <b className="text-bk-danger">
+                  <bdi>{formatPercent(f.off, locale)}</bdi>
+                </b>
+              </span>
+            )}
+            <bdi className={cn("block whitespace-nowrap font-bk-display text-[21px] font-bold leading-tight tabular-nums", wide && (price.amount.length > 8 ? "text-[23px] lg:text-[40px]" : "text-[28px] lg:text-[40px]"))}>{price.amount}</bdi>
+            <span className="block font-bk-body text-[11px] text-bk-ink-soft">{price.currency}</span>
+          </p>
+          {!f.soldOut &&
+            (f.needsChoice ? (
+              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-bk-ink text-bk-surface">
+                <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
+              </span>
+            ) : (
+              <span className="relative z-10">
+                <AddButton
+                  item={toAddItem(product)}
+                  locale={locale}
+                  className="h-11 w-11 rounded-full bg-bk-primary text-bk-on-primary"
+                  stepperClassName="h-11 rounded-full bg-bk-ink text-bk-surface [&>button]:w-8"
+                />
+              </span>
+            ))}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+const HEAD = "px-2 font-bk-display text-[34px] font-bold leading-[1.25] text-bk-ink text-balance lg:text-[56px]";
+
+export const voltGrid: LookGrid = {
+  Card: VoltCard,
+  gridClassName: "grid grid-flow-dense grid-cols-2 gap-1.5 lg:grid-cols-4 lg:gap-2",
+  boxClassName: `-mx-2 lg:mx-0 ${WIDE_BOX}`,
+  Heading: ({ heading, subheading, locale }) => (
+    <div className={cn("mb-4 mt-6 lg:mb-8 lg:mt-14", flow(locale))}>
+      {heading && (
+        <h2 data-i18n-field="heading_i18n" className={HEAD}>
+          {heading}
+        </h2>
+      )}
+      {subheading && (
+        <p data-i18n-field="subheading_i18n" className="px-2 font-bk-body text-[15px] text-bk-ink-soft">
+          {subheading}
+        </p>
+      )}
+    </div>
+  ),
+  CategoryHead: ({ ctx, count }) => {
+    const { locale } = ctx.runtime;
+    return (
+      <div className={cn("mb-1.5 flex min-h-40 items-end justify-between gap-4 overflow-hidden rounded-[24px] bg-bk-primary p-5 text-bk-on-primary lg:min-h-64 lg:p-9", flow(locale))}>
+        <Paint look="volt" css={VOLT_PARTS} />
+        <div>
+          <h1 className="font-bk-display text-[40px] font-bold leading-[1.2] lg:text-[88px]">{ctx.category?.name}</h1>
+          {ctx.category?.description && <p className="max-w-prose font-bk-body text-[15px] leading-relaxed">{ctx.category.description}</p>}
+        </div>
+        <bdi className="font-bk-display text-[40px] font-bold leading-[1.2] tabular-nums lg:text-[88px]" aria-label={formatCount(count, locale, { other: "{count}" })}>
+          {count}
+        </bdi>
+      </div>
+    );
+  },
+};

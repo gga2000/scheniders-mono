@@ -1,0 +1,130 @@
+"use client";
+
+import { useState } from "react";
+import type { LocaleCode } from "@scheniders/shared";
+import { StoreLink } from "../../../helpers/store-context";
+import { cn } from "../../../helpers/utils";
+import { T2Icon } from "../icons";
+import { flow, t2String } from "../kit";
+import { Pic } from "../pic";
+
+export interface FitItem {
+  id: string;
+  name: string;
+  href: string;
+  /** Already written out in the shopper's language. */
+  price: string;
+  image: string;
+  width: number;
+  height: number;
+}
+
+const TEXT = {
+  unit: { ar: "سم", en: "cm", ku: "سم" },
+  width: { ar: "عرض المكان بالسنتيمتر", en: "Width of the space in centimetres", ku: "پانی شوێنەکە بە سانتیمەتر" },
+  none: { ar: "ماكو شي يدخل بهالعرض", en: "Nothing fits this width", ku: "هیچ شتێک جێی نابێتەوە" },
+} as const;
+
+const cm = (n: number) => `calc(var(--cm) * ${n})`;
+
+export function FitFinderClient({ items, locale, heading, sub }: { items: FitItem[]; locale: LocaleCode; heading: string; sub: string }) {
+  const least = Math.max(10, Math.floor(items[items.length - 1].width / 5) * 5 - 5);
+  const most = Math.min(110, Math.ceil(items[0].width / 5) * 5 + 10);
+  const [space, setSpace] = useState(Math.min(most, Math.ceil(items[0].width) + 4));
+  const [picked, setPicked] = useState<string | null>(null);
+  const say = (k: keyof typeof TEXT) => TEXT[k][locale] ?? TEXT[k].ar;
+  const fits = items.filter((i) => i.width <= space);
+  const shown = fits.find((i) => i.id === picked) ?? fits[0];
+  const tallest = Math.min(200, Math.max(...items.map((i) => i.height)));
+
+  return (
+    <section className={cn("en-kitchen mt-16 overflow-hidden bg-bk-surface-alt pt-12 text-bk-ink lg:mt-28 lg:pt-20", flow(locale))}>
+      <div className="px-5 text-center">
+        {heading && (
+          <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary lg:text-[68px]">
+            {heading}
+          </h2>
+        )}
+        {sub && (
+          <p data-i18n-field="subheading_i18n" className="font-bk-body text-[16px] leading-relaxed lg:text-lg">
+            {sub}
+          </p>
+        )}
+        <label className="mx-auto mt-4 block max-w-md">
+          <span className="sr-only">{say("width")}</span>
+          <output className="block font-bk-display text-[64px] font-bold leading-[1.25] tabular-nums text-bk-primary lg:text-[88px]">
+            <bdi>{space}</bdi> <span className="font-bk-body text-[20px] font-medium">{say("unit")}</span>
+          </output>
+          <input
+            type="range"
+            min={least}
+            max={most}
+            value={space}
+            onChange={(e) => {
+              setSpace(Number(e.target.value));
+              setPicked(null);
+            }}
+            className="h-12 w-full cursor-pointer accent-bk-primary"
+          />
+        </label>
+      </div>
+      <div className="relative mt-4 flex items-end justify-center [direction:ltr]">
+        <span aria-hidden="true" className="en-door h-[calc(var(--cm)*88)] flex-1 border-t-[10px] border-bk-primary !bg-bk-surface" />
+        <div
+          className="relative shrink-0 border-x-2 border-dashed border-bk-primary bg-bk-surface transition-[width] duration-150 motion-reduce:transition-none"
+          style={{ width: cm(space), height: cm(tallest + 8) }}
+        >
+          {shown ? (
+            <StoreLink
+              key={shown.id}
+              href={shown.href}
+              aria-label={shown.name}
+              className="absolute inset-x-0 bottom-0 mx-auto block mix-blend-multiply motion-safe:animate-[en-stand_.35s_ease-out_both]"
+              style={{ width: cm(shown.width), height: cm(shown.height) }}
+            >
+              <Pic src={shown.image} alt="" sizes="320px" className="object-bottom" />
+            </StoreLink>
+          ) : null}
+        </div>
+        <span aria-hidden="true" className="en-door h-[calc(var(--cm)*88)] flex-1 border-t-[10px] border-bk-primary !bg-bk-surface" />
+      </div>
+      <div className="en-floor h-[44px] border-t-[3px] border-bk-primary" aria-hidden="true" />
+      <div className="bg-bk-surface py-6">
+        {shown ? (
+          <>
+            <ul className="flex gap-2.5 overflow-x-auto px-5 [scrollbar-width:none] lg:justify-center">
+              {fits.map((i) => (
+                <li key={i.id} className="shrink-0">
+                  <button
+                    type="button"
+                    aria-pressed={i.id === shown.id}
+                    aria-label={i.name}
+                    onClick={() => setPicked(i.id)}
+                    className={cn("relative block h-[72px] w-[72px] rounded-full", i.id === shown.id ? "shadow-[inset_0_0_0_3px_var(--bk-primary)]" : "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_25%,transparent)]")}
+                  >
+                    <span className="absolute inset-[15px]">
+                      <Pic src={i.image} alt="" sizes="72px" />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <StoreLink href={shown.href} className="mx-auto mt-4 flex w-fit max-w-full items-center gap-4 px-5">
+              <span className="min-w-0">
+                <span className="block truncate font-bk-body text-[17px] font-semibold">{shown.name}</span>
+                <span className="block font-bk-display text-[24px] font-bold leading-[1.4] tabular-nums text-bk-primary">
+                  <bdi>{shown.price}</bdi>
+                </span>
+              </span>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-bk-primary text-bk-on-primary" title={t2String("open", locale)}>
+                <T2Icon name={locale === "en" ? "forward" : "back"} />
+              </span>
+            </StoreLink>
+          </>
+        ) : (
+          <p className="px-5 text-center font-bk-body text-[17px] font-medium">{say("none")}</p>
+        )}
+      </div>
+    </section>
+  );
+}

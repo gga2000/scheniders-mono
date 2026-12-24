@@ -1,0 +1,120 @@
+// =====================================================================
+// Section — enamel_hero
+// =====================================================================
+// The shop window under the awning: one photo of the room, the opening line
+// on a big enamel plate hung over its lower edge, and the shop's sections
+// on small plates below. With no photo the plate hangs on a painted wall
+// beside the first product in stock.
+// =====================================================================
+
+import { z } from "zod";
+import { resolveI18n } from "@scheniders/shared";
+import { i18nStringOptional } from "../../../_schema";
+import { registerSection } from "../../../_registry";
+import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { StoreLink } from "../../../helpers/store-context";
+import { cn } from "../../../helpers/utils";
+import { doorSchema, resolveDoors } from "../doors";
+import { ENAMEL_ID } from "../ids";
+import { flow, showable, starterPhoto } from "../kit";
+import { Pic } from "../pic";
+import { Paint } from "../paint";
+import { ENAMEL_PARTS } from "./css";
+
+const schema = z.object({
+  headline_i18n: i18nStringOptional,
+  sub_i18n: i18nStringOptional,
+  image_url: z.string().describe("image"),
+  cta_label_i18n: i18nStringOptional,
+  cta_href: z.string(),
+  /** Sections on plates; empty = the shop's own categories. */
+  items: z.array(doorSchema).max(8),
+});
+export type Props = z.infer<typeof schema>;
+
+const defaultProps: Props = {
+  headline_i18n: { ar: "كل شي لبيتك", en: "Everything for home", ku: "هەموو شتێک بۆ ماڵەکەت" },
+  sub_i18n: undefined,
+  image_url: "",
+  cta_label_i18n: { ar: "شوف الأجهزة", en: "See the appliances", ku: "ئامێرەکان ببینە" },
+  cta_href: "/products",
+  items: [],
+};
+
+function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
+  const { locale } = ctx.runtime;
+  const room = props.image_url.trim() || starterPhoto(ctx.products, ENAMEL_ID);
+  const product = room ? null : showable(ctx.products)[0];
+  const headline = resolveI18n(props.headline_i18n, locale).trim();
+  if (!room && !product && !headline) return null;
+  const sub = resolveI18n(props.sub_i18n, locale).trim();
+  const cta = resolveI18n(props.cta_label_i18n, locale).trim();
+  const doors = resolveDoors(props.items, ctx, 8);
+  return (
+    <section className={cn("relative bg-bk-surface-alt pb-12 lg:pb-16", flow(locale))}>
+      <Paint look="enamel" css={ENAMEL_PARTS} />
+      <div className={cn("relative overflow-hidden", room ? "h-[62svh] max-h-[640px] min-h-[380px] lg:h-[78svh] lg:max-h-[860px]" : "h-[46svh] min-h-[320px]")}>
+        {room ? (
+          <Pic src={room} alt="" mode="fill" priority sizes="100vw" className="object-[12%_60%] lg:object-[50%_70%]" />
+        ) : (
+          <div className="absolute inset-x-10 bottom-24 top-14 bg-bk-surface">
+            <Pic src={product?.image_url} alt="" priority sizes="100vw" className="p-6" />
+          </div>
+        )}
+      </div>
+      <div className="relative -mt-24 px-5 text-center lg:-mt-36">
+        {headline && (
+          <h1
+            data-i18n-field="headline_i18n"
+            className="en-plate en-swing mx-auto w-fit max-w-full text-balance !rounded-[120px] px-9 py-7 font-bk-display text-[clamp(44px,13.5vw,120px)] font-bold leading-[1.4] text-bk-primary lg:!rounded-[200px] lg:px-28 lg:py-8"
+          >
+            {headline}
+          </h1>
+        )}
+        {sub && (
+          <p data-i18n-field="sub_i18n" className="mx-auto mt-6 max-w-md text-pretty font-bk-body text-[17px] leading-relaxed text-bk-ink">
+            {sub}
+          </p>
+        )}
+        {cta && (
+          <StoreLink
+            href={props.cta_href || "/products"}
+            data-i18n-field="cta_label_i18n"
+            className="mt-6 inline-flex min-h-14 items-center rounded-full bg-bk-primary px-9 font-bk-body text-[18px] font-bold text-bk-on-primary transition-transform duration-bk-fast active:scale-[0.98] motion-reduce:transition-none"
+          >
+            {cta}
+          </StoreLink>
+        )}
+      </div>
+      {doors.length > 1 && (
+        <ul className="mt-9 flex snap-x gap-2.5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
+          {doors.map((d) => (
+            <li key={d.key} className="shrink-0 snap-start">
+              <StoreLink href={d.href} className="en-plate inline-flex min-h-[52px] items-center px-7 font-bk-display text-[20px] font-semibold text-bk-primary transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">
+                {d.label}
+              </StoreLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const definition: SectionDefinition<Props> = {
+  type: "enamel_hero",
+  category: "hero",
+  name: { en: "Shop window with a plate", ar: "واجهة المحل واللوحة" },
+  description: {
+    en: "One photo of the room, a big enamel plate with your line, and your sections on small plates.",
+    ar: "صورة للمكان، ولوحة كبيرة عليها جملتك، وأقسامك على لوحات صغيرة.",
+  },
+  thumbnail: "/sections/enamel_hero.svg",
+  valid_on: ["home"],
+  schema,
+  defaultProps,
+  render: EnamelHero,
+};
+
+registerSection(definition);
+export default definition;

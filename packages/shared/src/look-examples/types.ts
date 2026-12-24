@@ -1,4 +1,5 @@
 import type { ExampleProduct } from "../example-products";
+import type { PieceSize } from "../piece-size";
 import type { I18nString } from "../types/store-config-v2";
 
 /**
@@ -6,12 +7,16 @@ import type { I18nString } from "../types/store-config-v2";
  * is photographed with, plus the colours and sizes its cards show. Photos
  * live in apps/storefront/public/example-products/looks/<template id>/.
  */
-export interface LookExample extends ExampleProduct {
+export interface LookExample extends Omit<ExampleProduct, "features" | "gallery_urls"> {
+  /** A feature's own photo is optional here: a look may draw its features as text. */
+  features: (Omit<ExampleProduct["features"][number], "image_url"> & { image_url?: string })[];
   /** More photos of the same product, the main one left out. */
   gallery_urls?: string[];
   colours?: { label_i18n: I18nString; hex: string }[];
   /** Sizes as the shop writes them ("M", "40"). */
   sizes?: string[];
+  /** Outer size, for looks that draw products to scale. */
+  size_cm?: PieceSize;
 }
 
 export const lookExampleImage = (templateId: string, name: string) =>
