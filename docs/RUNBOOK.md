@@ -28,10 +28,27 @@ Never run `supabase db push`: about 280 files here were applied live under anoth
 | What | Where | Kept | How to use |
 |---|---|---|---|
 | Whole database | Supabase, Database, Backups | daily, 7 days | Restore puts the whole database back and takes the app down while it runs. Every order since the backup is lost, so it is the last resort |
-| Each shop's orders, customers, products, categories, expenses | `vault_backups` storage bucket, nightly at 00:00 UTC | newest 14 per shop | The merchant app, Data Vault page |
-| Uploaded photos and files | not backed up | - | - |
+| Each shop's orders, customers, products, categories, expenses | `vault_backups` storage bucket, nightly at 00:00 UTC | newest 14 per shop | Download the files from the bucket. The Data Vault page lists only the copies a merchant makes by hand, and cannot load these |
+| Everything: whole database, logins, uploaded photos and files | Cloudflare R2, outside Supabase, nightly at 00:37 UTC, encrypted | 30 nights, one a month for a year; photos stay | "Bring back the outside copy" below |
 
-Both backups are inside the same Supabase project. There is no copy anywhere else.
+The first two are inside the Supabase project: deleting the project deletes them too.
+
+The outside copy is `.github/workflows/nightly-copy.yml`. Each night it brings the database copy back on a throwaway machine and compares every table before sending it. GitHub emails when a night fails. It needs a `backup` environment in the GitHub repo settings, limited to `main`:
+
+- Secrets: `BACKUP_DATABASE_URL` (Supabase, Connect, Session pooler), `BACKUP_SUPABASE_KEY` (its own secret key), `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`.
+- Variables: `BACKUP_R2_ENDPOINT`, `BACKUP_R2_BUCKET`, `BACKUP_PUBLIC_KEY`.
+
+The key that opens the copies is not in GitHub or Cloudflare. Ali holds it. Without it no copy can be opened.
+
+### Bring back the outside copy
+
+Always into a new, empty Supabase project, never over the live one.
+
+1. Download `db/daily/<night>.tar.age` from R2 and open it: `age -d -i key.txt <night>.tar.age | tar -xf -`. It holds `db.dump`, `roles.sql`, `timed-jobs.csv`, `live-update-rules.csv` and `rows-per-table.tsv`.
+2. In the new project turn on the same extensions, then `pg_restore --no-owner -d "<new project address>" db/db.dump`. Errors about things Supabase already made are expected. Compare the row counts with `rows-per-table.tsv`.
+3. Put the timed jobs back from `timed-jobs.csv` with `cron.schedule`, and the rules on `realtime.messages` from `live-update-rules.csv` with `create policy`.
+4. Files are `files/<bucket>/<name>@<fingerprint>.age`: open each with `age -d` and upload it to the same bucket and name.
+5. Enter again by hand: Supabase Vault secrets, sign-in settings, edge functions, and the new project's address and keys in Vercel.
 
 ## Edge functions
 
