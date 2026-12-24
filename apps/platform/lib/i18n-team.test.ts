@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import * as team from "./i18n-team";
+import { ar } from "./i18n-team";
+import { en } from "./i18n-team.en";
+
+const team = { ar, en };
 
 /**
  * i18n-en.ts and i18n-ar.ts spread these in first, so a later literal key of the same name in

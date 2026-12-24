@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useCallback, useId } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -22,6 +23,7 @@ interface ModalShellProps {
 
 /** The customers pages' dialog: Escape and backdrop close it, and it is announced as a modal dialog. */
 export function ModalShell({ isOpen, onClose, title, icon, description, children, footer, maxWidth = "max-w-lg" }: ModalShellProps) {
+    const modalRef = useModalFocus<HTMLElement>(isOpen);
     const { t } = useLanguage();
     const titleId = useId();
     const descriptionId = useId();
@@ -56,6 +58,7 @@ export function ModalShell({ isOpen, onClose, title, icon, description, children
                     />
                     <div className="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
                         <motion.div
+                            ref={modalRef}
                             role="dialog"
                             aria-modal="true"
                             aria-labelledby={titleId}

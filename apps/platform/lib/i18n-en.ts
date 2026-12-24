@@ -2,34 +2,34 @@
 // the app loads only the language in use (components/providers/language-provider.tsx).
 
 import { orderStatusTranslations } from "@/lib/order-status-labels";
-import { en as teamEn } from "@/lib/i18n-team";
-import { en as orderHistoryEn } from "@/lib/i18n-order-history";
-import { en as orderWhatsAppEn } from "@/lib/i18n-order-whatsapp";
-import { en as autoSendEn } from "@/lib/i18n-auto-send";
-import { en as errorEn } from "@/lib/i18n-errors";
-import { en as shieldEn } from "@/lib/i18n-shield";
-import { en as stepUpEn } from "@/lib/i18n-step-up";
-import { en as tillEn } from "@/lib/i18n-till";
-import { en as guideEn } from "@/lib/i18n-guide";
-import { en as computerSetupEn } from "@/lib/i18n-computer-setup";
-import { en as androidAppEn } from "@/lib/i18n-android-app";
-import { en as manyItemsEn } from "@/lib/i18n-many-items";
-import { en as connectionEn } from "@/lib/i18n-connection";
-import { en as financeSummaryEn } from "@/lib/i18n-finance-summary";
-import { en as financeAdvancedEn } from "@/lib/i18n-finance-advanced";
-import { en as reportsSummaryEn } from "@/lib/i18n-reports-summary";
-import { en as adsEn } from "@/lib/i18n-ads";
-import { en as planEn } from "@/lib/i18n-plans";
-import { en as planGateEn } from "@/lib/i18n-plan-gates";
-import { en as whatsappEn } from "@/lib/i18n-whatsapp";
-import { en as shipExportEn } from "@/lib/i18n-ship-export";
-import { en as bookingsEn } from "@/lib/i18n-bookings";
-import { en as notificationCenterEn } from "@/lib/i18n-notification-center";
-import { en as offersEn } from "@/lib/i18n-offers";
-import { en as offerBuilderEn } from "@/lib/i18n-offer-builder";
-import { en as offerResultsEn } from "@/lib/i18n-offer-results";
-import { en as packingEn } from "@/lib/i18n-packing";
-import { en as productEditorEn } from "@/lib/i18n-product-editor";
+import { en as teamEn } from "@/lib/i18n-team.en";
+import { en as orderHistoryEn } from "@/lib/i18n-order-history.en";
+import { en as orderWhatsAppEn } from "@/lib/i18n-order-whatsapp.en";
+import { en as autoSendEn } from "@/lib/i18n-auto-send.en";
+import { en as errorEn } from "@/lib/i18n-errors.en";
+import { en as shieldEn } from "@/lib/i18n-shield.en";
+import { en as stepUpEn } from "@/lib/i18n-step-up.en";
+import { en as tillEn } from "@/lib/i18n-till.en";
+import { en as guideEn } from "@/lib/i18n-guide.en";
+import { en as computerSetupEn } from "@/lib/i18n-computer-setup.en";
+import { en as androidAppEn } from "@/lib/i18n-android-app.en";
+import { en as manyItemsEn } from "@/lib/i18n-many-items.en";
+import { en as connectionEn } from "@/lib/i18n-connection.en";
+import { en as financeSummaryEn } from "@/lib/i18n-finance-summary.en";
+import { en as financeAdvancedEn } from "@/lib/i18n-finance-advanced.en";
+import { en as reportsSummaryEn } from "@/lib/i18n-reports-summary.en";
+import { en as adsEn } from "@/lib/i18n-ads.en";
+import { en as planEn } from "@/lib/i18n-plans.en";
+import { en as planGateEn } from "@/lib/i18n-plan-gates.en";
+import { en as whatsappEn } from "@/lib/i18n-whatsapp.en";
+import { en as shipExportEn } from "@/lib/i18n-ship-export.en";
+import { en as bookingsEn } from "@/lib/i18n-bookings.en";
+import { en as notificationCenterEn } from "@/lib/i18n-notification-center.en";
+import { en as offersEn } from "@/lib/i18n-offers.en";
+import { en as offerBuilderEn } from "@/lib/i18n-offer-builder.en";
+import { en as offerResultsEn } from "@/lib/i18n-offer-results.en";
+import { en as packingEn } from "@/lib/i18n-packing.en";
+import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
@@ -600,15 +600,6 @@ export const en: Record<string, string> = {
     "dashboard.recent.live": "Live",
     "dashboard.recent.updated": "updated {ago}",
     "dashboard.recent.noOrders": "No orders yet",
-    "dashboard.recent.statusNew": "New",
-    "dashboard.recent.statusContacted": "Contacted",
-    "dashboard.recent.statusConfirmed": "Confirmed",
-    "dashboard.recent.statusInTransit": "In Transit",
-    "dashboard.recent.statusDelivered": "Delivered",
-    "dashboard.recent.statusRejected": "Rejected",
-    "dashboard.recent.statusCancelled": "Cancelled",
-    "dashboard.recent.statusNoResponse": "No response",
-    "dashboard.recent.statusReturn": "Return",
 
     // Staff Leaderboard
     "dashboard.staff.title": "Team Leaderboard",
@@ -720,6 +711,8 @@ export const en: Record<string, string> = {
     "orders.selectAll": "Select All",
     "orders.deselectAll": "Deselect All",
     "orders.selected": "Selected",
+    "orders.select.order": "Select order {order}",
+    "orders.select.pin": "Pin order {order} to the top",
     "orders.loadingAllOrders": "Loading all orders…",
     "orders.loadingAllOrdersHint": "Showing the newest. Actions and counts unlock when the rest arrives.",
     "orders.noOrders": "No orders found",
@@ -895,6 +888,7 @@ export const en: Record<string, string> = {
     "orders.toast.mergeUndoneDesc": "Both orders are back as they were",
     "orders.toast.notArchived": "{skipped} of {count} orders were not archived",
     "orders.toast.notArchivedDesc": "Not archived: {list}",
+    "orders.toast.notArchivedOpen": "Finish or cancel them first, they are confirmed or on the road: {list}",
     "orders.toast.notUnarchived": "{skipped} of {count} orders were not unarchived",
     "orders.toast.notUnarchivedDesc": "Not unarchived: {list}",
     "orders.toast.copied": "Copied {label}",
@@ -918,6 +912,7 @@ export const en: Record<string, string> = {
     "orders.ctx.archive": "Archive",
     "orders.ctx.delete": "Delete",
     "orders.trash.title": "Trash",
+    "orders.trash.back": "Back to orders",
     "orders.trash.subtitle": "Orders deleted within the last 30 days can be restored here.",
     "orders.trash.empty": "Trash is empty",
     "orders.trash.emptyDesc": "No orders have been deleted recently.",
@@ -2863,6 +2858,7 @@ export const en: Record<string, string> = {
     "customers.broadcast.progress": "{sent} of {total} sent",
     "customers.broadcast.edit": "Edit message",
     "customers.broadcast.done": "Done",
+    "common.loadFailedTitle": "This couldn't be loaded",
     "common.loadFailedHint": "Something went wrong on our side. Try again; if it keeps failing, contact support.",
     "common.loadFailedOfflineHint": "Couldn't reach the server. Check your connection and try again.",
     "customers.profile.loadFailed": "Couldn't load this customer. Try again; if it keeps failing, contact support.",
@@ -3674,6 +3670,7 @@ export const en: Record<string, string> = {
     "products.ed.bump.empty": "No order bumps. Add products to suggest at checkout for increased revenue.",
     "products.ed.bump.headline": "Headline",
     "products.ed.bump.description": "Description",
+    "products.ed.bump.percent": "Discount percent",
     "products.ed.bump.defaultHeadline": "Add {name}!",
     "products.ed.bump.defaultDescription": "Get it at a special price when you order now.",
     "products.ed.related.unknown": "Unknown Product",
@@ -4161,6 +4158,7 @@ export const en: Record<string, string> = {
     "products.recipe.chooseSupply": "Choose supply…",
     "products.recipe.removeRule": "Remove rule",
     "products.variants.selectAll": "Select all",
+    "products.variants.select": "Select {name}",
     "products.bundle.searchPh": "Search products to add...",
     "products.bundle.each": "each",
     "products.ed.err.wholeNumbers": "Price, cost and compare-at price must be whole dinars",
@@ -6036,6 +6034,9 @@ export const en: Record<string, string> = {
     "prime.page.list.arriving_today": "Arriving today",
     "prime.arriving.title": "Arriving today",
     "prime.arriving.more": "and more",
+    "prime.noRecord.title": "On the road, no Prime number",
+    "prime.noRecord.body": "Nothing tells us where these are. Check them with Prime, then set their status by hand.",
+    "prime.noRecord.more": "+{count} more",
     "prime.notBack.title": "Returned, never arrived",
     "prime.notBack.goods": "Goods worth {amount} IQD",
     "prime.notBack.open": "See them",
@@ -7501,6 +7502,8 @@ export const en: Record<string, string> = {
     "notifications.orderPushOff": "Push notifications: off",
     "notifications.popup.newOrder": "New order",
     "notifications.popup.newOrderAmount": "New order · {amount}",
+    "notifications.popup.missed": "New orders: {count}",
+    "notifications.popup.missedBody": "They came in while you were offline. Latest: {order}",
     "notifications.popup.customer": "Customer",
     "notifications.popup.enabled": "Notifications are on",
     "notifications.popup.enabledBody": "New orders will pop up here",
@@ -7755,17 +7758,28 @@ export const en: Record<string, string> = {
     "orders.autoSend.off": "Auto-send: OFF — Click to enable",
     "nav.expandSidebar": "Expand sidebar",
     "nav.collapseSidebar": "Collapse sidebar",
+    "nav.recentActivity": "Recent notifications",
+    "nav.recentActivityCount": "Recent notifications ({count})",
     "nav.openMenu": "Open menu",
     "theme.toLight": "Switch to light mode",
     "theme.toDark": "Switch to dark mode",
     "app.error.title": "Something went wrong",
     "app.error.body": "This page hit a problem and could not continue. Try again; if it keeps happening, contact us.",
     "app.error.retry": "Try again",
+    "app.notFound.title": "This page doesn't exist",
+    "app.notFound.body": "The link may be wrong, or the page was removed.",
+    "app.notFound.home": "Back to orders",
+    "storeEdit.error.title": "The editor hit a problem",
+    "storeEdit.error.body": "Your work is saved in the draft. Reopen the editor and carry on where you left off.",
+    "storeEdit.error.retry": "Reopen the editor",
+    "storeEdit.error.back": "Back to store",
 
     // ── Risk Badge ──
     "orders.risk.safe": "Safe",
     "orders.cod.checking": "Checking customer history…",
     "orders.cod.newCustomer": "New customer · no order history yet",
+    "orders.cod.checkFailed": "Couldn't check this customer's history",
+    "orders.blacklist.loadFailed": "The blocked list couldn't be loaded, so blocked customers aren't marked.",
     "orders.risk.medium": "Medium",
     "orders.risk.high": "High",
     "orders.risk.blocked": "Blocked",
@@ -8720,6 +8734,8 @@ export const en: Record<string, string> = {
     "login.welcome": "Welcome back",
     "login.resetDone": "Password changed. Sign in with the new one.",
     "login.linkUsed": "This link doesn't work anymore: it was already used or it expired. If you confirmed your account on another device, it's ready. Sign in with your email and password.",
+    "login.resend.button": "Send me a new link",
+    "login.resend.sent": "If this email is registered and not confirmed yet, a new link is on its way. Check your inbox and spam folder.",
     "login.linkUsed.signedIn": "This browser is still signed in to this account:",
     "login.linkUsed.switch": "Switch account",
     "login.linkUsed.continue": "Continue with this account",

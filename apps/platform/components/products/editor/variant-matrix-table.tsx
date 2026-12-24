@@ -1056,6 +1056,7 @@ export function VariantMatrixTable({
                                         );
                                         const isSelected = selectedIndices.has(index);
                                         const isEnabled = variant.is_enabled !== false;
+                                        const variantName = options.map((opt) => variant.option_values?.[opt.name]).filter(Boolean).join(" / ");
 
                                         return (
                                             <motion.tr
@@ -1074,6 +1075,9 @@ export function VariantMatrixTable({
                                                 <td className="px-3 py-2.5 text-center">
                                                     <button
                                                         type="button"
+                                                        role="checkbox"
+                                                        aria-checked={isSelected}
+                                                        aria-label={t("products.variants.select", { name: variantName })}
                                                         onClick={() => toggleSelect(index)}
                                                         className="text-muted hover:text-foreground transition-colors"
                                                     >
@@ -1091,6 +1095,7 @@ export function VariantMatrixTable({
                                                         type="button"
                                                         role="switch"
                                                         aria-checked={isEnabled}
+                                                        aria-label={`${t("products.variants.enabled")}: ${variantName}`}
                                                         disabled={disabled}
                                                         onClick={() =>
                                                             onUpdateVariant(index, {
@@ -1424,6 +1429,7 @@ export function VariantMatrixTable({
                                                         onClick={() => handleImageClick(index)}
                                                         disabled={disabled || uploadingPhoto !== null}
                                                         aria-busy={uploadingPhoto === variant.name}
+                                                        aria-label={`${t("products.variants.image")}: ${variant.name}`}
                                                         className="w-8 h-8 rounded-lg border border-[var(--card-border)] bg-[var(--background)] overflow-hidden flex items-center justify-center hover:border-[var(--foreground)]/30 transition-colors disabled:opacity-50"
                                                     >
                                                         {uploadingPhoto === variant.name ? (

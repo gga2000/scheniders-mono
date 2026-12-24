@@ -2,8 +2,18 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import type { Order } from "@/types/order";
 
-const H = vi.hoisted(() => ({ bulk: vi.fn() }));
-vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+const H = vi.hoisted(() => ({ bulk: vi.fn(), warning: vi.fn(), not: vi.fn(), archived: [] as string[] }));
+vi.mock("@/lib/supabase", () => {
+    const query = {
+        update: () => query,
+        in: () => query,
+        not: (...a: unknown[]) => (H.not(...a), query),
+        select: () => Promise.resolve({ data: H.archived.map((id) => ({ id })), error: null }),
+    };
+    return { supabase: { from: () => query } };
+});
+vi.mock("@/hooks/use-toast", () => ({ toast: Object.assign(vi.fn(), { warning: H.warning, error: vi.fn(), success: vi.fn() }) }));
+vi.mock("@/lib/activity-logger", () => ({ activityLogger: { log: vi.fn() } }));
 vi.mock("@/lib/repositories/order-repository", () => ({ orderRepository: { bulkUpdateStatus: H.bulk } }));
 
 import { createBulkActions } from "./bulk-actions";
@@ -54,5 +64,15 @@ describe("bulkUpdateStatus", () => {
             { done: 1, total: 2, succeeded: 1, failed: 0 },
             { done: 2, total: 2, succeeded: 2, failed: 0 },
         ]);
+    });
+});
+
+describe("bulkArchive", () => {
+    it("leaves confirmed and shipped orders in the list and says why", async () => {
+        H.archived = ["done"];
+        const result = await actions([order("done", { status: "completed" }), order("held", { status: "confirmed" })]).bulkArchive(["done", "held"]);
+        expect(H.not).toHaveBeenCalledWith("status", "in", "(confirmed,in_transit,return_pending)");
+        expect(result).toEqual({ success: true, archivedIds: ["done"] });
+        expect(H.warning).toHaveBeenCalledWith("orders.toast.notArchived", "orders.toast.notArchivedOpen");
     });
 });

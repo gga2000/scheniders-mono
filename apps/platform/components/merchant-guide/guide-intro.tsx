@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/first-run/first-run.css";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
@@ -36,6 +37,7 @@ const MAGIC_REVEAL_MS = 2300;
  * The last chapter asks orders a day (optional) and hands it on.
  */
 export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersBand | null) => void; initial?: OrdersBand }) {
+    const modalRef = useModalFocus<HTMLElement>(true);
     const { t } = useLanguage();
     const dir = useTextDir();
     const reduced = useReducedMotion();
@@ -76,6 +78,7 @@ export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersB
 
     return (
         <div
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="merchant-guide-intro-title"

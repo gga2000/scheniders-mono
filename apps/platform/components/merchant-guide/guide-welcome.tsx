@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { Captions, Compass, DoorOpen, Globe, Package, Store, User, Users, type LucideIcon } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { FoundationStep } from "@/lib/merchant-guide/foundation";
@@ -49,6 +50,7 @@ export function GuideWelcome({
     /** The answers given before, when the merchant came back to change them. */
     initial?: GuideAnswers;
 }) {
+    const modalRef = useModalFocus<HTMLElement>(true);
     const { t } = useLanguage();
     const dir = useTextDir();
     useCoversPageFilm();
@@ -73,6 +75,7 @@ export function GuideWelcome({
     return (
         <div className="fixed inset-0 z-[47] grid place-items-center-safe overflow-y-auto bg-black/50 p-4" data-testid="merchant-guide-welcome">
             <div
+                ref={modalRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="merchant-guide-welcome-title"

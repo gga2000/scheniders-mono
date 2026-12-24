@@ -5,6 +5,7 @@
 
 import { useEffect } from "react";
 import type { LocaleCode } from "@scheniders/shared";
+import { trapFocus } from "@scheniders/shared/focus-trap";
 import { cn } from "./helpers/utils";
 import { StoreLink } from "./helpers/store-context";
 import { chromeString } from "./helpers/chrome-strings";
@@ -21,8 +22,8 @@ export interface NavLink {
 
 /**
  * Dialog behaviour for the mobile menu sheet (P2-20): body scroll locked
- * while open, Escape closes, focus moves to the first item on open and
- * returns to the toggle on close. `onClose` must be referentially stable
+ * while open, Escape closes, focus moves to the first item on open, stays
+ * inside while open and returns to the toggle on close. `onClose` must be referentially stable
  * (a `useCallback` around the state setter) so the effect doesn't re-run
  * — and re-focus — on every parent render.
  */
@@ -38,21 +39,31 @@ export function useMenuSheet({
   toggleRef: React.RefObject<HTMLButtonElement | null>;
 }) {
   useEffect(() => {
-    if (!open) return;
+    const sheet = sheetRef.current;
+    if (!open || !sheet) return;
     const { body } = document;
     const previousOverflow = body.style.overflow;
     body.style.overflow = "hidden";
-    sheetRef.current?.querySelector<HTMLElement>("a, button")?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
+    sheet.querySelector<HTMLElement>("a, button")?.focus();
+    const release = trapFocus(sheet, { opener: toggleRef.current, onEscape: onClose });
     return () => {
       body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-      toggleRef.current?.focus();
+      release();
     };
   }, [open, onClose, sheetRef, toggleRef]);
+}
+
+/**
+ * Closes the menu from inside it, for a screen reader: the toggle a shopper
+ * sees sits outside the dialog, where a screen reader cannot reach it. Last in
+ * the menu, so opening still lands on the first link.
+ */
+export function MenuCloseForReader({ locale, onClose }: { locale: LocaleCode; onClose: () => void }) {
+  return (
+    <button type="button" data-menu-close="" onClick={onClose} className="sr-only">
+      {chromeString("close", locale)}
+    </button>
+  );
 }
 
 /**
@@ -142,6 +153,7 @@ export function MobileMenuSheet({
             />
           </div>
         )}
+        <MenuCloseForReader locale={locale} onClose={onClose} />
       </div>
     </>
   );

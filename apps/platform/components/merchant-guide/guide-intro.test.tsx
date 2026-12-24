@@ -4,7 +4,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MotionGlobalConfig } from "framer-motion";
 import { LanguageProvider, loadEnglish } from "@/components/providers/language-provider";
-import { ar, en } from "@/lib/i18n-guide";
+import { ar } from "@/lib/i18n-guide";
+import { en } from "@/lib/i18n-guide.en";
 import type { OrderCardProps } from "@/components/orders/card/use-order-card-model";
 import { GuideIntro, INTRO_CHAPTERS } from "./guide-intro";
 

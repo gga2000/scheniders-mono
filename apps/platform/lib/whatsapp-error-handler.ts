@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { supabaseServerFetch } from "@scheniders/shared/supabase-fetch";
 import { env } from "./env";
 import type { SendTemplateResult } from "./interakt";
 import {
@@ -11,7 +12,8 @@ import {
 
 const supabaseAdmin = createClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
-    env.SUPABASE_SERVICE_ROLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    env.SUPABASE_SERVICE_ROLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    { global: { fetch: supabaseServerFetch() } },
 );
 
 export interface WhatsAppFailureMetadata {

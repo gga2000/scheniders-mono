@@ -176,6 +176,23 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ skipped: true, reason: "already_claimed" });
     }
 
+    // Refused sends are logged too: the sender-health watch reads this table.
+    const logSend = async (status: "sent" | "failed", sent: SendTemplateResult) => {
+        const { error } = await supabaseAdmin().from("whatsapp_logs").insert({
+            order_id: order.order_id,
+            order_uuid: order.id,
+            phone: order.phone,
+            template_name: sent.templateName ?? TEMPLATE_NAMES[templateType],
+            direction: "outbound",
+            status,
+            interakt_message_id: sent.messageId || null,
+            // `offer`: what the customer was promised; a tap applies exactly this.
+            payload: { source: "auto_follow_up", templateType, offer: sent.offer, error: sent.error, statusCode: sent.statusCode },
+            tenant_id: order.tenant_id,
+        });
+        if (error) console.error(`[Auto Follow-up] ${status} ${templateType} of ${order.order_id} not logged:`, error);
+    };
+
     // 2. Send the template
     let result: SendTemplateResult;
     try {
@@ -193,6 +210,7 @@ async function runFollowUp(request: Request) {
 
     if (!result.success) {
         console.error(`[Auto Follow-up] Failed to send ${templateType} for ${order.order_id}:`, result.error);
+        await logSend("failed", result);
 
         // Interakt may already have the message: the claim stays and QStash
         // gets a 200, or the customer would get the same message again.
@@ -201,11 +219,13 @@ async function runFollowUp(request: Request) {
             return NextResponse.json({ skipped: true, reason: "send_outcome_unknown" });
         }
 
-        // 3. Rollback the claim on failure
-        await supabaseAdmin()
+        // 3. Rollback the claim on failure, unless staff contacted the customer meanwhile
+        const { error: rollbackErr } = await supabaseAdmin()
             .from("orders")
             .update({ contact_count: contactCount })
-            .eq("id", orderUuid);
+            .eq("id", orderUuid)
+            .eq("contact_count", newContactCount);
+        if (rollbackErr) console.error(`[Auto Follow-up] Claim not undone for ${order.order_id}:`, rollbackErr);
 
         // 4. Flag order for manual review
         await flagOrderForWhatsAppFailure(orderUuid, result, order.order_id, order.phone);
@@ -213,19 +233,7 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ success: false, error: result.error }, { status: 500 });
     }
 
-    // Log to whatsapp_logs
-    await supabaseAdmin().from("whatsapp_logs").insert({
-        order_id: order.order_id,
-        order_uuid: order.id,
-        phone: order.phone,
-        template_name: result.templateName ?? TEMPLATE_NAMES[templateType],
-        direction: "outbound",
-        status: "sent",
-        interakt_message_id: result.messageId || null,
-        // `offer`: what the customer was promised; a tap applies exactly this.
-        payload: { source: "auto_follow_up", templateType, offer: result.offer },
-        tenant_id: order.tenant_id,
-    });
+    await logSend("sent", result);
 
     // Attribute the send so the card's follow-up cue shows the bot rather than
     // nagging for a message that already went out. Written only after a

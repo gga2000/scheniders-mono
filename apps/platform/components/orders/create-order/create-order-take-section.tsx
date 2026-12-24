@@ -5,6 +5,7 @@ import { Label } from "@scheniders/ui/label";
 import { cn } from "@/lib/utils";
 import { TAKE_KINDS } from "@/types/order";
 import type { CreateOrderModel } from "./use-create-order-model";
+import { FieldError, invalidField } from "./field-error";
 
 const PRICING = ["free", "set"] as const;
 
@@ -32,18 +33,20 @@ export function CreateOrderTakeSection({ m }: { m: CreateOrderModel }) {
                 ))}
             </div>
             <div className="space-y-1">
-                <Label className="text-[11px] text-muted">
+                <Label htmlFor="create-order-taken-by" className="text-[11px] text-muted">
                     {t("orders.create.takenBy")}{takeKind === "sample" && <span className="text-gray-400"> {t("orders.create.optional")}</span>}
                 </Label>
                 <Input
+                    id="create-order-taken-by"
                     value={takenBy}
                     onChange={(e) => setTakenBy(e.target.value)}
                     placeholder={t("orders.create.takenByPlaceholder")}
                     maxLength={80}
                     data-error={!!errors.taken_by}
+                    {...invalidField("taken_by", errors.taken_by)}
                     className={cn("h-9 rounded-lg text-sm", errors.taken_by && "border-red-300 bg-red-50")}
                 />
-                {errors.taken_by && <p className="text-[11px] text-red-500">{errors.taken_by}</p>}
+                <FieldError field="taken_by" error={errors.taken_by} className="text-[11px] text-red-500" />
             </div>
             <div className="space-y-1">
                 <Label className="text-[11px] text-muted">{t("orders.create.takePrice")}</Label>

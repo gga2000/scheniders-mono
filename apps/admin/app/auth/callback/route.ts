@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { supabaseServerFetch } from "@scheniders/shared/supabase-fetch";
 import { env } from "@/lib/admin-env";
 import { NEXT_PAGE, pageAfterSignIn } from "@/lib/page-after-sign-in";
 
@@ -34,6 +35,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const response = NextResponse.redirect(new URL(next, origin));
   const supabase = createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+    global: { fetch: supabaseServerFetch() },
     cookies: {
       getAll() {
         return request.cookies.getAll();
