@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-17. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Invariant Write-Site Matrix — Axis A
 
 **Date:** 2026-09-17 · Read-only. Source analysis plus live catalog/data verification of every claim marked ✔︎.

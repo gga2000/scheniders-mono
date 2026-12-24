@@ -21,6 +21,9 @@ vi.mock("@/hooks/use-admin-auth", () => ({
   useAdminAuth: () => ({ role: auth.role, user: { id: "11111111-1111-4111-8111-111111111111" } }),
 }));
 
+const toasts = vi.hoisted(() => ({ success: vi.fn(), info: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast: toasts }));
+
 const { ReceiptsTab } = await import("./receipts-tab");
 const { ReceiptWaitChip } = await import("./receipt-wait-chip");
 
@@ -37,8 +40,9 @@ const ROW = {
   billing: { locked: false, reason: null, plan: "starter", price_iqd: 9000, renewal_off: false },
   same_file: [],
   same_amount_recent: 0,
-  receipt_url: null,
+  receipt_url: null as string | null,
   receipt_kind: "image",
+  asked: null as { topic: string; at: string } | null,
   contact_phone: "0770 123 4567",
   claimed_by: null as string | null,
   claimed_name: null as string | null,
@@ -75,11 +79,18 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   send.mockReset();
+  for (const toast of Object.values(toasts)) toast.mockReset();
   auth.role = "support_staff";
   vi.useRealTimers();
 });
 
-const drawTab = () => render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(ReceiptsTab)));
+let client: QueryClient;
+const drawTab = () => {
+  client = new QueryClient();
+  return render(createElement(QueryClientProvider, { client }, createElement(ReceiptsTab)));
+};
+/** The queue is read again, as it is every minute. */
+const readAgain = () => client.invalidateQueries({ queryKey: ["admin", "wallet-topup-requests"] });
 
 describe("the wait on a receipt", () => {
   const at = (baghdad: string) => Date.parse(`${baghdad}+03:00`);
@@ -139,8 +150,7 @@ describe("who is checking a receipt", () => {
       return json({ ok: true, claimed_by: ME, claimed_name: "Sara", claimed_at: "2026-11-29T07:06:00Z" });
     };
     drawTab();
-    expect(await screen.findByText(/Omar/)).toBeTruthy();
-    expect(screen.getByTestId("receipt-claim").textContent).toContain("Omar is checking");
+    expect((await screen.findByTestId("receipt-claim")).textContent).toContain("Omar is checking");
     expect(screen.queryByRole("button", { name: "I'll check it" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Take over" }));
@@ -392,5 +402,184 @@ describe("a login that cannot check receipts", () => {
     expect(screen.queryByLabelText("Add a note for the team")).toBeNull();
     expect(screen.queryByTestId("receipt-ask-shop")).toBeNull();
     expect(screen.getByText("Your login can see receipts but not decide them.")).toBeTruthy();
+  });
+});
+
+describe("the open receipt beside the list", () => {
+  const shopRow = (n: number, over: Partial<typeof ROW> = {}) => ({
+    ...ROW,
+    id: `7a1c2d3e-0000-4000-8000-00000000000${n}`,
+    business_name: `Shop ${n}`,
+    amount_iqd: n * 1000,
+    ...over,
+  });
+  const line = (name: string) => within(screen.getByTestId("payments-list")).getByRole("button", { name: new RegExp(name) });
+  /** The one receipt on screen; those opened before it are drawn hidden. */
+  const openRow = () => {
+    const shown = screen.getAllByTestId("payment-row").filter((row) => !row.closest("[hidden]"));
+    expect(shown).toHaveLength(1);
+    return within(shown[0]);
+  };
+  const openName = () => openRow().getAllByRole("link")[0].textContent;
+  const addOpen = () => {
+    fireEvent.click(openRow().getByTestId("payment-approve"));
+    fireEvent.click(openRow().getByRole("button", { name: "Yes, add it" }));
+  };
+  const saves = (row: { id: string }) => {
+    answers[row.id] = () => {
+      queue = queue.filter((kept) => kept.id !== row.id);
+      return json({ ok: true });
+    };
+  };
+
+  beforeEach(() => {
+    queue = [shopRow(1), shopRow(2), shopRow(3)];
+  });
+
+  it("opens the oldest one, and keeps it when a new read puts another first", async () => {
+    drawTab();
+    expect(await screen.findByTestId("payments-list")).toBeTruthy();
+    expect(openName()).toBe("Shop 1");
+    queue = [shopRow(9), ...queue];
+    await readAgain();
+    expect(await screen.findByRole("button", { name: /Shop 9/ })).toBeTruthy();
+    expect(openName()).toBe("Shop 1");
+  });
+
+  it("opens the next one by itself after a decision, resting its buttons a moment, and says what was added", async () => {
+    queue.forEach(saves);
+    drawTab();
+    await screen.findByTestId("payments-list");
+    addOpen();
+    await waitFor(() => expect(openName()).toBe("Shop 2"));
+    expect(posts(shopRow(1).id)).toEqual([{ approve: true, amount: 1000 }]);
+    expect(toasts.success).toHaveBeenCalledWith("Added 1,000 IQD to Shop 1");
+    expect(within(screen.getByTestId("payments-list")).queryByRole("button", { name: /Shop 1/ })).toBeNull();
+    const add = () => openRow().getByTestId("payment-approve") as HTMLButtonElement;
+    expect(add().disabled).toBe(true);
+    await waitFor(() => expect(add().disabled).toBe(false), { timeout: 2000 });
+  });
+
+  it("ends on the empty line after the last one", async () => {
+    queue = [shopRow(1)];
+    queue.forEach(saves);
+    drawTab();
+    await screen.findByTestId("payments-list");
+    addOpen();
+    expect(await screen.findByTestId("payments-empty")).toBeTruthy();
+  });
+
+  it("takes the second press of a double press as nothing, not as Yes", async () => {
+    drawTab();
+    await screen.findByTestId("payments-list");
+    fireEvent.click(openRow().getByTestId("payment-approve"), { detail: 1 });
+    fireEvent.click(openRow().getByRole("button", { name: "Yes, add it" }), { detail: 2 });
+    expect(posts(shopRow(1).id)).toEqual([]);
+    expect(openRow().getByRole("button", { name: "Yes, add it" })).toBeTruthy();
+  });
+
+  it("keeps a receipt a colleague decided on screen with nothing to add, until staff go on", async () => {
+    drawTab();
+    await screen.findByTestId("payments-list");
+    fireEvent.change(openRow().getByLabelText("Add a note for the team"), { target: { value: "Qi says it came" } });
+    queue = queue.slice(1);
+    await readAgain();
+    expect(await screen.findByTestId("receipt-gone")).toBeTruthy();
+    expect(openName()).toBe("Shop 1");
+    expect(openRow().queryByTestId("payment-approve")).toBeNull();
+    expect((openRow().getByLabelText("Add a note for the team") as HTMLTextAreaElement).value).toBe("Qi says it came");
+    fireEvent.click(openRow().getByRole("button", { name: "Go to the next one" }));
+    expect(openName()).toBe("Shop 2");
+    expect((openRow().getByLabelText("Add a note for the team") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("keeps what was typed on each receipt to that receipt", async () => {
+    drawTab();
+    await screen.findByTestId("payments-list");
+    fireEvent.change(openRow().getByLabelText("Amount that arrived"), { target: { value: "500000" } });
+    fireEvent.click(line("Shop 2"));
+    expect(openName()).toBe("Shop 2");
+    expect((openRow().getByLabelText("Amount that arrived") as HTMLInputElement).value).toBe("2000");
+    fireEvent.click(line("Shop 1"));
+    expect((openRow().getByLabelText("Amount that arrived") as HTMLInputElement).value).toBe("500000");
+  });
+
+  it("leaves the receipt staff opened meanwhile alone when the answer lands, and says a failure from another one", async () => {
+    let answer: (response: Response) => void = () => {};
+    const drawn = send.getMockImplementation();
+    send.mockImplementation((url: string, init?: RequestInit) =>
+      init?.method === "POST" ? new Promise<Response>((done) => (answer = done)) : drawn?.(url, init),
+    );
+    drawTab();
+    await screen.findByTestId("payments-list");
+    addOpen();
+    fireEvent.click(line("Shop 3"));
+    await waitFor(() => expect(posts(shopRow(1).id)).toHaveLength(1));
+    await act(async () => answer(json({ error: "The receipt file could not be read" }, 502)));
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(expect.stringMatching(/^Shop 1: /)));
+    expect(openName()).toBe("Shop 3");
+
+    fireEvent.click(line("Shop 1"));
+    fireEvent.click(openRow().getByRole("button", { name: "Yes, add it" }));
+    fireEvent.click(line("Shop 3"));
+    await waitFor(() => expect(posts(shopRow(1).id)).toHaveLength(2));
+    queue = queue.slice(1);
+    await act(async () => answer(json({ ok: true })));
+    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith("Added 1,000 IQD to Shop 1"));
+    expect(openName()).toBe("Shop 3");
+    expect(screen.getAllByTestId("payment-row")).toHaveLength(1);
+  });
+
+  it("marks a repeat, a locked shop, one already asked and who is checking it", async () => {
+    queue = [
+      shopRow(1, { claimed_by: OMAR, claimed_name: "Omar", asked: { topic: "not_found", at: "2026-11-29T07:03:00Z" }, billing: { ...ROW.billing, locked: true } }),
+      shopRow(2),
+    ];
+    drawTab();
+    await screen.findByTestId("payments-list");
+    expect(line("Shop 1").textContent).toMatch(/Asked.*Locked.*Omar/);
+    expect(line("Shop 2").textContent).not.toMatch(/Asked|Locked|Omar/);
+    expect(openRow().getByTestId("receipt-asked").textContent).toContain("Asked: Transfer not found");
+  });
+});
+
+describe("the receipt's photo", () => {
+  const withPhoto = (url: string) => [{ ...ROW, receipt_url: url }];
+
+  it("keeps its picture across reads, takes the newest link when the kept one fails, and then says so", async () => {
+    queue = withPhoto("https://s/r.png?token=1");
+    drawTab();
+    const photo = (await screen.findByAltText("Receipt from Kut Perfumes")) as HTMLImageElement;
+    queue = withPhoto("https://s/r.png?token=2");
+    await readAgain();
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Open in new tab" }).getAttribute("href")).toBe("https://s/r.png?token=2"),
+    );
+    expect(photo.getAttribute("src")).toBe("https://s/r.png?token=1");
+    fireEvent.error(photo);
+    expect(screen.getByAltText("Receipt from Kut Perfumes").getAttribute("src")).toBe("https://s/r.png?token=2");
+    fireEvent.error(screen.getByAltText("Receipt from Kut Perfumes"));
+    expect(screen.getByText("The photo did not open")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(screen.getByAltText("Receipt from Kut Perfumes")).toBeTruthy();
+  });
+
+  it("enlarges in place, and closer on a second press", async () => {
+    queue = withPhoto("https://s/r.png?token=1");
+    drawTab();
+    fireEvent.click(await screen.findByRole("button", { name: "Enlarge the photo" }));
+    const zoom = within(screen.getByRole("dialog"));
+    fireEvent.click(zoom.getAllByRole("button", { name: "Closer" })[0]);
+    expect(zoom.getAllByRole("button", { name: "Show all of it" })).toHaveLength(2);
+  });
+
+  it("offers a PDF to open, and says when there is no file", async () => {
+    queue = [{ ...ROW, receipt_url: "https://s/r.pdf", receipt_kind: "pdf" }];
+    drawTab();
+    expect((await screen.findByRole("link", { name: "Open PDF" })).getAttribute("href")).toBe("https://s/r.pdf");
+    cleanup();
+    queue = [{ ...ROW }];
+    drawTab();
+    expect(await screen.findByText("No file")).toBeTruthy();
   });
 });

@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-06-24. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../README.md).
+
 # E4 — Custom-page section authoring — implementation plan
 
 **Status: COMPLETE (2026-06-24).** Steps 1–4 + 3b shipped on

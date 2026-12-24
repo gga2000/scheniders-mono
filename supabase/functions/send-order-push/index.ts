@@ -19,6 +19,7 @@
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.25.76";
+import { deliverAll, SEND_LIMIT_MS } from "../_shared/deliver.ts";
 import { compose, needsOrder, type DispatchPayload, type Locale, type OrderFacts } from "../_shared/push-compose.ts";
 
 const EDGE_PUSH_SECRET = Deno.env.get("EDGE_PUSH_SECRET");
@@ -69,20 +70,27 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const sb = createClient(SUPABASE_URL, SERVICE_ROLE);
 
-    const { data: subs } = await sb
+    const { data: subs, error: subsError } = await sb
         .from("chat_push_subscriptions")
         .select("id, user_id, endpoint, p256dh, auth")
         .in("user_id", recipients);
-
-    if (!subs || subs.length === 0) return json({ sent: 0 });
+    // Not "nobody has pop-ups on": the console's hourly check reports the 500.
+    if (subsError) {
+        console.error(`send-order-push: subscriptions: ${subsError.message}`);
+        return json({ error: `subscriptions: ${subsError.message}` }, 500);
+    }
+    if (subs.length === 0) return json({ sent: 0 });
 
     // Each recipient reads their own language. Compose once per locale rather
     // than once per subscription — there are only two, and a tenant usually
     // shares one.
-    const { data: localeRows } = await sb
+    const { data: localeRows, error: localeError } = await sb
         .from("notification_settings")
         .select("user_id, locale")
         .in("user_id", recipients);
+
+    // Logged, not fatal: the pop-up still goes out, in Arabic.
+    if (localeError) console.error(`send-order-push: languages: ${localeError.message}`);
 
     const localeByUser = new Map<string, Locale>();
     for (const r of localeRows ?? []) {
@@ -132,32 +140,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     // Recorded so a channel that stops working is visible, rather than only
     // noticed when somebody reports silence.
-    const deliveries: Record<string, unknown>[] = [];
-    let sent = 0;
-    let pruned = 0;
-
-    for (const s of subs) {
+    const results = await deliverAll(subs, async (s) => {
         try {
             await webpush.sendNotification(
                 { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
                 buildMessage(localeByUser.get(s.user_id) ?? "ar"),
+                { timeout: SEND_LIMIT_MS },
             );
-            sent++;
-            deliveries.push({
-                notification_id: n.notification_id ?? null,
-                tenant_id: n.tenant_id ?? null,
-                user_id: s.user_id,
-                channel: "push",
-                status: "sent",
-            });
+            return { status: "sent" };
         } catch (e) {
             const err = e as { statusCode?: number; body?: unknown; message?: string };
             const code = err.statusCode;
             // 404/410 mean the browser threw the subscription away.
             const dead = code === 404 || code === 410;
             if (dead) {
-                await sb.from("chat_push_subscriptions").delete().eq("id", s.id);
-                pruned++;
+                const { error } = await sb.from("chat_push_subscriptions").delete().eq("id", s.id);
+                if (error) console.error(`send-order-push: dead sign-up ${s.id} not removed: ${error.message}`);
             }
             // Record WHY, not just the code. A bare "410" cannot distinguish a
             // genuinely expired subscription from a VAPID key that does not match
@@ -166,24 +164,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
             const reason = typeof err.body === "string" && err.body.trim()
                 ? err.body.trim()
                 : err.message ?? "";
-            deliveries.push({
-                notification_id: n.notification_id ?? null,
-                tenant_id: n.tenant_id ?? null,
-                user_id: s.user_id,
-                channel: "push",
+            return {
                 status: dead ? "pruned" : "failed",
                 detail: `status ${code ?? "unknown"}${reason ? ` — ${reason.slice(0, 300)}` : ""}`,
-            });
+            };
         }
-    }
+    });
 
-    if (deliveries.length > 0) {
-        // Telemetry must never fail the send it is describing.
-        await sb.from("notification_deliveries").insert(deliveries).then(
-            () => undefined,
-            () => undefined,
-        );
-    }
+    // Telemetry must never fail the send it is describing, but losing it is said.
+    const { error: logError } = await sb.from("notification_deliveries").insert(results.map(({ device, outcome }) => ({
+        notification_id: n.notification_id ?? null,
+        tenant_id: n.tenant_id ?? null,
+        user_id: device.user_id,
+        channel: "push",
+        status: outcome.status,
+        detail: outcome.detail ?? null,
+    })));
+    if (logError) console.error(`send-order-push: deliveries not recorded: ${logError.message}`);
 
-    return json({ sent, pruned });
+    const count = (status: string) => results.filter((r) => r.outcome.status === status).length;
+    return json({ sent: count("sent"), pruned: count("pruned"), failed: count("failed") });
 });

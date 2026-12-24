@@ -20,7 +20,7 @@ import {
 } from "@/lib/staff-texts";
 import { cn } from "@/lib/utils";
 
-const GROUPS: StaffTextGroup[] = ["trial", "subscription", "receipt"];
+const GROUPS: StaffTextGroup[] = ["trial", "subscription", "risk", "receipt"];
 
 const SAMPLES: Record<string, string> = Object.fromEntries(
   Object.entries(PLACEHOLDER_LABEL).map(([name, label]) => [name, label.sample]),

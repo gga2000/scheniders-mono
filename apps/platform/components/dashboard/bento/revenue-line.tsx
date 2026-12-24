@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type PointerEvent } from "react";
-import { useElementSize } from "@/hooks/use-element-size";
+import { useElementSize } from "@scheniders/ui/use-element-size";
 import { niceStep, smoothPath, type Pt } from "./chart-geometry";
 import type { TooltipContent } from "./chart-tooltip";
 

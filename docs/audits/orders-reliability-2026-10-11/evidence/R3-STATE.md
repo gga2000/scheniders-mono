@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # R3 — STATE snapshot, FEATURE LEDGER, corrected first-paint & budgets (read-only; scratchpad/r3-state/)
 
 ## Snapshot (as of 2026-10-10T22:44Z)

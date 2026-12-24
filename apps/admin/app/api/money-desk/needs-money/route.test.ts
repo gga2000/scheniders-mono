@@ -69,7 +69,9 @@ describe("GET /api/money-desk/needs-money", () => {
     const res = await call();
     expect(res.status).toBe(200);
     expect(requireAdminPermission).toHaveBeenCalledWith(expect.anything(), "check_payments");
-    expect(stub.state.rpcCalls.map((c) => c.fn)).toEqual(["admin_shops_needing_money"]);
+    expect(stub.state.rpcCalls.map((c) => c.fn)).toEqual(["admin_shops_needing_money", "admin_shop_stop_facts"]);
+    // One call for all the shops, never one per shop.
+    expect(stub.state.rpcCalls[1]?.args).toEqual({ _tenants: ["6d4e6d9b-eaf5-42f9-abd1-a8afee593d9d", "7d4e6d9b-eaf5-42f9-abd1-a8afee593d9d", "8d4e6d9b-eaf5-42f9-abd1-a8afee593d9d"] });
     const body = await res.json();
     expect(body.checked_at).toBe("2026-11-29T17:00:00+00:00");
     expect(body.shops.map((shop: { reasons: string[]; last_reminder: unknown }) => [shop.reasons, shop.last_reminder])).toEqual([

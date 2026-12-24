@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-08-20. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../../README.md).
+
 # Orders Page Launch Fixes — Round 1 (SEC-1/2/3) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.

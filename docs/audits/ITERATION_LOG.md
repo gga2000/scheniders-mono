@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-17. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Iteration Log
 
 Scores are recorded **only** as received from an independent critic. Nothing in this file is self-graded.

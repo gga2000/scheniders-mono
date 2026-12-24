@@ -1,6 +1,10 @@
 import { dehydrate, QueryClient, type DehydratedState } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dashboardMetricsKey, readDashboardMetrics } from "@/lib/analytics/dashboard-metrics-read";
+import {
+    CUSTOMERS_PAGE_LIMIT, OPENING_CUSTOMER_FILTERS, customersListKey, customerStatsKey, readCustomersPage, readCustomerStats,
+} from "@/lib/customers/list-read";
+import { readStoreOverview, storeOverviewKey } from "@/lib/analytics/store-overview";
 import { ordersAggregatesKey, ordersAggregatesParams, readOrdersAggregates } from "@/lib/orders/aggregates-read";
 import { financeSummaryKey, readFinanceSummary } from "@/lib/finance/summary-read";
 import { readCashOnTheRoad, type CashOnTheRoad } from "@/lib/finance/cash-on-the-road";
@@ -56,6 +60,10 @@ async function readPageQueries(client: SupabaseClient, userId: string, tenantId:
             queryKey: ordersAggregatesKey(params),
             queryFn: () => readOrdersAggregates(client, params),
         }));
+        reads.push(queryClient.prefetchQuery({
+            queryKey: storeOverviewKey(tenantId),
+            queryFn: () => readStoreOverview(client, tenantId),
+        }));
     } else if (request.path === "/finances") {
         const { current, compare } = openingSummaryDays(storedFinancePeriod(request.financePeriod), "last30");
         // The road is "now", the same for both periods: read it once for the two.
@@ -71,6 +79,15 @@ async function readPageQueries(client: SupabaseClient, userId: string, tenantId:
                 queryFn: () => readFinanceSummary(client, tenantId, compare, roadNow()),
             }));
         }
+    } else if (request.path === "/customers" && !request.linked) {
+        reads.push(
+            queryClient.prefetchInfiniteQuery({
+                queryKey: customersListKey(tenantId, CUSTOMERS_PAGE_LIMIT, OPENING_CUSTOMER_FILTERS),
+                initialPageParam: 1,
+                queryFn: ({ pageParam }) => readCustomersPage(client, CUSTOMERS_PAGE_LIMIT, OPENING_CUSTOMER_FILTERS, pageParam),
+            }),
+            queryClient.prefetchQuery({ queryKey: customerStatsKey(tenantId), queryFn: () => readCustomerStats(client) }),
+        );
     }
     await Promise.all(reads);
     return dehydrate(queryClient);
