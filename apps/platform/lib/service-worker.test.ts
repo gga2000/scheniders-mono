@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
@@ -183,8 +183,9 @@ describe("service worker pages", () => {
 
     it("knows every page whose HTML the server fills in", () => {
         const app = resolve(__dirname, "../app");
-        const filled = globSync("**/page.tsx", { cwd: app })
+        const filled = readdirSync(app, { recursive: true, encoding: "utf8" })
             .filter((file) => {
+                if (!file.endsWith("/page.tsx")) return false;
                 const code = readFileSync(resolve(app, file), "utf8");
                 return !/^\s*["']use client["']/.test(code) && /searchParams|supabase-server|next\/headers/.test(code);
             })
