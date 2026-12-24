@@ -145,6 +145,10 @@ BEGIN
     IF (j->>'products')::integer <> 1 OR (j->>'delivery_prices')::boolean OR (j->>'logo')::boolean OR j->>'store_order_at' IS NOT NULL OR j->>'call' IS NOT NULL THEN
         RAISE EXCEPTION 'fresh shop facts wrong: %', j;
     END IF;
+    -- A logo set in the store editor counts: the store shows that one.
+    UPDATE public.tenants SET store_config_v2 = store_config_v2 || '{"brand_kit":{"identity":{"logo_url":"https://x/logo.png"}}}' WHERE id = shop;
+    IF NOT (public.admin_setup_facts(shop)->>'logo')::boolean THEN RAISE EXCEPTION 'the store editor''s logo is not seen'; END IF;
+    UPDATE public.tenants SET store_config_v2 = store_config_v2 - 'brand_kit' WHERE id = shop;
     refused := false;
     BEGIN PERFORM public.admin_setup_call_step(noor, shop, 'finish'); EXCEPTION WHEN raise_exception THEN refused := SQLERRM = 'setup_call_not_open'; END;
     IF NOT refused THEN RAISE EXCEPTION 'finished a call that never started'; END IF;

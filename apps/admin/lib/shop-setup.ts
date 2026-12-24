@@ -5,7 +5,7 @@ import { trackState, type TrialTrack } from "@/lib/trial-tracks";
 /*
  * The set-up call desk (admin app round 1, Ali 24 Dec 2026): staff set a new
  * shop up with the owner on the phone, five steps on one page. The facts are
- * read live from the shop (admin_setup_facts, 20261224172800), so a step
+ * read live from the shop (admin_setup_facts, 20261224173500), so a step
  * ticks itself the moment the owner does it on their side.
  */
 
