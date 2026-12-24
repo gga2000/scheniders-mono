@@ -27,7 +27,7 @@ import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { formatPrice } from "./helpers/format";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
-import { readsRtl } from "./helpers/reading";
+import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { ReceiptRow, SOFT_RECEIPT } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
 import { cs, deliveryRangeText } from "./cart_checkout.strings";
@@ -97,6 +97,7 @@ export function CheckoutOrderSummaryRender({
   // catalogue) once the saved cart has loaded empty; a second "empty" card
   // beside it would only repeat it.
   if (cartLoaded && items.length === 0) return null;
+  const line = cn("flex justify-between", readingRowClass(locale));
 
   if (props.style === "soft") {
     return (
@@ -133,7 +134,8 @@ export function CheckoutOrderSummaryRender({
         >
           <CenteredSectionHeader
             as="h2"
-            align="start"
+            align="reading"
+            locale={locale}
             title={heading}
             titleField="heading_i18n"
             className="mb-bk-md"
@@ -148,7 +150,7 @@ export function CheckoutOrderSummaryRender({
               {items.map((item) => (
                 <li
                   key={`${item.product_id}-${item.variant_id ?? "default"}`}
-                  className="flex items-center gap-bk-sm"
+                  className={cn("flex items-center gap-bk-sm", readingRowClass(locale))}
                 >
                   {props.show_thumbnails && (
                     <div
@@ -176,11 +178,11 @@ export function CheckoutOrderSummaryRender({
                       )}
                     </div>
                   )}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-display font-black text-xs truncate text-bk-ink">
+                  <div className={cn("flex-1 min-w-0", readingTextClass(locale))}>
+                    <p className="font-display font-black text-sm leading-snug line-clamp-2 text-bk-ink">
                       {item.name}
                     </p>
-                    <p className="font-label text-[11px] tabular-nums text-bk-ink-soft">
+                    <p className="font-label text-xs tabular-nums text-bk-ink-soft">
                       {t ? "الكمية" : "Qty"} {item.quantity}
                       {item.variant_name ? ` · ${item.variant_name}` : ""}
                     </p>
@@ -197,7 +199,7 @@ export function CheckoutOrderSummaryRender({
             className="space-y-bk-xs font-body text-sm tabular-nums pt-bk-sm"
             style={{ borderTop: DASHED_DIVIDER }}
           >
-            <div className="flex justify-between">
+            <div className={line}>
               <dt className="text-bk-ink-soft">
                 {t ? "المجموع الفرعي" : "Subtotal"}
               </dt>
@@ -205,7 +207,7 @@ export function CheckoutOrderSummaryRender({
                 <bdi>{formatPrice(subtotal, locale)}</bdi>
               </dd>
             </div>
-            <div className="flex justify-between">
+            <div className={line}>
               <dt className="text-bk-ink-soft">{t ? "التوصيل" : "Delivery"}</dt>
               <dd className="font-display font-black text-bk-ink">
                 {!delivery.known ? (
@@ -222,12 +224,12 @@ export function CheckoutOrderSummaryRender({
               </dd>
             </div>
             {!delivery.known && (
-              <div className="-mt-1 text-xs text-bk-ink-soft" data-delivery-note>
+              <div className={cn("-mt-1 text-xs text-bk-ink-soft", readingTextClass(locale))} data-delivery-note>
                 {cs("deliveryVaries", chrome)}
               </div>
             )}
             {offerAmount > 0 && (
-              <div className="flex justify-between" data-offer-discount>
+              <div className={line} data-offer-discount>
                 <dt className="text-bk-ink-soft">{t ? "خصم العرض" : "Offer"}</dt>
                 <dd className="font-display font-black text-bk-success">
                   <bdi>−{formatPrice(offerAmount, locale)}</bdi>
@@ -235,7 +237,7 @@ export function CheckoutOrderSummaryRender({
               </div>
             )}
             {discountAmount > 0 && (
-              <div className="flex justify-between">
+              <div className={line}>
                 <dt className="text-bk-ink-soft">
                   {t ? "الخصم" : "Discount"}
                   {discount ? ` (${discount.code})` : ""}
@@ -246,7 +248,7 @@ export function CheckoutOrderSummaryRender({
               </div>
             )}
             <div
-              className="flex justify-between pt-bk-xs"
+              className={cn(line, "pt-bk-xs")}
               style={{ borderTop: DASHED_DIVIDER }}
             >
               <dt className="font-display font-black bk-caps text-bk-ink">
@@ -265,14 +267,13 @@ export function CheckoutOrderSummaryRender({
 
           {codNote && (
             <p
-              className="mt-bk-md font-body text-xs text-bk-ink-soft inline-flex items-center gap-2"
-              data-i18n-field="cod_note_i18n"
+              className={cn("mt-bk-md flex items-center gap-2 font-body text-xs text-bk-ink-soft", readingRowClass(locale))}
             >
               <MaterialIcon
                 name="verified"
                 className="text-lg text-bk-success"
               />
-              {codNote}
+              <span data-i18n-field="cod_note_i18n">{codNote}</span>
             </p>
           )}
         </div>

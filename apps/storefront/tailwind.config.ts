@@ -21,6 +21,7 @@ const bkPalette: Record<string, AlphaColorValue> = {
         "primary-active": bk("bk-primary-active"),
         "primary-soft": bk("bk-primary-soft"),
         "primary-disabled": bk("bk-primary-disabled"),
+        "primary-text": bk("bk-primary-text"),
         "ink-soft": bk("bk-ink-soft"),
         "ink-faint": bk("bk-ink-faint"),
         divider: bk("bk-divider"),
@@ -32,8 +33,6 @@ const bkPalette: Record<string, AlphaColorValue> = {
         "decor-b": bk("bk-decor-b"),
         "decor-c": bk("bk-decor-c"),
         "on-decor": bk("bk-on-decor"),
-        // The main colour as text: a yellow or a pale kit colour reads as ink.
-        "primary-text": bk("bk-primary-text"),
       };
 
 /**

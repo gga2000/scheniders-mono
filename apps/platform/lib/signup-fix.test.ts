@@ -50,7 +50,7 @@ describe("storeConfigsWithPhone", () => {
 });
 
 /** A service client that records every write, in order. */
-function fakeDb(options: { resendError?: { status?: number; code?: string; message: string } | null; failAuthTo?: string } = {}) {
+function fakeDb(options: { resendError?: { status?: number; code?: string; message: string } | null; failAuthTo?: string; confirmedMeanwhile?: boolean } = {}) {
     const writes: string[] = [];
     const table = (name: string) => ({
         insert: (row: Record<string, unknown>) => {
@@ -76,6 +76,12 @@ function fakeDb(options: { resendError?: { status?: number; code?: string; messa
         from: vi.fn(table),
         auth: {
             admin: {
+                getUserById: vi.fn(() =>
+                    Promise.resolve({
+                        data: { user: { email_confirmed_at: options.confirmedMeanwhile ? "2026-12-24T00:00:00Z" : null } },
+                        error: null,
+                    }),
+                ),
                 updateUserById: vi.fn((_id: string, attrs: { email: string }) => {
                     writes.push(`auth.email ${attrs.email}`);
                     return Promise.resolve({
@@ -119,6 +125,18 @@ describe("changeSignupEmail", () => {
             'user_profiles.update {"email":"shop@gmial.com"}',
             'tenants.update {"contact_email":"shop@gmial.com"}',
         ]);
+    });
+
+    it("goes back when the old link confirmed the account meanwhile, so nobody holds an address they did not prove", async () => {
+        const { db, writes } = fakeDb({ confirmedMeanwhile: true });
+        expect(await changeSignupEmail(db, ACCOUNT, "https://app.test/cb")).toEqual({ ok: false, confirmed: true });
+        expect(writes.slice(5)).toEqual([
+            'auth_contact_writes.insert {"user_id":"u1","kind":"email"}',
+            "auth.email shop@gmial.com",
+            'user_profiles.update {"email":"shop@gmial.com"}',
+            'tenants.update {"contact_email":"shop@gmial.com"}',
+        ]);
+        expect(db.auth.admin.updateUserById).toHaveBeenCalledWith("u1", { email: ACCOUNT.to, app_metadata: { signup_email_moved: true } });
     });
 
     it("touches nothing else, and takes the allowance back, when the account cannot move", async () => {

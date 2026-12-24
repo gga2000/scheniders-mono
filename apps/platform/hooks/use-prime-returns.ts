@@ -6,6 +6,7 @@ import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { primeShipmentsKey } from "@/hooks/use-prime-shipments";
 import { supabase } from "@/lib/supabase";
+import type { PrimeAreaNorm } from "@/lib/prime/work";
 import { primeReturnsSummary, type PrimeReturnsGroup, type PrimeReturnsSummary } from "@/lib/prime/returns";
 
 const groupSchema = z
@@ -56,4 +57,13 @@ export function usePrimeReturns(enabled: boolean) {
 
     const summary = useMemo((): PrimeReturnsSummary | null => (query.data ? primeReturnsSummary(query.data, query.dataUpdatedAt) : null), [query.data, query.dataUpdatedAt]);
     return { summary, isPending: query.isPending, isError: query.isError, refetch: query.refetch };
+}
+
+/** How long delivery usually takes in each governorate over the last 30 days, by its code: what the late list compares with. */
+export function usePrimeAreaNorms(enabled: boolean): ReadonlyMap<string, PrimeAreaNorm> {
+    const { summary } = usePrimeReturns(enabled);
+    return useMemo(
+        () => new Map((summary?.areas ?? []).flatMap((a) => (a.governorate ? [[a.governorate, { delivered: a.parcels - a.returned, days: a.days }] as const] : []))),
+        [summary],
+    );
 }

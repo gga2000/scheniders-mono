@@ -4,7 +4,7 @@
 // phases with their minutes and ticks. Picking one starts it on its page.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronRight, Compass, EyeOff, X } from "lucide-react";
+import { Check, ChevronRight, Compass, EyeOff, Flame, X } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { useGuidePillBottom } from "./guide-setup-store";
@@ -25,13 +25,16 @@ export function GuideList({
     onPick,
     onHide,
     header,
+    streak = 0,
 }: {
     items: readonly GuideListItem[];
     left: number;
     onPick: (id: string) => void;
     onHide: () => void;
-    /** Sits above the phases: what Fermi has given back so far. */
-    header?: ReactNode;
+    /** Sits above the phases: today's step, and what Fermi has given back so far. */
+    header?: (close: () => void) => ReactNode;
+    /** Days in a row with a step done, through the trial; shown from two up. */
+    streak?: number;
 }) {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -70,7 +73,7 @@ export function GuideList({
                             <X className="h-4 w-4" aria-hidden="true" />
                         </button>
                     </div>
-                    {header}
+                    {header?.(() => setOpen(false))}
                     {items.map((item) => (
                         <button
                             key={item.id}
@@ -129,6 +132,12 @@ export function GuideList({
                 <span dir={dir}>
                     {t("guide.name")} · {t("guide.progressDone", { done, total: items.length })}
                 </span>
+                {streak > 1 && (
+                    <span className="inline-flex items-center gap-1 font-bold tabular-nums text-[#ffd29a]" title={`${streak} ${t("guide.day.streak")}`} data-testid="merchant-guide-streak">
+                        <Flame className="h-4 w-4" aria-hidden="true" />
+                        {streak}
+                    </span>
+                )}
                 <Compass className="h-4 w-4 text-[var(--nav-accent)]" aria-hidden="true" />
             </button>
         </div>

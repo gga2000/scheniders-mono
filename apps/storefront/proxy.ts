@@ -218,12 +218,19 @@ export function proxy(request: NextRequest) {
   // loads it on the store's own origin, so on a custom domain or subdomain it
   // must not be pushed under /s/<tenant>/ — that path does not exist, and the
   // merchant saw their store's 404 page instead of the page they were editing.
+  //
+  // Nothing in public/ lives under /s/, so a dot there is never a static file.
+  // Letting it through served any store's page on another store's origin
+  // (<shop a>.<root>/s/<shop b>/products/x.y), where shop B's tracking script
+  // could read shop A's shoppers. It takes the /s/ and store rules below.
   if (
     url.pathname.startsWith("/_next") ||
     url.pathname.startsWith("/api") ||
     url.pathname.startsWith(BOTID_ROUTE_PREFIX) ||
     isPreviewPath(url.pathname) ||
-    (url.pathname.includes(".") && !TENANT_ROOT_FILES.has(url.pathname))
+    (url.pathname.includes(".") &&
+      !url.pathname.startsWith("/s/") &&
+      !TENANT_ROOT_FILES.has(url.pathname))
   ) {
     return NextResponse.next();
   }

@@ -380,6 +380,11 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         set_mode_intro_open(false);
         setPreference(PREFERENCE_KEYS.EDITOR_MODE_INTRO_SEEN, true, 0);
     }, [setPreference]);
+    // Moving on to a page or a screen answers the intro too; left open, it
+    // sat on top of every screen's title.
+    const leave_mode_intro = useCallback((): void => {
+        if (mode_intro_open) dismiss_mode_intro();
+    }, [mode_intro_open, dismiss_mode_intro]);
     // A new shop doing the basics with the setup guide stays in Simple, sees
     // only the screens the basics need, and gets one voice: the guide.
     const setupMode = useGuideSetupActive();
@@ -800,6 +805,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
 
     const handleSelectSetting = useCallback(
         (id: SettingsSectionId): void => {
+            leave_mode_intro();
             // Health is hosted inside the Inspector rail's Health tab.
             // Clicking "Health" in the page tree just switches the rail
             // tab — no full-screen replacement.
@@ -844,7 +850,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 void _exhaustive;
             }
         },
-        [],
+        [leave_mode_intro],
     );
 
     const handleCloseSystemScreen = useCallback((): void => {
@@ -853,10 +859,11 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
 
     const handleSelectPage = useCallback(
         (page: Parameters<typeof builder.set_active_page>[0]): void => {
+            leave_mode_intro();
             set_system_screen(null);
             builder.set_active_page(page);
         },
-        [builder],
+        [builder, leave_mode_intro],
     );
 
     // Author a custom page's sections in the canvas (E4). Exits any system

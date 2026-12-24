@@ -41,10 +41,10 @@ export function DispatchActionBar({ selectedCount, shipping, primeLinked, withPr
     const handing = shipping && primeProgress && primeProgress.total > 0 ? primeProgress : null;
 
     return (
-        <div className="sticky bottom-4 z-30 flex flex-wrap items-center gap-2 overflow-hidden rounded-2xl md:flex-nowrap bg-[var(--ink)] px-3 py-2.5 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.45)]">
+        <div className="sticky bottom-4 z-30 flex flex-wrap whitespace-nowrap items-center gap-2 overflow-hidden rounded-2xl md:flex-nowrap bg-[var(--ink)] px-3 py-2.5 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.45)]">
             <bdi className="px-2 text-sm font-semibold">{t("printing.selectedCount", { count: selectedCount })}</bdi>
             {primeLinked && primeMoney && !none && (
-                <div data-prime-money className="flex items-center gap-4 border-l border-white/15 pl-4 text-xs">
+                <div data-prime-money className="flex items-center gap-3 border-l border-white/15 pl-3 text-xs min-[1400px]:gap-4 min-[1400px]:pl-4">
                     <span className="flex flex-col leading-tight">
                         <span className="text-white/60">{t("printing.prime.collect")}</span>
                         <b className="font-mono text-sm tabular-nums">{amountFormat.format(primeMoney.collect)}</b>
@@ -71,7 +71,7 @@ export function DispatchActionBar({ selectedCount, shipping, primeLinked, withPr
                     disabled={none}
                     className="flex h-10 items-center gap-2 rounded-xl border border-white/25 px-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
                 >
-                    <ClipboardList className="h-4 w-4" />
+                    <ClipboardList className="h-4 w-4 max-[1400px]:hidden" />
                     {t("packing.bar.pull")}
                 </button>
             )}
@@ -83,7 +83,7 @@ export function DispatchActionBar({ selectedCount, shipping, primeLinked, withPr
                     disabled={none}
                     className="flex h-10 items-center gap-2 rounded-xl border border-white/25 px-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
                 >
-                    <PackageCheck className="h-4 w-4" />
+                    <PackageCheck className="h-4 w-4 max-[1400px]:hidden" />
                     {t("packing.bar.start")}
                 </button>
             )}

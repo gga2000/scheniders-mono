@@ -24,6 +24,8 @@ const notice = vi.hoisted(() => ({ enabled: false, loaded: true, saving: false, 
 vi.mock("@/hooks/use-prime-failed-notice", () => ({ usePrimeFailedNotice: () => notice }));
 vi.mock("@/components/orders/card/prime-parcel-panel", () => ({ PrimeParcelPanel: () => <div data-testid="panel" /> }));
 
+vi.mock("@/hooks/use-prime-tickets", () => ({ usePrimeTicketChat: () => ({ isPending: false, isError: false, data: { open: true, messages: [] } }) }));
+
 import { PrimeProblemsTab } from "./prime-problems-tab";
 
 const NOW = Date.parse("2026-11-04T20:00:00Z");
@@ -83,7 +85,7 @@ function data(): PrimeBoardData {
         ["o3", order("o3", "مريم")],
         ["o4", order("o4", "سارة")],
     ]);
-    return { board: {} as PrimeBoard, views, orders, cash: new Map(), readAt: NOW };
+    return { board: {} as PrimeBoard, views, orders, cash: new Map(), paidBy: new Map(), readAt: NOW };
 }
 
 /** Opens a row's «…» menu, where every step other than the main button lives. */
@@ -152,7 +154,7 @@ describe("PrimeProblemsTab", () => {
         expect(postponed.querySelector("[data-prime-main]")?.getAttribute("data-prime-main")).toBe("whatsapp");
         openMenu(postponed);
         fireEvent.click(screen.getByText("Ask Prime"));
-        expect(ask).toHaveBeenCalledWith("o2");
+        expect(ask).toHaveBeenCalledWith("o2", undefined);
     });
 
     it("sends the failed-delivery warning by hand after showing the message, and shows when it went out", async () => {
@@ -270,5 +272,31 @@ describe("PrimeProblemsTab", () => {
         fireEvent.change(search, { target: { value: "1261103004" } });
         fireEvent.submit(search.closest("form") as HTMLFormElement);
         await waitFor(() => expect(screen.getByText("Parcel 1261103004")).toBeTruthy());
+    });
+
+    it("says the next step and why on each row, and lists today's calls with one tap for what the customer said", async () => {
+        const d = data();
+        const views = new Map(d.views);
+        views.set("o1", view({ status: "CNCL", stepCode: "RTN_WITHAGENT", returnReason: "NO_ANSWER" }));
+        views.set("o2", view({ status: "CNCL", stepCode: "RTN_WITHAGENT", returnReason: "DENIED" }));
+        render(<PrimeProblemsTab data={{ ...d, views }} onAskPrime={vi.fn()} />);
+        const refused = document.querySelector('[data-prime-problem="o2"]') as HTMLElement;
+        expect(refused.querySelector("[data-prime-next]")?.getAttribute("data-prime-next")).toBe("refused");
+        fireEvent.click(refused.querySelector("[data-prime-main]") as HTMLElement);
+        await waitFor(() => expect(mark).toHaveBeenCalledWith({ action: "handled", orderId: "o2", note: "The customer refused it, waiting for its return" }));
+        fireEvent.click(document.querySelector("[data-prime-calls]") as HTMLElement);
+        const calls = document.querySelectorAll("[data-prime-call]");
+        expect([...calls].map((c) => c.getAttribute("data-prime-call"))).toEqual(["o1"]);
+        fireEvent.click(calls[0].querySelector('[data-call-result="noAnswer"]') as HTMLElement);
+        await waitFor(() => expect(mark).toHaveBeenLastCalledWith({ action: "handled", orderId: "o1", note: "No answer" }));
+        expect(await screen.findByText("1 of 1 done")).toBeTruthy();
+    });
+
+    it("drafts the ticket that stops a delivery", () => {
+        const ask = vi.fn();
+        render(<PrimeProblemsTab data={data()} onAskPrime={ask} />);
+        openMenu(document.querySelector('[data-prime-problem="o1"]') as HTMLElement);
+        fireEvent.click(screen.getByText("Stop the delivery"));
+        expect(ask).toHaveBeenCalledWith("o1", { text: expect.stringContaining("Please stop delivering order"), subject: "UPDATE_STATUS_RQS" });
     });
 });
