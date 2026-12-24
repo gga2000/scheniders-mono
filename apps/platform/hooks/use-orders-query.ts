@@ -36,6 +36,8 @@ import { reportOrderError } from "@/lib/order-telemetry";
 import type { OrderListPreview } from "@/lib/orders/list-preview";
 import { freshAccessToken } from "@/lib/authed-fetch";
 import { resendUntilAnswered } from "@/lib/connection";
+import { inTurn } from "@/lib/order-turns";
+import { keepChange } from "@/lib/outbox";
 import { orderWriteErrorMessage } from "@/lib/order-status-guard";
 import { useLanguage } from "@/hooks/use-language";
 // Refetch trigger constants
@@ -938,6 +940,11 @@ export function useArchivedOrdersQuery(enabled: boolean = true) {
     });
 }
 
+/** The number staff know the order by, for a kept change (lib/outbox). */
+function orderLabel(rows: Order[] | undefined, orderId: string): string {
+    return rows?.find((o) => o.id === orderId)?.order_id ?? "";
+}
+
 /**
  * useUpdateOrderMutation - Optimistic update for order changes
  */
@@ -948,17 +955,20 @@ export function useUpdateOrderMutation() {
     return useMutation({
         mutationKey: [...ORDERS_LIST_MUTATION_KEY, "update"],
         mutationFn: async ({ orderId, updates, expectedVersion }: { orderId: string; updates: Partial<Order>; expectedVersion?: number }) => {
-            const data = await orderRepository.update(orderId, updates, expectedVersion);
+            const data = await inTurn(orderId, expectedVersion, (version) => orderRepository.update(orderId, updates, version));
             return { orderId, updates, data };
         },
         // Optimistic update - update cache immediately
-        onMutate: async ({ orderId, updates }) => {
+        onMutate: async ({ orderId, updates, expectedVersion }) => {
             diag.log(`[Diag:RQ:UpdateMut] onMutate orderId=${orderId} fields=${Object.keys(updates).join(',')}`);
             getOrderBatcher()?.markMutated(orderId);
             await cancelListFetches(queryClient, tenantId);
 
             // Snapshot current data to revert if the request fails
             const previousOrders = queryClient.getQueryData<Order[]>(orderKeys.lists());
+            const release = expectedVersion === undefined
+                ? undefined
+                : keepChange({ kind: "orderEdit", orderId, updates, expectedVersion }, orderLabel(previousOrders, orderId));
 
             // Optimistically update cache 
             queryClient.setQueryData<Order[]>(orderKeys.lists(), (old) => {
@@ -970,8 +980,9 @@ export function useUpdateOrderMutation() {
                 return updated;
             });
 
-            return { previousOrders };
+            return { previousOrders, release };
         },
+        onSettled: (_data, _error, _variables, context) => context?.release?.(),
         onSuccess: ({ orderId, data }) => {
             diag.log(`[Diag:RQ:UpdateMut] onSuccess orderId=${orderId}`);
             // Overwrite optimistic cache with actual server data to ensure consistency
@@ -1048,25 +1059,37 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
             /** A refund or replacement order (keepsReason): its reason survives the change. */
             keepReason?: boolean;
         }) => {
-            const data = await orderRepository.updateStatus(
+            const data = await inTurn(orderId, expectedVersion, (version) => orderRepository.updateStatus(
                 orderId,
                 status,
                 rejectionReason,
                 last_status_changed_by_name,
                 last_status_changed_by_avatar,
-                expectedVersion,
+                version,
                 rejectionReasonId,
                 keepReason
-            );
+            ));
             return { orderId, status, data };
         },
-        onMutate: async ({ orderId, status, rejectionReason, last_status_changed_by_name, last_status_changed_by_avatar, keepReason }) => {
+        onMutate: async ({ orderId, status, rejectionReason, rejectionReasonId, last_status_changed_by_name, last_status_changed_by_avatar, expectedVersion, keepReason }) => {
             const mutSeq = nextMutationSeq(orderId);
             diag.log(`[Diag:RQ:StatusMut] onMutate orderId=${orderId} status=${status} mutSeq=${mutSeq}`);
 
             // Only this row is snapshotted: a whole-array rollback would also
             // undo every realtime update other rows received meanwhile.
             const previousRow = queryClient.getQueryData<Order[]>(orderKeys.lists())?.find((o) => o.id === orderId);
+
+            const release = expectedVersion === undefined ? undefined : keepChange({
+                kind: "orderStatus",
+                orderId,
+                status,
+                rejectionReason,
+                rejectionReasonId,
+                keepReason,
+                changedByName: last_status_changed_by_name,
+                changedByAvatar: last_status_changed_by_avatar,
+                expectedVersion,
+            }, previousRow?.order_id ?? "");
 
             // Guard the row against our own write's echo (versions up to base+1);
             // the history trigger's base+2 write and later peer writes apply.
@@ -1099,8 +1122,9 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
                 return updated;
             });
 
-            return { previousRow, mutSeq };
+            return { previousRow, mutSeq, release };
         },
+        onSettled: (_data, _error, _variables, context) => context?.release?.(),
         onSuccess: ({ orderId, data }, variables, context) => {
             // This write landed, superseded or not: catch the caches up with it.
             // The delta merges through the batcher, whose guard keeps a newer
@@ -1264,6 +1288,9 @@ export async function catchUpAfterOwnWrite(
         .catch((err: unknown) => { diag.error("[Diag:RQ:CatchUp] search refresh failed", err); });
 }
 
+/** A new order with its form's key: without one, a repeat would be a second order. */
+type KeyedOrderInput = CreateOrderInput & { idempotency_key: string };
+
 /**
  * useCreateOrderMutation - Optimistic create
  */
@@ -1276,12 +1303,12 @@ export function useCreateOrderMutation() {
 
     return useMutation({
         mutationKey: [...ORDERS_LIST_MUTATION_KEY, "create"],
-        mutationFn: async (orderData: CreateOrderInput) => {
-            // One key for every try: a resend after a lost answer gets back
-            // the order the first try made, never a second one.
-            const keyed: CreateOrderInput = { ...orderData, idempotency_key: orderData.idempotency_key ?? crypto.randomUUID() };
+        // One key for every try: a resend after a lost answer gets back the
+        // order the first try made, never a second one. The form's date is not
+        // the server action's to set (useOrderCrud.createOrder writes it after).
+        mutationFn: async ({ custom_created_at: _date, ...orderData }: KeyedOrderInput) => {
             return resendUntilAnswered(async () => {
-                const result = await createOrderAction(keyed, await freshAccessToken());
+                const result = await createOrderAction(orderData, await freshAccessToken());
                 if (!result.success || !result.data) {
                     console.error("[createOrderMutation] Server action failed:", result.error);
                     throw new Error(result.error || "Failed to create order");
@@ -1289,7 +1316,9 @@ export function useCreateOrderMutation() {
                 return result.data;
             });
         },
-        onMutate: async (newOrder) => {
+        onMutate: async (variables) => {
+            const release = keepChange({ kind: "orderCreate", order: variables }, variables.customer_name);
+            const { custom_created_at: _date, ...newOrder } = variables;
             await cancelListFetches(queryClient, tenantId);
 
             const previousOrders = queryClient.getQueryData<Order[]>(orderKeys.lists());
@@ -1312,8 +1341,9 @@ export function useCreateOrderMutation() {
                 [optimisticOrder, ...(old || [])]
             );
 
-            return { previousOrders, tempId };
+            return { previousOrders, tempId, release };
         },
+        onSettled: (_data, _error, _variables, context) => context?.release(),
         onSuccess: (realOrder, _variables, context) => {
             // Replace the temporary optimistic order with the real server data.
             // A replayed create (same idempotency key) returns an order the

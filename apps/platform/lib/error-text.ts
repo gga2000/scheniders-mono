@@ -26,7 +26,7 @@ const KNOWN: ReadonlyArray<readonly [RegExp, string]> = [
     [/prime did not answer/i, "errorText.primeSilent"],
     [/\bAI (request|generation) failed/i, "errorText.aiFailed"],
     [/jwt|session (expired|missing|not found)|unauthori[sz]ed|not signed in|not authenticated/i, "errorText.session"],
-    [/row-level security|permission denied|not authori[sz]ed|forbidden|admins only|not allowed/i, "errorText.notAllowed"],
+    [/row-level security|permission denied|not authori[sz]ed|forbidden|admins only|not allowed|do not have permission/i, "errorText.notAllowed"],
     [/rate limit|too many|for security purposes/i, "errorText.tooMany"],
     [/duplicate key|already exists/i, "errorText.duplicate"],
     [/foreign key/i, "errorText.inUse"],

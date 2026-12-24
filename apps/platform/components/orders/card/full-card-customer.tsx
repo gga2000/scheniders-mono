@@ -43,6 +43,7 @@ export function FullCardCustomer({ m }: { m: OrderCardModel }) {
                 {/* Customer Name with sparkle for new */}
                 <motion.div
                     layoutId={getLayoutId(`order-name-${order.id}-${order.status}`)}
+                    data-name-line
                     className="flex items-center gap-2 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 rounded px-1 -ml-1 transition-colors"
                     onClick={(e) => {
                         e.stopPropagation();

@@ -10,7 +10,7 @@ import type { CreateOrderInput } from "@/types/order";
  * the first order instead of making a second one.
  */
 
-const H = vi.hoisted(() => ({ create: vi.fn() }));
+const H = vi.hoisted(() => ({ kept: [] as unknown[], released: 0, create: vi.fn() }));
 vi.mock("@/lib/supabase", async () =>
     (await import("@/lib/__fixtures__/recording-supabase")).recordingSupabaseModule());
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "t1" }) }));
@@ -18,6 +18,7 @@ vi.mock("@/app/actions/orders", () => ({ createOrderAction: H.create }));
 vi.mock("@/lib/authed-fetch", () => ({ freshAccessToken: async () => "token" }));
 // The real one starts Sentry, whose repeating timer never ends under fake time.
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: vi.fn() }));
+vi.mock("@/lib/outbox", () => ({ keepChange: (change: unknown) => { H.kept.push(change); return () => { H.released += 1; }; } }));
 vi.mock("@/hooks/use-toast", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
 import { useCreateOrderMutation } from "./use-orders-query";
@@ -25,13 +26,13 @@ import { useCreateOrderMutation } from "./use-orders-query";
 const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 );
-const input = { customer_name: "زبون", phone: "07701234567", items: [] } as unknown as CreateOrderInput;
+const input = { customer_name: "زبون", phone: "07701234567", items: [], idempotency_key: "form-key" } as unknown as CreateOrderInput & { idempotency_key: string };
 
-async function create() {
+async function create(over: Partial<CreateOrderInput> = {}) {
     const { result } = renderHook(() => useCreateOrderMutation(), { wrapper });
     let settled: PromiseSettledResult<unknown>[] = [];
     await act(async () => {
-        const saving = Promise.allSettled([result.current.mutateAsync(input)]);
+        const saving = Promise.allSettled([result.current.mutateAsync({ ...input, ...over })]);
         await vi.runAllTimersAsync();
         settled = await saving;
     });
@@ -56,9 +57,20 @@ describe("creating an order on a weak line", () => {
             .mockResolvedValue({ success: true, data: { id: "o1", order_id: "1" } });
         expect(await create()).toMatchObject({ status: "fulfilled", value: { id: "o1" } });
         const keys = H.create.mock.calls.map(([order]) => (order as CreateOrderInput).idempotency_key);
-        expect(keys).toHaveLength(3);
-        expect(keys[0]).toBeTruthy();
-        expect(new Set(keys).size).toBe(1);
+        expect(keys).toEqual(["form-key", "form-key", "form-key"]);
+    });
+
+    it("is kept on the device, its date included, until it is answered", async () => {
+        H.kept = [];
+        H.released = 0;
+        H.create.mockImplementation(async (order: object) => {
+            expect(H.released).toBe(0);
+            expect(order).not.toHaveProperty("custom_created_at");
+            return { success: true, data: { id: "o1", order_id: "1" } };
+        });
+        expect(await create({ custom_created_at: "2026-12-20" })).toMatchObject({ status: "fulfilled" });
+        expect(H.kept).toEqual([{ kind: "orderCreate", order: { ...input, custom_created_at: "2026-12-20" } }]);
+        expect(H.released).toBe(1);
     });
 
     it("does not repeat an order the server refused", async () => {
