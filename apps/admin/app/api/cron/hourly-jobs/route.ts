@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
+import { checkAlerts } from "@/lib/alert-check";
 import { checkBilling, type MissedBilling } from "@/lib/billing-check";
 import { requireCronAuth } from "@/lib/cron-auth";
 import { checkCustomWhatsappAge, type WaitingCustomWa } from "@/lib/custom-whatsapp-age";
@@ -34,7 +35,8 @@ const PROBLEM_WORDS: Record<JobProblem["problem"], string> = {
  * missed run reached no one), and each kind of mismatch the money check finds
  * (lib/money-check.ts; fee audit round 1: nothing re-checked the money), and
  * paid custom WhatsApp messages left waiting over three days on us or on Meta
- * (lib/custom-whatsapp-age.ts; security week E-05). It also removes the
+ * (lib/custom-whatsapp-age.ts; security week E-05), and new-order alerts that
+ * reached no phone or computer (lib/alert-check.ts; whole-app audit R-14). It also removes the
  * files of deleted shops that the delete itself did not get to
  * (lib/shop-delete-files.ts), and sends the ones that failed every try.
  * Round 15: the bell sends only failed runs, and
@@ -64,11 +66,12 @@ export async function GET(request: Request) {
   try {
     const supabase = createAdminClient();
     const nowMs = Date.now();
-    const [{ pausesNotLifted, jobs }, { trialsNotBilled, renewalsMissed }, moneyIssues, customWaWaiting, deletedShopFiles] = await Promise.all([
+    const [{ pausesNotLifted, jobs }, { trialsNotBilled, renewalsMissed }, moneyIssues, customWaWaiting, alertProblems, deletedShopFiles] = await Promise.all([
       part("jobs", checkHourlyJobs(supabase, nowMs), { pausesNotLifted: [], jobs: [] }),
       part("billing", checkBilling(supabase, nowMs), { trialsNotBilled: [], renewalsMissed: [] }),
       part("money", checkMoney(supabase), []),
       part("custom WhatsApp", checkCustomWhatsappAge(supabase, nowMs), []),
+      part("alerts", checkAlerts(supabase), []),
       part("deleted shop files", removeDeletedShopFiles(supabase, { limit: DELETED_SHOP_FILES_PER_RUN }), { removed: 0, left: 0, stuck: 0 }),
     ]);
     const moneyGroups = moneyFaultsByKind(moneyIssues);
@@ -98,6 +101,9 @@ export async function GET(request: Request) {
     }
     sendWaiting("Custom WhatsApp messages waiting over 3 days for us to submit them", "review", customWaWaiting);
     sendWaiting("Custom WhatsApp messages waiting over 3 days for Meta's answer", "at_meta", customWaWaiting);
+    for (const { kind, title, extra } of alertProblems) {
+      Sentry.captureException(new Error(title), { fingerprint: ["alerts-not-delivered", kind], extra });
+    }
     if (deletedShopFiles.stuck > 0) {
       Sentry.captureException(new Error(`Files of deleted shops failed to delete ${MAX_TRIES} times`), {
         fingerprint: ["deleted-shop-files-stuck"],
@@ -115,6 +121,7 @@ export async function GET(request: Request) {
       renewalsMissed: renewalsMissed.length,
       moneyIssues: moneyGroups.reduce((sum, group) => sum + group.issues.length, 0),
       customWaWaiting: customWaWaiting.length,
+      alertProblems: alertProblems.length,
       deletedShopFiles,
     });
   } catch (error) {

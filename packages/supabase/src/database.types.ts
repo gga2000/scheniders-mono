@@ -10502,6 +10502,7 @@ export type Database = {
           visitors: number
         }[]
       }
+      alert_delivery_problems: { Args: { p_now?: string }; Returns: Json }
       apply_store_config_v2_patch: {
         Args: {
           p_is_draft: boolean
