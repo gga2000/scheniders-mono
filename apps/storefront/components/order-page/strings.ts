@@ -35,7 +35,6 @@ export const S = {
   notHome: { ar: "ما راح تكون بالبيت؟", en: "Not going to be home?" },
   otherDay: { ar: "وصّله يوم ثاني", en: "Deliver another day" },
   otherPerson: { ar: "يستلمه غيري", en: "Someone else receives it" },
-  otherPersonNote: { ar: "اسم ورقم", en: "Name and number" },
   driverNote: { ar: "ملاحظة للمندوب", en: "A note for the driver" },
 
   // The door

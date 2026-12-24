@@ -2,7 +2,8 @@ import type { ShopperRequest } from "@scheniders/shared/order-page";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
-const piece = (l: { name: string; variant_name: string | null }) => (l.variant_name ? `${l.name} (${l.variant_name})` : l.name);
+/** "Linen dress (M)" */
+export const pieceName = (l: { name: string; variant_name: string | null }) => (l.variant_name ? `${l.name} (${l.variant_name})` : l.name);
 
 /** What the shopper asked for, as one sentence the shop can read or send on. */
 export function shopperRequestText(request: ShopperRequest, t: Translate, language: string): string {
@@ -18,7 +19,7 @@ export function shopperRequestText(request: ShopperRequest, t: Translate, langua
         }
         case "exchange": {
             const { back, want, reason, note } = request.details;
-            const line = t("orders.shopperRequest.text.exchange", { back: piece(back), want: piece(want), reason: t(`orders.shopperRequest.reason.${reason}`) });
+            const line = t("orders.shopperRequest.text.exchange", { back: pieceName(back), want: pieceName(want), reason: t(`orders.shopperRequest.reason.${reason}`) });
             return note ? `${line} ${note}` : line;
         }
         case "problem": {

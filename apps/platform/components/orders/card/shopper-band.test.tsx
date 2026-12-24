@@ -13,7 +13,9 @@ vi.mock("@/hooks/use-shopper-request-board", () => ({
     },
 }));
 vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => state.can }) }));
-vi.mock("../shopper-requests", () => ({ ShopperRequests: () => <div data-testid="answer" /> }));
+vi.mock("@/hooks/use-shopper-requests", () => ({ useShopperRequests: () => ({ data: state.rows }) }));
+vi.mock("../shopper-request-answer", () => ({ ShopperRequestAnswer: () => <div data-testid="answer" /> }));
+vi.mock("../shopper-tell-button", () => ({ ShopperTellButton: () => <div data-testid="whatsapp" /> }));
 
 import { ShopperBand } from "./shopper-band";
 
@@ -42,10 +44,25 @@ describe("ShopperBand", () => {
         expect(band("waiting")?.textContent).toContain("leave it with the guard");
         fireEvent.click(screen.getByRole("button"));
         expect(screen.getByTestId("answer")).not.toBeNull();
+        // The words stay on top while the answer is written.
+        expect(band("answering")?.textContent).toContain("leave it with the guard");
+        expect(screen.queryByTestId("whatsapp")).toBeNull();
         // Answered: the order waits for nothing, the WhatsApp step stays open.
+        state.rows = [row({ status: "done", reply: "tomorrow at noon" })];
         view.rerender(<ShopperBand order={order({ status: "delivered", shopper_request: null })} />);
-        expect(screen.getByTestId("answer")).not.toBeNull();
-        expect(band("waiting")).toBeNull();
+        expect(screen.queryByTestId("answer")).toBeNull();
+        expect(screen.getByTestId("whatsapp")).not.toBeNull();
+        expect(band("answering")?.textContent).toContain("orders.shopperRequest.youSaid");
+        fireEvent.click(screen.getByRole("button"));
+        expect(document.querySelector("[data-shopper-band]")).toBeNull();
+    });
+
+    it("shows a swap as what comes back and what goes out", () => {
+        const piece = (name: string, variant_name: string) => ({ product_id: "p1", variant_id: variant_name, name, variant_name, price: 38000 });
+        state.rows = [row({ kind: "exchange", details: { back: piece("Dress", "M"), want: piece("Dress", "L"), reason: "small" } })];
+        render(<ShopperBand order={order({ status: "delivered", shopper_request: "exchange" })} />);
+        expect(band("waiting")?.textContent).toContain("Dress (M)");
+        expect(band("waiting")?.textContent).toContain("Dress (L)");
     });
 
     it("still shows the kind when the words are not read yet", () => {

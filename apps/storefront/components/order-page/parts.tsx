@@ -10,40 +10,49 @@ import { cn } from "@scheniders/sections/helpers/utils";
 import type { OrderPageError } from "@/lib/order-page-view";
 import { ERROR_LINE } from "./strings";
 
-/** One thing the shopper can do, as a full-width row. */
-export function ActionRow({
-  icon,
-  label,
-  note,
-  locale,
-  onClick,
-  quiet = false,
-}: {
+export interface Action {
   icon: string;
   label: string;
   note?: string;
-  locale: LocaleCode;
   onClick: () => void;
-  /** The way out (cancel): plain text weight, no filled icon. */
-  quiet?: boolean;
-}) {
+}
+
+/** What the shopper can do here: tiles side by side, or one full-width row when it is a single thing. */
+export function Actions({ actions, locale }: { actions: readonly Action[]; locale: LocaleCode }) {
+  if (actions.length === 0) return null;
+  if (actions.length === 1) return <ActionRow {...actions[0]} locale={locale} />;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex min-h-[56px] w-full items-center gap-3 px-4 py-2 transition-colors duration-bk-fast active:bg-bk-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-bk-focus motion-reduce:transition-none",
-        readingRowClass(locale),
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-bk-pill", quiet ? "text-bk-danger" : "bg-bk-ink/[0.06] text-bk-ink")}
-      >
-        <MaterialIcon name={icon} className="text-xl" />
-      </span>
+    <div className={cn("flex flex-wrap gap-2.5", readsRtl(locale) && "flex-row-reverse")}>
+      {actions.map((a) => (
+        <button key={a.label} type="button" onClick={a.onClick} className={cn(ACTION, "flex min-h-[112px] grow flex-col items-center justify-start gap-2 px-2 py-3.5 text-center", actions.length === 3 ? "basis-[30%]" : "basis-[45%]")}>
+          <ActionIcon name={a.icon} />
+          <span className="text-balance font-bk-body text-sm font-bold leading-snug">
+            {a.label}
+            {a.note ? <span className="block text-[13px] font-normal text-bk-ink-soft">{a.note}</span> : null}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const ACTION =
+  "rounded-bk-card border-bk border-bk-divider bg-bk-surface text-bk-ink transition-[transform,background-color] duration-bk-fast active:scale-[0.98] active:bg-bk-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus motion-reduce:transition-none";
+
+function ActionIcon({ name }: { name: string }) {
+  return (
+    <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-bk-pill bg-bk-ink/[0.06]">
+      <MaterialIcon name={name} className="text-[22px]" />
+    </span>
+  );
+}
+
+function ActionRow({ icon, label, note, locale, onClick }: Action & { locale: LocaleCode }) {
+  return (
+    <button type="button" onClick={onClick} className={cn(ACTION, "flex min-h-[64px] w-full items-center gap-3 px-4 py-2.5", readingRowClass(locale))}>
+      <ActionIcon name={icon} />
       <span className={cn("min-w-0 flex-1", readingTextClass(locale))}>
-        <span className={cn("block font-bk-body text-[15px] font-bold", quiet && "text-bk-danger")}>{label}</span>
+        <span className="block font-bk-body text-[15px] font-bold">{label}</span>
         {note ? <span className="block font-bk-body text-[13px] text-bk-ink-soft">{note}</span> : null}
       </span>
       <MaterialIcon name={readsRtl(locale) ? "chevron_left" : "chevron_right"} className="shrink-0 text-xl text-bk-ink-faint" />

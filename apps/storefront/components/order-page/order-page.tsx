@@ -14,11 +14,12 @@ import type { OrderPageData, OrderPageError, OrderPageOrder } from "@/lib/order-
 import { CancelForm, NotHomeForm, ProblemForm } from "./ask-forms";
 import { AddressForm, PhoneForm } from "./contact-forms";
 import { DoorCard } from "./door-card";
-import { ActionRow, SubmitRow, type Say } from "./parts";
+import { Journey } from "./journey";
+import { Actions, SubmitRow, type Say } from "./parts";
 import { AddForm, ExchangeForm, SwapForm } from "./piece-forms";
 import { LineImage } from "./product-picker";
 import { Sheet } from "./sheet";
-import { REQUEST_LABEL, S, STEP_NAMES } from "./strings";
+import { REQUEST_LABEL, S } from "./strings";
 import { useOrderPage } from "./use-order-page";
 
 type Panel = "address" | "phone" | "swap" | "add" | "cancel" | "door" | "exchange" | "problem" | NotHomeDetails["choice"];
@@ -41,28 +42,35 @@ const SAVES: ReadonlySet<OrderPageAction["action"]> = new Set(["confirm", "addre
 
 const CARD = "overflow-hidden rounded-bk-card border-bk border-bk-divider bg-bk-surface text-bk-ink";
 
-/** Four steps, named, the reached ones filled. */
-function Steps({ index, locale, t }: { index: number; locale: LocaleCode; t: Say }) {
+function Detail({ icon, label, value, locale, ltr = false }: { icon: string; label: string; value: string; locale: LocaleCode; ltr?: boolean }) {
   return (
-    <ol className={cn("mt-4 flex gap-1.5", readingRowClass(locale))}>
-      {STEP_NAMES.map((name, i) => (
-        <li key={name.en} aria-current={i === index ? "step" : undefined} className="min-w-0 flex-1 text-center">
-          <span aria-hidden="true" className={cn("block h-1.5 rounded-bk-pill", i <= index ? "bg-bk-ink" : "bg-bk-ink/15")} />
-          <span className={cn("mt-1.5 block font-bk-body text-[12px] leading-tight", i === index ? "font-bold text-bk-ink" : "text-bk-ink-soft")}>{t(name)}</span>
-        </li>
-      ))}
-    </ol>
+    <div className={cn("flex items-center gap-3 py-3", readingRowClass(locale))}>
+      <MaterialIcon name={icon} className="shrink-0 text-xl text-bk-ink-soft" />
+      <div className={cn("min-w-0 flex-1", readingTextClass(locale))}>
+        <p className="font-bk-body text-[13px] text-bk-ink-soft">{label}</p>
+        <p className={cn("text-pretty font-bk-body text-base font-bold", ltr && "tabular-nums")}>{ltr ? <bdi dir="ltr">{value}</bdi> : value}</p>
+      </div>
+    </div>
   );
 }
 
-const STEP: Partial<Record<OrderPageOrder["stage"], number>> = { placed: 0, awaiting_confirmation: 0, no_response: 0, confirmed: 1, shipped: 2, delivered: 3 };
-
-function Detail({ label, value, locale, ltr = false }: { label: string; value: string; locale: LocaleCode; ltr?: boolean }) {
+/** What the shopper told the shop, and what came back: waiting, agreed, or not. */
+function RequestRow({ request: r, locale, t }: { request: OrderPageOrder["requests"][number]; locale: LocaleCode; t: Say }) {
+  const side = readingTextClass(locale);
   return (
-    <div className={cn("py-3", readingTextClass(locale))}>
-      <p className="font-bk-body text-[13px] text-bk-ink-soft">{label}</p>
-      <p className={cn("font-bk-body text-base font-bold", ltr && "tabular-nums")}>{ltr ? <bdi dir="ltr">{value}</bdi> : value}</p>
-    </div>
+    <li className={cn("flex items-start gap-3 p-4", readingRowClass(locale))}>
+      <span
+        aria-hidden="true"
+        className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-bk-pill", r.status === "done" ? "bg-bk-success/15 text-bk-success" : "bg-bk-ink/[0.06]")}
+      >
+        <MaterialIcon name={r.status === "open" ? "schedule" : r.status === "done" ? "check_circle" : "info"} className="text-[22px]" />
+      </span>
+      <span className={cn("min-w-0 flex-1 font-bk-body", side)}>
+        <span className="block text-[15px] font-bold">{t(REQUEST_LABEL[r.kind])}</span>
+        <span className="block text-[13px] text-bk-ink-soft">{t(r.kind === "problem" && r.status !== "open" ? S.answered : S[r.status])}</span>
+        {r.reply ? <span className="mt-2 block rounded-bk-input bg-bk-surface-alt px-3 py-2 text-sm">{r.reply}</span> : null}
+      </span>
+    </li>
   );
 }
 
@@ -117,7 +125,6 @@ export function OrderPage({
     : confirmed
       ? { title: t(S.confirmed), body: t(S.confirmedBody) }
       : narratives[order.stage];
-  const step = STEP[order.stage];
   const address = order.address
     ? shopperAddressLine(order.address.governorate ? governorateLabel(order.address.governorate, locale) : "", order.address.city, order.address.details)
     : null;
@@ -156,12 +163,12 @@ export function OrderPage({
             {hero.title}
           </p>
           <p className={cn("mt-1 text-pretty font-bk-body text-[15px] text-bk-ink-soft", side)}>{hero.body}</p>
-          {step !== undefined ? <Steps index={step} locale={locale} t={t} /> : null}
+          <Journey stage={order.stage} locale={locale} t={t} />
           {can.confirm && address ? (
             <div className="mt-4">
               <div className="divide-y divide-bk-divider rounded-bk-card bg-bk-surface px-4">
-                <Detail label={t(S.yourPhone)} value={order.phone} locale={locale} ltr />
-                <Detail label={t(S.yourAddress)} value={address} locale={locale} />
+                <Detail icon="call" label={t(S.yourPhone)} value={order.phone} locale={locale} ltr />
+                <Detail icon="location_on" label={t(S.yourAddress)} value={address} locale={locale} />
                 <div className={cn("flex items-baseline justify-between gap-3 py-3", readingRowClass(locale))}>
                   <span className="font-bk-body text-[13px] text-bk-ink-soft">{t(S.payAtDoor)}</span>
                   <span className="font-bk-display text-xl font-black tabular-nums">
@@ -187,14 +194,7 @@ export function OrderPage({
             <h2 className={cn("mb-2 font-bk-display text-lg font-black", side)}>{t(S.requests)}</h2>
             <ul className={cn(CARD, "divide-y divide-bk-divider")}>
               {order.requests.map((r) => (
-                <li key={r.created_at + r.kind} className={cn("flex items-start gap-3 p-4", readingRowClass(locale))}>
-                  <MaterialIcon name={r.status === "open" ? "schedule" : r.status === "done" ? "check_circle" : "info"} className="shrink-0 text-2xl" />
-                  <span className={cn("min-w-0 flex-1 font-bk-body", side)}>
-                    <span className="block text-[15px] font-bold">{t(REQUEST_LABEL[r.kind])}</span>
-                    <span className="block text-[13px] text-bk-ink-soft">{t(r.kind === "problem" && r.status !== "open" ? S.answered : S[r.status])}</span>
-                    {r.reply ? <span className="mt-1 block text-sm">{r.reply}</span> : null}
-                  </span>
-                </li>
+                <RequestRow key={r.created_at + r.kind} request={r} locale={locale} t={t} />
               ))}
             </ul>
           </section>
@@ -220,34 +220,53 @@ export function OrderPage({
         {can.not_home ? (
           <section>
             <h2 className={cn("mb-2 font-bk-display text-lg font-black", side)}>{t(S.notHome)}</h2>
-            <div className={cn(CARD, "divide-y divide-bk-divider")}>
-              <ActionRow icon="calendar_month" label={t(S.otherDay)} locale={locale} onClick={() => open("other_day")} />
-              <ActionRow icon="person" label={t(S.otherPerson)} note={t(S.otherPersonNote)} locale={locale} onClick={() => open("other_person")} />
-              <ActionRow icon="edit_note" label={t(S.driverNote)} locale={locale} onClick={() => open("driver_note")} />
-            </div>
+            <Actions
+              locale={locale}
+              actions={[
+                { icon: "calendar_month", label: t(S.otherDay), onClick: () => open("other_day") },
+                { icon: "person", label: t(S.otherPerson), onClick: () => open("other_person") },
+                { icon: "edit_note", label: t(S.driverNote), onClick: () => open("driver_note") },
+              ]}
+            />
           </section>
         ) : null}
 
         {can.edit ? (
           <section>
             <h2 className={cn("font-bk-display text-lg font-black", side)}>{t(S.change)}</h2>
-            <p className={cn("mb-2 font-bk-body text-[13px] text-bk-ink-soft", side)}>{t(S.editUntil)}</p>
-            <div className={cn(CARD, "divide-y divide-bk-divider")}>
-              <ActionRow icon="location_on" label={t(S.changeAddress)} locale={locale} onClick={() => open("address")} />
-              {can.phone ? <ActionRow icon="call" label={t(S.changePhone)} locale={locale} onClick={() => open("phone")} /> : null}
-              {order.lines.some((l) => l.can_swap) ? <ActionRow icon="straighten" label={t(S.swap)} locale={locale} onClick={() => open("swap")} /> : null}
-              <ActionRow icon="add" label={t(S.add)} note={t(S.addNote)} locale={locale} onClick={() => open("add")} />
-              {can.cancel ? <ActionRow icon="close" label={t(S.cancel)} locale={locale} onClick={() => open("cancel")} quiet /> : null}
-            </div>
+            <p className={cn("mb-2.5 font-bk-body text-[13px] text-bk-ink-soft", side)}>{t(S.editUntil)}</p>
+            <Actions
+              locale={locale}
+              actions={[
+                { icon: "location_on", label: t(S.changeAddress), onClick: () => open("address") },
+                ...(can.phone ? [{ icon: "call", label: t(S.changePhone), onClick: () => open("phone") }] : []),
+                ...(order.lines.some((l) => l.can_swap) ? [{ icon: "straighten", label: t(S.swap), onClick: () => open("swap") }] : []),
+                { icon: "add", label: t(S.add), note: t(S.addNote), onClick: () => open("add") },
+              ]}
+            />
+            {can.cancel ? (
+              <button
+                type="button"
+                onClick={() => open("cancel")}
+                className={cn(
+                  "mx-auto mt-2 flex min-h-11 items-center gap-1.5 rounded-bk-pill px-4 font-bk-body text-sm font-bold text-bk-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus",
+                  readingRowClass(locale),
+                )}
+              >
+                <MaterialIcon name="close" className="text-lg" />
+                {t(S.cancel)}
+              </button>
+            ) : null}
           </section>
         ) : null}
 
-        {can.exchange || can.problem ? (
-          <div className={cn(CARD, "divide-y divide-bk-divider")}>
-            {can.exchange ? <ActionRow icon="cached" label={t(S.exchange)} note={t(S.exchangeNote)} locale={locale} onClick={() => open("exchange")} /> : null}
-            {can.problem ? <ActionRow icon="error" label={t(S.problem)} note={t(S.problemNote)} locale={locale} onClick={() => open("problem")} /> : null}
-          </div>
-        ) : null}
+        <Actions
+          locale={locale}
+          actions={[
+            ...(can.exchange ? [{ icon: "cached", label: t(S.exchange), note: t(S.exchangeNote), onClick: () => open("exchange") }] : []),
+            ...(can.problem ? [{ icon: "error", label: t(S.problem), note: t(S.problemNote), onClick: () => open("problem") }] : []),
+          ]}
+        />
 
         <section>
           <h2 className={cn("mb-2 font-bk-display text-lg font-black", side)}>{t(S.receipt)}</h2>
@@ -275,8 +294,8 @@ export function OrderPage({
           </div>
           {!can.confirm && address ? (
             <div className={cn(SOFT_RECEIPT, "mt-3 divide-y divide-bk-divider px-4")}>
-              <Detail label={t(S.yourPhone)} value={order.phone} locale={locale} ltr />
-              <Detail label={t(S.yourAddress)} value={address} locale={locale} />
+              <Detail icon="call" label={t(S.yourPhone)} value={order.phone} locale={locale} ltr />
+              <Detail icon="location_on" label={t(S.yourAddress)} value={address} locale={locale} />
             </div>
           ) : null}
           {order.level === "view" ? <p className={cn("mt-3 font-bk-body text-[13px] text-bk-ink-soft", side)}>{t(S.viewOnly)}</p> : null}

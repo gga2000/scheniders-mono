@@ -26,12 +26,15 @@ import { freshAccessToken } from "@/lib/authed-fetch";
 export function ReplaceEntry({
     order,
     label,
+    className,
     wanted,
     onCreated,
 }: {
     order: Order;
     /** The button's words; «استبدال» without it. */
     label?: string;
+    /** Another look for the button. */
+    className?: string;
     /** The swap the shopper asked for on their order page: the sheet opens filled with it. */
     wanted?: { back: ExchangeDetails["back"]; want: ExchangeDetails["want"] };
     onCreated?: (replacementOrderId: string) => Promise<void> | void;
@@ -93,7 +96,7 @@ export function ReplaceEntry({
                 onClick={() => setOpen(true)}
                 disabled={!data || nothingLeft || !!data.blocked}
                 title={error ? t("replace.error") : data?.blocked ? t(AFTER_SALE_BLOCK_TEXT[data.blocked]) : undefined}
-                className="flex h-8 items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-medium text-violet-700 transition-all hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300"
+                className={className ?? "flex h-8 items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-medium text-violet-700 transition-all hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300"}
             >
                 <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
                 {label ?? t("orderDetail.replace")}
