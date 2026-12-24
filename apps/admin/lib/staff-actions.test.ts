@@ -107,6 +107,16 @@ describe("staffActionText", () => {
 });
 
 // Round 11: the details column showed a look's session_id, a uuid nobody can read.
+describe("staff pay marked as paid", () => {
+  const details = { month: "2026-11", person: "Noor", person_id: "a0000000-0000-4000-8000-000000000002", amount_iqd: 48_000, payment_id: "b0000000-0000-4000-8000-000000000001" };
+
+  it("says who, which month and how much, once", () => {
+    expect(staffActionText("staff_pay_marked_paid", details)).toBe("Marked Noor's Nov 2026 pay as paid: 48,000 IQD");
+    expect(staffActionText("staff_pay_paid_undone", details)).toBe("Took back the paid mark on Noor's Nov 2026 pay: 48,000 IQD");
+    expect(staffLogSummary("staff_pay_marked_paid", details)).toBeNull();
+  });
+});
+
 describe("staffLogSummary", () => {
   it("shows up to two plain values in words", () => {
     expect(staffLogSummary("any_step", { days: 7 })).toBe("Days: 7");

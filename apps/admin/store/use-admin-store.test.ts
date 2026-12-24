@@ -7,7 +7,7 @@ vi.stubGlobal("localStorage", {
   setItem: (key: string, value: string) => void memory.set(key, value),
   removeItem: (key: string) => void memory.delete(key),
 });
-const { merchantFiltersOn, useAdminStore } = await import("./use-admin-store");
+const { merchantFilterCount, useAdminStore } = await import("./use-admin-store");
 
 /*
  * Ticks survived a search. Tick #100095, search "100012", tick it: the list
@@ -129,13 +129,20 @@ describe("the view Merchants opens on", () => {
  * "No merchants yet. Merchants will appear here once they sign up", as if
  * there were none at all: the date range did not count as a filter.
  */
-describe("merchantFiltersOn", () => {
+describe("merchantFilterCount", () => {
   beforeEach(() => store().clearFilters());
 
   it("is off with no filter, and the search alone does not count", () => {
-    expect(merchantFiltersOn(store())).toBe(false);
+    expect(merchantFilterCount(store())).toBe(0);
     store().setSearchQuery("kut");
-    expect(merchantFiltersOn(store())).toBe(false);
+    expect(merchantFilterCount(store())).toBe(0);
+  });
+
+  it("counts each filter once, a date range with both its days too", () => {
+    store().setPlanFilter("growth");
+    store().setCityFilter("baghdad");
+    store().setDateRange({ from: "2026-11-18", to: "2026-11-20" });
+    expect(merchantFilterCount(store())).toBe(3);
   });
 
   it.each([
@@ -149,8 +156,8 @@ describe("merchantFiltersOn", () => {
     ["a date range's last day", () => store().setDateRange({ from: null, to: "2026-11-18" })],
   ])("is on with %s, and off again once the filters are cleared", (_name, set) => {
     set();
-    expect(merchantFiltersOn(store())).toBe(true);
+    expect(merchantFilterCount(store())).toBe(1);
     store().clearFilters();
-    expect(merchantFiltersOn(store())).toBe(false);
+    expect(merchantFilterCount(store())).toBe(0);
   });
 });

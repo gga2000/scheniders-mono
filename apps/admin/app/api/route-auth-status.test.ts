@@ -218,6 +218,14 @@ describe("genuine errors behind a passed guard still surface as 500", () => {
     const res = await GET(req("/api/team", "GET", `Bearer ${TOKENS.valid}`));
     expect(res.status).toBe(500);
   });
+
+  it("GET /api/staff-pay: a database error is a 500, never a month of zeros", async () => {
+    dbResult = { data: null, error: { code: "57014", message: "statement timeout" } };
+    const { GET } = await import("./staff-pay/route");
+    const res = await GET(req("/api/staff-pay", "GET", `Bearer ${TOKENS.valid}`));
+    expect(res.status).toBe(500);
+    expect(await res.json()).not.toHaveProperty("people");
+  });
 });
 
 describe("requireAdminFromRequest (bearer or cookie transport)", () => {
