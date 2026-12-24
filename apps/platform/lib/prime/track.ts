@@ -135,7 +135,6 @@ export function primeTrack(view: PrimeTrackInput): PrimeTrack {
 
 /** The "in transit" Prime row's buckets: each open parcel is in exactly one. */
 export type PrimeBucket = "on_way" | "postponed" | "needs_you" | "returning";
-export const PRIME_BUCKETS: readonly PrimeBucket[] = ["on_way", "postponed", "needs_you", "returning"];
 
 /** What the "in transit" Prime row can filter the list to: a bucket, or parcels stuck 3+ days. */
 export type PrimeRowFilter = PrimeBucket | "stuck";

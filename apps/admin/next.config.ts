@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
-  transpilePackages: ["@scheniders/shared", "@scheniders/supabase", "@scheniders/ui"],
+  transpilePackages: ["@scheniders/shared", "@scheniders/ui"],
   // Staff and shop pictures are uploads of any size; ThumbImg asks for them at
   // the size they are shown. Only our own public storage goes through here.
   images: {

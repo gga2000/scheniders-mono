@@ -31,7 +31,6 @@ import type { CreateOrderInput } from "@/types/order";
 import { shouldApplyRealtimeUpdate, toListRow, type RealtimeBatcher } from "@/lib/realtime-batcher";
 import { resolveStaleContacted } from "@/hooks/use-auto-no-response";
 import { belongsInWindow, windowCacheKey, type OrderWindow } from "@/lib/order-window";
-import { FutureOrderDateError } from "@/lib/order-date-guard";
 import { reportOrderError } from "@/lib/order-telemetry";
 import type { OrderListPreview } from "@/lib/orders/list-preview";
 import { freshAccessToken } from "@/lib/authed-fetch";
@@ -40,11 +39,6 @@ import { inTurn } from "@/lib/order-turns";
 import { keepChange } from "@/lib/outbox";
 import { orderWriteErrorMessage } from "@/lib/order-status-guard";
 import { useLanguage } from "@/hooks/use-language";
-// Refetch trigger constants
-export const orderRefetchTriggers = {
-    appReopen: "appReopen",
-    realtimeReconnect: "realtimeReconnect",
-} as const;
 
 // Query keys for cache management
 export const orderKeys = {
