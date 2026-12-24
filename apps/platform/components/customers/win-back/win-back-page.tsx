@@ -10,6 +10,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { WinBackDesk } from "./win-back-desk";
 import { CARD, DISPLAY } from "./win-back-look";
+import { WinBackWaiting } from "./win-back-waiting";
 
 /**
  * «رجّع زباينك» (board pick A «the desk», Ali 24 Dec): today's 20 quiet
@@ -62,9 +63,5 @@ function WinBackLoaded() {
             </div>
         );
     }
-    return (
-        <div aria-busy="true" className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)_250px] 2xl:grid-cols-[360px_minmax(0,1fr)_300px]">
-            {[0, 1, 2].map((i) => <div key={i} className="h-[560px] animate-pulse rounded-[22px] bg-foreground/[0.05]" />)}
-        </div>
-    );
+    return <WinBackWaiting />;
 }
