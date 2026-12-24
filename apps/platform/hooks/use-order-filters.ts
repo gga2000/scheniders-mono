@@ -174,12 +174,19 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
     // TOGETHER, so no render pairs one window's rows with another's coverage,
     // or shows the preview beside a list that already covers the window.
     const snapshot = useMemo(() => ({ orders, loadedWindowKey, preview, inTransit }), [orders, loadedWindowKey, preview, inTransit]);
-    const deferredSnapshot = useDeferredValue(snapshot);
+    const heldSnapshot = useDeferredValue(snapshot);
+    // The first rows are not deferred: only placeholders are on screen, and
+    // drawing the whole page around them once more kept the rows waiting.
+    const nothingShown = heldSnapshot.orders.length === 0 && !heldSnapshot.preview;
+    const deferredSnapshot = nothingShown ? snapshot : heldSnapshot;
     const deferredOrders = deferredSnapshot.orders;
     const deferredInTransit = deferredSnapshot.inTransit;
     const deferredSearchResults = useDeferredValue(searchResults);
     const deferredResultsAreSearch = useDeferredValue(resultsAreSearch);
-    const deferredFilters = useDeferredValue(filters);
+    // Read together with the rows: the saved filter lands just before them, and
+    // the opening filter would hide every one of the first rows.
+    const heldFilters = useDeferredValue(filters);
+    const deferredFilters = nothingShown ? filters : heldFilters;
 
     // =============================================
     // DERIVED COMPUTATIONS

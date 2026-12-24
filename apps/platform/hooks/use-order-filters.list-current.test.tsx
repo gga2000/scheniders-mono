@@ -41,3 +41,23 @@ describe("listIsCurrent: the list on screen answers the filter", () => {
         expect(listIsCurrent([], todayKey, [])).toBe(true);
     });
 });
+
+describe("the first rows", () => {
+    it("are in the very render they arrive in, under the saved filter that landed with them", () => {
+        const seen: number[] = [];
+        const opening: OrderFilters = { dateFrom: "2026-10-01", dateTo: "2026-10-01" };
+        const saved: OrderFilters = { dateFrom: "2026-11-10", dateTo: "2026-11-16" };
+        const none: Order[] = [];
+        const rows = [row("a", "2026-11-14T09:00:00Z")];
+        const { rerender } = renderHook(
+            ({ orders, filters, loadedWindowKey }: { orders: Order[]; filters: OrderFilters; loadedWindowKey: string | null }) => {
+                const hook = useOrderFilters({ orders, searchResults: null, filters, setFilters: vi.fn(), clearFilters: vi.fn(), loadedWindowKey });
+                seen.push(hook.filteredOrders.length);
+            },
+            { initialProps: { orders: none, filters: opening, loadedWindowKey: null as string | null } },
+        );
+        seen.length = 0;
+        rerender({ orders: rows, filters: saved, loadedWindowKey: weekKey });
+        expect(seen[0]).toBe(1);
+    });
+});
