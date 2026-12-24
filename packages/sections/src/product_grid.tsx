@@ -27,6 +27,7 @@ import { CatalogGrid } from "./helpers/catalog-grid";
 import { CatalogCard } from "./helpers/catalog-card";
 import { EditorialCard } from "./helpers/editorial-card";
 import { ShowroomCard, ProductList } from "./helpers/showroom-card";
+import { lookGrid } from "./looks";
 import { ProductRow } from "./product_grid.row";
 import { resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { chromeString } from "./helpers/chrome-strings";
@@ -163,6 +164,9 @@ const schema = z.object({
    * from the grid, never badged.
    */
   low_stock_threshold: z.number().int().positive().optional(),
+  /** A store template's own drawing of this section (looks/). Set by the
+   *  template; an unknown id draws the section's own layout. */
+  look_id: z.string().optional().catch(undefined),
 });
 
 type Props = z.infer<typeof schema>;
@@ -417,6 +421,9 @@ function ProductGridRender({
     );
   }
 
+  // A store template's own card and grid (looks/), over the same catalogue.
+  const look = lookGrid(props.look_id);
+
   // ---- price_pill branch ------------------------------------------------
   // Separate early return so the "standard" branch below stays byte-for-byte
   // identical for every existing store (card_style defaults to "standard").
@@ -424,11 +431,12 @@ function ProductGridRender({
     props.card_style === "price_pill" ||
     props.card_style === "catalog" ||
     props.card_style === "editorial" ||
-    props.card_style === "showroom"
+    props.card_style === "showroom" ||
+    look
   ) {
-    const catalogCards = props.card_style === "catalog";
-    const editorialCards = props.card_style === "editorial";
-    const showroomCards = props.card_style === "showroom";
+    const catalogCards = !look && props.card_style === "catalog";
+    const editorialCards = !look && props.card_style === "editorial";
+    const showroomCards = !look && props.card_style === "showroom";
     const eyebrow = resolveI18n(props.eyebrow_i18n, locale);
     const subheading = resolveI18n(props.subheading_i18n, locale);
     const seeAllLabel = resolveI18n(props.see_all_label_i18n, locale);
@@ -439,11 +447,13 @@ function ProductGridRender({
     const pageSize = props.query?.limit;
     // The directions' own cards (catalogue, editorial, showroom) are laid
     // out by this grid; price_pill grids keep their frozen markup.
-    const ownCards = catalogCards || editorialCards || showroomCards;
+    const ownCards = catalogCards || editorialCards || showroomCards || look !== null;
     // Editorial cards are tall photos: four across at most, so a shelf of
     // eight fills two rows. Showroom: one big piece per row on a phone, two
     // side by side on a wide screen.
-    const pillGridCls = showroomCards
+    const pillGridCls = look
+      ? look.gridClassName
+      : showroomCards
       ? "grid grid-cols-1 gap-3.5 md:grid-cols-2"
       : editorialCards
         ? "grid grid-cols-2 gap-bk-sm sm:gap-bk-md md:grid-cols-3 lg:grid-cols-4"
@@ -454,7 +464,7 @@ function ProductGridRender({
     // fill a box of their own width. A lone showroom piece sits in the
     // middle, the width of the buy column.
     const shortRow =
-      ownCards && !category ? (showroomCards ? SHOWROOM_SHORT_ROW[pillItems.length] : SHORT_ROW[pillItems.length]) : undefined;
+      ownCards && !look && !category ? (showroomCards ? SHOWROOM_SHORT_ROW[pillItems.length] : SHORT_ROW[pillItems.length]) : undefined;
     // The directions' cards fill from the reading side in Arabic, and their
     // "see all" points the reading way (price_pill keeps its frozen markup).
     const seeAllRtl = ownCards && readsRtl(locale);
@@ -462,7 +472,7 @@ function ProductGridRender({
     // takes the column count that fills its rows evenly, so a shelf of six
     // is two rows of three instead of five and a lone card.
     const evenShelf =
-      !showroomCards && !editorialCards && !shortRow && !category && !props.enable_filters
+      !look && !showroomCards && !editorialCards && !shortRow && !category && !props.enable_filters
         ? EVEN_SHELF[pillItems.length]
         : undefined;
     const gridCls = cn(
@@ -487,6 +497,16 @@ function ProductGridRender({
           .slice(0, props.category_links_limit ?? 6)
       : [];
     const cards = pillItems.map((product, i) =>
+      look ? (
+        <look.Card
+          key={product.id}
+          product={product}
+          locale={locale}
+          index={i}
+          priority={cardPriority(i)}
+          lowStockThreshold={props.low_stock_threshold}
+        />
+      ) :
       showroomCards ? (
         <ShowroomCard key={product.id} product={product} locale={locale} warm={i % 2 === 1} priority={cardPriority(i)} />
       ) : editorialCards ? (
@@ -524,7 +544,9 @@ function ProductGridRender({
 
     const content = (
       <>
-        {category ? (
+        {category && look?.CategoryHead ? (
+          <look.CategoryHead ctx={ctx} count={catCount} />
+        ) : category ? (
           <div className="mb-bk-lg">
             <p className="font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft mb-bk-sm">
               <StoreLink
@@ -569,6 +591,10 @@ function ProductGridRender({
               )}
             </div>
           </div>
+        ) : look?.Heading ? (
+          (eyebrow || heading || subheading) && (
+            <look.Heading heading={heading} subheading={subheading} eyebrow={eyebrow} locale={locale} />
+          )
         ) : showroomCards ? (
           // A small brand-coloured kicker over a calm display heading.
           (eyebrow || heading) && (
@@ -585,7 +611,7 @@ function ProductGridRender({
               )}
             </div>
           )
-        ) : catalogCards || editorialCards ? (
+        ) : catalogCards || editorialCards || look ? (
           // The catalogue reads as a list to search, not a showcase: a plain
           // start-aligned title, with the live count beside the chips below.
           heading && (
@@ -664,7 +690,7 @@ function ProductGridRender({
               stickyRail={props.catalog_sticky_rail === true}
               partial={!category && ctx.products_partial === true}
               toolbar={props.catalog_toolbar !== false}
-              gridClassName={showroomCards ? pillGridCls : undefined}
+              gridClassName={showroomCards || look ? pillGridCls : undefined}
             />
           </div>
         ) : props.enable_filters ? (
@@ -738,7 +764,7 @@ function ProductGridRender({
           // On a wide screen the catalogue keeps to the page's content box,
           // the same one as the search bar, the category tiles and the
           // footer, instead of running to the screen's edges.
-          <div data-catalog-width className={cn("mx-auto", shortRow ? shortRow.width : "max-w-6xl")}>
+          <div data-catalog-width className={look?.boxClassName ?? cn("mx-auto", shortRow ? shortRow.width : "max-w-6xl")}>
             {content}
           </div>
         ) : (

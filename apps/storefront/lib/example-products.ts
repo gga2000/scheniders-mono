@@ -13,7 +13,8 @@
 import {
   EXAMPLE_PRODUCT_ID_PREFIX,
   exampleProductsFor,
-  type ExampleProduct,
+  lookExamplesFor,
+  type LookExample,
   type I18nString,
   type LocaleCode,
   type StoreConfigV2,
@@ -28,13 +29,34 @@ function pick(s: I18nString, locale: LocaleCode): string {
   return (locale === "ar" || locale === "ku" ? s.ar : s.en) ?? s.ar ?? s.en ?? "";
 }
 
-function exampleName(e: ExampleProduct, locale: LocaleCode, live: boolean): string {
+function exampleName(e: LookExample, locale: LocaleCode, live: boolean): string {
   const name = pick(e.name_i18n, locale);
   if (!live) return name;
   return locale === "en" ? `${name} (example)` : `${name} · مثال`;
 }
 
-function toProduct(e: ExampleProduct, tenantId: string, locale: LocaleCode, order: number, live: boolean): Product {
+/** A look's example carries the colours and sizes its cards draw. */
+function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "options" | "variant_summary"> {
+  const colours = (e.colours ?? []).map((c) => ({ label: pick(c.label_i18n, locale), hex: c.hex }));
+  const sizes = e.sizes ?? [];
+  if (colours.length === 0 && sizes.length === 0) return {};
+  const colourName = locale === "en" ? "Colour" : "اللون";
+  const sizeName = locale === "en" ? "Size" : "المقاس";
+  const rows = (colours.length ? colours.map((c) => ({ [colourName]: c.label })) : [{}]).flatMap(
+    (c): Record<string, string>[] => (sizes.length ? sizes.map((s) => ({ ...c, [sizeName]: s })) : [c]),
+  );
+  return {
+    options: [
+      ...(colours.length
+        ? [{ name: colourName, option_type: "color", values: colours.map((c) => c.label), values_metadata: colours }]
+        : []),
+      ...(sizes.length ? [{ name: sizeName, option_type: "size", values: sizes }] : []),
+    ],
+    variant_summary: rows.map((option_values) => ({ option_values, available: 5, image_url: null })),
+  };
+}
+
+function toProduct(e: LookExample, tenantId: string, locale: LocaleCode, order: number, live: boolean): Product {
   return {
     id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}`,
     tenant_id: tenantId,
@@ -45,7 +67,8 @@ function toProduct(e: ExampleProduct, tenantId: string, locale: LocaleCode, orde
     // A shopper must never see a sale that is not there.
     compare_at_price: live ? null : (e.compare_at_price ?? null),
     image_url: e.image_url,
-    gallery_urls: e.gallery_urls,
+    gallery_urls: e.gallery_urls ?? [],
+    ...exampleOptions(e, locale),
     feature_cards: e.features.map((f) => ({
       title: pick(f.title_i18n, locale),
       body: pick(f.body_i18n, locale),
@@ -61,18 +84,21 @@ function toProduct(e: ExampleProduct, tenantId: string, locale: LocaleCode, orde
     gift_addon: false,
     occasions: [],
     // Live: no quick add; the card leads to the product's page instead.
-    ...(live ? { sold_by_variant: true } : {}),
+    ...(live || e.colours?.length || e.sizes?.length ? { sold_by_variant: true } : {}),
   };
 }
 
-/** All the examples for a kind of shop, in a language. */
+/** All the examples for a kind of shop, in a language. A template with its
+ *  own set (`lookExamplesFor`) shows that instead of its trade's four. */
 export function exampleProducts(
   packId: string | undefined,
   tenantId: string,
   locale: LocaleCode,
-  opts: { live: boolean },
+  opts: { live: boolean; templateId?: string },
 ): Product[] {
-  return exampleProductsFor(packId).map((e, i) => toProduct(e, tenantId, locale, i, opts.live));
+  const own = lookExamplesFor(opts.templateId);
+  const list: LookExample[] = own.length > 0 ? own : exampleProductsFor(packId);
+  return list.map((e, i) => toProduct(e, tenantId, locale, i, opts.live));
 }
 
 /** Whether a product is one of the examples. */
@@ -82,7 +108,8 @@ export function isExampleProduct(p: Pick<Product, "id">): boolean {
 
 /**
  * The examples a store shows beside its own `ownCount` products: enough to
- * reach EXAMPLE_TOP_UP, and none for a store not started from a template
+ * reach EXAMPLE_TOP_UP (or a look's whole set), none once it has that many
+ * of its own, and none for a store not started from a template
  * (an older store, or Scheniders' own).
  */
 export function examplesToShow(
@@ -93,9 +120,9 @@ export function examplesToShow(
   opts: { live: boolean },
 ): Product[] {
   if (!cfg?.template) return [];
-  const missing = EXAMPLE_TOP_UP - ownCount;
-  if (missing <= 0) return [];
-  return exampleProducts(cfg.template.pack_id, tenantId, locale, opts).slice(0, missing);
+  if (ownCount >= EXAMPLE_TOP_UP) return [];
+  const all = exampleProducts(cfg.template.pack_id, tenantId, locale, { ...opts, templateId: cfg.template.direction_id });
+  return all.slice(0, Math.max(EXAMPLE_TOP_UP, all.length) - ownCount);
 }
 
 /** The live store's examples for this tenant right now (see examplesToShow). */

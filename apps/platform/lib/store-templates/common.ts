@@ -59,14 +59,19 @@ export function commercePages(
          *  no catalogue card: a catalogue template seeds its own search
          *  page from its catalogue grid. */
         productCardStyle?: "price_pill" | "catalog" | "editorial" | "showroom";
+        /** The look whose own cards the thank-you grid uses
+         *  (`product_grid.look_id`, sections/src/looks). */
+        lookId?: string;
         /** The promises under the cart and the order form, as one calm
          *  row; the section's own two pills by default. */
         trust?: I18nString[];
     } = {},
 ): Partial<Record<PageId, SectionInstance[]>> {
-    const cardStyle = opts.productCardStyle
-        ? { card_style: opts.productCardStyle }
-        : undefined;
+    const cardStyle = opts.lookId
+        ? { look_id: opts.lookId }
+        : opts.productCardStyle
+          ? { card_style: opts.productCardStyle }
+          : undefined;
     const trust = () =>
         s(
             "trust_strip",

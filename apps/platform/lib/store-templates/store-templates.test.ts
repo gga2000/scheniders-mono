@@ -5,6 +5,7 @@ import { getManifestEntry } from "@/lib/sections-manifest";
 import { WEIGHT_COMPLETE_FONTS } from "@/lib/weight-complete-fonts";
 import {
     LEGACY_TEMPLATE_ALIAS,
+    LOOK_TEMPLATES,
     STORE_TEMPLATES,
     applyStoreTemplate,
     getStoreTemplate,
@@ -21,7 +22,7 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly seventeen directions with unique ids", () => {
+    it("ships the seventeen directions, then the looks, with unique ids", () => {
         // Eighth: One Product (T1), the first of the "how the store sells"
         // templates. Ninth: Souq (T4), search-first for shops with many products.
         // Tenth: Beauty (T3), each product on its own colour.
@@ -32,7 +33,9 @@ describe("store templates", () => {
         // Fifteenth: Kids (T9), sizes picked by the child's age.
         // Sixteenth: Booking (T10), a time instead of a parcel.
         // Seventeenth (and first): the original store, the sign-up default.
-        expect(STORE_TEMPLATES).toHaveLength(17);
+        // Then the looks (sections/src/looks), five to a family, after them all.
+        expect(STORE_TEMPLATES).toHaveLength(17 + LOOK_TEMPLATES.length);
+        expect(STORE_TEMPLATES.slice(17)).toEqual(LOOK_TEMPLATES);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -138,6 +141,16 @@ describe("store templates", () => {
     it("every home page can be ordered from: WhatsApp CTA plus a product grid", () => {
         for (const tpl of STORE_TEMPLATES) {
             const home = tpl.pages.home ?? [];
+            // A look brings its own opening section; its header, footer and
+            // cards must all be its own, and home must list the products.
+            if (LOOK_TEMPLATES.includes(tpl)) {
+                const grid = home.find((s) => s.type === "product_grid");
+                expect((grid?.base as Record<string, unknown> | undefined)?.look_id, `${tpl.id} grid`).toBe(tpl.id);
+                for (const g of [tpl.globals.header, tpl.globals.footer]) {
+                    expect((g.base as Record<string, unknown>).look_id, `${tpl.id} ${g.type}`).toBe(tpl.id);
+                }
+                continue;
+            }
             // A menu home lists every dish with its own quick add, so the
             // menu is the grid and the hero only jumps down to it. A gifts
             // home does the same with its row of gifts under the occasions,
