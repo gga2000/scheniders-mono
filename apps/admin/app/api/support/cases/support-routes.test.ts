@@ -52,6 +52,10 @@ vi.mock("@/lib/admin-supabase", () => ({
   resolveAdminRole: vi.fn(),
 }));
 
+let limited: Response | null = null;
+const staffRateLimit = vi.fn(async (_userId: string, _step: string) => limited);
+vi.mock("@/lib/staff-rate-limit", () => ({ staffRateLimit }));
+
 vi.mock("@/lib/admin-env", () => ({
   env: {
     NEXT_PUBLIC_SUPABASE_URL: "https://db.test",
@@ -75,6 +79,8 @@ beforeEach(() => {
   dbCalls.length = 0;
   dbQueue.length = 0;
   dbResult = { data: null, error: null };
+  limited = null;
+  staffRateLimit.mockClear();
 });
 
 function req(pathname: string, method: string, token: string | null, body?: unknown): NextRequest {
@@ -1490,5 +1496,31 @@ describe("support writes whose database answer was lost", () => {
     const res = await (await import("../notices/route")).GET(req("/api/support/notices", "GET", "support"));
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toContain("SECRET");
+  });
+});
+
+describe("messages that ring merchants have a limit per staff login (security audit, 24 Dec)", () => {
+  const sends = {
+    "support-reply": () => post("support", { action: "reply", body: "Salam" }),
+    "support-start": async () =>
+      (await import("../needs-us/route")).POST(
+        req("/api/support/needs-us", "POST", "support", withId({ tenantId: TENANT, body: "Salam" })),
+      ),
+    "support-notice": async () =>
+      (await import("../notices/route")).POST(
+        req("/api/support/notices", "POST", "support", withId({ body: "Prime is slow today", hours: 4 })),
+      ),
+  };
+
+  it.each(Object.entries(sends))("%s: past the limit nothing is sent", async (step, send) => {
+    limited = new Response(JSON.stringify({ error: "Too many" }), { status: 429 });
+    expect((await send()).status).toBe(429);
+    expect(staffRateLimit).toHaveBeenCalledWith(SUPPORT_ID, step);
+    expect(rpcCall()).toBeUndefined();
+  });
+
+  it("solving a conversation is not counted", async () => {
+    await post("support", { action: "solve", reason: "orders" });
+    expect(staffRateLimit).not.toHaveBeenCalled();
   });
 });

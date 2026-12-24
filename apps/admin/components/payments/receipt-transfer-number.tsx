@@ -14,7 +14,6 @@ import {
   type TopupQueueItem,
 } from "@/lib/topup-queue";
 import { useTopupRowPatch } from "@/hooks/use-topup-row-patch";
-import { useAskIds } from "@/hooks/use-ask-ids";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 
 const HEADING = "block text-xs font-semibold text-foreground/70";
@@ -40,19 +39,15 @@ export function ReceiptTransferNumber({ row, canWrite, now }: { row: TopupQueueI
   const queryClient = useQueryClient();
   const patchRow = useTopupRowPatch();
   const [typed, setTyped] = useState(row.transfer_no ?? "");
-  // One id per number saved, kept until it goes through: a save again after a lost answer logs once.
-  const saveIds = useAskIds();
   const save = useMutation({
     mutationFn: async (transferNo: string) => {
-      const { key, id } = saveIds.askId(["transfer_no", row.id, transferNo]);
       const answer = await sendJson(
         `/api/wallet-topup-requests/${row.id}/transfer-number`,
-        { transfer_no: transferNo, request_id: id },
+        { transfer_no: transferNo },
         "POST",
         unsure,
       );
       if (!answer.ok) throw failureOf(answer.status, answer.data, t("Could not save the transfer number.", "ما كدرنا نحفظ رقم التحويل."), unsure);
-      saveIds.done(key);
       return savedSchema.parse(answer.data);
     },
     onSuccess: (saved) => {

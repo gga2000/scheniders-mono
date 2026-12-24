@@ -49,6 +49,18 @@ CREATE TABLE auth.refresh_tokens (
     user_id character varying(255),
     session_id uuid REFERENCES auth.sessions (id) ON DELETE CASCADE
 );
+-- Mailed sign-in and reset links not used yet, and staff phone alerts
+-- (admin_clear_other_sign_ins, 20261224145058), as live.
+CREATE TABLE auth.one_time_tokens (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    token_hash text NOT NULL
+);
+CREATE TABLE public.admin_push_subscriptions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    admin_user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    endpoint text NOT NULL UNIQUE
+);
 GRANT USAGE ON SCHEMA auth TO supabase_auth_admin;
 GRANT SELECT, INSERT, UPDATE, DELETE ON auth.users, auth.identities, auth.sessions, auth.refresh_tokens TO supabase_auth_admin;
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;

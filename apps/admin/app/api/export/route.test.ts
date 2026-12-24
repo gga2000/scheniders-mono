@@ -89,7 +89,7 @@ vi.mock("@/lib/activity-logger", () => ({ logAdminAction }));
 const { GET, POST } = await import("./route");
 // window.open from a console page: the browser says the request came from the same site.
 const call = (params: string, site: string | null = "same-origin") =>
-  GET(new NextRequest(`http://admin.test/api/export?${params}`, { headers: site ? { "sec-fetch-site": site } : {} }));
+  GET(new NextRequest(`http://admin.test/api/export?${params}`, { headers: site ? { "sec-fetch-site": site, "sec-fetch-dest": "document" } : {} }));
 
 const shop = (n: number, extra: Row = {}): Row => ({
   id: `shop-${n}`,

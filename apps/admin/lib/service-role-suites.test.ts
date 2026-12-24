@@ -19,6 +19,9 @@ const SUITES_DIR = path.join(ROOT, "tests/behaviour");
 /** The first migration this rule reads. */
 const CHECKED_FROM = "20261216000000";
 
+/** Called by the merchant app as the signed-in merchant, never by the admin app; tried that way in support-view.test.sql. */
+const MERCHANT_APP = new Set(["shield_report_wrong"]);
+
 const SET_ROLE = /set\s+local\s+role\s+service_role/i;
 
 function newFunctions(): { file: string; name: string }[] {
@@ -29,7 +32,8 @@ function newFunctions(): { file: string; name: string }[] {
       const sql = readFileSync(path.join(MIGRATIONS_DIR, file), "utf8").replace(/--[^\n]*/g, "");
       return [...sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?"?(\w+)"?\s*\(([\s\S]*?)returns\s+(\w+)/gi)]
         .filter((m) => m[3]?.toLowerCase() !== "trigger")
-        .map((m) => ({ file, name: m[1]?.toLowerCase() ?? "" }));
+        .map((m) => ({ file, name: m[1]?.toLowerCase() ?? "" }))
+        .filter(({ name }) => !MERCHANT_APP.has(name));
     });
 }
 

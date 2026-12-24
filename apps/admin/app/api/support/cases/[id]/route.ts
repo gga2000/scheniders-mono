@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
 import { adminDisplayName } from "@/lib/support-admin-name";
 import { logAdminActivity } from "@/lib/activity-logger";
+import { staffRateLimit } from "@/lib/staff-rate-limit";
 import { lastDaysStart } from "@/lib/baghdad-day";
 import {
   CaseActionSchema,
@@ -210,6 +211,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: sent.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
     }
     requestId = sent.data.request_id;
+  }
+  if (input.action === "reply") {
+    const limited = await staffRateLimit(auth.user.id, "support-reply");
+    if (limited) return limited;
   }
 
   try {
