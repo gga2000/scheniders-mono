@@ -371,6 +371,59 @@ SELECT pg_temp.check('days: the table equals a plain count, day by day',
     AND NOT EXISTS (SELECT * FROM plain_days EXCEPT SELECT * FROM kept_days)
     AND NOT EXISTS (SELECT * FROM kept_days EXCEPT SELECT * FROM plain_days));
 
+-- The nightly recount writes only what differs (24 Dec 2026).
+CREATE TEMP VIEW all_kept AS
+SELECT 'person' AS kind, p.person_key AS k, p.ctid::text AS place, (to_jsonb(p) - 'refreshed_at')::text AS v FROM public.admin_customer_people p
+UNION ALL SELECT 'shop', s.person_key || s.tenant_id, s.ctid::text, to_jsonb(s)::text FROM public.admin_customer_person_shops s
+UNION ALL SELECT 'phone', n.phone, n.ctid::text, to_jsonb(n)::text FROM public.admin_customer_phones n
+UNION ALL SELECT 'order', o.order_id::text, o.ctid::text, to_jsonb(o)::text FROM public.admin_customer_order_keys o
+UNION ALL SELECT 'day', d.tenant_id::text || d.day || d.governorate_code, d.ctid::text, to_jsonb(d)::text FROM public.admin_shop_day_stats d;
+SELECT public.admin_all_stores_refresh(true);
+CREATE TEMP TABLE before_rows AS SELECT * FROM all_kept;
+SELECT public.admin_all_stores_refresh(true);
+SELECT pg_temp.check('nightly: nothing changed, so no row is written',
+    (SELECT count(DISTINCT kind) FROM before_rows) = 5
+    AND NOT EXISTS (SELECT * FROM all_kept EXCEPT SELECT * FROM before_rows)
+    AND NOT EXISTS (SELECT * FROM before_rows EXCEPT SELECT * FROM all_kept));
+-- Break every table three ways: a wrong value, a missing row, a row too many.
+UPDATE public.admin_customer_people SET spent = spent + 1, name = NULL WHERE person_key = (SELECT min(person_key) FROM public.admin_customer_people);
+DELETE FROM public.admin_customer_people WHERE person_key = (SELECT max(person_key) FROM public.admin_customer_people);
+INSERT INTO public.admin_customer_people (person_key, phones, first_order_at, last_order_at, orders, delivered, refused, open, spent, shops, tenant_ids)
+VALUES ('07000000000', '{07000000000}', now(), now(), 1, 0, 0, 1, 0, 1, '{}');
+UPDATE public.admin_customer_person_shops SET orders = orders + 1 WHERE person_key = (SELECT min(person_key) FROM public.admin_customer_people);
+DELETE FROM public.admin_customer_person_shops WHERE person_key = (SELECT max(person_key) FROM public.admin_customer_person_shops);
+INSERT INTO public.admin_customer_person_shops (person_key, tenant_id, orders, delivered, refused, spent, first_order_at, last_order_at)
+VALUES ('07000000000', 'a0000000-0000-0000-0000-00000000000a', 1, 0, 0, 0, now(), now());
+UPDATE public.admin_customer_phones SET person_key = '07000000000' WHERE phone = (SELECT min(phone) FROM public.admin_customer_phones);
+DELETE FROM public.admin_customer_phones WHERE phone = (SELECT max(phone) FROM public.admin_customer_phones);
+INSERT INTO public.admin_customer_phones (phone, person_key) VALUES ('07000000000', '07000000000');
+UPDATE public.admin_customer_order_keys SET k1 = '07000000001' WHERE order_id = (SELECT order_id FROM public.admin_customer_order_keys ORDER BY order_id LIMIT 1);
+DELETE FROM public.admin_customer_order_keys WHERE order_id = (SELECT order_id FROM public.admin_customer_order_keys ORDER BY order_id DESC LIMIT 1);
+UPDATE public.admin_shop_day_stats SET g_new = g_new + 5 WHERE ctid = (SELECT min(ctid) FROM public.admin_shop_day_stats);
+DELETE FROM public.admin_shop_day_stats WHERE ctid = (SELECT max(ctid) FROM public.admin_shop_day_stats);
+INSERT INTO public.admin_shop_day_stats
+SELECT 'd0000000-0000-0000-0000-00000000000d', DATE '2026-11-02', 'ZZZ', orders, value, returns, g_new, g_confirmed, g_courier,
+       g_delivered, g_refused, g_cancelled, g_no_answer, g_on_hold, g_refunded
+  FROM public.admin_shop_day_stats LIMIT 1;
+SELECT public.admin_all_stores_refresh(true);
+SELECT pg_temp.check('nightly: every broken, missing or extra row is put right',
+    NOT EXISTS (SELECT kind, k, v FROM all_kept EXCEPT SELECT kind, k, v FROM before_rows)
+    AND NOT EXISTS (SELECT kind, k, v FROM before_rows EXCEPT SELECT kind, k, v FROM all_kept));
+
+-- The 10-minute run, after orders move, equals a full recount: numbers that
+-- change hands, two people joined by a second number, an order that stops counting.
+UPDATE public.orders SET phone = '07701000009', updated_at = now() + interval '1 hour' WHERE order_id = 'DAY1-5';
+UPDATE public.orders SET secondary_phone = '07701000012', updated_at = now() + interval '1 hour' WHERE order_id = 'DAY1-16';
+UPDATE public.orders SET deleted_at = now(), updated_at = now() + interval '1 hour' WHERE order_id = 'DAY1-18';
+UPDATE public.orders SET status = 'delivered', updated_at = now() + interval '1 hour' WHERE order_id = 'DAY1-19';
+SELECT public.admin_all_stores_refresh(false);
+CREATE TEMP TABLE after_ten AS SELECT * FROM all_kept;
+SELECT public.admin_all_stores_refresh(true);
+SELECT pg_temp.check('ten minutes: same as a full recount, which then writes nothing',
+    EXISTS (SELECT kind, k, v FROM after_ten EXCEPT SELECT kind, k, v FROM before_rows)
+    AND NOT EXISTS (SELECT * FROM all_kept EXCEPT SELECT * FROM after_ten)
+    AND NOT EXISTS (SELECT * FROM after_ten EXCEPT SELECT * FROM all_kept));
+
 DO $$
 BEGIN
     IF current_setting('tt.failures') <> '' THEN
