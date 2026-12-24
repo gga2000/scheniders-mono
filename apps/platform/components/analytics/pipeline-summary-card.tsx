@@ -70,14 +70,14 @@ export function PipelineSummaryCard({ pipeline }: PipelineSummaryCardProps) {
             {/* Status Grid */}
             <div className="grid grid-cols-2 gap-3 mb-5">
                 <StatusBox
-                    label={t("dashboard.pipeline.confirmed")}
+                    label={t("orders.status.confirmed")}
                     count={confirmedCount}
                     total={orderCount}
                     colorTheme="amber"
                     delay={0}
                 />
                 <StatusBox
-                    label={t("dashboard.pipeline.inTransit")}
+                    label={t("orders.status.in_transit")}
                     count={inTransitCount}
                     total={orderCount}
                     colorTheme="blue"

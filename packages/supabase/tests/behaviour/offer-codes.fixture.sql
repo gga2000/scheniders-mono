@@ -1,5 +1,5 @@
 -- Throwaway database for the offer codes, partners and offer limits suite
--- (migration 20261224180500). It starts from the discount code suite's
+-- (migration 20261224210307). It starts from the discount code suite's
 -- fixture (orders, merges, the checkout's helpers) and adds what the new
 -- functions read: the shop's products, permissions, expenses, and the order
 -- columns the money rule names. Columns copied from live (2026-12-24).

@@ -212,6 +212,11 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
                 <span className="truncate" title={facts.cover.text}>{facts.cover.text}</span>
               </p>
             )}
+            {facts.cover?.under && (
+              <p className={cn(ROW, "justify-end text-xs font-semibold tabular-nums", TEXT_TONE[facts.cover.tone])}>
+                <span className="truncate" title={facts.cover.under}>{facts.cover.under}</span>
+              </p>
+            )}
             {paid && (
               <p className={cn(ROW, QUIET, "justify-end tabular-nums")}>
                 <span className="truncate" title={shop.paying_since ? t(`Paying since ${formatDay(shop.paying_since, now)}`, `يدفع من ${formatDay(shop.paying_since, now, lang)}`) : paid}>{paid}</span>

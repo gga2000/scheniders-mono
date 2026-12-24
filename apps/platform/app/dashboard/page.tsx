@@ -8,6 +8,8 @@ import { CreateOrderModal } from "@/components/orders/create-order-modal";
 import { useOrderCrud } from "@/hooks/use-order-crud";
 import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
 import { Plus, Download } from "lucide-react";
+import { DayBriefButton } from "@/components/day-brief/day-brief-button";
+import { greetingKey } from "@/lib/greeting";
 import { baghdadHour, ordersDrillQuery, type DateRangeKey } from "@/lib/analytics/dashboard-calculations";
 import { workQueueFromStatusCounts } from "@/lib/analytics/dashboard-work-queue";
 import { useGeoFacts } from "@/hooks/use-dashboard-order-facts";
@@ -167,12 +169,7 @@ export default function Home() {
   }
 
   // The greeting follows Baghdad's clock, like every other boundary on the page.
-  const getGreeting = () => {
-    const hour = baghdadHour(new Date());
-    if (hour < 12) return t("dashboard.greeting.morning");
-    if (hour < 18) return t("dashboard.greeting.afternoon");
-    return t("dashboard.greeting.evening");
-  };
+  const getGreeting = () => t(greetingKey(baghdadHour(new Date())));
 
   const rangePlaceholder = rangeQuery.isError
     ? <WidgetLoadError onRetry={() => void rangeQuery.refetch()} />
@@ -228,14 +225,17 @@ export default function Home() {
         {/* Header */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">
-              {/* «صباح الخير، علي»: the language's own comma, and the name after the greeting in Arabic order. */}
-              <bdi>
-                {profile?.display_name
-                  ? t("dashboard.greeting.withName", { greeting: getGreeting(), name: profile.display_name })
-                  : getGreeting()}
-              </bdi>
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">
+                {/* «صباح الخير، علي»: the language's own comma, and the name after the greeting in Arabic order. */}
+                <bdi>
+                  {profile?.display_name
+                    ? t("dashboard.greeting.withName", { greeting: getGreeting(), name: profile.display_name })
+                    : getGreeting()}
+                </bdi>
+              </h1>
+              <DayBriefButton />
+            </div>
             <p className="text-muted mt-2 text-lg">
               {t("dashboard.subtitle")}
             </p>

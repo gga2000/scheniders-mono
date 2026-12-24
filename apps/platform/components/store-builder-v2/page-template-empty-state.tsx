@@ -22,6 +22,7 @@
 // =====================================================================
 
 import { useCallback, useMemo, useState, type ReactElement } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { Check, LayoutTemplate, X } from "lucide-react";
 import type { PageId, SectionInstance } from "@scheniders/shared";
 import { cn } from "@/lib/utils";
@@ -235,10 +236,13 @@ interface ConfirmOverlayProps {
 }
 
 function ConfirmOverlay(p: ConfirmOverlayProps): ReactElement {
+    const modalRef = useModalFocus<HTMLElement>(true, p.onCancel);
     return (
         <div
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
+            aria-labelledby="page-template-confirm-title"
             data-testid="page-template-empty-state-confirm"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
         >
@@ -255,7 +259,7 @@ function ConfirmOverlay(p: ConfirmOverlayProps): ReactElement {
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex items-start justify-between gap-2">
-                    <h4 className="text-sm font-semibold">
+                    <h4 id="page-template-confirm-title" className="text-sm font-semibold">
                         {tFormat(STRINGS.page_template.apply_title, p.locale, {
                             name: p.template.name_i18n.en ?? p.template.id,
                         })}

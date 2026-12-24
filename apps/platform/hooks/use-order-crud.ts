@@ -97,6 +97,10 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     const updateOrderMutation = useUpdateOrderMutation();
     const createOrderMutation = useCreateOrderMutation();
 
+    // Per-order catch-up after a status change, one order or many. The
+    // next change to the same order waits for it before reading its version.
+    const catchUpRef = useRef(new Map<string, Promise<void>>());
+
     const { bulkUpdateStatus, bulkReschedule, bulkArchive, bulkUnarchive, bulkDelete } = createBulkActions({
         orders,
         tenantId,
@@ -104,6 +108,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
         authRef,
         tRef,
         queryClient,
+        catchUpRef,
         optimisticUpdate,
     });
 
@@ -123,10 +128,6 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
         timer: ReturnType<typeof setTimeout>;
         resolve: (result: { success: boolean; superseded: true }) => void;
     }>());
-
-    // Per-order catch-up after a status change (see updateOrderStatus). The
-    // next change to the same order waits for it before reading its version.
-    const catchUpRef = useRef(new Map<string, Promise<void>>());
 
     // Abort controller for fetch
     // const isMountedRef = useRef(true);

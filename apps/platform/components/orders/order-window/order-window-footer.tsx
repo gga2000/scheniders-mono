@@ -73,7 +73,7 @@ export function OrderWindowFooter({ m }: { m: OrderDetailsView }) {
         );
     }
 
-    const canRefundOrReplace = (order.status === "delivered" || order.status === "completed") && !order.is_return && !order.is_replacement;
+    const canRefundOrReplace = (order.status === "delivered" || order.status === "completed") && !order.is_return;
     const canSplit = (order.status === "confirmed" || order.status === "in_transit" || order.status === "delivered") && !order.is_return && (order.items?.length ?? 0) > 1;
     const canDelete = Boolean(onDelete) && canMoveToTrash(order);
 

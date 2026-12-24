@@ -14,7 +14,7 @@
 // goes to a cart, so the header carries «اسألنا» instead of a cart.
 //
 // Cream paper, a mist and a blush behind the cards, plum ink, one lilac for
-// every action, Reem Kufi headings over Noto Sans Arabic, pill buttons and
+// every action, Beiruti headings over Noto Sans Arabic, pill buttons and
 // 32px cards. One column on the product page, one content box on the home
 // page on a wide screen.
 //
@@ -232,9 +232,9 @@ function buildGifts(): StoreTemplate {
                 danger: "#a23a22",
             },
             typography: {
-                display: "Reem Kufi",
+                display: "Beiruti",
                 body: "Noto Sans Arabic",
-                display_ar: "Reem Kufi",
+                display_ar: "Beiruti",
                 body_ar: "Noto Sans Arabic",
                 scale: "comfortable",
             },

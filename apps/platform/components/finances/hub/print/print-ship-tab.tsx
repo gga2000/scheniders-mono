@@ -9,6 +9,7 @@ import {
     AlertTriangle, CheckCircle2, FileText, ExternalLink,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-query-state";
 import { supabase } from "@/lib/supabase";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { toBaghdadDayKey } from "@/lib/order-window";
@@ -64,7 +65,8 @@ function usePrintQueueOrders() {
 
 export function PrintShipTab() {
     const { t, language } = useLanguage();
-    const { data: orders = [] } = usePrintQueueOrders();
+    const { data, isLoadingError, refetch } = usePrintQueueOrders();
+    const orders = useMemo(() => data ?? [], [data]);
 
     const stats = useMemo(() => {
         const confirmed = orders.filter((o) => o.status === "confirmed");
@@ -156,6 +158,19 @@ export function PrintShipTab() {
             accent: "cyan" as const,
         },
     ];
+
+    // A queue that did not arrive is not an empty queue.
+    if (isLoadingError) {
+        return (
+            <WidgetLoadError
+                className=""
+                title={t("common.loadFailedTitle")}
+                detail={t("common.loadFailedHint")}
+                onRetry={() => void refetch()}
+            />
+        );
+    }
+    if (!data) return <WidgetPending />;
 
     return (
         <div className="space-y-5">

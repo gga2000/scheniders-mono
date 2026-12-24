@@ -1,13 +1,8 @@
 import type { NextConfig } from "next";
-import withSerwistInit from "@serwist/next";
-
-const withSerwist = withSerwistInit({
-  swSrc: "app/sw.ts",
-  swDest: "public/sw.js",
-  reloadOnOnline: false, // Don't reload when coming back online
-  disable: process.env.NODE_ENV === "development", // Disable in dev to fix HMR
-  register: false, // We register manually in PWAProvider
-});
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { readTexts, writeTexts } from "./lib/page-texts/sort";
 
 // pnpm keeps the real package under the workspace root's .pnpm store.
 const SPARTICUZ_CHROMIUM_BIN = "../../node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/bin/**";
@@ -51,7 +46,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "*.supabase.co",
+        // This project's own storage only, as in packages/ui/src/thumb-img.tsx.
+        hostname: "sduvpgqwhxragxtxztur.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
       {
@@ -59,6 +55,10 @@ const nextConfig: NextConfig = {
         hostname: "images.unsplash.com",
       },
     ],
+    // An uploaded picture never changes under its address (every upload gets a new
+    // name), so a resized copy stays good for a month instead of being made again
+    // every four hours.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
     formats: ["image/avif", "image/webp"],
     deviceSizes: [320, 390, 640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
@@ -91,29 +91,6 @@ const nextConfig: NextConfig = {
       "@supabase/supabase-js",
       "@supabase/ssr"
     ],
-  },
-
-  // Empty turbopack config for Next.js 16 compatibility
-  // This silences the warning when webpack config is present but not used
-  turbopack: {},
-
-  // Webpack config for optional bundle analysis (use with: pnpm analyze)
-  // Note: This only runs when ANALYZE=true, otherwise Turbopack handles the build
-  webpack: (config, { isServer }) => {
-    if (process.env.ANALYZE === "true") {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports -- dev-only analyzer, loaded only when ANALYZE=true
-      const { BundleAnalyzerPlugin } = require("webpack-bundle-analyzer");
-      config.plugins.push(
-        new BundleAnalyzerPlugin({
-          analyzerMode: "static",
-          reportFilename: isServer
-            ? "../analyze/server.html"
-            : "./analyze/client.html",
-          openAnalyzer: false,
-        })
-      );
-    }
-    return config;
   },
 
   // Reviews and cart recovery moved inside the Store section; keep old links alive.
@@ -171,14 +148,45 @@ const nextConfig: NextConfig = {
   },
 };
 
-import { withSentryConfig } from "@sentry/nextjs";
+const TEXTS_DIR = ".page-texts";
+
+/**
+ * Production builds send each page its own Arabic texts, not those of every
+ * page (lib/page-texts/sort.ts). The build's worker processes read this file
+ * again: they inherit the mark and use what the first one wrote.
+ */
+function withPageTexts(config: NextConfig): NextConfig {
+  const out = join(process.cwd(), TEXTS_DIR);
+  if (process.env.PAGE_TEXTS_SORTED !== "1" || !existsSync(join(out, "entries.json"))) {
+    writeTexts(process.cwd(), out, readTexts(process.cwd()));
+    process.env.PAGE_TEXTS_SORTED = "1";
+  }
+  const entries: Record<string, string> = JSON.parse(readFileSync(join(out, "entries.json"), "utf8"));
+  return {
+    ...config,
+    turbopack: {
+      ...config.turbopack,
+      resolveAlias: { ...config.turbopack?.resolveAlias, "@/lib/page-texts": `./${TEXTS_DIR}/core.js` },
+      rules: {
+        ...config.turbopack?.rules,
+        ...Object.fromEntries(Object.entries(entries).map(([entry, file]) => [
+          // Brackets and parentheses are folder names here (app/(auth), [id]), not patterns.
+          `./${entry.replace(/[()[\]]/g, "\\$&")}`,
+          { loaders: [{ loader: "./lib/page-texts/loader.mjs", options: { texts: join(out, file) } }] },
+        ])),
+      },
+    },
+  };
+}
+
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 // org, project and the upload key come from SENTRY_ORG, SENTRY_PROJECT and
 // SENTRY_AUTH_TOKEN, which the Sentry Vercel integration sets per project.
 // With them, every production build creates a release named after the git
 // commit and uploads source maps (then deletes them from the deploy), so
 // stack traces show our real files and lines.
-export default withSentryConfig(withSerwist(nextConfig), {
+export default withSentryConfig((phase: string) => (phase === PHASE_PRODUCTION_BUILD ? withPageTexts(nextConfig) : nextConfig), {
   silent: !process.env.CI,
   telemetry: false,
   widenClientFileUpload: true,

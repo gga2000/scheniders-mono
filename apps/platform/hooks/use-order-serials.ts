@@ -46,19 +46,36 @@ export async function fetchOrderSerials(tenantId: string, orderId: string): Prom
     return readOrderSerials(data);
 }
 
+/** The order a return's pieces went out on; returns made before the lines were kept came from the first sale. */
+async function pieceSource(tenantId: string, returnId: string, firstSale: string): Promise<string> {
+    const { data, error } = await supabase
+        .from("after_sale_items")
+        .select("original_order_id")
+        .eq("tenant_id", tenantId)
+        .eq("order_id", returnId)
+        .eq("direction", "back")
+        .limit(1);
+    if (error) throw error;
+    return (data?.[0] as { original_order_id: string } | undefined)?.original_order_id ?? firstSale;
+}
+
 /**
  * The numbers of an order as a screen shows them. A return made from another
  * order carries no numbers of its own: it reads the ones that went out on the
- * original, which are the pieces that should come back.
+ * original, which are the pieces that should come back. Its lines name that
+ * original: for a swapped piece it is the swap, not the first sale.
  */
 export function useOrderSerials(order: { id: string; is_return?: boolean | null; original_order_id?: string | null }) {
     const { tenantId } = useAuth();
-    const from = order.is_return && order.original_order_id ? order.original_order_id : order.id;
+    const firstSale = order.is_return ? order.original_order_id ?? null : null;
     return useQuery({
-        queryKey: [...ORDER_SERIALS_KEY, tenantId, from],
+        queryKey: [...ORDER_SERIALS_KEY, tenantId, order.id, firstSale],
         enabled: tenantId !== null,
         staleTime: 30_000,
-        queryFn: () => (tenantId ? fetchOrderSerials(tenantId, from) : Promise.resolve([])),
+        queryFn: async () => {
+            if (!tenantId) return [];
+            return fetchOrderSerials(tenantId, firstSale ? await pieceSource(tenantId, order.id, firstSale) : order.id);
+        },
     });
 }
 

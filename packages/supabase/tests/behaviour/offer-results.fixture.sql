@@ -80,7 +80,7 @@ CREATE TABLE public.coupon_redemptions (
     phone_normalized text NOT NULL,
     order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
     created_at timestamptz NOT NULL DEFAULT now(),
-    -- Which code and partner brought the order (20261224180500).
+    -- Which code and partner brought the order (20261224210307).
     code_id uuid,
     partner_id uuid,
     commission_kind text,

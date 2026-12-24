@@ -6,10 +6,12 @@ import { reportError } from "@/lib/report-error";
 
 export default function DashboardError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  /** Fetches the page from the server again. `reset` only redraws what the
+   *  browser already has, so after a server failure it did nothing. */
+  retry: () => void;
 }) {
   useEffect(() => {
     reportError(error, "dashboard-error");
@@ -29,7 +31,7 @@ export default function DashboardError({
         </div>
         <button
           type="button"
-          onClick={reset}
+          onClick={retry}
           className="px-4 py-2 rounded-xl bg-[#1E1E1E] text-white text-sm font-semibold hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E] dark:hover:bg-white/90 transition-all"
         >
           Try again

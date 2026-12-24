@@ -17,6 +17,7 @@ import { OrderWindowPayment } from "../order-window/order-window-payment";
 import { SectionTitle } from "../order-window/order-window-section";
 import { OW_CARD, OW_CHIP_BTN, OW_FIELD } from "../order-window/ui";
 import type { CreateOrderModel } from "./use-create-order-model";
+import { describedByError, FieldError } from "./field-error";
 import { PrimeFeeLine } from "./prime-fee-line";
 import { FillMark } from "./fill-effect";
 import { LineNoteButton, LineNoteField, useOpenNotes } from "../order-window/line-note";
@@ -101,12 +102,13 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
             </div>
 
             <div className="relative isolate border-t border-[var(--card-border)]">
-                {errors.items && <p className="mx-[18px] mt-2.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-400">{errors.items}</p>}
+                <FieldError field="items" error={errors.items} className="mx-[18px] mt-2.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-400" />
                 {items.length === 0 ? (
                     <button
                         type="button"
                         onClick={() => setShowProductPicker(true)}
                         data-error={!!errors.items}
+                        {...describedByError("items", errors.items)}
                         className={cn(
                             "mx-[18px] my-2.5 flex w-[calc(100%-36px)] items-center justify-center gap-2 rounded-xl border border-dashed py-4 text-xs font-semibold transition-colors",
                             errors.items

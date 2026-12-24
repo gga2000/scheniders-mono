@@ -252,8 +252,7 @@ export function MoneyRoute({ summary, delivery }: MoneyRouteProps) {
                                 <div className="mt-2 border-s-2 border-[var(--card-border)] ps-3" data-testid="money-reached-parts">
                                 <dl className="space-y-1">
                                     {sources.map((source) => (
-                                        <div key={source.key}>
-                                        <div className="flex items-baseline justify-between gap-4 text-[13px]">
+                                        <div key={source.key} className="flex items-baseline justify-between gap-4 text-[13px]">
                                             <dt className="min-w-0 text-left text-muted" dir={dir}>
                                                 {source.label}
                                                 {source.note && <InfoTip text={source.note} textDir={dir} className="ms-1" testId={`money-from-${source.key}-info`} />}
@@ -266,7 +265,6 @@ export function MoneyRoute({ summary, delivery }: MoneyRouteProps) {
                                             <dd className="shrink-0">
                                                 <Money value={source.amount} className="font-semibold text-foreground" />
                                             </dd>
-                                        </div>
                                         </div>
                                     ))}
                                 </dl>

@@ -73,13 +73,15 @@ function NumberTile({ number, on }: { number: number; on?: boolean }) {
  * list of the 18 governorates in two columns, with a search on top. Type a
  * name, a capital or a number, then Enter takes the first match.
  */
-export function OrderWindowGovernorate({ value, onPick, placeholder, searchPlaceholder, emptyText }: {
+export function OrderWindowGovernorate({ value, onPick, placeholder, searchPlaceholder, emptyText, "aria-describedby": describedBy }: {
     /** The Arabic name, as `orders.city` stores it. */
     value: string;
     onPick: (gov: Governorate) => void;
     placeholder: string;
     searchPlaceholder: string;
     emptyText: string;
+    /** The id of the field's error line. */
+    "aria-describedby"?: string;
 }) {
     const { language } = useLanguage();
     const dir = useTextDir();
@@ -122,6 +124,7 @@ export function OrderWindowGovernorate({ value, onPick, placeholder, searchPlace
                     data-edit-field="city"
                     data-governorate-picker=""
                     aria-haspopup="listbox"
+                    aria-describedby={describedBy}
                     className={TRIGGER}
                 >
                     <bdi dir={dir} className="flex min-w-0 flex-1 items-center gap-2">

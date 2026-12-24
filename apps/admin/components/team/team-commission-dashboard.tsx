@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { useCan } from "@/hooks/use-admin-auth";
 import { useCommissionConfigs } from "@/hooks/use-admin-commissions";
 import { Users } from "lucide-react";
 import type { AdminEmployee, CommissionType } from "@/types/leads";
@@ -12,6 +13,7 @@ import { EmptyState, Panel, SkeletonRows, TABLE_HEAD, ToneChip } from "@/compone
 import { commissionRuleLines } from "@/lib/commission-rule";
 import { formatCount, formatIQD } from "@/lib/format";
 import { PersonLink } from "./person-face";
+import { StaffPayPanel } from "./staff-pay-panel";
 
 interface TeamCommissionDashboardProps {
   employees: AdminEmployee[];
@@ -25,6 +27,7 @@ const RULE_KIND: Record<CommissionType, string> = {
 };
 
 export function TeamCommissionDashboard({ employees }: TeamCommissionDashboardProps) {
+  const maySeePay = useCan()("manage_commissions");
   const configsRead = useCommissionConfigs();
   const { data: configs, isLoading: configsLoading } = configsRead;
 
@@ -40,6 +43,8 @@ export function TeamCommissionDashboard({ employees }: TeamCommissionDashboardPr
 
   return (
     <div className="space-y-5">
+      {maySeePay && <StaffPayPanel employees={employees} />}
+
       <NumberStrip columns={3} label="Commissions, all time">
         <NumberCell label="Earned, all time" value={formatIQD(totals.earned)} />
         <NumberCell label="Waiting to be paid" value={formatIQD(totals.waiting)} />

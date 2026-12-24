@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-05-18. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../README.md).
+
 # Production Readiness — Fix Plan
 
 **Companion to:** [PRODUCTION_READINESS_REPORT.md](PRODUCTION_READINESS_REPORT.md)

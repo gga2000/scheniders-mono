@@ -88,4 +88,32 @@ describe("RefundSheet amount", () => {
         fireEvent.click(screen.getByRole("checkbox"));
         await waitFor(() => expect(document.querySelector("[data-refund-amount-changed]")).toBeNull());
     });
+
+    it("gives the employee ready amounts for a swapped piece", async () => {
+        const onSubmit = vi.fn(async () => ({ success: true }));
+        render(
+            <RefundSheet
+                open
+                onClose={() => {}}
+                orderNumber="RPL-4898-1"
+                orderStatusLabel="Delivered"
+                paidTotal={30000}
+                swap={{ first: 25000, difference: 5000 }}
+                lines={refundableLines([item("Envoy", 30000, 1)], 30000, [])}
+                defaultPickupFee={5000}
+                canRefundWithoutPickup
+                onSubmit={onSubmit}
+            />,
+        );
+        fireEvent.click(screen.getByText(/damaged|تالف/i));
+        expect(document.querySelector("[data-swap-money]")?.textContent).toMatch(/25,000.*5,000.*30,000/);
+        const create = () => fireEvent.click(screen.getByRole("button", { name: /create refund|إنشاء الاسترجاع/i }));
+
+        fireEvent.click(screen.getByRole("button", { name: /swap difference only|فرق التبديل بس/i }));
+        create();
+        await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ amount: 5000, pickupFeeKept: 0 })));
+        fireEvent.click(await screen.findByRole("button", { name: /everything paid|كل المبلغ/i }));
+        create();
+        await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ amount: null, pickupFeeKept: 0 })));
+    });
 });

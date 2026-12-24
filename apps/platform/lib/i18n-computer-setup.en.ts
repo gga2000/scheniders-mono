@@ -73,7 +73,6 @@ export const en: Record<string, string> = {
     "computerSetup.sheet.title": "No laptop or iPad?",
     "computerSetup.sheet.body": "You can carry on here on the phone, but the screen is small. Or our team calls you and sets up with you, step by step.",
     "computerSetup.sheet.phone": "Carry on with the phone",
-    "computerSetup.sheet.close": "Close",
     "computerSetup.ready.title": "Your shop is ready",
     "computerSetup.ready.body": "The basics are done. The app is open on your phone now: follow your orders from anywhere.",
     "computerSetup.ready.open": "Open the app",

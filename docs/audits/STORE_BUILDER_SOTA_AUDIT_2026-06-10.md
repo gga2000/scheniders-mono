@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-06-10. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Store Builder — State-of-the-Art Audit (2026-06-10)
 
 Multi-agent audit: 15 functional areas × world-class lenses (web-design-guidelines, critique, frontend-design, form-cro, onboarding-cro, seo-audit, ab-test-setup, next-best-practices). Benchmarked vs Shopify OS2.0, Framer, Webflow, Wix Studio, Builder.io, Plasmic, Replo, Shogun. 202 raw findings → deduped.

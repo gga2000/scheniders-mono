@@ -89,7 +89,7 @@ test("Leads: every view shows the leads", async ({ page, watch }) => {
 test("the command palette goes to a page by its name", async ({ page, watch }) => {
   await open(page, "/");
   await page.keyboard.press("Control+k");
-  await expect(page.getByPlaceholder("Search pages and actions")).toBeFocused();
+  await expect(page.getByPlaceholder("Go to a page")).toBeFocused();
   await page.keyboard.type("Trials");
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/trials$/);

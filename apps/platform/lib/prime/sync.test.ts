@@ -9,11 +9,12 @@ type Call = { table: string; op: "select" | "update" | "insert"; payload?: Recor
  * on prime_shipments with `tracked` (open orders) first, `closed` (orders a
  * person closed while still flagged) second and `refusedCancels` (cancelled
  * orders Prime already had) third, `takenIn` (returns the desk took in that
- * are still open at Prime) fourth, and order updates with
+ * are still open at Prime) fourth, `delivered` (delivered orders Prime has
+ * not paid for yet) fifth, and order updates with
  * `orderUpdateRows` (0 = a person changed the order meanwhile, so the version
  * guard matched nothing).
  */
-function fakeDb(tracked: unknown[], orderUpdateRows = 1, closed: unknown[] = [], refusedCancels: unknown[] = [], takenIn: unknown[] = []) {
+function fakeDb(tracked: unknown[], orderUpdateRows = 1, closed: unknown[] = [], refusedCancels: unknown[] = [], takenIn: unknown[] = [], delivered: unknown[] = []) {
     const calls: Call[] = [];
     let shipmentSelects = 0;
     const from = (table: string) => {
@@ -49,7 +50,7 @@ function fakeDb(tracked: unknown[], orderUpdateRows = 1, closed: unknown[] = [],
                 if (call.op === "select" && table === "prime_shipments") {
                     // A later page belongs to the read before it.
                     if (page[0] === 0) shipmentSelects += 1;
-                    const rows = [tracked, closed, refusedCancels, takenIn][shipmentSelects - 1] ?? [];
+                    const rows = [tracked, closed, refusedCancels, takenIn, delivered][shipmentSelects - 1] ?? [];
                     return resolve({ data: rows.slice(page[0], page[1] + 1), error: null });
                 }
                 if (call.op === "update" && table === "orders")
@@ -104,7 +105,7 @@ describe("syncPrimeTenant", () => {
             steps,
         );
 
-        expect(outcome).toEqual({ checked: 1, delivered: 1, flagged: 0, conflicts: 0, cleared: 0, cancelsSettled: 0, takenInMoved: 0 });
+        expect(outcome).toEqual({ checked: 1, delivered: 1, flagged: 0, conflicts: 0, cleared: 0, cancelsSettled: 0, takenInMoved: 0, deliveryReversed: 0 });
         const [orderUpdate] = updatesOf(calls, "orders");
         expect(orderUpdate.payload).toMatchObject({
             status: "delivered",
@@ -368,7 +369,7 @@ describe("which parcels are read", () => {
         const { db, calls } = fakeDb([]);
         await syncPrimeTenant(db, client([]), "t1", steps);
         const selects = calls.filter((c) => c.table === "prime_shipments" && c.op === "select");
-        expect(selects.map((c) => c.filters.some(([op, col]) => op === "gte" && col === "sent_at"))).toEqual([false, false, false, true]);
+        expect(selects.map((c) => c.filters.some(([op, col]) => op === "gte" && col === "sent_at"))).toEqual([false, false, false, true, true]);
     });
 
     it("every open parcel past the 1,000 rows one answer holds", async () => {
@@ -586,5 +587,52 @@ describe("announcePrimeDeliveries", () => {
         expect(await announcePrimeDeliveries(db, "t1", "batch-3")).toBe(0);
         expect(noticesOf(calls)).toEqual([]);
         expect(updatesOf(calls, "prime_shipments")).toEqual([]);
+    });
+});
+
+describe("delivered orders Prime has not paid for yet", () => {
+    const sold = {
+        id: "ps7",
+        case_id: 52176700,
+        shipment_status: "DELIVERED",
+        step_code: "DLEIVERD",
+        orders: { id: "order-7", order_id: "4261201001", customer_name: "علي", city: "بغداد", version: 3, attention_reasons: null },
+    };
+
+    it("one Prime turned into a return is flagged for a person and told once; the sale is not undone", async () => {
+        const { db, calls } = fakeDb([], 1, [], [], [], [sold]);
+        const outcome = await syncPrimeTenant(db, client([{ caseid: 52176700, shipmentStatus: "FAILED_DELIVER_RETURNED_TO_SENDER", stepCode: "RTN_WITHAGENT" }]), "t1", steps);
+
+        expect(outcome.deliveryReversed).toBe(1);
+        const [orderUpdate] = updatesOf(calls, "orders");
+        expect(orderUpdate.payload).toEqual({ needs_attention: true, attention_reasons: ["delivery_wrong_status"] });
+        expect(orderUpdate.filters).toEqual(expect.arrayContaining([["eq", "tenant_id", "t1"], ["eq", "version", 3]]));
+        expect(noticesOf(calls)).toEqual([expect.objectContaining({ type: "prime.returning", entity_id: "order-7" })]);
+        expect(updatesOf(calls, "prime_shipments")[0].payload).toMatchObject({ shipment_status: "FAILED_DELIVER_RETURNED_TO_SENDER" });
+    });
+
+    it("a change that lost the race keeps the old status, so the next run tries again", async () => {
+        const { db, calls } = fakeDb([], 0, [], [], [], [sold]);
+        const outcome = await syncPrimeTenant(db, client([{ caseid: 52176700, shipmentStatus: "FAILED_DELIVER_RETURNED_TO_SENDER", stepCode: "RTN_WITHAGENT" }]), "t1", steps);
+
+        expect(outcome.deliveryReversed).toBe(0);
+        expect(updatesOf(calls, "prime_shipments")).toEqual([]);
+        expect(noticesOf(calls)).toEqual([]);
+    });
+
+    it("one marked delivered by hand catches up with Prime quietly", async () => {
+        const { db, calls } = fakeDb([], 1, [], [], [], [{ ...sold, shipment_status: "ONWAY", step_code: "ONWAY" }]);
+        const outcome = await syncPrimeTenant(db, client([{ caseid: 52176700, shipmentStatus: "DELIVERED", stepCode: "DLEIVERD" }]), "t1", steps);
+
+        expect(outcome.deliveryReversed).toBe(0);
+        expect(updatesOf(calls, "orders")).toEqual([]);
+        expect(updatesOf(calls, "prime_shipments")[0].payload).toMatchObject({ shipment_status: "DELIVERED" });
+    });
+
+    it("reads only orders not on a payment", async () => {
+        const { db, calls } = fakeDb([], 1, [], [], [], [sold]);
+        await syncPrimeTenant(db, client([]), "t1", steps);
+        const read = calls.find((c) => c.filters.some(([op, col, v]) => op === "eq" && col === "orders.status" && v === "delivered"));
+        expect(read?.filters).toContainEqual(["is", "payment_id", null]);
     });
 });
