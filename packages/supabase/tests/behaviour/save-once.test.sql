@@ -59,3 +59,20 @@ BEGIN
     ASSERT NOT has_function_privilege('anon', 'public.create_purchase_order_once(uuid,uuid,text,jsonb,date,text,text,text)', 'EXECUTE'), 'visitors may not';
     ASSERT NOT has_function_privilege('authenticated', 'public.create_after_sale_order_once(uuid,uuid,uuid,text,jsonb,jsonb,integer,boolean,text,text,text,uuid,integer)', 'EXECUTE'), 'refunds only through the server';
 END $$;
+
+-- The same calls with the server's own rights (the app calls the refund form this way).
+BEGIN;
+GRANT USAGE ON SCHEMA public TO service_role;
+SET LOCAL ROLE service_role;
+DO $$
+DECLARE
+    a constant uuid := 'a0000000-0000-4000-8000-000000000001';
+    k constant uuid := 'b0000000-0000-4000-8000-00000000000a';
+    made jsonb;
+BEGIN
+    made := public.create_after_sale_order_once(k, a, gen_random_uuid(), 'refund', '[]');
+    ASSERT made = (SELECT result FROM public.write_requests WHERE tenant_id = a AND request_id = k AND kind = 'after_sale_order'),
+        'the server reads the first answer back';
+    ASSERT (SELECT po_number FROM public.create_purchase_order_once(k, a, 'x', '[]')) LIKE 'PO-%', 'the purchase form runs too';
+END $$;
+COMMIT;
