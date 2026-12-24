@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import type { Database } from "@scheniders/supabase";
 import { cookies } from "next/headers";
+import { fetchWithTimeout } from "@scheniders/shared/supabase-fetch";
 
 /**
  * Every storefront Supabase request gives up after this long. Without it a
@@ -52,14 +53,12 @@ function isRetryAttempt(init?: RequestInit): boolean {
   return new Headers(init?.headers).has("X-Retry-Count");
 }
 
-function fetchWithTimeout(
+function storeFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
   health?: ReadHealth,
 ): Promise<Response> {
-  const timeout = AbortSignal.timeout(SUPABASE_REQUEST_TIMEOUT_MS);
-  const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
-  const request = fetch(input, { ...init, signal });
+  const request = fetchWithTimeout(input, init, SUPABASE_REQUEST_TIMEOUT_MS);
   if (!health) return request;
   const key = requestKey(input, init);
   const isRetry = isRetryAttempt(init);
@@ -76,7 +75,7 @@ function fetchWithTimeout(
 }
 
 function trackedFetch(health?: ReadHealth): typeof fetch {
-  return (input, init) => fetchWithTimeout(input, init, health);
+  return (input, init) => storeFetch(input, init, health);
 }
 
 interface CookieToSet {
@@ -98,7 +97,7 @@ export async function createSupabaseServerClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      global: { fetch: fetchWithTimeout },
+      global: { fetch: trackedFetch() },
       cookies: {
         getAll() {
           return cookieStore.getAll();

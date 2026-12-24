@@ -6,7 +6,14 @@ import {
     readFirstTouch,
     serializeFirstTouch,
 } from '@scheniders/shared/signup-door';
+import { DeadlineError, createDeadline, supabaseServerFetch } from '@scheniders/shared/supabase-fetch';
 import { DASHBOARD_HOSTS, dashboardRedirectUrl } from '@/lib/dashboard-host';
+
+/**
+ * How long a page may wait for its session to be refreshed. auth-js re-sends a
+ * failed refresh for 30 seconds on its own, so the request limit is not enough.
+ */
+const SESSION_REFRESH_LIMIT_MS = 8_000;
 
 /**
  * Next.js Middleware — Supabase session refresh (@supabase/ssr), the move
@@ -40,6 +47,7 @@ export async function middleware(request: NextRequest) {
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
         {
+            global: { fetch: supabaseServerFetch(SESSION_REFRESH_LIMIT_MS) },
             cookies: {
                 getAll() {
                     return request.cookies.getAll();
@@ -60,7 +68,15 @@ export async function middleware(request: NextRequest) {
     // the key set cached across requests. getUser called Supabase Auth on
     // every page and in-app click: p50 170 ms in Sentry (audit R1 speed #3).
     // (Do not gate or branch on the result here — refresh is the only job.)
-    await supabase.auth.getClaims();
+    // When the auth server does not answer in time the page opens with the
+    // session it came with, as after any other failed refresh, and the browser
+    // client refreshes it.
+    try {
+        await createDeadline(SESSION_REFRESH_LIMIT_MS)(supabase.auth.getClaims());
+    } catch (error) {
+        if (!(error instanceof DeadlineError)) throw error;
+        console.error('[middleware] Session refresh timed out', { path: request.nextUrl.pathname });
+    }
 
     // The first tagged link only: a later visit never overwrites it.
     if (!request.cookies.has(FIRST_TOUCH_COOKIE)) {

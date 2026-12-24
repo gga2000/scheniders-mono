@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-08-20. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Dashboard Page — World-Class Launch-Readiness Audit — Master Prompt
 
 > Paste everything from `===BEGIN===` onward into a **fresh Fable 5 session opened at the repo root** (`/Users/ali/scheniders-mono`).

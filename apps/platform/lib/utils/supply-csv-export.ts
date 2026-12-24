@@ -1,4 +1,5 @@
 import type { Product } from "@/lib/supabase";
+import { noFormula } from "@/lib/customer-csv";
 
 const COLUMNS = [
     "id",
@@ -18,7 +19,8 @@ type Column = (typeof COLUMNS)[number];
 
 function escapeCsvValue(value: unknown): string {
     if (value === null || value === undefined) return "";
-    const str = String(value);
+    // Staff type names and codes; a number, signed or not, is written as it is.
+    const str = typeof value === "string" ? noFormula(value) : String(value);
     // Quote if the value contains a comma, quote, newline, or leading/trailing whitespace
     if (/[",\n\r]/.test(str) || str !== str.trim()) {
         return `"${str.replace(/"/g, '""')}"`;

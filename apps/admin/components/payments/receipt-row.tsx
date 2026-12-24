@@ -7,7 +7,6 @@ import { billingLine, lockedChip, topupWarnings, type TopupQueueItem } from "@/l
 import { ReceiptFile } from "@/components/payments/receipt-file";
 import { ReceiptReadFacts } from "@/components/payments/receipt-read-facts";
 import { ReceiptDecision } from "@/components/payments/receipt-decision";
-import { ReceiptWaitChip } from "@/components/payments/receipt-wait-chip";
 import { ReceiptClaim } from "@/components/payments/receipt-claim";
 import { ReceiptNotes } from "@/components/payments/receipt-notes";
 import { ReceiptTransferNumber } from "@/components/payments/receipt-transfer-number";
@@ -29,55 +28,86 @@ interface ReceiptRowProps {
   now: number;
   /** What was read off the photo, when the reader is on. */
   read?: ReceiptRead;
+  /** This, `resting`, `gone`, `onDecided` and `onLeave` are the decision's (see ReceiptDecision). */
+  shown: boolean;
+  resting: boolean;
+  gone: boolean;
+  onDecided: (id: string) => Promise<void>;
+  onLeave: () => void;
 }
 
-/** One receipt to check: the file, the shop and its billing, who is checking it, the team's notes and the decision. */
-export function ReceiptRow({ row, canDecide, canAddMore, myId, now, read }: ReceiptRowProps) {
+/**
+ * The open receipt: its photo large beside everything the decision needs (the
+ * shop and its billing, the transfer number, Add, Refuse and Ask), the team's
+ * notes below.
+ */
+export function ReceiptRow({ row, canDecide, canAddMore, myId, now, read, ...decision }: ReceiptRowProps) {
   const t = useT();
   const lang = useConsoleLang();
   const locked = lockedChip(row, lang);
   const warnings = topupWarnings(row, lang);
+  const name = row.business_name ?? t("Shop", "متجر");
+  const part = "border-t border-[var(--card-border)] pt-2.5";
   return (
-    <div className="pastel-card space-y-3 p-4" data-testid="payment-row">
-      <div className="flex flex-wrap items-start gap-4">
-        <ReceiptFile row={row} />
-        <div className="min-w-[16rem] flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/merchants/${row.tenant_id}`} className="name-dir text-sm font-semibold text-foreground hover:underline">
-              {row.business_name ?? t("Shop", "متجر")}
-            </Link>
-            {row.display_id && <span className="text-xs text-foreground/70 tabular-nums">#{row.display_id}</span>}
-            <ReceiptWaitChip createdAt={row.created_at} now={now} />
-          </div>
-          <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm text-foreground">
-            <bdi className="font-bold tabular-nums">{formatIQD(row.amount_iqd)}</bdi>
-            <span className="name-dir text-foreground/70">
-              {t("by", "عن طريق")} {METHOD_LABEL[row.method]} · {t("sent", "انرسل")} {formatWhen(row.created_at, new Date(now), lang)}
-            </span>
-          </p>
-          <p className="text-xs text-foreground/70">{billingLine(row, lang)}</p>
-          {locked && (
-            <p className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-[var(--ink-amber)]">
-              <Lock className="w-3 h-3 shrink-0" />
-              <span className="name-dir">{locked}</span>
-            </p>
-          )}
-          {warnings.map((w) => (
-            <p key={w} className="flex items-center gap-1 text-xs font-medium text-[var(--ink-red)]">
-              <AlertTriangle className="w-3 h-3 shrink-0" />
-              <span className="name-dir">{w}</span>
-            </p>
-          ))}
-          {read && <ReceiptReadFacts read={read} />}
-          <ReceiptClaim row={row} myId={myId} canClaim={canDecide} now={now} />
+    <article className="pastel-card space-y-4 p-4" aria-label={name} data-testid="payment-row">
+      <div className="grid gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div className="h-[max(26rem,calc(100vh-20rem))] md:sticky md:top-4">
+          <ReceiptFile row={row} />
         </div>
-        <ReceiptDecision row={row} canDecide={canDecide} canAddMore={canAddMore} />
+        <div className="min-w-0 space-y-2.5">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <Link href={`/merchants/${row.tenant_id}`} className="name-dir break-words text-[15px] font-semibold text-foreground hover:underline">
+                {name}
+              </Link>
+              {row.display_id && <span className="text-xs text-foreground/70 tabular-nums">#{row.display_id}</span>}
+            </div>
+            <p className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+              <bdi className="text-2xl font-bold tabular-nums text-foreground">{formatIQD(row.amount_iqd)}</bdi>
+              <span className="name-dir text-foreground/70">
+                {t("by", "عن طريق")} {METHOD_LABEL[row.method]} · {t("sent", "انرسل")} {formatWhen(row.created_at, new Date(now), lang)}
+              </span>
+            </p>
+            {/* Each part keeps its amount and "IQD" on one line. */}
+            <p className="flex flex-wrap gap-x-1.5 text-xs text-foreground/70">
+              {billingLine(row, lang).split(" · ").map((fact, at) => (
+                <span key={fact} className="inline-flex gap-1.5">
+                  {at > 0 && <span aria-hidden>·</span>}
+                  <span className="name-dir">{fact}</span>
+                </span>
+              ))}
+            </p>
+            {locked && (
+              <p className="flex w-fit items-start gap-1.5 rounded-lg bg-amber-500/15 px-2 py-1 text-xs font-semibold text-[var(--ink-amber)]">
+                <Lock className="mt-0.5 h-3 w-3 shrink-0" />
+                <span className="name-dir">{locked}</span>
+              </p>
+            )}
+            {warnings.map((w) => (
+              <p key={w} className="flex items-start gap-1.5 text-xs font-medium text-[var(--ink-red)]">
+                <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                <span className="name-dir">{w}</span>
+              </p>
+            ))}
+            <ReceiptClaim row={row} myId={myId} canClaim={canDecide && !decision.gone} now={now} />
+          </div>
+          {read && <ReceiptReadFacts read={read} />}
+          <div className={part}>
+            <ReceiptTransferNumber key={row.transfer_no ?? "none"} row={row} canWrite={canDecide} now={now} />
+          </div>
+          <div className={part}>
+            <ReceiptDecision row={row} canDecide={canDecide} canAddMore={canAddMore} {...decision} />
+          </div>
+          {canDecide && (
+            <div className={part}>
+              <ReceiptAskShop row={row} now={now} />
+            </div>
+          )}
+        </div>
       </div>
-      <div className="grid gap-4 border-t border-[var(--card-border)] pt-3 md:grid-cols-[1fr_1fr_1.3fr]">
+      <div className={part}>
         <ReceiptNotes row={row} canWrite={canDecide} now={now} />
-        <ReceiptTransferNumber key={row.transfer_no ?? "none"} row={row} canWrite={canDecide} now={now} />
-        {canDecide && <ReceiptAskShop row={row} />}
       </div>
-    </div>
+    </article>
   );
 }

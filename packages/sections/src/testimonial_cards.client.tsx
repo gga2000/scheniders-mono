@@ -47,10 +47,17 @@ export function TestimonialStage({
   const [active, setActive] = useState(0);
   const [held, setHeld] = useState(false);
   const [motionOk, setMotionOk] = useState(false);
+  // The shopper picked this quote (a dot or an arrow), so it is read out. One
+  // that came round by itself is not: it would cut a screen reader off every
+  // few seconds.
+  const [picked, setPicked] = useState(false);
   const total = items.length;
 
   const go = useCallback(
-    (next: number) => setActive(((next % total) + total) % total),
+    (next: number) => {
+      setPicked(true);
+      setActive(((next % total) + total) % total);
+    },
     [total],
   );
 
@@ -68,7 +75,10 @@ export function TestimonialStage({
   useEffect(() => {
     if (held || total < 2 || !motionOk) return;
     const id = window.setInterval(
-      () => setActive((i) => (i + 1) % total),
+      () => {
+        setPicked(false);
+        setActive((i) => (i + 1) % total);
+      },
       Math.max(2, rotateSeconds) * 1000,
     );
     return () => window.clearInterval(id);
@@ -126,7 +136,11 @@ export function TestimonialStage({
           &ldquo;
         </span>
 
-        <div className="relative z-10 flex flex-col items-center">
+        <div
+          data-stage-live
+          aria-live={held || picked ? "polite" : "off"}
+          className="relative z-10 flex flex-col items-center"
+        >
           {item.rating != null && (
             <Stars
               value={item.rating}
@@ -137,12 +151,10 @@ export function TestimonialStage({
           )}
 
           {/* Keyed so React remounts it on every change, which restarts the
-              fade. aria-live so the rotation is announced rather than
-              silently swapping text under a screen reader. */}
+              fade. */}
           <blockquote
             key={active}
             data-stage-quote
-            aria-live="polite"
             className={cn(
               "min-h-[8.5rem] font-body text-lg leading-relaxed text-pretty sm:min-h-[7.5rem] sm:text-xl",
               motionOk && "bk-stage-enter",
@@ -268,7 +280,9 @@ export function TestimonialStage({
           >
             &#8249;
           </button>
-          <div className="flex items-center gap-1.5">
+          {/* Each dot's tap area is the row's full height and half the gap
+              on both sides; the dot itself keeps its size. */}
+          <div className="-mx-[3px] flex items-center">
             {items.map((_, i) => (
               <button
                 key={i}
@@ -277,36 +291,34 @@ export function TestimonialStage({
                 aria-label={`${label("goTo", locale)} ${i + 1}`}
                 aria-current={i === active}
                 onClick={() => go(i)}
-                className={cn(
-                  "relative h-2 overflow-hidden rounded-full transition-all duration-300",
-                  PRESSABLE,
-                )}
-                style={{
-                  width: i === active ? "1.75rem" : "0.5rem",
-                  backgroundColor:
-                    i === active
-                      ? "var(--bk-divider, rgb(26 26 26 / 0.18))"
-                      : "var(--bk-divider, rgb(26 26 26 / 0.18))",
-                }}
+                className={cn("flex h-11 items-center px-[3px]", PRESSABLE)}
               >
-                {/* The active dot fills over the dwell time, so the stage
-                    shows how long it is holding rather than moving without
-                    warning. Held or reduced-motion: it just sits full. */}
-                {i === active && (
-                  <span
-                    key={`${active}-${held}`}
-                    data-stage-progress
-                    className="absolute inset-y-0 start-0 block"
-                    style={{
-                      backgroundColor: "var(--bk-ink, #1a1a1a)",
-                      width: motionOk && !held ? undefined : "100%",
-                      animation:
-                        motionOk && !held
-                          ? `bk-stage-fill ${Math.max(2, rotateSeconds)}s linear forwards`
-                          : undefined,
-                    }}
-                  />
-                )}
+                <span
+                  className="relative block h-2 overflow-hidden rounded-full transition-all duration-300"
+                  style={{
+                    width: i === active ? "1.75rem" : "0.5rem",
+                    backgroundColor: "var(--bk-divider, rgb(26 26 26 / 0.18))",
+                  }}
+                >
+                  {/* The active dot fills over the dwell time, so the stage
+                      shows how long it is holding rather than moving without
+                      warning. Held or reduced-motion: it just sits full. */}
+                  {i === active && (
+                    <span
+                      key={`${active}-${held}`}
+                      data-stage-progress
+                      className="absolute inset-y-0 start-0 block"
+                      style={{
+                        backgroundColor: "var(--bk-ink, #1a1a1a)",
+                        width: motionOk && !held ? undefined : "100%",
+                        animation:
+                          motionOk && !held
+                            ? `bk-stage-fill ${Math.max(2, rotateSeconds)}s linear forwards`
+                            : undefined,
+                      }}
+                    />
+                  )}
+                </span>
               </button>
             ))}
           </div>

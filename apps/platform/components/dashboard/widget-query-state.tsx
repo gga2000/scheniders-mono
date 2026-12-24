@@ -15,13 +15,19 @@ export function WidgetPending({ className = "h-full min-h-[200px]" }: { classNam
     return <div className={`${className} bg-[var(--card-bg)] rounded-3xl animate-pulse`} aria-busy="true" />;
 }
 
-export function WidgetLoadError({ onRetry, className = "h-full" }: { onRetry: () => void; className?: string }) {
+export function WidgetLoadError({ onRetry, className = "h-full", title, detail }: {
+    onRetry: () => void;
+    className?: string;
+    /** Outside the dashboard: what could not be loaded, instead of "this widget". */
+    title?: string;
+    detail?: string;
+}) {
     const { t } = useLanguage();
     return (
         <div className={`pastel-card p-5 ${className} flex flex-col items-center justify-center gap-2 text-center`} role="alert">
             <AlertTriangle className="w-6 h-6 text-rose-500/70" />
-            <p className="text-sm font-semibold text-foreground">{t("dashboard.widget.failed")}</p>
-            <p className="text-xs text-muted">{t("dashboard.loadError.detail")}</p>
+            <p className="text-sm font-semibold text-foreground">{title ?? t("dashboard.widget.failed")}</p>
+            <p className="text-xs text-muted">{detail ?? t("dashboard.loadError.detail")}</p>
             <button
                 type="button"
                 onClick={onRetry}

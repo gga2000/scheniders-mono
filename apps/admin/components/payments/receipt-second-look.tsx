@@ -22,7 +22,9 @@ export function ReceiptSecondLook({ read, now, saving, onLook }: { read: Receipt
   const amount = formatIQD(read.asked_iqd);
   return (
     <div className="pastel-card flex flex-wrap items-start gap-4 p-4" data-testid="second-look">
-      <ReceiptFile row={read} />
+      <div className="h-64 w-48 shrink-0">
+        <ReceiptFile row={read} />
+      </div>
       <div className="grid min-w-[16rem] flex-1 grid-cols-1 gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`/merchants/${read.tenant_id}`} className="name-dir text-sm font-semibold text-foreground hover:underline">

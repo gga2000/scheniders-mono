@@ -7,6 +7,7 @@ import { assertNotBlocked, TenantBlockedError } from "@/lib/restrictions";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { findForeignCatalogRefs, hasQuantityBelowOne } from "@/lib/order-items-tenant";
 import { toOmsGovernorateCode } from "@scheniders/shared";
+import { isReplayedOrder } from "@/lib/orders/replayed-order";
 
 /**
  * Trusted, server-side order creation.
@@ -121,7 +122,7 @@ export async function createOrderForTenant(
         // reply, losing the alert with no error anywhere (audit R2 N5).
         // A replayed create (same idempotency key) returns the order made the
         // first time: it was counted and announced then (audit R3-3).
-        const replayed = (data as { idempotent_replay?: boolean } | null)?.idempotent_replay === true;
+        const replayed = isReplayedOrder(data);
         if (!isTake && !replayed) {
             const created = data as Order | null;
             after(async () => {

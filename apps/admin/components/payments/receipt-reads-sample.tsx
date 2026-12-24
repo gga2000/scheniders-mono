@@ -91,6 +91,7 @@ function sample(now: number) {
     notes: [],
     receipt_url: doubtful.receipt_url,
     receipt_kind: "image",
+    asked: null,
   };
   return { now, read, doubtful, waiting };
 }
@@ -108,7 +109,19 @@ export function ReceiptReadsSample() {
         </div>
         <ReceiptReaderSwitch reads={{ mode, has_key: true }} onChange={setMode} />
         {!looked && <ReceiptSecondLook read={read} now={now} saving={false} onLook={() => setLooked(true)} />}
-        <ReceiptRow row={waiting} canDecide canAddMore={false} myId={null} now={now} read={doubtful} />
+        <ReceiptRow
+          row={waiting}
+          canDecide
+          canAddMore={false}
+          myId={null}
+          now={now}
+          read={doubtful}
+          shown
+          resting={false}
+          gone={false}
+          onDecided={async () => {}}
+          onLeave={() => {}}
+        />
       </div>
     </ConsoleLangProvider>
   );

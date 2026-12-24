@@ -3,6 +3,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@scheniders/shared";
+import { FocusReturnContent } from "./focus-return";
 import { createContext, forwardRef, ComponentPropsWithoutRef, ElementRef, useContext, useState, useRef, useEffect } from "react";
 import { motion, useMotionValue, useTransform, PanInfo, AnimatePresence } from "framer-motion";
 import { DEFAULT_TRANSITION, SPRING_MOVE } from "./motion";
@@ -64,7 +65,7 @@ const DialogContent = forwardRef<
 >(({ className, children, hideCloseButton = false, flush = false, ...props }, ref) => (
     <DialogPortal>
         <DialogOverlay />
-        <DialogPrimitive.Content
+        <FocusReturnContent
             ref={ref}
             aria-describedby={props["aria-describedby"] ?? undefined}
             // Prevent dialog from closing when clicking on portal-rendered components (like DateTimePicker)
@@ -103,7 +104,7 @@ const DialogContent = forwardRef<
                     <CloseButtonLabel />
                 </DialogPrimitive.Close>
             )}
-        </DialogPrimitive.Content>
+        </FocusReturnContent>
     </DialogPortal>
 ));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
@@ -124,7 +125,7 @@ const DialogWindowContent = forwardRef<
 >(({ className, overlayClassName, children, ...props }, ref) => (
     <DialogPortal>
         <DialogOverlay className={overlayClassName} />
-        <DialogPrimitive.Content
+        <FocusReturnContent
             ref={ref}
             aria-describedby={props["aria-describedby"] ?? undefined}
             onPointerDownOutside={keepOpenForPortals}
@@ -137,7 +138,7 @@ const DialogWindowContent = forwardRef<
             {...props}
         >
             {children}
-        </DialogPrimitive.Content>
+        </FocusReturnContent>
     </DialogPortal>
 ));
 DialogWindowContent.displayName = "DialogWindowContent";
@@ -187,7 +188,7 @@ const BottomSheetContent = forwardRef<
                 exit={{ opacity: 0 }}
             />
 
-            <DialogPrimitive.Content
+            <FocusReturnContent
                 ref={ref}
                 aria-describedby={props["aria-describedby"] ?? undefined}
                 asChild
@@ -264,7 +265,7 @@ const BottomSheetContent = forwardRef<
                         {children}
                     </div>
                 </motion.div>
-            </DialogPrimitive.Content>
+            </FocusReturnContent>
         </DialogPortal>
     );
 });
@@ -296,7 +297,7 @@ const SheetContent = forwardRef<
                 transition={DEFAULT_TRANSITION}
             />
         </DialogPrimitive.Overlay>
-        <DialogPrimitive.Content ref={ref} forceMount asChild aria-modal="true" {...props}>
+        <FocusReturnContent ref={ref} forceMount asChild aria-modal="true" {...props}>
             <motion.div
                 className={cn(
                     "fixed inset-y-0 right-0 z-50 flex flex-col w-full max-w-[600px] overflow-hidden",
@@ -311,7 +312,7 @@ const SheetContent = forwardRef<
             >
                 {children}
             </motion.div>
-        </DialogPrimitive.Content>
+        </FocusReturnContent>
     </DialogPortal>
 ));
 SheetContent.displayName = "SheetContent";

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import type { Order } from "@/types/order";
+import type { CreateOrderInput, CreateOrderResult, Order } from "@/types/order";
 import { respond, resetRecording, queriesOn } from "@/lib/__fixtures__/recording-supabase";
 
 /*
@@ -13,7 +13,7 @@ import { respond, resetRecording, queriesOn } from "@/lib/__fixtures__/recording
  */
 
 const TENANT = "22222222-2222-4222-8222-222222222222";
-const H = vi.hoisted(() => ({ rename: vi.fn() }));
+const H = vi.hoisted(() => ({ rename: vi.fn(), create: vi.fn(), logCreate: vi.fn() }));
 
 vi.mock("@/lib/supabase", async () =>
     (await import("@/lib/__fixtures__/recording-supabase")).recordingSupabaseModule());
@@ -27,12 +27,12 @@ vi.mock("@/components/auth/auth-provider", () => ({
     }),
 }));
 vi.mock("@/app/actions/orders", () => ({
-    createOrderAction: vi.fn(),
+    createOrderAction: H.create,
     splitOrderAction: vi.fn(),
     unsplitOrderAction: vi.fn(),
     renameOrderNumberAction: H.rename,
 }));
-vi.mock("@/lib/activity-logger", () => ({ activityLogger: { log: vi.fn() } }));
+vi.mock("@/lib/activity-logger", () => ({ activityLogger: { log: vi.fn(), logOrderCreate: H.logCreate } }));
 vi.mock("@/hooks/use-toast", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
 import { useOrderCrud } from "./use-order-crud";
@@ -66,6 +66,8 @@ function orderUpdates(): Record<string, unknown>[] {
 beforeEach(() => {
     resetRecording();
     H.rename.mockReset();
+    H.create.mockReset();
+    H.logCreate.mockReset();
 });
 
 describe("useOrderCrud order number", () => {
@@ -110,5 +112,45 @@ describe("useOrderCrud order number", () => {
         const updates = orderUpdates();
         expect(updates).toHaveLength(1);
         expect(updates[0]).toEqual({ notes: "x" });
+    });
+});
+
+describe("useOrderCrud updateOrder on a newer row", () => {
+    it("does not retry over it when the caller holds a version: the caller decides", async () => {
+        respond(() => ({ data: null, error: null }));
+        const { result } = setup();
+        let outcome: { success: boolean; code?: string } | undefined;
+        await act(async () => { outcome = await result.current.updateOrder("o1", { notes: "x" }, 2); });
+        expect(outcome).toMatchObject({ success: false, code: "ORDER_CONFLICT" });
+        expect(orderUpdates()).toHaveLength(1);
+    });
+});
+
+describe("useOrderCrud createOrder with a used key", () => {
+    const form = {
+        customer_name: "Ali", phone: "07701234567", city: "بغداد", address_details: "Karrada", price: 10000,
+        items: [{ product_id: "p1", name: "Shirt", price: 10000, quantity: 1 }],
+        idempotency_key: "k1",
+    } as unknown as CreateOrderInput;
+    const saved = { ...form, id: "o9", order_id: "7400", version: 1, status: "confirmed", idempotent_replay: true };
+
+    it("is the success of that order when the form is the same", async () => {
+        H.create.mockResolvedValue({ success: true, data: saved });
+        const { result } = setup();
+        let outcome: CreateOrderResult | undefined;
+        await act(async () => { outcome = await result.current.createOrder(form); });
+        expect(outcome).toMatchObject({ success: true, alreadySaved: true, data: { id: "o9" } });
+    });
+
+    it("hands back the saved order and writes nothing when the form was changed", async () => {
+        H.create.mockResolvedValue({ success: true, data: { ...saved, address_details: "Mansour" } });
+        const { result } = setup();
+        let outcome: CreateOrderResult | undefined;
+        await act(async () => {
+            outcome = await result.current.createOrder({ ...form, custom_created_at: "2026-11-10T09:00:00.000Z" });
+        });
+        expect(outcome).toMatchObject({ success: false, savedEarlier: { id: "o9", order_id: "7400" } });
+        expect(orderUpdates()).toEqual([]);
+        expect(H.logCreate).not.toHaveBeenCalled();
     });
 });

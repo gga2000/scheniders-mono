@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useAuth } from "@/components/auth/auth-provider";
 import { classifyScannedOrder, type ScanResult } from "@/lib/returns/classify-scan";
+import { ordersWithAfterSaleLines } from "@/lib/returns/process-return";
 import { playScanBeep, playErrorBuzz } from "@/lib/returns/sounds";
 import { returnsPairingTopic } from "@/lib/returns/pairing-topic";
 import type { Order } from "@/types/order";
@@ -16,8 +17,17 @@ export interface ScannedReturn {
     orderId: string;        // scanned reference (order_id / sequence number / QR ref)
     order: Order | null;    // resolved order (null if not found)
     result: ScanResult;
+    /** The order has after-sale lines (a refund or replacement, not the half of a split). */
+    afterSaleLines?: boolean;
     ts: number;
 }
+
+interface FoundScan {
+    order: Order | null;
+    afterSaleLines: boolean;
+}
+
+const NOTHING_FOUND: FoundScan = { order: null, afterSaleLines: false };
 
 const LIST_TTL_MS = 12 * 60 * 60 * 1000; // expire a working list after 12h
 
@@ -34,11 +44,13 @@ export function useReturnsSession(open: boolean) {
     const { tenantId } = useAuth();
     const tenantIdRef = useRef(tenantId);
     useEffect(() => { tenantIdRef.current = tenantId; }, [tenantId]);
-    const findScanned = useCallback(async (ref: string): Promise<Order | null> => {
+    const findScanned = useCallback(async (ref: string): Promise<FoundScan> => {
         const current = tenantIdRef.current;
-        if (!current) return null;
+        if (!current) return NOTHING_FOUND;
         // A code that is no order's number may be the serial number of the piece that came back.
-        return (await orderRepository.findByScanRef(current, ref)) ?? orderRepository.findBySerial(current, ref);
+        const order = (await orderRepository.findByScanRef(current, ref)) ?? (await orderRepository.findBySerial(current, ref));
+        if (!order) return NOTHING_FOUND;
+        return { order, afterSaleLines: (await ordersWithAfterSaleLines(current, [order])).has(order.id) };
     }, []);
 
     const [token] = useState<string>(() => {
@@ -102,11 +114,12 @@ export function useReturnsSession(open: boolean) {
                 }
                 // findByScanRef is limited to the active tenant and resolves
                 // order_id, the short sequence_number, or the carrier QR id.
-                let order: Order | null = null;
-                try { order = await findScanned(orderId); } catch { order = null; }
-                const result = classifyScannedOrder(order);
+                let found = NOTHING_FOUND;
+                try { found = await findScanned(orderId); } catch { found = NOTHING_FOUND; }
+                const { order, afterSaleLines } = found;
+                const result = classifyScannedOrder(order, afterSaleLines);
                 if (order) playScanBeep(); else playErrorBuzz(); // accepted vs not found
-                const row: ScannedReturn = { key: `${orderId}-${Date.now()}`, orderId, order, result, ts: Date.now() };
+                const row: ScannedReturn = { key: `${orderId}-${Date.now()}`, orderId, order, result, afterSaleLines, ts: Date.now() };
                 setItems((prev) => [row, ...prev]);
                 setSelectedKey((cur) => cur ?? row.key);
                 channel.send({
@@ -125,7 +138,7 @@ export function useReturnsSession(open: boolean) {
     }, []);
 
     const markUnprocessed = useCallback((orderId: string) => {
-        setItems((prev) => prev.map((i) => (i.orderId === orderId ? { ...i, result: classifyScannedOrder(i.order) } : i)));
+        setItems((prev) => prev.map((i) => (i.orderId === orderId ? { ...i, result: classifyScannedOrder(i.order, i.afterSaleLines) } : i)));
     }, []);
 
     const removeItem = useCallback((key: string) => {
@@ -137,10 +150,11 @@ export function useReturnsSession(open: boolean) {
     const refreshItem = useCallback(async (key: string) => {
         const item = itemsRef.current.find((i) => i.key === key);
         if (!item) return;
-        let order: Order | null = null;
-        try { order = await findScanned(item.orderId); } catch { return; }
+        let found: FoundScan;
+        try { found = await findScanned(item.orderId); } catch { return; }
+        const { order, afterSaleLines } = found;
         setItems((prev) => prev.map((i) => i.key === key
-            ? { ...i, order, result: i.result === "done" ? "done" : classifyScannedOrder(order) }
+            ? { ...i, order, afterSaleLines, result: i.result === "done" ? "done" : classifyScannedOrder(order, afterSaleLines) }
             : i));
     }, [findScanned]);
 
@@ -155,10 +169,11 @@ export function useReturnsSession(open: boolean) {
         if (!orderId) return;
         const existing = itemsRef.current.find((i) => i.orderId === orderId);
         if (existing) { playErrorBuzz(); setSelectedKey(existing.key); return; }
-        let order: Order | null = null;
-        try { order = await findScanned(orderId); } catch { order = null; }
+        let found = NOTHING_FOUND;
+        try { found = await findScanned(orderId); } catch { found = NOTHING_FOUND; }
+        const { order, afterSaleLines } = found;
         if (order) playScanBeep(); else playErrorBuzz();
-        const row: ScannedReturn = { key: `${orderId}-${Date.now()}`, orderId, order, result: classifyScannedOrder(order), ts: Date.now() };
+        const row: ScannedReturn = { key: `${orderId}-${Date.now()}`, orderId, order, result: classifyScannedOrder(order, afterSaleLines), afterSaleLines, ts: Date.now() };
         setItems((prev) => [row, ...prev]);
         setSelectedKey(row.key);
     }, [findScanned]);

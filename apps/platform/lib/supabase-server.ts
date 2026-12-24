@@ -3,6 +3,7 @@ import type { Database } from '@scheniders/supabase';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { isOAuthClientToken } from '@scheniders/shared';
+import { supabaseServerFetch } from '@scheniders/shared/supabase-fetch';
 import { env } from '@/lib/env';
 
 /**
@@ -47,6 +48,7 @@ function cookieClient(
         env.NEXT_PUBLIC_SUPABASE_URL,
         env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
         {
+            global: { fetch: supabaseServerFetch() },
             cookies: {
                 getAll,
                 setAll(cookiesToSet) {
@@ -83,6 +85,7 @@ export function createSupabaseServerClientWithToken(accessToken: string, options
         env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
         {
             global: {
+                fetch: supabaseServerFetch(),
                 headers: {
                     Authorization: `Bearer ${accessToken}`,
                 },
@@ -95,7 +98,10 @@ export function createSupabaseServerClientWithToken(accessToken: string, options
     );
 }
 
-const SERVICE_CLIENT_OPTIONS = { auth: { persistSession: false, autoRefreshToken: false } };
+const SERVICE_CLIENT_OPTIONS = {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: supabaseServerFetch() },
+};
 
 function serviceRoleKey(): string {
     if (!env.SUPABASE_SERVICE_ROLE_KEY) {

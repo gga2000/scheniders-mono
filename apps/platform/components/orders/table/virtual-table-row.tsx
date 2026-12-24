@@ -1,10 +1,11 @@
 "use client";
 
 import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
+import { CustomerReplyFlag } from "@/components/orders/card/customer-reply-flag";
 import { CodRiskChip } from "@/components/orders/cod-risk-chip";
 import { type VirtualItem } from '@tanstack/react-virtual';
 import { useRef, memo, type CSSProperties } from 'react';
-import { cn, formatIQD } from '@/lib/utils';
+import { cn, formatIQD, generateWhatsAppLink, getBaseOrderId } from '@/lib/utils';
 import { formatPhoneGrouped, validatePhoneDetailed } from '@/lib/order-utils';
 import { isWhatsAppSlot } from '@/lib/whatsapp-contact';
 import type { Order, OrderStatus } from '@/lib/supabase';
@@ -150,6 +151,8 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                     )}
                     <span className={cn(onRowDrop && "group-hover/num:hidden")}>{order.sequence_number || displayIndex || virtualRow.index + 1}</span>
                     <button
+                        aria-label={t("orders.select.pin", { order: getBaseOrderId(order.order_id) })}
+                        aria-pressed={!!order.is_pinned}
                         onClick={(e) => {
                             e.stopPropagation();
                             // Pinning is Team's (orders.pro); unpinning stays open.
@@ -165,7 +168,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
 
             {/* Checkbox */}
             <div role="cell" className={cn(`px-3 ${cellPy} h-full flex items-center justify-center border-r border-gray-100/60`, isCancelled && "bg-gray-50")}>
-                <input type="checkbox" checked={isSelected} onChange={() => toggleOrderSelection(order.id)} onClick={(e) => e.stopPropagation()} className="w-4 h-4 rounded border-gray-300" />
+                <input type="checkbox" aria-label={t("orders.select.order", { order: getBaseOrderId(order.order_id) })} checked={isSelected} onChange={() => toggleOrderSelection(order.id)} onClick={(e) => e.stopPropagation()} className="w-4 h-4 rounded border-gray-300" />
             </div>
 
             {/* Order ID */}
@@ -188,6 +191,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                     needsAttention={order.needs_attention}
                     attentionReasons={order.attention_reasons}
                 />
+                <CustomerReplyFlag order={order} t={t} size="icon" />
                 {order.needs_attention && order.attention_reasons?.some((r: string) => r.startsWith('whatsapp_')) && (
                     <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-600 border border-red-200" title={order.delivery_note || t("orders.card.attn.whatsappFailed")}>
                         <AlertTriangle className="w-3 h-3" />
@@ -251,7 +255,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                 <div className="relative inline-flex items-center gap-1 group/phone">
                     <span
                         className={cn("whitespace-nowrap font-mono text-xs hover:text-green-600 transition-colors cursor-pointer", !validatePhoneDetailed(order.phone).isValid ? "text-red-600 font-bold" : "text-foreground", isDuplicate && (duplicateSeverity === "critical" ? "text-rose-600 font-bold" : "text-amber-600 font-bold"), isWhatsAppSlot(order, "primary") && validatePhoneDetailed(order.phone).isValid && !isDuplicate && "text-emerald-600 font-bold")}
-                        onClick={(e) => { e.stopPropagation(); window.open(`https://wa.me/964${order.phone.replace(/^0/, "")}?text=${encodeURIComponent(`مرحباً ${order.customer_name}`)}`, "_blank"); onContactRecorded?.(order.id); }}
+                        onClick={(e) => { e.stopPropagation(); window.open(generateWhatsAppLink(order.phone, `مرحباً ${order.customer_name}`), "_blank"); onContactRecorded?.(order.id); }}
                     >
                         {formatPhoneGrouped(order.phone)}
                     </span>
@@ -274,7 +278,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                     <div className="relative inline-flex items-center gap-1 cursor-pointer group/phone2">
                         <span
                             className={cn("whitespace-nowrap font-mono text-xs hover:text-green-600 transition-colors", !validatePhoneDetailed(order.secondary_phone).isValid ? "text-red-600 font-bold" : "text-muted", isWhatsAppSlot(order, "secondary") && validatePhoneDetailed(order.secondary_phone).isValid && "text-emerald-600 font-bold")}
-                            onClick={(e) => { e.stopPropagation(); window.open(`https://wa.me/964${(order.secondary_phone ?? "").replace(/^0/, "")}?text=${encodeURIComponent(`مرحباً ${order.customer_name}`)}`, "_blank"); onContactRecorded?.(order.id); }}
+                            onClick={(e) => { e.stopPropagation(); window.open(generateWhatsAppLink(order.secondary_phone ?? "", `مرحباً ${order.customer_name}`), "_blank"); onContactRecorded?.(order.id); }}
                         >
                             {formatPhoneGrouped(order.secondary_phone)}
                         </span>
@@ -368,7 +372,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
             </div>
 
             {/* Date - Recency + M-D + Time */}
-            <div role="cell" className={`px-3 ${cellPy} h-full flex items-center border-r border-gray-100/60`}>
+            <div role="cell" data-date-cell className={`px-3 ${cellPy} h-full flex items-center border-r border-gray-100/60`}>
                 <div className="flex flex-col items-start leading-tight">
                     <span className="text-[11px] text-muted font-medium">{getOrderAge(order.created_at, language)}</span>
                     <span className="text-xs text-gray-700 font-mono">{formatDateShort(order.created_at)}</span>

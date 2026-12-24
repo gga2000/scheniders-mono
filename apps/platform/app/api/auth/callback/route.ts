@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import type { User } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { env } from '@/lib/env';
+import { supabaseServerFetch } from '@scheniders/shared/supabase-fetch';
 import { provisionInvitedUserIfNeeded } from '@/lib/team-provisioning';
 import { safeRedirectPath } from '@scheniders/shared/safe-redirect-path';
 import { withFailureReport } from "@/lib/job-monitor";
@@ -31,6 +32,7 @@ function reportableDescription(description: string | null): string | null {
 /** The auth server client for this callback, writing its cookies onto `response`. */
 function callbackClient(request: NextRequest, response: NextResponse) {
     return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+        global: { fetch: supabaseServerFetch() },
         cookies: {
             getAll() {
                 return request.cookies.getAll();

@@ -11,6 +11,7 @@
 // the tenant from it (requireRequestCaller), never from the request body.
 
 import { useEffect, useRef, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, X } from "lucide-react";
 import { z } from "zod";
@@ -50,6 +51,7 @@ export function ClaimHandleDialog({
     onClose,
     locale,
 }: ClaimHandleDialogProps) {
+    const modalRef = useModalFocus<HTMLElement>(true);
     const queryClient = useQueryClient();
     const { session } = useAuth();
     const accessToken = session?.access_token ?? null;
@@ -161,6 +163,7 @@ export function ClaimHandleDialog({
                 onClick={onClose}
             />
             <div
+                ref={modalRef}
                 role="dialog"
                 aria-modal="true"
                 aria-label={t(STRINGS.command_center.handle_title, locale)}

@@ -9,11 +9,12 @@ import { z } from "zod";
  * may use only its own.
  */
 
-export type StaffTextGroup = "trial" | "subscription" | "receipt";
+export type StaffTextGroup = "trial" | "subscription" | "risk" | "receipt";
 
 export const STAFF_TEXT_GROUP_LABEL: Record<StaffTextGroup, { en: string; ar: string }> = {
   trial: { en: "Trial shops", ar: "متاجر التجربة" },
   subscription: { en: "Subscriptions", ar: "الاشتراكات" },
+  risk: { en: "Shops at risk", ar: "متاجر بخطر" },
   receipt: { en: "Money receipts", ar: "وصولات الشحن" },
 };
 
@@ -24,6 +25,8 @@ export const PLACEHOLDER_LABEL: Record<string, { en: string; ar: string; sample:
   amount: { en: "Amount", ar: "المبلغ", sample: "25,000 د.ع" },
   plan_price: { en: "Plan price", ar: "سعر الباقة", sample: "25,000 د.ع" },
   short: { en: "Missing in the wallet", ar: "الناقص بالمحفظة", sample: "4,000 د.ع" },
+  balance: { en: "Wallet balance", ar: "رصيد المحفظة", sample: "11,000 د.ع" },
+  alert_amount: { en: "Wallet alert amount", ar: "حد تنبيه المحفظة", sample: "25,000 د.ع" },
   store_link: { en: "Store link", ar: "رابط المتجر", sample: "rafidain.usefermi.com" },
 };
 
@@ -126,7 +129,7 @@ export const STAFF_TEXTS = [
     key: "subscription.trial_unpaid",
     group: "subscription",
     title: { en: "Trial ended, not paid", ar: "التجربة خلصت وما دفع" },
-    where: { en: "Merchants, Subscription cards", ar: "المتاجر، بطاقات الاشتراك" },
+    where: { en: "Merchants, Subscription cards; Shops at risk", ar: "المتاجر، بطاقات الاشتراك؛ متاجر بخطر" },
     body: "{hello} الفترة التجريبية خلصت. حتى يكمل متجرك شغله اشترك بالباقة، وإذا عندك أي سؤال إحنا بالخدمة.",
     placeholders: ["hello"],
   },
@@ -153,6 +156,47 @@ export const STAFF_TEXTS = [
     where: { en: "Merchants, Subscription cards", ar: "المتاجر، بطاقات الاشتراك" },
     body: "{hello} التجديد التلقائي مطفي عندك، يعني الاشتراك ما راح يتجدد بنهاية الشهر. تحب نساعدك؟",
     placeholders: ["hello"],
+  },
+  // --- Shops at risk, the call list (lib/shops-at-risk). A trial that ended uses subscription.trial_unpaid.
+  {
+    key: "risk.on_hold",
+    group: "risk",
+    title: { en: "On hold", ar: "موقوف" },
+    where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
+    body: "{hello} متجرك موقوف هسه، ونحب نحچي وياك ونشوف شلون نكدر نساعدك. شوكت يناسبك نتصل بيك؟",
+    placeholders: ["hello"],
+  },
+  {
+    key: "risk.locked_unpaid",
+    group: "risk",
+    title: { en: "Locked, month not paid", ar: "مقفول، الشهر ما مدفوع" },
+    where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
+    body: "{hello} متجرك مقفول هسه لأن اشتراك هذا الشهر بعده ما مدفوع. من تفتح Fermi تطلعلك شاشة الدفع وتكدر تكمله منها. إذا اكو شي صعب عليك كلنا ونساعدك.",
+    placeholders: ["hello"],
+  },
+  {
+    key: "risk.no_orders",
+    group: "risk",
+    title: { en: "No orders in 30 days", ar: "ماكو طلبات من 30 يوم" },
+    where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
+    body: "{hello} شفنا متجرك هادئ هالفترة وحبينا نسأل عليك. بشنو تحتاج مساعدة: المنتجات، شكل المتجر، لو التوصيل؟ كلنا ونشوفها وياك.",
+    placeholders: ["hello"],
+  },
+  {
+    key: "risk.wallet_empty",
+    group: "risk",
+    title: { en: "Wallet empty", ar: "المحفظة فارغة" },
+    where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
+    body: "{hello} رصيد محفظتك خلص. تكدر تشحنها من الإعدادات ← الفوترة، وإذا تحتاج مساعدة بالشحن إحنا وياك.",
+    placeholders: ["hello"],
+  },
+  {
+    key: "risk.wallet_low",
+    group: "risk",
+    title: { en: "Wallet under its alert amount", ar: "المحفظة تحت حد التنبيه" },
+    where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
+    body: "{hello} رصيد محفظتك {balance}، أقل من حد التنبيه {alert_amount}. تكدر تشحنها من الإعدادات ← الفوترة، وإذا تحتاج مساعدة إحنا وياك.",
+    placeholders: ["hello", "balance", "alert_amount"],
   },
   // --- Money desk, "Ask the shop" on a receipt (lib/receipt-questions).
   {
@@ -184,10 +228,6 @@ export const STAFF_TEXTS = [
 export type StaffTextKey = (typeof STAFF_TEXTS)[number]["key"];
 
 const DEFS: ReadonlyMap<string, StaffTextDef> = new Map(STAFF_TEXTS.map((d) => [d.key, d]));
-
-export function staffTextDef(key: string): StaffTextDef | undefined {
-  return DEFS.get(key);
-}
 
 /** The texts staff changed, by key, as the database keeps them. */
 export type StaffTextOverrides = Readonly<Record<string, string>>;

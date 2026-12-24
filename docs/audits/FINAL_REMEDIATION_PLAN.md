@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-28. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../README.md).
+
 # Final Remediation Plan — Phase 2
 
 **Date:** 2026-09-28 · **Branch at time of writing:** `feat/notifications-overhaul` @ `663e4dc3`

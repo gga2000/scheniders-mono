@@ -3,6 +3,7 @@
 import { useOrderStore } from "@/store/use-order-store";
 import { OrderListPreviewStrip } from "@/components/orders/order-list-preview-strip";
 import { OrderSearchBanner } from "@/components/orders/order-search-banner";
+import { OrdersBlacklistNote } from "@/components/orders/orders-blacklist-note";
 import { EmptyState } from "@/components/ui/empty-states";
 import { OrdersFirstRunPreview } from "@/components/first-run/previews-on-demand";
 import { PrimeQueueEmpty } from "@/components/orders/prime-queue-empty";
@@ -89,6 +90,7 @@ export function OrdersPageList({ m }: { m: OrdersPageModel }) {
                     {filters.status === "pending_checkout" && !showArchived && <AbandonedCartRecoveryStrip />}
                     {/* While searching, the list is a lookup across every date and status. */}
                     {!showArchived && <OrderSearchBanner count={filteredOrders.length} />}
+                    <OrdersBlacklistNote />
 
                             {/* Selection Banner */}
                             <AnimatePresence>

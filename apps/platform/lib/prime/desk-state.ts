@@ -6,6 +6,19 @@
  */
 import type { PrimeDeskRow } from "@/lib/prime/desk-preview";
 import type { PrimeSkipReason } from "@/lib/prime/shipment-payload";
+import type { PrimeSendFailure } from "@/lib/prime/send";
+
+/**
+ * Refusals about the order itself: it was cancelled or moved back since the
+ * desk loaded, it is gone, or Prime already finished with its parcel. Such an
+ * order must not leave the shop, so it goes in no file and moves nowhere.
+ * Every other refusal is about the link, and the Excel file covers it.
+ */
+const MUST_NOT_SHIP: ReadonlySet<PrimeSendFailure> = new Set<PrimeSendFailure>(["not_confirmed", "not_found", "prime_closed"]);
+
+export function primeMustNotShip(reason: PrimeSendFailure): boolean {
+    return MUST_NOT_SHIP.has(reason);
+}
 
 /** The slice of a run's progress the desk reads (hooks/use-prime-link PrimeSendProgress). */
 export interface PrimeRunProgress {

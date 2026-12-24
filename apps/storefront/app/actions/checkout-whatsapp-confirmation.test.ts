@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { flushAfter } from "@/lib/testing/after-tasks";
 import { createFakeSupabase, type Row } from "@/lib/testing/fake-supabase";
 
 // =====================================================================
 // Piece 1: the instant WhatsApp confirmation is queued for an order THIS
-// call created, and for nothing else. A replay (pre-lookup or the RPC's
-// idempotent_replay), a draft-view test order, a failed insert and a priced-
-// out cart queue nothing.
+// call created, and for a replayed order whose confirmation never ran. A
+// replay already confirmed, a draft-view test order, a failed insert and a
+// priced-out cart queue nothing.
 // =====================================================================
 
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServiceClient: vi.fn() }));
@@ -17,7 +18,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({ get: () => undefined }),
 }));
-vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null }));
+vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null, countPlacedOrder: async () => undefined }));
 
 import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
@@ -114,19 +115,51 @@ describe("submitCheckout queues the instant WhatsApp confirmation", () => {
     expect(queueOrderConfirmation).toHaveBeenCalledWith({ id: CREATED, tenantId: TENANT }, { holdSeconds: 0 });
   });
 
+  const SAVED = {
+    id: EXISTING,
+    tenant_id: TENANT,
+    order_id: "SH-0007",
+    price: 35000,
+    discount_amount: 0,
+    delivery_fee: 5000,
+    status: "new",
+    is_test: false,
+    confirmation_dispatched_at: null,
+  };
+
+  // A6: the first try saved the order and died before its follow-ups. The
+  // platform claims confirmation_dispatched_at before it sends, so asking
+  // again can never send twice.
+  it("for a saved order whose confirmation never ran, however the retry finds it", async () => {
+    install({ orders: [{ ...SAVED, idempotency_key: KEY }] });
+    await submitCheckout({ tenantId: TENANT, idempotencyKey: KEY, customer, items: [line()] });
+    await flushAfter();
+    expect(vi.mocked(queueOrderConfirmation).mock.calls.map((c) => c[0])).toEqual([{ id: EXISTING, tenantId: TENANT }]);
+
+    for (const mark of [{ idempotent_replay: true }, { idempotent_replay: true, duplicate_guard: true }]) {
+      vi.mocked(queueOrderConfirmation).mockClear();
+      install({ createOrder: () => ({ data: { ...SAVED, ...mark }, error: null }) });
+      await submitCheckout({ tenantId: TENANT, idempotencyKey: KEY, customer, items: [line()] });
+      await flushAfter();
+      expect(vi.mocked(queueOrderConfirmation).mock.calls.map((c) => c[0])).toEqual([{ id: EXISTING, tenantId: TENANT }]);
+    }
+  });
+
+  it.each([
+    ["was already sent", { confirmation_dispatched_at: "2026-12-24T10:00:00Z" }],
+    ["belongs to a test order", { is_test: true }],
+    ["is moot: staff already moved the order on", { status: "confirmed" }],
+  ])("never for a replay whose confirmation %s", async (_why, patch) => {
+    install({ orders: [{ ...SAVED, ...patch, idempotency_key: KEY }] });
+    const res = await submitCheckout({ tenantId: TENANT, idempotencyKey: KEY, customer, items: [line()] });
+    await flushAfter();
+    expect(res).toMatchObject({ success: true, orderId: EXISTING, replayed: true });
+    expect(queueOrderConfirmation).not.toHaveBeenCalled();
+  });
+
   it("never for a replay the pre-lookup answers", async () => {
     const fake = install({
-      orders: [
-        {
-          id: EXISTING,
-          tenant_id: TENANT,
-          idempotency_key: KEY,
-          order_id: "SH-0007",
-          price: 35000,
-          discount_amount: 0,
-          delivery_fee: 5000,
-        },
-      ],
+      orders: [{ ...SAVED, idempotency_key: KEY, confirmation_dispatched_at: "2026-12-24T10:00:00Z" }],
     });
     const res = await submitCheckout({ tenantId: TENANT, idempotencyKey: KEY, customer, items: [line()] });
     expect(res).toMatchObject({ success: true, orderId: EXISTING, replayed: true });
@@ -158,7 +191,9 @@ describe("submitCheckout queues the instant WhatsApp confirmation", () => {
     const fake = install();
     const res = await submitCheckout({ tenantId: TENANT, customer, items: [line()] });
     expect(res.success).toBe(true);
-    expect(fake.writes.some((w) => w.table === "orders" && w.payload.is_test === true)).toBe(true);
+    expect(fake.rpcCalls.find((c) => c.fn === "create_storefront_order")?.args._order_data).toMatchObject({
+      on_create: { is_test: true },
+    });
     expect(queueOrderConfirmation).not.toHaveBeenCalled();
   });
 

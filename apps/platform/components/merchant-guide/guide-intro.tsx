@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/first-run/first-run.css";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
@@ -9,7 +10,7 @@ import { balooArabic } from "@/app/fonts/baloo";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { ORDERS_BANDS, bandSaving, type OrdersBand } from "@/lib/merchant-guide/value";
 import { cn } from "@/lib/utils";
-import { FilmClip, FilmFinish, useReducedMotion } from "@/components/first-run/film";
+import { FilmClip, FilmFinish, useCoversPageFilm, useReducedMotion } from "@/components/first-run/film";
 import { DISPLAY, GOLD_TEXT, KineticTitle, MorningNotices, OldDayClock, RisingApp, RoadTracker, useRunUp } from "./intro/intro-parts";
 
 /** The chapters of the film, in order, and how long each holds before the next begins. */
@@ -36,9 +37,11 @@ const MAGIC_REVEAL_MS = 2300;
  * The last chapter asks orders a day (optional) and hands it on.
  */
 export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersBand | null) => void; initial?: OrdersBand }) {
+    const modalRef = useModalFocus<HTMLElement>(true);
     const { t } = useLanguage();
     const dir = useTextDir();
     const reduced = useReducedMotion();
+    useCoversPageFilm();
     const [at, setAt] = useState(0);
     const [from, setFrom] = useState(0);
     const [band, setBand] = useState<OrdersBand | null>(initial ?? null);
@@ -75,6 +78,7 @@ export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersB
 
     return (
         <div
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="merchant-guide-intro-title"

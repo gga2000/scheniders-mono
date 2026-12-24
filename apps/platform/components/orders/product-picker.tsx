@@ -5,6 +5,7 @@ import { useLineAmount } from "@/hooks/use-line-amount";
 import { productSoldBy } from "@scheniders/shared";
 import { useState, useMemo, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { FocusReturnContent } from "@scheniders/ui/focus-return";
 import { Package, Search, X, Check, Plus, Minus, ChevronDown, ChevronLeft, Layers, Zap } from "lucide-react";
 import { normalizeArabic, searchTokens } from "@scheniders/shared";
 import { cn, formatIQD } from "@/lib/utils";
@@ -390,7 +391,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
         <DialogPrimitive.Root open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
             <DialogPrimitive.Portal>
                 <DialogPrimitive.Overlay className="fixed inset-0 z-[9999] bg-black/50 data-[state=open]:animate-fade-in" />
-                <DialogPrimitive.Content
+                <FocusReturnContent
                     aria-describedby={undefined}
                     className="fixed left-1/2 top-1/2 z-[9999] flex w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[22px] border border-[var(--card-border)] bg-white shadow-2xl data-[state=open]:animate-fade-in"
                     style={{ maxHeight: 'min(88vh, 740px)' }}
@@ -528,7 +529,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
                             </button>
                         </div>
                     </div>
-                </DialogPrimitive.Content>
+                </FocusReturnContent>
             </DialogPrimitive.Portal>
         </DialogPrimitive.Root>
     );

@@ -4,17 +4,23 @@ import { Check } from "lucide-react";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
 import { useReceiptReads } from "@/hooks/use-receipt-reads";
+import { useOpenReceipt } from "@/hooks/use-open-receipt";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { hasPermission } from "@/lib/admin-permissions";
 import { EmptyState } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { ReceiptReadsTop } from "@/components/payments/receipt-reads-top";
+import { ReceiptList } from "@/components/payments/receipt-list";
 import { ReceiptRow } from "@/components/payments/receipt-row";
 import { useT } from "@/lib/console-lang";
 
+const DESK = "grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[18.5rem_minmax(0,1fr)]";
+
 /**
- * Receipts (Fermi B3, money desk q1-q5): shops pay us by Qi or Zain Cash
+ * Receipts (Fermi B3, money desk q1-q5; the photo beside the decision, Ali's
+ * yes on the ideas board): the waiting ones in a short list, the open one
+ * beside it, the oldest first. Shops pay us by Qi or Zain Cash
  * transfer and upload the receipt. Staff check the money arrived, then add
  * what came in to the shop's wallet (a payment that covers the plan opens a
  * locked shop at once, a paused one once its pause lifts, unless its renewal
@@ -32,6 +38,7 @@ export function ReceiptsTab() {
   const reads = useReceiptReads(canDecide);
   const readOf = new Map(reads.data?.reads.map((read) => [read.id, read]));
   const { data, error, isLoading, isError, isFetching, refetch } = pageRead;
+  const desk = useOpenReceipt(data);
 
   if (isError && !data) {
     return <LoadError compact what={t("the payments", "الدفعات")} shows="list" onRetry={() => refetch()} retrying={isFetching} error={error} />;
@@ -54,11 +61,32 @@ export function ReceiptsTab() {
 
       {isLoading ? (
         <ReceiptsSkeleton />
-      ) : data && data.length > 0 ? (
-        <div className="space-y-3" data-testid="payments-list">
-          {data.map((row) => (
-            <ReceiptRow key={row.id} row={row} canDecide={canDecide} canAddMore={canAddMore} myId={user?.id ?? null} now={now} read={readOf.get(row.id)} />
-          ))}
+      ) : data && (data.length > 0 || desk.openId !== null) ? (
+        <div className={DESK}>
+          <ReceiptList rows={data} openId={desk.openId} myId={user?.id ?? null} now={now} onOpen={desk.open} />
+          <div className="min-w-0">
+            {desk.seen.map((row) => {
+              const shown = row.id === desk.openId;
+              return (
+                // A receipt left for another one stays drawn out of sight, with what was typed on it.
+                <div key={row.id} hidden={!shown}>
+                  <ReceiptRow
+                    row={row}
+                    canDecide={canDecide}
+                    canAddMore={canAddMore}
+                    myId={user?.id ?? null}
+                    now={now}
+                    read={readOf.get(row.id)}
+                    shown={shown}
+                    resting={shown && desk.resting}
+                    gone={shown && desk.gone}
+                    onDecided={desk.decided}
+                    onLeave={desk.leave}
+                  />
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : (
         <div className="pastel-card" data-testid="payments-empty">
@@ -71,29 +99,30 @@ export function ReceiptsTab() {
   );
 }
 
-/** Two receipts' shape while the queue is read: the photo, the shop's lines, the decision, then the three tools. */
+/** The desk's shape while the queue is read: the list, then the photo beside the shop's lines and the decision. */
 function ReceiptsSkeleton() {
   const bar = "rounded-lg bg-foreground/[0.06]";
   return (
-    <div className="space-y-3 motion-safe:animate-pulse" aria-busy="true">
-      {[0, 1].map((at) => (
-        <div key={at} className="pastel-card space-y-3 p-4">
-          <div className="flex items-start gap-4">
-            <div className={`${bar} h-28 w-24 shrink-0`} />
-            <div className="flex-1 space-y-2.5">
-              <div className={`${bar} h-5 w-48`} />
-              <div className={`${bar} h-4 w-64`} />
-              <div className={`${bar} h-4 w-40`} />
-            </div>
-            <div className={`${bar} h-9 w-56 shrink-0`} />
+    <div className={`${DESK} motion-safe:animate-pulse`} aria-busy="true">
+      <div className="pastel-card space-y-5 p-4">
+        {[0, 1, 2, 3].map((line) => (
+          <div key={line} className="space-y-2">
+            <div className={`${bar} h-4 w-40`} />
+            <div className={`${bar} h-4 w-full`} />
           </div>
-          <div className="grid gap-4 border-t border-[var(--card-border)] pt-3 md:grid-cols-3">
-            {[0, 1, 2].map((tool) => (
-              <div key={tool} className={`${bar} h-14`} />
-            ))}
-          </div>
+        ))}
+      </div>
+      <div className="pastel-card grid gap-5 p-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div className={`${bar} h-[max(26rem,calc(100vh-20rem))]`} />
+        <div className="space-y-4">
+          <div className={`${bar} h-5 w-48`} />
+          <div className={`${bar} h-8 w-40`} />
+          <div className={`${bar} h-4 w-64 max-w-full`} />
+          {[0, 1, 2].map((tool) => (
+            <div key={tool} className={`${bar} h-16`} />
+          ))}
         </div>
-      ))}
+      </div>
     </div>
   );
 }

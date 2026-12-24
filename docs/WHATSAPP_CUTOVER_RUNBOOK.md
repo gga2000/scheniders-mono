@@ -1,3 +1,5 @@
+> History. This move is done. For WhatsApp problems today see [RUNBOOK.md](RUNBOOK.md).
+
 # WhatsApp / Interakt cutover — OLD app → NEW app
 
 **Status: NOT DONE.** Until it is, order-confirmation WhatsApp messages are still

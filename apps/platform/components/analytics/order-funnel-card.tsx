@@ -73,7 +73,7 @@ export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
                     delay={0}
                 />
                 <StatusBox
-                    label={t("dashboard.pipeline.confirmed")}
+                    label={t("orders.status.confirmed")}
                     count={confirmedCount}
                     total={totalOrders}
                     colorTheme="amber"
@@ -87,7 +87,7 @@ export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
                     delay={0.1}
                 />
                 <StatusBox
-                    label={t("dashboard.pipeline.delivered")}
+                    label={t("orders.status.delivered")}
                     count={deliveredCount}
                     total={totalOrders}
                     colorTheme="emerald"

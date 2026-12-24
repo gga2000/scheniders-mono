@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # Orders Reliability Audit — Consolidated Register, Round 1 (builder output)
 
 Date: 2026-10-11. Scope: user complaints about the Orders page in PRODUCTION (schenidersapp.xyz).

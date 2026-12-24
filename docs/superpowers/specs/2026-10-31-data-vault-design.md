@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-10-31. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # Data Vault: per-store, server-guarded (round 1)
 
 Chosen by default (Ali asleep, recommended option A).

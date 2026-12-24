@@ -21,6 +21,9 @@ const H = vi.hoisted(() => ({
         async () => {},
     ),
     subscribed: false,
+    status: (() => {}) as (status: string) => void,
+    queries: [] as unknown[][][],
+    missed: { data: [], count: 0, error: null } as { data: unknown[] | null; count: number | null; error: { message: string } | null },
 }));
 
 vi.mock("@/lib/supabase", () => {
@@ -30,12 +33,29 @@ vi.mock("@/lib/supabase", () => {
             H.handlers.push(handler);
             return channel;
         },
-        subscribe() {
+        subscribe(onStatus: (status: string) => void) {
+            H.status = onStatus;
             return channel;
         },
     };
     return {
         supabase: {
+            from: () => {
+                const ops: unknown[][] = [];
+                H.queries.push(ops);
+                const query: Record<string, unknown> = {};
+                for (const op of ["select", "eq", "is", "in", "gt", "order"]) {
+                    query[op] = (...args: unknown[]) => {
+                        ops.push([op, ...args]);
+                        return query;
+                    };
+                }
+                query.limit = async (n: number) => {
+                    ops.push(["limit", n]);
+                    return H.missed;
+                };
+                return query;
+            },
             channel: (name: string) => {
                 H.channelNames.push(name);
                 return channel;
@@ -68,6 +88,8 @@ beforeEach(() => {
     H.removed = 0;
     H.notify.mockClear();
     H.subscribed = false;
+    H.queries.length = 0;
+    H.missed = { data: [], count: 0, error: null };
     Object.defineProperty(navigator, "serviceWorker", {
         configurable: true,
         value: {
@@ -132,5 +154,63 @@ describe("useNewOrderAlerts", () => {
         expect(H.channelNames).toHaveLength(1);
         second.unmount();
         expect(H.removed).toBe(1);
+    });
+});
+
+describe("useNewOrderAlerts after a dropped connection", () => {
+    const missed = { id: "u-9", order_id: "4261207099", customer_name: "علي", city: "المنصور", price: 20000, status: "new", is_archived: false, created_at: "2099-01-01T00:00:00Z" };
+
+    it.each(["TIMED_OUT", "CHANNEL_ERROR", "CLOSED"])("%s, then back: announces the one order that came in meanwhile, once", async (drop) => {
+        H.missed = { data: [missed], count: 1, error: null };
+        renderHook(() => useNewOrderAlerts());
+        H.status("SUBSCRIBED");
+        H.status(drop);
+        H.status("SUBSCRIBED");
+        await flush();
+        expect(H.queries).toHaveLength(1);
+        expect(H.queries[0]).toContainEqual(["eq", "tenant_id", "tenant-1"]);
+        expect(H.queries[0]).toContainEqual(["limit", 1]);
+        expect(H.notify).toHaveBeenCalledTimes(1);
+        expect(H.notify.mock.calls[0][0]).toMatchObject({ body: "علي · المنصور · #4261207099", tag: "order:u-9" });
+
+        // The channel saying "subscribed" again without a drop asks for nothing.
+        H.status("SUBSCRIBED");
+        await flush();
+        expect(H.queries).toHaveLength(1);
+    });
+
+    it("gathers many missed orders into one pop-up", async () => {
+        H.missed = { data: [missed], count: 7, error: null };
+        renderHook(() => useNewOrderAlerts());
+        H.status("TIMED_OUT");
+        H.status("SUBSCRIBED");
+        await flush();
+        expect(H.notify).toHaveBeenCalledTimes(1);
+        expect(H.notify.mock.calls[0][0].title).toBe("notifications.popup.missed(7)");
+    });
+
+    it("asks for nothing on a first, healthy connection, and shows nothing when nothing was missed", async () => {
+        renderHook(() => useNewOrderAlerts());
+        H.status("SUBSCRIBED");
+        await flush();
+        expect(H.queries).toHaveLength(0);
+        H.status("CLOSED");
+        H.status("SUBSCRIBED");
+        await flush();
+        expect(H.queries).toHaveLength(1);
+        expect(H.notify).not.toHaveBeenCalled();
+    });
+
+    it("a failed catch-up is asked again at the next reconnect", async () => {
+        H.missed = { data: null, count: null, error: { message: "timeout" } };
+        renderHook(() => useNewOrderAlerts());
+        H.status("TIMED_OUT");
+        H.status("SUBSCRIBED");
+        await flush();
+        expect(H.notify).not.toHaveBeenCalled();
+        H.missed = { data: [missed], count: 1, error: null };
+        H.status("SUBSCRIBED");
+        await flush();
+        expect(H.notify).toHaveBeenCalledTimes(1);
     });
 });

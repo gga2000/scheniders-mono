@@ -318,6 +318,21 @@ export function todoEntries(work: MyWork): Entry[] {
   ];
 }
 
+/**
+ * The shops of the list that are worked in the shop window, in the list's
+ * order, each once: what the window pages through. Chats, receipts and
+ * welcome calls have pages of their own.
+ */
+export function todoShopIds(work: MyWork): string[] {
+  const ids = todoEntries(work).flatMap((entry) => {
+    if (entry.kind === "call") return entry.call.kind === "welcome_call" ? [] : [entry.call.tenant_id];
+    if (entry.kind === "shop") return [entry.shop.tenant_id];
+    if (entry.kind === "task") return entry.task.tenant_id ? [entry.task.tenant_id] : [];
+    return [];
+  });
+  return [...new Set(ids)];
+}
+
 interface EntryGroup {
   key: string;
   en: string;

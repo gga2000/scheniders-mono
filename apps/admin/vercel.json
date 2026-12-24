@@ -29,5 +29,5 @@
       "**": false
     }
   },
-  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/admin packages/shared packages/supabase/src packages/supabase/package.json packages/ui"
+  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/admin packages/shared packages/ui"
 }

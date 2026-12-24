@@ -1,5 +1,5 @@
 // Re-export shared utilities
-import { formatIQD as formatIQDFor } from "@scheniders/shared";
+import { formatIQD as formatIQDFor, internationalPhoneDigits, normalizeIraqiMobile } from "@scheniders/shared";
 import type { Locale } from "@/lib/i18n";
 import { getOrderStatusLabel } from "@/lib/order-status-labels";
 import { mergeOrderItems } from "@/lib/merge-order-items";
@@ -116,20 +116,8 @@ export function parseWholeNumber(raw: string, { allowNegative = false }: { allow
  * Format phone number for WhatsApp link
  */
 function formatPhoneForWhatsApp(phone: string): string {
-    // Remove all non-numeric characters
-    const cleaned = phone.replace(/\D/g, '');
-
-    // Ensure it starts with country code (964 for Iraq)
-    if (!cleaned.startsWith('964')) {
-        // If starts with 0, replace with 964
-        if (cleaned.startsWith('0')) {
-            return '964' + cleaned.substring(1);
-        }
-        // Otherwise prepend 964
-        return '964' + cleaned;
-    }
-
-    return cleaned;
+    const mobile = normalizeIraqiMobile(phone);
+    return mobile ? `964${mobile.slice(1)}` : internationalPhoneDigits(phone);
 }
 
 /**
@@ -234,22 +222,6 @@ ${order.notes ? `\n📝 ملاحظات: ${order.notes}` : ''}`;
 }
 
 /**
- * Format order ID for delivery company (numbers only, no dashes or letters)
- * Used for printables, invoices, and delivery labels
- * For LightFunnels orders like "5457-178", only uses "5457" (main ID, not sequence)
- */
-export function formatOrderIdForDelivery(orderId: string): string {
-    // If it has a dash (LightFunnels format), use only the first part
-    if (orderId.includes('-')) {
-        const mainPart = orderId.split('-')[0];
-        // Remove any non-numeric characters from the main part
-        return mainPart.replace(/\D/g, '');
-    }
-    // Otherwise remove all non-numeric characters
-    return orderId.replace(/\D/g, '');
-}
-
-/**
  * Extract base order ID for display purposes
  * Removes LF- prefix and sequence suffix
  * Examples:
@@ -289,4 +261,3 @@ export function getBaseOrderId(orderId: string): string {
     // For other formats like SYYMMDD### or plain numbers, return as-is
     return orderId;
 }
-
