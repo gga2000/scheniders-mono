@@ -21,6 +21,7 @@ import {
 } from "@scheniders/shared";
 import { storeProductCount } from "@/lib/queries";
 import type { Product } from "@/lib/types";
+import type { Product as SectionProduct } from "@scheniders/sections/types";
 
 /** Examples fill the store up to this many products. */
 export const EXAMPLE_TOP_UP = 4;
@@ -36,7 +37,7 @@ function exampleName(e: LookExample, locale: LocaleCode, live: boolean): string 
 }
 
 /** A look's example carries the colours and sizes its cards draw. */
-function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "options" | "variant_summary"> {
+function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "options" | "variant_summary"> & Pick<SectionProduct, "variants"> {
   const colours = (e.colours ?? []).map((c) => ({ label: pick(c.label_i18n, locale), hex: c.hex }));
   const sizes = e.sizes ?? [];
   if (colours.length === 0 && sizes.length === 0) return {};
@@ -53,6 +54,18 @@ function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "opti
       ...(sizes.length ? [{ name: sizeName, option_type: "size", values: sizes }] : []),
     ],
     variant_summary: rows.map((option_values) => ({ option_values, available: 5, image_url: null })),
+    // The product page picks from these; without them it reads as sold out.
+    variants: rows.map((option_values, i) => ({
+      id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}-v${i + 1}`,
+      product_id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}`,
+      name: Object.values(option_values).join(" / "),
+      price: e.price,
+      stock_quantity: 5,
+      reserved_quantity: 0,
+      sku: null,
+      option_values,
+      image_url: null,
+    })),
   };
 }
 

@@ -143,7 +143,7 @@ const ENAMEL = set("t2_enamel", "home", [
     photo: "fridge", ar: "ثلاجة باب واحد", en: "One-door fridge", price: 685_000, size: [70, 68, 140],
     descAr: "ثلاجة بشكل قديم وشغل جديد، وفريزرها من جوّه.",
     descEn: "An old shape that works like new, with the freezer inside.",
-    facts: [["السعة", "280 لتر", "Capacity", "280 L"], ["الصوت", "39 ديسيبل", "Noise", "39 dB"], ["الكفالة", "سنة", "Warranty", "1 year"]],
+    facts: [["السعة", "280 لتر", "Capacity", "280 L"], ["الصوت", "39 ديسيبل", "Noise", "39 dB"], ["القوة", "120 واط", "Power", "120 W"]],
   },
   {
     photo: "washer", ar: "غسالة 8 كيلو", en: "Washing machine, 8 kg", price: 520_000, size: [60, 55, 85],
