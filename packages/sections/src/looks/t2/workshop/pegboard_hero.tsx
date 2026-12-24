@@ -16,7 +16,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { flow, productHref, showable } from "../kit";
-import { Pic } from "../pic";
+import { LiftFilter, Pic } from "../pic";
 import { Paint } from "../paint";
 import { WORKSHOP_PARTS } from "./css";
 
@@ -69,9 +69,15 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   const sub = resolveI18n(props.sub_i18n, locale).trim();
   const cta = resolveI18n(props.cta_label_i18n, locale).trim();
   return (
-    <section className={cn("overflow-hidden bg-bk-surface", flow(locale))}>
+    <section className={cn("relative overflow-hidden bg-bk-surface", flow(locale))}>
       <Paint look="workshop" css={WORKSHOP_PARTS} />
-      <div className="mx-auto max-w-[96rem] lg:flex lg:min-h-[min(860px,calc(100svh_-_100px))] lg:items-center lg:gap-10 lg:px-10">
+      <LiftFilter />
+      {/* On a computer the board runs behind the whole opening and clears for the line. */}
+      <span
+        aria-hidden="true"
+        className={cn("ws-board absolute inset-0 hidden lg:block", locale === "en" ? "[mask-image:linear-gradient(to_left,#000_52%,transparent_70%)]" : "[mask-image:linear-gradient(to_right,#000_52%,transparent_70%)]")}
+      />
+      <div className="relative mx-auto max-w-[96rem] lg:flex lg:min-h-[min(860px,calc(100svh_-_100px))] lg:items-center lg:justify-between lg:gap-10 lg:px-10">
         <div className="px-4 pt-9 lg:w-[40%] lg:shrink-0 lg:px-0 lg:pt-0">
           {headline && (
             <h1 data-i18n-field="headline_i18n" className="text-balance font-bk-display text-[clamp(52px,15.8vw,132px)] font-black leading-[1.34] text-bk-ink lg:text-[clamp(72px,7.4vw,124px)]">
@@ -95,7 +101,8 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
           )}
         </div>
         {tools.length > 2 ? (
-          <div className="ws-board relative mt-7 aspect-[9/10] [direction:ltr] lg:mt-0 lg:aspect-auto lg:h-[min(860px,calc(100svh_-_100px))] lg:flex-1">
+          <div className="relative mt-7 aspect-[9/10] [direction:ltr] lg:mt-0 lg:h-[min(860px,calc(100svh_-_100px))] lg:shrink-0">
+            <span aria-hidden="true" className="ws-board absolute inset-0 lg:hidden" />
             {tools.map((p, i) => {
               const s = spots[i];
               return (
@@ -103,10 +110,10 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
                   key={p.id}
                   href={productHref(p)}
                   aria-label={cardName(p)}
-                  className="ws-swing absolute block aspect-square mix-blend-multiply"
+                  className="ws-swing absolute block aspect-square"
                   style={{ left: s.left, top: s.top, width: s.width, animationDelay: s.wait, ["--sw" as string]: s.sw }}
                 >
-                  <Pic src={p.image_url} alt="" priority={i < 2} sizes="(max-width:1024px) 68vw, 38vw" />
+                  <Pic src={p.image_url} alt="" mode="lift" priority={i < 2} sizes="(max-width:1024px) 68vw, 38vw" />
                   <span aria-hidden="true" className="ws-hook absolute left-1/2 top-[3%] -translate-x-1/2" />
                 </StoreLink>
               );
@@ -114,8 +121,8 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
           </div>
         ) : (
           tools[0] && (
-            <StoreLink href={productHref(tools[0])} aria-label={cardName(tools[0])} className="ws-swing relative mx-8 mix-blend-multiply mt-4 block aspect-square lg:mx-0 lg:mt-0 lg:flex-1">
-              <Pic src={tools[0].image_url} alt="" priority sizes="(max-width:1024px) 90vw, 55vw" />
+            <StoreLink href={productHref(tools[0])} aria-label={cardName(tools[0])} className="ws-swing relative mx-8 mt-4 block aspect-square lg:mx-0 lg:mt-0 lg:flex-1">
+              <Pic src={tools[0].image_url} alt="" mode="lift" priority sizes="(max-width:1024px) 90vw, 55vw" />
               <span aria-hidden="true" className="ws-hook absolute left-1/2 top-[2%] -translate-x-1/2" />
             </StoreLink>
           )

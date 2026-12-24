@@ -27,10 +27,13 @@ export const WORKSHOP_CSS = `
 :has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{font-size:clamp(32px,9.5vw,58px);line-height:1.4;font-weight:900}
-[data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7.5vw,42px);font-weight:900;background:var(--bk-primary);color:var(--bk-on-primary);padding:2px 14px}
+[data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7.5vw,42px);font-weight:900;line-height:1.5;background:var(--bk-primary);color:var(--bk-on-primary);padding:4px 14px}
+/* This title font's equal-width digits stand far apart. */
+[data-store-root] .tabular-nums{font-variant-numeric:normal}
 [data-section-type="pdp_gallery"] section{padding-inline:0}
 [data-section-type="pdp_gallery"] section *:not(button,button *){background-color:transparent!important;border-color:transparent!important;border-radius:0;box-shadow:none!important}
-[data-section-type="pdp_gallery"] img{mix-blend-mode:multiply}
+/* Off its white ground and solid, so the board never shows through (LiftFilter). */
+[data-section-type="pdp_gallery"] img{filter:url(#t2-lift)}
 [data-section-type="pdp_gallery"]{background-color:var(--bk-surface);background-image:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--bk-ink) 62%,var(--bk-surface)) 0 2.4px,transparent 3px);background-size:28px 28px}
 /* Safety yellow is a ground, never ink, on these light pages. */
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"],[data-section-type="order_tracker"],[data-section-type="pdp_variants"],[data-section-type="pdp_info_block"]) .text-bk-primary{color:var(--bk-ink)}

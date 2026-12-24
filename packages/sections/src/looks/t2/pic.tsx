@@ -1,9 +1,32 @@
 // A photo box of the t2 looks. `cut` sits a product shot on the tile's own
-// colour (a white background melts into it); `fill` covers the box.
+// colour (a white background melts into it); `lift` takes the white ground off
+// instead, so a pattern behind never shows through the product (it needs one
+// <LiftFilter/> on the page); `fill` covers the box.
 
 import Image from "next/image";
 import { isOptimizableImageHost } from "../../helpers/image";
 import { cn } from "../../helpers/utils";
+
+const MODES = {
+  cut: "object-contain mix-blend-multiply",
+  lift: "object-contain [filter:url(#t2-lift)]",
+  fill: "object-cover",
+} as const;
+
+/** Near-white turns clear, everything darker stays solid and takes the page's
+ *  own light, so a photo's soft shadow belongs to the ground it falls on. */
+export function LiftFilter() {
+  return (
+    <svg aria-hidden="true" width="0" height="0" className="absolute">
+      <filter id="t2-lift" colorInterpolationFilters="sRGB">
+        <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -4 -4 -4 11.6 0" result="shape" />
+        <feFlood style={{ floodColor: "var(--bk-surface)" }} result="ground" />
+        <feBlend mode="multiply" in="SourceGraphic" in2="ground" result="toned" />
+        <feComposite operator="in" in="toned" in2="shape" />
+      </filter>
+    </svg>
+  );
+}
 
 export function Pic({
   src,
@@ -16,7 +39,7 @@ export function Pic({
   src: string | null | undefined;
   alt: string;
   sizes: string;
-  mode?: "cut" | "fill";
+  mode?: keyof typeof MODES;
   priority?: boolean;
   className?: string;
 }) {
@@ -29,7 +52,7 @@ export function Pic({
       priority={priority}
       sizes={sizes}
       unoptimized={!isOptimizableImageHost(src)}
-      className={cn(mode === "cut" ? "object-contain mix-blend-multiply" : "object-cover", className)}
+      className={cn(MODES[mode], className)}
     />
   );
 }

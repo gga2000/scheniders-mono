@@ -13,6 +13,7 @@ import { FactLines, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chro
 import { T2Icon } from "../icons";
 import { flow, nameFit, t2String } from "../kit";
 import { Paint } from "../paint";
+import { LiftFilter } from "../pic";
 import { WORKSHOP_CSS, WORKSHOP_PARTS } from "./css";
 
 const ICON = "relative grid h-12 w-12 place-items-center";
@@ -43,6 +44,7 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
       <style href="bk-t2-workshop" precedence="bk-sections">
         {WORKSHOP_CSS}
       </style>
+      <LiftFilter />
       <div className="mx-auto flex h-[60px] max-w-[96rem] items-center gap-1 px-2 lg:h-[76px] lg:gap-10 lg:px-10">
         <StoreLink href="/" className="flex min-w-0 items-center gap-3 ps-2 lg:ps-0">
           {bar.logo && <Image src={bar.logo} alt="" width={36} height={36} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-9 w-9 object-cover" />}
