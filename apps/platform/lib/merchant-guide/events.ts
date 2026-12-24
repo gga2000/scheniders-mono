@@ -14,6 +14,13 @@ export const GUIDE_EVENTS = [
     "open_done",
     "basics_done",
     "done_card_closed",
+    // The daily steps of the trial (daily.ts), written as each is finished.
+    "day_order_done",
+    "day_products_done",
+    "day_delivery_done",
+    "day_share_done",
+    "day_ring_done",
+    "day_look_done",
 ] as const;
 export type GuideEvent = (typeof GUIDE_EVENTS)[number];
 
