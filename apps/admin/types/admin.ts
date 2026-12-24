@@ -235,7 +235,8 @@ export type AdminAction =
   | "take_back_money"
   | "change_owner_login"
   | "view_all_stores"
-  | "give_staff_tasks";
+  | "give_staff_tasks"
+  | "set_up_shops";
 
 // Merchant table column definitions
 export type MerchantColumnId =

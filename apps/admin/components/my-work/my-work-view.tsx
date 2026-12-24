@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
+  BellOff,
   Check,
   CheckCircle2,
   CircleCheck,
@@ -13,6 +14,7 @@ import {
   Loader2,
   MessageSquare,
   Phone,
+  PhoneCall,
   Plus,
   Store,
   Target,
@@ -73,6 +75,8 @@ export interface MyWorkViewProps {
   onTickTask?: (taskId: string, done: boolean) => void;
   /** The task whose tick is being saved. */
   tickingTaskId?: string | null;
+  /** The tasks that repeat, for a super admin: under the team. */
+  repeats?: ReactNode;
 }
 
 /*
@@ -83,7 +87,7 @@ export interface MyWorkViewProps {
  * trouble; small count chips stand in for the lists that are empty. The list
  * scrolls inside its card, so the page fits one screen.
  */
-export function MyWorkView({ work, now, goal, onOpenShop, onPickPerson, personId, onGiveTask, onTickTask, tickingTaskId }: MyWorkViewProps) {
+export function MyWorkView({ work, now, goal, onOpenShop, onPickPerson, personId, onGiveTask, onTickTask, tickingTaskId, repeats }: MyWorkViewProps) {
   const t = useT();
   return (
     <div className="grid gap-4">
@@ -94,10 +98,12 @@ export function MyWorkView({ work, now, goal, onOpenShop, onPickPerson, personId
           <TeamToday
             team={work.team}
             taskCounts={work.tasks.team}
+            alertsOn={work.alerts_on}
             personId={personId}
             onPickPerson={onPickPerson}
             onGiveTask={onGiveTask}
           />
+          {repeats}
           <DoneToday items={work.done.items} count={work.done.count} now={now} />
         </aside>
       </div>
@@ -568,7 +574,12 @@ function EntryRow({
         lineText={words}
         side={call.late ? <ToneChip tone="red">{lateWords(call.due_at, now, lang)}</ToneChip> : <ToneChip tone="grey">{formatTime(call.due_at)}</ToneChip>}
         action={
-          call.phone ? (
+          call.kind === "welcome_call" ? (
+            <Link href={`/setup?shop=${call.tenant_id}`} className={call.late ? BUTTON_MAIN : BUTTON_QUIET}>
+              <PhoneCall className="h-4 w-4" aria-hidden="true" />
+              {t("Set up", "جهّزه")}
+            </Link>
+          ) : call.phone ? (
             <a href={`tel:${call.phone}`} className={call.late ? BUTTON_MAIN : BUTTON_QUIET}>
               <Phone className="h-4 w-4" aria-hidden="true" />
               {t("Call", "اتصل")}
@@ -805,12 +816,14 @@ function teamParts(m: MyWorkTeamMember, tasks: number, lang: ConsoleLang): Array
 function TeamToday({
   team,
   taskCounts,
+  alertsOn,
   personId,
   onPickPerson,
   onGiveTask,
 }: {
   team: MyWorkTeamMember[];
   taskCounts: Record<string, number>;
+  alertsOn: string[];
   personId: string;
   onPickPerson?: (id: string) => void;
   onGiveTask?: (id: string) => void;
@@ -841,6 +854,11 @@ function TeamToday({
               <span className="min-w-0 flex-1 text-start">
                 <span className="flex items-baseline gap-2 text-[13px]">
                   <span className="name-dir min-w-0 flex-1 truncate font-semibold text-foreground" title={m.name}>{m.name}</span>
+                  {!alertsOn.includes(m.id) && (
+                    <span className="shrink-0 self-center text-[var(--ink-amber)]" title={t("No alerts on any device", "ماكو تنبيهات على أي جهاز")}>
+                      <BellOff className="h-4 w-4" role="img" aria-label={t("Alerts are off", "التنبيهات مطفية")} />
+                    </span>
+                  )}
                   <span className="inline-flex shrink-0 items-center gap-1 tabular-nums text-foreground/70" title={t("Done today", "خلصت اليوم")}>
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="name-dir">{t(`${m.done} done`, `خلص ${m.done}`)}</span>

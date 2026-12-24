@@ -20,6 +20,8 @@ vi.mock("@/lib/admin-supabase", () => ({
       if (name === "admin_staff_tasks") return tasksAnswer;
       return answer;
     },
+    // Two devices of one person count once.
+    from: () => ({ select: async () => ({ data: [{ admin_user_id: ME }, { admin_user_id: ME }], error: null }) }),
   }),
 }));
 
@@ -49,6 +51,7 @@ describe("GET /api/my-work", () => {
   it("reads the signed-in person's own day", async () => {
     const res = await open();
     expect(res.status).toBe(200);
+    expect((await res.json()).alerts_on).toEqual([ME]);
     expect(calls).toEqual([
       { name: "admin_my_work", args: { _admin: ME } },
       { name: "admin_staff_tasks", args: { _person: ME } },
