@@ -58,6 +58,7 @@ export const ar: Record<string, string> = {
     "notifications.edit.changed": "تعدّل الطلب",
     "notifications.actorStoreCustomer": "الزبون · المتجر",
     "notifications.primeLine.cancelled": "برايم ألغت الطرد",
+    "notifications.primeLine.attemptFailed": "تعذر التوصيل · اتصل بالزبون",
     "notifications.primeLine.returning": "الطرد راجع",
     "notifications.primeLine.partial": "تسلّم جزء منه · راجعه",
     "notifications.primeLine.priceChanged": "تسلّم بسعر جديد · راجعه",

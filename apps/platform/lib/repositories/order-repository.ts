@@ -896,13 +896,15 @@ export const orderRepository = {
         last_status_changed_by_name?: string,
         last_status_changed_by_avatar?: string,
         expectedVersion?: number,
-        rejectionReasonId?: string
+        rejectionReasonId?: string,
+        keepReason?: boolean
     ): Promise<Order> {
         const updateData = buildStatusUpdate(status, {
             rejectionReason,
             rejectionReasonId,
             changedByName: last_status_changed_by_name,
             changedByAvatar: last_status_changed_by_avatar,
+            keepReason,
         });
 
         diag.log(`[Diag:Repo] updateStatus START orderId=${id} status=${status} expectedVersion=${expectedVersion}`);
@@ -1069,7 +1071,8 @@ export const orderRepository = {
                     ctx.changedByName,
                     ctx.changedByAvatar,
                     expectedVersions?.[id],
-                    ctx.rejectionReasonId
+                    ctx.rejectionReasonId,
+                    ctx.keepReason
                 );
                 successfulOperations.push({ id, order });
             } catch (error) {
@@ -1106,6 +1109,8 @@ export const orderRepository = {
         hooks?: {
             onBatchSettled?: (outcome: BatchOutcome<{ id: string, order: Order }>) => Promise<void> | void;
             onProgress?: (progress: BulkProgress) => void;
+            /** These are refund or replacement orders: their reason stays (StatusUpdateContext). */
+            keepReason?: boolean;
         }
     ): Promise<{
         successfulOperations: { id: string, order: Order }[],
@@ -1116,6 +1121,7 @@ export const orderRepository = {
             rejectionReason,
             changedByName: last_status_changed_by_name,
             changedByAvatar: last_status_changed_by_avatar,
+            keepReason: hooks?.keepReason,
         };
 
         const { succeeded, failed } = await runInSequentialBatches<{ id: string, order: Order }>({

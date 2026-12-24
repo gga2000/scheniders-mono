@@ -40,6 +40,12 @@ describe("sending what a closed page left", () => {
         expect(forgotten).toEqual(["a", "b"]);
     });
 
+    it("keeps a refund order's reason when its change is sent later", async () => {
+        H.updateStatus.mockResolvedValue({ version: 2 });
+        await sendLeftChanges([kept({ kind: "orderStatus", orderId: "o1", status: "in_transit", keepReason: true, expectedVersion: 1 }, "a", NOW)], NOW);
+        expect(H.updateStatus.mock.calls[0]?.[7]).toBe(true);
+    });
+
     it("keeps the rest when the line drops", async () => {
         H.updateStatus.mockResolvedValueOnce({ version: 2 }).mockRejectedValue(new TypeError("Failed to fetch"));
         const result = await sendLeftChanges([status("contacted", "a"), status("confirmed", "b"), status("contacted", "c")], NOW);

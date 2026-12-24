@@ -59,6 +59,7 @@ export const en: Record<string, string> = {
     "notifications.edit.changed": "Order edited",
     "notifications.actorStoreCustomer": "Customer · store",
     "notifications.primeLine.cancelled": "Prime cancelled the parcel",
+    "notifications.primeLine.attemptFailed": "Delivery failed · call the customer",
     "notifications.primeLine.returning": "The parcel is coming back",
     "notifications.primeLine.partial": "Part of it was delivered · check it",
     "notifications.primeLine.priceChanged": "Delivered at a new price · check it",

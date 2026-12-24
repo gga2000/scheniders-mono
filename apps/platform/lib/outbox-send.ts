@@ -45,7 +45,7 @@ async function sendOne(change: OutboxChange, landed: Map<string, LandedWrite>): 
     const order = change.kind === "orderEdit"
         ? await orderRepository.update(orderId, change.updates, version)
         : await orderRepository.updateStatus(
-            orderId, change.status, change.rejectionReason, change.changedByName, change.changedByAvatar, version, change.rejectionReasonId,
+            orderId, change.status, change.rejectionReason, change.changedByName, change.changedByAvatar, version, change.rejectionReasonId, change.keepReason,
         );
     if (order.version !== undefined) landed.set(orderId, { base, version: order.version });
 }

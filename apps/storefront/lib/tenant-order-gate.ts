@@ -17,6 +17,21 @@ export interface TenantOrderGateRow {
   } | null;
 }
 
+/** An admin paused this live store with new orders blocked: the
+ *  shopper-facing Arabic message, or null. An expired pause window is treated
+ *  as inactive. */
+export function orderPauseMessage(tenant: TenantOrderGateRow, nowMs: number = Date.now()): string | null {
+  if (tenant.status !== "limited" || tenant.is_prospect) return null;
+  const restrictions = tenant.restrictions ?? null;
+  const pausedUntil = restrictions?.paused_until ? Date.parse(restrictions.paused_until) : null;
+  // Lift the pause ONLY for a valid timestamp that is in the past. A missing
+  // OR unparseable (NaN) end date fails CLOSED — the store stays paused —
+  // rather than letting a malformed `paused_until` silently accept orders.
+  const stillPaused = pausedUntil === null || Number.isNaN(pausedUntil) || pausedUntil > nowMs;
+  if (!stillPaused || !restrictions?.blocks?.new_orders) return null;
+  return restrictions.reason || "المتجر موقّف الطلبات هسه.";
+}
+
 /** Why the store is not taking orders (a shopper-facing Arabic message), or
  *  null when it is. */
 export function tenantOrderBlock(tenant: TenantOrderGateRow, nowMs: number = Date.now()): string | null {
@@ -28,26 +43,7 @@ export function tenantOrderBlock(tenant: TenantOrderGateRow, nowMs: number = Dat
     return "المتجر مو شغّال هسه.";
   }
   if (tenant.is_prospect) return "هذا متجر تجريبي وما يستقبل طلبات.";
-
-  // Tenant pause guard — when admin paused the merchant with new_orders blocked,
-  // refuse the order. An expired pause window is treated as inactive.
-  if (tenant.status === "limited") {
-    const restrictions = tenant.restrictions ?? null;
-    const pausedUntil = restrictions?.paused_until
-      ? Date.parse(restrictions.paused_until)
-      : null;
-    // Lift the pause ONLY for a valid timestamp that is in the past. A missing
-    // OR unparseable (NaN) end date fails CLOSED — the store stays paused —
-    // rather than letting a malformed `paused_until` silently accept orders.
-    const stillPaused =
-      pausedUntil === null ||
-      Number.isNaN(pausedUntil) ||
-      pausedUntil > nowMs;
-    if (stillPaused && restrictions?.blocks?.new_orders) {
-      return restrictions.reason || "المتجر موقّف الطلبات هسه.";
-    }
-  }
-  return null;
+  return orderPauseMessage(tenant, nowMs);
 }
 
 /** The hint create_storefront_order raises when an unpaid store has used its

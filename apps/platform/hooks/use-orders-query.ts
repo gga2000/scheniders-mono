@@ -1047,6 +1047,7 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
             last_status_changed_by_name,
             last_status_changed_by_avatar,
             expectedVersion,
+            keepReason,
         }: {
             orderId: string;
             status: Order["status"];
@@ -1055,6 +1056,8 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
             last_status_changed_by_name?: string;
             last_status_changed_by_avatar?: string;
             expectedVersion?: number;
+            /** A refund or replacement order (keepsReason): its reason survives the change. */
+            keepReason?: boolean;
         }) => {
             const data = await inTurn(orderId, expectedVersion, (version) => orderRepository.updateStatus(
                 orderId,
@@ -1063,11 +1066,12 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
                 last_status_changed_by_name,
                 last_status_changed_by_avatar,
                 version,
-                rejectionReasonId
+                rejectionReasonId,
+                keepReason
             ));
             return { orderId, status, data };
         },
-        onMutate: async ({ orderId, status, rejectionReason, rejectionReasonId, last_status_changed_by_name, last_status_changed_by_avatar, expectedVersion }) => {
+        onMutate: async ({ orderId, status, rejectionReason, rejectionReasonId, last_status_changed_by_name, last_status_changed_by_avatar, expectedVersion, keepReason }) => {
             const mutSeq = nextMutationSeq(orderId);
             diag.log(`[Diag:RQ:StatusMut] onMutate orderId=${orderId} status=${status} mutSeq=${mutSeq}`);
 
@@ -1081,6 +1085,7 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
                 status,
                 rejectionReason,
                 rejectionReasonId,
+                keepReason,
                 changedByName: last_status_changed_by_name,
                 changedByAvatar: last_status_changed_by_avatar,
                 expectedVersion,
@@ -1100,11 +1105,10 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
                             status,
                             rejection_reason: rejectionReason
                                 ? rejectionReason
-                                : (status === "cancelled" || status === "rejected")
+                                : (status === "cancelled" || status === "rejected" || keepReason)
                                     ? order.rejection_reason
                                     : undefined,
-                            // The database keeps the first day between delivered and completed.
-                            delivered_at: status === "delivered" && order.status !== "completed" ? new Date().toISOString() : order.delivered_at,
+                            // `delivered_at` is the database's; onSuccess brings it in.
                             // Deliberately NOT stamping `updated_at` here: a
                             // client-clock value would be compared against real
                             // server timestamps by the realtime dedup and could
@@ -1179,7 +1183,7 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
 
 /** The fields the optimistic status write sets — and so the only ones a failed write reverts. */
 const OPTIMISTIC_STATUS_FIELDS = [
-    "status", "rejection_reason", "delivered_at", "last_status_changed_by_name", "last_status_changed_by_avatar",
+    "status", "rejection_reason", "last_status_changed_by_name", "last_status_changed_by_avatar",
 ] as const satisfies readonly (keyof Order)[];
 
 /** Revert the optimistic fields of `previous.id`, if the cached row is still at `previous.version`. */
