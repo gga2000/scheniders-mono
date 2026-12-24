@@ -67,7 +67,7 @@ describe("/api/auth/phone-code (Fermi B11)", () => {
         expect(res.status).toBe(200);
         expect(await res.json()).toEqual({ success: true, data: { phone: "07701234567", resend_after: 60 } });
         expect(s.sent).toEqual([["07701234567", "203.0.113.9"]]);
-        expect(s.limits).toEqual(["signup-code:ip:203.0.113.9", "signup-code:phone:07701234567"]);
+        expect(s.limits).toEqual(["signup-code-request:203.0.113.9", "signup-code:ip:203.0.113.9", "signup-code:phone:07701234567"]);
     });
 
     it("sends nothing while the switch is off", async () => {
@@ -88,6 +88,8 @@ describe("/api/auth/phone-code (Fermi B11)", () => {
     it("refuses a failed CAPTCHA, and fails closed when it cannot be checked", async () => {
         s.captcha = { ok: false, reason: "rejected" };
         expect((await POST(post({ phone: "07701234567" }))).status).toBe(403);
+        // A robot's failed tries do not use up the codes of its neighbours.
+        expect(s.limits).toEqual(["signup-code-request:203.0.113.9"]);
         s.captcha = { ok: false, reason: "unavailable" };
         expect((await POST(post({ phone: "07701234567" }))).status).toBe(503);
         expect(s.sent).toEqual([]);
