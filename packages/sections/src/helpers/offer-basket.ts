@@ -23,17 +23,21 @@ import {
   type OfferBasketDiscount,
   type OfferCartLine,
 } from "@scheniders/shared";
+import type { SectionTenant } from "../types";
+
+/** Typed, so a tenant that lost `live_offers` on the way here is noticed. */
+export type OfferTenant = Pick<SectionTenant, "live_offers"> | null | undefined;
 
 /** The live offers a store page carries; null when none. */
-export function liveOffersOf(tenant: unknown): LiveOffers | null {
-  const live = (tenant as { live_offers?: LiveOffers | null } | null | undefined)?.live_offers;
+export function liveOffersOf(tenant: OfferTenant): LiveOffers | null {
+  const live = tenant?.live_offers;
   return live && (live.rules.length > 0 || live.key) ? live : null;
 }
 
 /** The offer this shopper's code or link opens, live now; null when none.
  *  While it is on, an older typed code (cart coupon) steps aside: the two
  *  never add up, here or at the checkout. */
-export function codeOfferOn(tenant: unknown): boolean {
+export function codeOfferOn(tenant: OfferTenant): boolean {
   return keyRule(liveOffersOf(tenant), new Date()) !== null;
 }
 
@@ -50,7 +54,7 @@ export function offersChanged(answer: unknown): boolean {
 }
 
 /** Orders left on the offer this product shows, when the merchant shows it. */
-export function offerLeft(tenant: unknown, productId: string): number | null {
+export function offerLeft(tenant: OfferTenant, productId: string): number | null {
   const live = liveOffersOf(tenant);
   if (!live) return null;
   const lefts = live.rules.flatMap((r) => {
@@ -110,7 +114,7 @@ export function offersShown(
 
 /** The `offers` part of a delivery basket for these cart lines. */
 export function offerBasket(
-  tenant: unknown,
+  tenant: OfferTenant,
   items: ReadonlyArray<{ product_id: string; price: number; quantity: number }>,
 ): DeliveryBasket["offers"] {
   const live = liveOffersOf(tenant);
@@ -129,7 +133,7 @@ export function offerBasket(
  * the shopper picked, or null before they pick one.
  */
 export function offerDiscount(
-  tenant: unknown,
+  tenant: OfferTenant,
   items: readonly PricedItem[],
   governorate: string | null | undefined,
 ): OfferBasketDiscount {

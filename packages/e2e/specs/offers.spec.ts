@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { db, rows, storeUrl } from "../src/backend";
-import { haveCodes, haveOffer, savedByOffers } from "../src/offers";
+import { haveCodes, haveCreatorCode, haveOffer, savedByOffers } from "../src/offers";
 import { ordersOf, type OrderRow } from "../src/orders";
 import { addProduct, openShop, uniquePhone, type Product, type Shop } from "../src/shop";
 import { expect, test, type } from "../src/test";
@@ -85,6 +85,41 @@ test("an offer below cost asks the merchant first", async ({ people }) => {
     expect(await offers()).toEqual([{ is_active: true, loss_confirmed_at: expect.any(String) }]);
 });
 
+test("a discount from 50,000 comes off at 50,000 and not before", async ({ people }) => {
+    for (const { pieces, total, saved } of [
+        { pieces: 1, total: "30,000", saved: { price: 25_000, discount_amount: 0 } },
+        { pieces: 2, total: "50,000", saved: { price: 45_000, discount_amount: 5_000 } },
+    ]) {
+        const shop = await openShop();
+        const product = await addProduct(shop, { price: 25_000 });
+        await haveOffer(shop, { reward_kind: "percent", reward_value: 10, min_subtotal_iqd: 50_000 });
+        const page = await people.shopper();
+        await fillCart(page, shop, product, pieces);
+        await checkOut(page, shop, uniquePhone(), total);
+        expect(await onlyOrder(page, shop)).toMatchObject({ ...saved, delivery_fee: 5_000 });
+    }
+});
+
+test("free delivery on one product leaves the others' fee alone", async ({ people }) => {
+    const shop = await openShop();
+    const free = await addProduct(shop, { name: "عطر الورد", price: 25_000 });
+    const other = await addProduct(shop, { name: "عطر العود", price: 40_000 });
+    await haveOffer(shop, { reward_kind: "free_delivery", product_ids: [free.id] });
+
+    const page = await people.shopper();
+    await fillCart(page, shop, free);
+    await checkOut(page, shop, uniquePhone(), "25,000");
+    const order = await onlyOrder(page, shop);
+    expect(order).toMatchObject({ price: 25_000, delivery_fee: 0 });
+    expect(await savedByOffers(order)).toEqual([{ kind: "delivery", saved_iqd: 5_000 }]);
+
+    const second = await people.shopper();
+    await fillCart(second, shop, other);
+    await checkOut(second, shop, uniquePhone(), "45,000");
+    await expect(second).toHaveURL(/\/checkout\/success/);
+    expect((await ordersOf(shop))[1]).toMatchObject({ price: 40_000, delivery_fee: 5_000 });
+});
+
 test("offers that ended, start later, are off or belong to another shop change nothing", async ({ people }) => {
     const shop = await openShop();
     const product = await addProduct(shop, { price: 25_000 });
@@ -129,6 +164,40 @@ test("a discount code takes its amount off, once per phone", async ({ people }) 
     expect(await ordersOf(shop)).toHaveLength(1);
     // Without the code the same shopper can still order, at the full price.
     await expect(again.getByRole("button", { name: /ثبّت طلبي/ })).toContainText("45,000");
+});
+
+test("a creator's link opens its offer once per phone, and the order is marked for the creator", async ({ people }) => {
+    const shop = await openShop();
+    const product = await addProduct(shop, { price: 25_000 });
+    const offer = await haveOffer(shop, { reward_kind: "percent", reward_value: 10, access: "key" });
+    await haveCreatorCode(shop, "sara10", offer, 2_000);
+    const phone = uniquePhone();
+
+    // Without the code the offer does not exist.
+    const plain = await people.shopper();
+    await fillCart(plain, shop, product);
+    await checkOut(plain, shop, uniquePhone(), "30,000");
+    await expect(plain).toHaveURL(/\/checkout\/success/);
+
+    const page = await people.shopper();
+    await page.goto(storeUrl(shop.slug, "/o/SARA10"));
+    await fillCart(page, shop, product);
+    await checkOut(page, shop, phone, "27,500");
+    await expect(page).toHaveURL(/\/checkout\/success/);
+    const marked = (await ordersOf(shop))[1];
+    expect(marked).toMatchObject({ price: 22_500, delivery_fee: 5_000 });
+    expect(await savedByOffers(marked)).toEqual([{ kind: "basket", saved_iqd: 2_500 }]);
+    const marks = await rows(db.from("coupon_redemptions").select("saved_iqd, commission_kind, commission_value, own_order").eq("order_id", marked.id));
+    expect(marks).toEqual([{ saved_iqd: 2_500, commission_kind: "fixed", commission_value: 2_000, own_order: false }]);
+
+    // The same phone again: refused, told why, and the button shows the full price.
+    const again = await people.shopper();
+    await again.goto(storeUrl(shop.slug, "/o/sara10"));
+    await fillCart(again, shop, await addProduct(shop, { name: "عطر العود", price: 40_000 }));
+    await checkOut(again, shop, phone, "41,000");
+    await expect(again.getByText(/هذا الكود انستعمل قبل بهذا الرقم/)).toBeVisible();
+    await expect(again.getByRole("button", { name: /ثبّت طلبي/ })).toContainText("45,000");
+    expect(await ordersOf(shop)).toHaveLength(2);
 });
 
 test("a code with one use left goes to one shopper", async ({ people }) => {
