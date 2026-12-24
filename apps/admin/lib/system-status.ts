@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isSupportOpen } from "@scheniders/shared/support-hours";
 import type { ConsoleLang } from "@/lib/console-lang";
 import { baghdadHour } from "@/lib/baghdad-day";
-import { formatTime } from "@/lib/format";
+import { formatDay, formatTime, hoursAr, minutesAr } from "@/lib/format";
 
 /**
  * «System status» (build plan package 1, 16 Dec): is every part of Fermi
@@ -29,6 +29,7 @@ export const detailSchema = z.discriminatedUnion("code", [
   // Orders coming in
   z.object({ code: z.literal("orders_ok"), minutes: z.number().nullable(), lastHour: z.number(), usualHour: z.number() }),
   z.object({ code: z.literal("orders_stopped"), minutes: z.number(), lastHour: z.number(), usualHour: z.number() }),
+  z.object({ code: z.literal("orders_quiet"), at: z.string(), minutes: z.number(), lastHour: z.number(), usualHour: z.number() }),
   z.object({ code: z.literal("orders_none"), lastHour: z.number(), usualHour: z.number() }),
   // Store pages
   z.object({ code: z.literal("store_ok"), ms: z.number() }),
@@ -119,11 +120,14 @@ export const BUSY_FROM_HOUR = 10;
 export const ORDERS_BUSY_ENOUGH = 2;
 /** A stop is red after three usual gaps between orders, and never before 45 minutes. */
 export const ORDERS_STOP_FLOOR_MIN = 45;
+/** A whole day with no order in any store needs a look, whatever the hour: a stop is not over because its busy hour is. */
+export const ORDERS_QUIET_MIN = 24 * 60;
 
 /**
  * Orders coming in: red when, in busy hours, no order came for three times
  * the usual gap for this hour of the week (the same hour of the same
  * weekday, last 4 weeks), and only when that hour usually brings 2 or more.
+ * Amber outside those hours once a whole day passed with no order.
  */
 export function judgeOrders(o: Signals["orders"], nowMs: number): Judged {
   const minutes = minutesSince(o.last_order_at, nowMs);
@@ -133,6 +137,9 @@ export function judgeOrders(o: Signals["orders"], nowMs: number): Judged {
   if (busy && o.usual_hour >= ORDERS_BUSY_ENOUGH) {
     const limit = Math.max(ORDERS_STOP_FLOOR_MIN, (3 * 60) / o.usual_hour);
     if (minutes > limit) return { state: "down", detail: { code: "orders_stopped", minutes, ...base } };
+  }
+  if (o.last_order_at !== null && minutes >= ORDERS_QUIET_MIN) {
+    return { state: "warn", detail: { code: "orders_quiet", at: o.last_order_at, minutes, ...base } };
   }
   return { state: "ok", detail: { code: "orders_ok", minutes, ...base } };
 }
@@ -291,6 +298,19 @@ function ago(minutes: number, lang: ConsoleLang): string {
   return `${Math.round(minutes / 60)} h ago`;
 }
 
+function noOrderSince(atMs: number, nowMs: number, lang: ConsoleLang): string {
+  const day = formatDay(atMs, new Date(nowMs), lang);
+  return lang === "ar" ? `ماكو طلب من ${day}` : `no order since ${day}`;
+}
+
+/** Minutes, then hours, then the day itself: "no order for 4354 min" tells nobody anything. */
+function noOrderFor(minutes: number, nowMs: number, lang: ConsoleLang): string {
+  if (minutes >= ORDERS_QUIET_MIN) return noOrderSince(nowMs - minutes * MINUTE, nowMs, lang);
+  if (minutes < 120) return lang === "ar" ? `ماكو طلب من ${minutesAr(minutes)}` : `no order for ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  return lang === "ar" ? `ماكو طلب من ${hoursAr(hours)}` : `no order for ${hours} h`;
+}
+
 function seconds(ms: number, lang: ConsoleLang = "en"): string {
   return `${(ms / 1000).toFixed(1)}${lang === "ar" ? " ثانية" : " s"}`;
 }
@@ -303,8 +323,10 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
       return detail.minutes === null ? (ar ? "ماكو طلب بعد" : "no order yet") : ar ? `آخر طلب ${ago(detail.minutes, lang)}` : `last order ${ago(detail.minutes, lang)}`;
     case "orders_stopped":
       return ar
-        ? `ماكو طلب من ${detail.minutes} دقيقة، والعادة ${detail.usualHour} بالساعة`
-        : `no order for ${detail.minutes} min, usually ${detail.usualHour} an hour`;
+        ? `${noOrderFor(detail.minutes, nowMs, lang)}، والعادة ${detail.usualHour} بالساعة`
+        : `${noOrderFor(detail.minutes, nowMs, lang)}, usually ${detail.usualHour} an hour`;
+    case "orders_quiet":
+      return noOrderSince(Date.parse(detail.at), nowMs, lang);
     case "orders_none":
       return ar ? "ماكو طلبات بآخر 29 يوم" : "no orders in the last 29 days";
     case "store_ok":

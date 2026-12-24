@@ -33,9 +33,10 @@ export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; no
           {incidents.map((incident) => {
             const open = incident.ended_at === null;
             const started = Date.parse(incident.started_at);
+            // A red stretch of orders ends with an order or with its busy hour, so it is never called fixed.
             const meta = open
               ? `${formatDayTime(incident.started_at, now, lang)} · ${t("still open", "بعده واكف")}`
-              : `${formatDayTime(incident.started_at, now, lang)} · ${t("lasted", "طوّل")} ${lastedWords(started, Date.parse(incident.ended_at ?? incident.started_at), lang)} · ${t("fixed", "تصلّح")}`;
+              : `${formatDayTime(incident.started_at, now, lang)} · ${t("lasted", "طوّل")} ${lastedWords(started, Date.parse(incident.ended_at ?? incident.started_at), lang)}${incident.part === "orders" ? "" : ` · ${t("fixed", "تصلّح")}`}`;
             return (
               <li key={`${incident.part}-${incident.started_at}`} className="flex items-start gap-3">
                 <span

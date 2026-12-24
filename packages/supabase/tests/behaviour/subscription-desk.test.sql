@@ -28,6 +28,8 @@
 --       renewals ...), a state filter keeps only that state, and search finds
 --       a shop by name, phone and shop number while the bar stays whole;
 --     * a shop carries its named staff member and its latest call.
+--   What the waiting ideas wait for (admin_build_gates): paying shops, shops,
+--   couriers and the first payment, without ours and the demo.
 --
 -- Runs in CI through run.sh. DO NOT RUN AGAINST PRODUCTION.
 -- RESULT: one row, 'ALL ASSERTIONS PASSED', or an error that lists every
@@ -215,6 +217,24 @@ BEGIN
     PERFORM pg_temp.check('search: the demo store is never found', (_desk ->> 'all')::int = 0);
     _desk := public.admin_subscription_desk(_plan => 'starter');
     PERFORM pg_temp.check('plan filter: one Start shop', (_desk ->> 'all')::int = 1);
+
+    -- What the waiting ideas wait for (admin_build_gates) -------------------------
+    SET LOCAL ROLE service_role;
+    BEGIN
+        _desk := public.admin_build_gates();
+    EXCEPTION WHEN insufficient_privilege THEN
+        _desk := NULL;
+    END;
+    RESET ROLE;
+    PERFORM pg_temp.check('gates: paying shops hold a paid month, whatever their state; ours never counts', (_desk ->> 'paying')::int = 7);
+    PERFORM pg_temp.check('gates: every shop but ours and the one that left', (_desk ->> 'shops')::int = 13);
+    PERFORM pg_temp.check('gates: Prime is the one courier linked', (_desk ->> 'couriers')::int = 1);
+    PERFORM pg_temp.check('gates: the first payment ever',
+        (_desk ->> 'first_paid_at')::timestamptz = (SELECT min(p.paid_at) FROM public.paid_plan_months() p));
+    PERFORM pg_temp.check('gates: only the service role reads them',
+        NOT has_function_privilege('anon', 'public.admin_build_gates(timestamptz)', 'EXECUTE')
+        AND NOT has_function_privilege('authenticated', 'public.admin_build_gates(timestamptz)', 'EXECUTE')
+        AND has_function_privilege('service_role', 'public.admin_build_gates(timestamptz)', 'EXECUTE'));
 
     -- The service role, as the console calls it ----------------------------------
     -- It may not read auth.users itself (16 Dec: the list could not load).
