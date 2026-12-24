@@ -17,7 +17,9 @@ import { PLAN_BUTTON, PLAN_INK, PLAN_INK_MUTED } from "./plan-look";
  * when the shop's plan opens it, else the locked card in its place, in
  * Team's ink and accent. What the shop already saved stays; it only waits
  * behind the lock (freeze, never take away). Jobs and routes that run a tool
- * on the server check the plan there too (lib/plan-gate.ts).
+ * on the server check the plan there too (lib/plan-gate.ts), and the database
+ * refuses a tool the plan does not open (lib/plan-server-checks.test.ts lists
+ * where each one is checked).
  */
 export function PlanGate({
     feature,
