@@ -54,7 +54,9 @@ const deliverySchema = z.object({ order_id: z.string().uuid() });
  * for staff and marks the order contacted), then the staff new-order alert.
  *
  * 401 bad or missing signature · 400 malformed message · 500 a read or claim
- * failure QStash should retry · 200 for everything decided (sent or
+ * failure QStash should retry (a read that failed after the claim gives the
+ * claim back first; a send that may have gone out never does) · 200 for
+ * everything decided (sent or
  * deliberately skipped), so QStash stops.
  */
 async function handlePost(request: Request): Promise<NextResponse> {
@@ -153,9 +155,10 @@ async function handlePost(request: Request): Promise<NextResponse> {
     // The claim repeats the gates, so a row that changed between the read and
     // this write (staff moved it on, deleted it, another delivery claimed it)
     // matches nothing and nothing is sent.
+    const claimedAt = new Date().toISOString();
     const { data: claimed, error: claimErr } = await db
         .from("orders")
-        .update({ confirmation_dispatched_at: new Date().toISOString() })
+        .update({ confirmation_dispatched_at: claimedAt })
         .eq("id", orderId)
         .eq("tenant_id", verdict.tenantId)
         .eq("source", "storefront")
@@ -174,7 +177,24 @@ async function handlePost(request: Request): Promise<NextResponse> {
     }
 
     const order: Order = row;
-    await triggerImmediateConfirmation(order.id, order.phone);
+    const confirmation = await triggerImmediateConfirmation(order.id, order.phone);
+    if (confirmation.retry) {
+        // Nothing was sent. Give the claim back (only this delivery's own) and
+        // let QStash deliver again; the staff alert goes with the delivery that
+        // gets through. The dispatcher's flag stays for staff if every retry
+        // fails, and a later successful send clears it.
+        const { error: releaseErr } = await db
+            .from("orders")
+            .update({ confirmation_dispatched_at: null })
+            .eq("id", orderId)
+            .eq("tenant_id", verdict.tenantId)
+            .eq("confirmation_dispatched_at", claimedAt);
+        if (!releaseErr) {
+            return NextResponse.json({ error: "Confirmation not sent, retry" }, { status: 500 });
+        }
+        // Still claimed, so a retry would send nothing: alert staff now instead.
+        console.error(`${LOG} order ${orderId}: claim not released:`, releaseErr);
+    }
 
     // Isolated from the customer send, as in the Lightfunnels webhook: a
     // staff-alert failure must not affect the confirmation.

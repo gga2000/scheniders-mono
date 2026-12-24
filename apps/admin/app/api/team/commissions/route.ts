@@ -43,10 +43,12 @@ export async function POST(request: NextRequest) {
       if (body.is_active !== undefined) {
         // If activating this one, deactivate others
         if (body.is_active) {
-          await supabase
+          // Stop here on an error: going on would leave two plans active.
+          const { error: deactivateError } = await supabase
             .from("admin_commission_config")
             .update({ is_active: false })
             .neq("id", body.id);
+          if (deactivateError) throw deactivateError;
         }
         updateData.is_active = body.is_active;
       }
