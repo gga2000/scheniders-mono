@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PayrollRecord } from "@/types/salary";
 import { exportHistoryCSV } from "./payroll-csv-export";
+import * as XLSX from "xlsx";
 import { vaultRowsToCsv } from "./vault-utils";
 
 /** Excel runs a cell that starts with = + - @ (security audit 24 Dec 2026, F-04 and C-11). */
@@ -23,7 +24,7 @@ describe("payroll CSV", () => {
 
 describe("vault CSV", () => {
     it("writes shopper-typed text as text, and keeps numbers and phones", () => {
-        const csv = vaultRowsToCsv([{ customer_name: "=1+1", phone: "+9647701234567", price: -5000 }]);
+        const csv = vaultRowsToCsv(XLSX, [{ customer_name: "=1+1", phone: "+9647701234567", price: -5000 }]);
         expect(csv).toContain("'=1+1");
         expect(csv).toContain(",+9647701234567,");
         expect(csv).toContain(",-5000");

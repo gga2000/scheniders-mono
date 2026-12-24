@@ -251,8 +251,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # `bundle-budget` is the storefront's shared-runtime JS budget; turbo
-      # runs it after the storefront build, only when that build ran.
+      # `bundle-budget` holds each app's JavaScript under its limit; turbo
+      # runs it after that app's build, only when that build ran.
       - run: pnpm exec turbo build bundle-budget --affected
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}

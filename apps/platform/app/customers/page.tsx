@@ -1,6 +1,6 @@
 "use client";
 
-import { CustomersFirstRunPreview } from "@/components/first-run/previews";
+import { CustomersFirstRunPreview } from "@/components/first-run/previews-on-demand";
 import { useState, useMemo, useCallback, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";

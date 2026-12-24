@@ -3,7 +3,7 @@
 import "./orders-dark.css";
 import "./orders-card-tablet.css";
 import { DuplicateConfirmDialog } from "@/components/orders/duplicate-confirm-dialog";
-import { StockTodayDialog } from "@/components/orders/stock-today-dialog";
+import { StockTodayDialog } from "@/components/orders/stock-today-on-demand";
 import { StockShortfallDialog } from "@/components/orders/stock-shortfall-dialog";
 import { OrderDialogs } from "@/components/orders/order-dialogs";
 import { OrderBulkDialogs } from "@/components/orders/order-bulk-dialogs";
