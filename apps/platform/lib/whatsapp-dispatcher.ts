@@ -20,6 +20,7 @@ import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { scheduleFollowUpAfterConfirmation } from "@/lib/follow-up-schedule";
 import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
 import { shopHasFeature } from "@/lib/plan-gate";
+import { writeOrReport } from "@/lib/write-or-report";
 
 let _admin: ReturnType<typeof createSupabaseServiceClient> | null = null;
 const admin = () => (_admin ??= createSupabaseServiceClient());
@@ -36,6 +37,8 @@ export interface DispatchWhatsAppResult {
     notFound?: boolean;
     /** Auto-send is disabled, or the order is a test; nothing was attempted. */
     skipped?: boolean;
+    /** A read before the send failed, so nothing went out: the caller may try the same order again. */
+    retry?: boolean;
     error?: string;
     messageId?: string;
 }
@@ -64,8 +67,7 @@ export async function dispatchWhatsAppEvent({
 
     if (fetchError || !orderData) {
         console.error("[WhatsApp Dispatcher] Failed to fetch order:", fetchError);
-        // The caller has already claimed the order's one confirmation: unless the
-        // order is really gone (PGRST116, no row), leave a flag staff can see.
+        // Unless the order is really gone (PGRST116, no row), leave a flag staff can see.
         if (fetchError && fetchError.code !== "PGRST116") {
             return notSent(orderId, orderId, overridePhone ?? "", `Order read failed: ${fetchError.message}`);
         }
@@ -114,18 +116,20 @@ export async function dispatchWhatsAppEvent({
     // 4. Send the template (the shop's paid custom wording when it has one on)
     console.log(`[WhatsApp Dispatcher] Sending ${templateType} for order ${orderId}...`);
     let result: SendTemplateResult;
+    let neverSent = false;
     try {
         result = await sendTemplateMessage(order, templateType, overridePhone);
     } catch (sendErr) {
         // It throws only on a read before the send (wording, store contact,
         // wallet), so nothing went out: logged and flagged like a refusal.
+        neverSent = true;
         result = { success: false, error: sendErr instanceof Error ? sendErr.message : "WhatsApp send failed" };
     }
     const templateName = result.templateName ?? TEMPLATE_NAMES[templateType];
 
     // 5. Log the action
-    try {
-        await supabaseAdmin.from("whatsapp_logs").insert({
+    await writeOrReport(
+        supabaseAdmin.from("whatsapp_logs").insert({
             order_id: order.order_id,
             order_uuid: order.id,
             // OBS-3: omitted, so 155 of these rows were invisible to the tenant
@@ -146,15 +150,14 @@ export async function dispatchWhatsAppEvent({
                 statusCode: result.statusCode,
                 source: "dispatch-event",
             },
-        });
-    } catch (logErr) {
-        console.error("[WhatsApp Dispatcher] Failed to log to whatsapp_logs:", logErr);
-    }
+        }),
+        `${templateType} log of order ${orderId}`,
+    );
 
     if (!result.success) {
         console.error(`[WhatsApp Dispatcher] Failed to send Interakt msg for order ${orderId}:`, result.error);
         await flagOrderForWhatsAppFailure(order.id, result, order.order_id, overridePhone || order.phone);
-        return { success: false, error: result.error };
+        return { success: false, ...(neverSent ? { retry: true } : {}), error: result.error };
     }
 
     // 5b. Also send to secondary phone if present and different from primary
@@ -163,7 +166,7 @@ export async function dispatchWhatsAppEvent({
             console.log(`[WhatsApp Dispatcher] Sending ${templateType} to secondary phone for order ${orderId}...`);
             const secondaryResult = await sendTemplateMessage(order, templateType, order.secondary_phone);
 
-            await supabaseAdmin.from("whatsapp_logs").insert({
+            await writeOrReport(supabaseAdmin.from("whatsapp_logs").insert({
                 order_id: order.order_id,
                 order_uuid: order.id,
                 tenant_id: order.tenant_id ?? null,
@@ -179,7 +182,7 @@ export async function dispatchWhatsAppEvent({
                     statusCode: secondaryResult.statusCode,
                     source: "dispatch-event-secondary",
                 },
-            });
+            }), `${templateType} log (second phone) of order ${orderId}`);
 
             if (!secondaryResult.success) {
                 console.warn(`[WhatsApp Dispatcher] Failed to send to secondary phone for order ${orderId}:`, secondaryResult.error);
@@ -204,7 +207,7 @@ export async function dispatchWhatsAppEvent({
     });
 
     if (movedToContacted) {
-        await supabaseAdmin.from("order_status_history").insert({
+        await writeOrReport(supabaseAdmin.from("order_status_history").insert({
             order_id: order.id,
             from_status: previousStatus,
             to_status: "contacted",
@@ -213,7 +216,7 @@ export async function dispatchWhatsAppEvent({
             // order_status_history is tenant-scoped by RLS; without this the
             // bot's timeline entry is invisible to the merchant (NEW-P1-17).
             tenant_id: order.tenant_id,
-        });
+        }), `timeline row of order ${orderId}`);
     }
 
     // The confirmation is out: queue what follows it (held to the store's window).
@@ -229,7 +232,7 @@ export async function dispatchWhatsAppEvent({
 async function notSent(orderUuid: string, orderNumber: string, phone: string, error: string): Promise<DispatchWhatsAppResult> {
     console.error(`[WhatsApp Dispatcher] Nothing sent for order ${orderNumber}: ${error}`);
     await flagOrderForWhatsAppFailure(orderUuid, { success: false, error }, orderNumber, phone);
-    return { success: false, error };
+    return { success: false, retry: true, error };
 }
 
 /**
@@ -263,11 +266,10 @@ export async function recordContactOnOrder(
 /**
  * Fire the immediate order-confirmation send. Called from the storefront-order
  * webhook right after an order is created. Runs in-process and never throws to
- * its caller — failures are logged so the webhook response is unaffected.
+ * its caller: failures are logged and answered, and `retry` says that nothing
+ * was sent and the same order may be tried again.
  */
-export async function triggerImmediateConfirmation(orderId: string, phone?: string) {
-    if (!orderId) return;
-
+export async function triggerImmediateConfirmation(orderId: string, phone?: string): Promise<DispatchWhatsAppResult> {
     console.log(`[WhatsApp Dispatcher] Dispatching confirmation in-process for order ${orderId}...`);
 
     try {
@@ -280,7 +282,10 @@ export async function triggerImmediateConfirmation(orderId: string, phone?: stri
         if (!result.success && !result.skipped) {
             console.error(`[WhatsApp Dispatcher] In-process confirmation failed for order ${orderId}:`, result.error);
         }
+        return result;
     } catch (err) {
+        // Not a retry: this may have failed after the message went out.
         console.error(`[WhatsApp Dispatcher] Failed to dispatch confirmation for order ${orderId}:`, err);
+        return { success: false, error: err instanceof Error ? err.message : "Dispatch failed" };
     }
 }

@@ -99,4 +99,13 @@ describe("sendTemplateMessage", () => {
         expect(result.error).toBe("Invalid phone number");
         expect(result.messageId).toBeUndefined();
     });
+
+    it.each([
+        [502, "<html>Bad gateway</html>", true],
+        [500, JSON.stringify({ result: false, message: "oops" }), true],
+        [400, JSON.stringify({ result: false, message: "Invalid phone number" }), false],
+    ])("an answer of %s says whether the message may have gone out", async (status, body, maybeSent) => {
+        fetchSpy.mockResolvedValueOnce({ ok: false, status, text: async () => body });
+        expect(await sendTemplateMessage(order)).toMatchObject({ success: false, maybeSent });
+    });
 });
