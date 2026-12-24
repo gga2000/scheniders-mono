@@ -39,7 +39,8 @@
     "./refund-words": "./src/refund-words.ts",
     "./same-origin": "./src/same-origin.ts",
     "./service-promises": "./src/service-promises.ts",
-    "./focus-trap": "./src/focus-trap.ts"
+    "./focus-trap": "./src/focus-trap.ts",
+    "./supabase-fetch": "./src/supabase-fetch.ts"
   },
   "scripts": {
     "test": "vitest run"
