@@ -8,7 +8,7 @@ import { supabase, type Order } from "@/lib/supabase";
 import { activityLogger } from "@/lib/activity-logger";
 import { MAX_ORDER_IDS_PER_REQUEST } from "@/lib/order-api-schemas";
 import { toast } from "@/hooks/use-toast";
-import { orderKeys } from "@/hooks/use-orders-query";
+import { catchUpAfterOwnWrite, orderKeys } from "@/hooks/use-orders-query";
 import { resolveStatusForOrder } from "@/lib/order-status-machine";
 import { keepsReason } from "@/lib/orders/status-update";
 import { orderRepository } from "@/lib/repositories/order-repository";
@@ -51,10 +51,39 @@ export interface OrderCrudContext {
     authRef: MutableRefObject<Pick<AuthContextType, "user" | "profile" | "session">>;
     tRef: MutableRefObject<ReturnType<typeof useLanguage>["t"]>;
     queryClient: QueryClient;
+    /** Per order: the catch-up of our last write. The next change waits for it before reading the version. */
+    catchUpRef: MutableRefObject<Map<string, Promise<void>>>;
     optimisticUpdate: (updater: (prev: Order[]) => Order[]) => void;
 }
 
-export function createBulkActions({ orders, tenantId, session, authRef, tRef, queryClient, optimisticUpdate }: OrderCrudContext) {
+export function createBulkActions({ orders, tenantId, session, authRef, tRef, queryClient, catchUpRef, optimisticUpdate }: OrderCrudContext) {
+    /** Wait for our own earlier writes of these orders to be read back (never rejects). */
+    async function ownWritesCaughtUp(orderIds: Iterable<string>): Promise<void> {
+        const pending = new Set<Promise<void>>();
+        for (const id of orderIds) {
+            const catchUp = catchUpRef.current.get(id);
+            if (catchUp) pending.add(catchUp);
+        }
+        await Promise.all(pending);
+    }
+
+    /**
+     * A trigger can write an order again inside our own update (stock on
+     * confirm), so the version that came back is already one behind. Read the
+     * final rows once; the next change to these orders waits for it.
+     */
+    function catchUpAfterBulk(source: string, written: { id: string; order: Order }[]): void {
+        if (written.length === 0) return;
+        // The first batch's stamp: a missing one leaves the floor to the sync watermark.
+        const catchUp = catchUpAfterOwnWrite(queryClient, tenantId, { source, since: written[0].order.updated_at });
+        for (const { id } of written) catchUpRef.current.set(id, catchUp);
+        void catchUp.then(() => {
+            for (const { id } of written) {
+                if (catchUpRef.current.get(id) === catchUp) catchUpRef.current.delete(id);
+            }
+        });
+    }
+
     // =============================================
     // BULK OPERATIONS
     // =============================================
@@ -82,6 +111,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
         // `orders`: a retry fired from a toast holds an old closure, and after
         // a realtime refresh its versions would be a guaranteed false conflict.
         const wanted = new Set(orderIds);
+        await ownWritesCaughtUp(wanted);
         const cached = queryClient.getQueryData<Order[]>(orderKeys.lists()) ?? [];
         const freshById = new Map(cached.filter(o => wanted.has(o.id)).map(o => [o.id, o]));
         const previousOrders = orders
@@ -173,6 +203,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
             successfulOperations.push(...outcome.successfulOperations);
             failedOperations.push(...outcome.failedOperations);
         }
+        catchUpAfterBulk("bulkStatus", successfulOperations);
 
         const attempted = successfulOperations.length + failedOperations.length;
         const result: BulkStatusResult = {
@@ -211,6 +242,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
         options: { onProgress?: (progress: BulkProgress) => void } = {},
     ): Promise<BulkStatusResult> {
         const wanted = new Set(orderIds);
+        await ownWritesCaughtUp(wanted);
         const cached = queryClient.getQueryData<Order[]>(orderKeys.lists()) ?? [];
         const freshById = new Map(cached.filter(o => wanted.has(o.id)).map(o => [o.id, o]));
         const previousOrders = orders
@@ -248,6 +280,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
             expectedVersions,
             { onBatchSettled: settleBatch, onProgress: options.onProgress },
         );
+        catchUpAfterBulk("bulkReschedule", successfulOperations);
 
         return {
             success: failedOperations.length === 0,

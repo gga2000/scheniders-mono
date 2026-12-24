@@ -8,7 +8,7 @@ export function personName(person: Pick<AdminEmployee, "display_name" | "email">
 }
 
 /** A team member in a table: photo or letter, name, and the line under it. Opens their page. */
-export function PersonLink({ person, note }: { person: AdminEmployee; note?: string }) {
+export function PersonLink({ person, note }: { person: Pick<AdminEmployee, "id" | "display_name" | "email" | "avatar_url">; note?: string }) {
   const name = personName(person);
   return (
     <Link href={`/team/${person.id}`} className="group/person flex w-fit max-w-full items-center gap-3">

@@ -16,6 +16,7 @@
 // =====================================================================
 
 import { useCallback, useEffect, useState } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { X, Smartphone, Tablet, Monitor, ExternalLink } from "lucide-react";
 import type { Breakpoint } from "@scheniders/shared";
 import { PreviewFrame } from "./preview-frame";
@@ -43,6 +44,7 @@ export function PreviewModal({
     initialBreakpoint,
     makeUrl,
 }: PreviewModalProps) {
+    const modalRef = useModalFocus<HTMLElement>(true);
     const locale = useResolvedEditorLocale();
     const [breakpoint, setBreakpoint] = useState<Breakpoint>(initialBreakpoint);
 
@@ -62,6 +64,7 @@ export function PreviewModal({
 
     return (
         <div
+            ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-label={t(STRINGS.advanced_chrome.pv_dialog_aria, locale)}

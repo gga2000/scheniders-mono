@@ -39,8 +39,11 @@
     "./ssrf": "./src/ssrf.ts",
     "./public-fetch": "./src/public-fetch.ts",
     "./refund-words": "./src/refund-words.ts",
+    "./order-status-words": "./src/order-status-words.ts",
     "./same-origin": "./src/same-origin.ts",
-    "./service-promises": "./src/service-promises.ts"
+    "./service-promises": "./src/service-promises.ts",
+    "./focus-trap": "./src/focus-trap.ts",
+    "./supabase-fetch": "./src/supabase-fetch.ts"
   },
   "scripts": {
     "test": "vitest run"

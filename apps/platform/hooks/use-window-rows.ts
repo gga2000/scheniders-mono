@@ -43,7 +43,7 @@ const OVERSCAN = 8;
 export function useWindowRows({ count, estimate, gap = 0, keepAll }: WindowRowsOptions): WindowRows {
     const { top, ref: listRef } = useDocumentOffsetTop<HTMLElement>();
     const windowed = count > keepAll;
-    // eslint-disable-next-line react-hooks/incompatible-library -- same virtualizer as the orders and products lists
+     
     const virtualizer = useWindowVirtualizer({
         count,
         estimateSize: useCallback(() => estimate, [estimate]),

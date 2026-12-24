@@ -20,7 +20,7 @@ describe("normalizeIraqiPhone", () => {
 });
 
 describe("isValidIraqiPhone", () => {
-  it("accepts 10-11 digit 07 numbers", () => {
+  it("accepts 07 numbers, with or without +964", () => {
     expect(isValidIraqiPhone("07701234567")).toBe(true);
     expect(isValidIraqiPhone("+9647701234567")).toBe(true);
   });
@@ -55,5 +55,19 @@ describe("leadPhone", () => {
   });
   it("returns null when no phone exists", () => {
     expect(leadPhone(make({}))).toBeNull();
+  });
+});
+
+describe("the shared Iraqi mobile rule", () => {
+  it("refuses a number one digit short, which no chat opens", () => {
+    expect(isValidIraqiPhone("0770123456")).toBe(false);
+    expect(toIntlIraqi("0770123456")).toBeNull();
+  });
+  it("reads Persian digits and 00964", () => {
+    expect(normalizeIraqiPhone("۰۷۷۰۱۲۳۴۵۶۷")).toBe("07701234567");
+    expect(toIntlIraqi("009647701234567")).toBe("9647701234567");
+  });
+  it("keeps a number that is not a mobile as typed, for the form to point at", () => {
+    expect(normalizeIraqiPhone("0770 123 456")).toBe("0770123456");
   });
 });

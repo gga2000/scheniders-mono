@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-10-21. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # PDP order safety net — design
 
 Date: 2026-10-21 · Tenant: scheniders-iraq · Branch: feat/pdp-entry-atelier (local until merchant sign-off)

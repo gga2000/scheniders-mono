@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useModalFocus } from "@scheniders/ui/focus-return";
 import { z } from "zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -64,6 +65,7 @@ class DomainInputError extends Error {
 }
 
 export function DomainDialog({ tenantId, slug, onClose, locale }: DomainDialogProps) {
+    const modalRef = useModalFocus<HTMLElement>(true);
     const queryClient = useQueryClient();
     const { session } = useAuth();
     const accessToken = session?.access_token ?? null;
@@ -200,6 +202,7 @@ export function DomainDialog({ tenantId, slug, onClose, locale }: DomainDialogPr
                 onClick={onClose}
             />
             <div
+                ref={modalRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="domain-dialog-title"

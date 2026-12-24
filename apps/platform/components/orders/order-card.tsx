@@ -2,7 +2,7 @@
 
 import { AbandonedCartAccent } from "@/components/orders/abandoned-cart-accent";
 import { memo } from "react";
-import { cn } from "@/lib/utils";
+import { cn, getBaseOrderId } from "@/lib/utils";
 import { getStatusColor } from "@/lib/order-format-utils";
 import { BlacklistDialog } from "@/components/orders/blacklist-dialog";
 import { DuplicateAlertBanner } from "@/components/orders/duplicate-alert-banner";
@@ -132,6 +132,7 @@ function FullOrderCard(props: OrderCardProps) {
                         <div className="hidden md:flex pl-3 pr-1 items-center justify-center">
                             <input
                                 type="checkbox"
+                                aria-label={m.t("orders.select.order", { order: getBaseOrderId(order.order_id) })}
                                 checked={isSelected}
                                 onChange={(e) => {
                                     e.stopPropagation();
@@ -141,7 +142,11 @@ function FullOrderCard(props: OrderCardProps) {
                             />
                         </div>
                         {/* Mobile: floating checkbox button in top-left corner */}
-                        <div
+                        <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={isSelected}
+                            aria-label={m.t("orders.select.order", { order: getBaseOrderId(order.order_id) })}
                             className="md:hidden absolute top-3 left-3 z-10"
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -160,7 +165,7 @@ function FullOrderCard(props: OrderCardProps) {
                                     </svg>
                                 )}
                             </div>
-                        </div>
+                        </button>
                     </>
                 )}
 

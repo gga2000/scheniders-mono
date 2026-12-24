@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ShopStatusLine } from "@/lib/shop-status";
 import { queuePlace, useShopWindow } from "@/store/use-shop-window";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
-import { nextShortCharge } from "./shop-window-overview";
+import type { DeskShop } from "@/lib/subscription-desk";
+import { nextShortCharge, windowStop } from "./shop-window-overview";
 import { coverShare, shortFor, verdictTone } from "./shop-verdict";
 
 const line = (tone: ShopStatusLine["tone"]): ShopStatusLine => ({ tone, label: "x", sentence: "x", next: null });
@@ -68,6 +69,26 @@ describe("a plan charge the wallet cannot pay", () => {
     expect(nextShortCharge(shop({ autoRenew: false }), now)).toBeNull();
     expect(nextShortCharge(shop({ locked: true }), now)).toBeNull();
     expect(nextShortCharge(shop({ plan: "internal" }), now)).toBeNull();
+  });
+});
+
+describe("the day the shop stops, in the window", () => {
+  const now = new Date("2026-12-24T09:00:00Z");
+  const facts = {
+    tenant_id: "s", status: "active", paused: false, paused_until: null, billed: true, locked: false, trial_ends_at: null, subscription_status: "active",
+    period_end: "2026-12-27T09:00:00Z", auto_renew: true, wallet_iqd: 11_000, charge_iqd: 25_000, daily_fees_iqd: 400,
+  };
+  const data = (balance: number) => ({ wallet: { balance_iqd: balance } }) as unknown as MerchantDetail;
+  const desk = { stop_facts: facts } as unknown as DeskShop;
+
+  it("is the card's, worked out on the wallet the window shows", () => {
+    expect(windowStop(data(11_000), desk, now)).toMatchObject({ kind: "stops", day: "2026-12-27", short: 15_200 });
+    expect(windowStop(data(90_000), desk, now)).toMatchObject({ kind: "covers", left: 63_800 });
+  });
+
+  it("is not read without the desk's facts", () => {
+    expect(windowStop(data(11_000), null, now)).toBeNull();
+    expect(windowStop(data(11_000), { ...desk, stop_facts: null }, now)).toBeNull();
   });
 });
 

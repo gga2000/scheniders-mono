@@ -1,0 +1,92 @@
+"use client";
+
+import { useState, type CSSProperties, type PointerEvent } from "react";
+import { hillText, layoutHill, type HillPoint } from "./hill-layout";
+import { useElementSize } from "./use-element-size";
+
+export type { HillPoint } from "./hill-layout";
+
+/**
+ * The two looks. `sky` is what the chart stands on: paint the card or section
+ * around it with the same colour, so the words above it and the hill are one
+ * picture.
+ */
+export const HILL_TONES = {
+    red: { sky: "#d91f36", hill: "#1d1715", line: "#ffffff", ink: "#ffffff", mark: "#ffd29a" },
+    night: { sky: "#1d1715", hill: "#d91f36", line: "#ffffff", ink: "#ffffff", mark: "#ffd29a" },
+} as const;
+
+export type HillTone = keyof typeof HILL_TONES;
+
+/** Fermi's display face where the page loads it (digits and Arabic), else the page's own. */
+const DISPLAY = "var(--font-fermi-digits, var(--font-fermi-display, inherit)), var(--font-fermi-display, inherit)";
+
+interface HillChartProps {
+    points: readonly HillPoint[];
+    /** What the chart shows, for screen readers: "Orders in the last 7 days". */
+    label: string;
+    tone?: HillTone;
+    /** The point to stand out: gold, and always named. */
+    highlight?: number;
+    /** The line draws itself once. For a moment, never for a page opened daily. */
+    draw?: boolean;
+    /** Its size: fills its parent (at least 160 px tall) unless said here. */
+    className?: string;
+}
+
+/**
+ * One measure over time as a hill: a white ridge with a dot at every point, its
+ * number in the display face, and a solid hill under it. Words go only where
+ * they fit; pointing anywhere names the nearest point.
+ */
+export function HillChart({ points, label, tone = "red", highlight, draw = false, className = "h-full min-h-40" }: HillChartProps) {
+    const [ref, { width, height }] = useElementSize<HTMLDivElement>();
+    const [pointed, setPointed] = useState<number | null>(null);
+    const look = HILL_TONES[tone];
+    const first = [pointed, highlight].filter((i): i is number => typeof i === "number");
+    const hill = width > 0 && height > 0 ? layoutHill(points, width, height, first) : null;
+
+    const point = (e: PointerEvent<HTMLDivElement>) => {
+        if (!hill || hill.points.length === 0) return;
+        const at = e.clientX - e.currentTarget.getBoundingClientRect().left;
+        const near = hill.points.reduce((best, p, i) => (Math.abs(p.x - at) < Math.abs(hill.points[best].x - at) ? i : best), 0);
+        setPointed(near);
+    };
+
+    const number: CSSProperties = { fontFamily: DISPLAY, fontWeight: 700, fontSize: hill?.compact ? 20 : 27, fontVariantNumeric: "tabular-nums" };
+    const words: CSSProperties = { fontWeight: 600, fontSize: hill?.compact ? 12 : 14 };
+
+    return (
+        <div ref={ref} dir="ltr" className={className} style={{ position: "relative" }} onPointerMove={point} onPointerLeave={() => setPointed(null)}>
+            {hill && (
+                <svg
+                    width={width}
+                    height={height}
+                    style={{ position: "absolute", inset: 0, display: "block" }}
+                    role="img"
+                    aria-label={`${label}: ${points.map((p) => `${p.label} ${hillText(p)}`).join(", ")}`}
+                >
+                    <path d={hill.hill} fill={look.hill} />
+                    <path d={hill.line} fill="none" stroke={look.line} strokeWidth={hill.compact ? 3 : 4} pathLength={draw ? 1 : undefined} className={draw ? "motion-draw" : undefined} />
+                    {hill.points.map((p, i) => {
+                        const marked = i === highlight;
+                        const active = i === pointed;
+                        if (!hill.dotted && !p.named) return null;
+                        const [numberY, wordsY] = p.above ? [p.y - 18, p.y - (hill.compact ? 38 : 46)] : [p.y + (hill.compact ? 30 : 36), p.y + (hill.compact ? 46 : 56)];
+                        return (
+                            <g key={i}>
+                                <circle cx={p.x} cy={p.y} r={(hill.compact ? 5 : 7) + (active || marked ? 2 : 0)} fill={marked ? look.mark : look.line} stroke={HILL_TONES.red.hill} strokeWidth={3} />
+                                {p.named && (
+                                    <>
+                                        <text x={p.textX} y={numberY} textAnchor="middle" fill={marked ? look.mark : look.ink} style={number}>{p.text}</text>
+                                        <text x={p.textX} y={wordsY} textAnchor="middle" fill={look.ink} style={{ ...words, unicodeBidi: "plaintext" }}>{points[i].label}</text>
+                                    </>
+                                )}
+                            </g>
+                        );
+                    })}
+                </svg>
+            )}
+        </div>
+    );
+}

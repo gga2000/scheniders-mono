@@ -511,6 +511,10 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                                             </div>
                                                             <div className="flex items-center gap-3">
                                                                 <button
+                                                                    type="button"
+                                                                    role="switch"
+                                                                    aria-checked={isGranted}
+                                                                    aria-label={t(`team.perm.${item.key}`)}
                                                                     onClick={() => toggleOverride(item.key, roleHasAccess)}
                                                                     disabled={!override && !customPermissions.allowed}
                                                                     className={cn(

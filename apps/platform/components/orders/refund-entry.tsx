@@ -14,6 +14,7 @@ import { refundSheetKeys, useRefundSheetData } from "@/hooks/use-refund-sheet-da
 import { toast } from "@/hooks/use-toast";
 import { isAdminRole } from "@/lib/permissions";
 import { getBaseOrderId } from "@/lib/utils";
+import { AFTER_SALE_BLOCK_TEXT } from "./swap-money";
 import { RefundSheet, type RefundRequest } from "./refund-sheet";
 import { freshAccessToken } from "@/lib/authed-fetch";
 
@@ -69,8 +70,8 @@ export function RefundEntry({ order }: { order: Order }) {
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                disabled={!data || inProgress}
-                title={error ? t("refund.error") : undefined}
+                disabled={!data || inProgress || !!data.blocked}
+                title={error ? t("refund.error") : data?.blocked ? t(AFTER_SALE_BLOCK_TEXT[data.blocked]) : undefined}
                 className="flex h-8 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-medium text-rose-700 transition-all hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
             >
                 <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -82,7 +83,8 @@ export function RefundEntry({ order }: { order: Order }) {
                     onClose={() => setOpen(false)}
                     orderNumber={getBaseOrderId(order.order_id)}
                     orderStatusLabel={statusLabel(order.status)}
-                    paidTotal={order.price}
+                    paidTotal={data.paidTotal}
+                    swap={data.swap}
                     lines={data.lines}
                     defaultPickupFee={data.defaultPickupFee}
                     canRefundWithoutPickup={isAdminRole(role)}

@@ -5,7 +5,7 @@
  */
 
 import { roleLabel } from "@/lib/admin-access";
-import { formatCount, formatDayTime, formatIQD } from "@/lib/format";
+import { formatCount, formatDayTime, formatIQD, formatMonth } from "@/lib/format";
 import { changeTitle } from "@/lib/shop-timeline";
 import { wordList } from "@/lib/word-list";
 import { planLabel, statusLabel, type AdminRole } from "@/types/admin";
@@ -33,7 +33,7 @@ export interface StaffLogRow {
 }
 
 /** Steps the shop's own list has no words for, or leaves out. */
-const TEAM_WORDS: Record<string, string> = {
+export const TEAM_WORDS: Record<string, string> = {
   add_note: "Wrote a note",
   convert_lead: "Turned a lead into a shop",
   build_store_for_lead: "Built a store for a lead",
@@ -52,6 +52,8 @@ const TEAM_WORDS: Record<string, string> = {
   remove_admin_access: "Took away a colleague's console access",
   alert_device_added: "Turned on phone alerts on a device",
   update_commission_config: "Changed the commission rules",
+  staff_pay_marked_paid: "Marked staff pay as paid",
+  staff_pay_paid_undone: "Undid a paid mark on staff pay",
   link_prime: "Linked a shop to Prime",
   save_merchant_view: "Saved a Merchants view",
   delete_merchant_view: "Deleted a Merchants view",
@@ -82,6 +84,9 @@ const TEAM_WORDS: Record<string, string> = {
   staff_text_change: "Changed a WhatsApp text",
   trial_reminder_switch: "Switched a trial reminder",
 };
+
+/** Marks on a person's staff pay of a month (Team > Commissions). */
+const PAY_STEPS = new Set(["staff_pay_marked_paid", "staff_pay_paid_undone"]);
 
 /** Steps on a lead, which the log names by the lead's shop name. */
 const LEAD_STEPS = new Set(["delete_lead", "reassign_lead"]);
@@ -218,6 +223,17 @@ function deletedShopText(details: Record<string, unknown> | null): string {
   return `Deleted shop${number}${name ? ` ${name}` : ""} for good`;
 }
 
+/** "Marked Noor's Nov 2026 pay as paid: 48,000 IQD", or null when the row lacks one of the three. */
+function payText(action: string, details: Record<string, unknown> | null): string | null {
+  const person = text(details?.person);
+  const month = text(details?.month);
+  const amount = count(details?.amount_iqd);
+  if (!person || !month || amount === null) return null;
+  const whose = `${person}'s ${formatMonth(month)} pay`;
+  if (action === "staff_pay_marked_paid") return `Marked ${whose} as paid: ${formatIQD(amount)}`;
+  return action === "staff_pay_paid_undone" ? `Took back the paid mark on ${whose}: ${formatIQD(amount)}` : null;
+}
+
 /** What the step did, in plain words: the shop's own list's words where it has them. */
 export function staffActionText(action: string, details: Record<string, unknown> | null): string {
   if (action === "delete_shop") return deletedShopText(details);
@@ -226,6 +242,7 @@ export function staffActionText(action: string, details: Record<string, unknown>
     if (bulk) return bulk;
   }
   if (action === "edit_lead") return editLeadText(details);
+  if (PAY_STEPS.has(action)) return payText(action, details) ?? TEAM_WORDS[action];
   if (action === "update_settings" && details?.setting === "industries") {
     const industry = industryText(details);
     if (industry) return industry;
@@ -266,6 +283,7 @@ function saidByWords(action: string, details: Record<string, unknown> | null): r
   if (action === "update_settings" && details?.setting === "industries" && industryText(details)) {
     return ["setting", "change", "name", "was", "fields", "leads_using_it", "from_place", "to_place"];
   }
+  if (PAY_STEPS.has(action)) return payText(action, details) ? ["person", "month", "amount_iqd"] : [];
   if (LEAD_STEPS.has(action)) return ["merchant_name"];
   if (action === "delete_shop") return ["shop_number", "shop_name"];
   if (action in TEAM_WORDS) return [];
@@ -356,10 +374,11 @@ function detailText(action: string, key: string, value: string | number | boolea
  * Activity log and Home's Recent Activity. Ids (session_id, industry_id, an
  * owner move's from and to), lists and empty values are left out, and so is
  * what the step's own words already say (a lead's name, the days given, the
- * old name); null when nothing is left.
+ * old name); null when nothing is left. `shownBeside` names the keys the page
+ * already shows next to it, as the Activity log's before and after does.
  */
-export function staffLogSummary(action: string, details: Record<string, unknown> | null): string | null {
-  const said = new Set(saidByWords(action, details));
+export function staffLogSummary(action: string, details: Record<string, unknown> | null, shownBeside: readonly string[] = []): string | null {
+  const said = new Set([...saidByWords(action, details), ...shownBeside]);
   const parts = Object.entries(details ?? {})
     .filter(([key]) => !said.has(key))
     .flatMap(([key, value]) =>

@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-12-04. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # Fermi Android app: new orders ring on the phone (round 1)
 
 Owner decision (Ali, 2026-12-04): a Fermi Android app, shipped as an APK first and on Play later.
