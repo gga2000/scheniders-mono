@@ -4,6 +4,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { planLimitOf } from "@/lib/plan-limit-reply";
 import { planAllowanceKey } from "@/hooks/use-plan-allowance";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { useLanguage } from "@/hooks/use-language";
 import { useToast } from "@/hooks/use-toast";
 import type {
     ParsedDeliveryPDF,
@@ -29,6 +30,7 @@ interface ConfirmResult {
 export function useDeliveryImport() {
     const { session, tenantId } = useAuth();
     const { toast } = useToast();
+    const { t } = useLanguage();
     const queryClient = useQueryClient();
     const showUpgrade = useUpgradeStore((s) => s.show);
 
@@ -90,7 +92,7 @@ export function useDeliveryImport() {
                 if (parsed.validationErrors.length > 0) {
                     toast({
                         variant: "warning",
-                        title: "Validation Warning",
+                        title: t("deliveryImport.toast.check"),
                         description: parsed.validationErrors.join("; "),
                     });
                 }
@@ -103,14 +105,14 @@ export function useDeliveryImport() {
                 setStep("upload");
                 toast({
                     variant: "error",
-                    title: "Parse Error",
+                    title: t("deliveryImport.toast.parseFailed"),
                     description: msg,
                 });
             } finally {
                 setIsLoading(false);
             }
         },
-        [session, toast, showUpgrade]
+        [session, toast, t, showUpgrade]
     );
 
     /** Step 2: Match parsed PDF rows against database orders */
@@ -148,14 +150,14 @@ export function useDeliveryImport() {
                 setStep("upload");
                 toast({
                     variant: "error",
-                    title: "Match Error",
+                    title: t("deliveryImport.toast.matchFailed"),
                     description: msg,
                 });
             } finally {
                 setIsLoading(false);
             }
         },
-        [session, toast]
+        [session, toast, t]
     );
 
     /** Step 3: Confirm import — update selected orders to "delivered" */
@@ -249,8 +251,10 @@ export function useDeliveryImport() {
 
                 toast({
                     variant: "success",
-                    title: "Import Complete",
-                    description: `${result.data.processed} orders marked as delivered${result.data.failed > 0 ? `, ${result.data.failed} failed` : ""}`,
+                    title: t("deliveryImport.toast.done"),
+                    description: result.data.failed > 0
+                        ? t("deliveryImport.toast.doneFailed", { count: result.data.processed, failed: result.data.failed })
+                        : t("deliveryImport.toast.doneBody", { count: result.data.processed }),
                 });
             } catch (err) {
                 const msg = err instanceof Error ? err.message : "Failed to confirm import";
@@ -258,14 +262,14 @@ export function useDeliveryImport() {
                 setStep("review");
                 toast({
                     variant: "error",
-                    title: "Confirm Error",
+                    title: t("deliveryImport.toast.confirmFailed"),
                     description: msg,
                 });
             } finally {
                 setIsLoading(false);
             }
         },
-        [parsedPDF, matches, filename, session, toast, queryClient, tenantId, showUpgrade]
+        [parsedPDF, matches, filename, session, toast, t, queryClient, tenantId, showUpgrade]
     );
 
     /** Reset all state */

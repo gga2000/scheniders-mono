@@ -76,7 +76,7 @@ describe("resolveContactLine — with call hours", () => {
     // Monday 22:00 Baghdad.
     const line = resolveContactLine(WITH_HOURS, "ar", at("2026-10-19T19:00:00Z"));
     expect(line?.variant).toBe("tomorrow");
-    expect(line?.text).toContain("باچر من الساعة 10 ص");
+    expect(line?.text).toContain("باجر من الساعة 10 ص");
   });
 
   it("skips a day off and names the next call day", () => {
@@ -118,7 +118,7 @@ describe("resolveContactLine — with call hours", () => {
       "ar",
       at("2026-10-19T19:00:00Z"),
     );
-    expect(line?.text).toBe("راح يوصلك اتصال من 0777 970 3832 باچر من الساعة 9:30 ص لتأكيد طلبك — رد علينا ويطلع طلبك");
+    expect(line?.text).toBe("راح يوصلك اتصال من 0777 970 3832 باجر من الساعة 9:30 ص لتأكيد طلبك — رد علينا ويطلع طلبك");
   });
 
   it("never promises a number of minutes at any hour of the week", () => {

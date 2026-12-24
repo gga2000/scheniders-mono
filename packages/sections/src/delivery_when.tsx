@@ -27,7 +27,7 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { ar: "متى تريده؟", en: "When do you want it?", ku: "کەی دەتەوێت؟" },
+  heading_i18n: { ar: "إيمتى تريده؟", en: "When do you want it?", ku: "کەی دەتەوێت؟" },
   show_cutoff: true,
 };
 
@@ -51,7 +51,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Delivery time", ar: "وقت التوصيل" },
   description: {
     en: "Today or tomorrow, and which window: the store's open delivery times as chips the shopper taps.",
-    ar: "اليوم لو باچر، وبأي وقت: مواعيد توصيلك المفتوحة كأزرار يختار منها الزبون.",
+    ar: "اليوم لو باجر، وبأي وقت: مواعيد توصيلك المفتوحة كأزرار يختار منها الزبون.",
   },
   thumbnail: "/sections/delivery_when.svg",
   valid_on: ["home", "cart"],

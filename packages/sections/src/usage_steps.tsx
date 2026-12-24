@@ -27,7 +27,7 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { ar: "شلون تستخدمينه", en: "How to use it", ku: "چۆن بەکاری دەهێنیت" },
+  heading_i18n: { ar: "شلون تستعملينه", en: "How to use it", ku: "چۆن بەکاری دەهێنیت" },
   morning_key: "how_to_am",
   night_key: "how_to_pm",
 };

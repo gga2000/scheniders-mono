@@ -25,7 +25,8 @@ import {
 } from "@scheniders/shared";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
-import { useBusinessTypes } from "@/hooks/use-tenant";
+import { useBusinessTypes, useTenantRow } from "@/hooks/use-tenant";
+import type { TenantRow } from "@/lib/frame-reads";
 
 export const BOOKING_STATUSES = ["booked", "done", "cancelled", "no_show"] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
@@ -80,7 +81,6 @@ const keys = {
     range: (tenantId: string | null, from: string, days: number) => ["bookings", tenantId, "range", from, days] as const,
     staff: (tenantId: string | null) => ["bookings", tenantId, "staff"] as const,
     services: (tenantId: string | null) => ["bookings", tenantId, "services"] as const,
-    settings: (tenantId: string | null) => ["bookings", tenantId, "settings"] as const,
 };
 
 /** Postgres refused an overlapping booked row (bookings_no_overlap). */
@@ -166,27 +166,13 @@ export function useBookableServices() {
     });
 }
 
-const bookingConfigSchema = z
-    .object({ booking: z.custom<StoreBookingConfig>((v) => typeof v === "object" && v !== null).nullable() })
-    .nullable();
+const bookingConfigSchema = z.custom<StoreBookingConfig>((v) => typeof v === "object" && v !== null).nullish();
+
+const bookingRules = (row: TenantRow | null): BookingSettings | null => bookingSettings(bookingConfigSchema.parse(row?.booking));
 
 /** The published booking rules (hours, step, buffer), or null while no day is open. */
 export function useBookingSettings() {
-    const { tenantId } = useAuth();
-    return useQuery({
-        queryKey: keys.settings(tenantId),
-        enabled: !!tenantId,
-        staleTime: 60_000,
-        queryFn: async (): Promise<BookingSettings | null> => {
-            const { data, error } = await supabase
-                .from("tenants")
-                .select("booking:store_config_v2->commerce->booking")
-                .eq("id", tenantId)
-                .maybeSingle();
-            if (error) throw error;
-            return bookingSettings(bookingConfigSchema.parse(data)?.booking);
-        },
-    });
+    return useTenantRow(bookingRules);
 }
 
 /**

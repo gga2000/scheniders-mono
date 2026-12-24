@@ -173,12 +173,12 @@ export function OrderCustomerCard({
     };
 
     const handleWhatsApp = () => {
-        openWhatsAppChat(order.phone, `مرحباً، بخصوص طلب ${order.order_id}`, t, () => onContactRecorded?.(order.id));
+        openWhatsAppChat(order.phone, `مرحباً، بخصوص طلبك رقم ${order.order_id}`, t, () => onContactRecorded?.(order.id));
     };
 
     const handleSecondaryWhatsApp = () => {
         if (!order.secondary_phone) return;
-        openWhatsAppChat(order.secondary_phone, `مرحباً، بخصوص طلب ${order.order_id}`, t, () => onContactRecorded?.(order.id));
+        openWhatsAppChat(order.secondary_phone, `مرحباً، بخصوص طلبك رقم ${order.order_id}`, t, () => onContactRecorded?.(order.id));
     };
 
     return (

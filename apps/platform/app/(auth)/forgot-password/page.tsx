@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, Clock, KeyRound, Loader2, Mail, MailCheck, RotateCcw, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { AuthCardHeading, AuthCardShell } from "@/components/auth/auth-card-shell";
 import { AuthCaptcha, useAuthCaptcha } from "@/components/auth/auth-captcha";
@@ -14,6 +15,7 @@ const RESEND_COOLDOWN_SECONDS = 60;
 function ForgotPasswordForm() {
     const { resetPassword } = useAuth();
     const { t } = useLanguage();
+    const errorText = useErrorText();
     const dir = useTextDir();
     const linkExpired = useSearchParams().get("link") === "expired";
 
@@ -93,7 +95,7 @@ function ForgotPasswordForm() {
                                     className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#FCEEF1] border border-[#F4C7CF] text-[13px] text-[#1E1E1E]"
                                 >
                                     <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-red-500" />
-                                    <span dir={dir} className="text-left">{error}</span>
+                                    <span dir={dir} className="text-left">{errorText(error)}</span>
                                 </div>
                             )}
 
@@ -174,7 +176,7 @@ function ForgotPasswordForm() {
                                 className="mt-5 flex items-start gap-3 p-3.5 rounded-2xl bg-[#FCEEF1] border border-[#F4C7CF] text-[13px] text-[#1E1E1E]"
                             >
                                 <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-red-500" />
-                                <span dir={dir} className="text-left">{error}</span>
+                                <span dir={dir} className="text-left">{errorText(error)}</span>
                             </div>
                         )}
 

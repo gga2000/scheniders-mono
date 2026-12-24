@@ -89,7 +89,7 @@ export function FaqAccordionRender({
       <div className="space-y-bk-sm">
         {visible.length === 0 && (
           <p className="font-body text-sm text-bk-ink-soft py-bk-md text-center">
-            {t ? "لا توجد نتائج مطابقة." : "No matching questions."}
+            {t ? "ماكو سؤال مطابق." : "No matching questions."}
           </p>
         )}
         {visible.map(({ i, q, a, aField }) => {

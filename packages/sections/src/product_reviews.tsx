@@ -82,7 +82,7 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Customer reviews", ar: "آراء العملاء" },
+  heading_i18n: { en: "Customer reviews", ar: "آراء الزبائن" },
   show_form: true,
 };
 
@@ -92,7 +92,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Product reviews", ar: "تقييمات المنتج" },
   description: {
     en: "Real customer ratings, photos, and a review submission form.",
-    ar: "تقييمات حقيقية للعملاء مع الصور ونموذج لإرسال تقييم.",
+    ar: "تقييمات حقيقية من الزباين ويا الصور، ونموذج يكتبون بيه تقييمهم.",
   },
   thumbnail: "/sections/product_reviews.svg",
   valid_on: ["product"],

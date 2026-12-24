@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { StickyNote, Plus, Trash2, ArrowUp, ArrowDown, Upload, X, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { NoteCardFormData } from "@/hooks/use-product-editor";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
 import { publicEnv as env } from "@/lib/env-public";
 import { storefrontAssetUrl } from "@/lib/storefront-url";
@@ -110,6 +111,7 @@ function NoteCardRow({
     onMove: (direction: -1 | 1) => void;
 }) {
     const { t } = useLanguage();
+    const errorText = useErrorText();
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -229,7 +231,7 @@ function NoteCardRow({
                     {uploadError && (
                         <p className="text-xs text-rose-600 flex items-center gap-1.5 dark:text-rose-300">
                             <X className="w-3 h-3" />
-                            {uploadError}
+                            {errorText(uploadError)}
                         </p>
                     )}
                 </div>

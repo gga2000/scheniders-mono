@@ -150,7 +150,7 @@ async function updateOrderStatus(
         // Both history and whatsapp_logs are tenant-scoped by RLS: a row
         // without the order's tenant is invisible to the merchant (NEW-P1-17).
         tenant_id: tenantId,
-        notes: `Customer responded via WhatsApp: ${newStatus === "confirmed" ? "تأكيد" : "إلغاء"}`,
+        notes: `الزبون جاوب على واتساب: ${newStatus === "confirmed" ? "تأكيد" : "إلغاء"}`,
     });
 
     // Log to whatsapp_logs (non-critical — don't fail if logging fails)
