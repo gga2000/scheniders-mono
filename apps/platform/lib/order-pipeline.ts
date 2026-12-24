@@ -62,14 +62,14 @@ export const PIPELINE_STAGE_REGISTRY: Record<PipelineStageId, PipelineStageMeta>
     new: { id: "new", labelKey: "orders.status.new", fallback: "New", fill: "#FED7AA" },
     contacted: { id: "contacted", labelKey: "orders.status.contacted", fallback: "Contacted", fill: "var(--pastel-yellow)" },
     confirmed: { id: "confirmed", labelKey: "orders.status.confirmed", fallback: "Confirmed", fill: "var(--pastel-green)" },
-    in_transit: { id: "in_transit", labelKey: "orders.status.inTransit", fallback: "In Transit", fill: "#BFDBFE" },
+    in_transit: { id: "in_transit", labelKey: "orders.status.inTransit", fallback: "In transit", fill: "#BFDBFE" },
     delivered: { id: "delivered", labelKey: "orders.status.delivered", fallback: "Delivered", fill: "var(--pastel-mint)" },
     completed: { id: "completed", labelKey: "orders.status.completed", fallback: "Completed", fill: "#A7F3D0" },
     suspended: { id: "suspended", labelKey: "orders.status.suspended", fallback: "Suspended", fill: "#E5E7EB" },
     pending_checkout: { id: "pending_checkout", labelKey: "orders.status.pendingCheckout", fallback: "Abandoned", fill: "#F4B4A6" },
-    no_response: { id: "no_response", labelKey: "orders.status.noResponse", fallback: "No Response", fill: "#E2E8F0" },
+    no_response: { id: "no_response", labelKey: "orders.status.noResponse", fallback: "No response", fill: "#E2E8F0" },
     refunds: { id: "refunds", labelKey: "orders.status.refunds", fallback: "Refunds", fill: "#FECDD3" },
-    cancelled: { id: "cancelled", labelKey: "orders.status.cancelled", fallback: "Canceled", fill: "#FECACA" },
+    cancelled: { id: "cancelled", labelKey: "orders.status.cancelled", fallback: "Cancelled", fill: "#FECACA" },
     rejected: { id: "rejected", labelKey: "orders.status.rejected", fallback: "Rejected", fill: "#FFE4E6" },
 };
 
