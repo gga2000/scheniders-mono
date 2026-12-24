@@ -4,24 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
 import { orderKeys } from "@/hooks/use-orders-query";
 import { useOrdersListSettledOnce } from "@/hooks/orders-list-coverage";
-import { supabase } from "@/lib/supabase";
-import { baghdadDayKey } from "@/lib/order-window";
-import { scheduledLaterFrom, type ScheduledLater, type ScheduledLaterRow } from "@/lib/orders/scheduled-later";
-
-async function fetchScheduledLater(tenantId: string): Promise<ScheduledLater | null> {
-    const { data, error } = await supabase
-        .from("orders")
-        .select("id, scheduled_date")
-        .eq("tenant_id", tenantId)
-        .eq("status", "confirmed")
-        .gt("scheduled_date", baghdadDayKey())
-        .is("take_kind", null)
-        .is("deleted_at", null)
-        .eq("is_archived", false)
-        .returns<ScheduledLaterRow[]>();
-    if (error) throw error;
-    return scheduledLaterFrom(data ?? []);
-}
+import { sideRead } from "@/lib/side-read";
+import type { ScheduledLater } from "@/lib/orders/scheduled-later";
 
 /**
  * Confirmed orders scheduled for a day after today, across all order dates.
@@ -37,7 +21,7 @@ export function useScheduledLater(): ScheduledLater | null {
         queryKey: [...orderKeys.lists(), "scheduled-later", tenantId],
         queryFn: () => {
             if (!tenantId) throw new Error("No active tenant");
-            return fetchScheduledLater(tenantId);
+            return sideRead("scheduledLater", tenantId);
         },
         enabled: !!session && clientReady && !!tenantId && listSettled,
         staleTime: 60_000,

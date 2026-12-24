@@ -10,6 +10,9 @@ const parcel = (orderStatus: string, collected: number | null = 12500, fee: numb
     collected,
     fee,
     primeStatus: null,
+    shipmentStatus: null,
+    stepCode: null,
+    primeCancelled: false,
 });
 
 describe("primeMonthReport", () => {
@@ -37,12 +40,20 @@ describe("primeMonthReport", () => {
 });
 
 describe("primeMonthOutcome", () => {
-    it("files an order status under what became of the parcel", () => {
-        expect(primeMonthOutcome("delivered")).toBe("delivered");
-        expect(primeMonthOutcome("rejected")).toBe("returned");
-        expect(primeMonthOutcome("cancelled")).toBe("cancelled");
-        expect(primeMonthOutcome("in_transit")).toBe("open");
-        expect(primeMonthOutcome("suspended")).toBe("other");
+    it("files a parcel Prime has not finished under its order's status", () => {
+        expect(primeMonthOutcome(parcel("delivered"))).toBe("delivered");
+        expect(primeMonthOutcome(parcel("rejected"))).toBe("returned");
+        expect(primeMonthOutcome(parcel("cancelled"))).toBe("cancelled");
+        expect(primeMonthOutcome({ ...parcel("in_transit"), shipmentStatus: "ONWAY", stepCode: "ONWAY" })).toBe("open");
+        expect(primeMonthOutcome(parcel("suspended"))).toBe("other");
+    });
+
+    it("takes Prime's word for a parcel it finished, though the order still says in transit (PG-16)", () => {
+        const onTheWay = parcel("in_transit");
+        expect(primeMonthOutcome({ ...onTheWay, shipmentStatus: "FAILED_DELIVER_RETURNED_TO_SENDER", stepCode: "RTN_INSTORE" })).toBe("returned");
+        expect(primeMonthOutcome({ ...onTheWay, shipmentStatus: "PART_DELIVERED", stepCode: "PART_SUCC" })).toBe("delivered");
+        expect(primeMonthOutcome({ ...onTheWay, primeCancelled: true })).toBe("cancelled");
+        expect(primeMonthReport([{ ...onTheWay, shipmentStatus: "FAILED_DELIVER_RETURNED_TO_SENDER" }])).toMatchObject({ returned: 1, open: 0 });
     });
 });
 

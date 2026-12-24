@@ -5,6 +5,7 @@ import { callerHasPermission } from "@/lib/auth/caller-has-permission";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { withFailureReport } from "@/lib/job-monitor";
 import { PERMISSIONS } from "@/lib/permissions";
+import { loadPrimeLink } from "@/lib/prime/connection";
 import { closePrimeDelivered } from "@/lib/prime/close-delivered";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,9 @@ async function handlePOST(request: NextRequest) {
     if (!permission.ok) return permission.response;
     const parsed = bodySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ success: false, error: "Invalid request" }, { status: 400 });
-    const result = await closePrimeDelivered(createSupabaseServiceClient(), caller.tenantId, parsed.data.orderId, caller.userId);
+    const db = createSupabaseServiceClient();
+    const link = await loadPrimeLink(db, caller.tenantId);
+    const result = await closePrimeDelivered(db, link?.client ?? null, caller.tenantId, parsed.data.orderId, caller.userId);
     if (!result.ok) return NextResponse.json({ success: false, error: result.reason }, { status: result.reason === "not_found" ? 404 : 409 });
     return NextResponse.json({ success: true, status: result.status });
 }

@@ -1,5 +1,6 @@
 import { CleanedRecord } from "@/hooks/use-data-importer";
 import { Download, RefreshCw } from "lucide-react";
+import { baghdadDayKey } from "@/lib/order-window";
 
 interface ExportStepProps {
     data: CleanedRecord[];
@@ -44,7 +45,7 @@ export function ExportStep({ data, onReset }: ExportStepProps) {
         xlsx.utils.book_append_sheet(workbook, worksheet, "Cleaned Customers");
 
         // Generate and download
-        xlsx.writeFile(workbook, `Cleaned_Customers_${new Date().toISOString().split('T')[0]}.xlsx`);
+        xlsx.writeFile(workbook, `Cleaned_Customers_${baghdadDayKey()}.xlsx`);
     };
 
     const readyCount = data.filter(d => !d.needs_review).length;

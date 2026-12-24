@@ -98,6 +98,8 @@ const LOCK: BillingLock = {
     daily_spend_iqd: null,
     can_pay: true,
     previous_store: false,
+    renewal_off: false,
+    order_fee_iqd: null,
 };
 
 const SUB: SubscriptionData = {
@@ -280,7 +282,7 @@ afterEach(cleanup);
 
 describe("BillingSettings", () => {
     it("trial: shows days and orders left, and no wallet warning on an empty wallet", () => {
-        state.tenant = tenant("trial", new Date(Date.now() + 3.5 * 86_400_000).toISOString());
+        state.tenant = tenant("trial", new Date(Date.now() + 4 * 86_400_000).toISOString());
         state.balance = 0;
         state.trialOrders = 12;
         state.lock = { ...LOCK, balance_iqd: 0, daily_spend_iqd: 900 };
@@ -328,6 +330,29 @@ describe("BillingSettings", () => {
         state.lock = { ...LOCK, balance_iqd: 0, daily_spend_iqd: 0 };
         show();
         expect(screen.queryByTestId("wallet-runway")).toBeNull();
+    });
+
+    it("renewal switched off: the month ends and is not charged, so no charge is announced", () => {
+        state.lock = { ...LOCK, renewal_off: true };
+        show();
+        const card = screen.getByTestId("billing-plan-card").textContent ?? "";
+        expect(card).toContain("وما يتجدد");
+        expect(card).not.toContain("ينخصم");
+        cleanup();
+        // Once the month is over there is no end to announce.
+        state.sub = { ...SUB, status: "past_due", current_period_end: new Date(Date.now() - 86_400_000).toISOString() };
+        show();
+        expect(screen.getByTestId("billing-plan-card").textContent).not.toMatch(/وما يتجدد|ينخصم/);
+    });
+
+    it("says the order fee this month really takes, not the list's after a price change", () => {
+        state.lock = { ...LOCK, order_fee_iqd: 40 };
+        show();
+        expect(screen.getByTestId("billing-plan-card").textContent).toMatch(/40/);
+        expect(screen.getByTestId("billing-plan-card").textContent).not.toMatch(/55/);
+        expect(screen.getByTestId("plan-option-starter").textContent).toMatch(/40/);
+        expect(screen.getByTestId("plan-option-growth").textContent).toMatch(/55/);
+        expect(document.querySelector('[data-setting="wallet"]')?.textContent).toMatch(/40/);
     });
 
     it("an empty wallet says WhatsApp messages wait and orders go on", () => {
@@ -766,6 +791,13 @@ describe("BillingSettings plans (Fermi B1)", () => {
         state.lock = { ...LOCK, balance_iqd: 0 };
         show();
         expect(screen.queryByTestId("wallet-debt")).toBeNull();
+    });
+
+    it("a top-up our staff took back is named plainly, never with the staff's reason", () => {
+        state.transactions = [tx({ type: "adjustment", amount_iqd: -50_000, description: "Taken back: wrong shop", reference_id: "take_back:t1" })];
+        show();
+        expect(screen.getByText("شحن رجعناه")).toBeTruthy();
+        expect(screen.queryByText(/wrong shop/)).toBeNull();
     });
 
     it("wallet history names plan upgrades, add-ons and fees given back", () => {

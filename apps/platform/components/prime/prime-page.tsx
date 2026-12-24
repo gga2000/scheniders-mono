@@ -224,7 +224,7 @@ export function PrimePage() {
                             </p>
                         </div>
                     </div>
-                    <div role="tablist" className="flex rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] p-1">
+                    <div role="tablist" className="flex max-w-full rounded-full max-md:overflow-x-auto max-md:[scrollbar-width:none] border border-[var(--card-border)] bg-[var(--card-bg)] p-1">
                         {tabs.map((item) => (
                             <button
                                 key={item.id}
@@ -233,7 +233,7 @@ export function PrimePage() {
                                 aria-selected={tab === item.id}
                                 onClick={() => setTab(item.id)}
                                 className={cn(
-                                    "inline-flex h-10 items-center gap-2 rounded-full px-[18px] text-sm font-semibold transition-colors",
+                                    "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-[18px] max-md:px-3 text-sm font-semibold transition-colors",
                                     tab === item.id ? "bg-[var(--ink)] text-white dark:bg-white dark:text-[var(--ink)]" : "text-muted hover:text-foreground",
                                 )}
                             >

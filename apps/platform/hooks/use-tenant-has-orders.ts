@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/lib/supabase";
+import { sideRead } from "@/lib/side-read";
 import { useAuth } from "@/components/auth/auth-provider";
 
 /**
@@ -17,13 +17,7 @@ export function useTenantHasOrders(): boolean | undefined {
         queryKey: ["orders", "has-any", tenantId],
         queryFn: async () => {
             if (!tenantId) throw new Error("has-orders check requested without a tenant");
-            const { data: rows, error } = await supabase
-                .from("orders")
-                .select("id")
-                .eq("tenant_id", tenantId)
-                .limit(1);
-            if (error) throw error;
-            return (rows?.length ?? 0) > 0;
+            return sideRead("hasOrders", tenantId);
         },
         enabled: !!tenantId,
         // Once a shop has an order it always has one; a "no" is re-checked on each visit.

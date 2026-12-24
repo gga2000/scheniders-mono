@@ -176,11 +176,12 @@ export function useTeamLeaderboard({ timeRange, tenantId, enabled, onError }: Us
     return {
         leaderboard: query.data?.leaderboard ?? [],
         previousTotals: query.data?.previousTotals ?? ZERO_TOTALS,
-        loading: query.isPending,
+        // A query that is off never loads: the page shows its locked card instead.
+        loading: enabled && query.isPending,
         /** When the data was fetched; used as "now" for presence so render stays pure. */
         updatedAt: query.dataUpdatedAt,
         refetch: async () => {
-            await query.refetch();
+            if (enabled) await query.refetch();
         },
     };
 }
@@ -206,7 +207,7 @@ export function useTeamDailyTrend({ tenantId, enabled, onError }: {
     return {
         trend: query.data ?? [],
         refetchTrend: async () => {
-            await query.refetch();
+            if (enabled) await query.refetch();
         },
     };
 }

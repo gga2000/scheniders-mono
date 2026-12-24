@@ -22,6 +22,7 @@ import {
     useTillOverview,
     useTillProducts,
     useTillSale,
+    savedSaleOf,
     useTillStoreName,
     type TillHold,
 } from "@/hooks/use-till";
@@ -325,6 +326,22 @@ export function TillPage() {
                     if (why === "approval_expired" || why === "approval_too_small") {
                         updateTicket({ ...ticket, approval: null });
                         setView("sell");
+                    }
+                    if (why === "already_saved") {
+                        // The first Complete did save; only its answer was lost, and the cart changed since.
+                        // This ticket goes on as a new sale, so only what is new gets sold.
+                        const saved = savedSaleOf(err);
+                        const next = { ...ticket, id: newTicket().id, approval: null };
+                        setTickets((all) => all.map((x) => (x.id === ticket.id ? next : x)));
+                        setActiveId(next.id);
+                        setView("sell");
+                        toast({
+                            title: t("till.sale.error.already_saved"),
+                            description: t("till.sale.alreadySavedBody", { order: saved?.order_id ?? "", total: formatIqdNumber(saved?.total ?? 0) }),
+                            variant: "error",
+                            duration: 20000,
+                        });
+                        return;
                     }
                     if (why === "locked") lock(t("till.lock.timedOut"));
                     // Back on the sell screen a toast says why; on the pay screen the box above Complete does, without covering it.
