@@ -61,7 +61,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo
           key: turbo-${{ matrix.task }}-${{ github.sha }}
@@ -229,21 +229,21 @@ jobs:
       - id: key
         run: |
           for app in platform storefront admin; do echo "$app=$(packages/e2e/stack/apps.sh key $app)" >>"$GITHUB_OUTPUT"; done
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: platform
         with:
           path: |
             apps/platform/.next/*
             !apps/platform/.next/cache
           key: e2e-platform-${{ steps.key.outputs.platform }}
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: storefront
         with:
           path: |
             apps/storefront/.next/*
             !apps/storefront/.next/cache
           key: e2e-storefront-${{ steps.key.outputs.storefront }}
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: admin
         with:
           path: |
@@ -321,7 +321,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo
           key: turbo-${{ matrix.task }}-${{ github.sha }}
@@ -356,7 +356,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .turbo
