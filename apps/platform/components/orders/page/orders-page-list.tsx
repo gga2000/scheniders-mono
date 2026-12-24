@@ -21,6 +21,7 @@ import { AbandonedCartRecoveryStrip } from "@/components/orders/page/lazy";
 // after the rows were in and stayed ~0.5 s). The list is the page's content,
 // so its code belongs in the page's own bundle.
 import { VirtualizedOrderList } from "@/components/orders/virtualized-order-list";
+import { OrderFlights } from "@/components/orders/flight/order-flights";
 import { VirtualizedOrderTable } from "@/components/orders/virtualized-order-table";
 import type { OrdersPageModel } from "./use-orders-page-model";
 import { OrderRowsSkeleton } from "./order-rows-skeleton";
@@ -54,6 +55,7 @@ export function OrdersPageList({ m }: { m: OrdersPageModel }) {
     );
     return (
         <>
+            <OrderFlights orders={listOrders} />
             {/* Section 2: Order Cards — stagger child */}
             <motion.div
                 variants={{
