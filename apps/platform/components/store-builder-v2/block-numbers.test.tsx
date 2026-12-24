@@ -45,7 +45,7 @@ it("shows the live page's numbers beside each block and moves the worst one belo
     });
     open();
     expect((await screen.findByTestId("block-number-story")).dataset.stop).toBe("true");
-    expect(screen.getByTestId("block-number-story").textContent).toContain("82% reached it");
+    expect(screen.getByTestId("block-number-story").textContent).toContain("82%reached it");
     expect(screen.getByTestId("block-number-hero").textContent).toContain("4% tapped");
     expect(rpc).toHaveBeenCalledWith("storefront_block_numbers", { _tenant_id: "t1", _page: "my-page", _days: 7 });
     fireEvent.click(screen.getByTestId("block-numbers-move"));

@@ -34,23 +34,17 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
-    BookOpen,
     ChevronDown,
     ChevronRight,
     Copy,
     Eye,
     EyeOff,
-    FileText,
-    Grid3X3,
     GripVertical,
-    Image as ImageIcon,
     Layout,
     MoreHorizontal,
     Plus,
-    ShieldCheck,
     Bookmark,
     LayoutTemplate,
-    Target,
     Trash2,
 } from "lucide-react";
 import type {
@@ -73,6 +67,7 @@ import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { useEditorMode } from "@/lib/editor-mode-context";
 import { SectionEditPanel } from "./section-edit-panel";
 import { BlockNumbers } from "./block-numbers";
+import { SectionTile } from "./section-tile";
 import { SavePresetDialog } from "./save-preset-dialog";
 import { PageTemplateEmptyState } from "./page-template-empty-state";
 import { templatesForPage } from "@/lib/page-templates";
@@ -142,60 +137,6 @@ export interface SectionListPanelProps {
     /** Field the open section's form scrolls to once (health fix). */
     focusField?: string | null;
     onFocusFieldDone?: () => void;
-}
-
-/* ─────────────────────────────────────────────────────────────────── */
-/* Category icon mapping                                                */
-/* ─────────────────────────────────────────────────────────────────── */
-
-function CategoryIcon({
-    category,
-    className,
-}: {
-    category: SectionCategory | "unknown";
-    className?: string;
-}): React.ReactElement {
-    const cls = cn("h-4 w-4 shrink-0", className);
-    switch (category) {
-        case "hero":
-            return <ImageIcon className={cls} aria-hidden="true" />;
-        case "trust":
-            return <ShieldCheck className={cls} aria-hidden="true" />;
-        case "products":
-            return <Grid3X3 className={cls} aria-hidden="true" />;
-        case "story":
-            return <BookOpen className={cls} aria-hidden="true" />;
-        case "content":
-            return <FileText className={cls} aria-hidden="true" />;
-        case "conversion":
-            return <Target className={cls} aria-hidden="true" />;
-        case "page":
-            return <Layout className={cls} aria-hidden="true" />;
-        default:
-            return <Layout className={cls} aria-hidden="true" />;
-    }
-}
-
-/** Maps a section category to its tinted icon-tile class (see globals.css). */
-function categoryTileClass(category: SectionCategory | "unknown"): string {
-    switch (category) {
-        case "hero":
-            return "sb-tile--hero";
-        case "trust":
-            return "sb-tile--trust";
-        case "products":
-            return "sb-tile--products";
-        case "story":
-            return "sb-tile--story";
-        case "content":
-            return "sb-tile--content";
-        case "conversion":
-            return "sb-tile--conversion";
-        case "page":
-            return "sb-tile--page";
-        default:
-            return "sb-tile--unknown";
-    }
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -343,12 +284,7 @@ function SectionRow({
                 </button>
 
                 {/* Category icon tile */}
-                <span
-                    aria-hidden="true"
-                    className={cn("sb-tile flex h-8 w-8 shrink-0", categoryTileClass(category))}
-                >
-                    <CategoryIcon category={category} className="h-4 w-4" />
-                </span>
+                <SectionTile category={category} />
 
                 {/* Name + category */}
                 <div className="min-w-0 flex-1">

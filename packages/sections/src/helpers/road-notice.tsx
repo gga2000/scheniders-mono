@@ -11,7 +11,7 @@
 // and for a shop that set no delivery time, it says how much later.
 // =====================================================================
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { formatHours, resolveI18n, type ActiveRoadNotice, type I18nString, type LocaleCode } from "@scheniders/shared";
 import { governorateLabel, resolveGovernorate } from "@scheniders/shared/governorates";
 import { roadNoticeFor } from "@scheniders/shared/road-notice";
@@ -23,6 +23,7 @@ import { cn } from "./utils";
 const WORDS = {
   instead: { ar: "يوصلك {late} بدل {usual}", en: "Arrives {late} instead of {usual}", ku: "لە {late} دەگات لەبری {usual}" },
   later: { ar: "يتأخر {days} عن الوقت المعتاد", en: "{days} later than usual", ku: "{days} درەنگتر لە ئاسایی" },
+  arrives: { ar: "يوصلك {late}", en: "Arrives {late}", ku: "{late} دەگات" },
   until: { ar: "يتأخر {days}، لحد {date}", en: "{days} later, until {date}", ku: "{days} درەنگتر، تا {date}" },
 } satisfies Record<string, I18nString>;
 
@@ -36,42 +37,68 @@ function dayName(at: Date, locale: LocaleCode, withDate: boolean): string {
   }).format(at);
 }
 
-/** «يوصلك الأحد بدل الجمعة»: both days for an order placed at `now`. */
-export function arrivalShift(settings: PromiseSettings, governorate: string, now: Date, locale: LocaleCode): string | null {
-  const code = resolveGovernorate(governorate)?.code;
-  if (!settings || !code) return null;
-  const late = governorateDeliveryHours(settings, code);
-  const usual = governorateDeliveryHours({ ...settings, road_now: undefined }, code);
-  if (late === null || usual === null || late <= usual) return null;
-  const day = (hours: number) => dayName(new Date(now.getTime() + hours * 3_600_000), locale, late >= 7 * 24);
-  return resolveI18n(WORDS.instead, locale).replace("{late}", day(late)).replace("{usual}", day(usual));
+export interface ArrivalShift {
+  /** The day it comes now, and the day it would have come. */
+  late: string;
+  usual: string;
+  /** Both in one sentence: «يوصلك الأحد بدل الجمعة». */
+  line: string;
 }
 
-function Notice({ where, text, note, locale, bar, className }: {
+/** Both days for an order placed at `now`. */
+export function arrivalShift(settings: PromiseSettings, governorate: string, now: Date, locale: LocaleCode): ArrivalShift | null {
+  const code = resolveGovernorate(governorate)?.code;
+  if (!settings || !code) return null;
+  const hours = governorateDeliveryHours(settings, code);
+  const usualHours = governorateDeliveryHours({ ...settings, road_now: undefined }, code);
+  if (hours === null || usualHours === null || hours <= usualHours) return null;
+  const day = (h: number) => dayName(new Date(now.getTime() + h * 3_600_000), locale, hours >= 7 * 24);
+  const [late, usual] = [day(hours), day(usualHours)];
+  return { late, usual, line: resolveI18n(WORDS.instead, locale).replace("{late}", late).replace("{usual}", usual) };
+}
+
+/** The notice itself, as the shopper sees it; the store editor shows it too. */
+export function RoadNoticeFace({ where, text, note, shift, locale, bar, icon, className }: {
   where: string;
   text: string;
+  /** Said when there are no two days to show. */
   note: string;
+  shift?: ArrivalShift | null;
   locale: LocaleCode;
   bar?: boolean;
+  icon?: ReactNode;
   className?: string;
 }) {
+  const side = readingTextClass(locale);
+  const drawn = shift && !bar;
   return (
     <div
       role="note"
       data-road-notice=""
       className={cn(
-        "flex items-start gap-2.5 bg-amber-100 px-4 py-3 text-amber-950",
-        !bar && "rounded-bk-input",
+        "flex items-center gap-3 bg-[#fff3d9] px-4 py-3 text-amber-950",
+        bar ? "border-b border-[#f0d5a3]" : "rounded-bk-input border border-[#f0d5a3]",
         readingRowClass(locale),
         className,
       )}
     >
-      <MaterialIcon name="local_shipping" className="mt-0.5 shrink-0 text-xl" />
-      <div className={cn("min-w-0 flex-1 font-bk-body", readingTextClass(locale))}>
-        <p className={cn("text-pretty text-sm font-bold leading-snug", readingTextClass(locale))}>
+      <span className="grid size-10 shrink-0 place-items-center self-start rounded-full bg-[#ffc55c]">
+        {icon ?? <MaterialIcon name="local_shipping" className="text-xl" />}
+      </span>
+      <div className={cn("min-w-0 flex-1 font-bk-body", side)}>
+        <p className={cn("text-pretty text-sm font-bold leading-snug", side)}>
           {where}: {text}
         </p>
-        <p className={cn("mt-0.5 text-[13px] leading-snug", readingTextClass(locale))}>{note}</p>
+        <p className={cn("mt-0.5 text-[13px] leading-snug", side, drawn && "sr-only")}>{shift?.line ?? note}</p>
+        {drawn && (
+          <div aria-hidden="true" className={cn("mt-2 flex items-center gap-2 whitespace-nowrap text-[13px] leading-none", readingRowClass(locale))}>
+            <span className="text-amber-900/75 line-through">{shift.usual}</span>
+            <span className="h-0 min-w-4 flex-1 border-t-2 border-dashed border-[#dba03c]" />
+            <span className="rounded-full bg-amber-950 px-3 py-1.5 font-bold text-amber-50">
+              {resolveI18n(WORDS.arrives, locale).replace("{late}", shift.late)}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -92,17 +119,18 @@ export function RoadNotice({ settings, governorate, locale, ordered = false, bar
 }) {
   const said = barSaysFor && governorate && resolveGovernorate(barSaysFor)?.code === resolveGovernorate(governorate)?.code;
   const notice = said ? null : roadNoticeFor(settings, governorate);
-  const [shift, setShift] = useState<string | null>(null);
+  const [shift, setShift] = useState<ArrivalShift | null>(null);
   useEffect(() => {
     setShift(ordered || !governorate ? null : arrivalShift(settings, governorate, new Date(), locale));
   }, [settings, governorate, locale, ordered]);
   if (!notice || !governorate) return null;
   const days = formatHours(notice.delay_days * 24, locale);
   return (
-    <Notice
+    <RoadNoticeFace
       where={governorateLabel(governorate, locale)}
       text={resolveI18n(notice.text_i18n, locale)}
-      note={shift ?? resolveI18n(WORDS.later, locale).replace("{days}", days)}
+      note={resolveI18n(WORDS.later, locale).replace("{days}", days)}
+      shift={shift}
       locale={locale}
       bar={bar}
       className={className}
@@ -117,7 +145,7 @@ export function RoadNoticeList({ settings, locale, className }: { settings: Prom
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       {notices.map((n) => (
-        <Notice
+        <RoadNoticeFace
           key={n.id}
           where={n.governorates.map((g) => governorateLabel(g, locale)).join(locale === "en" ? ", " : "، ")}
           text={resolveI18n(n.text_i18n, locale)}

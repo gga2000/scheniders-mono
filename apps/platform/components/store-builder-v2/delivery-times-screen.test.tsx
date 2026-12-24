@@ -45,9 +45,11 @@ describe("how long delivery takes", () => {
     it("gives one governorate its own time and takes it back", () => {
         const commerce = show({ delivery_promise: { baghdad_hours: 24, provinces_hours: 48 } });
         press("time-differ-add");
-        fireEvent.change(screen.getByTestId("time-differ-pick"), { target: { value: "BA" } });
+        press("time-pick-BA");
         expect(commerce()?.delivery_promise?.by_governorate).toEqual({ BA: 72 });
-        fireEvent.click(screen.getByTestId("time-differ-BA").querySelector("button") as HTMLElement);
+        press("time-differ-BA-96");
+        expect(commerce()?.delivery_promise?.by_governorate).toEqual({ BA: 96 });
+        fireEvent.click(screen.getByRole("button", { name: "Remove Basra" }));
         expect(commerce()?.delivery_promise?.by_governorate).toBeUndefined();
     });
 
@@ -57,6 +59,23 @@ describe("how long delivery takes", () => {
         expect(commerce()).toEqual({ shipping: { default_rate: { fee_iqd: 5000 }, rates: { BG: { fee_iqd: 3000 } } } });
         expect(screen.getByTestId("delivery-time-start")).toBeTruthy();
     });
+});
+
+it("takes a governorate pressed on the map, for its own time and for a late road", () => {
+    const commerce = show({ delivery_promise: { baghdad_hours: 24, provinces_hours: 24 } });
+    const pressOnMap = (map: number, code: string): void => {
+        const place = screen.getAllByTestId("delivery-map")[map].querySelector(`[data-code="${code}"]`);
+        if (!place) throw new Error(`${code} is not on the map`);
+        fireEvent.click(place);
+    };
+    pressOnMap(0, "BA");
+    pressOnMap(0, "BG");
+    expect(commerce()?.delivery_promise?.by_governorate).toEqual({ BA: 48 });
+    press("road-notice-add");
+    pressOnMap(1, "KE");
+    pressOnMap(1, "NA");
+    pressOnMap(1, "KE");
+    expect(commerce()?.road_notices).toMatchObject([{ governorates: ["NA"] }]);
 });
 
 describe("road notice", () => {
@@ -71,6 +90,8 @@ describe("road notice", () => {
         const preview = screen.getByTestId("road-preview").textContent;
         expect(preview).toContain("Because of the pilgrimage");
         expect(preview).toMatch(/Monday.*Saturday/);
+        press("road-day-2027-01-02");
+        expect(commerce()?.road_notices).toMatchObject([{ until: "2027-01-02" }]);
     });
 
     it("waits for its first day, switches off, and has ended after its last", () => {

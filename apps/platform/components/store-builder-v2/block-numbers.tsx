@@ -17,10 +17,17 @@ import { cn } from "@/lib/utils";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { getManifestEntry, sectionDisplayName } from "@/lib/sections-manifest";
 import { ENOUGH_VISITS, readPage } from "@/lib/block-numbers";
+import { SectionTile } from "./section-tile";
 import { BLOCK_NUMBER_DAYS, useBlockNumbers, type BlockNumberDays } from "@/hooks/use-block-numbers";
 
 const S = STRINGS.block_numbers;
 const DAY_LABEL = { 1: S.today, 7: S.week, 30: S.month } as const;
+
+/** The shoppers still on the page, as a shape that narrows from block to
+ *  block: as wide as those who reached this one, then in to the next. */
+function crowdShape(here: number, next: number): string {
+    return `M0 0H${here}V45C${here} 78 ${next} 66 ${next} 100H0Z`;
+}
 
 export interface BlockNumbersProps {
     tenantId: string | undefined;
@@ -78,7 +85,7 @@ export function BlockNumbers({
                     ))}
                 </div>
                 {data ? (
-                    <span data-testid="block-numbers-visits" className="text-xs font-medium text-muted-foreground tabular-nums">
+                    <span data-testid="block-numbers-visits" className="text-sm font-bold text-foreground tabular-nums">
                         {tFormat(S.visits, locale, { count: data.visits.toLocaleString("en-US") })}
                     </span>
                 ) : null}
@@ -106,49 +113,52 @@ export function BlockNumbers({
                 </div>
             ) : (
                 <>
-                    <ol className="flex flex-col gap-2">
-                        {reading.rows.map(({ section, reached, tapped }) => {
+                    <ol className="overflow-hidden rounded-xl border border-(--card-border) bg-(--card-bg)">
+                        {reading.rows.map(({ section, reached, tapped }, i) => {
                             const isStop = reading.stop?.id === section.id;
+                            const next = reading.rows.slice(i + 1).find((r) => r.reached !== null)?.reached;
                             return (
                                 <li
                                     key={section.id}
                                     data-testid={`block-number-${section.id}`}
                                     data-stop={isStop ? "true" : undefined}
-                                    className={cn(
-                                        "rounded-xl border bg-(--card-bg)",
-                                        isStop ? "border-red-600" : "border-(--card-border)",
-                                        !section.enabled && "opacity-55",
-                                    )}
                                 >
-                                    <button
-                                        type="button"
-                                        aria-pressed={selectedSectionId === section.id}
-                                        onClick={() => onSelectSection?.(section.id)}
-                                        className="block w-full rounded-xl px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                                    >
-                                        <span className="flex items-baseline justify-between gap-3">
-                                            <span className="min-w-0 truncate text-sm font-semibold text-foreground">{nameOf(section)}</span>
-                                            <span className="shrink-0 text-sm font-bold text-foreground tabular-nums">
-                                                {reached === null
-                                                    ? t(section.enabled ? S.not_counted : S.hidden, locale)
-                                                    : tFormat(S.reached, locale, { percent: String(reached) })}
-                                            </span>
-                                        </span>
+                                    <div className="relative isolate">
                                         {reached !== null && (
-                                            <>
-                                                <span aria-hidden="true" className="mt-2 block h-2 overflow-hidden rounded-full bg-muted">
-                                                    <span className={cn("block h-full rounded-full", isStop ? "bg-red-600" : "bg-foreground/70")} style={{ width: `${reached}%` }} />
-                                                </span>
-                                                <span className="mt-1.5 flex justify-between gap-3 text-xs">
-                                                    <span className="font-semibold text-red-700 dark:text-red-400">{isStop ? t(S.stop_here, locale) : ""}</span>
-                                                    <span className="text-muted-foreground tabular-nums">{tFormat(S.tapped, locale, { percent: String(tapped) })}</span>
-                                                </span>
-                                            </>
+                                            <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 -z-10 size-full">
+                                                <path d={crowdShape(reached, next ?? reached)} className={isStop ? "fill-[#d91f36]/20" : "fill-[#e8cfa6]/45 dark:fill-[#e8cfa6]/15"} />
+                                            </svg>
                                         )}
-                                    </button>
+                                        <button
+                                            type="button"
+                                            aria-pressed={selectedSectionId === section.id}
+                                            onClick={() => onSelectSection?.(section.id)}
+                                            className={cn(
+                                                "flex min-h-16 w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40",
+                                                !section.enabled && "opacity-55",
+                                            )}
+                                        >
+                                            <SectionTile category={getManifestEntry(section.type)?.category ?? "unknown"} />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block truncate text-sm font-semibold text-foreground">{nameOf(section)}</span>
+                                                <span className="block text-xs text-foreground/70 tabular-nums">
+                                                    {reached === null
+                                                        ? t(section.enabled ? S.not_counted : S.hidden, locale)
+                                                        : tFormat(S.tapped, locale, { percent: String(tapped) })}
+                                                </span>
+                                            </span>
+                                            {reached !== null && (
+                                                <span className="shrink-0 text-right">
+                                                    <span className={cn("block text-xl font-bold leading-6 tabular-nums", isStop ? "text-[#b3152a] dark:text-red-400" : "text-foreground")}>{reached}%</span>
+                                                    <span className="block text-[11px] leading-4 text-foreground/70">{t(S.reached, locale)}</span>
+                                                </span>
+                                            )}
+                                        </button>
+                                    </div>
                                     {isStop && reading.stop ? (
-                                        <div className="mx-3 mb-3 border-t border-(--card-border) pt-2.5">
-                                            <p data-testid="block-numbers-tip" className="text-xs text-foreground">
+                                        <div className="bg-[#d91f36] px-3 py-3.5 text-white">
+                                            <p className="text-left! text-sm font-bold">{t(S.stop_here, locale)}</p>
+                                            <p data-testid="block-numbers-tip" className="text-left! mt-0.5 text-pretty text-xs leading-5">
                                                 {tFormat(reading.stop.canMoveDown ? S.tip_move : S.tip_fix, locale, { percent: String(reading.stop.left) })}
                                             </p>
                                             {reading.stop.canMoveDown && (
@@ -156,7 +166,7 @@ export function BlockNumbers({
                                                     type="button"
                                                     data-testid="block-numbers-move"
                                                     onClick={() => moveDown(section.id)}
-                                                    className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3 text-xs font-semibold text-background"
+                                                    className="mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-bold text-[#1d1715] hover:bg-white/90"
                                                 >
                                                     <ArrowDown className="size-3.5" aria-hidden="true" />
                                                     {t(S.move_down, locale)}
