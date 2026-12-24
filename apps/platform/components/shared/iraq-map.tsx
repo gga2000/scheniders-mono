@@ -508,9 +508,9 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
                       </th>
                       {[
                         { key: "total" as SortKey, label: t("map.filter.total") },
-                        { key: "delivered" as SortKey, label: t("map.col.delivered") },
-                        { key: "rejected" as SortKey, label: t("map.col.rejected") },
-                        { key: "confirmed" as SortKey, label: t("map.col.confirmed") },
+                        { key: "delivered" as SortKey, label: t("orders.status.delivered") },
+                        { key: "rejected" as SortKey, label: t("orders.status.rejected") },
+                        { key: "confirmed" as SortKey, label: t("orders.status.confirmed") },
                       ].map(col => (
                         <th
                           key={col.key}

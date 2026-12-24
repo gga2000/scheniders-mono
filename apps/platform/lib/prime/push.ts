@@ -2,7 +2,8 @@ import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { Order } from "@/types/order";
 import { COURIER_SHEET_COLUMNS, type CourierSheetOrder } from "@/lib/shipping/courier-sheets";
 import { isPrimeUnreachable, PRIME_ERROR, PrimeApiError, type PrimeClient } from "@/lib/prime/client";
-import { buildPrimeShipment, primeShipmentHash, primeUpdateFields, type PrimeMerchant } from "@/lib/prime/shipment-payload";
+import { buildPrimeShipment, primeUpdateFields, type PrimeMerchant } from "@/lib/prime/shipment-payload";
+import { primeShipmentHash } from "@/lib/prime/shipment-hash";
 import { PRIME_CANCEL_BY_HAND, PRIME_EDIT_REFUSED, primeParcelUnwanted, primeStatusAction, primeTakesEdits, withAttention, withoutAttention } from "@/lib/prime/status-map";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
