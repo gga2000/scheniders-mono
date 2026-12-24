@@ -1,7 +1,7 @@
 "use client";
 
 import { Package, Percent, ShoppingBag, Truck } from "lucide-react";
-import { IRAQ_GOVERNORATES, evaluateOffers, offerBasketDiscount, type OfferCartLine, type OfferGroup, type OfferRule } from "@scheniders/shared";
+import { IRAQ_GOVERNORATES, evaluateOffers, offerBasketDiscount, type LiveOffers, type OfferCartLine, type OfferGroup, type OfferRule } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { isConditionalPrice, isDeliveryReward, type OfferDraft } from "@/lib/offers/builder-model";
 import { rewardWords } from "@/lib/offers/builder-words";
@@ -63,7 +63,12 @@ export function BuilderPhone({ draft, rule, groups, products, deliveryFee }: Pro
     const outcome = price(cart);
     // A discount with a condition comes off the cart as one row; the lines
     // keep their price, as the store shows them.
-    const discount = rule && !delivery ? offerBasketDiscount({ rules: [rule], groups: [...groups] }, cart, governorate, now).amount : 0;
+    const live: LiveOffers | null =
+        rule &&
+        (draft.access === "key"
+            ? { rules: [], groups: [...groups], key: { codeId: "", code: "", partnerName: null, rule, group: null, left: null } }
+            : { rules: [rule], groups: [...groups] });
+    const discount = live && !delivery ? offerBasketDiscount(live, cart, governorate, now).amount : 0;
     const goods = cart.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
     const fee = outcome?.deliveryFee ?? deliveryFee;
     const conditionMet = !outcome?.skipped.some((x) => x.reason === "condition");
@@ -78,8 +83,10 @@ export function BuilderPhone({ draft, rule, groups, products, deliveryFee }: Pro
         .join("، ");
     // An amount never breaks away from its «د.ع» in the narrow banner.
     const iqd = (v: number) => formatIQD(v).replace(/ /g, "\u00A0");
-    const banner =
-        draft.rewardKind === "free_delivery"
+    const byCode = draft.access === "key" && (draft.rewardValue !== null || draft.rewardKind === "free_delivery");
+    const banner = byCode
+        ? t("ob.phone.byCode", { reward })
+        : draft.rewardKind === "free_delivery"
             ? draft.minSubtotalIqd
                 ? t("ob.phone.banner", { amount: iqd(draft.minSubtotalIqd) })
                 : t("ob.phone.bannerAll")

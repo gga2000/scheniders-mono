@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // No price test runs unless a test sets one (lib/price-tests).
+// The browser carries no code (lib/offer-key).
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@/lib/price-tests", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/price-tests")>()),
   runningPriceTests: vi.fn(async () => []),
@@ -444,7 +446,7 @@ describe("POST /api/cart/abandoned", () => {
           min_pieces: null,
           governorates: null,
           is_active: true,
-          combines: true,
+          combines: true, access: "auto", max_orders: null, once_per_phone: false, show_left: false,
           starts_at: null,
           ends_at: null,
           created_at: "2026-12-16T00:00:00Z",
