@@ -1,7 +1,9 @@
 import type { ComponentType } from "react";
-import { Plus, Settings, Star, ShoppingCart, Paintbrush } from "lucide-react";
+import { Languages, Moon, Paintbrush, Plus, Settings, ShoppingCart, Star, Tag, UserPlus } from "lucide-react";
 import { normalizeArabic } from "@scheniders/shared/arabic-search";
 import type { NAV_SECTIONS } from "@/lib/nav-sections";
+import { ORDER_STATUSES, type OrderStatusKey } from "@/lib/order-status-labels";
+import { ORDER_STATUS_ICONS } from "@/lib/order-status-icons";
 import { SETTINGS_SEARCH, SETTINGS_SECTIONS, settingsHref } from "@/lib/settings-sections";
 
 /**
@@ -11,12 +13,16 @@ import { SETTINGS_SEARCH, SETTINGS_SECTIONS, settingsHref } from "@/lib/settings
  */
 export interface QuickFindEntry {
     id: string;
-    kind: "action" | "page" | "setting";
+    kind: "action" | "page" | "setting" | "status";
     /** Translation key of the words on the row. */
     label: string;
+    /** What the label's `{…}` stand for. */
+    labelVars?: Record<string, string>;
     /** Translation key of the place it is inside (Finances › Expenses). */
     parent?: string;
     href: string;
+    /** More than opening `href`: orders narrowed to a status, a New order window already holding a phone, or a switch that leaves the page as it is. */
+    command?: { do: "status"; status: OrderStatusKey } | { do: "orderFor"; phone: string } | { do: "theme" } | { do: "language" };
     icon: ComponentType<{ className?: string }>;
     /** Other words a merchant might type, in both languages. */
     keywords: readonly string[];
@@ -63,6 +69,15 @@ const STORE_PAGES: readonly QuickFindEntry[] = [
     { id: "/store/recovery", kind: "page", label: "nav.recovery", parent: "nav.store", href: "/store/recovery", icon: ShoppingCart, keywords: ["abandoned", "cart", "recovery", "سلة", "سلات"] },
 ];
 
+/** Other words for an order status. */
+const STATUS_KEYWORDS: Partial<Readonly<Record<OrderStatusKey, readonly string[]>>> = {
+    new: ["new orders"],
+    in_transit: ["shipped", "on the way", "بالطريق"],
+    no_response: ["no answer", "ما يرد", "ما جاوب"],
+    delivered: ["delivered", "وصل"],
+    cancelled: ["cancelled", "لغي"],
+};
+
 export interface QuickFindAccess {
     /** The sidebar's sections, already cut to what this person may open. */
     sections: typeof NAV_SECTIONS;
@@ -82,6 +97,10 @@ export function quickFindEntries({ sections, canCreateOrder, canEditProducts, ca
         entries.push({ id: "new-product", kind: "action", label: "products.addProduct", href: "/products/new", icon: Plus, keywords: ["new product", "add product", "منتج جديد", "ضيف منتج"] });
     }
 
+    if (canEditProducts && sections.some((section) => section.items.some((item) => item.href === "/offers"))) {
+        entries.push({ id: "new-offer", kind: "action", label: "search.newOffer", href: "/offers/builder", icon: Tag, keywords: ["new offer", "add offer", "ضيف عرض", "سوي عرض", "خصم جديد"] });
+    }
+
     const pages = new Map<string, QuickFindEntry>();
     const addPage = (page: QuickFindEntry) => {
         if (!pages.has(page.href)) pages.set(page.href, page);
@@ -94,6 +113,23 @@ export function quickFindEntries({ sections, canCreateOrder, canEditProducts, ca
         if (item.href === "/store") STORE_PAGES.forEach(addPage);
     }
     entries.push(...pages.values());
+
+    if (pages.has("/orders")) {
+        for (const status of ORDER_STATUSES) {
+            // Carts left at checkout are not orders; they have their own page.
+            if (status === "pending_checkout") continue;
+            entries.push({
+                id: `status:${status}`,
+                kind: "status",
+                label: `orders.status.${status}`,
+                parent: "nav.orders",
+                href: "/orders",
+                command: { do: "status", status },
+                icon: ORDER_STATUS_ICONS[status],
+                keywords: STATUS_KEYWORDS[status] ?? [],
+            });
+        }
+    }
 
     if (canOpenSettings) {
         entries.push({ id: "/settings", kind: "page", label: "nav.settings", href: "/settings", icon: Settings, keywords: ["settings", "ضبط"] });
@@ -110,7 +146,26 @@ export function quickFindEntries({ sections, canCreateOrder, canEditProducts, ca
             });
         }
     }
+
+    entries.push(
+        { id: "theme", kind: "setting", label: "search.switchTheme", href: "", command: { do: "theme" }, icon: Moon, keywords: ["dark mode", "light mode", "theme", "night", "داكن", "ليلي", "فاتح"] },
+        { id: "language", kind: "setting", label: "language.switch", href: "", command: { do: "language" }, icon: Languages, keywords: ["language", "arabic", "english", "لغة", "عربي", "انكليزي"] },
+    );
     return entries;
+}
+
+/**
+ * «طلب جديد لـ 0770…»: a whole phone was typed, so its order can start from
+ * here. The number is isolated left to right, or Arabic turns its groups around.
+ */
+export function orderForPhone(phone: string, shown: string): QuickFindEntry {
+    return { id: "order-for", kind: "action", label: "search.newOrderFor", labelVars: { who: `\u2066${shown}\u2069` }, href: "/orders?new=1", command: { do: "orderFor", phone }, icon: UserPlus, keywords: [] };
+}
+
+/** The pages inside a page, or the statuses under the orders. */
+export function quickFindInside(entry: QuickFindEntry, entries: readonly QuickFindEntry[]): QuickFindEntry[] {
+    if (entry.kind !== "page" || entry.parent) return [];
+    return entries.filter((e) => e.parent === entry.label && (e.kind === "page" || e.kind === "status"));
 }
 
 /** Each word of a phrase, with and without «ال», so «طلبات» finds «الطلبات». */
@@ -143,8 +198,8 @@ export function matchQuickFind(
         else if (startsAWord(label, q)) rank = 1;
         else if (entry.keywords.some((k) => startsAWord(normalizeArabic(k), q))) rank = 2;
         else return;
-        // A single setting never stands above a whole page or an action that matched as well.
-        ranked.push({ entry, rank: rank + (entry.kind === "setting" ? 0.5 : 0), order });
+        // A single setting or status never stands above a whole page or an action that matched as well.
+        ranked.push({ entry, rank: rank + (entry.kind === "setting" || entry.kind === "status" ? 0.5 : 0), order });
     });
     return ranked
         .sort((a, b) => a.rank - b.rank || a.order - b.order)
@@ -156,7 +211,7 @@ export function matchQuickFind(
 export function quickFindStart(entries: readonly QuickFindEntry[]): QuickFindEntry[] {
     const daily = ["/orders", "/printing", "/products", "/customers", "/finances"];
     return [
-        ...entries.filter((e) => e.kind === "action"),
+        ...entries.filter((e) => e.id === "new-order" || e.id === "new-product"),
         ...daily.flatMap((href) => entries.filter((e) => e.kind === "page" && e.href === href)),
     ];
 }

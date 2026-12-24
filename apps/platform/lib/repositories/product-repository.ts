@@ -20,7 +20,8 @@ export type ProductUpdate = Omit<Partial<Product>, "stock_quantity">;
 export type VariantUpdate = Omit<Partial<ProductVariant>, "stock_quantity">;
 
 /** A product as the top-bar search lists it. */
-export type ProductSearchMatch = Pick<Product, "id" | "name" | "price">;
+export type ProductSearchMatch = Pick<Product, "id" | "name" | "price"> &
+    Partial<Pick<Product, "image_url" | "stock_quantity" | "reserved_quantity" | "is_visible" | "is_archived" | "sell_unit">>;
 
 /**
  * The rows that replace a product's extras, by table. A table that is left out
@@ -295,7 +296,7 @@ export const productRepository = {
 
     /**
      * Products of `tenantId` whose name contains `term`, for the top-bar search.
-     * Only the columns a result row shows, and at most `limit` of them, so a
+     * Only the columns a result row and its preview show, and at most `limit` of them, so a
      * keystroke never pulls the whole catalogue with its variants.
      *
      * `*` and `%` are LIKE wildcards (PostgREST's and Postgres's) and `\` escapes
@@ -316,7 +317,7 @@ export const productRepository = {
         const like = `"*${text}*"`;
         const { data, error } = await supabase
             .from("products")
-            .select("id, name, price")
+            .select("id, name, price, image_url, stock_quantity, reserved_quantity, is_visible, is_archived, sell_unit")
             .eq("tenant_id", tenantId)
             .or(
                 `name.ilike.${like},display_name.ilike.${like},short_name.ilike.${like},sku.ilike.${like},` +

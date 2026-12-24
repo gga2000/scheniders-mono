@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Order } from "@/types/order";
 import { MAX_SEARCH_RESULTS } from "@/lib/order-server-search";
@@ -17,19 +17,22 @@ const H = vi.hoisted(() => ({
     search: vi.fn(),
     searchByName: vi.fn(),
     push: vi.fn(),
+    findById: vi.fn(),
+    path: "/dashboard",
+    wide: false,
     auth: { role: "admin" as string | null, permissions: [] as string[] },
 }));
 
-vi.mock("@/lib/repositories/order-repository", () => ({ orderRepository: { search: H.search } }));
+vi.mock("@/lib/repositories/order-repository", () => ({ orderRepository: { search: H.search, findById: H.findById } }));
 vi.mock("@/lib/repositories/product-repository", () => ({ productRepository: { searchByName: H.searchByName } }));
 vi.mock("@/components/auth/auth-provider", () => ({
-    useAuth: () => ({ session: { access_token: "t" }, clientReady: true, tenantId: "tenant-1", ...H.auth }),
+    useAuth: () => ({ session: { access_token: "t" }, clientReady: true, tenantId: "tenant-1", user: { id: "user-1" }, ...H.auth }),
 }));
 vi.mock("@/components/providers/language-provider", () => ({
     useLanguage: () => ({ t: (key: string, vars?: Record<string, string | number>) => (vars?.count !== undefined ? `${key}:${vars.count}` : key), language: "en" }),
 }));
 vi.mock("@/hooks/use-status-label", () => ({ useStatusLabel: () => (status: string) => status }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: H.push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: H.push }), usePathname: () => H.path }));
 vi.mock("@/hooks/use-prime-link", () => ({ usePrimeConnection: () => ({ connected: false }) }));
 vi.mock("@/hooks/use-bookings", () => ({ useIsBookingStore: () => false }));
 // TopBar's own pieces, imported by the same module and not rendered by GlobalSearch.
@@ -39,6 +42,8 @@ vi.mock("@/components/layout/merchant-code-badge", () => ({ MerchantCodeBadge: (
 vi.mock("@/components/layout/theme-toggle", () => ({ ThemeToggle: () => null }));
 vi.mock("@/components/layout/language-toggle", () => ({ LanguageToggle: () => null }));
 
+import { useOrderStore } from "@/store/use-order-store";
+import { useSearchRecents } from "@/store/use-search-recents";
 import { GlobalSearch } from "./global-search";
 
 const match = (id: string, phone: string, name: string, createdAt: string) =>
@@ -53,6 +58,10 @@ function renderSearch() {
     );
 }
 
+/** The rows' words: the letters found are marked, so a row's text is in pieces. */
+const rowTexts = () => screen.queryAllByRole("option").map((o) => o.textContent ?? "");
+const row = (text: string) => screen.getAllByRole("option").find((o) => o.textContent?.includes(text));
+
 function type(text: string) {
     const input = screen.getByPlaceholderText("search.placeholder");
     fireEvent.focus(input);
@@ -66,6 +75,10 @@ beforeEach(() => {
     H.searchByName.mockReset();
     H.push.mockReset();
     H.auth = { role: "admin", permissions: [] };
+    H.path = "/dashboard";
+    H.wide = false;
+    window.matchMedia = ((query: string) => ({ matches: H.wide, media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as unknown as typeof window.matchMedia;
+    useSearchRecents.setState({ owner: null, rows: [] });
     Element.prototype.scrollIntoView = vi.fn();
     H.search.mockResolvedValue([
         match("1", "07701112222", "Ahmed Ali", "2026-09-02T10:00:00Z"),
@@ -81,19 +94,19 @@ describe("GlobalSearch without an order book", () => {
         type("ahmed");
 
         // Orders from earlier months, which the today-window never held.
-        await waitFor(() => expect(screen.getByText("#LF-3 - Ahmed Kareem")).toBeTruthy(), { timeout: 2000 });
+        await waitFor(() => expect(row("#LF-3 - Ahmed Kareem")).toBeTruthy(), { timeout: 2000 });
         expect(H.search).toHaveBeenCalledWith("tenant-1", "ahmed", 8);
 
         // Customers: one row per phone among the matches, with its match count.
         // ("All" lists orders first, so with 3 orders + 2 customers + 1 product
         // everything fits in the 8 rows.)
-        const customers = screen.getAllByText(/^Ahmed (Ali|Kareem)$/);
-        expect(customers.map((c) => c.textContent).sort()).toEqual(["Ahmed Ali", "Ahmed Kareem"]);
+        const customers = rowTexts().filter((text) => /^Ahmed (Ali|Kareem)/.test(text));
+        expect(customers).toHaveLength(2);
         // Through the dictionary, so Arabic gets its plural («طلبان»), not "2 orders".
         expect(screen.getByText("search.customerOrders:2")).toBeTruthy();
 
         // Products: the catalogue by name, tenant-scoped.
-        await waitFor(() => expect(screen.getByText("Ahmed's Oud")).toBeTruthy());
+        await waitFor(() => expect(row("Ahmed's Oud")).toBeTruthy());
         expect(H.searchByName).toHaveBeenCalledWith("tenant-1", "ahmed", 8);
     });
 
@@ -102,10 +115,10 @@ describe("GlobalSearch without an order book", () => {
         type("ahmed");
         fireEvent.click(screen.getByText("nav.customers"));
 
-        await waitFor(() => expect(screen.getByText("Ahmed Kareem")).toBeTruthy(), { timeout: 2000 });
+        await waitFor(() => expect(row("Ahmed Kareem")).toBeTruthy(), { timeout: 2000 });
         expect(H.search).toHaveBeenCalledWith("tenant-1", "ahmed", MAX_SEARCH_RESULTS);
         // Customers only: no order rows, no product search.
-        expect(screen.queryByText("#LF-1 - Ahmed Ali")).toBeNull();
+        expect(row("#LF-1")).toBeUndefined();
         expect(H.searchByName).not.toHaveBeenCalled();
     });
 
@@ -115,8 +128,8 @@ describe("GlobalSearch without an order book", () => {
         renderSearch();
         type("3879");
 
-        await waitFor(() => expect(screen.getByText("#LF-3879 - Zainab")).toBeTruthy(), { timeout: 2000 });
-        expect(screen.queryByText("Zainab")).toBeNull();
+        await waitFor(() => expect(row("#LF-3879 - Zainab")).toBeTruthy(), { timeout: 2000 });
+        expect(rowTexts()).toHaveLength(1);
     });
 });
 
@@ -148,7 +161,6 @@ describe("the search placeholder", () => {
 
 describe("GlobalSearch as a way around the app", () => {
     const box = () => screen.getByRole("combobox");
-    const rowTexts = () => screen.queryAllByRole("option").map((o) => o.textContent ?? "");
     const activeText = () => screen.getByRole("option", { selected: true }).textContent;
 
     it("offers the actions and daily pages before anything is typed, with no request", () => {
@@ -185,7 +197,7 @@ describe("GlobalSearch as a way around the app", () => {
     it("Enter pressed before the answer opens the order that was typed, never the previous one", async () => {
         renderSearch();
         type("ahmed");
-        await waitFor(() => expect(screen.getByText("#LF-3 - Ahmed Kareem")).toBeTruthy(), { timeout: 2000 });
+        await waitFor(() => expect(row("#LF-3 - Ahmed Kareem")).toBeTruthy(), { timeout: 2000 });
         H.search.mockResolvedValue([match("9", "07709998888", "Sara", "2026-10-01T10:00:00Z")]);
         H.searchByName.mockResolvedValue([]);
         type("LF-9");
@@ -202,5 +214,113 @@ describe("GlobalSearch as a way around the app", () => {
         expect(rowTexts()).toEqual(["nav.orders", "nav.products", "nav.customers"]);
         type("nav.settings");
         expect(rowTexts()).toEqual([]);
+    });
+});
+
+describe("GlobalSearch, the clever rows", () => {
+    const box = () => screen.getByRole("combobox");
+    const found = (text: string) => waitFor(() => expect(rowTexts().some((r) => r.includes(text))).toBe(true), { timeout: 2000 });
+
+    it("shows a product found by its short name, which its own name does not hold", async () => {
+        H.search.mockResolvedValue([]);
+        H.searchByName.mockResolvedValue([{ id: "p2", name: "عطر برسيفيرون الفاخر", price: 30000 }]);
+        renderSearch();
+        type("بيرسي");
+        await found("عطر برسيفيرون الفاخر");
+    });
+
+    it("offers a new order for a whole phone nobody has, and hands the phone over outside the URL", async () => {
+        H.search.mockResolvedValue([]);
+        H.searchByName.mockResolvedValue([]);
+        renderSearch();
+        type("0770 999 8888");
+        await found("search.newOrderFor");
+        await waitFor(() => expect(box().closest("div")?.parentElement?.querySelector("[aria-busy]")).toBeNull(), { timeout: 2000 });
+        fireEvent.keyDown(box(), { key: "Enter" });
+        expect(H.push).toHaveBeenCalledWith("/orders?new=1");
+        expect(useOrderStore.getState().newOrderFor).toEqual({ phone: "07709998888" });
+    });
+
+    it("opens the orders on a status and keeps the days on screen", () => {
+        renderSearch();
+        type("orders.status.in_transit");
+        fireEvent.keyDown(box(), { key: "Enter" });
+        expect(H.push).toHaveBeenCalledWith("/orders");
+        expect(useOrderStore.getState().ordersDrillRequest).toMatchObject({ status: "in_transit", keepDates: true });
+    });
+
+    it("suggests the words meant when the keyboard was on the other language", async () => {
+        H.search.mockResolvedValue([]);
+        H.searchByName.mockResolvedValue([]);
+        renderSearch();
+        type("hpl]");
+        fireEvent.click(await screen.findByText("search.didYouMean", undefined, { timeout: 2000 }));
+        expect((box() as HTMLInputElement).value).toBe("احمد");
+    });
+
+    it("remembers what was opened, for this store and person only", async () => {
+        renderSearch();
+        type("ahmed");
+        await found("#LF-3");
+        fireEvent.click(screen.getAllByRole("option")[2]);
+        fireEvent.focus(box());
+        expect(rowTexts()[0]).toContain("#LF-3 - Ahmed Kareem");
+        // Its status may have changed since: not claimed from memory.
+        expect(rowTexts()[0]).not.toContain("delivered");
+        act(() => useSearchRecents.setState({ owner: "tenant-2:user-1" }));
+        expect(rowTexts()[0]).toBe("orders.newOrder");
+    });
+
+    it("opens with the K key's place on an Arabic keyboard, and leaves it to a page with its own box", () => {
+        renderSearch();
+        fireEvent.keyDown(document, { key: "ن", code: "KeyK", ctrlKey: true });
+        expect(box().getAttribute("aria-expanded")).toBe("true");
+        fireEvent.keyDown(document, { key: "Escape" });
+        cleanup();
+        H.path = "/finances/advanced";
+        renderSearch();
+        fireEvent.keyDown(document, { key: "k", code: "KeyK", ctrlKey: true });
+        expect(box().getAttribute("aria-expanded")).toBe("false");
+    });
+});
+
+describe("the preview beside the list", () => {
+    const preview = () => document.querySelector("[data-search-preview]") as HTMLElement;
+
+    it("shows the highlighted order whole without another request, and opens it", async () => {
+        H.wide = true;
+        H.search.mockResolvedValue([{ ...match("7", "07701112222", "Ahmed Ali", "2026-10-01T10:00:00Z"), city: "Karrada", items: [{ name: "Envoy", quantity: 2, price: 12500 }] }]);
+        renderSearch();
+        type("LF-7");
+        await waitFor(() => expect(preview()?.textContent).toContain("Envoy"), { timeout: 2000 });
+        expect(preview().textContent).toContain("Karrada");
+        expect(H.search).toHaveBeenCalledTimes(1);
+        expect(H.findById).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText("search.openOrder"));
+        expect(H.push).toHaveBeenCalledWith("/orders?order=7");
+    });
+
+    it("reads an order opened earlier again, so its status is today's", async () => {
+        H.wide = true;
+        H.findById.mockResolvedValue({ ...match("7", "07701112222", "Ahmed Ali", "2026-10-01T10:00:00Z"), status: "cancelled" });
+        H.search.mockResolvedValue([match("7", "07701112222", "Ahmed Ali", "2026-10-01T10:00:00Z")]);
+        renderSearch();
+        type("LF-7");
+        await waitFor(() => expect(preview()?.textContent).toContain("delivered"), { timeout: 2000 });
+        fireEvent.click(screen.getAllByRole("option")[0]);
+        fireEvent.focus(screen.getByRole("combobox"));
+        expect(preview().textContent).not.toContain("delivered");
+        await waitFor(() => expect(preview().textContent).toContain("cancelled"));
+        expect(H.findById).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves out what this person may not do", async () => {
+        H.wide = true;
+        H.auth = { role: "viewer", permissions: [] };
+        renderSearch();
+        type("ahmed");
+        fireEvent.click(screen.getByText("nav.customers"));
+        await waitFor(() => expect(preview()?.textContent).toContain("customers.drawer.profile"), { timeout: 2000 });
+        expect(preview().textContent).not.toContain("search.newOrderForCustomer");
     });
 });

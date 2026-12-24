@@ -1,44 +1,41 @@
 "use client";
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { useState, useEffect, useId, useMemo, useRef } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTheme } from "next-themes";
+import { normalizeIraqiMobile } from "@scheniders/shared";
+import { EASE_OUT, MOTION } from "@scheniders/ui/motion";
 import {
     Search,
     X,
-    Package,
-    Users,
-    ShoppingBag,
-    Phone,
-    User,
-    Hash,
     MoreHorizontal,
     Settings as SettingsIcon,
     LogOut,
-    ChevronRight,
     Loader2,
     Menu,
     RotateCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatIQD, getBaseOrderId } from "@/lib/utils";
-import { orderListTotal } from "@/lib/order-money";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useServerOrderSearch } from "@/hooks/use-server-order-search";
 import { useProductNameSearch } from "@/hooks/use-product-name-search";
 import { useQuickFind } from "@/hooks/use-quick-find";
-import { useStatusLabel } from "@/hooks/use-status-label";
-import { matchQuickFind, quickFindStart, type QuickFindEntry } from "@/lib/quick-find";
-import { foldDigits, MAX_SEARCH_RESULTS } from "@/lib/order-server-search";
-import { formatPhoneGrouped, normalizePhoneForSearch } from "@/lib/order-utils";
-import { getStatusBadgeStyle } from "@/lib/order-format-utils";
-import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
-import type { Order } from "@/types/order";
+import { useXlWindow } from "@/hooks/use-phone-screen";
+import { likelyMeant, otherLayout } from "@/lib/keyboard-layout";
+import { matchQuickFind, orderForPhone, quickFindStart, type QuickFindEntry } from "@/lib/quick-find";
+import { MAX_SEARCH_RESULTS } from "@/lib/order-server-search";
+import { formatPhoneGrouped } from "@/lib/order-utils";
+import { useOrderStore, type NewOrderCustomer } from "@/store/use-order-store";
+import { useSearchRecents } from "@/store/use-search-recents";
 import { QuickFindRow } from "./quick-find-row";
+import { SearchPreview } from "./search/search-preview";
+import { SearchResultRow } from "./search/search-result-row";
+import { entryRow, foundResults, resultRow, type SearchCategory, type SearchGroup, type SearchRow } from "./search/search-rows";
 import { ThemeToggle } from "./theme-toggle";
 import { NavAccentPicker } from "./nav-accent-picker";
 import { LanguageToggle } from "./language-toggle";
@@ -52,52 +49,38 @@ import { DemoStoreChip } from "./demo-store-chip";
 import { useHeadroom } from "@/hooks/use-headroom";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@scheniders/ui/dropdown-menu";
 import { HEADER_ACTION_CLASS } from "./header-action-button";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
-
-type SearchCategory = "all" | "orders" | "customers" | "products";
 
 const MAX_RESULTS = 8;
 
-interface SearchResult {
-    type: "order" | "customer" | "product";
-    id: string;
-    title: string;
-    subtitle: string;
-    meta?: string;
-    href: string;
-    /** Order results: its status, shown as a badge. */
-    status?: Order["status"];
-    isReturn?: boolean;
-    /** Order results: archived or trashed orders are labelled, not hidden. */
-    placementOrder?: Pick<Order, "is_archived" | "deleted_at">;
-}
-
-/** One line of the results list, in the order it is shown and walked with the arrows. */
-type Row = {
-    key: string;
-    href: string;
-    /** Right whatever the server answers: a place named by what was typed. */
-    sure: boolean;
-} & ({ entry: QuickFindEntry } | { result: SearchResult });
-
-const entryRow = (entry: QuickFindEntry, sure: boolean): Row => ({ key: entry.id, href: entry.href, sure, entry });
-const resultRow = (result: SearchResult): Row => ({ key: `${result.type}-${result.id}`, href: result.href, sure: false, result });
+/** The heading over each run of rows. */
+const GROUP_LABEL: Readonly<Record<SearchGroup, string>> = {
+    recent: "search.recent",
+    goTo: "search.goTo",
+    places: "search.places",
+    orders: "nav.orders",
+    customers: "nav.customers",
+    products: "nav.products",
+};
 
 export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
     const router = useRouter();
-    const { t } = useLanguage();
-    const statusLabel = useStatusLabel();
+    const pathname = usePathname() ?? "";
+    const { t, language, setLanguage } = useLanguage();
+    const { resolvedTheme, setTheme } = useTheme();
+    const { tenantId, user } = useAuth();
     const [query, setQuery] = useState("");
     const [category, setCategory] = useState<SearchCategory>("all");
     const [isOpen, setIsOpen] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    // Room for the preview beside the list.
+    const wide = useXlWindow() === true;
 
     const categories = [
         { id: "all" as const, label: t("common.all") },
-        { id: "orders" as const, label: t("nav.orders"), icon: Package },
-        { id: "customers" as const, label: t("nav.customers"), icon: Users },
-        { id: "products" as const, label: t("nav.products"), icon: ShoppingBag },
+        { id: "orders" as const, label: t("nav.orders") },
+        { id: "customers" as const, label: t("nav.customers") },
+        { id: "products" as const, label: t("nav.products") },
     ];
 
     // Everything here comes from the server. The top bar is rendered by the root
@@ -112,104 +95,58 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
     // Customers tab looks wider so one customer's many orders do not crowd out
     // the rest.
     const debouncedQuery = useDebounce(query, 250);
-    const searchOrders = category === "all" || category === "orders";
-    const searchCustomers = category === "all" || category === "customers";
     const searchProducts = category === "all" || category === "products";
     const orderSearch = useServerOrderSearch(
-        searchOrders || searchCustomers ? debouncedQuery : "",
+        category !== "products" ? debouncedQuery : "",
         { limit: category === "customers" ? MAX_SEARCH_RESULTS : MAX_RESULTS },
     );
     // Products: the catalogue by name, which is what the products page the
     // result links to searches.
     const productSearch = useProductNameSearch(searchProducts ? debouncedQuery : "", MAX_RESULTS);
 
-    const results = useMemo<SearchResult[]>(() => {
-        if (!query.trim()) return [];
-        const searchResults: SearchResult[] = [];
-        const lowerQuery = query.toLowerCase();
-        const phoneQuery = normalizePhoneForSearch(foldDigits(query));
-
-        if (searchOrders) {
-            for (const order of orderSearch.orders) {
-                searchResults.push({
-                    type: "order",
-                    id: order.id,
-                    title: `#${getBaseOrderId(order.order_id)} - ${order.customer_name ?? ""}`,
-                    subtitle: formatPhoneGrouped(order.phone),
-                    // What the customer pays, delivery included, as the order card lists it.
-                    meta: formatIQD(orderListTotal(order)),
-                    // The orders page honours ?search= and ranks the exact order
-                    // number first, without touching its date filter.
-                    href: `/orders?search=${encodeURIComponent(order.order_id)}`,
-                    status: order.status,
-                    isReturn: order.is_return,
-                    placementOrder: order,
-                });
-            }
-        }
-
-        // Customers (unique by phone), from the matched orders. An order can
-        // match on its number alone; its customer is only listed when the name
-        // or phone is what matched, as before.
-        if (searchCustomers) {
-            const matches = orderSearch.orders;
-            const seenPhones = new Set<string>();
-            matches.forEach((order) => {
-                if (seenPhones.has(order.phone)) return;
-
-                const matchesPhone = phoneQuery.length >= 4 && normalizePhoneForSearch(order.phone).includes(phoneQuery);
-                const matchesName = (order.customer_name ?? "").toLowerCase().includes(lowerQuery);
-
-                if (matchesPhone || matchesName) {
-                    seenPhones.add(order.phone);
-                    const customerOrders = matches.filter((o) => o.phone === order.phone);
-                    searchResults.push({
-                        type: "customer",
-                        id: order.phone,
-                        title: order.customer_name,
-                        subtitle: formatPhoneGrouped(order.phone),
-                        meta: t("search.customerOrders", { count: customerOrders.length }),
-                        href: `/customers?search=${order.phone}`,
-                    });
-                }
-            });
-        }
-
-        // Products. The previous term's matches are held while the next loads;
-        // only those that still match the text on screen are shown.
-        if (searchProducts) {
-            const seenProducts = new Set<string>();
-            for (const product of productSearch.products) {
-                const key = product.name.toLowerCase();
-                if (seenProducts.has(key) || !key.includes(lowerQuery)) continue;
-                seenProducts.add(key);
-                searchResults.push({
-                    type: "product",
-                    id: product.id,
-                    title: product.name,
-                    subtitle: formatIQD(product.price),
-                    href: `/products?search=${encodeURIComponent(product.name)}`,
-                });
-            }
-        }
-
-        return searchResults.slice(0, MAX_RESULTS);
-    }, [query, searchOrders, searchCustomers, searchProducts, orderSearch.orders, productSearch.products, t]);
-
-    // Actions, pages and settings: in the browser already, so they show at once.
-    // The ones named by what was typed stand above the orders; those that only
-    // share a keyword with it go under them.
-    const places = useQuickFind();
     const typed = query.trim();
-    const rows = useMemo<Row[]>(() => {
-        if (!typed) return quickFindStart(places).map((entry) => entryRow(entry, true));
+    // What is on screen can still be the previous term's while this one loads.
+    const loading = typed !== "" && (query !== debouncedQuery || orderSearch.pending || productSearch.pending);
+
+    // The previous term's products are held while the next loads: until then
+    // only those whose name still fits. Once it has answered, all of them: a
+    // product is also found by its short name or its code, which its row does not show.
+    const products = useMemo(
+        () => (loading ? productSearch.products.filter((p) => p.name.toLowerCase().includes(typed.toLowerCase())) : productSearch.products),
+        [loading, productSearch.products, typed],
+    );
+    const results = useMemo(
+        () => foundResults({ query, orders: orderSearch.orders, products, category, t, limit: MAX_RESULTS }),
+        [query, orderSearch.orders, products, category, t],
+    );
+
+    // Actions, pages, statuses and settings: in the browser already, so they show
+    // at once. The ones named by what was typed stand above the orders; those that
+    // only share a keyword with it go under them.
+    const places = useQuickFind();
+    const canCreateOrder = places.some((entry) => entry.id === "new-order");
+    const recentsOwner = tenantId && user ? `${tenantId}:${user.id}` : null;
+    const recents = useSearchRecents((s) => (recentsOwner !== null && s.owner === recentsOwner ? s.rows : NO_ROWS));
+    const rows = useMemo<SearchRow[]>(() => {
+        if (!typed) {
+            return [
+                ...recents.map((row): SearchRow => ({ ...row, key: `recent-${row.key}`, group: "recent", sure: true })),
+                ...quickFindStart(places).map((entry) => entryRow(entry, "goTo", true)),
+            ];
+        }
         const found = category === "all" ? matchQuickFind(typed, places, t) : [];
+        // A page typed with the keyboard on the other language.
+        const turned = category === "all" && found.length === 0 && results.length === 0 ? otherLayout(typed) : null;
+        const phone = category === "all" && canCreateOrder ? normalizeIraqiMobile(typed) : null;
         return [
-            ...found.filter((m) => m.strong).map((m) => entryRow(m.entry, true)),
+            ...found.filter((m) => m.strong).map((m) => entryRow(m.entry, "places", true)),
             ...results.map(resultRow),
-            ...found.filter((m) => !m.strong).map((m) => entryRow(m.entry, false)),
+            ...found.filter((m) => !m.strong).map((m) => entryRow(m.entry, "places", false)),
+            ...(turned && turned.length > 2 ? matchQuickFind(turned, places, t).map((m) => entryRow(m.entry, "places", false)) : []),
+            ...(phone ? [entryRow(orderForPhone(phone, formatPhoneGrouped(phone)), "places", false)] : []),
         ];
-    }, [typed, places, category, t, results]);
+    }, [typed, recents, places, canCreateOrder, category, t, results]);
+    const meant = typed && !loading && rows.length === 0 ? likelyMeant(typed) : null;
 
     // The highlighted row. Kept by its key, so rows arriving from the server do
     // not move it; anything typed since puts it back on the first row.
@@ -218,12 +155,9 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
     const pickedIndex = picked && picked.query === query ? rows.findIndex((row) => row.key === picked.key) : -1;
     const activeIndex = pickedIndex >= 0 ? pickedIndex : 0;
     const activeRow = rows[activeIndex];
-    const pick = (row: Row) => {
+    const pick = (row: SearchRow) => {
         if (activeRow?.key !== row.key || pickedIndex < 0) setPicked({ query, key: row.key });
     };
-
-    // The orders on screen can still be the previous term's while this one loads.
-    const loading = typed !== "" && (query !== debouncedQuery || orderSearch.pending || productSearch.pending);
 
     // Close on click outside
     useEffect(() => {
@@ -239,10 +173,12 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
 
     useEffect(() => { onOpenChange?.(isOpen); }, [isOpen, onOpenChange]);
 
-    // Keyboard shortcuts
+    // Ctrl/⌘ K opens the search, by the key's place: on an Arabic layout the
+    // same key types «ن». The advanced finances page has its own box on it.
+    const hasOwnPalette = pathname.startsWith("/finances/advanced");
     useEffect(() => {
         function handleKeyDown(event: KeyboardEvent) {
-            if ((event.metaKey || event.ctrlKey) && event.key === "k") {
+            if ((event.metaKey || event.ctrlKey) && event.code === "KeyK" && !hasOwnPalette) {
                 event.preventDefault();
                 inputRef.current?.focus();
                 setIsOpen(true);
@@ -255,14 +191,39 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
 
         document.addEventListener("keydown", handleKeyDown);
         return () => document.removeEventListener("keydown", handleKeyDown);
-    }, []);
+    }, [hasOwnPalette]);
 
-    const openRow = (row: Row) => {
-        router.push(row.href);
+    const close = () => {
         setIsOpen(false);
         setQuery("");
         enterFor.current = null;
         inputRef.current?.blur();
+    };
+    const go = (href: string) => {
+        router.push(href);
+        close();
+    };
+    const newOrderFor = (customer: NewOrderCustomer) => {
+        useOrderStore.getState().requestNewOrderFor(customer);
+        go("/orders?new=1");
+    };
+    const openEntry = ({ command, href }: QuickFindEntry) => {
+        switch (command?.do) {
+            case "theme": setTheme(resolvedTheme === "dark" ? "light" : "dark"); return close();
+            case "language": setLanguage(language === "ar" ? "en" : "ar"); return close();
+            case "orderFor": return newOrderFor({ phone: command.phone });
+            // The days on screen stay as they are, as when the status is pressed on the page.
+            case "status": useOrderStore.getState().requestOrdersDrill(command.status, { keepDates: true });
+        }
+        go(href);
+    };
+    const remember = (row: SearchRow | undefined) => {
+        if (recentsOwner && row && "result" in row) useSearchRecents.getState().remember(recentsOwner, resultRow(row.result));
+    };
+    const openRow = (row: SearchRow) => {
+        remember(row);
+        if ("entry" in row) openEntry(row.entry);
+        else go(row.result.href);
     };
 
     // Enter pressed before the answer came (a number typed or scanned in one
@@ -274,6 +235,11 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
         enterFor.current = null;
         if (answered && activeRow) openRow(activeRow);
     });
+
+    const takeMeant = (text: string) => {
+        setQuery(text);
+        inputRef.current?.focus();
+    };
 
     const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
         // Enter also ends an input method's own word choice; that one is not ours.
@@ -290,30 +256,18 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
             event.preventDefault();
             if (activeRow && (!loading || pickedIndex >= 0 || activeRow.sure)) openRow(activeRow);
             else if (loading) enterFor.current = query;
+            else if (meant) takeMeant(meant);
         }
     };
 
-    const getResultIcon = (type: SearchResult["type"]) => {
-        switch (type) {
-            case "order": return Hash;
-            case "customer": return User;
-            case "product": return ShoppingBag;
-        }
-    };
-
-    const getResultColor = (type: SearchResult["type"]) => {
-        switch (type) {
-            case "order": return "bg-[var(--pastel-yellow)] text-amber-900";
-            case "customer": return "bg-[var(--pastel-green)] text-green-900";
-            case "product": return "bg-[var(--pastel-mint)] text-teal-900";
-        }
-    };
+    const showsPreview = wide && activeRow !== undefined;
 
     return (
-        <div ref={containerRef} className="relative w-full max-w-2xl">
+        // Wide: the box is measured from the whole top bar, not from the search field, so the preview has room.
+        <div ref={containerRef} className={cn("w-full max-w-2xl", !wide && "relative")}>
             {/* Search Bar */}
             <div className={cn(
-                "flex items-center gap-3 max-xl:gap-2 bg-(--card-bg) rounded-full border border-(--card-border) px-4 max-xl:px-2.5 py-2.5 transition-all",
+                "@container/search flex items-center gap-3 max-xl:gap-2 bg-(--card-bg) rounded-full border border-(--card-border) px-4 max-xl:px-2.5 py-2.5 transition-all",
                 isOpen && "ring-2 ring-(--pastel-yellow) border-transparent shadow-lg"
             )}>
                 {/* Search Icon */}
@@ -355,23 +309,26 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                         <X className="w-4 h-4 text-muted" />
                     </button>
                 )}
-
+                {!query && !isOpen && !hasOwnPalette && <OpenKey />}
             </div>
 
             {/* Search Results Dropdown */}
             <AnimatePresence>
                 {isOpen && (typed || rows.length > 0) && (
                     <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.15 }}
-                        className="absolute top-full left-0 right-0 mt-2 bg-(--card-bg) rounded-2xl border border-(--card-border) shadow-xl overflow-hidden"
+                        initial={{ opacity: 0, y: -8, scale: 0.985 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -8, transition: { duration: MOTION.exit } }}
+                        transition={{ duration: MOTION.base, ease: EASE_OUT }}
+                        className={cn(
+                            "absolute top-full mt-2 origin-top bg-(--card-bg) rounded-2xl border border-(--card-border) shadow-xl overflow-hidden",
+                            wide ? "inset-x-0 mx-auto w-[min(60rem,calc(100%-3rem))]" : "left-0 right-0",
+                        )}
                         style={{ zIndex: "var(--z-header-overlay)" }}
                     >
                         {/* Where to search: in the results box, not the bar, so the bar is all
                             typing space even with the sidebar open (critic r18, Ali's yes 26 Nov). */}
-                        {typed ? <div className="flex items-center gap-1 px-4 pt-3 pb-2 border-b border-(--card-border)" data-search-scopes>
+                        {typed && <div className="flex items-center gap-1 px-4 pt-3 pb-2 border-b border-(--card-border)" data-search-scopes>
                             <span className="text-xs text-muted font-medium me-1">{t("search.in")}</span>
                             {categories.map((cat) => (
                                 <button
@@ -392,89 +349,88 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                     {cat.label}
                                 </button>
                             ))}
-                        </div> : (
-                            <p className="px-4 pt-3 text-xs font-medium text-muted-foreground"><bdi>{t("search.goTo")}</bdi></p>
-                        )}
-                        {rows.length > 0 && (
-                            <div id={listId} role="listbox" aria-label={t("search.placeholder")} className="max-h-[60vh] overflow-y-auto py-2">
-                                {rows.map((row, index) => {
-                                    const active = index === activeIndex;
-                                    const rowProps = {
-                                        id: `${listId}-${row.key}`,
-                                        onClick: () => openRow(row),
-                                        // Not onMouseEnter: a list that scrolls under a resting mouse must not steal the row.
-                                        onMouseMove: () => pick(row),
-                                    };
-                                    if ("entry" in row) return <QuickFindRow key={row.key} entry={row.entry} active={active} {...rowProps} />;
-                                    const { result } = row;
-                                    const Icon = getResultIcon(result.type);
-                                    return (
-                                        <button
-                                            key={row.key}
-                                            type="button"
-                                            role="option"
-                                            aria-selected={active}
-                                            tabIndex={-1}
-                                            {...rowProps}
-                                            className={cn("w-full flex items-center gap-3 px-4 py-3 text-left", active && "bg-background")}
-                                        >
-                                            <div className={cn(
-                                                "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
-                                                getResultColor(result.type)
-                                            )}>
-                                                <Icon className="w-5 h-5" />
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="font-semibold text-foreground truncate">
-                                                    {result.title}
-                                                </p>
-                                                <p className="text-sm text-muted truncate flex items-center gap-2">
-                                                    {result.type !== "product" && <Phone className="w-3 h-3" />}
-                                                    {result.subtitle}
-                                                    {result.status && (
-                                                        <span className={cn("inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold", getStatusBadgeStyle(result.status))}>
-                                                            <OrderStatusIcon status={result.status} isReturn={result.isReturn} className="h-2.5 w-2.5" />
-                                                            {statusLabel(result.status, result.isReturn)}
-                                                        </span>
+                            {loading && rows.length > 0 && <Loader2 className="ms-auto h-4 w-4 animate-spin text-muted" aria-hidden />}
+                        </div>}
+                        {/* One height while wide, so the box does not jump between searches or between long and short previews. */}
+                        <div className={cn(wide && "grid h-[min(30rem,60vh)]", showsPreview && "grid-cols-[minmax(0,1fr)_23rem]")}>
+                            <div className={cn("overflow-y-auto", wide ? rows.length === 0 && "grid items-center" : "max-h-[60vh]")}>
+                                {rows.length > 0 && (
+                                    <div id={listId} role="listbox" aria-label={t("search.placeholder")} className="py-2">
+                                        {rows.map((row, index) => {
+                                            const active = index === activeIndex;
+                                            const rowProps = {
+                                                id: `${listId}-${row.key}`,
+                                                active,
+                                                query: typed,
+                                                onClick: () => openRow(row),
+                                                // Not onMouseEnter: a list that scrolls under a resting mouse must not steal the row.
+                                                onMouseMove: () => pick(row),
+                                            };
+                                            return (
+                                                <Fragment key={row.key}>
+                                                    {row.group !== rows[index - 1]?.group && category === "all" && (
+                                                        <p role="presentation" className="px-4 pt-2.5 pb-1 text-xs font-medium text-muted-foreground"><bdi>{t(GROUP_LABEL[row.group])}</bdi></p>
                                                     )}
-                                                    {result.placementOrder && <OrderPlacementBadge order={result.placementOrder} />}
-                                                </p>
-                                            </div>
-                                            {result.meta && (
-                                                <span className="text-sm font-medium text-foreground">
-                                                    {result.meta}
-                                                </span>
-                                            )}
-                                            <ChevronRight className={cn("w-4 h-4 text-muted-foreground", !active && "opacity-0")} />
+                                                    {"entry" in row
+                                                        ? <QuickFindRow entry={row.entry} {...rowProps} />
+                                                        : <SearchResultRow result={row.result} recent={row.group === "recent"} {...rowProps} />}
+                                                </Fragment>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                                {/* Under any pages found: what became of the orders, customers and products. */}
+                                {!typed || results.length > 0 ? null : orderSearch.failure ? (
+                                    <div className="py-8 text-center">
+                                        <p className="text-rose-600 text-sm">
+                                            <bdi>{t(orderSearch.failure === "network" ? "orders.ui.searchFailedOffline" : "orders.ui.searchFailedServer")}</bdi>
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={orderSearch.retry}
+                                            className="mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-foreground hover:bg-[var(--background)]"
+                                        >
+                                            <RotateCw className="w-3.5 h-3.5" aria-hidden /> {t("orders.ui.tryAgain")}
                                         </button>
-                                    );
-                                })}
+                                    </div>
+                                ) : loading ? (
+                                    <div className="py-8 text-center" aria-busy="true">
+                                        <Loader2 className="w-6 h-6 text-muted mx-auto mb-2 animate-spin" />
+                                    </div>
+                                ) : rows.length === 0 ? (
+                                    <div className="py-8 text-center">
+                                        <Search className="w-8 h-8 text-muted mx-auto mb-2" />
+                                        <p className="text-muted text-sm"><bdi>{t("search.noResults")} «<bdi>{query}</bdi>»</bdi></p>
+                                        {meant && (
+                                            <button
+                                                type="button"
+                                                onClick={() => takeMeant(meant)}
+                                                className="mt-3 rounded-full border border-(--card-border) bg-background px-3.5 py-1.5 text-sm font-semibold text-foreground"
+                                            >
+                                                <bdi>{t("search.didYouMean", { text: meant })}</bdi>
+                                            </button>
+                                        )}
+                                    </div>
+                                ) : null}
                             </div>
-                        )}
-                        {/* Under any pages found: what became of the orders, customers and products. */}
-                        {!typed || results.length > 0 ? null : orderSearch.failure ? (
-                            <div className="py-8 text-center">
-                                <p className="text-rose-600 text-sm">
-                                    <bdi>{t(orderSearch.failure === "network" ? "orders.ui.searchFailedOffline" : "orders.ui.searchFailedServer")}</bdi>
-                                </p>
-                                <button
-                                    type="button"
-                                    onClick={orderSearch.retry}
-                                    className="mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-foreground hover:bg-[var(--background)]"
-                                >
-                                    <RotateCw className="w-3.5 h-3.5" aria-hidden /> {t("orders.ui.tryAgain")}
-                                </button>
-                            </div>
-                        ) : loading ? (
-                            <div className="py-8 text-center" aria-busy="true">
-                                <Loader2 className="w-6 h-6 text-muted mx-auto mb-2 animate-spin" />
-                            </div>
-                        ) : !rows.some((row) => row.sure) ? (
-                            <div className="py-8 text-center">
-                                <Search className="w-8 h-8 text-muted mx-auto mb-2" />
-                                <p className="text-muted text-sm">{t("search.noResults")} «<bdi>{query}</bdi>»</p>
-                            </div>
-                        ) : null}
+                            {showsPreview && (
+                                <div className="overflow-y-auto border-s border-(--card-border)" data-search-preview>
+                                    <SearchPreview
+                                        row={activeRow}
+                                        places={places}
+                                        actions={{
+                                            go: (href) => {
+                                                remember(activeRow);
+                                                go(href);
+                                            },
+                                            openEntry,
+                                            newOrderFor: canCreateOrder ? newOrderFor : undefined,
+                                            canEditProducts: places.some((entry) => entry.id === "new-product"),
+                                        }}
+                                    />
+                                </div>
+                            )}
+                        </div>
 
                         {/* Keyboard Hint */}
                         <div className="px-4 py-2 bg-background border-t border-(--card-border) flex items-center justify-between text-xs text-muted">
@@ -486,6 +442,19 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                 )}
             </AnimatePresence>
         </div>
+    );
+}
+
+const NO_ROWS: SearchRow[] = [];
+const noChange = () => () => {};
+
+/** The key that opens the search, shown in the bar only when it leaves the bar's words whole. */
+function OpenKey() {
+    const isMac = useSyncExternalStore(noChange, () => /Mac|iPhone|iPad/.test(navigator.userAgent), () => false);
+    return (
+        <kbd className="hidden shrink-0 rounded-md border border-(--card-border) bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted @md/search:block">
+            {isMac ? "⌘ K" : "Ctrl K"}
+        </kbd>
     );
 }
 
