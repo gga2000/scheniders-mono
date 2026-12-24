@@ -827,14 +827,14 @@ function ProductsContent() {
                                 <Package className="w-7 h-7 xl:w-8 xl:h-8 shrink-0" />
                                 <span className="truncate">{t("products.title")}</span>
                             </h1>
-                            <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                                 {activeTab === "products" && filteredProducts.length > 0 && (
                                     <button
                                         type="button"
                                         onClick={handleSelectAll}
                                         aria-pressed={allSelected}
                                         className={cn(
-                                            "flex h-10 items-center gap-2 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors",
+                                            "flex h-10 items-center gap-2 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors",
                                             allSelected
                                                 ? "border-transparent bg-[var(--ink)] text-white"
                                                 : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-[var(--background)]"
@@ -848,7 +848,7 @@ function ProductsContent() {
                                 )}
 
                                 {/* Count Pill — orders-style glass pill */}
-                                <div className="flex h-10 items-center gap-2 px-3 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
+                                <div className="flex h-10 items-center gap-2 px-2.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
                                     <Package className="w-4 h-4 text-muted" aria-hidden />
                                     <div className="flex items-baseline gap-1.5">
                                         <span className="text-lg font-bold text-foreground leading-none tabular-nums">
@@ -861,7 +861,7 @@ function ProductsContent() {
                                 </div>
 
                                 {/* Units sold pill */}
-                                <div className="flex h-10 items-center gap-2 px-3 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
+                                <div className="flex h-10 items-center gap-2 px-2.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
                                     <ShoppingCart className="w-4 h-4 text-muted" aria-hidden />
                                     <div className="flex items-baseline gap-1.5">
                                         <span className="text-lg font-bold text-foreground leading-none tabular-nums">
@@ -883,7 +883,7 @@ function ProductsContent() {
                                 </div>
 
                                 {/* Total revenue pill (masked via RevealToggle) */}
-                                <div className="flex h-10 items-center gap-2 px-3 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
+                                <div className="flex h-10 items-center gap-2 px-2.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
                                     <DollarSign className="w-4 h-4 text-muted" aria-hidden />
                                     <div className="flex items-baseline gap-1.5">
                                         <span className="text-lg font-bold text-foreground leading-none tabular-nums">
@@ -897,7 +897,7 @@ function ProductsContent() {
                                 </div>
 
                                 {/* Avg price per unit sold (masked via RevealToggle) */}
-                                <div className="flex h-10 items-center gap-2 px-3 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
+                                <div className="flex h-10 items-center gap-2 px-2.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
                                     <TrendingUp className="w-4 h-4 text-muted" aria-hidden />
                                     <div className="flex items-baseline gap-1.5">
                                         <span className="text-lg font-bold text-foreground leading-none tabular-nums">
