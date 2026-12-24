@@ -45,8 +45,8 @@ describe("useFinanceOverview profit", () => {
             ],
             salaries_paid: 7_000,
             courier: { prime_fee: 9_000, prime_parcels: 2, file_fee: 0, file_orders: 0, customer_fee: 4_000, customer_orders: 1, refund_trip_fee: 0, refund_trips: 0 },
-            failed: { refused_orders: 0, refused_value: 0, prime_returned_parcels: 0, prime_returned_fee: 3_000 },
-            daily: [{ day, orders: 2, revenue: 100_000, product_cost: 40_000, courier: 8_000, courier_file: 0, refunds: 5_000, expenses: 13_000, salaries: 7_000 }],
+            failed: { refused_orders: 0, refused_value: 0, prime_returned_parcels: 0, prime_returned_fee: 5_000 },
+            daily: [{ day, orders: 2, revenue: 100_000, product_cost: 40_000, courier: 5_000, courier_file: 0, refunds: 5_000, expenses: 13_000, salaries: 7_000 }],
         }) as unknown as FinanceSummary;
 
     it("is the Finances page's profit: delivery and salaries are costs, stock purchases are not", () => {
@@ -58,12 +58,12 @@ describe("useFinanceOverview profit", () => {
         const o = result.current;
         expect(o).toMatchObject({
             gross_revenue: 60_000, delivered_revenue: 100_000, product_cost: 40_000, missing_cost_units: 1,
-            // 9,000 fee - 4,000 paid by customers + 3,000 returned parcels + 1,000 typed bill.
-            delivery_cost: 9_000, refund_value: 5_000, expenses: 12_000, marketing_cost: 10_000, salaries: 7_000,
-            gross_profit: 60_000, net_profit: 27_000, margin_pct: 27,
+            // 9,000 fee - 4,000 paid by customers + 1,000 typed bill; the customer pays the 5,000 on returned parcels.
+            delivery_cost: 6_000, refund_value: 5_000, expenses: 12_000, marketing_cost: 10_000, salaries: 7_000,
+            gross_profit: 60_000, net_profit: 30_000, margin_pct: 30,
         });
         expect(o.delivered_revenue - o.product_cost - o.delivery_cost - o.refund_value - o.expenses - o.salaries).toBe(o.net_profit);
-        expect(o.series.reduce((sum, b) => sum + b.profit, 0)).toBe(27_000);
+        expect(o.series.reduce((sum, b) => sum + b.profit, 0)).toBe(30_000);
         expect(o.series.find((b) => b.bucket === "2026-10-11")).toMatchObject({ delivered_revenue: 100_000, salaries: 7_000 });
         expect(o.series.find((b) => b.bucket === "2026-10-10")).toMatchObject({ revenue: 60_000, profit: 0 });
     });
@@ -74,7 +74,7 @@ describe("useFinanceOverview profit", () => {
             useFinanceOverview([], [], { current: null, previous: month("2026-09-10") }, interval, prevInterval, "day"),
         );
         expect(result.current.net_profit).toBe(0);
-        expect(result.current.prev_net_profit).toBe(27_000);
+        expect(result.current.prev_net_profit).toBe(30_000);
     });
 
     it("takes an order's discount off its products and keeps the frozen cost", () => {

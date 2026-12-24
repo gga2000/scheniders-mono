@@ -14,6 +14,7 @@ import { en as guideEn } from "@/lib/i18n-guide";
 import { en as computerSetupEn } from "@/lib/i18n-computer-setup";
 import { en as androidAppEn } from "@/lib/i18n-android-app";
 import { en as manyItemsEn } from "@/lib/i18n-many-items";
+import { en as connectionEn } from "@/lib/i18n-connection";
 import { en as financeSummaryEn } from "@/lib/i18n-finance-summary";
 import { en as financeAdvancedEn } from "@/lib/i18n-finance-advanced";
 import { en as reportsSummaryEn } from "@/lib/i18n-reports-summary";
@@ -45,6 +46,7 @@ export const en: Record<string, string> = {
     ...computerSetupEn,
     ...androidAppEn,
     ...manyItemsEn,
+    ...connectionEn,
     ...financeSummaryEn,
     ...financeAdvancedEn,
     ...reportsSummaryEn,

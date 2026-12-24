@@ -34,6 +34,12 @@ export interface AuthContextType {
     isLoading: boolean;
     profileLoaded: boolean;
     profileMissing: boolean; // signed in, but no user_profiles row (unprovisioned / not invited)
+    /**
+     * The server could not be asked who this user is (no answer, or a failed
+     * read). The app then runs on what the device remembers, or shows the
+     * connection screen when it remembers nothing, and keeps asking.
+     */
+    connectionLost: boolean;
     clientReady: boolean; // Supabase client's internal session ready (not just React state)
     signIn: (email: string, password: string, captchaToken?: string) => Promise<{ error: AuthError | null }>;
     signOut: () => Promise<void>;
