@@ -5,6 +5,8 @@ import { DeliverySlotChip } from "./delivery-slot-chip";
 import { GiftChip } from "./gift-chip";
 import { OfferChip } from "./offer-chip";
 import { TakeChip } from "./take-chip";
+import { SelfConfirmedChip } from "./self-confirmed-chip";
+import { ShopperRequestChip } from "./shopper-request-chip";
 import { AbandonedCartBadge } from "@/components/orders/abandoned-cart-badge";
 import { AbandonedCartAccent } from "@/components/orders/abandoned-cart-accent";
 
@@ -120,6 +122,8 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                         <GiftChip isGift={order.is_gift} className="px-1.5" />
                         <OfferChip items={order.items} className="px-1.5" />
                         <TakeChip kind={order.take_kind} className="px-1.5" />
+                        <SelfConfirmedChip order={order} className="px-1.5" />
+                        <ShopperRequestChip request={order.shopper_request} className="px-1.5" />
                         {isUrgent && <Flame className="w-3 h-3 text-red-500 animate-pulse ml-auto" />}
                         {isHighPriority && !isUrgent && <Flag className="w-3 h-3 text-amber-600 ml-auto" />}
                     </div>

@@ -8,7 +8,7 @@
 import {
     Bell, Bot, Check, Clock, Plus, Package, RefreshCw,
     AtSign, X, Loader2, Layers, BellMinus, PackageX, Truck, Wallet, Star, Users,
-    TimerReset, ChevronDown, LifeBuoy,
+    TimerReset, ChevronDown, LifeBuoy, MessageSquareWarning,
 } from "lucide-react";
 import { useState } from "react";
 import { format, formatDistanceToNowStrict } from "date-fns";
@@ -16,6 +16,7 @@ import { enUS as enLocale } from "date-fns/locale";
 import { arIQ as arLocale } from "@/lib/date-fns-iraqi";
 import type { FeedNotification } from "@/hooks/use-notification-feed";
 import type { FeedGroup, FeedSection } from "@/lib/notification-feed-sections";
+import { SHOPPER_ACTOR } from "@/lib/order-edit";
 import { cn } from "@/lib/utils";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { isSystemActor } from "@/lib/order-format-utils";
@@ -94,6 +95,7 @@ export function NotificationFeedList({
         if (isPrime(n)) return t("prime.page.title");
         if (n.category === "support") return t("support.title");
         const name = n.actor_name;
+        if (name === SHOPPER_ACTOR) return t("notifications.actorStoreCustomer");
         if (!isAutomation(name)) return name ?? "";
         // The bot's own moves (it asked, the customer answered) read as WhatsApp's.
         const to = n.type === "order.status_changed" ? newStatus(n) : null;
@@ -136,6 +138,8 @@ export function NotificationFeedList({
                 return <LifeBuoy className="w-4 h-4 text-emerald-500" />;
         }
         switch (n.type) {
+            case "order.shopper_request":
+                return <MessageSquareWarning className="w-4 h-4 text-rose-500" />;
             case "order.sla_breached":
                 return <TimerReset className="w-4 h-4 text-rose-500" />;
             case "order.status_changed":

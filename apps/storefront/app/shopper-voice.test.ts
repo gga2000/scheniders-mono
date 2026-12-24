@@ -39,6 +39,8 @@ const FILES = [
   "app/api/newsletter/route.ts",
   "lib/tenant-order-gate.ts",
   "lib/coupon-limits.ts",
+  // The shopper's own order page.
+  "components/order-page/strings.ts",
 ] as const;
 
 /** The sections a shopper fills in to order, sign up and track, by their
@@ -56,9 +58,11 @@ const FORMS = [
   "pdp_direct_order.client.tsx",
   "pdp_express/strings.ts",
   "order_tracker.client.tsx",
+  "order_tracker_open_page.client.tsx",
   "track_order_lookup.client.tsx",
   "newsletter_inline.client.tsx",
   "order_confirmation_call_card.client.tsx",
+  "order_confirmation_self_confirm.client.tsx",
   // The after-order offer: its fixed lines and its default words.
   "post_purchase_offer.tsx",
   "post_purchase_offer.client.tsx",

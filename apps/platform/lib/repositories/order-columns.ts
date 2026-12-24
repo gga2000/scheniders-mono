@@ -133,7 +133,9 @@ export const ORDER_READ_COLUMNS = `
   take_kind,
   taken_by,
   prime_district,
-  courier_name
+  courier_name,
+  self_confirmed_at,
+  shopper_request
 `;
 
 /** ORDER_READ_COLUMNS as names, for projecting a row before it is written back. */
@@ -262,7 +264,9 @@ export const LIST_COLUMNS = `
   courier_name,
   is_reviewed,
   reviewed_at,
-  reviewed_by
+  reviewed_by,
+  self_confirmed_at,
+  shopper_request
 `.trim();
 
 /** LIST_COLUMNS as names, for projecting a row that arrived with every column. */

@@ -13,7 +13,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useOrderFieldValue } from "@/hooks/use-order-field-value";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
-import { editChanges, offerAddOn, STOREFRONT_ACTOR, type EditChange } from "@/lib/order-edit";
+import { editChanges, offerAddOn, SHOPPER_ACTOR, STOREFRONT_ACTOR, type EditChange } from "@/lib/order-edit";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import type { Order } from "@/lib/supabase";
 import { OrderStatusIcon } from "@/lib/order-status-icons";
@@ -42,7 +42,7 @@ export function isOrderLine(n: FeedNotification): n is FeedNotification & { orde
 
 /** The shopper changed it through the store (the thank-you page's offer, for now). */
 export const isShopperEdit = (n: FeedNotification) =>
-    n.type === "order.updated" && n.order?.edit?.by === STOREFRONT_ACTOR;
+    n.type === "order.updated" && (n.order?.edit?.by === STOREFRONT_ACTOR || n.order?.edit?.by === SHOPPER_ACTOR);
 
 const payloadText = (n: FeedNotification, key: string): string | null => {
     const v = n.payload[key];

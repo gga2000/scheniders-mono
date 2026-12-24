@@ -38,6 +38,13 @@ export interface ReplacementRequest {
     amount: number | null;
 }
 
+/** What the sheet opens filled with: the shopper's own ask, for staff to check. */
+export interface ReplacementStart {
+    /** Place of the piece coming back in the order's items; null when the order no longer holds it. */
+    line: number | null;
+    out: ReplacementOutItem;
+}
+
 interface ReplaceSheetProps {
     open: boolean;
     onClose: () => void;
@@ -47,6 +54,7 @@ interface ReplaceSheetProps {
     /** The store's default delivery fee for a replacement trip. */
     defaultFee: number;
     onSubmit: (request: ReplacementRequest) => Promise<{ success: boolean; error?: string }>;
+    initial?: ReplacementStart;
 }
 
 /**
@@ -54,7 +62,7 @@ interface ReplaceSheetProps {
  * pays the trip, and read what the courier does at the door. The total is a
  * preview; create_after_sale_order prices both sides itself.
  */
-export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, onSubmit }: ReplaceSheetProps) {
+export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, onSubmit, initial }: ReplaceSheetProps) {
     const isMobile = useIsMobile();
     const { t } = useLanguage();
 
@@ -73,12 +81,14 @@ export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, on
         if (!open) return;
         const only = lines.length === 1 ? lines[0] : null;
         setQuantities(only ? { [only.index]: only.remainingQuantity } : {});
-        setOutItems([]);
+        const asked = lines.find((l) => l.index === initial?.line && l.remainingQuantity > 0);
+        if (asked) setQuantities({ [asked.index]: 1 });
+        setOutItems(initial ? [initial.out] : []);
         setChargeFee(defaultFee > 0);
         setManual(null);
         setNote("");
         setError(null);
-    }, [open, lines, defaultFee]);
+    }, [open, lines, defaultFee, initial]);
 
     const selection: RefundSelection[] = lines.map((l) => ({ index: l.index, quantity: quantities[l.index] ?? 0 }));
     const preview = previewReplacement(lines, selection, outItems, defaultFee, chargeFee);

@@ -23,6 +23,7 @@ import { en as whatsappEn } from "@/lib/i18n-whatsapp";
 import { en as shipExportEn } from "@/lib/i18n-ship-export";
 import { en as bookingsEn } from "@/lib/i18n-bookings";
 import { en as notificationCenterEn } from "@/lib/i18n-notification-center";
+import { en as shopperOrderPageEn } from "@/lib/i18n-shopper-order-page";
 import { en as offersEn } from "@/lib/i18n-offers";
 import { en as offerBuilderEn } from "@/lib/i18n-offer-builder";
 import { en as offerResultsEn } from "@/lib/i18n-offer-results";
@@ -52,6 +53,7 @@ export const en: Record<string, string> = {
     ...shipExportEn,
     ...bookingsEn,
     ...notificationCenterEn,
+    ...shopperOrderPageEn,
     ...offersEn,
     ...offerBuilderEn,
     ...offerResultsEn,

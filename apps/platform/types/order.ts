@@ -1,3 +1,4 @@
+import type { ShopperRequestKind } from "@scheniders/shared/order-page";
 import type { OfferLineMark } from "@scheniders/shared";
 import type { DeliverySlot } from '@/lib/orders/delivery-slot';
 // =============================================
@@ -179,6 +180,10 @@ export interface Order {
     created_via?: "claude" | null;
     /** Stock taken in person (not a sale): who it was for. Set by the server only. */
     take_kind?: TakeKind | null;
+    /** When the shopper confirmed their own details on the store page; proves no number. Set by the database only. */
+    self_confirmed_at?: string | null;
+    /** What the shopper is waiting to hear about (order_shopper_requests), or null. Set by the database only. */
+    shopper_request?: ShopperRequestKind | null;
     /** Name of the person who took the stock; empty for samples. */
     taken_by?: string | null;
     /** Which ad the customer clicked — `source` only says which system sent the order. */

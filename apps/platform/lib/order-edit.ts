@@ -31,6 +31,8 @@ export function parseOrderEdit(raw: unknown): OrderEdit | null {
 
 /** The history's name for the shopper's own change through the store (order_source_actor_label('storefront')). */
 export const STOREFRONT_ACTOR = "Storefront";
+/** The shopper on their own order page (the shopper_* functions of migration 20261224161000). */
+export const SHOPPER_ACTOR = "Customer";
 
 /** "فيوجن ×2، انفوي" → Map { فيوجن → 2, انفوي → 1 }. */
 export function parseItemsText(text: unknown): Map<string, number> {
