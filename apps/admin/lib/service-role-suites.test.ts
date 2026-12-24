@@ -19,21 +19,32 @@ const SUITES_DIR = path.join(ROOT, "tests/behaviour");
 /** The first migration this rule reads. */
 const CHECKED_FROM = "20261216000000";
 
-/** Called by the merchant app as the signed-in merchant, never by the admin app; tried that way in support-view.test.sql. */
-const MERCHANT_APP = new Set(["shield_report_wrong"]);
+/** Never called by the admin app. shield_report_wrong runs as the signed-in merchant in support-view.test.sql. */
+const MERCHANT_APP = new Set([
+  "shield_report_wrong",
+  // Called by a signed-in member; tried in order-money, payroll, products-sold and price-test-report.test.sql.
+  "merge_orders_atomic", "split_order_atomic", "payroll_order_facts", "run_payroll", "void_payroll", "get_product_sales", "price_test_report",
+  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll and public-stats.test.sql).
+  "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats",
+]);
 
 const SET_ROLE = /set\s+local\s+role\s+service_role/i;
 
 function newFunctions(): { file: string; name: string }[] {
-  return readdirSync(MIGRATIONS_DIR)
+  const files = readdirSync(MIGRATIONS_DIR)
     .filter((name) => /^\d{14}_.*\.sql$/.test(name) && name >= CHECKED_FROM)
     .sort()
-    .flatMap((file) => {
-      const sql = readFileSync(path.join(MIGRATIONS_DIR, file), "utf8").replace(/--[^\n]*/g, "");
+    .map((file) => ({ file, sql: readFileSync(path.join(MIGRATIONS_DIR, file), "utf8").replace(/--[^\n]*/g, "") }));
+  // A function a later migration dropped and nothing made again is gone.
+  const droppedAfter = (name: string, file: string) =>
+    files.some((f) => f.file > file && new RegExp(`drop\\s+function\\s+(?:if\\s+exists\\s+)?(?:public\\.)?${name}\\s*\\(`, "i").test(f.sql)
+      && !new RegExp(`create\\s+(?:or\\s+replace\\s+)?function\\s+(?:public\\.)?${name}\\s*\\(`, "i").test(f.sql));
+  return files
+    .flatMap(({ file, sql }) => {
       return [...sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?"?(\w+)"?\s*\(([\s\S]*?)returns\s+(\w+)/gi)]
         .filter((m) => !["trigger", "event_trigger"].includes(m[3]?.toLowerCase() ?? ""))
         .map((m) => ({ file, name: m[1]?.toLowerCase() ?? "" }))
-        .filter(({ name }) => !MERCHANT_APP.has(name));
+        .filter(({ name }) => !MERCHANT_APP.has(name) && !droppedAfter(name, file));
     });
 }
 

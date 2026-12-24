@@ -17,7 +17,7 @@ BEGIN
 END $$;
 
 -- Shop T imported receipt R. Orders as the import left them:
---   O1 in_transit -> delivered, price 30000 -> 25000 (PDF price), flagged.
+--   O1 in_transit -> delivered, price 30000 -> 25000 (PDF price) with the 5000 recorded as discount, flagged.
 --   O2 in_transit -> delivered, then a person moved it to returned (changed since).
 --   O3 row failed (never written).  O4 row skipped.
 --   O5 confirmed row whose write never ran (function stopped): still in_transit.
@@ -28,9 +28,10 @@ INSERT INTO public.orders VALUES
   ('a0000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'returned', 40000, '2026-11-14 10:00+00', false, NULL, NULL),
   ('a0000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001', 'in_transit', 50000, NULL, false, NULL, NULL),
   ('a0000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000001', 'in_transit', 60000, NULL, false, NULL, NULL);
+UPDATE public.orders SET discount_amount = 5000 WHERE id IN ('a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002');
 INSERT INTO public.delivery_import_items (tenant_id, import_id, order_id, pdf_row_number, action, previous_status, new_status, previous_values) VALUES
   ('10000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 1, 'confirmed', 'in_transit', 'delivered',
-   '{"status":"in_transit","price":30000,"delivered_at":null,"needs_attention":false,"attention_reasons":null,"delivery_note":null}'),
+   '{"status":"in_transit","price":30000,"discount_amount":0,"delivered_at":null,"needs_attention":false,"attention_reasons":null,"delivery_note":null}'),
   ('10000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 2, 'confirmed', 'in_transit', 'delivered',
    '{"status":"in_transit","delivered_at":null}'),
   ('10000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000003', 3, 'failed', 'in_transit', NULL, NULL),
@@ -52,7 +53,7 @@ CREATE TEMP TABLE result AS
 
 SELECT pg_temp.check((SELECT (r->>'restored')::int = 1 AND (r->>'changed_since')::int = 2 FROM result), 'counts: 1 restored, 2 left alone');
 SELECT pg_temp.check(
-  (SELECT status = 'in_transit' AND price = 30000 AND delivered_at IS NULL AND needs_attention = false
+  (SELECT status = 'in_transit' AND price = 30000 AND discount_amount = 0 AND delivered_at IS NULL AND needs_attention = false
           AND attention_reasons IS NULL AND delivery_note IS NULL
      FROM public.orders WHERE id = 'a0000000-0000-4000-8000-000000000001'),
   'O1 back to exactly what it was');

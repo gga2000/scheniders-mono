@@ -135,7 +135,7 @@ describe("POST /api/webhooks/interakt/send", () => {
     });
 
     it("keeps the discount's promise with the message", async () => {
-        const offer = { price_before: 25000, price_after: 22500, delivery_fee: 0, items: "[]" };
+        const offer = { order_price: 25000, order_discount: 0, delivery_fee: 0, offered_price: 22500 };
         vi.mocked(sendTemplateMessage).mockResolvedValueOnce({ success: true, messageId: "m1", offer });
         await send({ templateType: "discount", discountPercent: 10 });
         expect(db.rows("whatsapp_logs")).toMatchObject([{ payload: { templateType: "discount", offer } }]);

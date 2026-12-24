@@ -16,6 +16,7 @@ import {
     withoutAttention,
     withPrimeAttention,
 } from "@/lib/prime/status-map";
+import { finishDayPatch, primeFinishedAt } from "@/lib/prime/finish-day";
 import { PRIME_RETURNING } from "@/lib/prime/chip-state";
 import { PRIME_HANDED_BACK_STEPS } from "@/lib/prime/track";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
@@ -35,7 +36,6 @@ type TrackedRow = {
     case_id: number;
     shipment_status: string | null;
     step_code: string | null;
-    status_changed_at: string | null;
     orders: Pick<
         Order,
         | "id" | "order_id" | "customer_name" | "city" | "status" | "version" | "attention_reasons"
@@ -50,7 +50,6 @@ type NoticeSource = { orders: Pick<Order, "id" | "order_id" | "customer_name" | 
 type Applied =
     | { kind: "delivered" }
     /** Prime had finished this refund or replacement before; our order caught up now, which is no news to announce. */
-    | { kind: "closed_late" }
     | { kind: "flagged"; reason: PrimeAttentionReason }
     | { kind: "conflict" | "unchanged" | "moved" };
 
@@ -77,7 +76,7 @@ export interface PrimeSyncOutcome {
 
 /** The columns a status read needs of a tracked shipment and its order. */
 const TRACKED_SELECT =
-    "id, case_id, shipment_status, step_code, status_changed_at, orders!inner(id, order_id, customer_name, city, status, version, attention_reasons, price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer)";
+    "id, case_id, shipment_status, step_code, orders!inner(id, order_id, customer_name, city, status, version, attention_reasons, price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer)";
 
 /** What a status read did to the parcels it read. */
 type ReadCounts = Pick<PrimeSyncOutcome, "checked" | "delivered" | "flagged" | "conflicts">;
@@ -175,12 +174,16 @@ async function trackedRows(db: ServiceDb, tenantId: string, caseIds?: readonly n
     });
 }
 
-/** Our order delivered by Prime at `at`: a refund is a paid refund, never a sale. */
-function deliveredPatch(order: TrackedRow["orders"], at: string): Partial<Order> {
-    const status = resolveStatusForOrder({ is_return: order.is_return ?? false }, "delivered");
+/** Our order delivered by Prime: a refund is a paid refund, never a sale. */
+async function deliveredPatch(client: PrimeClient, row: TrackedRow, status: string | null): Promise<Partial<Order>> {
+    const order = row.orders;
+    // A sale's plain delivery is stamped by the database as it lands; the
+    // other endings are often read late, so they take Prime's own day.
+    const plain = status === "DELIVERED" && !order.is_return && !order.is_replacement;
+    const day = plain ? {} : finishDayPatch(order, await primeFinishedAt(client, row.case_id));
     return {
-        ...buildStatusUpdate(status, { changedByName: PRIME_ACTOR, keepReason: keepsReason(order) }),
-        ...(status === "refund_delivered" ? { refund_paid_at: at } : { delivered_at: at }),
+        ...buildStatusUpdate(resolveStatusForOrder(order, "delivered"), { changedByName: PRIME_ACTOR, keepReason: keepsReason(order) }),
+        ...day,
         ...clearPrimeAttention(order.attention_reasons),
     };
 }
@@ -205,8 +208,8 @@ async function readAndApply(
         for (const info of infos) {
             const row = byCase.get(info.caseid);
             if (!row) continue;
-            const applied = await applyInfo(db, tenantId, row, info, stepNames, now);
-            if (applied.kind === "delivered" || applied.kind === "closed_late") counts.delivered += 1;
+            const applied = await applyInfo(db, client, tenantId, row, info, stepNames, now);
+            if (applied.kind === "delivered") counts.delivered += 1;
             else if (applied.kind === "flagged") {
                 counts.flagged += 1;
                 await noticeParcelFlag(db, tenantId, noticeOrder(row), applied.reason);
@@ -225,6 +228,7 @@ async function readAndApply(
 
 async function applyInfo(
     db: ServiceDb,
+    client: PrimeClient,
     tenantId: string,
     row: TrackedRow,
     info: PrimeShipmentInfo,
@@ -239,16 +243,10 @@ async function applyInfo(
     const done = primeDeliveredAsAsked(status, info.receiptAmtIqd, order);
     const action = done ? ({ kind: "deliver" } as const) : primeStatusAction(status, step);
     const flags = order.attention_reasons ?? [];
-    // Still flagged from the read that brought this status: a person who took
-    // the order back out of "refunded" since then is not overruled.
-    const late = done && !newStatus && (flags.includes("delivery_partial_delivery") || flags.includes("delivery_price_changed"));
-    if (!newStatus && step === row.step_code && !late) return { kind: "unchanged" };
+    if (!newStatus && step === row.step_code) return { kind: "unchanged" };
 
-    // Prime reports no time of its own: a parcel moved when a read first saw it.
-    const changedAt = newStatus || step !== row.step_code ? now : row.status_changed_at;
     let result: Applied = { kind: "moved" };
-    if (late) result = { kind: "closed_late" };
-    else if (newStatus && action.kind === "deliver") result = { kind: "delivered" };
+    if (newStatus && action.kind === "deliver") result = { kind: "delivered" };
     else if (action.kind === "flag") {
         const before = primeStatusAction(row.shipment_status, row.step_code);
         const sameReason = before.kind === "flag" && before.reason === action.reason;
@@ -257,8 +255,8 @@ async function applyInfo(
     }
 
     let patch: Partial<Order> | null = null;
-    if (result.kind === "delivered" || result.kind === "closed_late") {
-        patch = deliveredPatch(order, (late ? row.status_changed_at : null) ?? now);
+    if (result.kind === "delivered") {
+        patch = await deliveredPatch(client, row, status);
     } else if (result.kind === "flagged") {
         patch = { needs_attention: true, attention_reasons: withPrimeAttention(order.attention_reasons, result.reason) };
     }
@@ -284,7 +282,7 @@ async function applyInfo(
             shipment_charge: info.shipmentCharge ?? null,
             // What we sent stays until Prime reports its own amount.
             ...(typeof info.receiptAmtIqd === "number" ? { receipt_amount_iqd: info.receiptAmtIqd } : {}),
-            status_changed_at: changedAt,
+            status_changed_at: now,
             // Announced with the next "delivered" line (announcePrimeDeliveries).
             ...(result.kind === "delivered" ? { delivery_unannounced: true } : {}),
         })

@@ -91,3 +91,16 @@ describe("POST /api/webhooks/interakt", () => {
         expect((await post({}, "legacy-secreT")).status).toBe(401);
     });
 });
+
+describe("«تأكيد بالخصم» (audit OR-1)", () => {
+    it("confirms at the price the offer quoted", async () => {
+        Object.assign(find(ORDER), { price: 40000, discount_amount: 0, delivery_fee: 5000, payment_status: "cod" });
+        db.rows("whatsapp_logs").push({
+            direction: "outbound", status: "sent", tenant_id: SHOP_A, order_uuid: ORDER, interakt_message_id: "m1", created_at: "2026-12-20T10:00:00Z",
+            payload: { offer: { order_price: 40000, order_discount: 0, delivery_fee: 5000, offered_price: 36000 } },
+        });
+        const res = await post(press("تأكيد بالخصم", ORDER));
+        expect(await res.json()).toMatchObject({ success: true, new_status: "confirmed" });
+        expect(find(ORDER)).toMatchObject({ status: "confirmed", price: 36000, discount_amount: 4000 });
+    });
+});

@@ -36,6 +36,6 @@ describe("refusalMessage", () => {
   });
 
   it("drops what it cannot read", () => {
-    expect(readOrderRefusal({ issues: [{ reason: "price_changed" }, 4], totalChanged: { total: "x" } })).toEqual({ issues: [], paused: false });
+    expect(readOrderRefusal({ issues: [{ reason: "price_changed" }, 4], totalChanged: { total: "x" } })).toEqual({ issues: [], pointsRefused: false, paused: false });
   });
 });

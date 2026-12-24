@@ -116,7 +116,10 @@ export function PlansView({
     <div className="space-y-5 pb-24">
       <PageHead
         title={t("Plans and prices", "الخطط والأسعار")}
-        note={t("What each plan costs and holds. A new price reaches each shop at its next renewal.", "شكد تكلف كل خطة وشنو بيها. السعر الجديد يوصل كل متجر بتجديده الجاي.")}
+        note={t(
+          "What each plan costs and holds. A new price reaches each shop at its next renewal. The landing page's prices are typed by hand: change them there too.",
+          "شكد تكلف كل خطة وشنو بيها. السعر الجديد يوصل كل متجر بتجديده الجاي. أسعار صفحة الهبوط مكتوبة بالإيد: غيّرها هناك هم.",
+        )}
       >
         <ToneChip tone="violet" icon={Lock}>
           {t("Only Ali", "بس علي")}

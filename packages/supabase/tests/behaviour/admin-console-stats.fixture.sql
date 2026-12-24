@@ -68,6 +68,7 @@ CREATE TABLE public.wallet_transactions (
     balance_after_iqd numeric NOT NULL,
     description text,
     reference_id text,
+    payment_method text,
     created_by uuid,
     created_at timestamptz NOT NULL DEFAULT now(),
     -- Free days staff give are gift rows (20261129225951_free_days_gift_rows).
@@ -90,6 +91,14 @@ CREATE TABLE public.wallet_transactions (
 );
 CREATE UNIQUE INDEX uq_wallet_tx_gift ON public.wallet_transactions (reference_id) WHERE type = 'gift';
 ALTER TABLE public.wallet_transactions ENABLE ROW LEVEL SECURITY;
+
+-- The receipts admin_money_in_facts reads a receipt top-up's own figure from.
+CREATE TABLE public.wallet_topup_requests (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
+    amount_iqd integer NOT NULL
+);
+ALTER TABLE public.wallet_topup_requests ENABLE ROW LEVEL SECURITY;
 
 -- tenants.is_demo (Fermi B13): the demo store is never charged, never sends.
 ALTER TABLE public.tenants ADD COLUMN is_demo boolean NOT NULL DEFAULT false;

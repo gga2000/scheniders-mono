@@ -120,6 +120,11 @@ export function primePaidButNotDelivered(row: Pick<PrimeStatementRow, "primeColl
     return row.primeCollect > 0 && row.ours !== null && NOT_DELIVERED.has(row.ours.status);
 }
 
+/** Whether approving the payment closes this parcel's order: it matched and the order is still open or not yet paid. */
+export function primeRowClosable(row: Pick<PrimeStatementRow, "kind" | "ours">): boolean {
+    return row.kind === "match" && (row.ours?.status === "in_transit" || row.ours?.status === "delivered");
+}
+
 type RowMoney = Pick<PrimeStatementRow, "primeCollect" | "primeFee" | "ours">;
 
 /** Prime collected another amount than our books expect for this parcel (the 1 IQD placeholder of a parcel that pays the customer is no amount). */
@@ -136,5 +141,5 @@ export function primeFeeDiffers(row: RowMoney): boolean {
 
 /** How many orders approving this statement closes: its matched parcels whose order is still open. */
 export function primeClosableCount(rows: readonly Pick<PrimeStatementRow, "kind" | "ours">[]): number {
-    return rows.filter((r) => r.kind === "match" && (r.ours?.status === "delivered" || r.ours?.status === "in_transit")).length;
+    return rows.filter(primeRowClosable).length;
 }

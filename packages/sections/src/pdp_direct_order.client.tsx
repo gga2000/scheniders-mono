@@ -224,6 +224,13 @@ export const STRINGS = {
   orderReceived: { en: "Order received!", ar: "طلبك وصلنا!", ku: "داواکارییەکەت گەیشت!" },
   /** The single same-key resend after an unanswered attempt. */
   checkingOrder: { en: "Checking your order…", ar: "دا نتأكد من طلبك…", ku: "داواکارییەکەت دەپشکنین…" },
+  /** The points could not pay for the discount any more (spent on another
+   *  order): they come off, the total above is the new one. */
+  errPointsChanged: {
+    en: "Your points changed and no longer cover this discount, so we took it off. Check the new total and confirm again.",
+    ar: "نقاطك تغيّرت وما تكفي للخصم، فانشال الخصم. راجع المجموع الجديد وأكّد الطلب مرة ثانية.",
+    ku: "خاڵەکانت گۆڕان و بەشی ئەم داشکاندنە ناکەن، بۆیە لامانبرد. کۆی نوێ ببینە و دووبارە پشتڕاستی بکەرەوە.",
+  },
   /** Neither attempt was answered — the order may or may not exist. */
   orderUnconfirmed: {
     en: "We couldn't confirm your order went through. Send the same order on WhatsApp and we'll place it for you.",
@@ -1252,8 +1259,9 @@ export function PdpDirectOrderRender({
     // issues the corrected re-submit is a fresh order, so retire the
     // idempotency key — in the draft too (mirrors checkout_form).
     const refusal = readOrderRefusal(outcome.data);
-    const { issues, totalChanged } = refusal;
-    if (issues.length > 0) {
+    const { issues, pointsRefused, totalChanged } = refusal;
+    if (pointsRefused) setRedeemPoints(0);
+    if (issues.length > 0 || pointsRefused) {
       orderKeyRef.current = null;
       writeOrderDraft(ctx.tenant.id, product.id, { form, orderKey: null });
     }
@@ -1279,6 +1287,8 @@ export function PdpDirectOrderRender({
       setBumpAccepted(false);
       setEndedAddOn(acceptedBump.product.id);
       setErrorMsg(s("addOnEnded"));
+    } else if (pointsRefused) {
+      setErrorMsg(s("errPointsChanged"));
     } else {
       if (totalChanged) setAgreed(totalChanged);
       setErrorMsg(refusalMessage(refusal, locale) ?? s("errGeneric"));

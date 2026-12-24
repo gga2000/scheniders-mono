@@ -25,7 +25,6 @@ vi.mock("@/lib/supabase-server", async () => {
     return { createSupabaseServiceClient: () => db.client() };
 });
 
-import { offerItemsKey } from "@/lib/interakt-offer";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { POST } from "./route";
 
@@ -226,10 +225,10 @@ describe("one number, several shops (D1)", () => {
 });
 
 describe("«تأكيد بالخصم» (D2)", () => {
-    const offer = (values: MemoryRow = {}) => ({ price_before: 29750, price_after: 26775, delivery_fee: 0, items: offerItemsKey(ITEMS), ...values });
-    const sentDiscount = (payload: MemoryRow, at = "2026-12-20T10:00:00Z") =>
-        db.rows("whatsapp_logs").push({ direction: "outbound", status: "sent", tenant_id: HOME, order_uuid: ORDER, template_name: "order_discount_offer_v3", created_at: at, payload });
-    const accept = () => post(press("تأكيد بالخصم"));
+    const offer = (values: MemoryRow = {}) => ({ order_price: 29750, order_discount: 0, delivery_fee: 0, offered_price: 26775, ...values });
+    const sentDiscount = (payload: MemoryRow, messageId: string | null = null) =>
+        db.rows("whatsapp_logs").push({ direction: "outbound", status: "sent", tenant_id: HOME, order_uuid: ORDER, template_name: "order_discount_offer_v3", interakt_message_id: messageId, created_at: "2026-12-20T10:00:00Z", payload });
+    const accept = (messageId: string | null = null) => post(press("تأكيد بالخصم", ORDER, messageId));
 
     beforeEach(() => {
         shopAddress(HOME, "internal");
@@ -245,16 +244,32 @@ describe("«تأكيد بالخصم» (D2)", () => {
 
     it("adds to a discount the order already had", async () => {
         Object.assign(find(), { discount_amount: 1000 });
-        sentDiscount({ offer: offer() });
+        sentDiscount({ offer: offer({ order_discount: 1000 }) });
         await accept();
         expect(find()).toMatchObject({ price: 26775, discount_amount: 3975 });
     });
 
-    it("uses the discount message sent last", async () => {
-        sentDiscount({ offer: offer() }, "2026-12-20T10:00:00Z");
-        sentDiscount({ offer: offer({ price_after: 25000 }) }, "2026-12-21T10:00:00Z");
+    it("honours the message the customer pressed, not the newest one", async () => {
+        sentDiscount({ offer: offer() }, "first");
+        sentDiscount({ offer: offer({ offered_price: 25000 }) }, "second");
+        await accept("first");
+        expect(find()).toMatchObject({ price: 26775, needs_attention: false });
+    });
+
+    it("asks staff when two prices went out and the press does not say which", async () => {
+        sentDiscount({ offer: offer() }, "first");
+        sentDiscount({ offer: offer({ offered_price: 25000 }) }, "second");
         await accept();
-        expect(find().price).toBe(25000);
+        expect(find()).toMatchObject({ status: "confirmed", price: 29750, attention_reasons: ["reply_discount_check"] });
+    });
+
+    it("a later press says nothing new after staff changed the order", async () => {
+        sentDiscount({ offer: offer() });
+        await accept();
+        Object.assign(find(), { price: 56775 });
+        db.rows("whatsapp_logs").filter((r) => r.direction === "inbound").forEach((r) => { r.created_at = "2026-12-20T11:00:00Z"; });
+        await accept("another-press");
+        expect(find()).toMatchObject({ price: 56775, needs_attention: false });
     });
 
     it("a second press never takes the discount off twice", async () => {

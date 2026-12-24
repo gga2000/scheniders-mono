@@ -14,11 +14,11 @@ import { env, providerBaseUrls } from "./env";
 import type { Order } from "@/types/order";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
-import { discountOfferOf, type DiscountOffer } from "@/lib/interakt-offer";
 import { computeCodAmount, isPrepaid } from "@/lib/order-money";
-import { discountedPriceText } from "@/lib/whatsapp-message-text";
+import { discountedPriceText, offeredPrice, offerTotal } from "@/lib/whatsapp-message-text";
+import type { WhatsAppOfferQuote } from "@/lib/whatsapp-offer";
 import { SHOP_DAILY_CAP_REACHED, SHOP_DEMO_NOT_SENT, takeDailySendSlot, whatsappSendRefusal } from "@/lib/whatsapp-wallet";
-import { giftPaidBySender, maskIraqiMobile, normalizeIraqiMobile, resolveShopIdentity } from "@scheniders/shared";
+import { giftPaidBySender, lineQuantityText, maskIraqiMobile, normalizeIraqiMobile, resolveShopIdentity, soldBy } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { ORDER_TEMPLATES, WHATSAPP_TEMPLATES, type PlatformWhatsAppTemplate, type WhatsAppCategory, type WhatsAppTemplate } from "@scheniders/shared/whatsapp-templates";
 import { CUSTOM_TEMPLATE_LANGUAGE, customTemplateVariables, type CustomTemplateField } from "@scheniders/shared/whatsapp-custom-templates";
@@ -125,8 +125,12 @@ export interface SendTemplateResult {
      * shop's paid custom one. Callers log it in whatsapp_logs.template_name.
      */
     templateName?: string;
-    /** A discount message's promise. Callers log it (payload.offer) so accepting it can be honoured. */
-    offer?: DiscountOffer;
+    /**
+     * The price a discount message quoted. Callers log it in
+     * whatsapp_logs.payload.offer: a tap on «تأكيد بالخصم» applies exactly
+     * that price (lib/whatsapp-offer).
+     */
+    offer?: WhatsAppOfferQuote;
 }
 
 // =============================================
@@ -269,26 +273,29 @@ function doorAmountText(order: Order): string {
 }
 
 /**
- * The total the staff alert quotes: a storefront order's price plus the
- * delivery fee it carries from checkout; `price` alone for any other source.
+ * The total the staff alert quotes: the items after the discount plus the
+ * delivery, the number the customer was told (audit OR-3), paid already or not.
  */
 function staffAlertTotal(order: Order): number {
-    if (order.source !== "storefront") return order.price;
-    const price = Number(order.price) || 0;
-    const deliveryFee = Number(order.delivery_fee) || 0;
-    return Math.max(0, Math.round(price + deliveryFee));
+    return offerTotal(Number(order.price) || 0, order.delivery_fee);
+}
+
+/** «عطر», «عطر × 2», or «لوز 750 غم» for a line sold by an amount. */
+function itemsText(order: Order): string {
+    return mergeOrderItems(order.items)
+        .map((item) => {
+            const name = productText(item.name);
+            if (soldBy(item)) return `${name} ${lineQuantityText(item, "ar")}`;
+            return item.quantity > 1 ? `${name} × ${item.quantity}` : name;
+        })
+        .join("، ");
 }
 
 function getOrderHelpers(order: Order, overridePhone?: string) {
     const targetPhone = overridePhone || order.phone;
     const { countryCode, phoneNumber } = formatPhoneForInterakt(targetPhone);
 
-    const itemsList = mergeOrderItems(order.items)
-        .map((item) => {
-            const name = productText(item.name);
-            return item.quantity > 1 ? `${name} × ${item.quantity}` : name;
-        })
-        .join("، ");
+    const itemsList = itemsText(order);
 
     // The v3 templates are Arabic, so amounts read the Arabic way: "25,000 د.ع".
     const doorTotal = doorAmountText(order);
@@ -483,7 +490,7 @@ function buildReminderBody(order: Order, store: StoreContact, overridePhone?: st
 function buildDiscountBody(order: Order, store: StoreContact, discountPercent: number, overridePhone?: string, customPrice?: number): InteraktTemplateBody {
     const h = getOrderHelpers(order, overridePhone);
 
-    const discountedPrice = discountedPriceText(order.price, discountPercent, customPrice, order.delivery_fee);
+    const discountedPrice = discountedPriceText({ price: order.price, deliveryFee: order.delivery_fee, percent: discountPercent, customPrice });
 
     return {
         countryCode: h.countryCode,
@@ -568,7 +575,7 @@ export function orderTemplateValues(
         total: h.doorTotal,
         store_whatsapp: store.whatsapp,
         discount: `${discountPercent}%`,
-        discounted_price: discountedPriceText(order.price, discountPercent, customPrice, order.delivery_fee),
+        discounted_price: discountedPriceText({ price: order.price, deliveryFee: order.delivery_fee, percent: discountPercent, customPrice }),
     };
 }
 
@@ -697,8 +704,16 @@ export async function sendTemplateMessage(
     console.log(
         `[Interakt] Sending template "${templateName}" to ${maskIraqiMobile(body.phoneNumber) ?? "unknown"} for order ${order.order_id}`
     );
-    const offer = templateType === "discount" ? discountOfferOf(order, discountPercent || DEFAULT_DISCOUNT_PERCENT, customPrice) : undefined;
-    return { ...(await postTemplate(apiKey, body, order.order_id)), templateName, ...(offer ? { offer } : {}) };
+    const result = await postTemplate(apiKey, body, order.order_id);
+    if (templateType !== "discount") return { ...result, templateName };
+    const percent = discountPercent || DEFAULT_DISCOUNT_PERCENT;
+    const offer: WhatsAppOfferQuote = {
+        order_price: order.price,
+        order_discount: order.discount_amount ?? 0,
+        delivery_fee: order.delivery_fee ?? 0,
+        offered_price: offeredPrice(order.price, percent, customPrice),
+    };
+    return { ...result, templateName, offer };
 }
 
 /**
@@ -888,9 +903,7 @@ export async function sendPlatformTemplate(input: PlatformTemplateInput): Promis
 function buildStaffAlertBody(order: Order, staffPhone: string): InteraktTemplateBody {
     const { countryCode, phoneNumber } = formatPhoneForInterakt(staffPhone);
 
-    const itemsList = mergeOrderItems(order.items)
-        .map((item) => (item.quantity > 1 ? `${productText(item.name)} × ${item.quantity}` : productText(item.name)))
-        .join("، ");
+    const itemsList = itemsText(order);
 
     const totalPrice = `IQD ${staffAlertTotal(order).toLocaleString("en-US")}`;
     const addressParts = [order.city || order.governorate_code, order.address_details].filter(Boolean);

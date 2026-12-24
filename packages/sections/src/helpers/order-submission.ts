@@ -67,6 +67,8 @@ export interface OrderRefusal {
   /** The order costs more than the button showed; nothing was placed. */
   totalChanged?: ChangedTotal;
   couponRefused?: "used_by_phone" | "used_up";
+  /** The points the shopper used are no longer there. */
+  pointsRefused: boolean;
   /** The store takes no orders right now. */
   paused: boolean;
   storeWhatsapp?: string;
@@ -93,9 +95,10 @@ function readIssue(v: unknown): CheckoutIssue[] {
 }
 
 export function readOrderRefusal(data: unknown): OrderRefusal {
-  if (!isRecord(data)) return { issues: [], paused: false };
+  if (!isRecord(data)) return { issues: [], pointsRefused: false, paused: false };
   const refusal: OrderRefusal = {
     issues: Array.isArray(data.issues) ? data.issues.flatMap(readIssue) : [],
+    pointsRefused: data.pointsRefused === true,
     paused: data.paused === true,
   };
   if (typeof data.error === "string" && data.error) refusal.error = data.error;

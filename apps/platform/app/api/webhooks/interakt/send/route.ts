@@ -200,6 +200,7 @@ async function handlePost(request: NextRequest) {
                     templateType,
                     discountPercent,
                     customPrice,
+                    // What the customer was promised; a tap applies exactly this.
                     offer: result.offer,
                     error: result.error,
                     statusCode: result.statusCode,

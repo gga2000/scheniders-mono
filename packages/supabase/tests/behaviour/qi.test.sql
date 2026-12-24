@@ -62,7 +62,7 @@ RETURNS jsonb LANGUAGE sql AS $$
 $$;
 
 -- Store T (active, plan starter 9,000/month), store U (trial), store V (internal).
-INSERT INTO public.plan_limits VALUES ('starter', 9000);
+INSERT INTO public.plan_limits (plan, base_price_iqd, extra_member_price_iqd) VALUES ('starter', 9000, NULL), ('growth', 25000, 5000);
 INSERT INTO public.tenants (id, status, plan) VALUES
   ('10000000-0000-4000-8000-000000000001', 'active', 'starter'),
   ('10000000-0000-4000-8000-000000000002', 'trial', 'starter'),
@@ -234,6 +234,13 @@ UPDATE public.wallet SET balance_iqd = 6000 WHERE tenant_id = '10000000-0000-400
 SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.qi_auto_refill_due()), 'enough money, nobody due');
 UPDATE public.subscriptions SET current_period_end = now() + interval '10 hours' WHERE tenant_id = '10000000-0000-4000-8000-000000000001';
 SELECT pg_temp.check((SELECT amount_iqd FROM public.qi_auto_refill_due()) = 25000, 'due when 6,000 cannot pay 9,000 + keep 5,000');
+-- A move to Team waits, with one extra member bought: the renewal takes 30,000.
+UPDATE public.subscriptions SET pending_plan = 'growth' WHERE tenant_id = '10000000-0000-4000-8000-000000000001';
+INSERT INTO public.tenant_addons (tenant_id, kind, quantity) VALUES ('10000000-0000-4000-8000-000000000001', 'extra_member', 1);
+SELECT pg_temp.check((SELECT amount_iqd FROM public.qi_auto_refill_due()) = 29000,
+  'the refill covers the waiting plan and its add-ons, 30,000 + keep 5,000, from 6,000');
+DELETE FROM public.tenant_addons WHERE tenant_id = '10000000-0000-4000-8000-000000000001';
+UPDATE public.subscriptions SET pending_plan = NULL WHERE tenant_id = '10000000-0000-4000-8000-000000000001';
 UPDATE public.wallet SET balance_iqd = -10000 WHERE tenant_id = '10000000-0000-4000-8000-000000000001';
 UPDATE public.qi_saved_cards SET refill_amount_iqd = 5000 WHERE tenant_id = '10000000-0000-4000-8000-000000000001';
 SELECT pg_temp.check((SELECT amount_iqd FROM public.qi_auto_refill_due()) = 24000,
@@ -344,3 +351,9 @@ SELECT pg_temp.check((SELECT count(*) = 1 AND bool_and(description = 'Auto refil
 SELECT pg_temp.check((SELECT failures = 0 FROM public.qi_saved_cards WHERE tenant_id = '10000000-0000-4000-8000-000000000001'), 'paid refill clears the count');
 SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.qi_auto_refill_due()), 'just refilled: not due again');
 SELECT pg_temp.check((public.start_qi_auto_refill('10000000-0000-4000-8000-000000000001'))->>'error' = 'not_due', 'and cannot be started again');
+
+-- As the refill job calls it: with the service role's own rights.
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT count(*) FROM public.qi_auto_refill_due();
+ROLLBACK;

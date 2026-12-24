@@ -16,10 +16,12 @@ export function keepsReason(order: { is_return?: boolean | null; is_replacement?
 }
 
 /**
- * The column set a status change writes: the status, the rejection reason
- * (cleared when moving to a non-rejecting status) and the actor. Shared by the
- * single-order and batched paths so they cannot drift. `delivered_at` is not
- * here: the database stamps, keeps and clears it (orders_stamp_delivered_at).
+ * The column set a status change writes: the status, the cancel time, the
+ * rejection reason (cleared when moving to a non-rejecting status) and the
+ * actor. Shared by the single-order and batched paths so they cannot drift.
+ * The sale day (delivered_at) is the database's to stamp: orders_stamp_delivered_at
+ * sets it when the order enters delivered or completed and never re-dates it
+ * between the two (audit OR-9).
  */
 export function buildStatusUpdate(status: Order["status"], ctx: StatusUpdateContext): Partial<Order> {
     const updateData: Partial<Order> = { status };

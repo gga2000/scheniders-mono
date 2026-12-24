@@ -27,9 +27,9 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
     return (
         <>
             {/* Top Row: Order ID and Control Buttons */}
-            <div className="flex items-start justify-between mb-1">
-                <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-3">
+            <div className="flex items-start justify-between mb-1 max-md:flex-col max-md:gap-3">
+                <div className="flex flex-col gap-2 max-md:w-full">
+                    <div className="flex items-center gap-3 max-md:flex-wrap">
                         <div className="relative group/id flex items-center gap-2">
                             <DialogTitle className="font-mono text-xl flex items-center gap-1.5">
                                 {order.order_id?.startsWith('CHK-') ? (
@@ -159,9 +159,10 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                         </div>
                     )}
                 </div>
-                <div className="flex flex-col gap-2">
+                {/* On a phone the controls sit under the title: beside it, Edit and Close ran off the screen. */}
+                <div className="flex flex-col gap-2 max-md:w-full">
                     {/* Control Buttons Row */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 max-md:flex-wrap max-md:[&>button]:min-h-10">
                         {/* Presence Indicators */}
                         <PresenceAvatarGroup orderId={order.id} className="mr-2 hidden sm:flex" />
 
@@ -301,7 +302,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                     {/* Close Button */}
                     <button
                         onClick={onClose}
-                        className="flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 transition-all"
+                        className="flex items-center justify-center w-8 h-8 max-md:ms-auto max-md:w-10 rounded-lg bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 transition-all"
                         aria-label={t("orders.tip.close")}
                     >
                         <X className="h-3.5 w-3.5" />
@@ -309,7 +310,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                     </div>
 
                     {/* Urgency Buttons Container */}
-                    <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-[var(--card-border)]">
+                    <div className="flex items-center gap-1.5 px-2 py-1 max-md:w-fit max-md:gap-2 max-md:[&>button]:size-10 rounded-lg bg-white border border-[var(--card-border)]">
                         {/* Priority Icons */}
                         {[
                             { value: 'normal', label: t("orderDetail.priority.normal"), icon: Minus, color: "text-gray-500 hover:bg-gray-100" },

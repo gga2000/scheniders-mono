@@ -40,6 +40,7 @@ CREATE TABLE public.orders (
     is_replacement boolean DEFAULT false,
     last_status_changed_by_name text,
     last_status_changed_by_avatar text,
+    delivered_at timestamptz,
     updated_at timestamptz DEFAULT now()
 );
 

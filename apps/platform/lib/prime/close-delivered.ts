@@ -1,7 +1,9 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { resolveStatusForOrder } from "@/lib/order-status-machine";
-import { buildStatusUpdate } from "@/lib/orders/status-update";
+import { buildStatusUpdate, keepsReason } from "@/lib/orders/status-update";
 import { primeAmountAgrees, primeDeliveredOtherwise } from "@/lib/prime/delivered-amount";
+import type { PrimeClient } from "@/lib/prime/client";
+import { finishDayPatch, primeFinishedAt } from "@/lib/prime/finish-day";
 import { actorName } from "@/lib/prime/payment-check";
 import { clearPrimeAttention } from "@/lib/prime/status-map";
 import type { Order } from "@/types/order";
@@ -9,6 +11,7 @@ import type { Order } from "@/types/order";
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 
 type Row = {
+    case_id: number;
     shipment_status: string | null;
     receipt_amount_iqd: number | null;
     orders: Pick<Order, "id" | "status" | "version" | "price" | "delivery_fee" | "payment_status" | "is_return" | "is_replacement" | "is_gift" | "payer" | "attention_reasons">;
@@ -20,12 +23,13 @@ export type PrimeCloseDeliveredResult = { ok: true; status: Order["status"] } | 
  * A person confirms an order Prime delivered in part or at another price: it
  * moves to delivered (a refund to refund_delivered). Refused while Prime's
  * amount is not the order's, so the price is put right first and the payment
- * matches later.
+ * matches later. The press can come weeks after the trip, so the order takes
+ * the day Prime finished it and the money lands in the right month.
  */
-export async function closePrimeDelivered(db: ServiceDb, tenantId: string, orderId: string, userId: string): Promise<PrimeCloseDeliveredResult> {
+export async function closePrimeDelivered(db: ServiceDb, client: PrimeClient | null, tenantId: string, orderId: string, userId: string): Promise<PrimeCloseDeliveredResult> {
     const { data, error } = await db
         .from("prime_shipments")
-        .select("shipment_status, receipt_amount_iqd, orders!inner(id, status, version, price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer, attention_reasons)")
+        .select("case_id, shipment_status, receipt_amount_iqd, orders!inner(id, status, version, price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer, attention_reasons)")
         .eq("tenant_id", tenantId)
         .eq("order_id", orderId)
         .eq("orders.tenant_id", tenantId)
@@ -42,7 +46,11 @@ export async function closePrimeDelivered(db: ServiceDb, tenantId: string, order
     const status = resolveStatusForOrder(order, "delivered");
     const { data: written, error: writeError } = await db
         .from("orders")
-        .update({ ...buildStatusUpdate(status, { changedByName: (await actorName(db, userId)) ?? undefined }), ...clearPrimeAttention(order.attention_reasons) })
+        .update({
+            ...buildStatusUpdate(status, { changedByName: (await actorName(db, userId)) ?? undefined, keepReason: keepsReason(order) }),
+            ...(client ? finishDayPatch(order, await primeFinishedAt(client, row.case_id)) : {}),
+            ...clearPrimeAttention(order.attention_reasons),
+        })
         .eq("tenant_id", tenantId)
         .eq("id", order.id)
         .eq("version", order.version)

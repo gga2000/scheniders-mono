@@ -18,7 +18,7 @@ const messageSchema = z.looseObject({
     button: z.object({ text: str }).optional().catch(undefined),
     button_reply: titled,
     interactive_reply: titled,
-    context: z.object({ callback_data: str }).optional().catch(undefined),
+    context: z.object({ callback_data: str, id: str }).optional().catch(undefined),
     meta_data: z.object({ source_data: z.object({ callback_data: str }).optional().catch(undefined) }).optional().catch(undefined),
 });
 
@@ -72,6 +72,11 @@ export function extractResponseText(data: InboundData): string | null {
 export function extractCallbackData(data: InboundData): string | null {
     const msg = data?.message;
     return msg?.context?.callback_data || msg?.meta_data?.source_data?.callback_data || null;
+}
+
+/** The ids that can name the message the customer tapped: a click carries it as its own id, a reply as its context's. */
+export function tappedMessageIds(data: InboundData): string[] {
+    return [data?.message?.context?.id, data?.message?.id].filter((id): id is string => !!id);
 }
 
 /** The customer's phone as digits, with its country code. */

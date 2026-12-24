@@ -1,4 +1,4 @@
-import { ORDER_TEMPLATES, whatsappPurposeOf } from "@scheniders/shared/whatsapp-templates";
+import { ORDER_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import { maskIraqiMobile, normalizeIraqiMobile } from "@scheniders/shared";
 import {
     acceptsDiscount,
@@ -6,10 +6,11 @@ import {
     extractPhone,
     extractResponseText,
     matchResponse,
+    tappedMessageIds,
     wantsRedelivery,
     type InteraktInbound,
 } from "@/lib/interakt-inbound";
-import { offerFromLog, settleOffer, type DiscountOffer, type OfferOrder } from "@/lib/interakt-offer";
+import { decideOffer, loadQuote, type OfferOrder } from "@/lib/whatsapp-offer";
 import { scopeAllows, type InteraktScope } from "@/lib/interakt-scope";
 import { contradictingReply, replyReasonOpen, type CustomerReplyReason } from "@/lib/orders/customer-reply-flags";
 import { formatPhoneToStandard } from "@/lib/order-utils";
@@ -44,7 +45,7 @@ type ReplyOrder = OfferOrder &
     };
 
 const REPLY_ORDER_COLUMNS =
-    "id, order_id, tenant_id, status, customer_name, city, deleted_at, is_archived, version, attention_reasons, items, price, discount_amount, delivery_fee, payment_status, is_gift, payer";
+    "id, order_id, tenant_id, status, customer_name, city, deleted_at, is_archived, version, attention_reasons, price, discount_amount, delivery_fee, payment_status, is_gift, payer, is_return, is_replacement";
 
 export interface ReplyResult {
     status: 200 | 404;
@@ -120,8 +121,14 @@ async function findReplyOrder(db: ServiceDb, payload: InteraktInbound, scope: In
 
 const messageIdOf = (payload: InteraktInbound) => payload.data?.message?.id ?? payload.data?.msg?.id ?? null;
 
-/** Whether this press or message is already on the order (Interakt delivers an event more than once). */
-async function alreadySaved(db: ServiceDb, order: ReplyOrder, payload: InteraktInbound, text: string): Promise<boolean> {
+interface SavedReply {
+    interakt_message_id: string | null;
+    created_at: string;
+    reply_text: string | null;
+}
+
+/** What this customer already answered on the order, newest first. */
+async function savedReplies(db: ServiceDb, order: ReplyOrder): Promise<SavedReply[]> {
     const { data, error } = await db
         .from("whatsapp_logs")
         .select("interakt_message_id, created_at, reply_text:payload->>reply_text")
@@ -130,11 +137,16 @@ async function alreadySaved(db: ServiceDb, order: ReplyOrder, payload: InteraktI
         .eq("direction", "inbound")
         .order("created_at", { ascending: false })
         .limit(20)
-        .returns<{ interakt_message_id: string | null; created_at: string; reply_text: string | null }[]>();
+        .returns<SavedReply[]>();
     if (error) throw new Error(`Reply read failed: ${error.message}`);
+    return data ?? [];
+}
+
+/** Whether this press or message is already on the order (Interakt delivers an event more than once). */
+function alreadySaved(replies: readonly SavedReply[], payload: InteraktInbound, text: string): boolean {
     const messageId = messageIdOf(payload);
     const words = text.slice(0, REPLY_MAX_CHARS);
-    return (data ?? []).some(
+    return replies.some(
         (r) => r.reply_text === words && ((messageId !== null && r.interakt_message_id === messageId) || Date.now() - Date.parse(r.created_at) < SAME_PRESS_MS),
     );
 }
@@ -194,27 +206,16 @@ async function ringStaff(db: ServiceDb, order: ReplyOrder, reason: CustomerReply
     if (error) console.error(`[Interakt Webhook] Staff alert failed for order ${order.order_id}:`, error.message);
 }
 
-/** The promise in the discount message last sent for this order; null when there is none to read. */
-async function lastDiscountOffer(db: ServiceDb, order: ReplyOrder): Promise<DiscountOffer | null> {
-    const { data, error } = await db
-        .from("whatsapp_logs")
-        .select("template_name, payload")
-        .eq("tenant_id", order.tenant_id)
-        .eq("order_uuid", order.id)
-        .eq("direction", "outbound")
-        .eq("status", "sent")
-        .order("created_at", { ascending: false })
-        .limit(50)
-        .returns<{ template_name: string | null; payload: unknown }[]>();
-    if (error) throw new Error(`Discount message read failed: ${error.message}`);
-    const message = (data ?? []).find((row) => whatsappPurposeOf(row.template_name) === "discount");
-    return message ? offerFromLog(message.payload) : null;
+/** What the price this press accepted does to the order as it stands (lib/whatsapp-offer). */
+async function judgeOffer(db: ServiceDb, order: ReplyOrder, payload: InteraktInbound) {
+    return decideOffer(order, await loadQuote(db, order.tenant_id, order.id, tappedMessageIds(payload.data)));
 }
 
-/** The customer accepted the discount after the order was already confirmed without it. */
-async function missedDiscount(db: ServiceDb, order: ReplyOrder, text: string): Promise<CustomerReplyReason | null> {
+/** The customer accepted the discount after the order was already confirmed without it. The first yes is the one judged: staff may edit the order after it. */
+async function missedDiscount(db: ServiceDb, order: ReplyOrder, replies: readonly SavedReply[], payload: InteraktInbound, text: string): Promise<CustomerReplyReason | null> {
     if (!acceptsDiscount(text) || !replyReasonOpen("reply_discount_check", order.status)) return null;
-    return settleOffer(order, await lastDiscountOffer(db, order)).kind === "settled" ? null : "reply_discount_check";
+    if (replies.some((r) => r.reply_text !== null && acceptsDiscount(r.reply_text))) return null;
+    return (await judgeOffer(db, order, payload)).kind === "honoured" ? null : "reply_discount_check";
 }
 
 const amount = (value: number) => value.toLocaleString("en-US");
@@ -225,11 +226,11 @@ type Answer =
     | { moved: false; order: ReplyOrder | null };
 
 /** Confirm or cancel an order that still waits for the customer. */
-async function answerOrder(db: ServiceDb, order: ReplyOrder, action: "confirmed" | "cancelled", text: string): Promise<Answer> {
+async function answerOrder(db: ServiceDb, order: ReplyOrder, action: "confirmed" | "cancelled", payload: InteraktInbound, text: string): Promise<Answer> {
     let current: ReplyOrder | null = order;
     const withOffer = action === "confirmed" && acceptsDiscount(text);
     for (let attempt = 0; attempt < MAX_TRIES && current && current.status === "contacted" && !isClosed(current); attempt += 1) {
-        const settled = withOffer ? settleOffer(current, await lastDiscountOffer(db, current)) : null;
+        const settled = withOffer ? await judgeOffer(db, current, payload) : null;
         const now = new Date().toISOString();
         // Only while the order still waits: a second press, or staff moving it on
         // since it was read, must not be overwritten. A price goes only onto the
@@ -240,8 +241,8 @@ async function answerOrder(db: ServiceDb, order: ReplyOrder, action: "confirmed"
                 status: action,
                 updated_at: now,
                 ...(action === "cancelled" ? { cancelled_at: now } : {}),
-                ...(settled?.kind === "apply" ? { price: settled.price, discount_amount: settled.discount_amount } : {}),
-                ...(settled?.kind === "check" ? (withAttention(current.attention_reasons, "reply_discount_check") ?? { needs_attention: true }) : {}),
+                ...(settled?.kind === "apply" ? settled.patch : {}),
+                ...(settled?.kind === "flag" ? (withAttention(current.attention_reasons, "reply_discount_check") ?? { needs_attention: true }) : {}),
             })
             .eq("id", current.id)
             .eq("tenant_id", current.tenant_id)
@@ -260,13 +261,13 @@ async function answerOrder(db: ServiceDb, order: ReplyOrder, action: "confirmed"
                 tenant_id: current.tenant_id,
                 notes:
                     settled?.kind === "apply"
-                        ? `الزبون أكّد بالخصم: ${amount(settled.price)} د.ع بدل ${amount(Number(current.price))} د.ع`
-                        : settled?.kind === "check"
+                        ? `الزبون أكّد بالخصم: ${amount(settled.patch.price)} د.ع بدل ${amount(Number(current.price))} د.ع`
+                        : settled?.kind === "flag"
                             ? "الزبون أكّد بالخصم، بس السعر ما تغيّر: راجعه"
                             : null,
             });
             if (historyError) console.error(`[Interakt Webhook] Status history failed for order ${current.order_id}:`, historyError.message);
-            if (settled?.kind === "check") await ringStaff(db, current, "reply_discount_check");
+            if (settled?.kind === "flag") await ringStaff(db, current, "reply_discount_check");
             return { moved: true };
         }
         current = await loadOrder(db, current.id);
@@ -301,7 +302,7 @@ export async function handleCustomerReply(
     if (!action) {
         // Signed deliveries only: an unsigned body can name any phone, and its
         // words would land on a real customer's order card.
-        if (order && ctx.signed && !(await alreadySaved(db, order, payload, text))) {
+        if (order && ctx.signed && !alreadySaved(await savedReplies(db, order), payload, text)) {
             const again = !isClosed(order) && wantsRedelivery(text) && replyReasonOpen("reply_deliver_again", order.status);
             if (again) await flagOrder(db, order, "reply_deliver_again");
             await saveReply(db, order, payload, text, { template: "customer_reply", status: ctx.typed ? "text" : "received" });
@@ -314,7 +315,7 @@ export async function handleCustomerReply(
 
     let late: ReplyOrder | null = order;
     if (order.status === "contacted" && !isClosed(order)) {
-        const answer = await answerOrder(db, order, action, text);
+        const answer = await answerOrder(db, order, action, payload, text);
         if (answer.moved) {
             try {
                 // The reply answers an order message; logged under today's name.
@@ -331,8 +332,9 @@ export async function handleCustomerReply(
     // The order had already moved on (or was trashed or archived). Staff's
     // status stands; what the customer pressed is kept, and rings when it says
     // the opposite.
-    if (late && ctx.signed && !(await alreadySaved(db, late, payload, text))) {
-        const reason = isClosed(late) ? null : (contradictingReply(action, late.status) ?? (await missedDiscount(db, late, text)));
+    const replies = late && ctx.signed ? await savedReplies(db, late) : [];
+    if (late && ctx.signed && !alreadySaved(replies, payload, text)) {
+        const reason = isClosed(late) ? null : (contradictingReply(action, late.status) ?? (await missedDiscount(db, late, replies, payload, text)));
         if (reason) await flagOrder(db, late, reason);
         await saveReply(db, late, payload, text, { template: ORDER_TEMPLATES.confirmation, status: "received" });
         if (reason) await ringStaff(db, late, reason);

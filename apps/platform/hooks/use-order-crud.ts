@@ -17,6 +17,7 @@ import { isReplayedOrder, savedOrderMatches } from "@/lib/orders/replayed-order"
 import * as orderRecords from "@/lib/orders/order-records";
 import { exportOrdersToCSV } from "@/lib/order-export-utils";
 import { calculateTotal } from "@/lib/order-utils";
+import { orderDiscount } from "@/lib/orders/order-total";
 import type { CreateOrderInput, CreateOrderResult } from "@/types/order";
 import { activityLogger } from "@/lib/activity-logger";
 import { OrderSchema } from "@/lib/schemas";
@@ -566,6 +567,9 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                 return { success: false, error: "Order not found" };
             }
 
+            // Same goods at the same price, delivery and discount. Nobody has paid
+            // for the copy yet, so the courier collects it whatever the original
+            // was paid by (audit OR-7).
             const newOrderId = `CLN - ${originalOrder.order_id} -${Date.now().toString(36).toUpperCase()} `;
 
             const clonedOrderData = {
@@ -577,11 +581,13 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                 governorate_code: originalOrder.governorate_code,
                 address_details: originalOrder.address_details,
                 price: originalOrder.price,
+                discount_amount: orderDiscount(originalOrder),
+                delivery_fee: originalOrder.delivery_fee ?? 0,
                 items: originalOrder.items,
                 notes: `Cloned from order #${originalOrder.order_id} `,
                 status: "new" as const,
                 priority: "normal" as const,
-                payment_status: originalOrder.payment_status || "cod",
+                payment_status: "cod" as const,
                 is_return: false,
                 is_replacement: false,
                 is_archived: false,
@@ -937,7 +943,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                     _changed_by: changedBy,
                 });
 
-            if (mergeError) throw mergeError;
+            if (mergeError) throw new Error(mergeError.message);
 
             const merged = mergedOrder as (Order & { merge_log_id?: string }) | null;
             const mergeLogId = merged?.merge_log_id;
@@ -1000,7 +1006,8 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
             return { success: true };
         } catch (err) {
             console.error("Error merging orders:", err);
-            const msg = err instanceof Error ? err.message : "Failed to merge orders";
+            const reason = err instanceof Error ? err.message : "Failed to merge orders";
+            const msg = reason.startsWith("merge_paid_mismatch") ? tRef.current("orders.toast.mergePaidMismatch") : reason;
             toast.error(msg);
             return { success: false, error: msg };
         }

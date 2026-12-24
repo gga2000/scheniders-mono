@@ -16,9 +16,13 @@ import {
 import { cn, formatIQD } from "@/lib/utils";
 import { formatIqdNumber } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
+import { doorCashAmounts } from "@/lib/order-money";
+import { doorPricePatch } from "@/lib/orders/order-total";
 import { getOrderStatusLabel } from "@/lib/order-status-labels";
+import { PartialSplitButton } from "./partial-split-button";
 import type { Locale } from "@/lib/i18n";
 import type { MatchedRow, MatchCategory, RowResolution, ResolutionAction } from "@/types/delivery-import";
+import { baghdadDayKey } from "@/lib/order-window";
 
 interface ImportReviewTableProps {
     matches: MatchedRow[];
@@ -35,18 +39,30 @@ interface ImportReviewTableProps {
 /**
  * Recommended action applied when an issue category is bulk-resolved.
  * Picked to be safe: mismatches trust the delivery PDF, refunds / not-found
- * default to skip (they need a human decision).
+ * default to skip (they need a human decision). A partial delivery has none:
+ * only a person knows which pieces the customer kept, and delivering it at the
+ * full price would book pieces that came back (audit OR-6).
  */
 const BULK_DEFAULT_ACTION: Partial<Record<MatchCategory, ResolutionAction>> = {
     already_delivered: "skip",
     phone_mismatch: "process_with_system_price",
     price_changed: "process_with_pdf_price",
     amount_mismatch: "process_with_pdf_price",
-    partial_delivery: "process_with_system_price",
     wrong_status: "skip",
     negative_refund: "skip",
     not_found: "skip",
 };
+
+/** The bulk action for a row; null when only a person can settle it. */
+function bulkAction(match: MatchedRow): ResolutionAction | null {
+    if (match.category === "partial_delivery") return null;
+    // The statement's cash is not the price of an order that was already paid.
+    if (match.category === "amount_mismatch" && !takesPdfPrice(match)) return "process_with_system_price";
+    return BULK_DEFAULT_ACTION[match.category] ?? "skip";
+}
+
+/** Whether the statement's amount can become the order's price (the server applies the same rule). */
+const takesPdfPrice = (match: MatchedRow) => match.order !== null && doorPricePatch(match.order, match.pdfRow.shipmentAmount) !== null;
 
 export type FilterMode = "all" | "clean" | "review" | "critical" | "handled";
 type Translate = ReturnType<typeof useLanguage>["t"];
@@ -164,6 +180,14 @@ function ResolveSection({
                         </button>
                     );
                 })}
+                {match.category === "partial_delivery" && match.order && (
+                    // The split delivers what the customer kept, so the row itself is skipped.
+                    <PartialSplitButton
+                        order={match.order}
+                        className={cn("px-3 py-1.5 text-xs font-medium rounded-lg border transition-all", defaultStyle.base)}
+                        onSplit={() => onResolve({ rowNumber: match.pdfRow.rowNumber, action: "skip", note: t("orders.toast.split") })}
+                    />
+                )}
             </div>
 
             {currentAction && (
@@ -208,15 +232,19 @@ function getResolutionOptions(
     switch (match.category) {
         case "amount_mismatch":
             return [
-                {
-                    action: "process_with_pdf_price",
-                    label: t("deliveryImport.opt.pdfPrice", { amount: formatIQD(match.pdfRow.shipmentAmount) }),
-                    description: t("deliveryImport.opt.pdfPriceDesc"),
-                },
+                ...(takesPdfPrice(match)
+                    ? [
+                          {
+                              action: "process_with_pdf_price" as const,
+                              label: t("deliveryImport.opt.pdfPrice", { amount: formatIQD(match.pdfRow.shipmentAmount) }),
+                              description: t("deliveryImport.opt.pdfPriceDesc"),
+                          },
+                      ]
+                    : []),
                 {
                     action: "process_with_system_price",
                     label: t("deliveryImport.opt.systemPrice", {
-                        amount: match.order ? formatIQD(Math.round(match.order.price)) : "—",
+                        amount: match.order ? formatIQD(doorCashAmounts(match.order).collect) : "—",
                     }),
                     description: t("deliveryImport.opt.keepPriceDesc"),
                 },
@@ -224,13 +252,17 @@ function getResolutionOptions(
             ];
         case "price_changed":
             return [
-                {
-                    action: "process_with_pdf_price",
-                    label: t("deliveryImport.opt.newPrice", {
-                        amount: formatIQD(match.pdfRow.newPrice ?? match.pdfRow.shipmentAmount),
-                    }),
-                    description: t("deliveryImport.opt.newPriceDesc"),
-                },
+                ...(takesPdfPrice(match)
+                    ? [
+                          {
+                              action: "process_with_pdf_price" as const,
+                              label: t("deliveryImport.opt.newPrice", {
+                                  amount: formatIQD(match.pdfRow.newPrice ?? match.pdfRow.shipmentAmount),
+                              }),
+                              description: t("deliveryImport.opt.newPriceDesc"),
+                          },
+                      ]
+                    : []),
                 {
                     action: "process_with_system_price",
                     label: t("deliveryImport.opt.originalPrice"),
@@ -338,10 +370,10 @@ function BulkResolveBar({
 
     const applyRecommended = (rows: MatchedRow[]) =>
         onBulkResolve(
-            rows.map((m) => ({
-                rowNumber: m.pdfRow.rowNumber,
-                action: BULK_DEFAULT_ACTION[m.category] ?? "skip",
-            }))
+            rows.flatMap((m) => {
+                const action = bulkAction(m);
+                return action ? [{ rowNumber: m.pdfRow.rowNumber, action }] : [];
+            })
         );
 
     // Group "other issues" by category for per-category chips
@@ -390,12 +422,13 @@ function BulkResolveBar({
                     {[...otherByCategory.entries()].map(([cat, rows]) => (
                         <button
                             key={cat}
-                            onClick={() => apply(rows, BULK_DEFAULT_ACTION[cat] ?? "skip")}
+                            onClick={() => applyRecommended(rows)}
+                            disabled={rows.every((m) => bulkAction(m) === null)}
                             title={t("deliveryImport.bulk.applyCategory", {
                                 count: rows.length,
                                 category: t(`deliveryImport.category.${cat}`),
                             })}
-                            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--card-border)] text-foreground hover:bg-[var(--card-border)]/30 transition-all"
+                            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--card-border)] text-foreground hover:bg-[var(--card-border)]/30 transition-all disabled:opacity-60 disabled:hover:bg-transparent"
                         >
                             {t(`deliveryImport.category.${cat}`)} ({rows.length})
                         </button>
@@ -473,7 +506,8 @@ export function ImportReviewTable({
     const selectedCount = selectedRows.size;
     const canSelect = (match: MatchedRow) => {
         if (match.order == null) return false;
-        if (match.category === "negative_refund") {
+        // A refund or a partial delivery waits for a person's decision first.
+        if (match.category === "negative_refund" || match.category === "partial_delivery") {
             const res = resolutions.get(match.pdfRow.rowNumber);
             return !!res && res.action !== "skip";
         }
@@ -543,7 +577,7 @@ export function ImportReviewTable({
                             m.order?.customer_name || "",
                             m.order?.city || "",
                             String(m.pdfRow.netToMerchant ?? m.pdfRow.shipmentAmount ?? 0),
-                            String(m.order?.price ?? ""),
+                            m.order ? String(doorCashAmounts(m.order).collect) : "",
                             m.order ? "yes" : "no",
                             selectedRows.has(m.pdfRow.rowNumber) ? "yes" : "no",
                             resolutions.get(m.pdfRow.rowNumber)?.action || "",
@@ -557,7 +591,7 @@ export function ImportReviewTable({
                         const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
                         const url = URL.createObjectURL(blob);
                         const a = document.createElement("a");
-                        const today = new Date().toISOString().slice(0, 10);
+                        const today = baghdadDayKey();
                         a.href = url;
                         a.download = `delivery-import-review-${today}.csv`;
                         a.click();
@@ -708,7 +742,7 @@ export function ImportReviewTable({
                                             </td>
                                             <td className="px-3 py-2 text-right font-mono text-xs">
                                                 {match.order
-                                                    ? formatIqdNumber(match.order.price)
+                                                    ? formatIqdNumber(doorCashAmounts(match.order).collect)
                                                     : "—"}
                                             </td>
                                             <td

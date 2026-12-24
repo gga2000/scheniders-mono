@@ -222,6 +222,7 @@ async function runFollowUp(request: Request) {
         direction: "outbound",
         status: "sent",
         interakt_message_id: result.messageId || null,
+        // `offer`: what the customer was promised; a tap applies exactly this.
         payload: { source: "auto_follow_up", templateType, offer: result.offer },
         tenant_id: order.tenant_id,
     });

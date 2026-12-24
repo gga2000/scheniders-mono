@@ -61,7 +61,7 @@ export function ReturnsCockpitModal({
     const processReturn = useProcessReturn();
     const undoReturn = useUndoReturn();
     const bulk = useBulkTakeIn();
-    const { reasons } = useOrderReasons("reject", { enabledOnly: true });
+    const { reasons } = useOrderReasons("reject", { enabledOnly: true, enabled: open });
     const reasonOptions = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
 
     const [qr, setQr] = useState<string>("");

@@ -60,6 +60,10 @@ SELECT pg_temp.check((pg_temp.o(1)).delivered_at IS NULL, 'B2: cleared when it g
 UPDATE public.orders SET status = 'delivered', delivered_at = '2026-12-01' WHERE id = pg_temp.oid(1);
 UPDATE public.orders SET status = 'completed' WHERE id = pg_temp.oid(1);
 SELECT pg_temp.check((pg_temp.o(1)).delivered_at = '2026-12-01', 'B2: a date sent with the move wins and completing keeps it');
+-- undo_return reads the sale day from the order's history.
+UPDATE public.order_status_history SET changed_at = changed_at - (
+   SELECT max(changed_at) - '2026-12-01' FROM public.order_status_history WHERE order_id = pg_temp.oid(1) AND to_status = 'delivered')
+ WHERE order_id = pg_temp.oid(1);
 SELECT pg_temp.take_in(1, '[]');
 SELECT pg_temp.undo(1);
 SELECT pg_temp.check((pg_temp.o(1)).status = 'completed' AND (pg_temp.o(1)).delivered_at = '2026-12-01', 'B2: a return and its undo keep the day');
@@ -79,10 +83,12 @@ UPDATE public.orders SET refund_paid_at = '2026-01-01' WHERE id = pg_temp.oid(2)
 SELECT pg_temp.check((pg_temp.o(2)).refund_paid_at = '2026-11-20', 'the day does not move afterwards');
 SELECT pg_temp.refused(format('UPDATE public.orders SET deleted_at = now() WHERE id = %L', pg_temp.oid(2)), '%has shipped%', 'F9: a paid refund cannot be trashed');
 UPDATE public.orders SET status = 'in_transit' WHERE id = pg_temp.oid(2);
-DO $$ BEGIN
-  PERFORM set_config('test.role', 'authenticated', true);
-  UPDATE public.orders SET status = 'refund_delivered', refund_paid_at = '2026-01-01' WHERE id = pg_temp.oid(2);
-END $$;
+GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT SELECT, UPDATE ON public.orders TO authenticated;
+GRANT INSERT ON public.order_status_history TO authenticated;
+SET ROLE authenticated;
+UPDATE public.orders SET status = 'refund_delivered', refund_paid_at = '2026-01-01' WHERE id = 'a0000000-0000-4000-8000-000000000002';
+RESET ROLE;
 SELECT pg_temp.check((pg_temp.o(2)).refund_paid_at > now() - interval '1 minute', 'F1: a signed-in user gets now()');
 UPDATE public.orders SET status = 'in_transit' WHERE id = pg_temp.oid(2);
 UPDATE public.orders SET status = 'refund_delivered', refund_paid_at = now() + interval '1 year' WHERE id = pg_temp.oid(2);

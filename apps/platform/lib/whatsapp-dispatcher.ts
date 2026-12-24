@@ -174,6 +174,7 @@ export async function dispatchWhatsAppEvent({
                 interakt_message_id: secondaryResult.messageId || null,
                 payload: {
                     templateType,
+                    offer: secondaryResult.offer,
                     error: secondaryResult.error,
                     statusCode: secondaryResult.statusCode,
                     source: "dispatch-event-secondary",

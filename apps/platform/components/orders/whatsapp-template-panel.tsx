@@ -18,7 +18,7 @@ import {
     type StepKey,
     type WaMessage,
 } from "@/lib/orders/whatsapp-steps";
-import { orderMessageText } from "@/lib/whatsapp-message-text";
+import { offeredPrice, orderMessageText } from "@/lib/whatsapp-message-text";
 import type { MessageTemplate, Order } from "@/lib/supabase";
 import { useRecordContact } from "@/hooks/use-record-contact";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -129,12 +129,12 @@ function PanelBody({
     const [customPrice, setCustomPrice] = useState("");
     const [useCustomPrice, setUseCustomPrice] = useState(false);
     const custom = step === "discount" && useCustomPrice && customPrice ? Number(customPrice) : null;
-    const discountedPrice = custom ?? Math.round((first.price || 0) * (1 - discountPercent / 100));
+    const discountedPrice = offeredPrice(first.price || 0, discountPercent, custom);
 
     // The message exactly as it goes out (Fermi's wording or the shop's own), this order's values in.
     const message = useWhatsAppMessage(first.id, step, overridePhone ? "second" : "first");
     const content = message.data
-        ? orderMessageText(message.data, step === "discount" ? { price: first.price || 0, percent: discountPercent, customPrice: custom, deliveryFee: first.delivery_fee } : null)
+        ? orderMessageText(message.data, step === "discount" ? { price: first.price || 0, deliveryFee: first.delivery_fee, percent: discountPercent, customPrice: custom } : null)
         : "";
     const storeNumberMissing = message.error instanceof Error && message.error.message === STORE_CONTACT_MISSING;
     const { data: sendingStatus } = useAutoSendStatus();

@@ -136,4 +136,30 @@ describe("checkout_form loyalty", () => {
       loyalty_order_number: "4260910007",
     });
   });
+
+  it("takes the points off and shows the new total when the server says they are gone (audit OR-14)", async () => {
+    vi.mocked(fetch).mockImplementation((url) =>
+      Promise.resolve(
+        new Response(JSON.stringify(String(url).includes("/api/loyalty/balance") ? { balance: 40 } : { success: false, error: "x", pointsRefused: true }), {
+          status: String(url) === "/api/checkout/orders" ? 422 : 200,
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    );
+    render(element());
+    const set = (name: string, value: string) => fireEvent.change(document.querySelector(`input[name="${name}"]`) as HTMLInputElement, { target: { value } });
+    set("name", "علي");
+    set("phone", "07701234567");
+    set("loyalty_order_number", "4260910007");
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "استعمل الكل" }));
+    // 25,500 + 5,000 delivery, less 40 points at 100 IQD.
+    expect(document.body.textContent).toContain("26,500");
+    await act(async () => {
+      fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+    });
+    await settle();
+    expect(document.body.textContent).toContain("نقاطك تغيّرت");
+    expect(document.body.textContent).not.toContain("26,500");
+  });
 });

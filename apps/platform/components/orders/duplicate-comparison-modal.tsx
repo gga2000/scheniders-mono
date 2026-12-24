@@ -254,13 +254,10 @@ export function DuplicateComparisonModal({
 
     const mergedItemsPreview = useMemo(() => {
         if (!mergeTarget) return null;
-        // The same rule as adding a product by hand: one line only for the same
-        // product, variant and price, so two sizes stay two lines.
-        const allItems = [...(currentOrder.items ?? []), ...(mergeTarget.items ?? [])]
-            .reduce<OrderItem[]>((lines, item) => addOrJoinLine(lines, item).lines, []);
+        // The lines and the money exactly as merge_orders_atomic writes them.
         return {
-            items: allItems,
-            total: allItems.reduce((sum, i) => sum + i.price * i.quantity, 0),
+            items: mergeOrderItems([...(currentOrder.items ?? []), ...(mergeTarget.items ?? [])]),
+            total: (Number(currentOrder.price) || 0) + (Number(mergeTarget.price) || 0),
         };
     }, [currentOrder, mergeTarget]);
 

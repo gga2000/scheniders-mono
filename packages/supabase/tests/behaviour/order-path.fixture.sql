@@ -33,7 +33,8 @@ CREATE TABLE public.orders (
     is_archived boolean DEFAULT false, is_test boolean DEFAULT false, guide_practice boolean NOT NULL DEFAULT false,
     deleted_at timestamptz, delivered_at timestamptz, refund_paid_at timestamptz,
     refund_status public.refund_status DEFAULT 'none', refunded_amount integer DEFAULT 0, refunded_at timestamptz,
-    scheduled_date date, last_contacted_at timestamptz, waseet_qr_id text
+    scheduled_date date, last_contacted_at timestamptz, waseet_qr_id text,
+    payment_status text, is_gift boolean, payer text
 );
 CREATE TABLE public.order_status_history (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid, from_status text, to_status text,

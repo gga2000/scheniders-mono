@@ -13,7 +13,7 @@ export interface PrimeDayBatch {
     open: number;
 }
 
-/** One batch per Baghdad day of the last `days` days, today first, each filed by its orders' status. Days with nothing sent are kept, so a gap shows. */
+/** One batch per Baghdad day of the last `days` days, today first, each filed by what became of the parcel. Days with nothing sent are kept, so a gap shows. */
 export function primeDayBatches(parcels: readonly PrimeMonthParcel[], now: number, days: number): PrimeDayBatch[] {
     const today = baghdadDayKey(now);
     const batches = new Map<string, PrimeDayBatch>();
@@ -25,7 +25,7 @@ export function primeDayBatches(parcels: readonly PrimeMonthParcel[], now: numbe
         const batch = batches.get(baghdadDayKey(Date.parse(p.sentAt)));
         if (!batch) continue;
         batch.sent += 1;
-        const outcome = primeMonthOutcome(p.orderStatus);
+        const outcome = primeMonthOutcome(p);
         if (outcome === "delivered" || outcome === "returned" || outcome === "cancelled" || outcome === "open") batch[outcome] += 1;
     }
     return [...batches.values()];
