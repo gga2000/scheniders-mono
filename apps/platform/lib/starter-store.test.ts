@@ -194,19 +194,6 @@ describe("buildStarterStoreConfigV2", () => {
         expect(cfg.commerce?.shipping?.default_rate?.fee_iqd).toBe(3000);
     });
 
-    it("stamps the business name onto the hero brand-label field", () => {
-        const cfg = buildStarterStoreConfigV2({
-            templateId: "kinetic_ink", // includes a hero_image
-            businessName: "Audit Test Store",
-        });
-        const home = cfg.pages.find((p) => p.page_id === "home");
-        const hero = home?.sections.find((s) => s.type === "hero_image");
-        expect(hero).toBeDefined();
-        const eyebrow = (hero!.base as Record<string, unknown>)
-            .eyebrow_i18n as Record<string, string>;
-        expect(eyebrow.ar).toBe("Audit Test Store");
-    });
-
     it("every vertical recommends a real template", () => {
         const ids = new Set(STARTER_TEMPLATES.map((t) => t.id));
         for (const v of STARTER_VERTICALS) {
@@ -235,9 +222,9 @@ describe("buildStarterStoreConfigV2", () => {
 
 describe("industry seed copy", () => {
     function seededStory(industryId?: string) {
-        // cobalt_broadsheet carries the pack's story on its About page.
+        // souq carries the pack's story on its About page.
         const cfg = buildStarterStoreConfigV2({
-            templateId: "cobalt_broadsheet",
+            templateId: "souq",
             industryId,
             businessName: "متجر فاطمة للتجميل",
         });
@@ -271,7 +258,7 @@ describe("industry seed copy", () => {
     it("seeds no invented customer reviews — the section stays empty until the merchant has real ones", () => {
         for (const industryId of ["beauty", "fashion", "electronics", "food", "coffee", undefined]) {
             const cfg = buildStarterStoreConfigV2({
-                templateId: "kinetic_ink",
+                templateId: "soft_light",
                 industryId,
                 businessName: "X",
             });
@@ -285,7 +272,7 @@ describe("industry seed copy", () => {
 
     it("two sections of the same type never share pack objects by reference", () => {
         const cfg = buildStarterStoreConfigV2({
-            templateId: "kinetic_ink",
+            templateId: "soft_light",
             industryId: "beauty",
             businessName: "X",
         });
@@ -302,7 +289,7 @@ describe("industry seed copy", () => {
 
     it("resolves DB display names to packs (uuid ids arrive as names)", () => {
         const cfg = buildStarterStoreConfigV2({
-            templateId: "cobalt_broadsheet",
+            templateId: "souq",
             industryId: "Beauty & Cosmetics",
             businessName: "X",
         });
@@ -318,8 +305,8 @@ describe("industry seed copy", () => {
 
 describe("buildStarterStoreConfigV2 — content packs (W6.1)", () => {
     it("stamps the direction × pack the store was seeded from", () => {
-        const cfg = buildStarterStoreConfigV2({ templateId: "kinetic_ink", industryId: "Coffee roastery", businessName: "بن" });
-        expect(cfg.template).toMatchObject({ direction_id: "kinetic_ink", pack_id: "coffee", version: 2 });
+        const cfg = buildStarterStoreConfigV2({ templateId: "soft_light", industryId: "Coffee roastery", businessName: "بن" });
+        expect(cfg.template).toMatchObject({ direction_id: "soft_light", pack_id: "coffee", version: getStoreTemplate("soft_light")?.version });
         expect(typeof cfg.template?.applied_at).toBe("string");
     });
 
@@ -335,7 +322,7 @@ describe("buildStarterStoreConfigV2 — content packs (W6.1)", () => {
     });
 
     it("an explicit packId wins over the industry name", () => {
-        const cfg = buildStarterStoreConfigV2({ templateId: "sunbleach", packId: "services", industryId: "Beauty & Cosmetics", businessName: "x" });
+        const cfg = buildStarterStoreConfigV2({ templateId: "soft_light", packId: "services", industryId: "Beauty & Cosmetics", businessName: "x" });
         expect(cfg.template?.pack_id).toBe("services");
     });
 

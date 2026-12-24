@@ -4,12 +4,12 @@
 // Cart, checkout, order-tracking and the four policy pages are functional
 // rather than expressive: every direction needs the same sections there,
 // and the visual difference comes from the brand kit, not the stack. They
-// live here so the five template files stay focused on the pages that
+// live here so the template files stay focused on the pages that
 // actually carry the direction (home, category, product, about, faq).
 // =====================================================================
 
 import type { I18nString, PageId, SectionInstance } from "@scheniders/shared";
-import { section, type StoreTemplate } from "./types";
+import { section } from "./types";
 import { trustIcon } from "./content-packs";
 import { resolvePackContact, resolvePackHeadings } from "./content-packs/headings";
 import type { ContentPack, PackFaqItem } from "./content-packs/types";
@@ -53,12 +53,8 @@ export function commercePages(
         /** The promises under the cart and the order form, as one calm
          *  row; the section's own two pills by default. */
         trust?: I18nString[];
-        /** "soft": the quiet cart and checkout the original store runs
-         *  (hairline cards, ink totals) instead of the chunky ones. */
-        style?: "soft";
     } = {},
 ): Partial<Record<PageId, SectionInstance[]>> {
-    const soft = opts.style ? { style: opts.style } : undefined;
     const cardStyle = opts.productCardStyle
         ? { card_style: opts.productCardStyle }
         : undefined;
@@ -81,21 +77,21 @@ export function commercePages(
         // a false offer to every COD shopper. Merchants who run a real gift
         // threshold add the section deliberately.
         cart: [
-            s("cart_line_items", soft),
-            s("cart_summary", soft),
+            s("cart_line_items"),
+            s("cart_summary"),
             trust(),
-            s("sticky_cta_bar", soft),
+            s("sticky_cta_bar"),
         ],
         checkout: [
-            s("checkout_form", soft),
-            s("checkout_order_summary", soft),
+            s("checkout_form"),
+            s("checkout_order_summary"),
             trust(),
         ],
         // The thank-you page leads with the confirmation (order number,
         // "we'll call you", next steps, WhatsApp) — the tracker with its
         // lookup form stays on /track only.
         checkout_success: [
-            s("order_confirmation", soft),
+            s("order_confirmation"),
             s("product_grid", cardStyle),
         ],
         // order_tracker ships its own lookup form — seeding
@@ -173,108 +169,5 @@ export function storyPages(
                 contact: { ...contact.home, whatsapp_number: "" },
             }),
         ],
-    };
-}
-
-/**
- * The pages of the five general looks (Kinetic Ink, Aurora Glass, Cobalt
- * Broadsheet, Chrome Night, Sunbleach): one catalogue in one card style, a
- * calm product page with one size picker and one buy bar, and the shared
- * story and commerce pages. A look brings its opening section, its card and
- * its colours; the store's trade pack writes the words.
- */
-export function catalogueLook(
-    s: SectionFactory,
-    pack: ContentPack,
-    look: {
-        /** The section the home page opens on. */
-        hero: SectionInstance;
-        card: "catalog" | "editorial" | "showroom";
-        /** How the home page shows the departments. */
-        departments: "tiles" | "rooms";
-        /** Extra settings on the home page's shelf. */
-        shelf?: Record<string, unknown>;
-    },
-): Pick<StoreTemplate, "globals" | "pages"> {
-    const grid = (overrides: Record<string, unknown>) => s("product_grid", { mode: "auto", card_style: look.card, ...overrides });
-    /** A whole-catalogue page: chips, sorting and paging under one title. */
-    const catalogue = (overrides: Record<string, unknown> = {}) =>
-        grid({
-            heading_i18n: undefined,
-            query: { sort: "newest", limit: 48, sold_out_last: true },
-            catalog_controls: true,
-            catalog_page_size: 12,
-            ...overrides,
-        });
-    const trust = () =>
-        s("trust_strip", {
-            style: "soft",
-            wide: "row",
-            pills: pack.trust.map((label_i18n) => ({ label_i18n, icon: trustIcon(label_i18n) })),
-        });
-    return {
-        globals: {
-            header: s("site_header", {
-                layout: "floating_pill",
-                wordmark_style: "plain",
-                show_search: true,
-                show_cart: true,
-                sticky: true,
-                // The question goes to the store's own WhatsApp.
-                ask_label_i18n: { ar: "اسألنا", en: "Ask us", ku: "پرسیار بکە" },
-            }),
-            footer: s("site_footer", { layout: "info_panel", ...(pack.tagline_i18n ? { tagline_i18n: pack.tagline_i18n } : {}) }),
-        },
-        pages: {
-            home: [
-                look.hero,
-                s("category_grid", {
-                    heading_i18n: { ar: "تسوّق حسب القسم", en: "Shop by department", ku: "بەپێی بەش بکڕە" },
-                    layout: look.departments,
-                    columns: 4,
-                    limit: 8,
-                }),
-                grid({
-                    heading_i18n: { ar: "وصل جديد", en: "New in", ku: "تازە گەیشتووە" },
-                    query: { sort: "newest", limit: 8, sold_out_last: true },
-                    low_stock_threshold: 3,
-                    see_all_href: "/products",
-                    see_all_label_i18n: { ar: "شوف الكل", en: "See all", ku: "هەمووی ببینە" },
-                    ...look.shelf,
-                }),
-                trust(),
-            ],
-            category: [catalogue()],
-            product: [
-                s("pdp_gallery", { layout: "stacked", aspect: "square", show_zoom: true, show_thumbnails: true, stage_tint: false, look: "plain" }),
-                s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false, look: "plain" }),
-                s("pdp_variants", { layout: "axes", low_stock_threshold: 3 }),
-                s("pdp_add_to_cart", {
-                    primary_label_i18n: { ar: "أضف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" },
-                    show_quantity_picker: true,
-                    sticky_on_mobile: true,
-                }),
-                s("product_attributes", {
-                    layout: "table_folded",
-                    heading_i18n: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },
-                    start_collapsed: false,
-                }),
-                s("accordion_richtext", {
-                    layout: "quiet",
-                    heading_i18n: undefined,
-                    column: true,
-                    items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
-                }),
-                // Real reviews only: nothing shows until the store has one.
-                s("product_reviews", { layout: "highlights", show_form: true, form_entry: "hash_only", heading_style: "chapter", visible_count: 3 }),
-                grid({
-                    heading_i18n: { ar: "ممكن يعجبك", en: "You may also like", ku: "لەوانەیە بەدڵت بێت" },
-                    query: { sort: "newest", limit: 4, exclude_out_of_stock: true },
-                }),
-            ],
-            ...commercePages(s, { productCardStyle: look.card, trust: pack.trust, style: "soft" }),
-            search: [catalogue({ catalog_search: true })],
-            ...storyPages(s, pack),
-        },
     };
 }

@@ -150,19 +150,19 @@ describe("applyStoreCopy", () => {
     });
 
     it("reads through to a real store, on any direction", () => {
-        const cfg = applyStoreTemplate(emptyStoreConfigV2(), getStoreTemplate("kinetic_ink")!);
+        const cfg = applyStoreTemplate(emptyStoreConfigV2(), getStoreTemplate("soft_light")!);
         applyContentPack(cfg, written);
-        const hero = cfg.pages.find((p) => p.page_id === "home")!.sections.find((s) => s.type === "hero_image")!;
-        expect((hero.base as { title_i18n: unknown }).title_i18n).toEqual(copy.hero.headline);
+        const hero = cfg.pages.find((p) => p.page_id === "home")!.sections.find((s) => s.type === "hero_card_float")!;
+        expect((hero.base as { headline_i18n: unknown }).headline_i18n).toEqual(copy.hero.headline);
     });
 });
 
 describe("buildStarterStoreConfigV2 with AI copy", () => {
     it("seeds the merchant's words, and the pack's when there are none", () => {
-        const withAi = buildStarterStoreConfigV2({ templateId: "kinetic_ink", packId: "coffee", copy, businessName: "بن" });
-        const withoutAi = buildStarterStoreConfigV2({ templateId: "kinetic_ink", packId: "coffee", businessName: "بن" });
+        const withAi = buildStarterStoreConfigV2({ templateId: "soft_light", packId: "coffee", copy, businessName: "بن" });
+        const withoutAi = buildStarterStoreConfigV2({ templateId: "soft_light", packId: "coffee", businessName: "بن" });
         const heroOf = (cfg: typeof withAi) =>
-            (cfg.pages.find((p) => p.page_id === "home")!.sections.find((s) => s.type === "hero_image")!.base as { title_i18n: { ar?: string } }).title_i18n;
+            (cfg.pages.find((p) => p.page_id === "home")!.sections.find((s) => s.type === "hero_card_float")!.base as { headline_i18n: { ar?: string } }).headline_i18n;
         expect(heroOf(withAi).ar).toBe(copy.hero.headline.ar);
         expect(heroOf(withoutAi).ar).toBe(resolveContentPack("coffee").hero.headline_i18n.ar);
         // Either way the store is stamped with the pack it came from.
