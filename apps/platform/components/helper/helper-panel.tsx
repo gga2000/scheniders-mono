@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { SPRING_MOVE } from "@scheniders/ui/motion";
 import { ArrowUp, Loader2, RotateCcw, Square, X } from "lucide-react";
 import { HelperBadge } from "@/components/helper/helper-trigger";
 import { HelperCardView } from "@/components/helper/helper-card";
@@ -106,7 +107,6 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
                         onClick={close}
                     />
                     <motion.aside
@@ -117,7 +117,7 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                         initial={{ x: "100%" }}
                         animate={{ x: 0 }}
                         exit={{ x: "100%" }}
-                        transition={{ type: "spring", damping: 32, stiffness: 320 }}
+                        transition={SPRING_MOVE}
                     >
                         <div className="flex shrink-0 items-center gap-3 border-b border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-3">
                             <HelperBadge className="h-9 w-9" />

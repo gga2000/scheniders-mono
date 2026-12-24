@@ -24,8 +24,8 @@ const LIST_MAX = 8;
 /** Product names offered when a search finds none: merchants say «انفوي» for a product filed as Envoy. */
 const NAMES_MAX = 60;
 
-/** What a shopper typed: one quoted line, with no phone number in it. */
-const typed = (value: string | null | undefined, max = 80) => hidePhones(shopperText(value, max));
+/** What a shopper typed: one quoted line with no phone number in it, hidden before the cut so no half of one is left. */
+const typed = (value: string | null | undefined, max = 80) => shopperText(hidePhones(value ?? ""), max);
 
 type Page = { data: unknown[] | null; error: { message: string } | null };
 async function readAll<T>(page: (from: number, to: number) => PromiseLike<Page>): Promise<T[]> {
@@ -328,7 +328,8 @@ export const stock = defineHelperTool({
     async run({ caller, card }, input) {
         const { lines } = await readStock(caller);
         if (lines.length === 0) return "This shop has no products yet.";
-        const words = searchTokens(input.search ?? "");
+        // «اللوز» and «العطر الأحمر» are filed as «لوز» and «عطر أحمر».
+        const words = searchTokens(input.search ?? "").map((word) => word.replace(/^ال(?=.{2})/, ""));
         const named = lines.filter((l) => matchesAllTokens(l.search, words));
         if (named.length === 0) {
             const names = [...new Set(lines.map((l) => l.name))];

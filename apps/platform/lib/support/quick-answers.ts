@@ -160,6 +160,56 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         href: "/reports",
         words: ["مبيعات", "مبيع", "تقرير", "تقارير", "احصائيات", "sales", "report", "reports", "stats", "analytics"],
     },
+    {
+        id: "refund",
+        question: { ar: "شلون أسوي استرجاع أو استبدال؟", en: "How do I refund or replace an order?" },
+        answer: {
+            ar: "من الطلبات افتح الطلب الواصل، واضغط «استرجاع مبلغ» أو «استبدال»، واختار القطع والسبب.",
+            en: "In Orders open the delivered order, press Refund or Replace, then choose the pieces and the reason.",
+        },
+        href: "/orders",
+        words: ["استرجاع", "استبدال", "تبديل", "ابدل", "ارجع فلوس", "refund", "replace", "exchange"],
+    },
+    {
+        id: "returns_desk",
+        question: { ar: "وين أستلم القطع الراجعة؟", en: "Where do I take returned pieces back in?" },
+        answer: {
+            ar: "من صفحة المرتجعات: امسح الراجع أو علّمه، وقرر كل قطعة وين تروح، والمخزون يتعدل وحده.",
+            en: "On the Returns page: scan or tick what came back and choose where each piece goes; stock updates by itself.",
+        },
+        href: "/returns",
+        words: ["راجع", "الراجعه", "مرتجع", "مرتجعات", "مكتب المرتجعات", "returned", "returns desk"],
+    },
+    {
+        id: "bulk_price",
+        question: { ar: "شلون أغيّر أسعار هواي منتجات سوه؟", en: "How do I change many prices at once?" },
+        answer: {
+            ar: "من المنتجات أشّر على المنتجات اللي تريدها، واضغط «تعديل السعر»، واكتب السعر الجديد.",
+            en: "In Products tick the ones you want, press Update price and enter the new price.",
+        },
+        href: "/products",
+        words: ["كل الاسعار", "اسعار كل", "اسعار", "الاسعار", "كل المنتجات", "prices", "bulk"],
+    },
+    {
+        id: "broadcast",
+        question: { ar: "شلون أدز رسالة لهواي زباين؟", en: "How do I message many customers?" },
+        answer: {
+            ar: "من صفحة العملاء اضغط «تحديد»، أشّر على الزباين، واضغط «رسالة واتساب».",
+            en: "On the Customers page press Select, tick the customers, then press WhatsApp message.",
+        },
+        href: "/customers",
+        words: ["رساله لكل", "للزباين", "رساله جماعيه", "رسائل", "لكل الزباين", "كل الزبائن", "حمله", "broadcast", "message all", "campaign"],
+    },
+    {
+        id: "offers",
+        question: { ar: "شلون أسوي عرض أو خصم؟", en: "How do I make an offer or a discount?" },
+        answer: {
+            ar: "من صفحة العروض اضغط «عرض جديد» واتبع الخطوات.",
+            en: "On the Offers page press New offer and follow the steps.",
+        },
+        href: "/offers",
+        words: ["عرض", "عروض", "كود", "خصومات", "خصم للزباين", "offer", "discount", "coupon"],
+    },
 ];
 
 /**

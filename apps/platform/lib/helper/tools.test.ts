@@ -57,6 +57,7 @@ describe("stock", () => {
     it("finds a name however it is written, and offers the names when it finds none", async () => {
         tables.products = [product(1, "عطر أحمر"), product(2, "Envoy")];
         expect(await use(stock, { search: "احمر" })).toContain("عطر أحمر: 20 available");
+        expect(await use(stock, { search: "العطر الاحمر" })).toContain("عطر أحمر: 20 available");
         expect(await use(stock, { search: "انفوي" })).toBe('No product matches "انفوي". The shop\'s products: عطر أحمر | Envoy');
     });
 
