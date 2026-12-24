@@ -244,8 +244,8 @@ export const GUIDE_LINES = {
         en: "These are your sales, your net profit, and the money that actually reached you.",
     },
     "money.cash": {
-        ar: "هنا شكد فلوس بعدها عند شركة التوصيل، وشكد منها متأخرة.",
-        en: "Here is how much money the delivery company still holds, and how much of it is late.",
+        ar: "هنا وين صارت فلوسك: شكد اندفع لك، وشكد بعدها عند شركة التوصيل.",
+        en: "Here is where your money is: what was paid to you, and what the delivery company still holds.",
     },
     "money.expense": {
         ar: "المصاريف ضيفها من «التكاليف»، حتى يطلع ربحك صح.",
