@@ -4,6 +4,7 @@ import { Ban, MapPin, Phone, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { normalizeIraqiPhone } from "@/lib/order-utils";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
+import { BlacklistFailedNote } from "../blacklist-failed-note";
 import { OrderCustomerRiskPanel } from "../order-customer-risk-panel";
 import { PrimeDistrictField } from "../prime-district-field";
 import { OrderWindowGovernorate } from "../order-window/order-window-governorate";
@@ -24,7 +25,7 @@ const REFUSED = "field-error animate-shake border-red-400 focus:ring-red-200";
  * has no address; the phone is optional there.
  */
 export function CreateOrderWindowCustomer({ m }: { m: CreateOrderModel }) {
-    const { t, orderType, formData, errors, updateField, setPrimeDistrict, phoneInput, getBlacklistEntry } = m;
+    const { t, orderType, formData, errors, updateField, setPrimeDistrict, phoneInput, getBlacklistEntry, onRetryBlacklist } = m;
     const delivery = orderType === "delivery";
     const normalizedPhone = normalizeIraqiPhone(formData.phone);
     const blacklisted = normalizedPhone && getBlacklistEntry ? getBlacklistEntry(normalizedPhone) : null;
@@ -94,6 +95,7 @@ export function CreateOrderWindowCustomer({ m }: { m: CreateOrderModel }) {
                         </div>
                     </div>
                 )}
+                {onRetryBlacklist && <BlacklistFailedNote onRetry={onRetryBlacklist} />}
                 {/* A customer seen before: how their orders went. */}
                 <OrderCustomerRiskPanel phone={formData.phone} />
             </div>
@@ -129,7 +131,10 @@ export function CreateOrderWindowCustomer({ m }: { m: CreateOrderModel }) {
                     </div>
                     {errors.city && <p className="field-error-text">{errors.city}</p>}
 
-                    <label htmlFor="create-order-address" className={cn(OW_LABEL, "mb-0")}>{t("orders.create.fullAddress")}</label>
+                    <label htmlFor="create-order-address" className={cn(OW_LABEL, "mb-0")}>
+                        {t("orders.create.fullAddress")}
+                        <span className="text-red-500">*</span>
+                    </label>
                     <div className="relative isolate">
                         <textarea
                             id="create-order-address"

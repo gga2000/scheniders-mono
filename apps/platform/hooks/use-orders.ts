@@ -400,6 +400,8 @@ export function useOrders() {
         getBlacklistEntry: auxiliaryHook.getBlacklistEntry,
         addToBlacklist: auxiliaryHook.addToBlacklist,
         removeFromBlacklist: auxiliaryHook.removeFromBlacklist,
+        blacklistFailed: auxiliaryHook.blacklistFailed,
+        retryBlacklist: auxiliaryHook.retryBlacklist,
 
         // Duplicate management
         getCustomerOrders: auxiliaryHook.getCustomerOrders,

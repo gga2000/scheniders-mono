@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect, useRef, useLayoutEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase, type Order, type RejectionReason, type MessageTemplate } from "@/lib/supabase";
 import { normalizePhoneForSearch } from "@/lib/order-utils";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -37,8 +38,11 @@ export interface BlacklistEntry {
     added_by?: string | null;
 }
 
+const blacklistKey = (tenantId: string | null) => ["order-blacklist", tenantId] as const;
+
 export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseOrderAuxiliaryOptions) {
     const { user, profile, tenantId } = useAuth();
+    const queryClient = useQueryClient();
 
     // =============================================
     // REFERENCE DATA STATE
@@ -47,11 +51,9 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
     const [auxData, setAuxData] = useState<{
         rejectionReasons: RejectionReason[];
         messageTemplates: MessageTemplate[];
-        blacklistMap: Map<string, BlacklistEntry>;
     }>({
         rejectionReasons: [],
         messageTemplates: [],
-        blacklistMap: new Map(),
     });
 
     // The blacklist marks cards, so it loads with the tenant. Reject reasons
@@ -60,35 +62,44 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
     // requests racing the list's own (see useOrdersListSettledOnce).
     const listSettled = useOrdersListSettledOnce();
 
-    useEffect(() => {
-        const mounted = { value: true };
-        async function fetchBlacklist() {
-            try {
-                const { data } = await supabase.from("blacklist").select("phone, reason, notes, added_by").eq("tenant_id", tenantId);
-                if (mounted.value) {
-                    setAuxData(prev => ({
-                        ...prev,
-                        // ARCH-4: keyed on the normalized phone, not the raw stored
-                        // string. Lookups come from create-order-modal via
-                        // normalizeIraqiPhone ("07…") while entries were stored in
-                        // whatever shape the caller happened to pass, so a
-                        // blacklisted customer saved as "+964…" or "7…" would never
-                        // have matched — the blacklist would silently let the order
-                        // through, which is the one thing it exists to prevent.
-                        blacklistMap: new Map((data || []).map((b: BlacklistEntry) => [normalizePhoneForSearch(b.phone), b])),
-                    }));
-                }
-            } catch (err) {
-                console.error("Error fetching blacklist:", err);
-            }
-        }
+    // A query, not a one-shot read: a dropped read is retried, and again when
+    // the merchant comes back to the tab. Without it one failed read left every
+    // blocked customer unmarked until the page was reloaded.
+    const { data: blacklist, isLoadingError: blacklistFailed, refetch: refetchBlacklist } = useQuery({
+        queryKey: blacklistKey(tenantId),
+        enabled: !!tenantId,
+        // A number blocked on the customers pages must be marked on the way back here.
+        refetchOnMount: "always",
+        refetchOnWindowFocus: true,
+        queryFn: async (): Promise<BlacklistEntry[]> => {
+            if (!tenantId) return [];
+            const { data, error } = await supabase
+                .from("blacklist")
+                .select("phone, reason, notes, added_by")
+                .eq("tenant_id", tenantId);
+            if (error) throw error;
+            return data ?? [];
+        },
+    });
+    // ARCH-4: keyed on the normalized phone, not the raw stored string. Lookups
+    // come from the New order window via normalizeIraqiPhone ("07…") while
+    // entries were stored in whatever shape the caller happened to pass, so a
+    // blocked customer saved as "+964…" or "7…" would never have matched.
+    const blacklistMap = useMemo(
+        () => new Map((blacklist ?? []).map((b) => [normalizePhoneForSearch(b.phone), b])),
+        [blacklist],
+    );
+    const retryBlacklist = useCallback(() => {
+        void refetchBlacklist();
+    }, [refetchBlacklist]);
 
-        if (tenantId) {
-            fetchBlacklist();
-        }
-
-        return () => { mounted.value = false; };
-    }, [tenantId]);
+    /** Shows a block or unblock at once, then reads the list again. */
+    function patchBlacklist(patch: (rows: BlacklistEntry[]) => BlacklistEntry[]) {
+        const key = blacklistKey(tenantId);
+        // A list that never arrived stays missing: a list of one would pass for the whole.
+        queryClient.setQueryData<BlacklistEntry[]>(key, (rows) => rows && patch(rows));
+        void queryClient.invalidateQueries({ queryKey: key });
+    }
 
     useEffect(() => {
         const mounted = { value: true };
@@ -118,11 +129,11 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
     }, [tenantId, listSettled]);
 
     function isBlacklisted(phone: string): boolean {
-        return auxData.blacklistMap.has(normalizePhoneForSearch(phone));
+        return blacklistMap.has(normalizePhoneForSearch(phone));
     }
 
     function getBlacklistEntry(phone: string): BlacklistEntry | null {
-        return auxData.blacklistMap.get(normalizePhoneForSearch(phone)) ?? null;
+        return blacklistMap.get(normalizePhoneForSearch(phone)) ?? null;
     }
 
     async function addToBlacklist(phone: string, reason: string, notes?: string): Promise<void> {
@@ -130,20 +141,14 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
         const addedBy = profile?.display_name || user?.email || null;
         const entry: BlacklistEntry = { phone: normalizePhoneForSearch(phone), reason, notes: notes || null, added_by: addedBy };
         await addBlacklistEntry({ tenantId, phone, reason, notes, addedBy });
-        setAuxData(prev => ({
-            ...prev,
-            blacklistMap: new Map(prev.blacklistMap).set(normalizePhoneForSearch(phone), entry),
-        }));
+        patchBlacklist((rows) => [...rows.filter((r) => normalizePhoneForSearch(r.phone) !== entry.phone), entry]);
     }
 
     async function removeFromBlacklist(phone: string): Promise<void> {
         if (!tenantId) throw new Error("No active store");
         await removeBlacklistEntry(tenantId, phone);
-        setAuxData(prev => {
-            const updated = new Map(prev.blacklistMap);
-            updated.delete(normalizePhoneForSearch(phone));
-            return { ...prev, blacklistMap: updated };
-        });
+        const removed = normalizePhoneForSearch(phone);
+        patchBlacklist((rows) => rows.filter((r) => normalizePhoneForSearch(r.phone) !== removed));
     }
 
     // =============================================
@@ -343,6 +348,9 @@ export function useOrderAuxiliary({ orders, archivedOrders, searchOrders }: UseO
         // Reference data
         rejectionReasons: auxData.rejectionReasons,
         messageTemplates: auxData.messageTemplates,
+        /** The blocked list never arrived: nobody can be marked as blocked, and the screen must say so. */
+        blacklistFailed,
+        retryBlacklist,
 
         // Stats
         stats,
