@@ -16,6 +16,7 @@ import { kidsString } from "./helpers/kids-strings";
 import { trackPixel } from "./helpers/pixels";
 import { readsRtl } from "./helpers/reading";
 import { StoreLink } from "./helpers/store-context";
+import { useEarlyTap } from "./helpers/use-early-tap";
 import { cn, PRESSABLE } from "./helpers/utils";
 
 export interface KidsCategory {
@@ -72,31 +73,38 @@ function QuickAdd({ item, locale, onOpen }: { item: KidsItem; locale: LocaleCode
   const addItem = useCart((s) => s.addItem);
   const done = hydrated && inCart;
   const pickFirst = item.options.length > 0;
+
+  function add() {
+    if (pickFirst) {
+      onOpen();
+      return;
+    }
+    if (item.maxQty <= 0) return;
+    addItem({
+      product_id: item.id,
+      variant_id: null,
+      name: item.name,
+      variant_name: null,
+      price: item.price,
+      quantity: 1,
+      image_url: item.image,
+      base_price: item.price,
+      ...(item.priceTiers ? { price_tiers: item.priceTiers } : {}),
+    });
+    trackPixel("AddToCart", pixelContentsFromItems([{ product_id: item.id, price: item.price, quantity: 1 }]));
+  }
+  const earlyTap = useEarlyTap(add);
+
   return (
     <button
       type="button"
       data-kids-quick={item.id}
       disabled={item.soldOut}
       aria-label={pickFirst ? kidsString("open_name", locale, { name: item.name }) : kidsString("add_name", locale, { name: item.name })}
+      {...earlyTap}
       onClick={(e) => {
         e.stopPropagation();
-        if (pickFirst) {
-          onOpen();
-          return;
-        }
-        if (item.maxQty <= 0) return;
-        addItem({
-          product_id: item.id,
-          variant_id: null,
-          name: item.name,
-          variant_name: null,
-          price: item.price,
-          quantity: 1,
-          image_url: item.image,
-          base_price: item.price,
-          ...(item.priceTiers ? { price_tiers: item.priceTiers } : {}),
-        });
-        trackPixel("AddToCart", pixelContentsFromItems([{ product_id: item.id, price: item.price, quantity: 1 }]));
+        add();
       }}
       className={cn("grid size-[38px] flex-none place-items-center rounded-full disabled:opacity-40", PRESSABLE)}
       style={{

@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, ReactNode, useTransition, useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { whenPageQuiet } from "@/lib/page-quiet";
+import { useAuth } from "@/components/auth/auth-provider";
 import { useQueryClient } from "@tanstack/react-query";
 
-interface TransitionLinkProps extends React.ComponentProps<typeof Link> {
+/** `prefetch` is not offered: when a page is fetched ahead is decided here. */
+interface TransitionLinkProps extends Omit<React.ComponentProps<typeof Link>, "prefetch"> {
     children: ReactNode;
     href: string;
     onMouseEnter?: () => void;
@@ -17,6 +20,8 @@ export function TransitionLink({ children, href, onMouseEnter, onClick, classNam
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const queryClient = useQueryClient();
+    // The page's reads start once the shop is known; before that "nothing in flight" means nothing.
+    const { tenantId } = useAuth();
     const [hasPrefetched, setHasPrefetched] = useState(false);
     const linkRef = useRef<HTMLAnchorElement>(null);
 
@@ -48,16 +53,22 @@ export function TransitionLink({ children, href, onMouseEnter, onClick, classNam
         }
     }, [href, onMouseEnter, router, hasPrefetched]);
 
-    // Use IntersectionObserver for eager prefetching, especially beneficial on mobile
+    // A link on screen gets its page ready ahead of a click, but only once this
+    // page has its own data: the sidebar's pages are over a megabyte of code,
+    // and on a slow link they used to arrive before the figures the merchant
+    // was waiting for. Pointing at a link still fetches it at once.
     useEffect(() => {
-        if (hasPrefetched || !linkRef.current) return;
+        if (hasPrefetched || !tenantId || !linkRef.current) return;
 
+        let cancelWait: (() => void) | null = null;
         const observer = new IntersectionObserver(
             (entries) => {
                 if (entries[0].isIntersecting) {
-                    router.prefetch(href as string);
-                    setHasPrefetched(true);
                     observer.disconnect();
+                    cancelWait = whenPageQuiet(queryClient, () => {
+                        router.prefetch(href as string);
+                        setHasPrefetched(true);
+                    });
                 }
             },
             { rootMargin: "50px" } // Prefetch slightly before it enters the viewport
@@ -65,8 +76,11 @@ export function TransitionLink({ children, href, onMouseEnter, onClick, classNam
 
         observer.observe(linkRef.current);
 
-        return () => observer.disconnect();
-    }, [href, hasPrefetched, router]);
+        return () => {
+            observer.disconnect();
+            cancelWait?.();
+        };
+    }, [href, hasPrefetched, router, queryClient, tenantId]);
 
     return (
         <Link
@@ -76,7 +90,7 @@ export function TransitionLink({ children, href, onMouseEnter, onClick, classNam
             onTouchStart={handlePrefetch} // Predict intent on mobile touch start
             onFocus={handlePrefetch} // Also prefetch on keyboard focus
             onClick={handleNavigate}
-            prefetch={false} // We handle it manually on hover to save initial bandwidth
+            prefetch={false} // Fetched ahead by the handlers and the observer above
             className={cn(
                 className,
                 isPending && "opacity-80 scale-[0.98] pointer-events-none transition-all duration-200"

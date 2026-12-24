@@ -93,7 +93,7 @@ import {
     slotForSectionId,
     type SitewideSlot,
 } from "./sitewide-parts";
-import { SystemScreenRouter } from "./system-screen-router";
+import { LazyPart } from "@/components/layout/lazy-part";
 import { EditorToolbar } from "./editor-toolbar";
 import {
     DraftRecoveryBanner,
@@ -119,6 +119,9 @@ import {
 
 /** A tenant passed without its tracker numbers: the preview shows the
  *  lines a store with no number shows. */
+/** Every settings screen (~145 kB): downloaded when the first one opens. */
+const loadSystemScreens = () => import("./system-screen-router").then((m) => m.SystemScreenRouter);
+
 const NO_TRACKING_CHANNELS: Pick<TrackerChannels, "call" | "whatsapp"> = { call: null, whatsapp: null };
 
 export interface EditorShellTenant {
@@ -1711,24 +1714,29 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // The open settings screen, shared by the desktop canvas and the phone view.
     const systemScreenView =
         system_screen === null ? null : (
-            <SystemScreenRouter
-                screen={system_screen}
-                builder={builder}
-                tenantId={tenant.id}
-                trackingChannels={tenant.tracking_channels ?? NO_TRACKING_CHANNELS}
-                onClose={handleCloseSystemScreen}
-                onBrandKitChange={handleBrandKitChange}
-                onSelectCustomPage={handleSelectCustomPage}
-                onI18nSelectPage={(page) => {
-                    set_system_screen(null);
-                    builder.set_active_page(page);
+            <LazyPart
+                load={loadSystemScreens}
+                when
+                props={{
+                    screen: system_screen,
+                    builder,
+                    tenantId: tenant.id,
+                    trackingChannels: tenant.tracking_channels ?? NO_TRACKING_CHANNELS,
+                    onClose: handleCloseSystemScreen,
+                    onBrandKitChange: handleBrandKitChange,
+                    onSelectCustomPage: handleSelectCustomPage,
+                    onI18nSelectPage: (page) => {
+                        set_system_screen(null);
+                        builder.set_active_page(page);
+                    },
+                    onI18nSelectSection: (page, section_id) => {
+                        set_system_screen(null);
+                        builder.set_active_page(page);
+                        set_selected_section_id(section_id);
+                        set_editing_section_id(section_id);
+                    },
                 }}
-                onI18nSelectSection={(page, section_id) => {
-                    set_system_screen(null);
-                    builder.set_active_page(page);
-                    set_selected_section_id(section_id);
-                    set_editing_section_id(section_id);
-                }}
+                onFail={handleCloseSystemScreen}
             />
         );
 

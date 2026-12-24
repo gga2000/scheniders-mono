@@ -28,7 +28,7 @@ import { useDuplicateDispatchGuard } from "@/hooks/use-duplicate-dispatch-guard"
 import { useLanguage } from "@/hooks/use-language";
 import { useStockShortfallGuard } from "@/hooks/use-stock-shortfall-guard";
 import { StockShortfallDialog } from "@/components/orders/stock-shortfall-dialog";
-import { StockTodayDialog } from "@/components/orders/stock-today-dialog";
+import { StockTodayDialog } from "@/components/orders/stock-today-on-demand";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
 
