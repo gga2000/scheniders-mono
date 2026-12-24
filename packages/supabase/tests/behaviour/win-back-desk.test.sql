@@ -143,3 +143,21 @@ SELECT pg_temp.ok('the tables are read only through the functions',
     NOT has_table_privilege('authenticated', 'public.win_back_messages', 'SELECT') AND NOT has_table_privilege('anon', 'public.win_back_messages', 'INSERT')
     AND NOT has_table_privilege('authenticated', 'public.win_back_wording', 'UPDATE')
     AND NOT has_function_privilege('anon', 'public.win_back_today()', 'EXECUTE') AND NOT has_function_privilege('anon', 'public.win_back_mark(text,text)', 'EXECUTE'));
+
+-- With the app's own rights, not the owner's.
+SET test.plan = 'whatsapp.broadcast';
+BEGIN;
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    IF public.win_back_mark('7700000005', 'opened') ->> 'state' <> 'saved' THEN RAISE EXCEPTION 'FAILED: a member cannot mark'; END IF;
+    IF public.win_back_today() ->> 'opened' <> '1' THEN RAISE EXCEPTION 'FAILED: a member cannot read the day'; END IF;
+    IF NOT public.win_back_undo('7700000005') THEN RAISE EXCEPTION 'FAILED: a member cannot take a mark back'; END IF;
+    PERFORM public.win_back_save_message('hello');
+    BEGIN
+        PERFORM public.win_back_allowed('00000000-0000-0000-0000-0000000000a1');
+        RAISE EXCEPTION 'FAILED: the inner check is open to members';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+END $$;
+ROLLBACK;
