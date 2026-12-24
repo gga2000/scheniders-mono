@@ -23,6 +23,7 @@ import { aislesOf } from "./aisles";
 import { SellaCard } from "./card";
 import { SELLA_CARD_CSS } from "./card.styles";
 import { AISLES_CSS } from "./market-aisles.styles";
+import { SCENES } from "./scenes";
 
 const schema = z.object({
   /** How many categories at most. */
@@ -35,6 +36,8 @@ const schema = z.object({
         /** The categories this photo is for, with commas between. */
         match: z.string(),
         image_url: z.string().describe("image"),
+        /** The same goods for a computer: at one side, the other left empty. */
+        wide_image_url: z.string().describe("image").optional(),
         /** The colour the photo stands on. */
         tone: z.string().describe("color"),
         text: z.enum(["light", "dark"]),
@@ -45,19 +48,10 @@ const schema = z.object({
 
 export type Props = z.infer<typeof schema>;
 
-const photo = (name: string) => `/example-products/looks/t4_sella/aisle-${name}.webp`;
-
 const defaultProps: Props = {
   aisles: 6,
   per_shelf: 8,
-  scenes: [
-    { match: "خضرة، خضروات، خضار، فواكه، فاكهة، vegetables, fruit, سەوزە، میوە", image_url: photo("fresh"), tone: "#f23a12", text: "light" },
-    { match: "ألبان، حليب، أجبان، بيض، dairy, milk, eggs, شیر، هێلکە", image_url: photo("dairy"), tone: "#a3c8e2", text: "dark" },
-    { match: "خبز، صمون، معجنات، مخبز، bread, bakery, نان", image_url: photo("bread"), tone: "#b45c17", text: "light" },
-    { match: "مؤونة، بقوليات، حبوب، بهارات، pantry, grains, بەقاڵی", image_url: photo("pantry"), tone: "#ffb30a", text: "dark" },
-    { match: "مشروبات، عصائر، عصير، drinks, juice, خواردنەوە", image_url: photo("drinks"), tone: "#d32a59", text: "light" },
-    { match: "منظفات، تنظيف، cleaning, پاککەرەوە", image_url: photo("cleaning"), tone: "#ac86da", text: "dark" },
-  ],
+  scenes: SCENES,
 };
 
 function MarketAislesRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
@@ -72,13 +66,14 @@ function MarketAislesRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
       {aisles.map(({ key, name, href, products, scene }) => (
         <div
           key={key}
-          className={cn("t4ai-room", !scene && "t4ai-plain")}
+          className={cn("t4ai-room", !scene && "t4ai-plain", scene?.wide_image_url && "t4ai-full")}
           data-text={scene?.text}
           style={scene ? ({ "--tone": scene.tone } as CSSProperties) : undefined}
         >
           {scene && (
             <div className="t4ai-photo">
-              <Photo src={scene.image_url} alt="" sizes="(max-width: 899px) 118vw, 56vw" />
+              <Photo src={scene.image_url} alt="" sizes="(max-width: 899px) 118vw, 56vw" className="t4ai-tall object-cover" />
+              {scene.wide_image_url && <Photo src={scene.wide_image_url} alt="" sizes="100vw" className="t4ai-wide object-cover" />}
             </div>
           )}
           <div className="t4ai-goods">

@@ -15,6 +15,8 @@ export const RTL = ":has([data-t4-rtl])";
 // is told which side that is, or each line would pick one by its letters.
 // The page about the shop and the questions open in the look's own large
 // heading (`--t4-head` is its weight), like the home page's parts.
+// On a phone the cart's bar already holds the way to the order form, so the
+// same button is not drawn twice.
 // The small things a browser would otherwise draw its own way, in the
 // shop's colours, and lists that hold only links: without isolation such a
 // line has no letter of its own to take its side from and goes left.
@@ -38,10 +40,11 @@ ${T4_ROOT} [data-section-type=order_tracker] section>div{padding:1.75rem 0 1rem;
 ${T4_ROOT} [data-section-type=order_tracker] section>div>div:first-child{align-items:stretch}
 ${T4_ROOT} [data-section-type=order_tracker] h1+p{max-width:none;line-height:1.75}
 ${T4_ROOT} [data-section-type=cart_line_items] h1{font-weight:var(--t4-head,800);font-size:clamp(2.3rem,10vw,4rem);line-height:1.3}
+@media (max-width:639px){${T4_ROOT}:has([data-section-type=sticky_cta_bar] a[href$="/checkout"]) [data-section-type=cart_summary] a[href$="/checkout"]{display:none}}
 ${T4_ROOT} [data-section-type=order_tracker] input{background-color:color-mix(in srgb,var(--bk-surface) 18%,white)!important;border:1px solid color-mix(in srgb,var(--bk-ink) 28%,transparent)!important}
 ${T4_ROOT} [data-section-type=order_tracker] button{border-color:transparent!important}
 ${T4_ROOT} [data-brand-story=plain] p{font-size:1.1875rem;line-height:1.95;color:var(--bk-ink)}
-@media (min-width:900px){${T4_ROOT} [data-brand-story=plain]{max-width:72rem;column-gap:5rem;padding-block:3.5rem}${T4_ROOT} [data-section-type=faq_contact_split] section{max-width:56rem;padding-block:4.5rem}${T4_ROOT} [data-catalog-grid] :is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading){padding-top:3.75rem}}
+@media (min-width:900px){${T4_ROOT} [data-brand-story=plain]{max-width:72rem;column-gap:5rem;padding-block:3.5rem}${T4_ROOT} [data-section-type=faq_contact_split] section{max-width:56rem;padding-block:4.5rem}}
 ${T4_ROOT} footer :is(li,li>a){unicode-bidi:isolate}
 ${T4_ROOT} [data-pdp-info=calm]>div>p:first-child:has(+h1){display:none}
 `;

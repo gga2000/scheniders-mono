@@ -31,7 +31,7 @@ export const BASKET_LIST_CSS = `
 .t4bl{align-items:center;min-height:min(100svh,60rem);margin-top:-6rem;padding:min(19svh,12rem) 2rem 32vw;text-align:center}
 .t4bl-photo .t4bl-tall{display:none}.t4bl-photo .t4bl-wide{display:block}
 .t4bl h1{font-size:clamp(5.5rem,9.4vw,10.5rem)}
-.t4bl-pad{width:min(100%,38rem);text-align:var(--t4-side,start)}
+.t4bl-pad{width:min(100%,38rem);margin-top:clamp(.75rem,1.6vw,1.75rem);text-align:var(--t4-side,start)}
 .t4bl-tries{justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){.t4bl-line{animation:none}}

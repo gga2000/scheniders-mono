@@ -15,6 +15,7 @@ import roomWalk from "./dar/room-walk";
 import productStory from "./product-story-section";
 import basketList from "./sella/basket-list";
 import { SellaCard } from "./sella/card";
+import { SellaCategoryHead } from "./sella/category-head";
 import dishBasket from "./sella/dish-basket";
 import { SellaFooter } from "./sella/footer.lazy";
 import { SellaHeader } from "./sella/header.lazy";
@@ -58,7 +59,7 @@ export const t4Looks: LookPack = {
   grids: {
     t4_dar: lookGridOf("t4d", DarCard),
     t4_siniya: lookGridOf("t4s", SiniyaCard, "mx-auto max-w-6xl"),
-    t4_sella: lookGridOf("t4m", SellaCard, "mx-auto max-w-[84rem]"),
+    t4_sella: { ...lookGridOf("t4m", SellaCard, "mx-auto max-w-[84rem]"), CategoryHead: SellaCategoryHead },
     t4_warda: lookGridOf("t4w", WardaCard, "mx-auto max-w-[76rem]"),
     t4_daftar: lookGridOf("t4n", DaftarCard, "mx-auto max-w-[80rem]"),
   },

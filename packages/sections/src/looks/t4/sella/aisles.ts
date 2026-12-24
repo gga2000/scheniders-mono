@@ -8,6 +8,7 @@ import { splitList } from "./match-list";
 export interface Scene {
   match: string;
   image_url: string;
+  wide_image_url?: string;
   tone: string;
   text: "light" | "dark";
 }
@@ -22,6 +23,10 @@ export function sceneFor(names: string[], scenes: Scene[]): Scene | null {
   return scenes.find((scene) => splitList(scene.match).some((word) => matchesAllTokens(name, searchTokens(word)))) ?? null;
 }
 
+/** Every name a category has, for `sceneFor`. */
+export const namesOf = (category: Parameters<typeof categoryName>[0]): string[] =>
+  (["ar", "en", "ku"] as const).map((locale) => categoryName(category, locale));
+
 /** The shop's categories, each with the photo its name asks for. */
 export function aislesOf(ctx: SectionRenderContext, scenes: Scene[], { most, perAisle }: { most: number; perAisle: number }): Aisle[] {
   return stockedCategories(ctx)
@@ -30,6 +35,6 @@ export function aislesOf(ctx: SectionRenderContext, scenes: Scene[], { most, per
       ...group,
       category,
       products: products.slice(0, perAisle),
-      scene: category ? sceneFor((["ar", "en", "ku"] as const).map((locale) => categoryName(category, locale)), scenes) : null,
+      scene: category ? sceneFor(namesOf(category), scenes) : null,
     }));
 }
