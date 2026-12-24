@@ -21,22 +21,22 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                 <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50/80 border-b border-[var(--card-border)]">
                     <div className="flex items-center gap-2">
                         <Package className="h-3.5 w-3.5 text-gray-500" />
-                        <span className="text-xs font-semibold text-foreground">{t("orders.create.products")}</span>
+                        <span className="text-[14px] font-semibold text-foreground">{t("orders.create.products")}</span>
                         {formData.items.length > 0 && (
-                            <span className="text-[11px] font-medium text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">{formData.items.length}</span>
+                            <span className="text-[13px] font-medium text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">{formData.items.length}</span>
                         )}
                     </div>
                     <button
                         type="button"
                         onClick={() => setShowProductPicker(true)}
-                        className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-green-700 bg-green-50 border border-green-200 rounded-md hover:bg-green-100 transition-all"
+                        className="flex items-center gap-1 px-2.5 py-1 text-[13px] font-semibold text-green-700 bg-green-50 border border-green-200 rounded-md hover:bg-green-100 transition-all"
                     >
                         {t("orders.create.add")}
                     </button>
                 </div>
 
                 <div className="relative isolate p-3">
-                    <FieldError field="items" error={errors.items} className="text-xs text-red-500 bg-red-50 px-3 py-1.5 rounded-lg mb-2" />
+                    <FieldError field="items" error={errors.items} className="text-[14px] text-red-500 bg-red-50 px-3 py-1.5 rounded-lg mb-2" />
 
                     {formData.items.length === 0 ? (
                         <button
@@ -52,7 +52,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                             {...describedByError("items", errors.items)}
                         >
                             <Package className="w-4 h-4" />
-                            <span className="text-xs font-medium">{t("orders.create.clickToAdd")}</span>
+                            <span className="text-[14px] font-medium">{t("orders.create.clickToAdd")}</span>
                         </button>
                     ) : (
                         <div data-fill-target className="space-y-1.5 rounded-lg">
@@ -67,12 +67,12 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
 
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-1.5">
-                                            <p className="font-medium text-xs text-foreground truncate">{item.name}</p>
+                                            <p className="font-medium text-[14px] text-foreground truncate">{item.name}</p>
                                             <button
                                                 type="button"
                                                 onClick={() => updateItem(index, "is_open_box", !item.is_open_box)}
                                                 className={cn(
-                                                    "shrink-0 px-1.5 py-0.5 rounded-full text-[11px] font-semibold transition-all",
+                                                    "shrink-0 px-1.5 py-0.5 rounded-full text-[13px] font-semibold transition-all",
                                                     item.is_open_box
                                                         ? "bg-amber-100 text-amber-700"
                                                         : "bg-gray-100 text-gray-400 hover:bg-gray-200"
@@ -88,18 +88,18 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                                     type="number"
                                                     value={item.price}
                                                     onChange={(e) => updateItem(index, "price", toWholeIqd(e.target.value))}
-                                                    className="w-20 h-5 text-[11px] px-1.5 rounded border-green-300"
+                                                    className="w-20 h-5 text-[13px] px-1.5 rounded border-green-300"
                                                     autoFocus
                                                     onBlur={() => setEditingPriceIndex(null)}
                                                     onKeyDown={(e) => e.key === "Enter" && setEditingPriceIndex(null)}
                                                 />
-                                                <span className="text-[11px] text-muted">x {item.quantity}</span>
+                                                <span className="text-[13px] text-muted">x {item.quantity}</span>
                                             </div>
                                         ) : (
                                             <button
                                                 type="button"
                                                 onClick={() => setEditingPriceIndex(index)}
-                                                className="text-[11px] text-muted hover:text-green-600 flex items-center gap-1 group"
+                                                className="text-[13px] text-muted hover:text-green-600 flex items-center gap-1 group"
                                             >
                                                 {formatIQD(item.price)} x {item.quantity}
                                                 <Pencil className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -112,21 +112,21 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                             <button
                                                 type="button"
                                                 onClick={() => updateItem(index, "quantity", Math.max(1, item.quantity - 1))}
-                                                className="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 text-xs"
+                                                className="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 text-[14px]"
                                             >
                                                 -
                                             </button>
-                                            <span className="w-5 text-center text-[11px] font-semibold">{item.quantity}</span>
+                                            <span className="w-5 text-center text-[13px] font-semibold">{item.quantity}</span>
                                             <button
                                                 type="button"
                                                 onClick={() => updateItem(index, "quantity", item.quantity + 1)}
-                                                className="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 text-xs"
+                                                className="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 text-[14px]"
                                             >
                                                 +
                                             </button>
                                         </div>
 
-                                        <span className="text-xs font-bold text-foreground font-mono w-20 text-right">
+                                        <span className="text-[14px] font-bold text-foreground font-mono w-20 text-right">
                                             {formatIQD(item.price * item.quantity)}
                                         </span>
 
@@ -166,19 +166,19 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
 
                             {/* Subtotal */}
                             <div className="flex items-center justify-between">
-                                <span className="text-xs text-muted">{t("orders.create.subtotal")}</span>
-                                <span className="text-xs font-mono font-medium">{formatIQD(subtotal)}</span>
+                                <span className="text-[14px] text-muted">{t("orders.create.subtotal")}</span>
+                                <span className="text-[14px] font-mono font-medium">{formatIQD(subtotal)}</span>
                             </div>
 
                             {/* Manual Discount */}
                             <div className="flex items-center justify-between gap-3">
-                                <span className="text-xs text-muted">{t("orders.create.discount")}</span>
+                                <span className="text-[14px] text-muted">{t("orders.create.discount")}</span>
                                 <Input
                                     type="number"
                                     min="0"
                                     value={discount}
                                     onChange={(e) => setDiscount(toWholeIqd(e.target.value))}
-                                    className="w-24 h-7 rounded-md border-[var(--card-border)] bg-white text-xs font-mono text-right"
+                                    className="w-24 h-7 rounded-md border-[var(--card-border)] bg-white text-[14px] font-mono text-right"
                                     placeholder="0"
                                 />
                             </div>
@@ -194,7 +194,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                             className="w-3.5 h-3.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                         />
                                         <Truck className="w-3 h-3 text-blue-500" />
-                                        <span className="text-xs text-blue-700">{t("orders.create.typeDelivery")}</span>
+                                        <span className="text-[14px] text-blue-700">{t("orders.create.typeDelivery")}</span>
                                     </label>
                                     {includeDeliveryFee && (
                                         <Input
@@ -202,7 +202,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                             min="0"
                                             value={deliveryFee}
                                             onChange={(e) => setDeliveryFee(toWholeIqd(e.target.value))}
-                                            className="w-20 h-6 rounded border-blue-200 bg-white text-[11px] font-mono text-right"
+                                            className="w-20 h-6 rounded border-blue-200 bg-white text-[13px] font-mono text-right"
                                         />
                                     )}
                                 </div>
@@ -210,7 +210,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
 
                             {/* Total */}
                             <div className="flex items-center justify-between pt-2 border-t border-[var(--card-border)]">
-                                <span className="text-xs font-bold text-foreground">{t("orders.create.grandTotal")}</span>
+                                <span className="text-[14px] font-bold text-foreground">{t("orders.create.grandTotal")}</span>
                                 <div className="flex items-center gap-1.5">
                                     <Input
                                         type="number"
@@ -221,9 +221,9 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                             const newDiscount = Math.max(0, Math.round(subtotal + actualDeliveryFee - newTotal));
                                             setDiscount(newDiscount);
                                         }}
-                                        className="w-24 h-7 rounded-md border-[var(--card-border)] bg-white text-xs font-mono text-right font-bold text-green-700"
+                                        className="w-24 h-7 rounded-md border-[var(--card-border)] bg-white text-[14px] font-mono text-right font-bold text-green-700"
                                     />
-                                    <span className="text-[11px] text-muted">{t("common.iqd")}</span>
+                                    <span className="text-[13px] text-muted">{t("common.iqd")}</span>
                                 </div>
                             </div>
 

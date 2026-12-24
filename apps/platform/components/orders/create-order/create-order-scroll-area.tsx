@@ -14,9 +14,9 @@ export function CreateOrderScrollArea({ m, children }: { m: CreateOrderModel; ch
     const scroller = useRef<HTMLDivElement>(null);
     return (
         <div className="relative">
-            <div ref={scroller} className="relative max-h-[65vh] overflow-y-auto">
+            <div ref={scroller} className="relative max-h-[calc(100dvh-15.5rem)] overflow-y-auto">
                 <FillLight fill={m.autoFill} />
-                <div className="p-6 space-y-5">{children}</div>
+                <div className="space-y-5 px-4 py-5">{children}</div>
             </div>
             <CreateOrderVoiceFloat m={m} scroller={scroller} />
         </div>

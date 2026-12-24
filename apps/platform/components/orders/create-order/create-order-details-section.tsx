@@ -23,45 +23,45 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
     return (
         <>
             {/* Row 1: Order Type + Date/Time Picker */}
-            <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5">
+            <div className="flex flex-col gap-3">
+                <div className="grid grid-cols-3 gap-2">
                     <button
                         type="button"
                         onClick={() => handleOrderTypeChange("delivery")}
                         className={cn(
-                            "flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all",
+                            "flex h-12 items-center justify-center gap-2 rounded-2xl border text-[15px] font-bold transition-all",
                             orderType === "delivery"
                                 ? "border-green-400 bg-green-50 text-green-700 shadow-sm"
                                 : "border-gray-200 bg-white text-gray-400 hover:border-gray-300 hover:text-gray-500"
                         )}
                     >
-                        <Truck className="h-3.5 w-3.5" />
+                        <Truck className="h-[18px] w-[18px]" />
                         {t("orders.create.typeDelivery")}
                     </button>
                     <button
                         type="button"
                         onClick={() => handleOrderTypeChange("shop")}
                         className={cn(
-                            "flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all",
+                            "flex h-12 items-center justify-center gap-2 rounded-2xl border text-[15px] font-bold transition-all",
                             orderType === "shop"
                                 ? "border-amber-400 bg-amber-50 text-amber-700 shadow-sm"
                                 : "border-gray-200 bg-white text-gray-400 hover:border-gray-300 hover:text-gray-500"
                         )}
                     >
-                        <Store className="h-3.5 w-3.5" />
+                        <Store className="h-[18px] w-[18px]" />
                         {t("orders.create.typeShop")}
                     </button>
                     <button
                         type="button"
                         onClick={() => handleOrderTypeChange("take")}
                         className={cn(
-                            "flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all",
+                            "flex h-12 items-center justify-center gap-2 rounded-2xl border text-[15px] font-bold transition-all",
                             orderType === "take"
                                 ? "border-slate-400 bg-slate-100 text-slate-700 shadow-sm"
                                 : "border-dashed border-gray-200 bg-white text-gray-400 hover:border-gray-300 hover:text-gray-500"
                         )}
                     >
-                        <Gift className="h-3.5 w-3.5" />
+                        <Gift className="h-[18px] w-[18px]" />
                         {t("orders.create.typeTake")}
                     </button>
                 </div>
@@ -75,13 +75,13 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
             {/* A future date postpones the order (scheduled_date); the
                 placement date stays today. See routeCreateOrderDate. */}
             {postponeTo && (
-                <p className="text-xs text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg -mt-2 flex items-center gap-1.5">
+                <p className="text-[14px] text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg -mt-2 flex items-center gap-1.5">
                     <CalendarClock className="h-3.5 w-3.5 shrink-0" />
                     {t("orders.create.scheduledNote", { date: formatScheduledDate(postponeTo, language) })}
                 </p>
             )}
             {orderType === "shop" && (
-                <p className="text-xs text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg -mt-2">
+                <p className="text-[14px] text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg -mt-2">
                     {t("orders.create.shopNote")}
                 </p>
             )}
@@ -89,10 +89,10 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
             {orderType !== "take" && (
             <>
             {/* Row 2: Order ID + Source */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3">
                 {/* Order ID */}
                 <div className="space-y-1">
-                    <Label className="text-[11px] text-muted flex items-center gap-1">
+                    <Label className="text-[13px] text-muted flex items-center gap-1">
                         <Hash className="h-3 w-3" />
                         {t("orders.create.orderIdOptional")}
                     </Label>
@@ -104,7 +104,7 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
                             placeholder={t("orders.create.auto")}
                             dir="ltr"
                             className={cn(
-                                "h-9 pl-7 rounded-lg font-mono text-sm",
+                                "h-12 pl-7 rounded-lg font-mono text-sm",
                                 orderIdStatus === "exists"
                                     ? "border-red-300 bg-red-50"
                                     : orderIdStatus === "available"
@@ -125,7 +125,7 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
                         )}
                     </div>
                     {orderIdStatus === "exists" && (
-                        <p className="text-[11px] text-red-500 flex items-center gap-1">
+                        <p className="text-[13px] text-red-500 flex items-center gap-1">
                             <AlertTriangle className="w-3 h-3" />
                             {t("orders.create.exists")}
                         </p>
@@ -134,8 +134,8 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
 
                 {/* Source - moved here from customer section */}
                 <div className="space-y-1">
-                    <Label className="text-[11px] text-muted">{t("orders.create.source")}</Label>
-                    <div className="relative isolate flex flex-wrap gap-1">
+                    <Label className="text-[13px] text-muted">{t("orders.create.source")}</Label>
+                    <div className="relative isolate flex flex-wrap gap-2">
                         {ORDER_SOURCES.map((source) => (
                             <button
                                 key={source.id}
@@ -143,15 +143,15 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
                                 aria-pressed={formData.source === source.id}
                                 onClick={() => updateField("source", source.id)}
                                 className={cn(
-                                    "flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border text-[11px] font-medium transition-all",
+                                    "flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-[14px] font-semibold transition-all",
                                     formData.source === source.id
                                         ? "border-green-300 bg-green-50 text-green-700"
                                         : "border-gray-200 bg-white text-gray-400 hover:bg-gray-50"
                                 )}
                                 title={t(source.labelKey)}
                             >
-                                <source.icon className={cn("h-3 w-3", formData.source === source.id ? source.color : "")} />
-                                <span className="hidden sm:inline">{t(source.labelKey)}</span>
+                                <source.icon className={cn("h-[18px] w-[18px]", formData.source === source.id ? source.color : "")} />
+                                <span className="sr-only">{t(source.labelKey)}</span>
                             </button>
                         ))}
                         <FillMark field="source" />
@@ -201,11 +201,11 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
                             </div>
                         )}
                         <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-gray-700">
+                            <p className="text-[14px] font-medium text-gray-700">
                                 {isAnalyzingImage ? t("orders.create.analyzing") : uploadedImage ? t("orders.create.analyzed") : t("orders.create.uploadChat")}
                             </p>
                             {!isAnalyzingImage && !uploadedImage && (
-                                <p className="text-[11px] text-gray-400 mt-0.5">{t("orders.create.uploadChatHint")}</p>
+                                <p className="text-[13px] text-gray-400 mt-0.5">{t("orders.create.uploadChatHint")}</p>
                             )}
                         </div>
                         {uploadedImage && !isAnalyzingImage && (
@@ -217,7 +217,7 @@ export function CreateOrderDetailsSection({ m }: { m: CreateOrderModel }) {
                 <button
                     type="button"
                     onClick={() => (bulkAllowed ? setShowBulkUpload(true) : showUpgrade("orders.bulk"))}
-                    className="text-[11px] text-purple-600 hover:text-purple-700 font-medium flex items-center gap-1 hover:underline transition-all"
+                    className="text-[13px] text-purple-600 hover:text-purple-700 font-medium flex items-center gap-1 hover:underline transition-all"
                 >
                     <Package className="h-3 w-3" />
                     {t("orders.create.bulkUpload")}

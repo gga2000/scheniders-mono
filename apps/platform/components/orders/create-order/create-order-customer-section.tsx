@@ -29,13 +29,13 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
             <div className="rounded-xl border border-[var(--card-border)] bg-white overflow-hidden">
                 <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50/80 border-b border-[var(--card-border)]">
                     <User className="h-3.5 w-3.5 text-gray-500" />
-                    <span className="text-xs font-semibold text-foreground">{t("orders.create.customerInfo")}</span>
+                    <span className="text-[14px] font-semibold text-foreground">{t("orders.create.customerInfo")}</span>
                 </div>
                 <div className="p-4 space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {/* Customer Name */}
                         <div className="space-y-1">
-                            <Label htmlFor="create-order-name" className="text-[11px] text-muted">{t("orders.create.customerName")} <span className="text-red-500">*</span></Label>
+                            <Label htmlFor="create-order-name" className="text-[13px] text-muted">{t("orders.create.customerName")} <span className="text-red-500">*</span></Label>
                             <div className="relative isolate">
                                 <Input
                                     id="create-order-name"
@@ -45,7 +45,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                     inputMode="text"
                                     autoComplete="name"
                                     className={cn(
-                                        "h-9 rounded-lg border-[var(--card-border)] bg-[var(--background)] pr-10 transition-all",
+                                        "h-12 rounded-lg border-[var(--card-border)] bg-[var(--background)] pr-10 transition-all",
                                         errors.customer_name && "field-error animate-shake"
                                     )}
                                     data-error={!!errors.customer_name}
@@ -63,7 +63,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
 
                         {/* Primary Phone */}
                         <div className="space-y-1">
-                            <Label htmlFor="create-order-phone" className="text-[11px] text-muted flex items-center gap-1">
+                            <Label htmlFor="create-order-phone" className="text-[13px] text-muted flex items-center gap-1">
                                 <Phone className="h-3 w-3" />
                                 {t("orders.create.phone")} {orderType === "delivery" ? <span className="text-red-500">*</span> : <span className="text-gray-400">{t("orders.create.optional")}</span>}
                             </Label>
@@ -82,7 +82,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                     inputMode="tel"
                                     autoComplete="tel"
                                     className={cn(
-                                        "h-9 rounded-lg border-[var(--card-border)] bg-[var(--background)] font-mono transition-all",
+                                        "h-12 rounded-lg border-[var(--card-border)] bg-[var(--background)] font-mono transition-all",
                                         errors.phone && "field-error animate-shake"
                                     )}
                                     data-error={!!errors.phone}
@@ -99,11 +99,11 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                 return (
                                     <div className="flex flex-row-reverse items-start gap-2 bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 rounded-lg px-3 py-2.5 mt-1 text-right">
                                         <Ban className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
-                                        <div className="text-xs space-y-0.5">
+                                        <div className="text-[14px] space-y-0.5">
                                             <p className="font-bold text-red-700 dark:text-red-400">{t("orders.create.blacklisted")}</p>
                                             <p className="text-red-600/90 dark:text-red-400/80">{t("orders.create.reason", { reason: entry.reason ?? "" })}</p>
                                             {entry.notes && <p className="text-red-500/80 dark:text-red-400/60">{entry.notes}</p>}
-                                            {entry.added_by && <p className="text-muted text-[11px]">{t("orders.create.addedBy", { name: entry.added_by })}</p>}
+                                            {entry.added_by && <p className="text-muted text-[13px]">{t("orders.create.addedBy", { name: entry.added_by })}</p>}
                                         </div>
                                     </div>
                                 );
@@ -116,7 +116,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
 
                         {/* Secondary Phone */}
                         <div className="space-y-1">
-                            <Label htmlFor="create-order-phone-2" className="text-[11px] text-muted flex items-center gap-1">
+                            <Label htmlFor="create-order-phone-2" className="text-[13px] text-muted flex items-center gap-1">
                                 <Phone className="h-3 w-3" />
                                 {t("orders.create.secondPhone")} <span className="text-gray-400">{t("orders.create.optional")}</span>
                             </Label>
@@ -134,7 +134,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                     inputMode="tel"
                                     autoComplete="tel"
                                     className={cn(
-                                        "h-9 rounded-lg border-[var(--card-border)] bg-[var(--background)] font-mono",
+                                        "h-12 rounded-lg border-[var(--card-border)] bg-[var(--background)] font-mono",
                                         errors.secondary_phone && "border-amber-400"
                                     )}
                                 />
@@ -142,7 +142,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                             </div>
                             {/* Set only by a voice or screenshot fill whose second number is not
                                 an Iraqi mobile: a warning, since the second number is optional. */}
-                                <FieldError field="secondary_phone" error={errors.secondary_phone} className="flex items-center gap-1 text-[11px] font-semibold text-[#8A4B00] dark:text-amber-300">
+                                <FieldError field="secondary_phone" error={errors.secondary_phone} className="flex items-center gap-1 text-[13px] font-semibold text-[#8A4B00] dark:text-amber-300">
                                     <AlertTriangle aria-hidden="true" className="h-3 w-3 shrink-0" />
                                     <span dir={textDir}>{errors.secondary_phone}</span>
                                 </FieldError>
@@ -151,14 +151,14 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                         {/* Governorate (City) - Hidden for shop orders */}
                         {orderType === "delivery" && (
                             <div className="space-y-1">
-                                <Label htmlFor="create-order-city" className="text-[11px] text-muted">{t("orders.create.governorate")}</Label>
+                                <Label htmlFor="create-order-city" className="text-[13px] text-muted">{t("orders.create.governorate")}</Label>
                                 <div className="relative isolate">
                                     <select
                                         id="create-order-city"
                                         value={formData.city}
                                         onChange={(e) => updateField("city", e.target.value)}
                                         className={cn(
-                                            "h-9 w-full appearance-none rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 pr-8 text-sm font-medium text-foreground outline-none transition-all focus:ring-2 focus:ring-[var(--card-border)]",
+                                            "h-12 w-full appearance-none rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 pr-8 text-sm font-medium text-foreground outline-none transition-all focus:ring-2 focus:ring-[var(--card-border)]",
                                             !formData.city && "text-muted-foreground",
                                             errors.city && "field-error animate-shake"
                                         )}
@@ -181,7 +181,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                     {/* Address - Hidden for shop orders */}
                     {orderType === "delivery" && (
                         <div className="space-y-1">
-                            <Label htmlFor="create-order-address" className="text-[11px] text-muted flex items-center gap-1">
+                            <Label htmlFor="create-order-address" className="text-[13px] text-muted flex items-center gap-1">
                                 <MapPin className="h-3 w-3" />
                                 {t("orders.create.fullAddress")} <span className="text-red-500">*</span>
                             </Label>
@@ -223,14 +223,14 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                         {/* Payment Status */}
                         <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] text-muted">{t("orders.create.payment")}</span>
+                            <span className="text-[13px] text-muted">{t("orders.create.payment")}</span>
                             <div className="relative isolate flex gap-1">
                                 <button
                                     type="button"
                                     aria-pressed={formData.payment_status === "cod"}
                                     onClick={() => updateField("payment_status", "cod")}
                                     className={cn(
-                                        "flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all",
+                                        "flex items-center gap-1 px-2.5 py-1 rounded-lg text-[13px] font-medium border transition-all",
                                         formData.payment_status === "cod"
                                             ? "bg-amber-50 border-amber-300 text-amber-700"
                                             : "bg-white border-[var(--card-border)] text-muted hover:border-amber-200"
@@ -244,7 +244,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                     aria-pressed={formData.payment_status === "prepaid"}
                                     onClick={() => updateField("payment_status", "prepaid")}
                                     className={cn(
-                                        "flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all",
+                                        "flex items-center gap-1 px-2.5 py-1 rounded-lg text-[13px] font-medium border transition-all",
                                         formData.payment_status === "prepaid"
                                             ? "bg-emerald-50 border-emerald-300 text-emerald-700"
                                             : "bg-white border-[var(--card-border)] text-muted hover:border-emerald-200"
@@ -261,7 +261,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                                     type="button"
                                     data-prepaid-heard
                                     onClick={confirmPrepaidHeard}
-                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border border-dashed border-emerald-400 bg-emerald-50/60 text-emerald-700 transition-all hover:bg-emerald-100"
+                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[13px] font-medium border border-dashed border-emerald-400 bg-emerald-50/60 text-emerald-700 transition-all hover:bg-emerald-100"
                                 >
                                     <Mic className="h-3 w-3" />
                                     {t("voice.order.prepaidConfirm")}
@@ -272,7 +272,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                         {/* Delivery Slot - Only for delivery orders */}
                         {orderType === "delivery" && (
                             <div className="flex items-center gap-1.5">
-                                <span className="text-[11px] text-muted flex items-center gap-0.5">
+                                <span className="text-[13px] text-muted flex items-center gap-0.5">
                                     <Clock className="h-2.5 w-2.5" />
                                     {t("orders.create.deliverySlot")}
                                 </span>
