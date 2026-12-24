@@ -1,0 +1,116 @@
+import type { Page } from "@playwright/test";
+import { anonymous, db, rows } from "../src/backend";
+import { haveOrder } from "../src/orders";
+import { addProduct, hire, openPaidShop, openShop, type Shop } from "../src/shop";
+import { expect, test } from "../src/test";
+
+const goalOf = async (shop: Shop): Promise<number | null> => {
+    const found: { daily_orders: number }[] = await rows(db.from("store_goals").select("daily_orders").eq("tenant_id", shop.id));
+    return found[0]?.daily_orders ?? null;
+};
+const setGoal = (shop: Shop, daily_orders: number) => rows(shop.owner.api.from("store_goals").upsert({ tenant_id: shop.id, daily_orders }).select("tenant_id"));
+/** There is no live connection on the throwaway backend: a new order is seen on the next visit. */
+const home = async (page: Page) => {
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+};
+
+/** Waits as long as a card would take to come up, had one been waiting. */
+const noWin = async (page: Page) => {
+    await page.waitForTimeout(4_000);
+    await expect(page.locator("[data-testid^=win-]")).toHaveCount(0);
+};
+
+test("a shop picks its goal on Home, changes it, and takes it away", async ({ people }) => {
+    const shop = await openPaidShop();
+    const page = await people.merchant(shop.owner);
+    await home(page);
+    await page.getByTestId("goal-ask").getByTestId("goal-pick-higher").click();
+    await expect(page.getByTestId("goal-band")).toContainText("باقيلك 3 طلبات");
+    expect(await goalOf(shop)).toBe(3);
+
+    await page.reload();
+    await page.getByTestId("goal-band").getByRole("button", { name: "غيّر الهدف" }).click();
+    await page.getByTestId("goal-input").fill("٢٥");
+    await page.getByTestId("goal-save").click();
+    await expect(page.getByTestId("goal-band")).toContainText("باقيلك 25 طلب");
+    expect(await goalOf(shop)).toBe(25);
+
+    await page.getByTestId("goal-band").getByRole("button", { name: "غيّر الهدف" }).click();
+    await page.getByTestId("goal-remove").click();
+    await expect(page.getByTestId("goal-ask")).toBeVisible();
+    expect(await goalOf(shop)).toBeNull();
+});
+
+test("only a shop's managers set its goal, and no other shop sees its day", async ({ people }) => {
+    const [mine, theirs] = await Promise.all([openShop("متجري"), openShop("متجرهم")]);
+    await setGoal(theirs, 7);
+
+    const employee = await hire(theirs, "employee");
+    expect((await employee.api.from("store_goals").update({ daily_orders: 1 }).eq("tenant_id", theirs.id).select("tenant_id")).data ?? []).toHaveLength(0);
+    await employee.api.from("store_goals").delete().eq("tenant_id", theirs.id);
+    expect(await rows(employee.api.rpc("get_shop_day", { p_tenant_id: theirs.id }))).toMatchObject({ goal: 7, orders: 0 });
+    const page = await people.merchant(employee);
+    await home(page);
+    await expect(page.getByTestId("goal-band")).toBeVisible();
+    await expect(page.getByTestId("goal-band").getByRole("button")).toHaveCount(0);
+
+    for (const api of [mine.owner.api, anonymous()]) {
+        expect((await api.rpc("get_shop_day", { p_tenant_id: theirs.id })).error).not.toBeNull();
+        expect((await api.from("store_goals").select("daily_orders").eq("tenant_id", theirs.id)).data ?? []).toHaveLength(0);
+        expect((await api.from("store_goals").upsert({ tenant_id: theirs.id, daily_orders: 1 })).error).not.toBeNull();
+    }
+    expect(await goalOf(theirs)).toBe(7);
+});
+
+test("the first order ever and the day's goal are each celebrated once, by real orders only", async ({ people }) => {
+    test.setTimeout(90_000);
+    const shop = await openPaidShop();
+    const perfume = await addProduct(shop);
+    await setGoal(shop, 2);
+    const practice = await haveOrder(shop, perfume, { status: "new" });
+    await rows(db.from("orders").update({ is_test: true }).eq("id", practice.id).select("id"));
+    await haveOrder(shop, perfume, { status: "new", customer: "زينب كريم" });
+
+    const page = await people.merchant({ ...shop.owner, sawFirstOrderOf: undefined });
+    await home(page);
+    await expect(page.getByTestId("goal-band")).toContainText("باقيلك طلب واحد");
+    const first = page.getByTestId("win-first");
+    await expect(first).toContainText("زينب كريم");
+    await expect(first).toContainText("25,000 د.ع");
+    await first.getByRole("button", { name: "سدّ" }).click();
+    await expect(first).toHaveCount(0);
+
+    // On Home the band itself celebrates; no card says it a second time.
+    await haveOrder(shop, perfume, { status: "new" });
+    await home(page);
+    await expect(page.getByTestId("goal-band")).toContainText("وصلت هدف اليوم");
+    await expect(page.getByTestId("goal-cheer")).toBeAttached();
+    await noWin(page);
+
+    // Reached while the merchant is on another page: a card, once.
+    await setGoal(shop, 3);
+    await haveOrder(shop, perfume, { status: "new" });
+    await page.goto("/orders");
+    await expect(page.getByTestId("win-goal")).toBeVisible();
+    await page.getByTestId("win-goal").getByRole("button", { name: "سدّ" }).click();
+    await home(page);
+    await expect(page.getByTestId("goal-band")).toContainText("وصلت هدف اليوم");
+    await noWin(page);
+    await expect(page.getByTestId("goal-cheer")).toHaveCount(0);
+});
+
+test("a quiet shop's goal rests until an order comes in", async ({ people }) => {
+    const shop = await openPaidShop();
+    const perfume = await addProduct(shop);
+    await setGoal(shop, 5);
+    const old = await haveOrder(shop, perfume);
+    await rows(db.from("orders").update({ created_at: new Date(Date.now() - 4 * 86_400_000).toISOString() }).eq("id", old.id).select("id"));
+
+    const page = await people.merchant(shop.owner);
+    await home(page);
+    await expect(page.getByTestId("goal-rest")).toContainText("آخر طلب قبل 4 أيام");
+    await haveOrder(shop, perfume);
+    await home(page);
+    await expect(page.getByTestId("goal-band")).toContainText("باقيلك 4 طلبات");
+});

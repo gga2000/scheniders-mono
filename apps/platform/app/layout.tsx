@@ -14,6 +14,7 @@ import { ConnectionStatus } from "@/components/connection/connection-status";
 import { OutboxSender } from "@/components/connection/outbox-sender";
 import { PWAProvider } from "@/components/pwa/pwa-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { CelebrationHost } from "@/components/celebrations/celebration-host";
 import { NewOrderAlerts } from "@/components/orders/new-order-alerts";
 import { AppDeviceLink } from "@/components/android/app-device-link";
 import { QueryProvider } from "@/components/providers/query-provider";
@@ -126,6 +127,8 @@ export default function RootLayout({
                         <DashboardLayout>
                           {children}
                           <ChatRuntime />
+                          {/* Goal reached and the first order ever, in the corner, once. */}
+                          <CelebrationHost />
                           <SupportHost />
                           {/* The one upgrade panel: a locked tool or a reached limit opens it. */}
                           <UpgradePanelHost />

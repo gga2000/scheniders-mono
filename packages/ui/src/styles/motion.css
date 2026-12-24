@@ -7,6 +7,7 @@
    base  something small arrives or changes: menu, chip, toast
    slow  something large moves: window, sheet, a list closing a gap
    exit  anything leaving; quicker than it came
+   roll  a number whose digits turn to a new value (rolling-number.tsx)
    ============================================ */
 
 :root {
@@ -14,6 +15,7 @@
   --motion-base: 200ms;
   --motion-slow: 320ms;
   --motion-exit: 140ms;
+  --motion-roll: 900ms;
   /* Arrives quickly, lands softly. */
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* Moves from one place to another, both in view. */

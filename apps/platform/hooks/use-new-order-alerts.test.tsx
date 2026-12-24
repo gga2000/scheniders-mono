@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { createElement, type ReactNode } from "react";
 import { renderHook } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 /**
  * The new-order alert used to ride on the order book's realtime channel, and
@@ -60,6 +62,12 @@ vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: 
 
 import { useNewOrderAlerts } from "./use-new-order-alerts";
 
+const queries = new QueryClient();
+const refreshed = vi.spyOn(queries, "invalidateQueries");
+const open = () => renderHook(() => useNewOrderAlerts(), {
+    wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: queries }, children),
+});
+
 beforeEach(() => {
     H.tenantId = "tenant-1";
     H.channelNames.length = 0;
@@ -67,6 +75,7 @@ beforeEach(() => {
     H.handlers.length = 0;
     H.removed = 0;
     H.notify.mockClear();
+    refreshed.mockClear();
     H.subscribed = false;
     Object.defineProperty(navigator, "serviceWorker", {
         configurable: true,
@@ -82,14 +91,14 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("useNewOrderAlerts", () => {
     it("listens for INSERTs on the active tenant's orders only", () => {
-        renderHook(() => useNewOrderAlerts());
+        open();
         expect(H.configs).toEqual([
             { event: "INSERT", schema: "public", table: "orders", filter: "tenant_id=eq.tenant-1" },
         ]);
     });
 
     it("announces a new order with its amount, customer, place and number", async () => {
-        renderHook(() => useNewOrderAlerts());
+        open();
         H.handlers[0]({ new: {
             id: "u-1", order_id: "4261207011", customer_name: "Sara", city: "الكرادة",
             price: 34000, status: "new", priority: "urgent", is_archived: false,
@@ -105,7 +114,7 @@ describe("useNewOrderAlerts", () => {
     });
 
     it("stays silent for an archived insert, an unfinished checkout and a payload it cannot read", async () => {
-        renderHook(() => useNewOrderAlerts());
+        open();
         H.handlers[0]({ new: { order_id: "LF-1002", customer_name: "Sara", is_archived: true } });
         H.handlers[0]({ new: { order_id: "LF-1003", customer_name: "Sara", status: "pending_checkout" } });
         H.handlers[0]({ new: { customer_name: "no order id" } });
@@ -115,20 +124,35 @@ describe("useNewOrderAlerts", () => {
 
     it("leaves the order to the web push when this browser has one", async () => {
         H.subscribed = true;
-        renderHook(() => useNewOrderAlerts());
+        open();
         H.handlers[0]({ new: { order_id: "LF-1004", customer_name: "Sara", status: "new" } });
         await flush();
         expect(H.notify).not.toHaveBeenCalled();
     });
 
+    it("orders that land together refresh the shop's day once, push or no push", () => {
+        vi.useFakeTimers();
+        H.subscribed = true;
+        const { unmount } = open();
+        for (const id of ["LF-1005", "LF-1006", "LF-1007"]) H.handlers[0]({ new: { order_id: id, status: "new" } });
+        H.handlers[0]({ new: { order_id: "LF-1008", status: "pending_checkout" } });
+        vi.advanceTimersByTime(5_000);
+        expect(refreshed.mock.calls).toEqual([[{ queryKey: ["shop-day", "tenant-1"] }]]);
+        H.handlers[0]({ new: { order_id: "LF-1009", status: "new" } });
+        unmount();
+        vi.advanceTimersByTime(5_000);
+        expect(refreshed).toHaveBeenCalledTimes(1);
+        vi.useRealTimers();
+    });
+
     it("opens no channel before a tenant is active, and closes it on unmount", () => {
         H.tenantId = null;
-        const first = renderHook(() => useNewOrderAlerts());
+        const first = open();
         expect(H.channelNames).toEqual([]);
         first.unmount();
 
         H.tenantId = "tenant-1";
-        const second = renderHook(() => useNewOrderAlerts());
+        const second = open();
         expect(H.channelNames).toHaveLength(1);
         second.unmount();
         expect(H.removed).toBe(1);

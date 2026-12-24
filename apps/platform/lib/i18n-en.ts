@@ -30,6 +30,7 @@ import { en as offerBuilderEn } from "@/lib/i18n-offer-builder.en";
 import { en as offerResultsEn } from "@/lib/i18n-offer-results.en";
 import { en as packingEn } from "@/lib/i18n-packing.en";
 import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
+import { en as goalsEn } from "@/lib/i18n-goals.en";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
@@ -61,6 +62,7 @@ export const en: Record<string, string> = {
     ...offerResultsEn,
     ...packingEn,
     ...productEditorEn,
+    ...goalsEn,
     // ── Navigation ──
     "nav.dashboard": "Dashboard",
     "nav.orders": "Orders",

@@ -3,6 +3,8 @@
 import { useState, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { GoalHeaderButton } from "@/components/goals/goal-header-button";
+import { GoalSlot } from "@/components/goals/goal-slot";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { CreateOrderModal } from "@/components/orders/create-order-modal";
 import { useOrderCrud } from "@/hooks/use-order-crud";
@@ -264,6 +266,8 @@ export default function Home() {
                 the app shell's top bar. Removed rather than wired, so there is one
                 search and one bell in the product, not two. */}
 
+            <GoalHeaderButton />
+
             <button
               onClick={handleExport}
               disabled={!rangeScoped}
@@ -283,6 +287,9 @@ export default function Home() {
             </button>
           </div>
         </div>
+
+        {/* Today's goal: the ring, what is left and the curve of the day */}
+        <WidgetBoundary label="goal"><GoalSlot /></WidgetBoundary>
 
         {/* Trial report: the shop's own trial numbers from day 5 until it pays (Fermi B12 item 2) */}
         <WidgetBoundary label="trial-report"><TrialReportSlot place="home" /></WidgetBoundary>

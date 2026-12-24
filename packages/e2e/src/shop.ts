@@ -65,7 +65,19 @@ export async function openShop(name = "متجر الاختبار"): Promise<Shop
     const confirmed = await db.auth.admin.updateUserById(body.user_id, { email_confirm: true });
     if (confirmed.error) throw confirmed.error;
     await finishGuide(body.tenant_id, body.user_id);
-    return { id: body.tenant_id, slug, name, phone, owner: await personFor(email) };
+    // Every test's first order is its shop's first ever; the card for it has its own test (goals.spec.ts).
+    return { id: body.tenant_id, slug, name, phone, owner: { ...(await personFor(email)), sawFirstOrderOf: body.tenant_id } };
+}
+
+/** Someone who works for a shop, signed in. */
+export async function hire(shop: Shop, role: "employee" | "viewer"): Promise<Person> {
+    const email = `${uniqueSlug()}@fermi.test`;
+    const made = await db.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+    if (made.error) throw made.error;
+    const id = made.data.user.id;
+    await rows(db.from("user_profiles").upsert({ id, email, display_name: "موظف", role, current_tenant_id: shop.id }).select("id"));
+    await rows(db.from("tenant_members").insert({ tenant_id: shop.id, user_id: id, role, status: "active", joined_at: new Date().toISOString() }).select("id"));
+    return { ...(await personFor(email)), sawFirstOrderOf: shop.id };
 }
 
 /** The guide covers the app until its owner is through it; these tests are about the app. */

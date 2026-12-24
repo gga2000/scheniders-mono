@@ -30,6 +30,7 @@ import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
 import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
 import { ar as packingAr } from "@/lib/i18n-packing";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
+import { ar as goalsAr } from "@/lib/i18n-goals";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
@@ -61,6 +62,7 @@ export const ar: Record<string, string> = {
     ...offerResultsAr,
     ...packingAr,
     ...productEditorAr,
+    ...goalsAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",

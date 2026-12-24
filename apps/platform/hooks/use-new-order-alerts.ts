@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
@@ -8,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { notificationService } from "@/lib/notification-service";
 import { formatIQD } from "@/lib/utils";
 import { diag } from "@/lib/diag";
+import { shopDayKey } from "@/lib/goals/shop-day";
 
 /** The part of a realtime INSERT payload the alert reads. */
 const NewOrderRowSchema = z.object({
@@ -23,6 +25,9 @@ const NewOrderRowSchema = z.object({
 
 /** Statuses a new order rings for; an unfinished checkout is not an order yet. */
 const RINGING_STATUSES = new Set(["new", "confirmed"]);
+
+/** Orders that land together (a busy minute) ask for the shop's day once. */
+const DAY_REFRESH_MS = 1_500;
 
 /**
  * Whether this browser holds a web push subscription. When it does, the server
@@ -44,10 +49,14 @@ async function browserHasPush(): Promise<boolean> {
  * Scoped to the active tenant: RLS admits every tenant the user belongs to, and
  * another tenant's orders must not be announced here. Archived inserts and
  * unfinished checkouts are not announced.
+ *
+ * The same event refreshes the shop's day (the goal band and the celebrations),
+ * push or no push.
  */
 export function useNewOrderAlerts(): void {
     const { tenantId } = useAuth();
     const { t } = useLanguage();
+    const queryClient = useQueryClient();
     const instanceId = useId();
     // Read at alert time, so a language switch applies without resubscribing.
     const tRef = useRef(t);
@@ -57,6 +66,7 @@ export function useNewOrderAlerts(): void {
 
     useEffect(() => {
         if (!tenantId) return;
+        let refresh: ReturnType<typeof setTimeout> | undefined;
         const channel = supabase
             .channel(`orders_new_alerts:${tenantId}:${instanceId}`)
             .on(
@@ -71,6 +81,10 @@ export function useNewOrderAlerts(): void {
                     const order = row.data;
                     if (order.is_archived) return;
                     if (!RINGING_STATUSES.has(order.status ?? "new")) return;
+                    refresh ??= setTimeout(() => {
+                        refresh = undefined;
+                        void queryClient.invalidateQueries({ queryKey: shopDayKey(tenantId) });
+                    }, DAY_REFRESH_MS);
                     void browserHasPush().then((hasPush) => {
                         if (hasPush) return;
                         const tr = tRef.current;
@@ -95,7 +109,8 @@ export function useNewOrderAlerts(): void {
                 }
             });
         return () => {
+            clearTimeout(refresh);
             void supabase.removeChannel(channel);
         };
-    }, [tenantId, instanceId]);
+    }, [tenantId, instanceId, queryClient]);
 }
