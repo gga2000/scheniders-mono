@@ -7,8 +7,19 @@ import type { Order } from "@/types/order";
  *  - anomaly:      shouldn't be in a fresh return pile (already closed out / refunded).
  *  - not_found:    no order matched the scanned reference.
  *  - never_shipped: order never left, so a physical return is suspicious.
+ *  - after_sale:   a refund or replacement order. It is never rejected here: the
+ *                  piece it brings back is taken in on its after-sale line.
  */
-export type ScanResult = "needs_action" | "done" | "anomaly" | "not_found" | "never_shipped";
+export type ScanResult = "needs_action" | "done" | "anomaly" | "not_found" | "never_shipped" | "after_sale";
+
+/**
+ * A refund or replacement made by the after-sale sheets. The returned half of
+ * a split order is `is_return` too but has no after-sale lines: it stays an
+ * ordinary parcel.
+ */
+export function isAfterSaleOrder(order: Pick<Order, "is_return" | "is_replacement">, hasAfterSaleLines: boolean): boolean {
+    return Boolean(order.is_replacement) || (Boolean(order.is_return) && hasAfterSaleLines);
+}
 
 // Terminal = already closed out; finding one in a fresh return pile is an anomaly.
 // NOTE: `delivered` is intentionally NOT terminal — a delivered package physically
@@ -27,8 +38,12 @@ const PRESHIP: Order["status"][] = ["new", "contacted", "pending_checkout", "no_
  * actually completed (refund_status 'refunded' or a terminal refund status), which means
  * the return was already processed and re-scanning is a duplicate.
  */
-export function classifyScannedOrder(order: Pick<Order, "status" | "refund_status"> | null): ScanResult {
+export function classifyScannedOrder(
+    order: Pick<Order, "status" | "refund_status" | "is_return" | "is_replacement"> | null,
+    hasAfterSaleLines = false,
+): ScanResult {
     if (!order) return "not_found";
+    if (isAfterSaleOrder(order, hasAfterSaleLines)) return "after_sale";
     // Money already returned → the return was processed; re-scanning is a duplicate/anomaly.
     if (order.refund_status === "refunded") return "anomaly";
     if (TERMINAL.includes(order.status)) return "anomaly";

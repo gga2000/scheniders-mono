@@ -10,11 +10,15 @@
  *    is what we asked for all along (lib/prime/delivered-amount): then the
  *    sync delivers it. The flagged ones wait on the Prime page's work list.
  */
+import type { Order } from "@/types/order";
+import { PRIME_RETURNING } from "@/lib/prime/chip-state";
+import { PRIME_FAILED_STEPS, PRIME_RETURNING_STEPS } from "@/lib/prime/track";
 
 export type PrimeAttentionReason =
     | "delivery_partial_delivery"
     | "delivery_price_changed"
     | "delivery_returning"
+    | "delivery_attempt_failed"
     | "delivery_courier_cancelled";
 
 export type PrimeOrderAction =
@@ -27,10 +31,16 @@ export const PRIME_ATTENTION_REASONS: readonly PrimeAttentionReason[] = [
     "delivery_partial_delivery",
     "delivery_price_changed",
     "delivery_returning",
+    "delivery_attempt_failed",
     "delivery_courier_cancelled",
 ];
 
-export function primeStatusAction(status: string | null | undefined): PrimeOrderAction {
+/**
+ * Prime reports CNCL for three different things, and only its step tells them
+ * apart: a failed attempt the customer can still be called about, a parcel
+ * already going back through the warehouse, and a real cancellation.
+ */
+export function primeStatusAction(status: string | null | undefined, step?: string | null): PrimeOrderAction {
     switch (status) {
         case "DELIVERED":
             return { kind: "deliver" };
@@ -41,11 +51,38 @@ export function primeStatusAction(status: string | null | undefined): PrimeOrder
         case "FAILED_DELIVER_RETURNED_TO_SENDER":
             return { kind: "flag", reason: "delivery_returning" };
         case "CNCL":
+            if (step && PRIME_FAILED_STEPS.has(step)) return { kind: "flag", reason: "delivery_attempt_failed" };
+            if (step && PRIME_RETURNING_STEPS.has(step)) return { kind: "flag", reason: "delivery_returning" };
             return { kind: "flag", reason: "delivery_courier_cancelled" };
         default:
             // ONWAY, POSTPONED and anything new: still with the courier.
             return { kind: "none" };
     }
+}
+
+/** Statuses in which Prime delivered the parcel, in full or not. */
+const DELIVERED_STATUSES: ReadonlySet<string> = new Set(["DELIVERED", "PART_DELIVERED", "DELIVERED_CHANGE_PRICE"]);
+
+/** Prime is done with the case: it takes no parcel any more, so the order's next parcel needs a new one. */
+export function primeCaseClosed(status: string | null | undefined): boolean {
+    return status === "CNCL" || status === PRIME_RETURNING || (typeof status === "string" && DELIVERED_STATUSES.has(status));
+}
+
+/**
+ * The status an order waits in for the desk to hand it to the courier: a
+ * refund is created as return_pending, every other order (replacements too)
+ * as confirmed. Taking a parcel back from Prime returns the order to it.
+ */
+export function primeReadyStatus(order: { is_return?: boolean | null }): "return_pending" | "confirmed" {
+    return order.is_return ? "return_pending" : "confirmed";
+}
+
+/** Order statuses in which nobody expects a parcel to be on the road: the order was closed, or moved back before shipping. */
+const UNWANTED_PARCEL_STATUSES: ReadonlySet<Order["status"]> = new Set(["cancelled", "rejected", "new", "contacted", "no_response", "suspended"]);
+
+/** Whether a parcel still live at Prime should be stopped, going by where its order is now. */
+export function primeParcelUnwanted(order: Pick<Order, "status"> & { deleted_at?: string | null }): boolean {
+    return order.deleted_at != null || UNWANTED_PARCEL_STATUSES.has(order.status);
 }
 
 /** Order statuses Prime still delivers: the only ones whose edits go to Prime. */

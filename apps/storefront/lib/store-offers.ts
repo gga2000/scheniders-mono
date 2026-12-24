@@ -7,9 +7,10 @@ import {
   type LiveOffers,
 } from "@scheniders/shared";
 import { cachedRead } from "./cached-read";
-import { readStoreOffersOn, storeOffersOn } from "./offer-gate";
+import { readStoreOffersOnStrict, storeOffersOn } from "./offer-gate";
 import { offerKeyForPages, readOfferKey, visitorOffers, type VisitorOffers } from "./offer-key";
 import { createSupabaseServiceClient, type ReadHealth } from "./supabase/server";
+import { DbReadError } from "./transient-db-error";
 
 // =====================================================================
 // The offer builder's offers on the store
@@ -31,15 +32,17 @@ import { createSupabaseServiceClient, type ReadHealth } from "./supabase/server"
 // Offers belong to the plans that sell offers, and the merchant's pause
 // switch stops them all (lib/offer-gate).
 //
-// Pages read through a 60 s cache like the catalogue; the checkout reads
-// fresh. A failed read shows no offer: the shopper pays the catalogue
-// price, which the checkout honours too.
+// Pages read through a 60 s cache like the catalogue. A failed read there
+// shows no offer. The checkout and the cart capture read fresh, and a failed
+// read throws: pricing the order without the offer the page showed would
+// charge more than the shopper agreed to.
 // =====================================================================
 
+/** Throws DbReadError when any of the reads did not complete. */
 async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<LiveOffers> {
   const db = createSupabaseServiceClient(health);
   const [on, { data, error }, codes] = await Promise.all([
-    readStoreOffersOn(db, tenantId),
+    readStoreOffersOnStrict(db, tenantId),
     db
       .from("offers")
       .select(OFFER_STORE_COLUMNS)
@@ -57,11 +60,7 @@ async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<Li
       .not("offer_id", "is", null)
       .limit(1),
   ]);
-  if (error) {
-    console.error("[store-offers] read failed:", error.message);
-    if (health) health.failed = true;
-    return NO_LIVE_OFFERS;
-  }
+  if (error) throw new DbReadError(`store offers read failed: ${error.message}`, error.code ?? null);
   if (!on) return NO_LIVE_OFFERS;
   // Only whether to offer a place to type a code; never worth an offer.
   if (codes.error) console.error("[store-offers] codes read failed:", codes.error.message);
@@ -73,11 +72,7 @@ async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<Li
   const left = new Map<string, number>();
   if (rows.some((row) => row.max_orders !== null)) {
     const room = await db.rpc("offers_left", { _tenant_id: tenantId });
-    if (room.error) {
-      console.error("[store-offers] places left read failed:", room.error.message);
-      if (health) health.failed = true;
-      return NO_LIVE_OFFERS;
-    }
+    if (room.error) throw new DbReadError(`offer places left read failed: ${room.error.message}`, room.error.code ?? null);
     for (const r of room.data ?? []) left.set(r.offer_id, r.orders_left);
   }
   const rules = rows.flatMap((row) => {
@@ -94,9 +89,7 @@ async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<Li
     .eq("tenant_id", tenantId)
     .in("id", groupIds);
   if (groupsRead.error) {
-    console.error("[store-offers] group read failed:", groupsRead.error.message);
-    if (health) health.failed = true;
-    return NO_LIVE_OFFERS;
+    throw new DbReadError(`store offer groups read failed: ${groupsRead.error.message}`, groupsRead.error.code ?? null);
   }
   return {
     rules,
@@ -108,11 +101,24 @@ async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<Li
 const without = (live: LiveOffers, off: ReadonlySet<string>): LiveOffers =>
   off.size === 0 ? live : { ...live, rules: live.rules.filter((r) => !off.has(r.id)) };
 
+/** For pages: a failed read is logged, kept out of the cache, and shows no
+ *  offer. */
+async function liveOffersOrNone(tenantId: string, health: ReadHealth): Promise<LiveOffers> {
+  try {
+    return await readLiveOffers(tenantId, health);
+  } catch (e) {
+    if (!(e instanceof DbReadError)) throw e;
+    console.error("[store-offers]", e.message);
+    health.failed = true;
+    return NO_LIVE_OFFERS;
+  }
+}
+
 /** The shop's live offers for pages: cached a minute, once per request. */
 export const liveOffers = cache(
   (tenantId: string): Promise<LiveOffers> =>
     cachedRead(["store-offers", tenantId], { revalidate: 60, tags: ["store-offers", "storefront-catalog"] }, (health) =>
-      readLiveOffers(tenantId, health),
+      liveOffersOrNone(tenantId, health),
     ),
 );
 
@@ -123,16 +129,25 @@ export async function shopperOffers(tenantId: string): Promise<LiveOffers> {
 }
 
 /** This shopper's offers read fresh, their code included (the checkout
- *  charges by them). */
+ *  charges by them). Throws DbReadError when they could not be read. */
 export async function liveOffersFresh(tenantId: string, visitor: VisitorOffers): Promise<LiveOffers> {
   const db = createSupabaseServiceClient();
+  const health: ReadHealth = { failed: false };
   const [live, on, answer] = await Promise.all([
     readLiveOffers(tenantId),
-    visitor.code ? readStoreOffersOn(db, tenantId) : false,
-    visitor.code ? readOfferKey(db, tenantId, visitor.code) : null,
+    visitor.code ? readStoreOffersOnStrict(db, tenantId) : false,
+    visitor.code ? readOfferKey(db, tenantId, visitor.code, health) : null,
   ]);
+  if (health.failed) throw new DbReadError("offer code read failed", null);
   const key = answer?.key ?? null;
   return { ...without(live, visitor.off), key: on ? key : key?.partnerName ? { ...key, rule: null } : null };
+}
+
+/** An older typed code (coupon) and the offer a code opens never add up: the
+ *  page sends a coupon only when no such offer was on it, so the coupon wins
+ *  and the code only marks who sent the shopper. */
+export function withCoupon(live: LiveOffers, couponCode: string | undefined): LiveOffers {
+  return couponCode && live.key ? { ...live, key: { ...live.key, rule: null } } : live;
 }
 
 /** Products at their offer price (plain price offers only). */

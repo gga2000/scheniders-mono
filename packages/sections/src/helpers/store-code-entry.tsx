@@ -9,7 +9,8 @@
 
 import { useId, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
-import { codeOfferOn, offerLeft } from "./offer-basket";
+import { codeOfferOn, offerLeft, type OfferTenant } from "./offer-basket";
+import type { SectionTenant } from "../types";
 import { MaterialIcon } from "./primitives";
 import { readsRtl } from "./reading";
 import { applyStoreCode } from "./store-code";
@@ -29,14 +30,14 @@ const STRINGS = {
   left: { en: "{n} left at this price", ar: "باقي {n} بهذا العرض", ku: "{n} ماوە بەم ئۆفەرە" },
 } as const;
 
-const takesCode = (tenant: unknown): boolean =>
-  (tenant as { live_offers?: { takesCodes?: boolean } | null }).live_offers?.takesCodes === true && !codeOfferOn(tenant);
+const takesCode = (tenant: OfferTenant): boolean =>
+  tenant?.live_offers?.takesCodes === true && !codeOfferOn(tenant);
 
 /** Whether this product's form has anything to show here. */
-export const hasStoreCodeEntry = (tenant: unknown, productId: string): boolean =>
+export const hasStoreCodeEntry = (tenant: OfferTenant, productId: string): boolean =>
   takesCode(tenant) || offerLeft(tenant, productId) !== null;
 
-export function StoreCodeEntry({ tenant, productId, locale }: { tenant: { id: string }; productId: string; locale: LocaleCode }) {
+export function StoreCodeEntry({ tenant, productId, locale }: { tenant: Pick<SectionTenant, "id" | "live_offers">; productId: string; locale: LocaleCode }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");

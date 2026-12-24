@@ -37,6 +37,10 @@ export const submitCheckoutPayloadSchema = z.object({
   /** Offers the page counted into the total it showed. The checkout refuses
    *  the order when one no longer holds, rather than charge more. */
   offersShown: z.array(z.string().uuid()).max(20).optional(),
+  /** The total the button showed (goods after discounts, plus delivery). An
+   *  order that comes to more is not placed. Absent from pages loaded before
+   *  the forms sent it. */
+  shownTotal: z.number().finite().min(0).optional(),
   /** The delivery day and window the shopper chose (Menu template). Checked
    *  again against the store's schedule at submit (`findDeliveryOption`). */
   delivery: z

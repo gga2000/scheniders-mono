@@ -19,11 +19,12 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7" }),
 }));
-vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: vi.fn() }));
+vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: vi.fn(), countPlacedOrder: vi.fn(async () => undefined) }));
 
 import { submitCheckout } from "./checkout";
+import { flushAfter } from "@/lib/testing/after-tasks";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
-import { checkoutRateLimited } from "@/lib/checkout-rate-limit";
+import { checkoutRateLimited, countPlacedOrder } from "@/lib/checkout-rate-limit";
 
 const TENANT = "f1e2d3c4-b5a6-4789-8f12-cd34ef567890";
 const PERFUME = "a1b2c3d4-e5f6-4789-ab12-cd34ef567890";
@@ -81,7 +82,21 @@ describe("submitCheckout rate limit", () => {
     expect(headers.get("x-forwarded-for")).toBe("203.0.113.7");
     expect(tenantId).toBe(TENANT);
     expect(phone).toBe("07701234567");
+    // Only now does the phone's hour lose a try (A12).
+    await flushAfter();
+    expect(countPlacedOrder).toHaveBeenCalledTimes(1);
+    expect(countPlacedOrder).toHaveBeenCalledWith(TENANT, "07701234567");
     expect(fake.rpcCalls.some((c) => c.fn === "create_storefront_order")).toBe(true);
+  });
+
+  it("an order the shop could not take costs the phone no try", async () => {
+    vi.mocked(checkoutRateLimited).mockResolvedValue(null);
+    vi.mocked(countPlacedOrder).mockClear();
+    install();
+    const res = await submitCheckout({ ...order, items: [{ ...order.items[0], price: 1 }] });
+    expect(res.success).toBe(false);
+    await flushAfter();
+    expect(countPlacedOrder).not.toHaveBeenCalled();
   });
 
   it("answers a replay of a placed order without consuming the limit", async () => {

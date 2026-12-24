@@ -15,6 +15,12 @@ export const BOT_AVATAR = "bot";
 /** "manual" = a plain WhatsApp send with no template behind it. */
 export type FollowUpKind = "reminder" | "discount" | "confirmation" | "manual";
 
+/**
+ * The statuses a message to the customer moves to `contacted`. Every other one
+ * is past asking (confirmed, shipped, delivered, closed) and stays as it is.
+ */
+export const CONTACTABLE_STATUSES = ["new", "no_response", "pending_checkout", "suspended"] as const;
+
 /** The four `orders` columns that record who last messaged the customer. */
 export interface FollowUpStamp {
     last_followup_by_name: string;

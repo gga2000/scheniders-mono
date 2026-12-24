@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ar, en } from "@/lib/i18n-offer-codes";
+import { ar } from "@/lib/i18n-offer-codes";
+import { en } from "@/lib/i18n-offer-codes.en";
 import { CODE_PATTERN, cleanCode, codeLines, codeLink, codeState, commissionOf, commissionOk, dealFigures, giveDraft, giveOk, partnerTotals, randomCodes, sortPartners, statementText, type Balance, type CodeRow, type CodeStat, type Partner } from "./offer-codes";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");

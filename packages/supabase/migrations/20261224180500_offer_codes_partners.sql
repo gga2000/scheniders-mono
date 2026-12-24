@@ -602,7 +602,7 @@ REVOKE ALL ON FUNCTION public.offer_code_flags(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.offer_code_flags(uuid) TO authenticated;
 
 -- 12. The checkout: check the code and the offers' limits, write who brought it ---------------
--- From the newest body (20261130031716). New: _key and _offer_rows. A call
+-- From the newest body (20261224180417). New: _key and _offer_rows. A call
 -- without them (the checkout deployed today) behaves exactly as before.
 CREATE OR REPLACE FUNCTION public.create_storefront_order(_order_data jsonb, _tenant_id uuid, _paid_product_ids uuid[], _duplicate_window_minutes integer)
  RETURNS jsonb
@@ -635,6 +635,13 @@ DECLARE
   -- The offers that lowered this order ([{offer_id, kind, saved_iqd}]).
   _offer_rows jsonb := NULLIF(_order_data->'offer_rows', 'null'::jsonb);
   _offer record;
+  _referrer_phone text;
+  -- The points the checkout's discount cost, taken with the order.
+  _points jsonb := NULLIF(_order_data->'redeem_points', 'null'::jsonb);
+  -- What create_order_atomic does not save itself: {scheduled_date, gift,
+  -- is_test}, each optional.
+  _on_create jsonb := NULLIF(_order_data->'on_create', 'null'::jsonb);
+  _paid_lines jsonb;
   _result jsonb;
 BEGIN
   IF auth.role() IS DISTINCT FROM 'service_role' THEN
@@ -647,9 +654,9 @@ BEGIN
     RAISE EXCEPTION 'create_storefront_order: _duplicate_window_minutes must be positive' USING ERRCODE = '22023';
   END IF;
 
-  -- The coupon, the referral, the code and the offers are this function's to
-  -- check and record; the order row has no place for them.
-  _order_data := _order_data - 'coupon' - 'referral' - 'offer_key' - 'offer_rows';
+  -- These are this function's to check and record; create_order_atomic has
+  -- no place for them.
+  _order_data := _order_data - 'coupon' - 'referral' - 'offer_key' - 'offer_rows' - 'redeem_points' - 'on_create';
   IF _coupon IS NOT NULL THEN
     IF jsonb_typeof(_coupon) <> 'object'
        OR jsonb_typeof(_coupon->'code_lower') IS DISTINCT FROM 'string'
@@ -693,6 +700,12 @@ BEGIN
   IF _offer_rows IS NOT NULL AND jsonb_typeof(_offer_rows) <> 'array' THEN
     RAISE EXCEPTION 'create_storefront_order: offer_rows must be a list' USING ERRCODE = '22023';
   END IF;
+  IF _points IS NOT NULL AND (jsonb_typeof(_points) <> 'number' OR (_points #>> '{}') !~ '^[1-9][0-9]{0,8}$') THEN
+    RAISE EXCEPTION 'create_storefront_order: redeem_points must be a positive whole number' USING ERRCODE = '22023';
+  END IF;
+  IF _on_create IS NOT NULL AND jsonb_typeof(_on_create) <> 'object' THEN
+    RAISE EXCEPTION 'create_storefront_order: on_create must be an object' USING ERRCODE = '22023';
+  END IF;
 
   -- The same per-tenant lock create_order_atomic takes (re-entrant in this
   -- transaction), so the duplicate check, the coupon count, the referral's
@@ -709,9 +722,15 @@ BEGIN
     RETURN public.create_order_atomic(_order_data, _tenant_id);
   END IF;
 
-  -- The array-length check matters: an empty product list would make the
-  -- "every product is in that order" test vacuously true.
+  -- A repeat is the SAME order again: the same paid lines (product, variant,
+  -- quantity and, for a box, its pieces) to the same governorate. A shopper
+  -- who corrects the colour, the count or the governorate is placing the
+  -- order they meant, and it goes through (the duplicate_order risk flag
+  -- still tells staff). On the earlier order, a free gift (price 0) and an
+  -- add-on taken after the order do not count: the shopper's form never sent
+  -- them. With no paid lines there is nothing to compare.
   IF _phone_key IS NOT NULL AND coalesce(array_length(_paid_product_ids, 1), 0) > 0 THEN
+    _paid_lines := public.storefront_order_lines_key(_order_data->'items');
     SELECT to_jsonb(o.*) INTO _existing
       FROM public.orders o
      WHERE o.tenant_id = _tenant_id
@@ -720,17 +739,9 @@ BEGIN
        AND coalesce(o.is_test, false) = false
        AND o.status NOT IN ('pending_checkout', 'cancelled', 'rejected')
        AND o.created_at > now() - make_interval(mins => _duplicate_window_minutes)
-       AND NOT EXISTS (
-         SELECT 1
-           FROM unnest(_paid_product_ids) AS wanted(product_id)
-          WHERE NOT EXISTS (
-            SELECT 1
-              FROM jsonb_array_elements(
-                     CASE WHEN jsonb_typeof(o.items) = 'array' THEN o.items ELSE '[]'::jsonb END
-                   ) AS line(item)
-             WHERE line.item->>'product_id' = wanted.product_id::text
-          )
-       )
+       AND o.governorate_code IS NOT DISTINCT FROM (_order_data->>'governorate_code')
+       AND _paid_lines <> '[]'::jsonb
+       AND public.storefront_order_lines_key(o.items) = _paid_lines
      ORDER BY o.created_at DESC
      LIMIT 1;
 
@@ -783,7 +794,7 @@ BEGIN
   -- before this one took the lock. A refusal rolls back the whole call, as a
   -- coupon's does.
   IF _referral IS NOT NULL THEN
-    SELECT rc.ok INTO _referral_ok
+    SELECT rc.ok, rc.referrer_phone INTO _referral_ok, _referrer_phone
       FROM public.referral_check(_tenant_id, _referral->>'code', _order_data->>'phone') rc;
     IF _referral_ok IS NOT TRUE THEN
       RAISE EXCEPTION 'This referral code is for this phone''s first order only'
@@ -871,6 +882,39 @@ BEGIN
     VALUES (_tenant_id, _coupon_code, _phone_key, (_result->>'id')::uuid);
   END IF;
 
+  IF NOT coalesce((_result->>'idempotent_replay')::boolean, false) THEN
+    -- Raises insufficient_points when the balance no longer covers it, which
+    -- rolls the order back too.
+    IF _points IS NOT NULL THEN
+      PERFORM public.adjust_customer_points(
+        _tenant_id, _order_data->>'phone', -((_points #>> '{}')::integer), 'redeem', (_result->>'id')::uuid);
+    END IF;
+
+    -- Who referred this buyer (trg_referral_order_changed pays from it on
+    -- delivery). Only a checkout that states the discount it gave has it
+    -- recorded here; an older one writes the row itself.
+    IF _referral ? 'discount_iqd' THEN
+      INSERT INTO public.referrals (tenant_id, order_id, code, referrer_phone, referee_phone, discount_iqd)
+      VALUES (_tenant_id, (_result->>'id')::uuid, _referral->>'code', _referrer_phone,
+              _order_data->>'phone', round((_referral->>'discount_iqd')::numeric)::integer);
+    END IF;
+
+    IF _on_create IS NOT NULL THEN
+      UPDATE public.orders o
+         SET scheduled_date  = CASE WHEN _on_create ? 'scheduled_date' THEN (_on_create->>'scheduled_date')::date ELSE o.scheduled_date END,
+             is_test         = CASE WHEN _on_create->>'is_test' = 'true' THEN true ELSE o.is_test END,
+             is_gift         = CASE WHEN _on_create ? 'gift' THEN true ELSE o.is_gift END,
+             gift_message    = CASE WHEN _on_create ? 'gift' THEN _on_create->'gift'->>'gift_message' ELSE o.gift_message END,
+             gift_anonymous  = CASE WHEN _on_create ? 'gift' THEN (_on_create->'gift'->>'gift_anonymous')::boolean ELSE o.gift_anonymous END,
+             gift_surprise   = CASE WHEN _on_create ? 'gift' THEN (_on_create->'gift'->>'gift_surprise')::boolean ELSE o.gift_surprise END,
+             recipient_name  = CASE WHEN _on_create ? 'gift' THEN _on_create->'gift'->>'recipient_name' ELSE o.recipient_name END,
+             recipient_phone = CASE WHEN _on_create ? 'gift' THEN _on_create->'gift'->>'recipient_phone' ELSE o.recipient_phone END,
+             payer           = CASE WHEN _on_create ? 'gift' THEN _on_create->'gift'->>'payer' ELSE o.payer END
+       WHERE o.id = (_result->>'id')::uuid
+         AND o.tenant_id = _tenant_id;
+    END IF;
+  END IF;
+
   RETURN _result;
 END;
 $function$;
@@ -879,7 +923,7 @@ REVOKE ALL ON FUNCTION public.create_storefront_order(jsonb, uuid, uuid[], integ
 GRANT EXECUTE ON FUNCTION public.create_storefront_order(jsonb, uuid, uuid[], integer) TO service_role;
 
 -- 13. Offer results: what is kept is after the partner's commission -----------------------
--- From the newest body (20261224142917); new: the partner part.
+-- From the newest body (20261224174403); new: the partner part.
 CREATE OR REPLACE FUNCTION public.offer_result_money(_tenant_id uuid, _from timestamptz, _to timestamptz, _order_ids uuid[] DEFAULT NULL)
 RETURNS TABLE (order_id uuid, created_at timestamptz, from_store boolean, outcome text, total numeric, kept numeric, cost_missing boolean)
 LANGUAGE plpgsql

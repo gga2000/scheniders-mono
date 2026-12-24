@@ -56,6 +56,15 @@ export interface PrimeStatement {
 const whole = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : 0);
 
 /**
+ * Whether Prime's amount is what our books expect at the door. Where the
+ * driver pays the customer, Prime may still carry the 1 IQD placeholder we
+ * sent: nothing was collected, and it matches (Money M4-01).
+ */
+export function primeCollectedAsExpected(ours: Pick<PrimeStatementOurs, "collect" | "paysCustomer">, primeCollect: number): boolean {
+    return primeCollect === ours.collect || (ours.paysCustomer === true && primeCollect === PRIME_PAY_PLACEHOLDER_IQD);
+}
+
+/**
  * Lays a Prime payment manifest against our orders. Each parcel is placed by
  * its case id (the shipment we created), else by its receipt (our order
  * number). A parcel matches when Prime collected what we asked and charged

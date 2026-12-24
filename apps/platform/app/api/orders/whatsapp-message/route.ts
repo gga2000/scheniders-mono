@@ -49,7 +49,7 @@ async function handleGET(request: NextRequest) {
     // Without the store's WhatsApp number nothing can be sent (lib/interakt STORE_WHATSAPP_MISSING).
     if (!store) return NextResponse.json({ error: "store_contact_missing" }, { status: 409 });
 
-    const raw = orderTemplateValues(order, store, templateType, overridePhone);
+    const raw = orderTemplateValues(order, store, overridePhone);
     const values = Object.fromEntries(
         Object.entries(raw).map(([key, value]) => [key, sanitizeTemplateVar(value)]),
     ) as Record<CustomTemplateField, string>;

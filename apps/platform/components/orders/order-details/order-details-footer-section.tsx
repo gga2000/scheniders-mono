@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { MessageCircle, Save, X, Trash2, AlertTriangle, Scissors, Send } from "lucide-react";
 import type { OrderDetailsView } from "./use-order-details-model";
 import { PrimeEditReview } from "./prime-edit-review";
+import { SplitUndoEntry } from "./split-undo-entry";
 import { canMoveToTrash } from "@/lib/order-trash";
 
 /** One section of OrderDetailsModal. */
@@ -100,6 +101,10 @@ export function OrderDetailsFooterSection({ m }: { m: OrderDetailsView }) {
                                                 <Scissors className="h-4 w-4" />
                                             </button>
                                         )}
+
+                                    {!order.is_return && (
+                                        <SplitUndoEntry m={m} className="flex items-center gap-2 px-3 py-3 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 hover:bg-orange-100 transition-all font-medium disabled:opacity-50" />
+                                    )}
 
                                     {/* Delete Button */}
                                     {onDelete && canMoveToTrash(order) && !showDeleteConfirm && (

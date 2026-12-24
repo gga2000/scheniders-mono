@@ -10,6 +10,8 @@ import { PIPELINE_STAGE_IDS, PIPELINE_STAGE_REGISTRY } from "@/lib/order-pipelin
 import type { PipelineStageId } from "@/lib/order-pipeline";
 import type { Order, OrderStatus } from "@/types/order";
 import type { ConversationWithMeta } from "@/hooks/chat/use-conversations";
+import { resolveStatusForOrder } from "@/lib/order-status-machine";
+import { keepsReason } from "@/lib/orders/status-update";
 import { orderWriteErrorMessage } from "@/lib/order-status-guard";
 
 interface OrderActionBarProps {
@@ -33,7 +35,7 @@ export function OrderActionBar({ order, conversation }: OrderActionBarProps) {
 
     // ── Status dropdown ──────────────────────────────────────────────────────
     const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const newStatus = e.target.value as OrderStatus;
+        const newStatus = resolveStatusForOrder(order, e.target.value as OrderStatus);
         if (newStatus === order.status) return;
         updateStatus.mutate(
             {
@@ -42,6 +44,7 @@ export function OrderActionBar({ order, conversation }: OrderActionBarProps) {
                 last_status_changed_by_name: profile?.display_name ?? undefined,
                 last_status_changed_by_avatar: profile?.avatar_url ?? undefined,
                 expectedVersion: order.version,
+                keepReason: keepsReason(order),
             },
             {
                 onError: (err) => {

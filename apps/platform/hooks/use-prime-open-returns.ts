@@ -9,7 +9,7 @@ import { supabase } from "@/lib/supabase";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import { primeReturnStillOpen } from "@/lib/prime/track";
 
-/** Same window as the status sync, which keeps reading these parcels (lib/prime/sync.ts). */
+/** These orders are closed (taken in), so the status sync reads their parcels for this long only (lib/prime/sync.ts). */
 const LOOKBACK_DAYS = 60;
 
 export interface PrimeOpenReturn {

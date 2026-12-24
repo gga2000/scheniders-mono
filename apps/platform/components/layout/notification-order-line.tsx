@@ -245,7 +245,9 @@ function PrimeSummary({ n, order }: { n: FeedNotification & { type: PrimeLineTyp
     const line = PRIME_LINES[n.type];
     // «انتقل لـ«تم التوصيل»» only when the order did move; otherwise just what Prime said.
     const moved = order.status === "delivered" || order.status === "completed";
-    const key = n.type === "prime.delivered" && !moved ? "notifications.primeLine.deliveredOnly" : line.key;
+    const key = n.type === "prime.delivered" && !moved ? "notifications.primeLine.deliveredOnly"
+        : n.type === "prime.returning" && n.payload?.attempt_failed === true ? "notifications.primeLine.attemptFailed"
+        : line.key;
     return <p className={cn("text-xs font-semibold", line.tone)}>{t(key)}</p>;
 }
 

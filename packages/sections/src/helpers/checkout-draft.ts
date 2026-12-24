@@ -8,7 +8,8 @@
 // kept in sessionStorage (this tab only) until the order is placed.
 // =====================================================================
 
-import { governorate, isRecord, str, strOrNull } from "./order-draft";
+import { governorate, isRecord, readOrderKey, str } from "./order-draft";
+import type { OrderKey } from "./order-submission";
 
 export interface CheckoutDraftForm {
   customer_name: string;
@@ -20,42 +21,17 @@ export interface CheckoutDraftForm {
   notes: string;
 }
 
-/** An order that was sent and never answered: it may have been placed. */
-export interface UnansweredOrder {
-  idempotencyKey: string;
-  purchaseEventId: string | null;
-  /** What was in the cart (`cartSignature`): a changed cart is a new order. */
-  cart: string;
-}
-
 export interface CheckoutDraft {
   form: CheckoutDraftForm;
-  unanswered: UnansweredOrder | null;
+  /** The order that was sent and never answered: it may have been placed, so
+   *  the same order again keeps its key (orderKeyFor). */
+  orderKey: OrderKey | null;
 }
 
 const KEY_PREFIX = "schn:checkout-draft:";
 
 export function checkoutDraftKey(tenantId: string): string {
   return `${KEY_PREFIX}${tenantId}`;
-}
-
-/** The cart as one comparable string. */
-export function cartSignature(
-  items: ReadonlyArray<{ product_id: string; variant_id?: string | null; line_key?: string; quantity: number; price: number }>,
-  couponCode: string | null | undefined,
-): string {
-  return JSON.stringify([
-    items.map((i) => [i.product_id, i.variant_id ?? null, i.line_key ?? null, i.quantity, i.price]),
-    couponCode ?? null,
-  ]);
-}
-
-function readUnanswered(value: unknown): UnansweredOrder | null {
-  if (!isRecord(value)) return null;
-  const idempotencyKey = strOrNull(value.idempotencyKey);
-  const cart = strOrNull(value.cart);
-  if (!idempotencyKey || !cart) return null;
-  return { idempotencyKey, cart, purchaseEventId: strOrNull(value.purchaseEventId) };
 }
 
 export function readCheckoutDraft(tenantId: string): CheckoutDraft | null {
@@ -75,7 +51,7 @@ export function readCheckoutDraft(tenantId: string): CheckoutDraft | null {
         address_details: str(f.address_details),
         notes: str(f.notes),
       },
-      unanswered: readUnanswered(parsed.unanswered),
+      orderKey: readOrderKey(parsed.orderKey),
     };
   } catch {
     // Storage blocked or the value corrupt: the form starts as on a first visit.
@@ -90,7 +66,7 @@ export function writeCheckoutDraft(tenantId: string, draft: CheckoutDraft): void
       checkoutDraftKey(tenantId),
       JSON.stringify({
         form: { customer_name, phone, email, governorate_code, city, address_details, notes },
-        unanswered: draft.unanswered,
+        orderKey: draft.orderKey,
       }),
     );
   } catch {
