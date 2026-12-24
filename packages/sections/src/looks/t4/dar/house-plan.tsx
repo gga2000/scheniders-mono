@@ -36,8 +36,8 @@ export function HousePlan({ steps }: { steps: number }) {
       <path d="M372 214v104M378 226h12v18h-12zM56 252v60h70v-22H78v-38zM60 292h12v12H60z" />
       {/* the street */}
       <path d="M0 372h440M0 418h440" strokeWidth="1" />
-      <mask id={walked} maskUnits="userSpaceOnUse" x="0" y="0" width="440" height="430">
-        <path className="t4ps-walked" d={route} pathLength="1" stroke="white" strokeWidth="9" />
+      <mask id={walked} style={{ maskType: "alpha" }} maskUnits="userSpaceOnUse" x="0" y="0" width="440" height="430">
+        <path className="t4ps-walked" d={route} pathLength="1" strokeWidth="9" />
       </mask>
       <path className="t4ps-route" d={route} mask={`url(#${walked})`} />
       {shown.map((m, i) => (
