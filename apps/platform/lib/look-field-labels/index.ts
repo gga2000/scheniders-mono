@@ -1,0 +1,13 @@
+// Labels the looks' own sections add to the editor form. A key the shared
+// lists already name keeps its shared label (see section-field-labels).
+
+import { T1_LABELS } from "./t1";
+import { T2_LABELS } from "./t2";
+import { T3_LABELS } from "./t3";
+import { T4_LABELS } from "./t4";
+import type { LookLabels } from "./types";
+
+const PACKS: LookLabels[] = [T1_LABELS, T2_LABELS, T3_LABELS, T4_LABELS];
+
+export const LOOK_FIELD_LABELS: LookLabels["fields"] = Object.assign({}, ...PACKS.map((p) => p.fields));
+export const LOOK_ENUM_LABELS: LookLabels["options"] = Object.assign({}, ...PACKS.map((p) => p.options));
