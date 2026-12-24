@@ -31,8 +31,8 @@ describe("useNetProfitForRange", () => {
         const { result } = renderHook(() => useNetProfitForRange({ since: "2026-11-01", until: "2026-11-30" }), { wrapper: wrapperFor(newClient()) });
         await waitFor(() => expect(result.current.loading).toBe(false));
 
-        // 400,000 sales - 150,000 goods - 60,000 ads - 45,000 delivery - 40,000 refunds - 20,000 other - 20,000 salaries
-        expect(result.current).toEqual({ netProfit: 65_000, marketingCost: 60_000, loading: false, error: null });
+        // 400,000 sales - 150,000 goods - 60,000 ads - 40,000 delivery - 40,000 refunds - 20,000 other - 20,000 salaries
+        expect(result.current).toEqual({ netProfit: 70_000, marketingCost: 60_000, loading: false, error: null });
         expect(result.current.netProfit).toBe(buildStatement(summary).netProfit);
         expect(queriesOn("get_finance_summary")[0].rpcArgs).toEqual({ _tenant_id: "shop-1", _from: "2026-11-01", _to: "2026-11-30" });
     });

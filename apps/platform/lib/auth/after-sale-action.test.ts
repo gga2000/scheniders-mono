@@ -31,7 +31,10 @@ import { memberHasPermission } from "@/lib/auth/member-has-permission";
 const ORIGINAL = "11111111-1111-4111-8111-111111111111";
 const CHILD = "22222222-2222-4222-8222-222222222222";
 
+const REQUEST = "33333333-3333-4333-8333-333333333333";
+
 const rpc = vi.fn();
+let rows: Record<string, unknown> = {};
 
 function asRole(role: string) {
     vi.mocked(resolveCaller).mockResolvedValue({ caller: { userId: "u1", tenantId: "tenant-a", role } });
@@ -41,7 +44,7 @@ beforeEach(() => {
     vi.mocked(canCreateOrder).mockReset().mockResolvedValue({ allowed: true });
     vi.mocked(trackOrderUsage).mockClear();
     rpc.mockReset().mockResolvedValue({ data: { id: CHILD, order_id: "RTN-3951-2" }, error: null });
-    const rows: Record<string, unknown> = {
+    rows = {
         user_profiles: { display_name: "Ali" },
         tenants: { settings: { after_sale: { refund_courier_note: "Check the bottle before paying" } } },
     };
@@ -72,6 +75,30 @@ describe("createAfterSaleOrderAction", () => {
             _notes: "Check the bottle before paying",
             _changed_by_name: "Ali",
         }));
+    });
+
+    it("answers a repeated save from the first one, even with the plan's limit reached", async () => {
+        asRole("employee");
+        vi.mocked(canCreateOrder).mockResolvedValue({ allowed: false, reason: "Order limit reached" });
+        rows.write_requests = { result: { id: CHILD, order_id: "RTN-3951-2" } };
+        const result = await createAfterSaleOrderAction(
+            { requestId: REQUEST, kind: "refund", originalOrderId: ORIGINAL, lines: [{ originalLine: 0, qty: 1 }] },
+            "token",
+        );
+        expect(result).toEqual({ success: true, orderId: CHILD, orderNumber: "RTN-3951-2" });
+        expect(rpc).not.toHaveBeenCalled();
+    });
+
+    it("saves a first try under its request id", async () => {
+        asRole("employee");
+        await createAfterSaleOrderAction(
+            { requestId: REQUEST, kind: "refund", originalOrderId: ORIGINAL, lines: [{ originalLine: 0, qty: 1 }] },
+            "token",
+        );
+        expect(rpc).toHaveBeenCalledWith(
+            "create_after_sale_order_once",
+            expect.objectContaining({ _request_id: REQUEST, _tenant_id: "tenant-a" }),
+        );
     });
 
     it("refuses a keep-the-item refund from an employee", async () => {
