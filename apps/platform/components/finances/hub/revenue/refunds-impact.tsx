@@ -69,14 +69,14 @@ export function RefundsImpact({ data }: Props) {
                         {t("finances.refunds.top")}
                     </div>
                     <div className="space-y-1.5">
-                        {data.top_refunded.map((p, i) => {
+                        {data.top_refunded.map((p) => {
                             const pct = data.refund_value > 0 ? (p.value / data.refund_value) * 100 : 0;
                             return (
                                 <motion.div
                                     key={p.name}
                                     initial={{ opacity: 0, x: -6 }}
                                     animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: i * 0.04, duration: 0.22 }}
+                                    transition={{ duration: 0.22 }}
                                     className="relative rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] overflow-hidden"
                                 >
                                     <div

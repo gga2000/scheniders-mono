@@ -53,7 +53,7 @@ export function CustomersLtvDistribution({ buckets }: Props) {
                             key={b.label}
                             initial={{ opacity: 0, x: -8 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.04, duration: 0.22 }}
+                            transition={{ duration: 0.22 }}
                             className="grid grid-cols-[80px_1fr_56px_72px] items-center gap-3 text-[12px]"
                         >
                             <div className="text-[11px] text-muted font-semibold tabular-nums">{b.label}</div>

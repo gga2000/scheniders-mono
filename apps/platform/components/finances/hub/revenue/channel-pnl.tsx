@@ -50,7 +50,7 @@ export function ChannelPnL({ rows }: Props) {
                         </tr>
                     </thead>
                     <tbody>
-                        {rows.map((r, i) => {
+                        {rows.map((r) => {
                             const bar = (r.revenue / maxRev) * 100;
                             const awaiting = r.delivered_orders === 0;
                             const marginTone = r.margin_pct < 0
@@ -63,7 +63,7 @@ export function ChannelPnL({ rows }: Props) {
                                     key={r.key}
                                     initial={{ opacity: 0, y: 4 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: i * 0.04, duration: 0.25 }}
+                                    transition={{ duration: 0.25 }}
                                     className="border-b border-[var(--card-border)]/60 last:border-0 hover:bg-[var(--background)]/40"
                                 >
                                     <td className="py-2.5 pr-3">

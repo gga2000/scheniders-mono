@@ -187,7 +187,7 @@ function WaterfallBridge({ data }: { data: Decomp }) {
                         key={i}
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.06, duration: 0.3 }}
+                        transition={{ duration: 0.3 }}
                         className="flex-1 flex flex-col items-center justify-end gap-1.5 min-w-0"
                     >
                         <div className="text-[10px] font-semibold text-foreground/80 tabular-nums whitespace-nowrap">

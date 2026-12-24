@@ -41,7 +41,7 @@ export function CollectionByCity({ rows }: Props) {
             accent="violet"
         >
             <div className="space-y-2">
-                {top.map((r, i) => {
+                {top.map((r) => {
                     const rateTone =
                         r.rate >= 85 ? "text-emerald-600 dark:text-emerald-400" :
                             r.rate >= 70 ? "text-amber-600 dark:text-amber-400" :
@@ -55,7 +55,6 @@ export function CollectionByCity({ rows }: Props) {
                             key={r.code}
                             initial={{ opacity: 0, x: -4 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.03 }}
                             className="group"
                         >
                             <div className="flex items-center justify-between gap-3 mb-1">
@@ -78,7 +77,7 @@ export function CollectionByCity({ rows }: Props) {
                                 <motion.div
                                     initial={{ width: 0 }}
                                     animate={{ width: `${Math.min(100, r.rate)}%` }}
-                                    transition={{ duration: 0.5, delay: i * 0.03 + 0.1, ease: "easeOut" }}
+                                    transition={{ duration: 0.5, ease: "easeOut" }}
                                     className={cn("absolute inset-y-0 left-0 rounded-full", barTone)}
                                 />
                             </div>
