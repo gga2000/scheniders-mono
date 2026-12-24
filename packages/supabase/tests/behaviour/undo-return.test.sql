@@ -153,7 +153,10 @@ SET LOCAL ROLE service_role;
 SELECT public.process_return('a0000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001', 'x', 'desk', NULL,
   '[{"product_id":"c0000000-0000-4000-8000-000000000002","quantity":8,"dest":"write_off"}]'::jsonb);
 COMMIT;
-SELECT pg_temp.check((SELECT stock_quantity = 0 FROM public.products WHERE id = 'c0000000-0000-4000-8000-000000000002'), 'shelf empty');
+-- No stock trigger runs in this suite, so the eight never came back first: the
+-- count says three short, and the ledger says the same eight.
+SELECT pg_temp.check((SELECT stock_quantity = -3 FROM public.products WHERE id = 'c0000000-0000-4000-8000-000000000002'), 'the shortage stays visible');
+SELECT pg_temp.check((SELECT delta_stock = -8 FROM public.inventory_ledger WHERE order_id = 'a0000000-0000-4000-8000-000000000006' AND reason = 'return:write_off'), 'the ledger says what moved');
 BEGIN;
 SET LOCAL ROLE service_role;
 SELECT public.undo_return('a0000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001');

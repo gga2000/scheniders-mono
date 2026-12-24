@@ -3,6 +3,20 @@
 // the dictionaries like the order history strings.
 
 export const en: Record<string, string> = {
+    // The customer pressed something the order could not follow by itself (lib/orders/customer-reply-flags).
+    "orders.card.attn.reply_wants_cancel": "Customer pressed cancel",
+    "orders.card.attn.reply_wants_cancel.tip": "They pressed cancel on WhatsApp after the order was confirmed. The order did not change: call them",
+    "orders.card.attn.reply_wants_confirm": "Customer pressed confirm",
+    "orders.card.attn.reply_wants_confirm.tip": "They confirmed on WhatsApp after the order was closed. The order did not change: move it back if you still want it",
+    "orders.card.attn.reply_discount_check": "Took the discount, check the price",
+    "orders.card.attn.reply_discount_check.tip": "They accepted the discount but the order changed after the offer, so the price was left as it was. Fix it before it ships",
+    "orders.card.attn.reply_deliver_again": "Wants it delivered again",
+    "orders.card.attn.reply_deliver_again.tip": "They pressed “deliver it again” on the failed-delivery message. Ask the courier to go back",
+    "notifications.reply.reply_wants_cancel": "{name} pressed cancel on WhatsApp after the order was confirmed · call them",
+    "notifications.reply.reply_wants_confirm": "{name} confirmed on WhatsApp after the order was closed · check it",
+    "notifications.reply.reply_discount_check": "{name} accepted the discount · check the order's price",
+    "notifications.reply.reply_deliver_again": "{name} wants the order delivered again",
+
     "orders.wa.step.confirmation": "Confirm",
     "orders.wa.step.reminder": "Reminder",
     "orders.wa.step.discount": "Discount",
@@ -91,6 +105,19 @@ export const en: Record<string, string> = {
 };
 
 export const ar: Record<string, string> = {
+    "orders.card.attn.reply_wants_cancel": "الزبون ضغط إلغاء",
+    "orders.card.attn.reply_wants_cancel.tip": "ضغط إلغاء بالواتساب بعد ما تأكد الطلب. الطلب ما تغيّر: اتصل بيه",
+    "orders.card.attn.reply_wants_confirm": "الزبون ضغط تأكيد",
+    "orders.card.attn.reply_wants_confirm.tip": "أكّد بالواتساب بعد ما انسد الطلب. الطلب ما تغيّر: رجّعه إذا بعدك تريده",
+    "orders.card.attn.reply_discount_check": "قبل الخصم، راجع السعر",
+    "orders.card.attn.reply_discount_check.tip": "وافق على الخصم بس الطلب تغيّر بعد العرض، فالسعر بقى مثل ما هو. عدّله قبل ما ينشحن",
+    "orders.card.attn.reply_deliver_again": "يريد التوصيل مرة ثانية",
+    "orders.card.attn.reply_deliver_again.tip": "ضغط «أعيدوا التوصيل» على رسالة فشل التوصيل. اطلب من المندوب يرجعله",
+    "notifications.reply.reply_wants_cancel": "{name} ضغط إلغاء بالواتساب بعد ما تأكد طلبه · اتصل بيه",
+    "notifications.reply.reply_wants_confirm": "{name} أكّد بالواتساب بعد ما انسد طلبه · راجعه",
+    "notifications.reply.reply_discount_check": "{name} وافق على الخصم · راجع سعر الطلب",
+    "notifications.reply.reply_deliver_again": "{name} يريد التوصيل مرة ثانية",
+
     "orders.wa.step.confirmation": "التأكيد",
     "orders.wa.step.reminder": "التذكير",
     "orders.wa.step.discount": "الخصم",

@@ -98,9 +98,15 @@ export function useOrderBulkOperations() {
             });
             dismissToast(toastId);
 
-            if (result.failures.length === 0) {
+            const alreadyThere = result.unchangedIds.length > 0
+                ? t("orders.bulk.alreadyThere", { count: result.unchangedIds.length, status: getStatusLabel(status) })
+                : undefined;
+            if (result.attempted === 0 && alreadyThere) {
+                toast({ title: alreadyThere });
+            } else if (result.failures.length === 0) {
                 toast({
                     title: t("toast.statusUpdatedDescCount", { count: result.count, status: getStatusLabel(status) }),
+                    description: alreadyThere,
                     variant: "success",
                 });
             } else {
@@ -230,16 +236,19 @@ export function useOrderBulkOperations() {
         try {
             const result = await bulkArchive(ids);
             dismissToast(toastId);
-            if (result?.success || result === undefined) {
+            if (result.success) {
+                const archivedIds = result.archivedIds;
                 setSelectedOrders(new Set());
+                // None was written: the hook has already said which were left.
+                if (archivedIds.length === 0) return;
                 toast({
                     title: t("toast.ordersArchived"),
-                    description: t("toast.ordersArchivedDesc", { count: ids.length }),
+                    description: t("toast.ordersArchivedDesc", { count: archivedIds.length }),
                     variant: "success",
                     action: {
                         label: t("toast.undo"),
                         onClick: async () => {
-                            const undoRes = await bulkUnarchive(ids);
+                            const undoRes = await bulkUnarchive(archivedIds);
                             if (undoRes.success) {
                                 toast.success(t("toast.ordersRestored"), t("toast.ordersRestoredDesc"));
                             } else {
@@ -249,7 +258,7 @@ export function useOrderBulkOperations() {
                     }
                 });
             }
-            else if (result?.error) toast.error(t("toast.archiveFailed"), result.error);
+            else toast.error(t("toast.archiveFailed"), result.error);
         } catch (error) {
             // A thrown request used to leave the "Archiving…" toast up forever.
             dismissToast(toastId);
@@ -565,19 +574,22 @@ export function useOrderBulkOperations() {
         if (ids.length === 0) return;
 
         const moved = await runBulkStatus(ids, "in_transit");
-        // Nothing moved (or the run was refused): there is nothing to undo.
-        if (!moved || moved.count === 0) return;
+        if (!moved) return;
+        // Orders sent out again were in transit already: they did not move, but the courier is new.
+        await markCourier(moved.unchangedIds, courier);
+        // Nothing moved: there is nothing to undo.
+        if (moved.count === 0) return;
         const movedIds = new Set(moved.succeededIds);
         // API couriers (Prime, Al-Waseet by API) keep their own record; the
         // name is for orders that left in an export file.
         await markCourier([...movedIds], courier);
         toast({
-            title: `${moved.count} orders moved to In Transit`,
-            description: "Click undo to restore previous statuses",
+            title: t("orders.bulk.movedToTransit", { count: moved.count }),
+            description: t("orders.bulk.movedToTransitDesc"),
             variant: "success",
             duration: 20000,
             action: {
-                label: "Undo",
+                label: t("toast.undo"),
                 onClick: async () => {
                     const byStatus = new Map<Order["status"], string[]>();
                     previousStatuses.forEach(({ id, status }) => {
@@ -594,7 +606,7 @@ export function useOrderBulkOperations() {
                     }
                     await markCourier([...movedIds], "");
                     if (restored === movedIds.size) {
-                        toast.success("Undone", `${restored} orders restored to their previous statuses`);
+                        toast.success(t("orders.toast.undone"), t("orders.bulk.transitUndone", { count: restored }));
                     }
                 }
             }

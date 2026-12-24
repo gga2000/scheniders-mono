@@ -8,8 +8,9 @@ import {
   type OfferRow,
 } from "@scheniders/shared";
 import { cachedRead } from "./cached-read";
-import { readStoreOffersOn } from "./offer-gate";
+import { readStoreOffersOnStrict } from "./offer-gate";
 import { createSupabaseServiceClient, type ReadHealth } from "./supabase/server";
+import { DbReadError } from "./transient-db-error";
 
 // =====================================================================
 // The offer builder's offers on the store
@@ -29,15 +30,17 @@ import { createSupabaseServiceClient, type ReadHealth } from "./supabase/server"
 // Offers belong to the plans that sell offers, and the merchant's pause
 // switch stops them all (lib/offer-gate).
 //
-// Pages read through a 60 s cache like the catalogue; the checkout reads
-// fresh. A failed read shows no offer: the shopper pays the catalogue
-// price, which the checkout honours too.
+// Pages read through a 60 s cache like the catalogue. A failed read there
+// shows no offer. The checkout and the cart capture read fresh, and a failed
+// read throws: pricing the order without the offer the page showed would
+// charge more than the shopper agreed to.
 // =====================================================================
 
+/** Throws DbReadError when any of the reads did not complete. */
 async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<LiveOffers> {
   const db = createSupabaseServiceClient(health);
   const [on, { data, error }] = await Promise.all([
-    readStoreOffersOn(db, tenantId),
+    readStoreOffersOnStrict(db, tenantId),
     db
       .from("offers")
       .select(OFFER_STORE_COLUMNS)
@@ -46,11 +49,7 @@ async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<Li
       .order("created_at", { ascending: true })
       .order("id", { ascending: true }),
   ]);
-  if (error) {
-    console.error("[store-offers] read failed:", error.message);
-    if (health) health.failed = true;
-    return NO_LIVE_OFFERS;
-  }
+  if (error) throw new DbReadError(`store offers read failed: ${error.message}`, error.code ?? null);
   if (!on) return NO_LIVE_OFFERS;
   const rules = ((data ?? []) as OfferRow[]).flatMap((row) => {
     const rule = offerRuleFromRow(row);
@@ -64,9 +63,7 @@ async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<Li
     .eq("tenant_id", tenantId)
     .in("id", groupIds);
   if (groupsRead.error) {
-    console.error("[store-offers] group read failed:", groupsRead.error.message);
-    if (health) health.failed = true;
-    return NO_LIVE_OFFERS;
+    throw new DbReadError(`store offer groups read failed: ${groupsRead.error.message}`, groupsRead.error.code ?? null);
   }
   return {
     rules,
@@ -74,15 +71,29 @@ async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<Li
   };
 }
 
+/** For pages: a failed read is logged, kept out of the cache, and shows no
+ *  offer. */
+async function liveOffersOrNone(tenantId: string, health: ReadHealth): Promise<LiveOffers> {
+  try {
+    return await readLiveOffers(tenantId, health);
+  } catch (e) {
+    if (!(e instanceof DbReadError)) throw e;
+    console.error("[store-offers]", e.message);
+    health.failed = true;
+    return NO_LIVE_OFFERS;
+  }
+}
+
 /** The shop's live offers for pages: cached a minute, once per request. */
 export const liveOffers = cache(
   (tenantId: string): Promise<LiveOffers> =>
     cachedRead(["store-offers", tenantId], { revalidate: 60, tags: ["store-offers", "storefront-catalog"] }, (health) =>
-      readLiveOffers(tenantId, health),
+      liveOffersOrNone(tenantId, health),
     ),
 );
 
-/** The shop's live offers read fresh (the checkout charges by them). */
+/** The shop's live offers read fresh (the checkout charges by them). Throws
+ *  DbReadError when they could not be read. */
 export function liveOffersFresh(tenantId: string): Promise<LiveOffers> {
   return readLiveOffers(tenantId);
 }

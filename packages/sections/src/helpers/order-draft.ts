@@ -12,14 +12,13 @@
 
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
 import type { FormState } from "../pdp_direct_order.client";
+import type { OrderKey } from "./order-submission";
 
 export interface OrderDraft {
   form: FormState;
-  /** The submission's idempotency key once one was minted — reusing it makes
-   *  the next submit a replay of an order that may already exist. */
-  idempotencyKey: string | null;
-  /** The Purchase event_id paired with that key (pixel/CAPI dedup). */
-  purchaseEventId: string | null;
+  /** The submission in flight, once one started: sending the same order with
+   *  its key again is answered with the order that may already exist. */
+  orderKey: OrderKey | null;
 }
 
 const KEY_PREFIX = "schn:order-draft:";
@@ -36,8 +35,12 @@ function str(v: unknown): string {
   return typeof v === "string" ? v : "";
 }
 
-function strOrNull(v: unknown): string | null {
-  return typeof v === "string" && v !== "" ? v : null;
+/** A key says nothing without the order it was minted for. */
+function orderKey(v: unknown): OrderKey | null {
+  if (!isRecord(v)) return null;
+  const { key, eventId, content } = v;
+  if (typeof key !== "string" || typeof eventId !== "string" || typeof content !== "string") return null;
+  return key && eventId && content ? { key, eventId, content } : null;
 }
 
 /** A saved code the store no longer recognises is dropped, not restored. */
@@ -61,8 +64,7 @@ export function readOrderDraft(tenantId: string, productId: string): OrderDraft 
         governorate_code: governorate(f.governorate_code),
         address_details: str(f.address_details),
       },
-      idempotencyKey: strOrNull(parsed.idempotencyKey),
-      purchaseEventId: strOrNull(parsed.purchaseEventId),
+      orderKey: orderKey(parsed.orderKey),
     };
   } catch {
     // Storage blocked or the value corrupt: there is no draft to restore,

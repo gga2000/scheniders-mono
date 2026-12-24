@@ -29,7 +29,7 @@ vi.mock("@/lib/draft-view", () => ({
   isDraftViewRequest: vi.fn(async () => false),
 }));
 // The checkout rate limit has its own suite (checkout-rate-limit.test.ts).
-vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null }));
+vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null, countPlacedOrder: async () => undefined }));
 
 import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
@@ -94,7 +94,7 @@ function tables(balance = 0, tenantId = TENANT): Record<string, Row[]> {
   };
 }
 
-function install(t: Record<string, Row[]>, rpc: Record<string, RpcHandler> = {}) {
+function install(t: Record<string, Row[]>, rpc: Record<string, RpcHandler> = {}, failingTables: string[] = []) {
   const fake = createFakeSupabase(t, {
     rpc: {
       create_storefront_order: () => ({ data: { id: ORDER, order_id: "SH-0001" }, error: null }),
@@ -102,6 +102,7 @@ function install(t: Record<string, Row[]>, rpc: Record<string, RpcHandler> = {})
       lookup_order: owns,
       ...rpc,
     },
+    failingTables,
   });
   vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
   return fake;
@@ -116,10 +117,14 @@ const customer = {
 };
 const items = [{ product_id: PERFUME, variant_id: null, name: "x", variant_name: null, price: 35000, quantity: 1 }];
 
-const pointsCalls = (fake: ReturnType<typeof install>) =>
-  fake.rpcCalls
-    .filter((c) => c.fn === "adjust_customer_points")
-    .map((c) => [c.args._reason, c.args._delta]);
+// The points the order call was asked to take: with the order or not at all
+// (create_storefront_order), never in a call of the checkout's own.
+const pointsCalls = (fake: ReturnType<typeof install>) => {
+  expect(fake.rpcCalls.some((c) => c.fn === "adjust_customer_points")).toBe(false);
+  return fake.rpcCalls
+    .filter((c) => c.fn === "create_storefront_order")
+    .flatMap((c) => (c.args._order_data as { redeem_points?: number }).redeem_points ?? []);
+};
 
 const placedOrder = (fake: ReturnType<typeof install>) =>
   fake.rpcCalls.find((c) => c.fn === "create_storefront_order")?.args._order_data as
@@ -152,7 +157,7 @@ describe("loyalty at checkout", () => {
       p_phone: "07701234567",
       p_order_number: PREVIOUS_ORDER,
     });
-    expect(pointsCalls(fake)).toEqual([["redeem", -3000]]);
+    expect(pointsCalls(fake)).toEqual([3000]);
     expect(placedOrder(fake)?.discount_amount).toBe(3000);
     // `price` is stored net of the discount, as every other source stores it
     // (apps/platform/lib/order-money.ts): the courier collects price + delivery.
@@ -256,9 +261,9 @@ describe("loyalty at checkout", () => {
     expect(fake.rpcCalls.some((c) => c.fn === "create_storefront_order")).toBe(false);
   });
 
-  it("refunds the points when the order then fails", async () => {
+  it("says the balance moved when the order call finds too few points", async () => {
     const fake = install(tables(3000), {
-      create_storefront_order: () => ({ data: null, error: { message: "boom" } }),
+      create_storefront_order: () => ({ data: null, error: { message: "insufficient_points", code: "P0001" } }),
     });
     const res = await submitCheckout({
       tenantId: TENANT,
@@ -267,11 +272,8 @@ describe("loyalty at checkout", () => {
       redeemPoints: 3000,
       loyaltyOrderNumber: PREVIOUS_ORDER,
     });
-    expect(res.success).toBe(false);
-    expect(pointsCalls(fake)).toEqual([
-      ["redeem", -3000],
-      ["redeem_refund", 3000],
-    ]);
+    expect(res).toMatchObject({ success: false, error: expect.stringContaining("تغيّر رصيد نقاطك") });
+    expect(pointsCalls(fake)).toEqual([3000]);
   });
 
   it("a retry of the same submission does not spend points twice", async () => {
@@ -300,6 +302,14 @@ describe("loyalty at checkout", () => {
     expect(first.success).toBe(true);
     expect(retry.success).toBe(true);
     expect(retry.replayed).toBe(true);
-    expect(pointsCalls(fake)).toEqual([["redeem", -3000]]);
+    expect(pointsCalls(fake)).toEqual([3000]);
+  });
+
+  it("places nothing when the balance cannot be read, and says to try again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fake = install(tables(3000), {}, ["customer_points"]);
+    const res = await submitCheckout({ tenantId: TENANT, customer, items, redeemPoints: 3000, loyaltyOrderNumber: PREVIOUS_ORDER });
+    expect(res).toMatchObject({ success: false, retryable: true });
+    expect(placedOrder(fake)).toBeUndefined();
   });
 });

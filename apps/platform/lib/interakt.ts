@@ -14,9 +14,11 @@ import { env, providerBaseUrls } from "./env";
 import type { Order } from "@/types/order";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
+import { discountOfferOf, type DiscountOffer } from "@/lib/interakt-offer";
+import { computeCodAmount, isPrepaid } from "@/lib/order-money";
 import { discountedPriceText } from "@/lib/whatsapp-message-text";
 import { SHOP_DAILY_CAP_REACHED, SHOP_DEMO_NOT_SENT, takeDailySendSlot, whatsappSendRefusal } from "@/lib/whatsapp-wallet";
-import { maskIraqiMobile, normalizeIraqiMobile, resolveShopIdentity } from "@scheniders/shared";
+import { giftPaidBySender, maskIraqiMobile, normalizeIraqiMobile, resolveShopIdentity } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { ORDER_TEMPLATES, WHATSAPP_TEMPLATES, type PlatformWhatsAppTemplate, type WhatsAppCategory, type WhatsAppTemplate } from "@scheniders/shared/whatsapp-templates";
 import { CUSTOM_TEMPLATE_LANGUAGE, customTemplateVariables, type CustomTemplateField } from "@scheniders/shared/whatsapp-custom-templates";
@@ -123,6 +125,8 @@ export interface SendTemplateResult {
      * shop's paid custom one. Callers log it in whatsapp_logs.template_name.
      */
     templateName?: string;
+    /** A discount message's promise. Callers log it (payload.offer) so accepting it can be honoured. */
+    offer?: DiscountOffer;
 }
 
 // =============================================
@@ -251,16 +255,24 @@ export function formatPhoneForInterakt(phone: string): {
 // SHARED HELPERS
 // =============================================
 
+/** Nothing changes hands at the door: the order is paid, or a gift its sender pays for. */
+export function nothingToCollect(order: Pick<Order, "payment_status" | "is_gift" | "payer">): boolean {
+    return isPrepaid(order.payment_status) || giftPaidBySender(order);
+}
+
+/** In the amount's place on an order with nothing to collect ("you pay nothing on delivery"). */
+const NOTHING_AT_THE_DOOR = "ما تدفع شي عند الاستلام";
+
+/** The amount every order message quotes: what the courier collects (lib/order-money), delivery included. */
+function doorAmountText(order: Order): string {
+    return nothingToCollect(order) ? NOTHING_AT_THE_DOOR : `${computeCodAmount(order).toLocaleString("en-US")} د.ع`;
+}
+
 /**
- * The total a confirmation {{8}} quotes: what the courier will collect.
- *
- * Every source stores `price` net of the discount (lib/order-money). A
- * storefront order also carries its `delivery_fee` from checkout, so its
- * total is price + delivery_fee, the same as computeCodAmount. Every other
- * source keeps quoting `price` exactly as before: a Lightfunnels order carries
- * no delivery fee when its confirmation goes out.
+ * The total the staff alert quotes: a storefront order's price plus the
+ * delivery fee it carries from checkout; `price` alone for any other source.
  */
-function templateTotal(order: Order): number {
+function staffAlertTotal(order: Order): number {
     if (order.source !== "storefront") return order.price;
     const price = Number(order.price) || 0;
     const deliveryFee = Number(order.delivery_fee) || 0;
@@ -279,8 +291,7 @@ function getOrderHelpers(order: Order, overridePhone?: string) {
         .join("، ");
 
     // The v3 templates are Arabic, so amounts read the Arabic way: "25,000 د.ع".
-    const totalPrice = `${order.price.toLocaleString("en-US")} د.ع`;
-    const collectibleTotal = `${templateTotal(order).toLocaleString("en-US")} د.ع`;
+    const doorTotal = doorAmountText(order);
 
     const addressParts = [
         order.city || order.governorate_code,
@@ -293,7 +304,7 @@ function getOrderHelpers(order: Order, overridePhone?: string) {
 
     const displayPhone = formatPhoneForDisplay(targetPhone);
 
-    return { countryCode, phoneNumber, itemsList, totalPrice, collectibleTotal, address, customerName, displayPhone };
+    return { countryCode, phoneNumber, itemsList, doorTotal, address, customerName, displayPhone };
 }
 
 const NAME_MAX = 60;
@@ -402,7 +413,7 @@ function buildConfirmationBody(order: Order, store: StoreContact, overridePhone?
                 h.itemsList,                  // {{4}} — Products
                 h.address,                    // {{5}} — Address
                 h.displayPhone,               // {{6}} — Phone
-                h.collectibleTotal,           // {{7}} — What the courier collects
+                h.doorTotal,                  // {{7}} — What the courier collects
                 store.name,                   // {{8}} — Store name (contact line)
                 store.whatsapp,               // {{9}} — Store WhatsApp
             ],
@@ -443,7 +454,7 @@ function buildReminderBody(order: Order, store: StoreContact, overridePhone?: st
                 store.name,                   // {{2}} — Store name
                 h.itemsList,                  // {{3}} — Products
                 h.address,                    // {{4}} — Address
-                h.totalPrice,                 // {{5}} — Total price
+                h.doorTotal,                  // {{5}} — What the courier collects
                 store.name,                   // {{6}} — Store name (contact line)
                 store.whatsapp,               // {{7}} — Store WhatsApp
             ],
@@ -472,7 +483,7 @@ function buildReminderBody(order: Order, store: StoreContact, overridePhone?: st
 function buildDiscountBody(order: Order, store: StoreContact, discountPercent: number, overridePhone?: string, customPrice?: number): InteraktTemplateBody {
     const h = getOrderHelpers(order, overridePhone);
 
-    const discountedPrice = discountedPriceText(order.price, discountPercent, customPrice);
+    const discountedPrice = discountedPriceText(order.price, discountPercent, customPrice, order.delivery_fee);
 
     return {
         countryCode: h.countryCode,
@@ -487,8 +498,8 @@ function buildDiscountBody(order: Order, store: StoreContact, discountPercent: n
                 store.name,                   // {{2}} — Store name
                 `${discountPercent}%`,         // {{3}} — Discount (e.g. "10%")
                 h.itemsList,                  // {{4}} — Products
-                h.totalPrice,                 // {{5}} — Original price
-                discountedPrice,              // {{6}} — Discounted price
+                h.doorTotal,                  // {{5}} — What the courier would collect without the offer
+                discountedPrice,              // {{6}} — What the courier collects with it
                 store.name,                   // {{7}} — Store name (contact line)
                 store.whatsapp,               // {{8}} — Store WhatsApp
             ],
@@ -537,12 +548,11 @@ export async function loadCustomTemplate(tenantId: string, templateType: Templat
 /**
  * Every field a custom message may use, filled for this order with the same
  * values Fermi's own message of this kind sends ("total" is what the courier
- * collects on a confirmation, the order price on a reminder or an offer).
+ * collects).
  */
 export function orderTemplateValues(
     order: Order,
     store: StoreContact,
-    templateType: TemplateType,
     overridePhone?: string,
     discountPercent: number = DEFAULT_DISCOUNT_PERCENT,
     customPrice?: number,
@@ -555,10 +565,10 @@ export function orderTemplateValues(
         products: h.itemsList,
         address: h.address,
         phone: h.displayPhone,
-        total: templateType === "confirmation" ? h.collectibleTotal : h.totalPrice,
+        total: h.doorTotal,
         store_whatsapp: store.whatsapp,
         discount: `${discountPercent}%`,
-        discounted_price: discountedPriceText(order.price, discountPercent, customPrice),
+        discounted_price: discountedPriceText(order.price, discountPercent, customPrice, order.delivery_fee),
     };
 }
 
@@ -566,13 +576,12 @@ export function orderTemplateValues(
 export function buildCustomTemplateBody(
     order: Order,
     store: StoreContact,
-    templateType: TemplateType,
     custom: CustomOrderTemplate,
     overridePhone?: string,
     discountPercent?: number,
     customPrice?: number,
 ): InteraktTemplateBody {
-    const values = orderTemplateValues(order, store, templateType, overridePhone, discountPercent || DEFAULT_DISCOUNT_PERCENT, customPrice);
+    const values = orderTemplateValues(order, store, overridePhone, discountPercent || DEFAULT_DISCOUNT_PERCENT, customPrice);
     const { countryCode, phoneNumber } = formatPhoneForInterakt(overridePhone || order.phone);
     return {
         countryCode,
@@ -680,7 +689,7 @@ export async function sendTemplateMessage(
     }
 
     const body = custom
-        ? buildCustomTemplateBody(order, store, templateType, custom, overridePhone, discountPercent, customPrice)
+        ? buildCustomTemplateBody(order, store, custom, overridePhone, discountPercent, customPrice)
         : buildTemplateBody(order, store, templateType, overridePhone, discountPercent, customPrice);
     body.template.bodyValues = body.template.bodyValues.map(sanitizeTemplateVar);
     body.template.headerValues = [headerImage];
@@ -688,7 +697,8 @@ export async function sendTemplateMessage(
     console.log(
         `[Interakt] Sending template "${templateName}" to ${maskIraqiMobile(body.phoneNumber) ?? "unknown"} for order ${order.order_id}`
     );
-    return { ...(await postTemplate(apiKey, body, order.order_id)), templateName };
+    const offer = templateType === "discount" ? discountOfferOf(order, discountPercent || DEFAULT_DISCOUNT_PERCENT, customPrice) : undefined;
+    return { ...(await postTemplate(apiKey, body, order.order_id)), templateName, ...(offer ? { offer } : {}) };
 }
 
 /**
@@ -882,7 +892,7 @@ function buildStaffAlertBody(order: Order, staffPhone: string): InteraktTemplate
         .map((item) => (item.quantity > 1 ? `${productText(item.name)} × ${item.quantity}` : productText(item.name)))
         .join("، ");
 
-    const totalPrice = `IQD ${templateTotal(order).toLocaleString("en-US")}`;
+    const totalPrice = `IQD ${staffAlertTotal(order).toLocaleString("en-US")}`;
     const addressParts = [order.city || order.governorate_code, order.address_details].filter(Boolean);
     const address = shopperText(addressParts.join(" - "), ADDRESS_MAX) || "غير محدد";
     const customerName = shopperName(order.customer_name ?? "");

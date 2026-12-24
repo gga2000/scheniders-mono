@@ -45,6 +45,12 @@ export function parseInteraktInbound(body: unknown): InteraktInbound {
     return parsed.success ? parsed.data : {};
 }
 
+/** Whether an event is a customer writing or pressing a button (not a receipt or an account event). */
+export function isCustomerInteraction(webhookType: string): boolean {
+    const type = webhookType.toLowerCase();
+    return type === "message_received" || type === "message_api_clicked" || type.includes("button") || type.includes("click");
+}
+
 /** The button title or text the customer sent, wherever this event put it. */
 export function extractResponseText(data: InboundData): string | null {
     if (!data) return null;
@@ -82,6 +88,16 @@ export function extractPhone(data: InboundData): string | null {
 
 const CONFIRM_PATTERNS = ["تأكيد", "تاكيد", "confirm"];
 const CANCEL_PATTERNS = ["إلغاء", "الغاء", "cancel"];
+
+/** «تأكيد بالخصم», the discount message's own button: a yes to its price, not only to the order. */
+export function acceptsDiscount(text: string): boolean {
+    return matchResponse(text) === "confirmed" && text.includes("خصم");
+}
+
+/** «أعيدوا التوصيل», the failed-delivery notice's button. */
+export function wantsRedelivery(text: string): boolean {
+    return text.replace(/[أإآ]/g, "ا").replace(/\s+/g, " ").includes("اعيدوا التوصيل");
+}
 
 export function matchResponse(text: string): "confirmed" | "cancelled" | null {
     const normalized = text.replace(/\s+/g, " ").trim().toLowerCase();

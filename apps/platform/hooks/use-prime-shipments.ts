@@ -7,13 +7,14 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { orderKeys } from "@/hooks/use-orders-query";
 import { useOrdersListSettledOnce } from "@/hooks/orders-list-coverage";
 import { supabase } from "@/lib/supabase";
+import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import { primeBucket, primeIsStuck, type PrimeRowFilter } from "@/lib/prime/track";
 import { authedFetch } from "@/lib/authed-fetch";
 
-/** Orders whose card can carry a Prime chip: out with Prime, or cancelled after it was sent. */
-const CHIP_STATUSES = ["confirmed", "in_transit", "cancelled"] as const;
-/** Same window as the status sync: older shipments are a person's job. */
+/** Orders still out with Prime. The status sync keeps reading them whatever their age (lib/prime/sync.ts), so the screens do too. */
+const OUT_STATUSES = ["confirmed", "in_transit"] as const;
+/** How far back parcels of cancelled orders are still shown. */
 const LOOKBACK_DAYS = 60;
 /** While a tenant ships through the link, chips refresh this often (the sync writes every 5 minutes). */
 const REFRESH_MS = 60_000;
@@ -51,16 +52,28 @@ export const primeShipmentRowSchema = z.object({
 
 const EMPTY: ReadonlyMap<string, PrimeShipmentView> = new Map();
 
-async function fetchPrimeShipments(tenantId: string): Promise<ReadonlyMap<string, PrimeShipmentView>> {
+/**
+ * The shipments a screen follows: every parcel whose order is still out, and
+ * those of orders cancelled after they were sent in the last 60 days. `select`
+ * must embed `orders!inner(...)`. Every page is read: the API stops at 1,000
+ * rows without an error.
+ */
+export async function fetchFollowedShipments(tenantId: string, select: string, { withTrashed }: { withTrashed: boolean }): Promise<unknown[]> {
     const since = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString();
-    const { data, error } = await supabase
-        .from("prime_shipments")
-        .select(`${PRIME_VIEW_COLUMNS}, orders!inner(status)`)
-        .eq("tenant_id", tenantId)
-        .in("orders.status", [...CHIP_STATUSES])
-        .gte("sent_at", since);
-    if (error) throw error;
-    if (!data || data.length === 0) return EMPTY;
+    const read = () => {
+        const query = supabase.from("prime_shipments").select(select).eq("tenant_id", tenantId);
+        return withTrashed ? query : query.is("orders.deleted_at", null);
+    };
+    const [out, cancelled] = await Promise.all([
+        fetchAllPages<unknown>((from, to) => read().in("orders.status", [...OUT_STATUSES]).order("id").range(from, to)),
+        fetchAllPages<unknown>((from, to) => read().eq("orders.status", "cancelled").gte("sent_at", since).order("id").range(from, to)),
+    ]);
+    return [...out, ...cancelled];
+}
+
+async function fetchPrimeShipments(tenantId: string): Promise<ReadonlyMap<string, PrimeShipmentView>> {
+    const data = await fetchFollowedShipments(tenantId, `${PRIME_VIEW_COLUMNS}, orders!inner(status)`, { withTrashed: true });
+    if (data.length === 0) return EMPTY;
     const rows = z.array(primeShipmentRowSchema).parse(data);
     return new Map(rows.map((r) => [r.order_id, primeViewFromRow(r)]));
 }

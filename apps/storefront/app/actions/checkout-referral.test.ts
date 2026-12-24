@@ -26,7 +26,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({ get: () => undefined }),
 }));
-vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null }));
+vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null, countPlacedOrder: async () => undefined }));
 
 import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
@@ -107,7 +107,11 @@ const recorded = (fake: ReturnType<typeof install>) =>
     | { discount_amount: number; price: number }
     | undefined;
 const checks = (fake: ReturnType<typeof install>) => fake.rpcCalls.filter((c) => c.fn === "referral_check");
-const attributions = (fake: ReturnType<typeof install>) => fake.writes.filter((w) => w.table === "referrals");
+// The order call writes the referral row itself (create_storefront_order).
+const attributions = (fake: ReturnType<typeof install>) =>
+  fake.rpcCalls
+    .filter((c) => c.fn === "create_storefront_order")
+    .flatMap((c) => (c.args._order_data as { referral?: unknown }).referral ?? []);
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -120,16 +124,8 @@ describe("referral at checkout", () => {
     expect(recorded(fake)?.discount_amount).toBe(3500);
     expect(res.total).toBe(35000 - 3500 + 5000);
     expect(res.discount).toEqual({ code: "AB3K7M", amount: 3500 });
-    expect(attributions(fake).map((w) => w.payload)).toEqual([
-      {
-        tenant_id: TENANT,
-        order_id: ORDER,
-        code: "AB3K7M",
-        referrer_phone: REFERRER,
-        referee_phone: BUYER,
-        discount_iqd: 3500,
-      },
-    ]);
+    expect(attributions(fake)).toEqual([{ code: "AB3K7M", discount_iqd: 3500 }]);
+    expect(fake.writes.filter((w) => w.table === "referrals")).toEqual([]);
   });
 
   it("asks about THIS tenant and the buyer's normalised phone", async () => {
@@ -214,7 +210,7 @@ describe("referral at checkout", () => {
   it("hands the friend's code to the order call, so the database asks again under the lock", async () => {
     const fake = install(tables());
     await submitCheckout({ tenantId: TENANT, customer, items, referralCode: "ab3k 7m" });
-    expect((recorded(fake) as { referral?: unknown } | undefined)?.referral).toEqual({ code: "AB3K7M" });
+    expect((recorded(fake) as { referral?: unknown } | undefined)?.referral).toMatchObject({ code: "AB3K7M" });
   });
 
   it("sends no referral when the check refused it", async () => {

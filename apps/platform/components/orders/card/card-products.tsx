@@ -7,6 +7,7 @@ import { GeminiBadge } from "@/components/orders/gemini-badge";
 import { cn } from "@/lib/utils";
 import { Package, AlertTriangle, Boxes, Gift, Sparkles, StickyNote } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
+import { CustomerReplyFlag } from "./customer-reply-flag";
 import { WhatsAppUnsentFlag } from "./whatsapp-unsent-flag";
 import { boxSummary } from "@scheniders/shared";
 import { foldOrderLines, foldedSizesText, totalPieces } from "@/lib/orders/fold-lines";
@@ -277,6 +278,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                                             attention.includes('delivery_partial_delivery') ? t("orders.card.attn.delivery_partial_delivery") :
                                                                 attention.includes('delivery_courier_cancelled') ? t("orders.card.attn.delivery_courier_cancelled") :
                                                                     attention.includes('delivery_returning') ? t("orders.card.attn.delivery_returning") :
+                                                                        attention.includes('delivery_attempt_failed') ? t("orders.card.attn.delivery_attempt_failed") :
                                                                         t("orders.card.attn.deliveryReview")}
                                 </span>
                             )}
@@ -288,6 +290,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                 attentionReasons={order.attention_reasons}
                             />
                             {/* The automatic WhatsApp did not go out: why, and confirm by hand */}
+                            {showUnsent && <CustomerReplyFlag order={order} t={t} />}
                             {showUnsent && <WhatsAppUnsentFlag order={order} t={t} onConfirmByHand={confirmByHand} />}
                         </div>
                     ) : (

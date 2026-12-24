@@ -6,7 +6,7 @@
  * (trigger orders_refuse_shipped_trash); these helpers keep the screens and
  * the delete route in step with it.
  */
-export const SHIPPED_ORDER_STATUSES = ["in_transit", "delivered", "completed"] as const;
+export const SHIPPED_ORDER_STATUSES = ["in_transit", "delivered", "completed", "refund_delivered"] as const;
 
 const SHIPPED: ReadonlySet<string> = new Set(SHIPPED_ORDER_STATUSES);
 

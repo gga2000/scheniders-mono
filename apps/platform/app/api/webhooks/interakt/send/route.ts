@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
 import { scheduleFollowUpAfterConfirmation } from "@/lib/follow-up-schedule";
 import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
-import { sendTemplateMessage, TEMPLATE_NAMES } from "@/lib/interakt";
+import { nothingToCollect, sendTemplateMessage, TEMPLATE_NAMES, type SendTemplateResult } from "@/lib/interakt";
+import { recordContactOnOrder } from "@/lib/whatsapp-dispatcher";
 import type { Order } from "@/types/order";
 import { flagOrderForWhatsAppFailure, clearWhatsAppFailureFlags } from "@/lib/whatsapp-error-handler";
 import { createSupabaseServiceClient, createSupabaseServerClientWithToken } from "@/lib/supabase-server";
@@ -29,6 +30,36 @@ const sendBodySchema = z.object({
 
 let _supabaseAdmin: ReturnType<typeof createSupabaseServiceClient> | null = null;
 const supabaseAdmin = () => (_supabaseAdmin ??= createSupabaseServiceClient());
+
+/** A claim this fresh belongs to a send that is still running (the automatic one has 60 s to finish). */
+const CLAIM_RUNNING_MS = 60_000;
+
+/** Take a new order's one confirmation (orders.confirmation_dispatched_at), unless another send holds it right now. */
+async function claimConfirmation(order: Order): Promise<{ ok: true; at: string } | { ok: false }> {
+    const held = order.confirmation_dispatched_at ?? null;
+    if (held && Date.now() - Date.parse(held) < CLAIM_RUNNING_MS) return { ok: false };
+    const at = new Date().toISOString();
+    const mine = supabaseAdmin()
+        .from("orders")
+        .update({ confirmation_dispatched_at: at })
+        .eq("id", order.id)
+        .eq("tenant_id", order.tenant_id);
+    // Only over the value read above: a claim taken since then wins.
+    const { data, error } = await (held ? mine.eq("confirmation_dispatched_at", held) : mine.is("confirmation_dispatched_at", null)).select("id");
+    if (error) throw new Error(`Could not claim the confirmation: ${error.message}`);
+    return data && data.length > 0 ? { ok: true, at } : { ok: false };
+}
+
+/** Nothing went out: free the claim so the next try, by hand or automatic, can send. */
+async function releaseConfirmation(order: Order, at: string): Promise<void> {
+    const { error } = await supabaseAdmin()
+        .from("orders")
+        .update({ confirmation_dispatched_at: null })
+        .eq("id", order.id)
+        .eq("tenant_id", order.tenant_id)
+        .eq("confirmation_dispatched_at", at);
+    if (error) console.error(`[Interakt Send API] Failed to free the confirmation of order ${order.order_id}:`, error.message);
+}
 
 /**
  * Sends a WhatsApp template for one order.
@@ -97,6 +128,22 @@ async function handlePost(request: NextRequest) {
             );
         }
 
+        // Trashed and archived orders are closed: a message would ask the
+        // customer to confirm an order nobody will send.
+        if (order.deleted_at || order.is_archived) {
+            return NextResponse.json(
+                { success: false, error: "This order is in the trash or the archive. Bring it back before you message the customer" },
+                { status: 422 }
+            );
+        }
+
+        if (templateType === "discount" && nothingToCollect(order)) {
+            return NextResponse.json(
+                { success: false, error: "This order is already paid, there is no price to discount" },
+                { status: 422 }
+            );
+        }
+
         // A custom price is a discount: it can never exceed what the order costs.
         if (customPrice !== undefined && customPrice > order.price) {
             return NextResponse.json(
@@ -117,8 +164,25 @@ async function handlePost(request: NextRequest) {
             }
         }
 
+        // A new order's confirmation goes once, by hand or automatically
+        // (webhooks/storefront-order): both take the same claim first.
+        const claim = templateType === "confirmation" && order.status === "new" ? await claimConfirmation(order) : null;
+        if (claim && !claim.ok) {
+            return NextResponse.json(
+                { success: false, error: "The confirmation is already being sent. Wait a minute and check the order" },
+                { status: 409 }
+            );
+        }
+
         // Send the template via Interakt (the shop's paid custom wording when it has one on)
-        const result = await sendTemplateMessage(order, templateType, overridePhone, discountPercent, customPrice);
+        let result: SendTemplateResult;
+        try {
+            result = await sendTemplateMessage(order, templateType, overridePhone, discountPercent, customPrice);
+        } catch (sendErr) {
+            // It throws only on a read before the send, so nothing went out.
+            result = { success: false, error: sendErr instanceof Error ? sendErr.message : "WhatsApp send failed" };
+        }
+        if (claim && !result.success) await releaseConfirmation(order, claim.at);
         const templateName = result.templateName ?? TEMPLATE_NAMES[templateType];
 
         // Log the outbound message to supabase
@@ -136,6 +200,7 @@ async function handlePost(request: NextRequest) {
                     templateType,
                     discountPercent,
                     customPrice,
+                    offer: result.offer,
                     error: result.error,
                     statusCode: result.statusCode,
                     // Which path sent it, and on whose behalf: without these the
@@ -161,13 +226,11 @@ async function handlePost(request: NextRequest) {
         // Clear any previous WhatsApp failure flags since this send succeeded
         await clearWhatsAppFailureFlags(order.id);
 
-        // Auto-update order status + increment contact_count atomically
+        // Count the contact, and move an order that still waits to "contacted"
+        let movedToContacted = false;
         try {
             const previousStatus = order.status || "new";
             const newContactCount = (order.contact_count || 0) + 1;
-
-            // Update status to "contacted" if not already beyond that stage
-            const shouldUpdateStatus = previousStatus !== "contacted" && previousStatus !== "confirmed" && previousStatus !== "cancelled";
 
             // Who sent it, from the verified token rather than the request body,
             // so the card's sender avatar cannot be forged. Read under the
@@ -183,18 +246,10 @@ async function handlePost(request: NextRequest) {
             }
             const senderName = senderDisplayName(senderProfile, caller.email);
 
-            await supabaseAdmin()
-                .from("orders")
-                .update({
-                    ...(shouldUpdateStatus ? { status: "contacted" } : {}),
-                    contact_count: newContactCount,
-                    last_contacted_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString(),
-                    ...(senderName
-                        ? followUpStamp({ name: senderName, avatar: senderProfile?.avatar_url }, templateType)
-                        : {}),
-                })
-                .eq("id", order.id);
+            movedToContacted = await recordContactOnOrder(supabaseAdmin(), order, {
+                contact_count: newContactCount,
+                ...(senderName ? followUpStamp({ name: senderName, avatar: senderProfile?.avatar_url }, templateType) : {}),
+            });
 
             // A confirmation sent by hand gets the same automatic follow-ups as the
             // automatic one. The follow-up job re-checks everything when it fires.
@@ -211,7 +266,7 @@ async function handlePost(request: NextRequest) {
             }
 
             // Log status change in order_status_history (only if status changed)
-            if (shouldUpdateStatus) {
+            if (movedToContacted) {
                 await supabaseAdmin().from("order_status_history").insert({
                     order_id: order.id,
                     from_status: previousStatus,
@@ -222,14 +277,14 @@ async function handlePost(request: NextRequest) {
                 });
             }
 
-            console.log(`[Interakt Send API] Order ${order.order_id}: contact_count → ${newContactCount}${shouldUpdateStatus ? `, status: ${previousStatus} → contacted` : ''}`);
+            console.log(`[Interakt Send API] Order ${order.order_id}: contact_count → ${newContactCount}${movedToContacted ? `, status: ${previousStatus} → contacted` : ''}`);
 
         } catch (statusErr) {
             console.error("[Interakt Send API] Failed to update order status:", statusErr);
         }
 
         return NextResponse.json(
-            { success: true, messageId: result.messageId, statusUpdated: true },
+            { success: true, messageId: result.messageId, movedToContacted },
             { status: 200 }
         );
     } catch (error) {

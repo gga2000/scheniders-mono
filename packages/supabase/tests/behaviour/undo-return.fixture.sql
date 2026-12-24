@@ -35,6 +35,9 @@ CREATE TABLE public.orders (
     status text NOT NULL,
     items jsonb,
     rejection_reason text,
+    reason_id uuid,
+    is_return boolean DEFAULT false,
+    is_replacement boolean DEFAULT false,
     last_status_changed_by_name text,
     last_status_changed_by_avatar text,
     updated_at timestamptz DEFAULT now()
@@ -88,4 +91,18 @@ CREATE TABLE public.inventory_ledger (
     delta_open_box integer NOT NULL DEFAULT 0,
     reason text NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.after_sale_items (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    order_id uuid NOT NULL
+);
+CREATE TABLE public.order_reasons (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid,
+    kind text NOT NULL,
+    label_ar text NOT NULL,
+    label_en text NOT NULL,
+    sort_order integer NOT NULL DEFAULT 0,
+    is_active boolean NOT NULL DEFAULT true
 );

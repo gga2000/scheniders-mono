@@ -1,5 +1,6 @@
 import { fillCustomTemplate, type CustomTemplateField } from "@scheniders/shared/whatsapp-custom-templates";
 import { z } from "zod";
+import { offerPrice } from "@/lib/interakt-offer";
 
 /**
  * The words of an order message exactly as the customer's phone shows them,
@@ -7,9 +8,12 @@ import { z } from "zod";
  * window never shows one text while another goes out.
  */
 
-/** "83,250 د.ع": the price after the offer, the way the v3 templates print amounts. */
-export function discountedPriceText(price: number, discountPercent: number, customPrice?: number | null): string {
-    const value = customPrice != null ? customPrice : Math.round(price * (1 - discountPercent / 100));
+/**
+ * "83,250 د.ع": what the customer pays at the door after the offer, the way the
+ * v3 templates print amounts: the discounted products plus the delivery fee.
+ */
+export function discountedPriceText(price: number, discountPercent: number, customPrice?: number | null, deliveryFee?: number | null): string {
+    const value = offerPrice(price, discountPercent, customPrice) + Math.round(Number(deliveryFee) || 0);
     return `${value.toLocaleString("en-US")} د.ع`;
 }
 
@@ -37,10 +41,10 @@ export type OrderMessage = z.infer<typeof orderMessageSchema>;
 /** The message's words with this offer's numbers in (the offer changes as staff pick it, without a new read). */
 export function orderMessageText(
     message: OrderMessage,
-    offer: { price: number; percent: number; customPrice?: number | null } | null,
+    offer: { price: number; percent: number; customPrice?: number | null; deliveryFee?: number | null } | null,
 ): string {
     const values: Record<CustomTemplateField, string> = offer
-        ? { ...message.values, discount: `${offer.percent}%`, discounted_price: discountedPriceText(offer.price, offer.percent, offer.customPrice) }
+        ? { ...message.values, discount: `${offer.percent}%`, discounted_price: discountedPriceText(offer.price, offer.percent, offer.customPrice, offer.deliveryFee) }
         : message.values;
     return fillCustomTemplate(message.body, values);
 }

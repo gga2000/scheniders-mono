@@ -49,7 +49,8 @@ const insertedRows = (table: string): Record<string, unknown>[] =>
 beforeEach(() => {
     resetRecording();
     respond((q) => {
-        if (q.target === "orders") return { data: ORDER, error: null };
+        // The guarded move to contacted answers with the rows it changed.
+        if (q.target === "orders") return { data: q.ops.some((o) => o.op === "update") ? [{ id: ORDER.id }] : ORDER, error: null };
         // The bot runs on Team and up (plan switch whatsapp.auto): the database says yes for this Team shop.
         if (q.target === "tenant_has_feature") return { data: true, error: null };
         if (q.target === "app_settings") return { data: { value: { enabled: true } }, error: null };

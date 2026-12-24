@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PrimeManifestCase } from "./client";
 import type { PrimeStatementOurs } from "./statement";
-import { matchPrimeCases, pickReceiptOrder, receiptCollect } from "./statement-load";
+import { matchPrimeCases, pickReceiptOrder, primeAmountAsExpected, receiptCollect } from "./statement-load";
 
 type Row = Record<string, unknown>;
 
@@ -50,6 +50,20 @@ const order = (over: Row): Row => ({
     status: "in_transit",
     is_return: false,
     ...over,
+});
+
+describe("primeAmountAsExpected", () => {
+    const money = { payment_status: "cod", is_return: false, is_replacement: false };
+    it.each([
+        ["a refund's payout", { ...money, price: -40_000, delivery_fee: 5_000, is_return: true }, -35_000, true],
+        ["a refund's 1 IQD placeholder", { ...money, price: -40_000, delivery_fee: 5_000, is_return: true }, 1, true],
+        ["a refund paid less", { ...money, price: -40_000, delivery_fee: 5_000, is_return: true }, -30_000, false],
+        ["a replacement that collects", { ...money, price: 5_000, delivery_fee: 5_000, is_replacement: true }, 10_000, true],
+        ["a replacement that pays the customer", { ...money, price: -8_000, delivery_fee: 5_000, is_replacement: true }, -3_000, true],
+        ["1 IQD on a replacement that collects", { ...money, price: 5_000, delivery_fee: 5_000, is_replacement: true }, 1, false],
+    ])("%s", (_name, order, amount, expected) => {
+        expect(primeAmountAsExpected(order, amount)).toBe(expected);
+    });
 });
 
 const ours = (orderNumber: string, collect: number, status = "in_transit"): PrimeStatementOurs => ({

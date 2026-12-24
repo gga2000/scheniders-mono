@@ -34,6 +34,8 @@ SELECT pg_temp.check(pg_temp.rings('order.status_changed', 'orders', 'Automation
 SELECT pg_temp.check(pg_temp.rings('order.status_changed', 'orders', 'noor', '{"old_status":"in_transit","new_status":"rejected"}'), 'refused, no Prime parcel: rings');
 SELECT pg_temp.check(NOT pg_temp.rings('order.status_changed', 'orders', 'Automation', '{"old_status":"in_transit","new_status":"return_pending"}', '30000000-0000-4000-8000-0000000000a1'), 'coming back with a Prime parcel: the status row stays quiet');
 SELECT pg_temp.check(pg_temp.rings('prime.returning', 'delivery', 'Automation', '{}', '30000000-0000-4000-8000-0000000000a1'), 'Prime''s coming-back row rings');
+SELECT pg_temp.check(NOT pg_temp.rings('order.status_changed', 'orders', 'Automation', '{"old_status":"in_transit","new_status":"refund_delivered"}', '30000000-0000-4000-8000-0000000000a2'), 'an exchange the sync closes stays quiet');
+SELECT pg_temp.check(pg_temp.rings('order.customer_reply', 'orders', 'Automation', '{}', NULL), 'a customer reply that contradicts the order rings');
 
 -- Prime: problems ring, deliveries, the day and payments do not.
 SELECT pg_temp.check(pg_temp.rings('prime.cancelled', 'delivery', 'Automation', '{}'), 'Prime cancelled rings');

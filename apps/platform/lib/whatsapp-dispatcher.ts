@@ -12,10 +12,10 @@
  */
 
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
-import { sendTemplateMessage, TEMPLATE_NAMES, type TemplateType } from "@/lib/interakt";
+import { sendTemplateMessage, TEMPLATE_NAMES, type SendTemplateResult, type TemplateType } from "@/lib/interakt";
 import { flagOrderForWhatsAppFailure, clearWhatsAppFailureFlags } from "@/lib/whatsapp-error-handler";
 import type { Order } from "@/types/order";
-import { automationFollowUpStamp } from "@/lib/follow-up-state";
+import { automationFollowUpStamp, CONTACTABLE_STATUSES, type FollowUpStamp } from "@/lib/follow-up-state";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { scheduleFollowUpAfterConfirmation } from "@/lib/follow-up-schedule";
 import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
@@ -64,6 +64,11 @@ export async function dispatchWhatsAppEvent({
 
     if (fetchError || !orderData) {
         console.error("[WhatsApp Dispatcher] Failed to fetch order:", fetchError);
+        // The caller has already claimed the order's one confirmation: unless the
+        // order is really gone (PGRST116, no row), leave a flag staff can see.
+        if (fetchError && fetchError.code !== "PGRST116") {
+            return notSent(orderId, orderId, overridePhone ?? "", `Order read failed: ${fetchError.message}`);
+        }
         return { success: false, notFound: true, error: "Order not found" };
     }
 
@@ -72,23 +77,29 @@ export async function dispatchWhatsAppEvent({
     // A test order never messages a real phone.
     if (order.is_test) return { success: true, skipped: true };
 
+    // Nor does one in the trash or the archive.
+    if (order.deleted_at || order.is_archived) return { success: true, skipped: true };
+
     // 2. Automatic WhatsApp is a Team tool: on Start the merchant confirms by hand.
     // An order with no shop has no plan to send under.
     if (!order.tenant_id) return { success: true, skipped: true };
     const plan = await shopHasFeature(supabaseAdmin, order.tenant_id, "whatsapp.auto");
-    if (!plan.ok) return { success: false, error: plan.error };
+    if (!plan.ok) return notSent(order.id, order.order_id, overridePhone || order.phone, plan.error);
     if (!plan.allowed) {
         console.log(`[WhatsApp Dispatcher] Skipping order ${orderId}: the shop's plan has no automatic WhatsApp.`);
         return { success: true, skipped: true };
     }
 
     // 3. Check the shop's automatic sending: the main switch, then this message's own
-    const { data: settings } = await supabaseAdmin
+    const { data: settings, error: settingsError } = await supabaseAdmin
         .from("app_settings")
         .select("value")
         .eq("key", AUTO_SEND_SETTINGS_KEY)
         .eq("tenant_id", order.tenant_id)
         .maybeSingle();
+    if (settingsError) {
+        return notSent(order.id, order.order_id, overridePhone || order.phone, `Could not read the shop's sending settings: ${settingsError.message}`);
+    }
 
     const autoSend = parseAutoSendSettings(settings?.value);
     if (!autoSend.enabled) {
@@ -102,7 +113,14 @@ export async function dispatchWhatsAppEvent({
 
     // 4. Send the template (the shop's paid custom wording when it has one on)
     console.log(`[WhatsApp Dispatcher] Sending ${templateType} for order ${orderId}...`);
-    const result = await sendTemplateMessage(order, templateType, overridePhone);
+    let result: SendTemplateResult;
+    try {
+        result = await sendTemplateMessage(order, templateType, overridePhone);
+    } catch (sendErr) {
+        // It throws only on a read before the send (wording, store contact,
+        // wallet), so nothing went out: logged and flagged like a refusal.
+        result = { success: false, error: sendErr instanceof Error ? sendErr.message : "WhatsApp send failed" };
+    }
     const templateName = result.templateName ?? TEMPLATE_NAMES[templateType];
 
     // 5. Log the action
@@ -120,6 +138,7 @@ export async function dispatchWhatsAppEvent({
             interakt_message_id: result.messageId || null,
             payload: {
                 templateType,
+                offer: result.offer,
                 error: result.error,
                 // OBS-3: the provider's response used to arrive here inside
                 // `error` even on success. It has its own field now.
@@ -175,23 +194,15 @@ export async function dispatchWhatsAppEvent({
     // 6. Auto-update order status + increment contact_count
     const previousStatus = order.status || "new";
     const newContactCount = (order.contact_count || 0) + 1;
-    const shouldUpdateStatus = previousStatus !== "contacted" && previousStatus !== "confirmed" && previousStatus !== "cancelled";
+    // Only automation reaches this function (the store order's immediate
+    // confirmation), so the card shows the bot rather than a contacted order
+    // with nobody behind it.
+    const movedToContacted = await recordContactOnOrder(supabaseAdmin, order, {
+        contact_count: newContactCount,
+        ...automationFollowUpStamp(templateType),
+    });
 
-    await supabaseAdmin
-        .from("orders")
-        .update({
-            ...(shouldUpdateStatus ? { status: "contacted" } : {}),
-            contact_count: newContactCount,
-            last_contacted_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-            // Only automation reaches this function (the store order's
-            // immediate confirmation), so the card shows the bot rather than a
-            // contacted order with nobody behind it.
-            ...automationFollowUpStamp(templateType),
-        })
-        .eq("id", order.id);
-
-    if (shouldUpdateStatus) {
+    if (movedToContacted) {
         await supabaseAdmin.from("order_status_history").insert({
             order_id: order.id,
             from_status: previousStatus,
@@ -211,6 +222,41 @@ export async function dispatchWhatsAppEvent({
 
     console.log(`[WhatsApp Dispatcher] Successfully processed order ${orderId}.`);
     return { success: true, messageId: result.messageId };
+}
+
+/** Nothing went out because something before the send could not be read: flag the order for a person, as a refused send does. */
+async function notSent(orderUuid: string, orderNumber: string, phone: string, error: string): Promise<DispatchWhatsAppResult> {
+    console.error(`[WhatsApp Dispatcher] Nothing sent for order ${orderNumber}: ${error}`);
+    await flagOrderForWhatsAppFailure(orderUuid, { success: false, error }, orderNumber, phone);
+    return { success: false, error };
+}
+
+/**
+ * Record a message that went out on its order: the count, the time and who sent
+ * it always, `contacted` only when the order was still before it
+ * (CONTACTABLE_STATUSES, checked in the write itself, since staff or the
+ * courier may have moved the order while the message was going out). Returns
+ * whether the status moved.
+ */
+export async function recordContactOnOrder(
+    db: ReturnType<typeof createSupabaseServiceClient>,
+    order: Pick<Order, "id" | "tenant_id">,
+    contact: { contact_count: number } & Partial<FollowUpStamp>,
+): Promise<boolean> {
+    const now = new Date().toISOString();
+    const values = { ...contact, last_contacted_at: now, updated_at: now };
+    const { data: moved, error: moveError } = await db
+        .from("orders")
+        .update({ ...values, status: "contacted" })
+        .eq("id", order.id)
+        .eq("tenant_id", order.tenant_id)
+        .in("status", [...CONTACTABLE_STATUSES])
+        .select("id");
+    if (moveError) throw new Error(`Failed to record the contact: ${moveError.message}`);
+    if (moved && moved.length > 0) return true;
+    const { error } = await db.from("orders").update(values).eq("id", order.id).eq("tenant_id", order.tenant_id);
+    if (error) throw new Error(`Failed to record the contact: ${error.message}`);
+    return false;
 }
 
 /**

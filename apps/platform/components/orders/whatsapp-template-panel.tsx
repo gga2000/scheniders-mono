@@ -134,7 +134,7 @@ function PanelBody({
     // The message exactly as it goes out (Fermi's wording or the shop's own), this order's values in.
     const message = useWhatsAppMessage(first.id, step, overridePhone ? "second" : "first");
     const content = message.data
-        ? orderMessageText(message.data, step === "discount" ? { price: first.price || 0, percent: discountPercent, customPrice: custom } : null)
+        ? orderMessageText(message.data, step === "discount" ? { price: first.price || 0, percent: discountPercent, customPrice: custom, deliveryFee: first.delivery_fee } : null)
         : "";
     const storeNumberMissing = message.error instanceof Error && message.error.message === STORE_CONTACT_MISSING;
     const { data: sendingStatus } = useAutoSendStatus();
@@ -199,7 +199,8 @@ function PanelBody({
                 if (result.success) {
                     successCount++;
                     onContactSent?.(target.id, (target.contact_count || 0) + 1);
-                    onStatusUpdate?.(target.id, "contacted");
+                    // The server decides: a message on a shipped or closed order leaves its status alone.
+                    if (result.movedToContacted) onStatusUpdate?.(target.id, "contacted");
                 } else {
                     lastError = result.error || t("orders.tpl.sendFailed");
                 }

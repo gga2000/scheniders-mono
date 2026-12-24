@@ -2,9 +2,8 @@ import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { PrimeClient, PrimeManifestCase, PrimePaymentReceipt } from "@/lib/prime/client";
 import type { PrimeConnection } from "@/lib/prime/connection";
 import { labelReceiptNumber } from "@/lib/dispatch-label";
-import { computeCodAmount, doorCashAmounts } from "@/lib/order-money";
-import { PRIME_PAY_PLACEHOLDER_IQD } from "@/lib/prime/pay-placeholder";
-import { matchPrimeStatement, type PrimeStatement, type PrimeStatementOurs } from "@/lib/prime/statement";
+import { computeCodAmount, courierAmount, doorCashAmounts } from "@/lib/order-money";
+import { matchPrimeStatement, primeCollectedAsExpected, type PrimeStatement, type PrimeStatementOurs } from "@/lib/prime/statement";
 import { primeHistoryTime } from "@/lib/prime/track";
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
@@ -140,21 +139,31 @@ export interface OrderRow {
     is_replacement?: boolean | null;
 }
 
+/** The order fields the money at the door is read from. */
+export type PrimeDoorOrder = Pick<OrderRow, "price" | "delivery_fee" | "payment_status" | "is_return" | "is_replacement">;
+
+/** Whether the amount Prime reports for an order's parcel is what our books expect at its door: the payment check's own rule. */
+export function primeAmountAsExpected(order: PrimeDoorOrder, primeAmount: number): boolean {
+    return primeCollectedAsExpected({ collect: receiptCollect(order), paysCustomer: parcelPaysCustomer(order) }, Math.round(primeAmount));
+}
+
 /**
  * What Prime should collect on an order's parcel. A refund trip pays the
  * customer back, so it is negative: the refund (a negative price) plus the
- * pickup fee the store keeps. Every other order collects its cash on delivery.
+ * pickup fee the store keeps. So is a replacement cheaper than the item it
+ * swaps. Every other order collects its cash on delivery.
  * A parcel where the driver pays the customer goes to Prime as the 1 IQD
  * placeholder (shipment-payload.ts); statement.ts treats that figure as
  * matching such a parcel, so it is never read as a price (Money M4-01).
  */
-export function receiptCollect(order: OrderRow): number {
+export function receiptCollect(order: PrimeDoorOrder): number {
+    if (order.is_replacement && !order.is_return) return courierAmount(order);
     if (!order.is_return) return computeCodAmount(order);
     return Math.round((Number(order.price) || 0) + (Number(order.delivery_fee) || 0));
 }
 
 /** Whether the driver pays the customer on this order's parcel: a refund, or a replacement cheaper than the item it swaps. */
-export function parcelPaysCustomer(order: OrderRow): boolean {
+export function parcelPaysCustomer(order: PrimeDoorOrder): boolean {
     return doorCashAmounts(order).pay > 0;
 }
 
@@ -165,7 +174,7 @@ export function parcelPaysCustomer(order: OrderRow): boolean {
  */
 export function pickReceiptOrder(list: readonly PrimeStatementOurs[], primeCollect: number | undefined): PrimeStatementOurs | null {
     if (list.length === 0) return null;
-    const byAmount = primeCollect === undefined ? [] : list.filter((o) => o.collect === primeCollect || (o.paysCustomer === true && primeCollect === PRIME_PAY_PLACEHOLDER_IQD));
+    const byAmount = primeCollect === undefined ? [] : list.filter((o) => primeCollectedAsExpected(o, primeCollect));
     const pool = byAmount.length > 0 ? byAmount : list;
     const open = pool.filter((o) => o.status === "in_transit" || o.status === "delivered");
     const ranked = (open.length > 0 ? open : pool).slice().sort((a, b) => b.orderNumber.localeCompare(a.orderNumber, "en", { numeric: true }));

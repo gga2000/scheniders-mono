@@ -80,6 +80,21 @@ const STRINGS = {
   calm_recipient: { ar: "المستلم يدفع بس لمن يستلم الهدية.", en: "They pay only when it arrives.", ku: "وەرگر تەنها لە کاتی گەیشتن پارە دەدات." },
   need_sender: { ar: "اكتب اسمك ورقمك حتى نأكد الطلب وياك.", en: "Add your name and number so we can confirm with you.", ku: "ناو و ژمارەکەت بنووسە بۆ پشتڕاستکردنەوە." },
   failed: { ar: "ما وصل الطلب. جرّب مرة ثانية.", en: "The order did not go through. Try again.", ku: "داواکارییەکە نەگەیشت. دووبارە هەوڵ بدەوە." },
+  price_changed: {
+    ar: "تغيّر سعر «{name}» إلى {price}. راجع المجموع وأرسل مرة ثانية.",
+    en: "The price of {name} changed to {price}. Check the total and send again.",
+    ku: "نرخی «{name}» گۆڕا بۆ {price}. کۆی گشتی بپشکنە و دووبارە بینێرە.",
+  },
+  extra_ended: {
+    ar: "«{name}» ما بقى متوفر، وشلناه من الهدية. راجع المجموع وأرسل مرة ثانية.",
+    en: "{name} is no longer available, so we took it off the gift. Check the total and send again.",
+    ku: "«{name}» چیتر بەردەست نییە، بۆیە لە دیارییەکە لامانبرد. کۆی گشتی بپشکنە و دووبارە بینێرە.",
+  },
+  gift_unavailable: {
+    ar: "هاي الهدية ما بقت متوفرة. اختار هدية ثانية.",
+    en: "This gift is no longer available. Choose another one.",
+    ku: "ئەم دیارییە چیتر بەردەست نییە. دیارییەکی تر هەڵبژێرە.",
+  },
   // Done
   done_title: { ar: "هديتك بالطريق!", en: "Your gift is on its way!", ku: "دیارییەکەت لە ڕێگایە!" },
   done_body: {

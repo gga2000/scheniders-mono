@@ -3,10 +3,7 @@
 import { cookies, headers } from "next/headers";
 import {
   offerInDates,
-  computeDeliveryFee,
-  offerDeliveryFee,
   offerBasketDiscount,
-  offerShownPrice,
   computeDiscount,
   findActiveDiscount,
   discountCodeKey,
@@ -25,6 +22,7 @@ import {
   type PriceTier,
   type OrderBumpOffer,
   toOmsGovernorateCode,
+  formatIqdNumber,
 } from "@scheniders/shared";
 import type { StoreConfigV2, AnalyticsConfig, BoxPieceRow } from "@scheniders/shared";
 import { GIFT_WRAP_LINE_KEY, boxLineKey, checkBoxLine, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule, productSoldBy } from "@scheniders/shared";
@@ -35,22 +33,24 @@ import { capiRequestContext } from "@/lib/capi-context";
 import { withCapiKeys } from "@/lib/capi-config";
 import { after } from "next/server";
 import { isDraftViewRequest } from "@/lib/draft-view";
-import { BILLING_PAUSED_HINT, billingPausedMessage, tenantOrderBlock, type TenantOrderGateRow } from "@/lib/tenant-order-gate";
+import { captureCart } from "@/lib/cart-capture";
+import { basketDeliveryFee, shopperProduct, shopperVariant, type PlainOfferHit } from "@/lib/shopper-price";
+import { BILLING_PAUSED_HINT, billingPausedMessage, orderPauseMessage, tenantOrderBlock, type TenantOrderGateRow } from "@/lib/tenant-order-gate";
 import { productsSoldByVariant, VariantReadError } from "@/lib/variant-products";
 import { catalogueUnitPrice } from "@/lib/catalogue-line";
 import { signUpsellProof, upsellProofSecret } from "@/lib/order-upsell-proof";
-import { isTransientDbError } from "@/lib/transient-db-error";
+import { isTransientDbError, readOrFailure } from "@/lib/transient-db-error";
 import { storefrontAvailable } from "@/lib/storefront-stock";
 import { DUPLICATE_ORDER_WINDOW_MINUTES, isDuplicateGuardRow } from "@/lib/order-duplicate-guard";
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
 import { DEAL_COLUMNS, dealHoldMinutes, dealHoldSeconds, dealsOpenAtCheckout, thankYouPageShowsOffers } from "@/lib/post-purchase-deals";
-import { readStoreOffersOn } from "@/lib/offer-gate";
+import { readStoreOffersOnStrict } from "@/lib/offer-gate";
 import { currentVisitorKey, runningPriceTestsFresh, visitorPrices } from "@/lib/price-tests";
 import { liveOffersFresh } from "@/lib/store-offers";
 import { recordPriceTestOrder } from "@/lib/price-test-events";
 import { recordOfferEvents, type OfferEvent } from "@/lib/offer-events";
 import { orderOfferRows, recordCodeSaving, recordOrderOffers, type LineOfferHit } from "@/lib/order-offers";
-import { checkoutRateLimited } from "@/lib/checkout-rate-limit";
+import { checkoutRateLimited, countPlacedOrder } from "@/lib/checkout-rate-limit";
 import { checkoutIsBot } from "@/lib/checkout-bot-check";
 import { submitCheckoutPayloadSchema, type SubmitCheckoutPayload } from "@/lib/checkout-payload";
 import { clientIp } from "@/lib/rate-limit";
@@ -84,6 +84,17 @@ function clientLineKey(i: { product_id: string; box_pieces?: string[]; gift_wrap
   return i.gift_wrap === true ? GIFT_WRAP_LINE_KEY : undefined;
 }
 
+/** What the order comes to now, in IQD. */
+export interface CheckoutTotal {
+  total: number;
+  /** The goods after every discount, part of `total`. */
+  goods: number;
+  /** The delivery fee, part of `total`. */
+  deliveryFee: number;
+  /** The coupon the form sent no longer gives a discount. */
+  couponEnded?: boolean;
+}
+
 interface SubmitCheckoutResult {
   success: boolean;
   orderId?: string;
@@ -95,8 +106,17 @@ interface SubmitCheckoutResult {
   deliveryFee?: number;
   /** Discount engine: the applied coupon, so the client can confirm/recap it. */
   discount?: { code: string; amount: number };
-  /** The store paused new orders for billing: retrying will not help. */
+  /** The store is not taking new orders right now (locked for billing, or
+   *  paused by an admin): retrying will not help. The shopper's cart is kept
+   *  for the merchant (lib/cart-capture). */
   paused?: boolean;
+  /** With `paused`: the store's WhatsApp, for a form that writes the line
+   *  itself (`error` is Arabic). */
+  storeWhatsapp?: string;
+  /** The order costs more than the form showed, and nothing was placed: the
+   *  numbers to show. The same order sent again with this total as
+   *  `shownTotal` is placed. */
+  totalChanged?: CheckoutTotal;
   /** The coupon's use limit refused the order (lib/coupon-limits) and nothing
    *  was placed: this phone already used the code, or the code has no uses
    *  left. The shopper removes the code to order without the discount. */
@@ -120,8 +140,8 @@ interface SubmitCheckoutResult {
    *  not the order's: the same request — same idempotency key — may succeed
    *  when sent again. The route answers it with 503 instead of 422. */
   retryable?: boolean;
-  /** Soft duplicate guard: this phone placed an order holding these products
-   *  minutes ago, and no new order was created. Always with `replayed`, and
+  /** Soft duplicate guard: this phone placed the same order (same lines,
+   *  same governorate) minutes ago, and no new order was created. Always with `replayed`, and
    *  with no order id or number — a phone and a product are not proof of
    *  being that buyer, and an order number plus the phone opens /track. */
   duplicate?: boolean;
@@ -152,6 +172,28 @@ function replayResult(row: {
  *  before that the key is simply absent. */
 function isReplayRow(row: Record<string, unknown> | null): boolean {
   return row?.idempotent_replay === true;
+}
+
+/** An order this submission had already placed (a resend whose first answer
+ *  was lost), or the one the duplicate guard matched: hand it to the
+ *  confirmation queue when its WhatsApp was never sent, because the call that
+ *  placed it may have ended before doing so. Sending twice is impossible:
+ *  QStash drops a second message for one order, and the platform sends only
+ *  for the delivery that claims `confirmation_dispatched_at`. The staff alert
+ *  goes out with that same claim. Everything else the order needs was saved
+ *  in the transaction that placed it (create_storefront_order). */
+function queueMissedConfirmation(
+  order: { id?: unknown; status?: unknown; is_test?: unknown; confirmation_dispatched_at?: unknown },
+  tenantId: string,
+): void {
+  if (typeof order.id !== "string") return;
+  if (order.status !== "new" || order.is_test !== false || order.confirmation_dispatched_at !== null) return;
+  queueOrderConfirmation({ id: order.id, tenantId }, { holdSeconds: 0 });
+}
+
+/** The points balance moved between the checkout's read and the spend. */
+function pointsRefused(error: { message?: string } | null): boolean {
+  return error?.message?.includes("insufficient_points") === true;
 }
 
 const REDEMPTION_NEEDS_PROOF =
@@ -329,7 +371,7 @@ export async function submitCheckout(
     idempotencyKey
       ? supabase
           .from("orders")
-          .select("id, order_id, price, delivery_fee")
+          .select("id, order_id, price, delivery_fee, status, is_test, confirmation_dispatched_at")
           .eq("tenant_id", payload.tenantId)
           .eq("idempotency_key", idempotencyKey)
           .maybeSingle()
@@ -353,10 +395,41 @@ export async function submitCheckout(
     store_config_v2: StoreConfigV2 | null;
   };
 
+  const storeNumber = tenant.store_config?.contact?.whatsapp_number?.trim();
+  const storeWhatsapp = storeNumber ? { storeWhatsapp: storeNumber } : {};
+  const commerce = tenant.store_config_v2?.commerce;
+
+  // A store that is locked or paused refuses the order, but the shopper has
+  // already given everything the merchant needs to call them: it is kept as
+  // a cart lead, after the response. The merchant's own draft view is not a
+  // shopper.
+  const keepRefusedCart = async (): Promise<void> => {
+    if (await isDraftViewRequest(tenant.id)) return;
+    const requestHeaders = new Headers(await headers());
+    after(async () => {
+      const outcome = await captureCart(
+        requestHeaders,
+        { id: tenant.id, shipping: commerce?.shipping },
+        {
+          phone,
+          items: payload.items,
+          governorate: payload.customer.governorate_code,
+          customerName: payload.customer.customer_name.slice(0, 120),
+          address: payload.customer.address_details.slice(0, 300),
+        },
+      );
+      if (outcome.kind === "failed" || outcome.kind === "limited") {
+        console.error(`[checkout] refused order's cart not kept (${outcome.kind}), store ${tenant.id}`);
+      }
+    });
+  };
+
   // Inactive, or paused by an admin with new orders blocked.
   const blocked = tenantOrderBlock(tenant);
   if (blocked) {
-    return { success: false, error: blocked };
+    if (orderPauseMessage(tenant) === null) return { success: false, error: blocked };
+    if (!isBot) await keepRefusedCart();
+    return { success: false, paused: true, error: blocked, ...storeWhatsapp };
   }
 
   // The delivery day and window the shopper chose, checked against the
@@ -365,7 +438,7 @@ export async function submitCheckout(
   // start on `delivery_slot` and the day on `scheduled_date`.
   let delivery: { date: string; slot: string } | null = null;
   if (payload.delivery) {
-    const schedule = parseDeliverySchedule(tenant.store_config_v2?.commerce?.delivery_schedule);
+    const schedule = parseDeliverySchedule(commerce?.delivery_schedule);
     const option = schedule ? findDeliveryOption(schedule, payload.delivery, new Date()) : null;
     if (!option) {
       return { success: false, error: "موعد التوصيل اللي اخترته ما عاد متاح. اختر موعد ثاني." };
@@ -374,17 +447,19 @@ export async function submitCheckout(
   }
 
   // EC17 replay: this key already placed an order (the response was lost and
-  // the shopper tapped again). Answer with THAT order and do nothing else — no
-  // points redeemed or earned a second time, no new post-purchase proof, no
-  // second CAPI purchase. create_order_atomic would return the existing row
-  // too, but only after the redemption below had already run.
+  // the shopper tapped again). Answer with THAT order: no new post-purchase
+  // proof, no second CAPI purchase, and its confirmation only if the first
+  // call never got to it.
   if (existingRead) {
     const { data: existing, error: existingErr } = existingRead;
     if (existingErr) {
       console.error("[checkout] idempotency lookup failed:", existingErr);
       return { success: false, error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية.", retryable: isTransientDbError(existingErr) };
     }
-    if (existing) return replayResult(existing);
+    if (existing) {
+      queueMissedConfirmation(existing, tenant.id);
+      return replayResult(existing);
+    }
   }
 
   // Invisible bot check (Vercel BotID): scripted fake orders are refused
@@ -414,7 +489,7 @@ export async function submitCheckout(
   // variants, price breaks, bumps) only need the order's own ids, so they go
   // out together: one wait instead of five. Each result is checked in the
   // order it always was, so a failed read answers the shopper exactly as before.
-  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOn, priceTests, visitorKey, liveOffers] = await Promise.all([
+  const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOnRead, priceTestsRead, visitorKey, liveOffersRead] = await Promise.all([
     supabase
       .from("products")
       .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id, sell_unit, unit_step")
@@ -451,13 +526,13 @@ export async function submitCheckout(
       .eq("is_active", true),
     // Offers belong to the 25,000 plans and up, and the merchant can pause
     // them: with offers off, no add-on price and no deal (lib/offer-gate).
-    readStoreOffersOn(supabase, payload.tenantId),
+    readOrFailure(readStoreOffersOnStrict(supabase, payload.tenantId)),
     // Price tests: the price this visitor was shown is the price charged.
-    runningPriceTestsFresh(payload.tenantId),
+    readOrFailure(runningPriceTestsFresh(payload.tenantId)),
     currentVisitorKey(),
     // The offer builder's live offers: plain price offers price the lines,
     // delivery offers the fee, as every page showed them (lib/store-offers).
-    liveOffersFresh(payload.tenantId),
+    readOrFailure(liveOffersFresh(payload.tenantId)),
   ]);
   const { data: products, error: productsErr } = productsRead;
 
@@ -465,6 +540,17 @@ export async function submitCheckout(
     console.error("[checkout] product lookup failed:", productsErr);
     return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(productsErr) };
   }
+  // Whether the store gives offers, its live offers and its price tests set
+  // what the page showed. Fail closed like the catalogue: charging without
+  // them would cost the shopper more than they were shown.
+  const offersFailure = offersOnRead.failure ?? priceTestsRead.failure ?? liveOffersRead.failure;
+  if (offersOnRead.value === null || priceTestsRead.value === null || liveOffersRead.value === null) {
+    console.error("[checkout]", offersFailure?.message);
+    return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(offersFailure) };
+  }
+  const offersOn = offersOnRead.value;
+  const priceTests = priceTestsRead.value;
+  const liveOffers = liveOffersRead.value;
   // The orders page draws each line from the order's own items (photo and
   // chip colour), so they are snapshotted with the order. The free gift adds
   // its own below.
@@ -476,30 +562,19 @@ export async function submitCheckout(
       return [p.id, { image_url: p.image_url, tag_color: p.tag_color, ...(by ? { unit: { unit: by.unit, unit_step: by.step } } : {}) }];
     }),
   );
-  // A product under a running price test is charged at this visitor's arm
-  // price — the one every page showed them (lib/price-tests) — in place of
-  // its catalogue price; the price check below then holds the line to it.
-  // Then the shop's plain price offers come off that price, in the order
-  // the pages apply them (lib/queries withShopperPrices).
+  // Each product at the price this shopper was shown: their price-test arm,
+  // then the shop's plain price offers (lib/shopper-price); the price check
+  // below holds the line to it.
   const testPrices = visitorPrices(priceTests, visitorKey);
   const offersNow = new Date();
-  // A price at the shop's plain price offers (no condition), and the offer
-  // that set it: the order is marked with it (lib/order-offers).
-  const plainOffer = (productId: string, price: number): { price: number; hit: { offerId: string; perUnit: number } | null } => {
-    const shown = offerShownPrice(productId, price, liveOffers.rules, liveOffers.groups, offersNow);
-    return shown.offerId && shown.unitPrice < price
-      ? { price: shown.unitPrice, hit: { offerId: shown.offerId, perUnit: price - shown.unitPrice } }
-      : { price, hit: null };
-  };
-  // Per product, and per variant with its own price: the offer on one piece.
-  const plainOfferHits = new Map<string, { offerId: string; perUnit: number } | null>();
+  // Per product, and per variant with its own price: the offer on one piece,
+  // which the order is marked with (lib/order-offers).
+  const plainOfferHits = new Map<string, PlainOfferHit | null>();
   const productMap = new Map(
     products.map((p) => {
-      const hit = testPrices.get(p.id);
-      const shown = hit ? hit.arm.price : Number(p.website_price ?? p.price) || 0;
-      const offered = plainOffer(p.id, shown);
-      plainOfferHits.set(p.id, offered.hit);
-      return [p.id as string, hit || offered.price < shown ? { ...p, price: offered.price, website_price: null } : p];
+      const shown = shopperProduct(p, testPrices, liveOffers, offersNow);
+      plainOfferHits.set(p.id, shown.hit);
+      return [p.id as string, shown.product];
     }),
   );
 
@@ -578,13 +653,9 @@ export async function submitCheckout(
       return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(variantsErr) };
     }
     for (const v of variants as VariantRow[]) {
-      // A variant with its own price takes the shop's plain price offers
-      // too, as the product page priced it; one without sells at the
-      // product's price, offer already in.
-      const own = v.price == null ? null : Number(v.price);
-      const offered = own === null ? null : plainOffer(v.product_id, own);
-      if (offered) plainOfferHits.set(v.id, offered.hit);
-      variantMap.set(v.id, offered !== null && own !== null && offered.price < own ? { ...v, price: offered.price } : v);
+      const shown = shopperVariant(v, liveOffers, offersNow);
+      if (shown.hit !== undefined) plainOfferHits.set(v.id, shown.hit);
+      variantMap.set(v.id, shown.variant);
     }
   }
 
@@ -657,7 +728,7 @@ export async function submitCheckout(
   const seenLines = new Set<string>();
   // Gift wrap: the store's own price per unit, or null when it does not
   // wrap (then a wrapped line is priced, and saved, unwrapped).
-  const wrapPrice = giftWrapPrice(tenant.store_config_v2?.commerce?.gift_wrap);
+  const wrapPrice = giftWrapPrice(commerce?.gift_wrap);
   const wrapped = (i: CheckoutItem): boolean => i.gift_wrap === true && !i.box_pieces && wrapPrice !== null;
   const wrapFor = (i: CheckoutItem): number => (wrapped(i) ? (wrapPrice ?? 0) : 0);
   for (const i of payload.items) {
@@ -791,8 +862,8 @@ export async function submitCheckout(
   // could post. The subtotal above excludes the gift by construction (it is
   // appended after), so a free line can never count toward the threshold
   // that earns it.
-  const freeGift = resolveFreeGift(tenant.store_config_v2?.commerce?.free_gift);
-  if (freeGift.productId && qualifiesForFreeGift(tenant.store_config_v2?.commerce?.free_gift, subtotal)) {
+  const freeGift = resolveFreeGift(commerce?.free_gift);
+  if (freeGift.productId && qualifiesForFreeGift(commerce?.free_gift, subtotal)) {
     const giftId = freeGift.productId;
     // Never gift something already being paid for: the shopper would lose a
     // line they chose, or be handed a duplicate.
@@ -838,23 +909,17 @@ export async function submitCheckout(
   // collects (shared source of truth), so the order's recorded total
   // (price + delivery_fee) matches what the customer agreed to pay. Recomputed
   // server-side from the verified subtotal — the client value is never trusted.
-  const itemCount = paidItems.reduce((n, i) => n + i.quantity, 0);
-  // Per-governorate shipping engine (falls back to the legacy flat fee when the
-  // merchant hasn't configured rates). Same inputs the storefront displays.
-  // Then the shop's delivery offers (free or cheaper delivery), measured on
-  // the lines at the price the shopper pays: the rule every page quoted.
-  const baseDeliveryFee = computeDeliveryFee(subtotal, itemCount, {
-    shipping: tenant.store_config_v2?.commerce?.shipping,
-    governorate: payload.customer.governorate_code,
-  });
-  const deliveryOffer = offerDeliveryFee(
-    baseDeliveryFee,
-    liveOffers,
+  // Per-governorate rates, then the shop's delivery offers (free or cheaper
+  // delivery), measured on the lines at the price the shopper pays: the rule
+  // every page quoted (lib/shopper-price).
+  const delivered = basketDeliveryFee(
     paidItems.map((i) => ({ productId: i.product_id, unitPrice: i.price, quantity: i.quantity })),
+    commerce?.shipping,
     payload.customer.governorate_code,
+    liveOffers,
     offersNow,
   );
-  const deliveryFee = deliveryOffer.fee;
+  const deliveryFee = delivered.fee;
   // The shop's conditional price offers ("10% off from 50,000", "each at
   // 25,000 from 2 pieces"): one discount on the goods the shopper pays for,
   // gift wrap left out, measured exactly as the cart and the order form
@@ -873,7 +938,7 @@ export async function submitCheckout(
   const couponNow = new Date();
   const couponDefinition = findActiveDiscount(
     payload.couponCode,
-    tenant.store_config_v2?.commerce?.discounts,
+    commerce?.discounts,
     couponNow,
   );
   const discount = couponDefinition
@@ -886,18 +951,17 @@ export async function submitCheckout(
   // and the courier-collected amount both reflect them.
   const bundleSummary = computeBundleDiscounts(
     paidItems,
-    tenant.store_config_v2?.commerce?.bundles,
+    commerce?.bundles,
   );
   // Referral: a friend's code on a FIRST order. Eligibility is one SQL rule
   // (referral_check) that the preview endpoint also runs: the code exists in
   // THIS tenant, it is not the buyer's own, and the buyer — by normalised
   // phone — has no earlier live order with this store. The amount comes from
   // the PUBLISHED config, never the client. It does not stack on a coupon.
-  let referral: { code: string; referrer_phone: string } | null = null;
+  let referral: { code: string } | null = null;
   let referralWanted = 0;
   const referralCode = normalizeReferralCode(payload.referralCode);
   if (referralCode && !discount) {
-    const commerce = tenant.store_config_v2?.commerce;
     const amount = computeReferralDiscount(subtotal, commerce?.referral, commerce?.loyalty);
     if (amount > 0) {
       const { data: check, error: checkErr } = await supabase.rpc("referral_check", {
@@ -915,7 +979,7 @@ export async function submitCheckout(
       // The SQL already refuses a buyer's own code; the phone comparison here
       // is the same rule, kept so no SQL change can quietly reopen it.
       if (row?.ok && row.referrer_phone && row.referrer_phone !== phone) {
-        referral = { code: referralCode, referrer_phone: row.referrer_phone };
+        referral = { code: referralCode };
         referralWanted = amount;
       }
     }
@@ -933,20 +997,25 @@ export async function submitCheckout(
   ]).applied;
   const remainingForPoints = subtotal - offerApplied - couponApplied - bundleApplied - referralApplied;
   // Loyalty: redeem the points the customer chose to spend — reached only
-  // with the proof checked above. Re-resolve against the PUBLISHED config +
-  // the AUTHORITATIVE balance, then deduct atomically (the RPC blocks an
-  // overdraw) BEFORE the order so the discount is baked into discount_amount;
-  // refunded below if the order then fails.
-  const loyaltyCfg = tenant.store_config_v2?.commerce?.loyalty;
+  // Loyalty: the points the customer chose to spend, reached only with the
+  // proof checked above. Re-resolved against the PUBLISHED config and the
+  // authoritative balance; create_storefront_order takes them in the same
+  // transaction that places the order, so an order and its points can never
+  // part, whatever happens to the answer.
+  const loyaltyCfg = commerce?.loyalty;
   let pointsUsed = 0;
   let pointsDiscount = 0;
   if (payload.redeemPoints && payload.redeemPoints > 0 && loyaltyCfg?.enabled) {
-    const { data: bal } = await supabase
+    const { data: bal, error: balErr } = await supabase
       .from("customer_points")
       .select("balance")
       .eq("tenant_id", payload.tenantId)
       .eq("phone", phone)
       .maybeSingle();
+    if (balErr) {
+      console.error("[checkout] points balance read failed:", balErr);
+      return { success: false, error: "ما كدرنا نتأكد من نقاطك. جرّب مرة ثانية.", retryable: isTransientDbError(balErr) };
+    }
     const redemption = computePointsRedemption({
       balance: bal?.balance ?? 0,
       requestedPoints: payload.redeemPoints,
@@ -954,17 +1023,8 @@ export async function submitCheckout(
       cfg: loyaltyCfg,
     });
     if (redemption.discount_iqd > 0) {
-      const { error: redeemErr } = await supabase.rpc("adjust_customer_points", {
-        _tenant_id: payload.tenantId,
-        _phone: phone,
-        _delta: -redemption.points_used,
-        _reason: "redeem",
-        _order_id: undefined,
-      });
-      if (!redeemErr) {
-        pointsUsed = redemption.points_used;
-        pointsDiscount = redemption.discount_iqd;
-      }
+      pointsUsed = redemption.points_used;
+      pointsDiscount = redemption.discount_iqd;
     }
   }
 
@@ -975,7 +1035,26 @@ export async function submitCheckout(
     referralApplied,
     pointsDiscount,
   ]).total;
-  const grandTotal = subtotal - discountAmount + deliveryFee;
+  const goodsTotal = subtotal - discountAmount;
+  const grandTotal = goodsTotal + deliveryFee;
+
+  // The shopper agreed to the total on the button. When the order now comes
+  // to more (a coupon or an offer ended, the delivery fee went up, the points
+  // or the friend's code no longer count), nothing is placed until they agree
+  // to the new one. Less, or the same, goes through. A page loaded before
+  // this rule sends no total and is served as it was.
+  if (payload.shownTotal !== undefined && Math.round(grandTotal) > Math.round(payload.shownTotal)) {
+    return {
+      success: false,
+      error: `صار مجموع طلبك ${formatIqdNumber(grandTotal)} د.ع مع التوصيل. أكّد الطلب مرة ثانية إذا يناسبك.`,
+      totalChanged: {
+        total: grandTotal,
+        goods: goodsTotal,
+        deliveryFee,
+        ...(payload.couponCode && !discount ? { couponEnded: true } : {}),
+      },
+    };
+  }
 
   // COD risk signals: the same two-axis verdict the customers console
   // computes, plus what only checkout can see (a duplicate open order, three
@@ -997,6 +1076,11 @@ export async function submitCheckout(
   const adAttribution = deserializeAdAttribution(
     (await cookies()).get(AD_ATTRIBUTION_COOKIE)?.value,
   );
+
+  // Draft view: a request carrying a valid draft-view preview token for this
+  // tenant is the merchant testing unpublished changes, not a shopper. Decided
+  // from the httpOnly cookie (never the payload), so it covers every caller.
+  const draftView = await isDraftViewRequest(tenant.id);
 
   const orderData = {
     customer_name: payload.customer.customer_name.trim(),
@@ -1044,7 +1128,7 @@ export async function submitCheckout(
         ...(formAddOn?.id ? { offer: { source: "bump" as const, id: formAddOn.id, placement: "form" as const } } : {}),
       };
     }),
-    price: subtotal - discountAmount,
+    price: goodsTotal,
     delivery_fee: deliveryFee,
     discount_amount: discountAmount,
     status: "new",
@@ -1071,18 +1155,36 @@ export async function submitCheckout(
     // The friend's code this order is priced and attributed with:
     // create_storefront_order asks referral_check again under the store's
     // order lock, so two first orders from one phone at once cannot both get
-    // it (lib/referral-refusal). Never stored on the order row.
-    ...(referral ? { referral: { code: referral.code } } : {}),
+    // it (lib/referral-refusal), and records the referral row
+    // trg_referral_order_changed pays the referrer from on delivery. Never
+    // stored on the order row.
+    ...(referral ? { referral: { code: referral.code, discount_iqd: referralApplied } } : {}),
+    // The points this discount cost, taken with the order or not at all.
+    ...(pointsUsed > 0 ? { redeem_points: pointsUsed } : {}),
+    // What create_order_atomic does not save itself, saved by
+    // create_storefront_order in the same transaction, so a lost answer
+    // cannot lose it: the chosen delivery day (the order waits in the order
+    // book until then); the gift card, receiver and payer (the order's own
+    // phone stays the sender's, who gets every confirmation); and the test
+    // mark of a draft-view order, which keeps it out of the public stats.
+    ...(delivery || gift || draftView
+      ? {
+          on_create: {
+            ...(delivery ? { scheduled_date: delivery.date } : {}),
+            ...(gift ? { gift } : {}),
+            ...(draftView ? { is_test: true } : {}),
+          },
+        }
+      : {}),
     // EC17: create_order_atomic returns the existing order for a repeated key
     // instead of inserting a duplicate.
     idempotency_key: payload.idempotencyKey ?? null,
   };
 
-  // create_order_atomic (unchanged, called inside) behind the soft duplicate
-  // guard, both under create_order_atomic's own transaction lock — see
-  // migration 20261021142000_create_storefront_order_duplicate_guard. Only
-  // the products the buyer is PAYING for count: a server-added gift must not
-  // make two different orders look alike.
+  // create_order_atomic behind the soft duplicate guard, both under one
+  // transaction lock (migration 20261021142000 and its later versions). The
+  // guard compares the lines the buyer is PAYING for, named here: a
+  // server-added gift must not make two different orders look alike.
   const { data, error } = await supabase.rpc("create_storefront_order", {
     _order_data: orderData,
     _tenant_id: payload.tenantId,
@@ -1090,25 +1192,12 @@ export async function submitCheckout(
     _duplicate_window_minutes: DUPLICATE_ORDER_WINDOW_MINUTES,
   });
 
-  // Give back points deducted for a redemption this call did not end up using.
-  const refundRedemption = async (): Promise<void> => {
-    if (pointsUsed <= 0) return;
-    const { error: refundErr } = await supabase.rpc("adjust_customer_points", {
-      _tenant_id: payload.tenantId,
-      _phone: phone,
-      _delta: pointsUsed,
-      _reason: "redeem_refund",
-      _order_id: undefined,
-    });
-    if (refundErr) console.error("[checkout] points refund failed:", refundErr);
-  };
-
   if (error?.hint === BILLING_PAUSED_HINT) {
-    // An unpaid store past its lock allowance (handoff A1). The shopper's
-    // phone is already kept by the abandoned-cart capture; the store's
-    // WhatsApp lets the sale go through by hand.
-    await refundRedemption();
-    return { success: false, paused: true, error: billingPausedMessage(tenant.store_config?.contact?.whatsapp_number) };
+    // An unpaid store past its lock allowance (handoff A1). The store's
+    // WhatsApp lets the sale go through by hand, and the cart is kept so the
+    // merchant can call once the store is back.
+    await keepRefusedCart();
+    return { success: false, paused: true, error: billingPausedMessage(storeNumber), ...storeWhatsapp };
   }
 
   // The coupon's use limit refused the order. Nothing was placed: the shopper
@@ -1116,7 +1205,6 @@ export async function submitCheckout(
   // the cart showed.
   const couponRefusal = couponLimitRefusal(error);
   if (couponRefusal) {
-    await refundRedemption();
     return { success: false, error: couponRefusal.message, couponRefused: couponRefusal.reason };
   }
 
@@ -1124,8 +1212,13 @@ export async function submitCheckout(
   // from this phone was placed first. Nothing was placed; the shopper is
   // told, as for a coupon.
   if (referralRefused(error)) {
-    await refundRedemption();
     return { success: false, error: REFERRAL_NOT_ELIGIBLE_MESSAGE };
+  }
+
+  // The balance moved after the read above (another order spent it first).
+  // Nothing was placed and no points were taken.
+  if (pointsRefused(error)) {
+    return { success: false, error: "تغيّر رصيد نقاطك. راجع نقاطك وأكّد الطلب مرة ثانية." };
   }
 
   if (error) {
@@ -1133,7 +1226,6 @@ export async function submitCheckout(
     // The RPC's transaction rolled back — or, for a transport failure, its
     // outcome is unknown; the client's same-key resend is then answered by
     // the replay lookup above.
-    await refundRedemption();
     return { success: false, error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية.", retryable: isTransientDbError(error) };
   }
 
@@ -1143,20 +1235,18 @@ export async function submitCheckout(
   const orderId = (orderRow?.id ?? orderRow?.order_id ?? null) as string | null;
 
   // Soft duplicate guard (create_storefront_order): this phone placed an
-  // order holding every product of this one minutes ago, and that order came
-  // back instead of a new one. Its redemption was never used — refund it —
-  // and none of a new order's side effects apply. The answer names no order
-  // (see SubmitCheckoutResult.duplicate).
+  // order with the same lines to the same governorate minutes ago, and that
+  // order came back instead of a new one. None of a new order's side effects
+  // apply. The answer names no order (see SubmitCheckoutResult.duplicate).
   if (orderRow && isDuplicateGuardRow(orderRow)) {
-    await refundRedemption();
+    queueMissedConfirmation(orderRow, tenant.id);
     return { success: true, replayed: true, duplicate: true };
   }
 
   // A concurrent submit with the same key placed the order first: this call
-  // got that order back. Its redemption was never used — refund it — and
-  // none of a new order's side effects below apply.
+  // got that order back, and none of a new order's side effects below apply.
   if (orderRow && orderId && isReplayRow(orderRow)) {
-    await refundRedemption();
+    queueMissedConfirmation(orderRow, tenant.id);
     return replayResult({
       id: orderId,
       order_id: typeof orderRow.order_id === "string" ? orderRow.order_id : null,
@@ -1165,62 +1255,9 @@ export async function submitCheckout(
     });
   }
 
-  // Draft view: a request carrying a valid draft-view preview token for this
-  // tenant is the merchant testing unpublished changes, not a shopper. Decided
-  // from the httpOnly cookie (never the payload), so it covers every caller
-  // and the checkout body is unchanged.
-  const draftView = await isDraftViewRequest(tenant.id);
-
-  // Flag the draft-view order as a test so it stays out of the public stats
-  // (`tenant_public_stats` skips is_test) and shows the Test badge in the
-  // order book. `create_order_atomic` does not read `is_test` from
-  // `_order_data`, so the flag is set right after it, tenant-scoped, on the
-  // same service-role client. A change to `is_test` alone is a no-op for every
-  // orders UPDATE trigger (inventory, loyalty and referral key off status /
-  // items; the notification trigger off status / name / phone / items; trust
-  // only recomputes). The INSERT-time triggers (log_order_notification,
-  // log_order_creation_history) have already fired by now — only a change to
-  // the RPC itself could keep them quiet for a test order.
-  if (draftView && orderRow?.id) {
-    const { error: testFlagErr } = await supabase
-      .from("orders")
-      .update({ is_test: true })
-      .eq("id", String(orderRow.id))
-      .eq("tenant_id", tenant.id);
-    if (testFlagErr) {
-      console.error("[checkout] could not flag draft-view order as test:", testFlagErr);
-    }
-  }
-
-  // The chosen delivery day. `create_order_atomic` saves the window
-  // (`delivery_slot`) but not the day, so it is set right after, tenant-
-  // scoped, on the same service-role client: the order then waits in the
-  // order book until that day, like an order the team postpones.
-  if (delivery && orderRow?.id) {
-    const { error: dayErr } = await supabase
-      .from("orders")
-      .update({ scheduled_date: delivery.date })
-      .eq("id", String(orderRow.id))
-      .eq("tenant_id", tenant.id);
-    if (dayErr) {
-      console.error("[checkout] could not save the delivery day:", dayErr);
-    }
-  }
-
-  // The gift: card, receiver and who pays. `create_order_atomic` saves only
-  // its own columns, so these are set right after, tenant-scoped, like the
-  // delivery day. The order's own phone stays the sender's: the WhatsApp
-  // confirmation below goes to the sender, never to the receiver.
-  if (gift && orderRow?.id) {
-    const { error: giftErr } = await supabase
-      .from("orders")
-      .update({ is_gift: true, ...gift })
-      .eq("id", String(orderRow.id))
-      .eq("tenant_id", tenant.id);
-    if (giftErr) {
-      console.error("[checkout] could not save the gift details:", giftErr);
-    }
-  }
+  // This phone's hourly allowance counts orders placed, never attempts that
+  // failed (lib/checkout-rate-limit).
+  after(() => countPlacedOrder(tenant.id, phone));
 
   // Instant WhatsApp confirmation, the same cod_order_confirm a Lightfunnels
   // order gets. Queued only for an order THIS call created (both replay paths
@@ -1258,7 +1295,7 @@ export async function submitCheckout(
       }),
       // Taken off first and never above the goods, so whole.
       basket: basketOffer,
-      delivery: { offerId: deliveryOffer.offerId, saved: baseDeliveryFee - deliveryFee },
+      delivery: { offerId: delivered.offerId, saved: delivered.base - deliveryFee },
     });
     if (offerRows.length > 0) after(() => recordOrderOffers(supabase, offerRows));
     // The code's own part of the discount, for the same results.
@@ -1288,23 +1325,6 @@ export async function submitCheckout(
   }
   if (typeof createdRowId === "string" && !draftView) {
     queueOrderConfirmation({ id: createdRowId, tenantId: tenant.id }, { holdSeconds: dealHoldSeconds(openDeals) });
-  }
-
-  // Referral attribution: the row trg_referral_order_changed pays the
-  // referrer from when THIS order is delivered (and takes back if it leaves
-  // that state). Written only for a new order — a replay returned above. The
-  // order is already placed and priced; a failed write loses the referrer's
-  // points, so it is logged, not hidden.
-  if (referral && orderId) {
-    const { error: referralErr } = await supabase.from("referrals").insert({
-      tenant_id: payload.tenantId,
-      order_id: orderId,
-      code: referral.code,
-      referrer_phone: referral.referrer_phone,
-      referee_phone: phone,
-      discount_iqd: referralApplied,
-    });
-    if (referralErr) console.error("[checkout] referral attribution failed:", referralErr);
   }
 
   // Loyalty earn is NOT credited here. A COD order placed is not an order

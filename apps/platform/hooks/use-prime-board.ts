@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
-import { PRIME_VIEW_COLUMNS, primeShipmentRowSchema, primeShipmentsKey, primeViewFromRow } from "@/hooks/use-prime-shipments";
+import { fetchFollowedShipments, PRIME_VIEW_COLUMNS, primeShipmentRowSchema, primeShipmentsKey, primeViewFromRow } from "@/hooks/use-prime-shipments";
 import { supabase } from "@/lib/supabase";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
@@ -13,8 +13,6 @@ import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import { primeCollectIqd } from "@/lib/prime/pay-placeholder";
 import type { Order } from "@/types/order";
 
-/** Same window as the status sync and the order cards. */
-const LOOKBACK_DAYS = 60;
 const REFRESH_MS = 60_000;
 
 const ORDER_COLUMNS = "id, order_id, customer_name, city, governorate_code, phone, status, price, delivery_fee, discount_amount, payment_status, address_details, is_return, is_replacement";
@@ -61,17 +59,13 @@ export interface PrimeBoardData {
 }
 
 async function fetchBoardRows(tenantId: string) {
-    const since = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString();
     const today = new Date(baghdadDayStart(baghdadDayKey(Date.now()))).toISOString();
     const select = `${PRIME_VIEW_COLUMNS}, payment_id, orders!inner(${ORDER_COLUMNS})`;
-    // Open parcels (and the ones Prime cancelled), plus whatever moved or was
+    // Open parcels whatever their age (and the ones of cancelled orders), plus whatever moved or was
     // handed over today. Trashed orders are left out, as the list leaves them
     // out; every page is read, since the API stops at 1000 rows without an error.
     const [open, todays] = await Promise.all([
-        fetchAllPages<unknown>((from, to) =>
-            supabase.from("prime_shipments").select(select).eq("tenant_id", tenantId).is("orders.deleted_at", null)
-                .in("orders.status", ["confirmed", "in_transit", "cancelled"]).gte("sent_at", since).order("id").range(from, to),
-        ),
+        fetchFollowedShipments(tenantId, select, { withTrashed: false }),
         fetchAllPages<unknown>((from, to) =>
             supabase.from("prime_shipments").select(select).eq("tenant_id", tenantId).is("orders.deleted_at", null)
                 .or(`sent_at.gte.${today},status_changed_at.gte.${today}`).order("id").range(from, to),

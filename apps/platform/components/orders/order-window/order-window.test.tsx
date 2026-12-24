@@ -5,6 +5,9 @@ import { LanguageProvider } from "@/components/providers/language-provider";
 import { useLanguage } from "@/hooks/use-language";
 import type { Order } from "@/types/order";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
+const split = vi.hoisted(() => ({ canUndo: false, isUndoing: false, undo: vi.fn() }));
+vi.mock("@/hooks/use-open-split", () => ({ useOpenSplit: () => split }));
+
 import { OrderWindowFooter } from "./order-window-footer";
 import { OrderWindowStatus, STATUS_ENDS, STATUS_PATH, STATUS_SIDE } from "./order-window-status";
 
@@ -99,6 +102,19 @@ describe("order window: footer", () => {
         renderRow("footer", view({ status: "confirmed" }));
         expect(screen.queryByText("دز قالب التأكيد")).toBeNull();
         expect(screen.getByText("افتح واتساب")).toBeTruthy();
+    });
+
+    it("offers to take a split back while it can be, and asks once before doing it", () => {
+        renderRow("footer", view({ status: "confirmed" }));
+        expect(screen.queryByText("تراجع عن التقسيم")).toBeNull();
+        cleanup();
+        split.canUndo = true;
+        renderRow("footer", view({ status: "confirmed" }));
+        fireEvent.click(screen.getByText("تراجع عن التقسيم"));
+        expect(split.undo).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText("اضغط مرة ثانية حتى نتراجع"));
+        expect(split.undo).toHaveBeenCalledTimes(1);
+        split.canUndo = false;
     });
 
     it("offers a split only when there is more than one product to split", () => {

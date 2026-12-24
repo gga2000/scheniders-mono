@@ -28,7 +28,11 @@ import { formatIQD, formatDate, getBaseOrderId } from "@/lib/utils";
 import { orderListTotal } from "@/lib/order-money";
 import { formatPhoneGrouped, normalizePhoneForSearch } from "@/lib/order-utils";
 import { mergeOrderItems } from "@/lib/merge-order-items";
-import type { Order } from "@/lib/supabase";
+import { mergeBlock } from "@/lib/orders/merge-rule";
+import { addOrJoinLine } from "@/lib/orders/join-lines";
+import type { Order, OrderItem } from "@/lib/supabase";
+import { toast } from "@/hooks/use-toast";
+import { usePrimeShipments } from "@/hooks/use-prime-shipments";
 import { useLanguage } from "@/hooks/use-language";
 import {
     likelihoodTier,
@@ -250,24 +254,24 @@ export function DuplicateComparisonModal({
 
     const mergedItemsPreview = useMemo(() => {
         if (!mergeTarget) return null;
-        const allItems: { name: string; quantity: number; price: number }[] = [];
-        currentOrder.items?.forEach((item) => {
-            const existing = allItems.find((i) => i.name === item.name);
-            if (existing) existing.quantity += item.quantity;
-            else allItems.push({ ...item });
-        });
-        mergeTarget.items?.forEach((item) => {
-            const existing = allItems.find((i) => i.name === item.name);
-            if (existing) existing.quantity += item.quantity;
-            else allItems.push({ ...item });
-        });
+        // The same rule as adding a product by hand: one line only for the same
+        // product, variant and price, so two sizes stay two lines.
+        const allItems = [...(currentOrder.items ?? []), ...(mergeTarget.items ?? [])]
+            .reduce<OrderItem[]>((lines, item) => addOrJoinLine(lines, item).lines, []);
         return {
             items: allItems,
             total: allItems.reduce((sum, i) => sum + i.price * i.quantity, 0),
         };
     }, [currentOrder, mergeTarget]);
 
-    const canMerge = (order: Order) => !["delivered", "rejected", "completed", "cancelled"].includes(order.status);
+    // The first of the two orders the database would refuse, and why.
+    const primeShipments = usePrimeShipments();
+    const refusedMerge = [currentOrder, mergeTarget].flatMap((order) => {
+        if (!order) return [];
+        const parcel = primeShipments.get(order.id);
+        const block = mergeBlock(order, parcel !== undefined && parcel.cancelledAt === null);
+        return block ? [{ order, block }] : [];
+    })[0];
     const canCancel = (order: Order) => !["delivered", "completed"].includes(order.status);
 
     const handleMerge = async () => {
@@ -278,6 +282,7 @@ export function DuplicateComparisonModal({
         setIsProcessing(false);
         setActionType(null);
         if (result.success) onClose();
+        else toast.error(t("orders.duplicate.mergeFailed"), result.error);
     };
 
     const handleMarkAsSameCustomer = () => {
@@ -793,6 +798,15 @@ export function DuplicateComparisonModal({
                                 </div>
                             )}
 
+                            {mergeTarget && refusedMerge && (
+                                <p role="note" className="mb-2 text-xs font-medium text-[var(--foreground-muted)]">
+                                    {t(`orders.duplicate.mergeBlocked.${refusedMerge.block}`, {
+                                        id: refusedMerge.order.order_id,
+                                        status: t(`orders.status.${refusedMerge.order.status}`),
+                                    })}
+                                </p>
+                            )}
+
                             {/* Action buttons — grouped pill strip */}
                             <div className="flex items-center gap-2 flex-wrap">
                                 {/* Primary group: Merge + Same Customer */}
@@ -800,7 +814,7 @@ export function DuplicateComparisonModal({
                                     {/* Primary: Merge */}
                                     <button
                                         onClick={handleMerge}
-                                        disabled={isProcessing || !mergeTarget || !canMerge(currentOrder) || !canMerge(mergeTarget)}
+                                        disabled={isProcessing || !mergeTarget || Boolean(refusedMerge)}
                                         title={!mergeTarget ? t("orders.duplicate.pickMergeTarget") : undefined}
                                         className={cn(
                                             "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all",

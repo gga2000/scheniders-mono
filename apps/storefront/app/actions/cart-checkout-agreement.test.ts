@@ -30,7 +30,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({ get: () => undefined }),
 }));
-vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null }));
+vi.mock("@/lib/checkout-rate-limit", () => ({ checkoutRateLimited: async () => null, countPlacedOrder: async () => undefined }));
 
 import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
@@ -146,6 +146,15 @@ describe("cart and checkout agree", () => {
     expect(res.issues).toBeUndefined();
     expect(res.success).toBe(true);
     expect(res.total).toBe(displayed);
+  });
+
+  it("at the most units the cart lets a shopper pick, which is the most the checkout takes", async () => {
+    install();
+    pdpLine(PERFUME, 35000, 500, TIERS);
+    const [line] = useCart.getState().items;
+    expect(await submitCart()).toMatchObject({ success: true, total: cartDisplayedTotal() });
+    useCart.setState({ items: [{ ...line, price: 30000, quantity: line.quantity + 1 }] });
+    expect((await submitCart()).issues?.[0]?.reason).toBe("invalid_quantity");
   });
 
   it("after the shopper lowers the quantity back below a break", async () => {

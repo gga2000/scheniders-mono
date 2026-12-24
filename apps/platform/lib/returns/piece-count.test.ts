@@ -26,6 +26,12 @@ describe("returns counted piece by piece", () => {
         ]);
     });
 
+    it("says when a line was sold as open box, so its piece goes back to that pile", () => {
+        expect(returnDestinations([{ ...cap, is_open_box: true }], {}, () => "restock")).toEqual([
+            { product_id: "p2", is_open_box: true, quantity: 1, dest: "restock" },
+        ]);
+    });
+
     it("skips lines not tied to stock", () => {
         expect(returnDestinations([{ quantity: 2 }], { 0: 1 }, () => "restock")).toEqual([]);
     });
