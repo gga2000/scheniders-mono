@@ -33,10 +33,9 @@ Never run `supabase db push`: about 280 files here were applied live under anoth
 
 The first two are inside the Supabase project: deleting the project deletes them too.
 
-The outside copy is `.github/workflows/nightly-copy.yml`. Each night it brings the database copy back on a throwaway machine and compares every table before sending it. GitHub emails when a night fails. It needs a `backup` environment in the GitHub repo settings, limited to `main`:
+The outside copy is `.github/workflows/nightly-copy.yml`. Each night it brings the database copy back on a throwaway machine and compares every table before sending it. GitHub emails when a night fails. It needs a `backup` environment in the GitHub repo settings, limited to `main`, with four secrets: `BACKUP_DATABASE_URL` (Supabase, Connect, Session pooler), `BACKUP_SUPABASE_KEY` (its own secret key), `BACKUP_R2_ACCESS_KEY_ID` and `BACKUP_R2_SECRET_ACCESS_KEY` (Cloudflare, read and write on the `fermi-backup` bucket only).
 
-- Secrets: `BACKUP_DATABASE_URL` (Supabase, Connect, Session pooler), `BACKUP_SUPABASE_KEY` (its own secret key), `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`.
-- Variables: `BACKUP_R2_ENDPOINT`, `BACKUP_R2_BUCKET`, `BACKUP_PUBLIC_KEY`.
+The bucket blocks deleting or replacing any copy for 30 days, removes nightly copies after 31 days and monthly ones after a year.
 
 The key that opens the copies is not in GitHub or Cloudflare. Ali holds it. Without it no copy can be opened.
 

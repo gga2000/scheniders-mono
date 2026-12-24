@@ -59,9 +59,10 @@ jobs:
           CHECK_DB_URL: postgresql://postgres:throwaway@localhost:5432/postgres
           SUPABASE_URL: https://sduvpgqwhxragxtxztur.supabase.co
           SUPABASE_BACKUP_KEY: ${{ secrets.BACKUP_SUPABASE_KEY }}
-          COPY_ENDPOINT: ${{ vars.BACKUP_R2_ENDPOINT }}
-          COPY_BUCKET: ${{ vars.BACKUP_R2_BUCKET }}
-          COPY_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
+          COPY_ENDPOINT: https://bf07047ab79447738b44b52ab7a832de.r2.cloudflarestorage.com
+          COPY_BUCKET: fermi-backup
+          # Locks the copies. The key that opens them is Ali's and is kept nowhere here.
+          COPY_PUBLIC_KEY: age1n3yrrl8r55cg6matnr9hs0fqpq8hrm4jrfcj7xh078g2s5jn6udq5g297r
           AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
 
