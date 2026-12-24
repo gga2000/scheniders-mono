@@ -254,7 +254,7 @@ export function PrimeLinkRequestsSection({ requests }: { requests: PrimeLinkRequ
           <div key={req.id} className="flex items-start gap-3 px-4 py-3">
             <span className="mt-0.5 text-[var(--ink-blue)]"><Truck className="w-3.5 h-3.5" /></span>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-foreground truncate name-dir" title={req.tenants?.business_name ?? req.tenant_id}>{req.tenants?.business_name ?? req.tenant_id}</p>
+              <p className="truncate text-[13px] font-semibold text-foreground name-dir" title={req.tenants?.business_name ?? req.tenant_id}>{req.tenants?.business_name ?? req.tenant_id}</p>
               {req.kind === "new" ? (
                 <p className="text-xs text-foreground/70 tabular-nums mt-0.5">
                   New Prime account: {req.new_name} · login {req.new_login_id} · {req.prime_phone} · {req.new_state}

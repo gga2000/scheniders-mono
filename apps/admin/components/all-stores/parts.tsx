@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
 import { TONE, type Tone } from "@/components/shared/kit";
@@ -155,19 +155,20 @@ export function FilterSelect({
   children: ReactNode;
 }) {
   return (
-    <label className="flex items-center">
+    <label className="relative flex items-center">
       <span className="sr-only">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
         title={label}
         className={cn(
-          "h-10 max-w-[220px] cursor-pointer truncate rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-foreground/20",
+          "h-10 max-w-[220px] cursor-pointer appearance-none truncate rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] pl-3 pr-9 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-foreground/20",
           value ? "text-foreground" : "text-foreground/70",
         )}
       >
         {children}
       </select>
+      <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-foreground/70" aria-hidden="true" />
     </label>
   );
 }

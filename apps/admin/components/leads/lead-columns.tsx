@@ -122,8 +122,7 @@ export const LEAD_CELL_RENDERERS: Record<LeadColumnId, (lead: Lead, ctx: LeadCel
   platform: (lead) => <PlatformChip platform={lead.platform} />,
   industry: (lead) => <IndustryChip industry={lead.industry} />,
   followers: (lead) => (
-    // Subtle tint by tier/rank — diamonds/legendaries read hotter at a glance.
-    <span className="font-semibold tabular-nums" style={{ color: LEAD_TIER_UI[lead.tier].solid }}>
+    <span className="font-semibold tabular-nums text-foreground">
       {formatCount(lead.follower_count)}
     </span>
   ),

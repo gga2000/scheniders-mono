@@ -536,7 +536,14 @@ export function HistoryCard({
                     {c.kind === "feature"
                       ? t(`${toolName(c.key ?? "", t)}: from ${planWord(String(c.old), "en")} to ${planWord(String(c.new), "en")}`,
                           `${toolName(c.key ?? "", t)}: من ${planWord(String(c.old), "ar")} إلى ${planWord(String(c.new), "ar")}`)
-                      : `${planWord(c.plan ?? "", lang)} · ${fieldName(c.field ?? "", t)}: ${historyValue(c.field, c.old, t)} → ${historyValue(c.field, c.new, t)}`}
+                      : (
+                        <>
+                          {`${planWord(c.plan ?? "", lang)} · ${fieldName(c.field ?? "", t)}: `}
+                          <span className="inline-block [unicode-bidi:isolate]">
+                            <bdi>{historyValue(c.field, c.old, t)}</bdi> → <bdi>{historyValue(c.field, c.new, t)}</bdi>
+                          </span>
+                        </>
+                      )}
                   </li>
                 ))}
               </ul>

@@ -53,6 +53,9 @@ function shortIqd(n: number): string {
   return String(n);
 }
 
+/** A signup month's fees in its narrow cell: "453K", "17.9K"; the whole sum is the cell's hover title. */
+const cohortIqd = (n: number) => (Math.abs(n) >= 100_000 && Math.abs(n) < 1_000_000 ? `${Math.round(n / 1_000)}K` : shortIqd(n));
+
 /** One month of the plan chart: its name, then each plan's fees under the plan's key. */
 type PlanPoint = { month: string; [plan: string]: string | number };
 
@@ -227,10 +230,10 @@ export default function RevenuePage() {
             <table className="w-full text-xs">
               <thead>
                 <tr>
-                  <th className="whitespace-nowrap p-2 text-left text-foreground/70 font-medium">Signed up</th>
-                  <th className="p-2 text-center text-foreground/70 font-medium">Shops</th>
+                  <th className="whitespace-nowrap py-2 pr-1.5 text-left text-foreground/70 font-medium">Signed up</th>
+                  <th className="px-1.5 py-2 text-center text-foreground/70 font-medium">Shops</th>
                   {[0, 1, 2, 3, 4, 5].map((m) => (
-                    <th key={m} className="p-2 text-right whitespace-nowrap text-foreground/70 font-medium">{m === 0 ? "Month 1" : m + 1}</th>
+                    <th key={m} className="px-1 py-2 text-right whitespace-nowrap text-foreground/70 font-medium">{m === 0 ? "Month 1" : m + 1}</th>
                   ))}
                 </tr>
               </thead>
@@ -239,22 +242,22 @@ export default function RevenuePage() {
                   const maxVal = Math.max(...cohort.months.map((rev) => rev ?? 0), 1);
                   return (
                     <tr key={cohort.cohort} className="border-t border-[var(--card-border)]">
-                      <td className="whitespace-nowrap p-2 font-medium text-foreground">{formatMonth(cohort.cohort)}</td>
-                      <td className="p-2 text-center text-foreground/70">{cohort.tenantCount}</td>
+                      <td className="whitespace-nowrap py-2 pr-1.5 font-medium text-foreground">{formatMonth(cohort.cohort)}</td>
+                      <td className="px-1.5 py-2 text-center text-foreground/70">{cohort.tenantCount}</td>
                       {cohort.months.map((rev, i) => {
                         const intensity = (rev ?? 0) / maxVal;
                         // Blank: the month has not come yet. 0 is a month with no fees; a refund month keeps its minus.
                         return (
                           <td
                             key={i}
-                            className="px-1.5 py-2 text-right tabular-nums"
-                            title={rev === null ? "Not reached yet" : undefined}
+                            className="px-1 py-2 text-right tabular-nums"
+                            title={rev === null ? "Not reached yet" : formatIQD(rev)}
                             style={{
                               backgroundColor:
                                 rev !== null && rev > 0 ? `rgba(134, 239, 172, ${0.1 + intensity * 0.6})` : undefined,
                             }}
                           >
-                            {rev === null ? "" : formatCount(rev)}
+                            {rev === null ? "" : cohortIqd(rev)}
                           </td>
                         );
                       })}
@@ -271,6 +274,9 @@ export default function RevenuePage() {
           <h2 className="text-[15px] font-semibold text-foreground mb-4">
             Shops by fees paid, all time
           </h2>
+          {data.topLTV.length === 0 ? (
+            <EmptyChart text="The split shows once a shop pays its first fee." />
+          ) : (
           <div className="h-[200px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.ltvDistribution} layout="vertical">
@@ -291,6 +297,7 @@ export default function RevenuePage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
+          )}
 
           {/* Top LTV merchants */}
           <div className="mt-4 pt-3 border-t border-[var(--card-border)]">

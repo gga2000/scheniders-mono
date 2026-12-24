@@ -57,8 +57,8 @@ export function ImportCheckStep({
             <tr className="border-b border-[var(--card-border)] text-left text-foreground/70">
               <th className="px-3 py-2 font-medium">Row</th>
               <th className="px-3 py-2 font-medium">Product</th>
-              <th className="px-3 py-2 font-medium">Price (IQD)</th>
-              <th className="px-3 py-2 font-medium">Stock</th>
+              <th className="px-3 py-2 text-right font-medium">Price (IQD)</th>
+              <th className="px-3 py-2 text-right font-medium">Stock</th>
               <th className="px-3 py-2 font-medium">What happens</th>
             </tr>
           </thead>
@@ -70,8 +70,8 @@ export function ImportCheckStep({
                   {line.name || <span className="text-foreground/70">no name</span>}
                   {line.choices > 0 && <span className="text-foreground/70"> ({count(line.choices)} choices)</span>}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 tabular-nums text-foreground">{line.price || <span className="text-foreground/70">empty</span>}</td>
-                <td className="px-3 py-2 tabular-nums text-foreground">{line.stock || <span className="text-foreground/70">empty</span>}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-foreground">{line.price || <span className="text-foreground/70">empty</span>}</td>
+                <td className="px-3 py-2 text-right tabular-nums text-foreground">{line.stock || <span className="text-foreground/70">empty</span>}</td>
                 <td
                   className={cn(
                     "px-3 py-2",

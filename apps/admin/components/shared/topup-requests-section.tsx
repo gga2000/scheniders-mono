@@ -45,25 +45,24 @@ export function TopupRequestsSection({ requests }: { requests: TopupQueueItem[] 
       {requests.slice(0, SHOWN).map((req) => {
         const flagged = topupWarnings(req).length > 0;
         return (
-          <Link key={req.id} href="/payments" className="flex items-start gap-3 px-4 py-3 hover:bg-foreground/[0.03]">
+          <Link key={req.id} href="/payments" className="flex items-start gap-3 px-4 py-2.5 hover:bg-foreground/[0.03]">
             <span className="mt-0.5 text-[var(--ink-green)]"><Wallet className="w-3.5 h-3.5" /></span>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-foreground truncate name-dir" title={req.business_name ?? req.tenant_id}>{req.business_name ?? req.tenant_id}</p>
+              <p className="truncate text-[13px] font-semibold text-foreground name-dir" title={req.business_name ?? req.tenant_id}>{req.business_name ?? req.tenant_id}</p>
               <p className="text-xs text-foreground/70 tabular-nums mt-0.5">
-                {formatIQD(req.amount_iqd)} by {METHOD_LABEL[req.method]}
+                {formatIQD(req.amount_iqd)} by {METHOD_LABEL[req.method]} · {formatWhen(req.created_at)}
               </p>
-              <div className="mt-1 flex items-center gap-2 text-xs text-foreground/70">
-                <span>{formatWhen(req.created_at)}</span>
+              <div className="mt-0.5 flex items-center gap-2 text-xs empty:hidden">
                 {req.billing?.locked && (
-                  <span className="inline-flex items-center gap-0.5 text-[var(--ink-amber)]">
+                  <span className="inline-flex items-center gap-1 text-[var(--ink-amber)]">
                     <Lock className="w-3 h-3" />
-                    locked
+                    Shop locked
                   </span>
                 )}
                 {flagged && (
-                  <span className="inline-flex items-center gap-0.5 text-[var(--ink-red)]">
+                  <span className="inline-flex items-center gap-1 text-[var(--ink-red)]">
                     <AlertTriangle className="w-3 h-3" />
-                    check twice
+                    Check twice
                   </span>
                 )}
               </div>

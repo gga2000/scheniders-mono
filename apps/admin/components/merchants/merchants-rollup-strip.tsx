@@ -34,7 +34,7 @@ export function MerchantsRollupStrip() {
     iconWrap: string;
   }> = [
     {
-      label: t("Total Wallet", "مجموع المحافظ"),
+      label: t("Total wallet", "مجموع المحافظ"),
       // Every shop but the cancelled and the suspended (stats route), paused ones too.
       // "on hold", the word this page's filter, board and status menu use.
       sublabel: t("not cancelled or on hold", "بدون اللي طلعوا والموقوفين"),

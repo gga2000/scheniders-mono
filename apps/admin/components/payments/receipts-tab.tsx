@@ -5,7 +5,7 @@ import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { hasPermission } from "@/lib/admin-permissions";
-import { EmptyState, SkeletonRows } from "@/components/shared/kit";
+import { EmptyState } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { ReceiptRow } from "@/components/payments/receipt-row";
@@ -37,14 +37,14 @@ export function ReceiptsTab() {
     <div className="space-y-3">
       <p className="text-[13px] text-foreground/70 max-w-2xl">
         {t(
-          "Shops paid us by transfer and sent the receipt. Check the money arrived, then add what came in. A payment that covers the plan opens a locked shop at once, or a paused one once its pause lifts, unless its renewal is off (its row says so). Refuse with a reason and the shop can send again.",
-          "المتاجر حوّلتلنا فلوس ودزّت الوصل. شوف الفلوس وصلت، وبعدين ضيف اللي وصل. الدفعة اللي تغطي الخطة تفتح المتجر المقفول فوراً، أو المتوقف مؤقتاً أول ما ينشال الإيقاف، إلا إذا التجديد مطفي (السطر مالته يكول). ارفض مع سبب والمتجر يكدر يدز مرة ثانية.",
+          "Check the money arrived, then add what came in. A payment that covers the plan opens a locked shop at once, unless its renewal is off. Refuse with a reason and the shop can send again.",
+          "شوف الفلوس وصلت، وبعدين ضيف اللي وصل. الدفعة اللي تغطي الخطة تفتح المتجر المقفول فوراً، إلا إذا التجديد مطفي. ارفض مع سبب والمتجر يكدر يدز مرة ثانية.",
         )}
       </p>
       <StaleLine read={pageRead} what={t("the payments", "الدفعات")} kept="list" />
 
       {isLoading ? (
-        <SkeletonRows count={3} row="h-72" className="space-y-3" />
+        <ReceiptsSkeleton />
       ) : data && data.length > 0 ? (
         <div className="space-y-3" data-testid="payments-list">
           {data.map((row) => (
@@ -58,6 +58,33 @@ export function ReceiptsTab() {
           </EmptyState>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Two receipts' shape while the queue is read: the photo, the shop's lines, the decision, then the three tools. */
+function ReceiptsSkeleton() {
+  const bar = "rounded-lg bg-foreground/[0.06]";
+  return (
+    <div className="space-y-3 motion-safe:animate-pulse" aria-busy="true">
+      {[0, 1].map((at) => (
+        <div key={at} className="pastel-card space-y-3 p-4">
+          <div className="flex items-start gap-4">
+            <div className={`${bar} h-28 w-24 shrink-0`} />
+            <div className="flex-1 space-y-2.5">
+              <div className={`${bar} h-5 w-48`} />
+              <div className={`${bar} h-4 w-64`} />
+              <div className={`${bar} h-4 w-40`} />
+            </div>
+            <div className={`${bar} h-9 w-56 shrink-0`} />
+          </div>
+          <div className="grid gap-4 border-t border-[var(--card-border)] pt-3 md:grid-cols-3">
+            {[0, 1, 2].map((tool) => (
+              <div key={tool} className={`${bar} h-14`} />
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

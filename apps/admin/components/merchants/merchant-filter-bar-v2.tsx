@@ -88,12 +88,12 @@ type FilterOption = { value: string; label: string; dot?: string };
 
 /** The plan menu; plan names stay as they are in both languages. */
 export function planOptions(t: Translate): FilterOption[] {
-  return [{ value: "", label: t("All Plans", "كل الباقات") }, ...PLAN_FILTER_OPTIONS];
+  return [{ value: "", label: t("All plans", "كل الباقات") }, ...PLAN_FILTER_OPTIONS];
 }
 
 function balanceOptions(t: Translate): FilterOption[] {
   return [
-    { value: "", label: t("All Balances", "كل الأرصدة") },
+    { value: "", label: t("All balances", "كل الأرصدة") },
     { value: "critical", label: t("Critical (<10K)", "خطر (<10K)"), dot: "bg-red-500" },
     { value: "low", label: t("Low (10K–50K)", "قليل (10K–50K)"), dot: "bg-amber-500" },
     { value: "healthy", label: t("Healthy (>50K)", "زين (>50K)"), dot: "bg-green-500" },
@@ -104,8 +104,8 @@ function balanceOptions(t: Translate): FilterOption[] {
 // does not know filters nothing, so the type checks them.
 function healthOptions(t: Translate): { value: HealthBand | ""; label: string; dot?: string }[] {
   return [
-    { value: "", label: t("All Health", "كل الحالات") },
-    { value: "at_risk", label: t("At Risk", "بخطر"), dot: "bg-red-500" },
+    { value: "", label: t("All health", "كل الحالات") },
+    { value: "at_risk", label: t("At risk", "بخطر"), dot: "bg-red-500" },
     { value: "warning", label: t("Warning", "انتباه"), dot: "bg-amber-500" },
     { value: "healthy", label: t("Healthy", "زين"), dot: "bg-green-500" },
   ];
@@ -316,6 +316,7 @@ function DateFilter() {
           }}
           timeZone="Asia/Baghdad"
           language={lang}
+          allLabel={t("Any day", "أي يوم")}
         />
       </PopoverContent>
     </Popover>
@@ -447,7 +448,7 @@ export const MerchantFilterBarV2 = memo(function MerchantFilterBarV2({
                 />
               </span>
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>{t("Needs Attention", "يحتاج متابعة")}</span>
+              <span>{t("Needs attention", "يحتاج متابعة")}</span>
               <span
                 className={cn(
                   "px-1.5 py-0.5 rounded-full text-xs font-black min-w-[22px] text-center",

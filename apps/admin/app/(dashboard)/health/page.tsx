@@ -332,7 +332,7 @@ export default function HealthPage() {
                         <td className="px-4 py-3 text-right">
                           <Link
                             href={shopFormHref(w.tenant_id, "money")}
-                            className="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1 rounded-xl bg-foreground/5 hover:bg-foreground/10 text-foreground/70 hover:text-foreground text-xs font-semibold transition-all border border-[var(--card-border)]"
+                            className="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-xl bg-[var(--card-bg)] hover:bg-foreground/5 text-foreground text-xs font-semibold transition-colors border border-[var(--card-border)]"
                           >
                             <Wallet className="w-3 h-3" />
                             Add money

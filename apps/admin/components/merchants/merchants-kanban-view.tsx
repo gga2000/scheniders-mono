@@ -349,7 +349,7 @@ export function MerchantsKanbanView({
               className="bg-[var(--card-bg)] rounded-3xl shadow-2xl border border-[var(--card-border)] p-5 max-w-sm w-full mx-4"
             >
               <p className="text-xs font-black text-foreground/70 mb-2">
-                {t("Confirm Stage Change", "أكّد تغيير المرحلة")}
+                {t("Confirm stage change", "أكّد تغيير المرحلة")}
               </p>
               <p className={cn("text-sm font-black text-foreground tracking-tight mb-4 leading-snug", lang === "ar" && "tracking-normal")}>
                 {lang === "ar" ? (

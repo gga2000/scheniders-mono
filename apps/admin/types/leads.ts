@@ -29,7 +29,7 @@ export const LEAD_STATUS_CONFIG: Record<LeadStatus, { label: string }> = {
   new: { label: "New" },
   contacted: { label: "Contacted" },
   interested: { label: "Interested" },
-  store_built: { label: "Store Built" },
+  store_built: { label: "Store built" },
   converted: { label: "Converted" },
   lost: { label: "Lost" },
 };
@@ -120,7 +120,7 @@ export const PLATFORM_CONFIG: Record<LeadSourcePlatform, { label: string; icon: 
   linkedin: { label: "LinkedIn", icon: "Linkedin", color: "#0A66C2" },
   website: { label: "Website", icon: "Globe", color: "#6B7280" },
   referral: { label: "Referral", icon: "UserPlus", color: "#8B5CF6" },
-  cold_call: { label: "Cold Call", icon: "Phone", color: "#F97316" },
+  cold_call: { label: "Cold call", icon: "Phone", color: "#F97316" },
   other: { label: "Other", icon: "MoreHorizontal", color: "#6B7280" },
 };
 
@@ -398,7 +398,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { key: "first_store", name: "Store Builder", description: "Build your first prospect store", icon: "Store", color: "#A78BFA" },
   { key: "ten_stores", name: "Architect", description: "Build 10 prospect stores", icon: "Building2", color: "#F97316" },
   { key: "hot_streak", name: "On Fire", description: "3 conversions in 7 days", icon: "Flame", color: "#EF4444" },
-  { key: "speed_demon", name: "Speed Demon", description: "Convert a lead within 48hrs", icon: "Rocket", color: "#EC4899" },
+  { key: "speed_demon", name: "Speed Demon", description: "Convert a lead within 48 hours", icon: "Rocket", color: "#EC4899" },
   { key: "follow_up_king", name: "Never Forgets", description: "Complete 20 follow-ups on time", icon: "Bell", color: "#22C55E" },
   { key: "legendary_catch", name: "Whale Hunter", description: "Convert a Legendary-tier lead", icon: "Crown", color: "#FF6EFF" },
   { key: "team_player", name: "Team Player", description: "Active leads in 5 different industries", icon: "Users", color: "#06B6D4" },

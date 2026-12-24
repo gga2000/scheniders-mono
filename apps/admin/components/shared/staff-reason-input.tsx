@@ -41,7 +41,7 @@ export function StaffReasonInput({
     value,
     placeholder: placeholder ?? t("Reason (saved in the log)", "السبب (ينحفظ بالسجل)"),
     className:
-      "w-full resize-none rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40 disabled:cursor-wait disabled:opacity-60",
+      "name-dir w-full resize-none rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40 disabled:cursor-wait disabled:opacity-60",
   };
   return (
     <span className={cn("block", className)}>
@@ -51,7 +51,7 @@ export function StaffReasonInput({
         <input type="text" {...field} onChange={(e) => onChange(e.target.value)} />
       )}
       {short && (
-        <span id={ruleId} className="mt-1 block text-[13px] leading-snug text-foreground/70">
+        <span id={ruleId} className="name-dir mt-1 block text-[13px] leading-snug text-foreground/70">
           {t(STAFF_REASON_TOO_SHORT, STAFF_REASON_TOO_SHORT_AR)}
         </span>
       )}

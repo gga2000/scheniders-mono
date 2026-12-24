@@ -132,11 +132,11 @@ export function AssignOwnerPicker({ selectedIds, onClose, onSuccess }: AssignOwn
                   <span className="name-dir truncate" title={person.name}>
                     {person.name}
                   </span>
-                  <span className="shrink-0 text-xs font-semibold text-foreground/70">
-                    - {ownedWords(person.shops, lang)}
+                  <span className="ml-auto shrink-0 text-xs font-semibold tabular-nums text-foreground/70">
+                    {ownedWords(person.shops, lang)}
                   </span>
                   {busy && mutation.variables === person.id && (
-                    <Loader2 className="ml-auto w-3.5 h-3.5 shrink-0 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
                   )}
                 </button>
               </li>

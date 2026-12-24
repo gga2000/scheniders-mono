@@ -98,16 +98,17 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
       ) : (
         <>
           {/* Table header */}
-          <div className="hidden sm:grid grid-cols-[1fr_auto_100px_50px] gap-2 px-3 mb-2">
+          <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_auto_72px_44px] gap-2 px-3 mb-2 items-end">
             <span className="text-xs font-semibold text-foreground/70">
               Shop
             </span>
-            <div className="flex gap-3">
+            <div className="flex gap-1">
               {STEPS.map((s) => {
                 const Icon = STEP_ICONS[s.key];
                 return (
-                  <span key={s.key} className="flex w-7 justify-center text-foreground/70" title={s.label}>
-                    <Icon className="h-4 w-4" aria-label={s.label} />
+                  <span key={s.key} className="flex w-[4.25rem] flex-col items-center gap-1 text-xs font-semibold text-foreground/70">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {s.label}
                   </span>
                 );
               })}
@@ -126,7 +127,7 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
               <Link
                 key={tenant.tenantId}
                 href={`/merchants/${tenant.tenantId}`}
-                className="grid grid-cols-1 sm:grid-cols-[1fr_auto_100px_50px] gap-2 items-center px-3 py-1.5 rounded-lg hover:bg-[var(--background)]/80 transition-colors cursor-pointer border border-transparent hover:border-[var(--card-border)]/50"
+                className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_72px_44px] gap-2 items-center px-3 py-1.5 rounded-lg hover:bg-[var(--background)]/80 transition-colors cursor-pointer border border-transparent hover:border-[var(--card-border)]/50"
               >
                 {/* Business name */}
                 <div className="flex items-center gap-2 min-w-0">
@@ -140,12 +141,12 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
                 </div>
 
                 {/* Step icons */}
-                <div className="flex gap-3">
+                <div className="flex gap-3 sm:gap-1">
                   {STEPS.map((step) => {
                     const done = tenant.completedSteps.includes(step.key);
                     return (
+                      <div key={step.key} className="flex justify-center sm:w-[4.25rem]">
                       <div
-                        key={step.key}
                         className={`w-7 h-7 rounded-full flex items-center justify-center ${
                           done
                             ? "bg-green-500/15 text-[var(--ink-green)]"
@@ -158,6 +159,7 @@ export function OnboardingTracker({ tenants }: OnboardingTrackerProps) {
                         ) : (
                           <X className="h-3.5 w-3.5" />
                         )}
+                      </div>
                       </div>
                     );
                   })}

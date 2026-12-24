@@ -122,9 +122,10 @@ export default function WeeklyNumbersPage() {
             <NumberCell label={LABEL.paying} value={formatCount(now.paying_at_end)} note={now.running ? "Now" : undefined} />
             <NumberCell label={LABEL.newShops} value={formatCount(now.new_shops)} />
             <NumberCell label={LABEL.stopped} value={formatCount(now.churned)} alert={now.churned > 0} />
-            <NumberCell label={LABEL.whatsapp} value={formatIQD(now.trial_whatsapp_cost_iqd)} />
-            {/* The eighth place, so the strip ends in a whole row. */}
-            <div className="bg-[var(--card-bg)]" aria-hidden="true" />
+            {/* Two places wide, so the strip ends in a whole row. */}
+            <div className="col-span-2 grid">
+              <NumberCell label={LABEL.whatsapp} value={formatIQD(now.trial_whatsapp_cost_iqd)} />
+            </div>
           </NumberStrip>
 
           <div className="pastel-card p-0 overflow-hidden">

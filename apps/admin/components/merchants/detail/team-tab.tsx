@@ -2,6 +2,7 @@
 
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import { CopyableText } from "@/components/shared/copyable-text";
+import { cn } from "@/lib/utils";
 import { formatCount, formatDay } from "@/lib/format";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 
@@ -96,7 +97,7 @@ export function TeamTab({ team }: TeamTabProps) {
           const status = (lang === "ar" ? STATUS_WORD_AR : STATUS_WORD)[member.status] ?? member.status;
           const inactive = member.status !== "active";
           return (
-            <li key={member.id} className={inactive ? "flex items-center gap-3 py-3 opacity-60" : "flex items-center gap-3 py-3"}>
+            <li key={member.id} className="flex items-center gap-3 py-3">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
               ) : (
@@ -109,7 +110,7 @@ export function TeamTab({ team }: TeamTabProps) {
               )}
               <div className="min-w-0 flex-1">
                 <p
-                  className="truncate text-[15px] font-semibold text-foreground"
+                  className={cn("truncate text-[15px] font-semibold", inactive ? "text-foreground/70" : "text-foreground")}
                   title={inactive ? `${name} · ${status}` : name}
                 >
                   {name}

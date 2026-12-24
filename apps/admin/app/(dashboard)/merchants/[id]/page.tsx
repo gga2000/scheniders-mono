@@ -211,25 +211,25 @@ export default function MerchantDetailPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <a
               href={`https://${storeAddress(tenant.slug)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05]"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden />
               Open store
             </a>
             {canViewAsMerchant && (
-              <div className="[&>button]:rounded-lg">
+              <div className="[&>button]:whitespace-nowrap [&>button]:rounded-lg">
                 <SupportViewButton tenantId={tenant.id} />
               </div>
             )}
             {canImportProducts && (
               <Link
                 href={`/merchants/${tenant.id}/import`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05]"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05]"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden />
                 Import products

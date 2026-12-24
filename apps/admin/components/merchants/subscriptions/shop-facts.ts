@@ -187,7 +187,7 @@ export function outcomeWords(outcome: string, lang: ConsoleLang): string {
 export function ownerLine(shop: DeskShop, now: Date = new Date(), lang: ConsoleLang = "en"): { owner: string; call: string } {
   const call = shop.last_call;
   if (lang === "ar") {
-    const callerAr = call && call.by !== shop.owner_name ? `${call.by} اتصل` : "اتصلنا";
+    const callerAr = call && call.by !== shop.owner_name ? `اتصل ${call.by}` : "اتصلنا";
     return {
       owner: shop.owner_name ?? "ماكو مسؤول بعد",
       call: call ? `${callerAr} ${shortWhen(call.at, now, lang)} · ${outcomeWords(call.outcome, lang)}` : "محد اتصل بعد",

@@ -51,8 +51,7 @@ export function CopyableText({
       <span
         className={cn(
           "shrink-0 transition-all opacity-0 group-hover/copy:opacity-100",
-          copied && "opacity-100",
-          iconClassName
+          copied ? "opacity-100" : iconClassName,
         )}
       >
         {copied ? (

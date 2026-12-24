@@ -17,6 +17,7 @@ import {
   Trophy,
   Minus,
 } from "lucide-react";
+import { getMerchantCode } from "@scheniders/shared";
 import { cityName } from "@/lib/shop-city";
 import { cn } from "@/lib/utils";
 import { STATUS_LABELS, type AdminTenant } from "@/types/admin";
@@ -169,8 +170,8 @@ export function MerchantsCompareDialog({
                     <p className="text-sm font-black text-foreground truncate name-dir leading-tight" title={m.business_name}>
                       {m.business_name}
                     </p>
-                    <p className="text-xs text-foreground/70 truncate font-medium" title={m.slug}>
-                      {m.slug}
+                    <p className="text-xs text-foreground/70 truncate font-medium tabular-nums" title={m.slug}>
+                      #{getMerchantCode(m)}
                     </p>
                   </div>
                 </div>
@@ -283,7 +284,7 @@ export function MerchantsCompareDialog({
             getter={(m) => (m.city ? cityName(m.city, lang) : "—")}
           />
           <CompareInfoRow
-            label={t("Last Active", "آخر نشاط")}
+            label={t("Last active", "آخر نشاط")}
             icon={Activity}
             merchants={merchants}
             getter={(m) => lastActiveText(m.last_active_at, lang)}

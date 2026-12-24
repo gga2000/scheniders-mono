@@ -76,7 +76,7 @@ export function ShopWindowHeader({
           <bdi>{tenant.business_name}</bdi>
         </DialogTitle>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <CopyableText value={code} display={code} className="font-mono text-[13px] font-semibold tabular-nums text-foreground/70" />
+          <CopyableText value={code} display={code} className="font-mono text-[13px] font-semibold tabular-nums text-foreground/70" iconClassName="hidden" />
           <span className="rounded-full border border-[var(--card-border)] px-2.5 py-0.5 text-[13px] font-semibold text-foreground">
             {plan}
           </span>

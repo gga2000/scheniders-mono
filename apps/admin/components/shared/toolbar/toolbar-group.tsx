@@ -28,7 +28,7 @@ export function ToolbarGroup({
       )}
     >
       <span className={cn("text-xs font-semibold text-foreground/70 tracking-wide px-2", lang === "ar" && "tracking-normal")}>{label}</span>
-      <div className="flex items-center gap-1.5">{children}</div>
+      <div className="flex items-center gap-1">{children}</div>
     </div>
   );
 }

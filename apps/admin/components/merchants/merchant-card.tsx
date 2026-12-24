@@ -141,7 +141,7 @@ export function MerchantCard({
         className={cn(
           // The card clips nothing, so its menus (status, alert, health) are
           // not cut off at its edge; the card being used sits above the next.
-          "pastel-card group relative hover:z-10 focus-within:z-10 p-5 h-full flex flex-col transition-all duration-200",
+          "pastel-card group relative hover:z-10 focus-within:z-10 p-5 max-[1360px]:p-4 h-full flex flex-col transition-all duration-200",
           "hover:shadow-[var(--card-shadow-hover)] hover:-translate-y-0.5",
           isSelected &&
             "ring-2 ring-[var(--primary)] ring-offset-1 ring-offset-[var(--background)]"
@@ -157,7 +157,7 @@ export function MerchantCard({
 
         {/* Top utility row */}
         <div className="relative flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 max-[1360px]:gap-1">
             <input
               type="checkbox"
               checked={isSelected}
@@ -213,7 +213,7 @@ export function MerchantCard({
             className="relative mt-2 w-full flex items-start gap-1.5 px-2 py-1.5 rounded-xl bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-400/10 dark:to-yellow-400/5 border border-amber-200/60 dark:border-amber-400/20 text-left hover:from-amber-100 hover:to-yellow-100 dark:hover:from-amber-400/15 transition-colors group/note"
           >
             <Pin className="w-2.5 h-2.5 text-amber-700 dark:text-amber-300 -rotate-45 shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-900 dark:text-amber-100 font-semibold line-clamp-1 leading-snug flex-1">
+            <p className="name-dir text-xs text-amber-900 dark:text-amber-100 font-semibold line-clamp-1 leading-snug flex-1">
               {merchant.pinned_note.content}
             </p>
           </button>
@@ -230,7 +230,7 @@ export function MerchantCard({
               }
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-400 hover:bg-amber-200 dark:hover:bg-amber-400/25 transition-colors"
             >
-              {t("PROSPECT", "تاجر محتمل")}
+              {t("Prospect", "تاجر محتمل")}
               <ArrowUpRight className="w-2.5 h-2.5" />
             </Link>
           </div>
@@ -282,7 +282,7 @@ export function MerchantCard({
         </div>
 
         {/* Hero stats: Balance + Revenue (paired big numbers) */}
-        <div className="relative grid grid-cols-2 grid-rows-[auto_auto_auto] gap-x-3 mt-5 p-3.5 rounded-2xl bg-gradient-to-br from-foreground/[0.04] to-foreground/[0.015] dark:from-white/[0.04] dark:to-white/[0.01] border border-foreground/[0.05]">
+        <div className="relative grid grid-cols-2 grid-rows-[auto_auto_auto] gap-x-2 mt-5 p-3 max-[1360px]:p-2.5 rounded-2xl bg-gradient-to-br from-foreground/[0.04] to-foreground/[0.015] dark:from-white/[0.04] dark:to-white/[0.01] border border-foreground/[0.05]">
           <div className="min-w-0 row-span-3 grid grid-rows-subgrid">
             <p className="text-xs text-foreground/70 font-black flex items-start gap-1">
               <span className="w-1 h-1 mt-[7px] rounded-full bg-emerald-500 shrink-0" />
@@ -293,10 +293,10 @@ export function MerchantCard({
               {merchant.city ? cityName(merchant.city, lang) : "—"}
             </p>
           </div>
-          <div className="min-w-0 row-span-3 grid grid-rows-subgrid border-l border-foreground/[0.08] pl-3">
+          <div className="min-w-0 row-span-3 grid grid-rows-subgrid border-l border-foreground/[0.08] pl-2">
             <p className="text-xs text-foreground/70 font-black flex items-start gap-1">
               <span className="w-1 h-1 mt-[7px] rounded-full bg-violet-500 shrink-0" />
-              <span className="name-dir">{t("Our fees, 30 days", "رسومنا، 30 يوم")}</span>
+              <span className="name-dir whitespace-nowrap" title={t("Our fees, 30 days", "رسومنا، 30 يوم")}>{t("Fees, 30 d", "رسوم 30 يوم")}</span>
             </p>
             <CardMoneyFigure value={fees30d} />
             <p className="text-xs text-foreground/70 font-medium mt-1 tabular-nums truncate" title={ordersWords(orders, lang)}>
@@ -309,7 +309,7 @@ export function MerchantCard({
         </div>
 
         {/* Today strip: orders and our fees today. It wraps rather than cut a figure. */}
-        <div className="relative mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-50 to-cyan-50 dark:from-emerald-400/10 dark:to-cyan-400/10 border border-emerald-200/60 dark:border-emerald-400/20">
+        <div className="relative mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-50 to-cyan-50 dark:from-emerald-400/10 dark:to-cyan-400/10 border border-emerald-200/60 dark:border-emerald-400/20">
           <span className="text-xs font-black text-emerald-700 dark:text-emerald-300 flex items-center gap-1 shrink-0">
             <span className={cn(
               "w-1.5 h-1.5 rounded-full",
@@ -357,7 +357,7 @@ export function MerchantCard({
               aria-label={t("Top up wallet", "اشحن المحفظة")}
             >
               <Wallet className="w-3.5 h-3.5" />
-              {t("Top Up", "شحن")}
+              {t("Top up", "شحن")}
             </button>
           ) : (
             <span className="flex-1" />

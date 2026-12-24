@@ -242,7 +242,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
             <div className="flex items-center gap-2">
               <Settings className="w-4 h-4 text-[var(--muted)]" />
               <Dialog.Title className="text-sm font-semibold text-[var(--foreground)]">
-                Manage Industries
+                Manage industries
               </Dialog.Title>
             </div>
             <Dialog.Close className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-border)] transition-colors">
@@ -264,7 +264,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                   )}
                 >
                   <Plus className="w-4 h-4" />
-                  {showAddForm ? "Hide Form" : "Add Industry"}
+                  {showAddForm ? "Hide form" : "Add industry"}
                 </button>
               </div>
 
@@ -369,7 +369,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                       {/* Average Order Value */}
                       <div>
                         <label className="block text-xs font-medium text-[var(--muted)] mb-1">
-                          Average Order Value (IQD)
+                          Average order value (IQD)
                         </label>
                         <input
                           type="number"
@@ -395,7 +395,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                             : "bg-black/[0.05] dark:bg-white/[0.05] text-[var(--muted)] cursor-not-allowed"
                         )}
                       >
-                        {createIndustry.isPending ? "Adding..." : "Add Industry"}
+                        {createIndustry.isPending ? "Adding..." : "Add industry"}
                       </button>
                     </div>
                   </m.div>
@@ -600,7 +600,7 @@ export function LeadIndustryManager({ isOpen, onClose }: LeadIndustryManagerProp
                               {/* Avg order value */}
                               <div className="flex items-center gap-2">
                                 <label className="text-xs font-medium text-[var(--muted)] shrink-0">
-                                  Avg Order (IQD)
+                                  Avg order (IQD)
                                 </label>
                                 <input
                                   type="number"

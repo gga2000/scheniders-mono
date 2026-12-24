@@ -143,7 +143,7 @@ function PeopleBand({ summary, error, onRetry }: { summary: CustomersSummary | u
   return (
     <HeroStrip label={t("Customers across every shop", "الزبائن بكل المتاجر")}>
       <HeroCell
-        label={t("People who ordered, every shop", "ناس طلبوا، كل المتاجر")}
+        label={t("People, every shop", "ناس طلبوا، كل المتاجر")}
         wide
         note={t(
           `${formatCount(summary.buyers)} got at least one parcel · ${formatCount(summary.new_week)} new this week`,
@@ -155,7 +155,7 @@ function PeopleBand({ summary, error, onRetry }: { summary: CustomersSummary | u
         </p>
       </HeroCell>
       <HeroCell
-        label={t("Bought from 2+ shops", "اشتروا من أكثر من متجر")}
+        label={t("In 2+ shops", "بأكثر من متجر")}
         value={<CountUp value={summary.many_shops} format={formatCount} />}
         note={t("the same person in two shops", "نفس الشخص بمتجرين")}
       />

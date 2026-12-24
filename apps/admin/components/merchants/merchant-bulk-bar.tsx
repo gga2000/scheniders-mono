@@ -19,10 +19,10 @@ interface MerchantBulkBarProps {
 const BULK_ACTIONS: { key: string; label: string; labelAr: string; icon: typeof Wallet; needs: AdminAction[]; primary?: boolean }[] = [
   // First, and the one filled pill: the support desk's owner for every ticked shop.
   { key: "assign-owner", label: "Assign owner", labelAr: "عيّن المسؤول", icon: UserCheck, needs: ["bulk_action", "handle_support"], primary: true },
-  { key: "top-up", label: "Top Up", labelAr: "شحن", icon: Wallet, needs: ["bulk_action", "top_up_wallet"] },
-  { key: "extend-trial", label: "Extend Trial", labelAr: "مدّد التجربة", icon: Clock, needs: ["bulk_action"] },
+  { key: "top-up", label: "Top up", labelAr: "شحن", icon: Wallet, needs: ["bulk_action", "top_up_wallet"] },
+  { key: "extend-trial", label: "Extend trial", labelAr: "مدّد التجربة", icon: Clock, needs: ["bulk_action"] },
   { key: "export", label: "Export", labelAr: "تصدير", icon: Download, needs: ["export_data"] },
-  { key: "change-plan", label: "Change Plan", labelAr: "غيّر الباقة", icon: CreditCard, needs: ["bulk_action"] },
+  { key: "change-plan", label: "Change plan", labelAr: "غيّر الباقة", icon: CreditCard, needs: ["bulk_action"] },
 ];
 
 export function MerchantBulkBar({

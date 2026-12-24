@@ -55,26 +55,26 @@ export function OrderPipeline({ pipeline }: OrderPipelineProps) {
           No orders in the last 90 days.
         </p>
       ) : (
-        <div className="flex flex-1 flex-col justify-around gap-3">
+        <div className="flex flex-1 flex-col divide-y divide-[var(--card-border)]">
           {pipeline.map((stage) => {
             const widthPct = total > 0 ? (stage.count / total) * 100 : 0;
             return (
-              <div key={stage.status}>
-                <div className="flex items-center justify-between mb-1">
+              <div key={stage.status} className="flex flex-1 flex-col justify-center py-3 first:pt-0 last:pb-0">
+                <div className="mb-2 flex items-baseline justify-between">
                   <div className="flex items-center gap-2">
                     <span
-                      className="w-2 h-2 rounded-full shrink-0"
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: stage.color }}
                     />
-                    <span className="text-xs font-semibold text-foreground/70">
+                    <span className="text-sm font-semibold text-foreground">
                       {stage.label}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-foreground">
+                  <div className="flex items-baseline gap-2 tabular-nums">
+                    <span className="text-xl font-bold tracking-tight text-foreground">
                       {formatCount(stage.count)}
                     </span>
-                    <span className="text-xs text-foreground/70">
+                    <span className="w-8 text-right text-xs text-foreground/70">
                       {stage.pct}%
                     </span>
                   </div>

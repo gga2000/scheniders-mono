@@ -22,7 +22,6 @@ import {
   type TrialTrack,
 } from "@/lib/trial-tracks";
 import { cn } from "@/lib/utils";
-import { STEP_ICON } from "./trial-step-icons";
 import { TrialTrackLine } from "./trial-track";
 import { ExitReasonPicker } from "./exit-reason-picker";
 
@@ -129,19 +128,13 @@ export function TrialTrackRow({
       <div className="min-w-[260px] flex-1">
         <TrialTrackLine track={track} now={now} />
         {undated.length > 0 && (
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-foreground/60">
-            <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("Also done, day not recorded:", "خلص هم، اليوم ما مسجل:")}
-            {undated.map((key) => {
-              const Icon = STEP_ICON[key];
-              return (
-                <span key={key} className="inline-flex items-center gap-1 text-foreground/80">
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {STEP_LABEL[key][lang]}
-                </span>
-              );
-            })}
-          </p>
+          <div className="mt-1.5 flex items-baseline gap-1.5 text-[13px] text-foreground/70">
+            <CircleCheck className="h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
+            <p>
+              {t("Also done, day not recorded:", "خلص هم، اليوم ما مسجل:")}{" "}
+              <span className="text-foreground/80">{undated.map((key) => STEP_LABEL[key][lang]).join(t(", ", "، "))}</span>
+            </p>
+          </div>
         )}
       </div>
 

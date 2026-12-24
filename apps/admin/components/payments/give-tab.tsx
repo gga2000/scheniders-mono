@@ -25,7 +25,7 @@ import {
 } from "@/lib/gift-desk";
 import { giftWhat } from "@/lib/gift-words";
 import { NEEDS_MONEY_KEY } from "@/lib/needs-money";
-import { SkeletonRows, TABLE_HEAD } from "@/components/shared/kit";
+import { EmptyState, SkeletonRows, TABLE_HEAD } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { ShopNameLink } from "@/components/shared/shop-name-link";
 import { StaleLine } from "@/components/shared/stale-line";
@@ -73,8 +73,8 @@ export function GiveTab() {
     <div data-testid="give-tab" className="space-y-4">
       <p className="text-[13px] text-foreground/70 max-w-2xl">
         {t(
-          "Free days for a shop: a longer trial, free days on its month, or a free unlock. Each is written in the shop's wallet as a gift with what it is worth, and the reason stays with the team.",
-          "أيام مجانية لمتجر: تجربة أطول، أو أيام مجانية على شهره، أو فتح ببلاش. كل وحدة تنكتب بمحفظة المتجر كهدية مع شكد تسوى، والسبب يبقى عند الفريق.",
+          "A longer trial, free days on the month, or a free unlock. The shop sees it in its wallet as a gift; the reason stays with the team.",
+          "تجربة أطول، أو أيام مجانية على الشهر، أو فتح ببلاش. المتجر يشوفها بمحفظته كهدية، والسبب يبقى عند الفريق.",
         )}
       </p>
 
@@ -120,7 +120,11 @@ export function GiveTab() {
           <section className="space-y-2" aria-label={t("Latest gifts", "آخر الهدايا")}>
             <h2 className="text-[15px] font-semibold text-foreground">{t("Latest gifts", "آخر الهدايا")}</h2>
             {data.recent.length === 0 ? (
-              <p className="text-[13px] text-foreground/70">{t("No free days given yet.", "ماكو أيام مجانية انطت بعد.")}</p>
+              <div className="pastel-card">
+                <EmptyState icon={GiftIcon} title={t("No free days given yet.", "ماكو أيام مجانية انطت بعد.")}>
+                  {t("Find a shop by its number to give the first.", "دوّر على متجر برقمه حتى تنطي أول وحدة.")}
+                </EmptyState>
+              </div>
             ) : (
               <GiftTable gifts={data.recent} withShop />
             )}
@@ -226,8 +230,8 @@ function GiftTable({ gifts, withShop = false }: { gifts: ReadonlyArray<Gift | Re
                 </td>
               )}
               <td className="px-4 py-2.5 text-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <GiftIcon className="h-3.5 w-3.5 text-foreground/70" aria-hidden />
+                <span className="inline-flex items-start gap-1.5">
+                  <GiftIcon className="mt-[3px] h-3.5 w-3.5 shrink-0 text-foreground/70" aria-hidden />
                   {capitalised(giftWhat(gift.kind, gift.days, lang))}
                 </span>
               </td>

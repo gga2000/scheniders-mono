@@ -78,7 +78,7 @@ const PLATFORM_CHIP: Record<LeadSourcePlatform, ChipMeta> = {
   linkedin: { label: "LinkedIn", color: "#0A66C2", logo: (c) => <BrandSvg d={PATHS.linkedin} className={c} /> },
   website: { label: "Website", color: "var(--muted)", logo: (c) => <Globe className={c} /> },
   referral: { label: "Referral", color: "#8B5CF6", logo: (c) => <UserPlus className={c} /> },
-  cold_call: { label: "Cold Call", color: "#F97316", logo: (c) => <Phone className={c} /> },
+  cold_call: { label: "Cold call", color: "#F97316", logo: (c) => <Phone className={c} /> },
   other: { label: "Other", color: "var(--muted)", logo: (c) => <MoreHorizontal className={c} /> },
 };
 

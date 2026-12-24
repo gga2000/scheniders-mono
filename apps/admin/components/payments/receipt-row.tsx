@@ -68,7 +68,7 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now }: ReceiptRow
         </div>
         <ReceiptDecision row={row} canDecide={canDecide} canAddMore={canAddMore} />
       </div>
-      <div className="grid gap-4 border-t border-[var(--card-border)] pt-3 md:grid-cols-3">
+      <div className="grid gap-4 border-t border-[var(--card-border)] pt-3 md:grid-cols-[1fr_1fr_1.3fr]">
         <ReceiptNotes row={row} canWrite={canDecide} now={now} />
         <ReceiptTransferNumber row={row} canWrite={canDecide} now={now} />
         {canDecide && <ReceiptAskShop row={row} />}

@@ -53,6 +53,16 @@ function getHeatmapColor(count: number, maxCount: number): string {
   return "bg-green-600 dark:bg-green-400/80";
 }
 
+/** Each month's first week. A month cut to one or two weeks at the year's start has no room for its name. */
+function monthStarts(weeks: ReadonlyArray<ReadonlyArray<{ date: string }>>): Array<{ key: string; week: number }> {
+  const starts: Array<{ key: string; week: number }> = [];
+  weeks.forEach((week, at) => {
+    const key = week[0].date.slice(0, 7);
+    if (starts.at(-1)?.key !== key) starts.push({ key, week: at });
+  });
+  return starts.filter((month, i) => i === starts.length - 1 || starts[i + 1].week - month.week > 2);
+}
+
 export default function UsagePage() {
   const pageRead = useQuery<UsageData>({
     queryKey: ["admin", "usage"],
@@ -163,67 +173,50 @@ export default function UsagePage() {
           Orders each day
         </h2>
 
-        <div className="min-w-[1000px]">
-          {/* Month labels: each sits over the first week of its month */}
-          <div className="relative h-3 mb-1">
-            {(() => {
-              const labels: Array<{ label: string; offset: number }> = [];
-              let lastMonth = "";
-              heatmapGrid.forEach((week, i) => {
-                const month = week[0].date.slice(0, 7);
-                if (month !== lastMonth) {
-                  labels.push({ label: formatMonth(month, false), offset: i });
-                  lastMonth = month;
-                }
-              });
-              return labels.map((l) => (
-                <span
-                  key={`${l.label}-${l.offset}`}
-                  className="text-xs text-foreground/70 absolute"
-                  style={{ left: `${l.offset * 18 + 30}px` }}
-                >
-                  {l.label}
-                </span>
-              ));
-            })()}
-          </div>
-
-          {/* Grid */}
-          <div className="flex gap-0.5 mt-4 relative">
-            {/* Day labels */}
-            <div className="flex flex-col gap-0.5 mr-1 shrink-0">
-              {DAY_LABELS.map((label, i) => (
-                <div key={label} className="h-4 flex items-center">
-                  {i % 2 === 1 && (
-                    <span className="text-xs leading-none text-foreground/70 w-6 text-right pr-1">{label}</span>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* Weeks */}
-            {heatmapGrid.map((week, wi) => (
-              <div key={wi} className="flex flex-col gap-0.5">
-                {Array.from({ length: 7 }, (_, dayIdx) => {
-                  const cell = week.find((c) => c.dayOfWeek === dayIdx);
-                  if (!cell) return <div key={dayIdx} className="w-4 h-4" />;
-                  return (
-                    <div
-                      key={dayIdx}
-                      className={cn(
-                        "w-4 h-4 rounded-[2px] transition-colors",
-                        getHeatmapColor(cell.count, maxCount),
-                      )}
-                      title={`${formatDateKey(cell.date)}: ${orderCount(cell.count)}`}
-                    />
-                  );
-                })}
-              </div>
+        {/* The weeks share the card's width, so the newest one is always on screen. */}
+        <div className="min-w-[760px]">
+          <div
+            className="grid gap-0.5"
+            style={{ gridTemplateColumns: `28px repeat(${heatmapGrid.length}, minmax(0, 1fr))` }}
+          >
+            {/* Month labels: each sits over the first week of its month */}
+            {monthStarts(heatmapGrid).map((month) => (
+              <span
+                key={month.key}
+                className="whitespace-nowrap text-xs text-foreground/70"
+                style={{ gridRow: 1, gridColumn: `${month.week + 2} / span 3` }}
+              >
+                {formatMonth(month.key, false)}
+              </span>
             ))}
+
+            {DAY_LABELS.map(
+              (label, i) =>
+                i % 2 === 1 && (
+                  <span
+                    key={label}
+                    className="self-center text-xs leading-none text-foreground/70"
+                    style={{ gridRow: i + 2, gridColumn: 1 }}
+                  >
+                    {label}
+                  </span>
+                ),
+            )}
+
+            {heatmapGrid.map((week, wi) =>
+              week.map((cell) => (
+                <div
+                  key={cell.date}
+                  className={cn("aspect-square rounded-[2px] transition-colors", getHeatmapColor(cell.count, maxCount))}
+                  style={{ gridRow: cell.dayOfWeek + 2, gridColumn: wi + 2 }}
+                  title={`${formatDateKey(cell.date)}: ${orderCount(cell.count)}`}
+                />
+              )),
+            )}
           </div>
 
           {/* Legend */}
-          <div className="flex items-center gap-1 mt-3 ml-8">
+          <div className="flex items-center gap-1 mt-3 ml-[30px]">
             <span className="text-xs text-foreground/70">Less</span>
             {[0, 0.15, 0.3, 0.5, 0.7, 0.85, 1].map((ratio) => (
               <div
@@ -283,7 +276,8 @@ export default function UsagePage() {
                   tick={{ fontSize: 13, fill: "var(--foreground)" }}
                   axisLine={false}
                   tickLine={false}
-                  interval={7}
+                  interval="equidistantPreserveStart"
+                  minTickGap={20}
                   tickFormatter={(week: string) => formatDateKey(week, week.slice(0, 4) !== thisYear)}
                 />
                 <YAxis tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} allowDecimals={false} />

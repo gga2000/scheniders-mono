@@ -155,7 +155,7 @@ function ExtendTrialButton({ tenantId }: { tenantId: string }) {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-foreground/5 hover:bg-foreground/10 text-foreground/70 hover:text-foreground text-xs font-semibold transition-all border border-[var(--card-border)]"
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--card-bg)] hover:bg-foreground/5 text-foreground text-xs font-semibold transition-colors border border-[var(--card-border)]"
       >
         <Plus className="w-3.5 h-3.5" />
         {t("Extend", "مدّد")}

@@ -81,7 +81,7 @@ function MoneyCard({ data }: { data: MerchantDetail }) {
           <p className={cn("text-right text-[13px] font-semibold tabular-nums", short > 0 ? "text-[var(--ink-amber)]" : "text-[var(--ink-green)]")}>
             {short > 0
               ? t(`Short by ${formatIQD(short)}`, `ناقصها ${formatIQD(short)}`)
-              : t("Covers the next charge", "تكفي للسحب الجاي")}
+              : t("Covers next charge", "تكفي للسحب الجاي")}
           </p>
         )}
       </div>

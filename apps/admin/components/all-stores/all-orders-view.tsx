@@ -251,13 +251,13 @@ function TodayBand({ strip, error, onRetry }: { strip: OrdersStrip | undefined; 
         </p>
       </HeroCell>
       <HeroCell
-        label={t("Order value today, IQD", "قيمة طلبات اليوم، دينار")}
+        label={t("Worth today, IQD", "قيمتها اليوم، دينار")}
         value={<ShortAmount value={today.value} />}
         valueTitle={formatIQD(today.value)}
         note={t("before delivery and returns", "قبل التوصيل والراجع")}
       />
       <HeroCell
-        label={t("Delivered, last 30 days", "توصّل، آخر 30 يوم")}
+        label={t("Delivered, 30 days", "توصّل، آخر 30 يوم")}
         value={share === null ? "—" : `${Math.round(share * 100)}%`}
         note={
           share === null
@@ -270,7 +270,7 @@ function TodayBand({ strip, error, onRetry }: { strip: OrdersStrip | undefined; 
         noteTone={share !== null && share < 0.7 ? "bad" : "plain"}
       />
       <HeroCell
-        label={t("Shops with an order today", "متاجر وصلها طلب اليوم")}
+        label={t("Shops selling today", "متاجر وصلها طلب اليوم")}
         value={
           <span>
             <CountUp value={today.shops} format={formatCount} />

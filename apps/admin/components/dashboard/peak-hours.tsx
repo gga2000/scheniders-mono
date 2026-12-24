@@ -66,8 +66,10 @@ export function PeakHours({ cells }: PeakHoursProps) {
     }
   }
 
+  const busiest = cells?.reduce<HeatmapCell | null>((top, cell) => (cell.count > (top?.count ?? 0) ? cell : top), null);
+
   return (
-    <div className="pastel-card p-5">
+    <div className="pastel-card flex flex-col p-5">
       {/* Header */}
       <div className="flex items-center gap-2 mb-4">
         <div className="w-8 h-8 rounded-xl bg-[var(--pastel-yellow)]/40 flex items-center justify-center">
@@ -81,7 +83,7 @@ export function PeakHours({ cells }: PeakHoursProps) {
       ) : (
         // One grid of a day label and 24 hours, so the whole day fits the
         // tile at any width: no sideways scroll hiding the evening.
-        <div className="relative grid grid-cols-[2rem_repeat(24,minmax(0,1fr))] gap-[2px]">
+        <div className="relative grid flex-1 grid-cols-[2rem_repeat(24,minmax(0,1fr))] grid-rows-[1.25rem_repeat(7,minmax(1.25rem,1fr))] gap-[2px]">
           <span aria-hidden />
           {Array.from({ length: 24 }).map((_, h) => (
             <span
@@ -106,7 +108,7 @@ export function PeakHours({ cells }: PeakHoursProps) {
               return (
                 <div
                   key={`${dow}-${h}`}
-                  className="aspect-square rounded-[3px] cursor-pointer transition-transform hover:scale-125 hover:z-10 relative"
+                  className="rounded-[3px] cursor-pointer transition-transform hover:scale-125 hover:z-10 relative"
                   style={{ backgroundColor: getCellColor(intensity) }}
                   onMouseEnter={(e) => {
                     const rect = e.currentTarget.getBoundingClientRect();
@@ -139,6 +141,15 @@ export function PeakHours({ cells }: PeakHoursProps) {
             </div>
           )}
         </div>
+      )}
+      {busiest && (
+        <p className="mt-auto pt-4 text-sm text-foreground/70">
+          Busiest hour:{" "}
+          <span className="font-semibold text-foreground">
+            {DAY_FULL_NAMES[busiest.dayOfWeek]} {busiest.hour}:00
+          </span>
+          , {formatCount(busiest.count)} {busiest.count === 1 ? "order" : "orders"}
+        </p>
       )}
     </div>
   );

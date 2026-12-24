@@ -205,7 +205,7 @@ export function SubscriptionCard({ shop, selected, onToggle }: Props) {
           <p className="flex h-8 items-center justify-end text-xl font-bold tracking-tight tabular-nums text-foreground">{facts.charge.value}</p>
           <div className="mt-1 space-y-1">
             <p className={cn(ROW, "justify-end text-xs font-semibold tabular-nums text-foreground")}>
-              <Fact icon={Wallet}>{t("Wallet", "المحفظة")} {formatCount(Math.round(shop.wallet_iqd))}</Fact>
+              <Fact icon={Wallet}><span className="name-dir">{t("Wallet", "المحفظة")} <bdi>{formatCount(Math.round(shop.wallet_iqd))}</bdi></span></Fact>
             </p>
             {facts.cover && (
               <p className={cn(ROW, "justify-end text-xs font-semibold", TEXT_TONE[facts.cover.tone])}>

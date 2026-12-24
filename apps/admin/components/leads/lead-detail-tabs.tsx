@@ -47,14 +47,14 @@ export function stalenessColor(dateStr: string | null | undefined): string {
 
 // ── Score Breakdown Keys ───────────────────────────────────────────────
 
-export const SCORE_KEYS: { key: keyof Lead["score_breakdown"]; label: string; color: string }[] = [
-  { key: "followers", label: "Followers", color: "#60A5FA" },
-  { key: "engagement", label: "Engagement", color: "#34D399" },
-  { key: "orders", label: "Orders", color: "#F59E0B" },
-  { key: "contact", label: "Contact", color: "#A78BFA" },
-  { key: "platform", label: "Platform", color: "#F97316" },
-  { key: "responsiveness", label: "Responsiveness", color: "#EC4899" },
-  { key: "store", label: "Store", color: "#06B6D4" },
+export const SCORE_KEYS: { key: keyof Lead["score_breakdown"]; label: string }[] = [
+  { key: "followers", label: "Followers" },
+  { key: "engagement", label: "Engagement" },
+  { key: "orders", label: "Orders" },
+  { key: "contact", label: "Contact" },
+  { key: "platform", label: "Platform" },
+  { key: "responsiveness", label: "Responsiveness" },
+  { key: "store", label: "Store" },
 ];
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -76,7 +76,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
           {lead.contact_via_dm && (
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-violet-500/12 text-[var(--ink-violet)]">
               <MessageCircle className="w-4 h-4 shrink-0" />
-              <span className="text-xs font-semibold">Direct messages only — no phone on file</span>
+              <span className="text-xs font-semibold">Direct messages only: no phone on file</span>
             </div>
           )}
           {lead.website_url && (
@@ -107,7 +107,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
           )}
           {lead.page_phone && (
             <div className={FACT}>
-              <span className="text-xs text-[var(--muted)]">Page Phone</span>
+              <span className="text-xs text-[var(--muted)]">Page phone</span>
               <a
                 href={`tel:${lead.page_phone}`}
                 className="text-sm font-medium text-[var(--foreground)] hover:text-foreground transition-colors"
@@ -118,7 +118,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
           )}
           {lead.phone_numbers?.length > 0 && (
             <div>
-              <span className="text-xs text-[var(--muted)] block mb-2">Additional Numbers</span>
+              <span className="text-xs text-[var(--muted)] block mb-2">More numbers</span>
               {lead.phone_numbers.map((pn, i) => (
                 <div key={i} className={cn(FACT, "py-1")}>
                   <span className="text-xs text-[var(--muted)]">{pn.title}</span>
@@ -134,7 +134,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
           )}
           {lead.management_info && (
             <div className={FACT}>
-              <span className="text-xs text-[var(--muted)]">Management Info</span>
+              <span className="text-xs text-[var(--muted)]">Management info</span>
               <p className="name-dir text-sm text-[var(--foreground)]">{lead.management_info}</p>
             </div>
           )}
@@ -144,7 +144,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
             !lead.page_phone &&
             !lead.phone_numbers?.length &&
             !lead.management_info && (
-              <p className="text-sm text-[var(--muted)] italic">No phone, email or website yet</p>
+              <p className="text-sm text-[var(--muted)]">No phone, email or website yet</p>
             )}
         </div>
       </div>
@@ -159,7 +159,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
           {lead.is_online_only ? (
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-violet-500/12 text-[var(--ink-violet)]">
               <Globe className="w-4 h-4 shrink-0" />
-              <span className="text-xs font-semibold">Online shop only — no physical location</span>
+              <span className="text-xs font-semibold">Online shop only: no physical location</span>
             </div>
           ) : (
             <>
@@ -182,7 +182,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
                 </div>
               )}
               {!lead.city && !lead.address && !lead.governorate_code && !lead.branches?.length && (
-                <p className="text-sm text-[var(--muted)] italic">No address yet</p>
+                <p className="text-sm text-[var(--muted)]">No address yet</p>
               )}
 
               {lead.branches?.length > 0 && (
@@ -274,7 +274,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-[var(--muted)] italic">No tags</p>
+          <p className="text-sm text-[var(--muted)]">No tags</p>
         )}
       </div>
 
@@ -304,7 +304,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
             </div>
           )}
           {!lead.source_campaign && !lead.source_medium && !lead.source_referrer && (
-            <p className="text-sm text-[var(--muted)] italic">Not filled</p>
+            <p className="text-sm text-[var(--muted)]">Not filled</p>
           )}
         </div>
       </div>
@@ -317,13 +317,13 @@ export function OverviewContent({ lead }: { lead: Lead }) {
         </h3>
         <div className="space-y-3">
           <div className={FACT}>
-            <span className="text-xs text-[var(--muted)]">Assigned To</span>
+            <span className="text-xs text-[var(--muted)]">Assigned to</span>
             <span className="text-sm font-medium text-[var(--foreground)]">
               {lead.assigned_user?.display_name ?? lead.assigned_user?.email ?? "Unassigned"}
             </span>
           </div>
           <div className={FACT}>
-            <span className="text-xs text-[var(--muted)]">Last Contacted</span>
+            <span className="text-xs text-[var(--muted)]">Last contacted</span>
             <span className="flex items-center gap-2 text-sm font-medium">
               <span
                 className="w-2 h-2 rounded-full"
@@ -333,7 +333,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
             </span>
           </div>
           <div className={FACT}>
-            <span className="text-xs text-[var(--muted)]">Next Follow-up</span>
+            <span className="text-xs text-[var(--muted)]">Next follow-up</span>
             <span className="flex items-center gap-2 text-sm font-medium">
               {lead.next_follow_up_at ? (
                 <>
@@ -349,7 +349,7 @@ export function OverviewContent({ lead }: { lead: Lead }) {
                   </span>
                 </>
               ) : (
-                <span className="text-[var(--muted)] italic">Not scheduled</span>
+                <span className="text-[var(--muted)]">Not scheduled</span>
               )}
             </span>
           </div>
@@ -518,7 +518,7 @@ export function StoreContent({ lead, onBuildStore }: { lead: Lead; onBuildStore?
             className="flex items-center gap-2 px-6 py-3 rounded-xl bg-foreground text-background text-sm font-bold hover:opacity-90 transition-all shadow-sm"
           >
             <Store className="w-4 h-4" />
-            Build Store
+            Build store
           </button>
         )}
       </div>

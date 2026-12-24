@@ -198,22 +198,18 @@ function CheckRow({ check }: { check: TrialCheck }) {
         {check.matches.map((match) => {
           const { lead, name, number, status } = matchParts(match, lang);
           return (
-            <div
-              key={`${match.source}:${match.tenant_id}`}
-              title={matchLine(match, lang)}
-              className="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-foreground/80"
-            >
-              <span className="name-dir">{lead}</span>
+            <p key={`${match.source}:${match.tenant_id}`} title={matchLine(match, lang)} className="text-[13px] text-foreground/80">
+              {lead}{" "}
               {match.store ? (
-                <Link href={`/merchants/${match.store.id}`} title={name} className="name-dir max-w-full truncate font-semibold text-foreground hover:underline">
-                  {name}
+                <Link href={`/merchants/${match.store.id}`} className="font-semibold text-foreground hover:underline">
+                  <bdi>{name}</bdi>
                 </Link>
               ) : (
-                <span className="name-dir">{name}</span>
+                <bdi>{name}</bdi>
               )}
-              {number && <span className="tabular-nums text-foreground/70">{number}</span>}
-              {status && <span className="name-dir">{status}</span>}
-            </div>
+              {number && <> <bdi className="tabular-nums text-foreground/70">{number}</bdi></>}
+              {status && <> <bdi>{status}</bdi></>}
+            </p>
           );
         })}
         {check.staff_decision && check.decided_at && (

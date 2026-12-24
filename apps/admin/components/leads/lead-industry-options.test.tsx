@@ -50,8 +50,8 @@ describe("industries that are switched off", () => {
   it("the Leads filter lists them last, marked, so their leads can still be found", () => {
     wrap(<LeadFilterBar />);
 
-    expect(optionsOf("All Industries")).toEqual([
-      "All Industries",
+    expect(optionsOf("All industries")).toEqual([
+      "All industries",
       "أزياء (Fashion)",
       "أخرى (Other)",
       "ألعاب (Toys) (off)",

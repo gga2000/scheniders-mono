@@ -403,19 +403,21 @@ export default function BillingPage() {
         </div>
 
         {/* Right: Recent Transactions */}
-        <div className="pastel-card p-5 lg:sticky lg:top-4">
-          <h2 className="text-sm font-semibold text-foreground mb-4">
-            Recent wallet lines
-          </h2>
+        <div className="pastel-card overflow-hidden lg:sticky lg:top-4">
+          <div className="border-b border-[var(--card-border)] px-4 py-3">
+            <h2 className="text-sm font-semibold text-foreground">
+              Recent wallet lines
+            </h2>
+          </div>
 
           {isLoading ? (
-            <SkeletonRows count={10} row="h-9" />
+            <SkeletonRows count={10} row="h-9" className="p-4" />
           ) : transactions.length === 0 ? (
             <EmptyState icon={CreditCard} title="Nothing moved yet">
               Top-ups, charges, refunds and corrections show here, newest first.
             </EmptyState>
           ) : (
-            <div className="max-h-[calc(100vh-9rem)] overflow-y-auto pr-2">
+            <div className="max-h-[calc(100vh-9rem)] overflow-y-auto px-4 py-1.5">
               {transactions.map((tx) => (
                 <div
                   key={tx.id}

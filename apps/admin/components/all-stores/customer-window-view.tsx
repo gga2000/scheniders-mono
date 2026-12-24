@@ -97,7 +97,7 @@ export function CustomerWindowView(props: CustomerWindowViewProps) {
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-[var(--background)] px-6 py-5">
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 space-y-5">
             <HeroStrip label={t("This person in numbers", "هذا الشخص بالأرقام")} className="px-5 py-4">
@@ -106,7 +106,7 @@ export function CustomerWindowView(props: CustomerWindowViewProps) {
               <HeroCell
                 label={t("Delivered", "توصّل")}
                 value={share === null ? "—" : `${Math.round(share * 100)}%`}
-                note={ended > 0 ? t(`${person.delivered} of ${ended} · ${person.refused} refused`, `${person.delivered} من ${ended} · ${person.refused} رفض`) : t("nothing finished yet", "بعد ماكو شي خلص")}
+                note={ended > 0 ? t(`${person.delivered} of ${ended}${person.refused > 0 ? ` · ${person.refused} refused` : ""}`, `${person.delivered} من ${ended}${person.refused > 0 ? ` · ${person.refused} رفض` : ""}`) : t("nothing finished yet", "بعد ماكو شي خلص")}
                 noteTone={person.refused >= 2 ? "bad" : "plain"}
               />
               <HeroCell label={t("Usual order, IQD", "طلبه المعتاد، دينار")} value={person.usual_order === null ? "—" : formatCount(person.usual_order)} note={t("delivered orders only", "الطلبات اللي توصّلت بس")} />

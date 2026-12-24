@@ -193,7 +193,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-[200] bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 !m-0 z-[200] bg-black/40 backdrop-blur-sm"
             onClick={onClose}
           />
 
@@ -203,7 +203,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 24 }}
             transition={{ duration: 0.2, ease: EASE_CHROME }}
-            className="fixed inset-0 z-[201] flex items-center justify-center p-4 pointer-events-none"
+            className="fixed inset-0 !m-0 z-[201] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
               className="pointer-events-auto w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl overflow-hidden"
@@ -216,7 +216,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                     <Store className="w-5 h-5 text-foreground" />
                   </div>
                   <h2 className="text-lg font-bold text-[var(--foreground)]">
-                    Build Prospect Store
+                    Build prospect store
                   </h2>
                 </div>
                 <button
@@ -241,7 +241,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                     )}
                   >
                     <Zap className="w-3.5 h-3.5" />
-                    Quick Create
+                    Quick create
                   </button>
                   <button
                     onClick={() => setMode("advanced")}
@@ -260,7 +260,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                 {/* Business Name */}
                 <div>
                   <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
-                    Business Name
+                    Business name
                   </label>
                   <input
                     type="text"
@@ -345,7 +345,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                       {/* Custom Slug */}
                       <div>
                         <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
-                          Web Address
+                          Web address
                         </label>
                         <input
                           type="text"
@@ -375,7 +375,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                       {/* Primary Color */}
                       <div>
                         <label className="block text-xs font-semibold text-[var(--muted)] mb-2">
-                          Primary Color
+                          Primary color
                         </label>
                         <div className="flex flex-wrap gap-2">
                           {PRESET_COLORS.map((color) => (
@@ -400,7 +400,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                       <div>
                         <div className="flex items-center justify-between mb-2">
                           <label className="text-xs font-semibold text-[var(--muted)]">
-                            Initial Products
+                            Initial products
                           </label>
                           <span className="text-xs text-[var(--muted)]">
                             {products.length}/10
@@ -459,7 +459,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                             className="mt-2 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-foreground/5 transition-colors"
                           >
                             <Plus className="w-3.5 h-3.5" />
-                            Add Product
+                            Add product
                           </button>
                         )}
                       </div>
@@ -509,7 +509,7 @@ export function LeadBuildStoreDialog({ isOpen, onClose, lead }: LeadBuildStoreDi
                   ) : (
                     <Store className="w-4 h-4" />
                   )}
-                  Create Store
+                  Create store
                 </button>
               </div>
             </div>

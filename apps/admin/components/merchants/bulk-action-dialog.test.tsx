@@ -153,7 +153,7 @@ describe("a bulk write", () => {
       ),
     );
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Top Up Wallets: done for 1 of 2 merchants.", {
+      expect(toast.error).toHaveBeenCalledWith("Top up wallets: done for 1 of 2 merchants.", {
         description: "Not done for Basra Shoes: Wallet not found",
       }),
     );
@@ -172,7 +172,7 @@ describe("a bulk write", () => {
 
     view.unmount();
     answer(new Response(JSON.stringify({ error: "Made-up refusal." }), { status: 409 }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Change Plan was not done. Made-up refusal."));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Change plan was not done. Made-up refusal."));
   });
 
   it("sends a top-up typed again with other words with the same request id", async () => {
@@ -195,7 +195,7 @@ describe("a bulk write", () => {
 /*
  * Round 21 (structure new 1, UX new 1): a bulk top-up whose answer was lost
  * (a dropped connection, a gateway's 502 with no words) said "Failed to fetch"
- * in the dialog and "Top Up Wallets was not done." once staff had left. The
+ * in the dialog and "Top up wallets was not done." once staff had left. The
  * wallets may have been credited, and the natural retry credited them again.
  */
 describe("a bulk write whose answer is lost", () => {
@@ -226,7 +226,7 @@ describe("a bulk write whose answer is lost", () => {
 
     view.unmount();
     answer(new Response("upstream timed out", { status: 504 }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(`Top Up Wallets: ${ANSWER_LOST_SHOPS}`));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(`Top up wallets: ${ANSWER_LOST_SHOPS}`));
     expect(vi.mocked(toast.error).mock.calls.flat().join(" ")).not.toMatch(/not done/);
   });
 
@@ -393,7 +393,7 @@ describe("bulk Assign owner", () => {
     dialog(IDS, "assign-owner");
 
     const noor = await screen.findByRole("button", { name: /Noor/ });
-    expect(noor.textContent).toBe("Noor- 41 shops");
+    expect(noor.textContent).toBe("Noor41 shops");
     expect(screen.getByTitle("Karrar")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "No owner" })).toBeNull();
     expect(send.mock.calls[0][0]).toBe("/api/support/owner/bulk");

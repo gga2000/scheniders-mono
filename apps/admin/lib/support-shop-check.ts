@@ -331,8 +331,8 @@ function walletLineAr(c: ShopCheck, tenantId: string): CheckLine {
   const base = { key: "wallet", label: "المحفظة", href: `/merchants/${tenantId}` } as const;
   if (!c.wallet) return { ...base, state: "look", text: "ماكو محفظة بعد." };
   const { balance_iqd: balance } = c.wallet;
-  if (balance <= 0) return { ...base, state: "broken", text: `${iqd(balance)}. الأجور والرسائل ما تندفع.` };
-  if (balance < LOW_WALLET_IQD) return { ...base, state: "look", text: `${iqd(balance)}، دتخلص.` };
+  if (balance <= 0) return { ...base, state: "broken", text: `الأجور والرسائل ما تندفع، بيها ${iqd(balance)}.` };
+  if (balance < LOW_WALLET_IQD) return { ...base, state: "look", text: `دتخلص، باقي ${iqd(balance)}.` };
   return { ...base, state: "ok", text: iqd(balance) };
 }
 

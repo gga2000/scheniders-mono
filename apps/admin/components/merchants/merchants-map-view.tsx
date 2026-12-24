@@ -110,7 +110,7 @@ export function MerchantsMapView() {
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-violet-500" />
             <h3 className="text-sm font-bold text-foreground">
-              {t("Merchants by Governorate", "التجار حسب المحافظة")}
+              {t("Merchants by governorate", "التجار حسب المحافظة")}
             </h3>
           </div>
           <span className="flex items-center gap-1.5 text-xs text-foreground/70 tabular-nums">
@@ -373,7 +373,7 @@ export function MerchantsMapView() {
         {/* Top governorates list */}
         <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] p-3 flex-1">
           <p className="text-xs font-black text-foreground/70 px-1 mb-2">
-            {t("Top Governorates", "أكثر المحافظات")}
+            {t("Top governorates", "أكثر المحافظات")}
           </p>
           <div className="space-y-0.5">
             {Array.from(counts.values())

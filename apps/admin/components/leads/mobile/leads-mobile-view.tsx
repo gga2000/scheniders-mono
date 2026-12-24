@@ -214,7 +214,7 @@ export function LeadsMobileView() {
             className="flex items-center gap-2 rounded-xl bg-foreground px-5 py-2.5 text-sm font-bold text-background shadow-sm transition-all hover:opacity-90"
           >
             <UserPlus className="h-4 w-4" />
-            Add Lead
+            Add lead
           </button>
         </div>
       ) : (

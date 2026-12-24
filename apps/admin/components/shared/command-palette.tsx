@@ -142,7 +142,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
               </div>
 
               {/* Results */}
-              <div className="max-h-[300px] overflow-y-auto py-2">
+              <div className="max-h-[336px] overflow-y-auto py-2">
                 {filtered.length === 0 ? (
                   <div className="px-4 py-8 text-center text-sm text-foreground/70">
                     No page called <span className="name-dir font-semibold text-foreground">{query.trim()}</span>. To find a shop or an order, use the search at the top.
@@ -160,17 +160,9 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                       }`}
                     >
                       <span className="text-foreground/70">{item.icon}</span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate" title={item.label}>{item.label}</p>
-                        {item.sublabel && (
-                          <p className="text-xs text-foreground/70 truncate" title={item.sublabel}>
-                            {item.sublabel}
-                          </p>
-                        )}
-                      </div>
-                      {i === selectedIndex && (
-                        <ArrowRight className="w-3.5 h-3.5 text-foreground/70 shrink-0" />
-                      )}
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground" title={item.label}>{item.label}</span>
+                      {item.sublabel && <span className="shrink-0 text-xs text-foreground/70">{item.sublabel}</span>}
+                      <ArrowRight className={`w-3.5 h-3.5 shrink-0 text-foreground/70 ${i === selectedIndex ? "" : "invisible"}`} />
                     </button>
                   ))
                 )}

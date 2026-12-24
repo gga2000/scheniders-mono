@@ -132,7 +132,7 @@ export function PlansView({
     <div className="space-y-5 pb-24">
       <PageHead
         title={t("Plans and prices", "الخطط والأسعار")}
-        note={t("What each plan costs and holds. A new price reaches each shop at its next renewal.", "شكد تكلف كل خطة وشنو بيها. السعر الجديد يوصل كل متجر بتجديده الجاي.")}
+        note={t("What each plan costs and holds.", "شكد تكلف كل خطة وشنو بيها.")}
       >
         <ToneChip tone="violet" icon={Lock}>
           {t("Only Ali", "بس علي")}
@@ -167,13 +167,13 @@ export function PlansView({
             label={planWord(plan.plan, lang)}
             value={formatCount(plan.base_price_iqd)}
             valueTitle={formatIQD(plan.base_price_iqd)}
-            note={<span className="name-dir">{t(`IQD a month · ${shopCount(plan.shops, t)}`, `IQD بالشهر · ${shopCount(plan.shops, t)}`)}</span>}
+            note={<span className="name-dir">{t(`IQD/mo · ${shopCount(plan.shops, t)}`, `IQD بالشهر · ${shopCount(plan.shops, t)}`)}</span>}
           />
         ))}
         <HeroCell
           label={t("Trying a tool", "دتجرب أداة")}
           value={formatCount(trying)}
-          note={<span className="name-dir">{trying > 0 ? t(trying === 1 ? "shop, until its end date" : "shops, each until its end date", "كل متجر لحد تاريخه") : t("No shop now", "ولا متجر هسه")}</span>}
+          note={<span className="name-dir">{trying > 0 ? t(trying === 1 ? "shop now" : "shops now", "كل متجر لحد تاريخه") : t("No shop now", "ولا متجر هسه")}</span>}
         />
       </HeroStrip>
 

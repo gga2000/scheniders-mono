@@ -232,7 +232,7 @@ export function SavedViewsMenu() {
         {teamViews.length > 0 && (
           <section aria-labelledby="saved-views-team" className="mt-1">
             <h3 id="saved-views-team" className="px-2.5 pt-1.5 pb-0.5 text-xs font-semibold text-foreground/70">
-              {t("TEAM", "الفريق")} <span className="font-normal">{t("(everyone sees these)", "(الكل يشوفها)")}</span>
+              {t("Team", "الفريق")} <span className="font-normal">{t("(everyone sees these)", "(الكل يشوفها)")}</span>
             </h3>
             <ul aria-label={t("Team views", "عروض الفريق")}>{teamViews.map(viewRow)}</ul>
           </section>
@@ -240,7 +240,7 @@ export function SavedViewsMenu() {
         {myViews.length > 0 && (
           <section aria-labelledby="saved-views-mine" className="mt-1">
             <h3 id="saved-views-mine" className="px-2.5 pt-1.5 pb-0.5 text-xs font-semibold text-foreground/70">
-              {t("ONLY ME", "بس إلي")}
+              {t("Only me", "بس إلي")}
             </h3>
             <ul aria-label={t("My views", "عروضي")}>{myViews.map(viewRow)}</ul>
           </section>

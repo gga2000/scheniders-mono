@@ -22,7 +22,7 @@ const TIER_ORDER: LeadTier[] = ["bronze", "silver", "gold", "diamond", "legendar
 function withShare(count: number, total: number) {
   return (
     <>
-      {formatCount(count)}
+      <span className="inline-block min-w-[3ch]">{formatCount(count)}</span>
       <span className="ml-2 inline-block w-10 text-right font-normal text-foreground/70">
         {total > 0 ? Math.round((count / total) * 100) : 0}%
       </span>
@@ -177,7 +177,7 @@ function AnalyticsDashboard({
               key={entry.industry_name}
               label={
                 <span className="name-dir block truncate" title={whole}>
-                  {entry.industry_name_ar || entry.industry_name}
+                  {entry.industry_name === "Uncategorized" ? "No industry" : entry.industry_name_ar || entry.industry_name}
                 </span>
               }
               labelTitle={whole}
@@ -224,22 +224,22 @@ function AnalyticsDashboard({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-[var(--card-border)]">
-                <th className={cn(TABLE_HEAD, "w-14 text-left")}>#</th>
+                <th className={cn(TABLE_HEAD, "w-16 pl-5 text-left")}>#</th>
                 <th className={cn(TABLE_HEAD, "text-left")}>Name</th>
                 <th className={cn(TABLE_HEAD, "text-right")}>Leads added</th>
-                <th className={cn(TABLE_HEAD, "text-right")}>Became a shop</th>
+                <th className={cn(TABLE_HEAD, "pr-5 text-right")}>Became a shop</th>
               </tr>
             </thead>
             <tbody>
               {/* In the server's order: most made shops, then most leads added. */}
               {data.top_employees.map((person, i) => (
                 <tr key={person.user_id} className="border-b border-[var(--card-border)] last:border-0">
-                  <td className="px-4 py-3 tabular-nums text-foreground/70">{i + 1}</td>
+                  <td className="py-3 pl-5 pr-4 tabular-nums text-foreground/70">{i + 1}</td>
                   <td className="px-4 py-3">
                     <span className="name-dir block font-semibold text-foreground">{person.display_name ?? "No name"}</span>
                   </td>
                   <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{formatCount(person.leads_added)}</td>
-                  <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">
+                  <td className="py-3 pl-4 pr-5 text-right font-semibold tabular-nums text-foreground">
                     {formatCount(person.leads_converted)}
                   </td>
                 </tr>

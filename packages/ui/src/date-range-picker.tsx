@@ -21,6 +21,8 @@ interface DateRangePickerProps {
     epochDate?: string; // Financial epoch date — adds "Since Day Zero" preset
     /** The reader's language. Arabic also starts the week on Saturday, as in Iraq. */
     language?: "en" | "ar";
+    /** What the clear button says when the days are not order days, e.g. "Any day". */
+    allLabel?: string;
     /**
      * The zone whose calendar "today" is read on (e.g. "Asia/Baghdad"), for
      * apps that count every day there whatever the browser's zone. Left out,
@@ -191,6 +193,7 @@ export function DateRangePicker({
     epochDate,
     language = "en",
     timeZone,
+    allLabel,
 }: DateRangePickerProps) {
     const copy = COPY[language];
     const presets = buildPresets(copy, epochDate, timeZone);
@@ -453,7 +456,7 @@ export function DateRangePicker({
                             whileTap={{ scale: 0.98 }}
                             className="flex-1 py-2.5 rounded-xl border border-black/15 dark:border-white/10 text-sm font-medium text-muted hover:bg-black/5 dark:hover:bg-white/5 dark:text-gray-300 transition-all"
                         >
-                            {copy.allOrders}
+                            {allLabel ?? copy.allOrders}
                         </motion.button>
                         <motion.button
                             type="button"
@@ -597,7 +600,7 @@ export function DateRangePicker({
                                     whileTap={{ scale: 0.98 }}
                                     className="flex-1 py-2.5 rounded-xl border border-black/15 dark:border-white/10 text-sm font-medium text-muted hover:bg-black/5 dark:hover:bg-white/5 transition-all"
                                 >
-                                    {copy.allOrders}
+                                    {allLabel ?? copy.allOrders}
                                 </motion.button>
                                 <motion.button
                                     type="button"

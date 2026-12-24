@@ -125,7 +125,7 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
           }}
         >
           <Plus className="w-3.5 h-3.5" />
-          Schedule Follow-up
+          Schedule follow-up
         </button>
       </div>
     );
@@ -146,7 +146,7 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
           }}
         >
           <Plus className="w-3.5 h-3.5" />
-          Schedule Follow-up
+          Schedule follow-up
         </button>
       )}
 
@@ -172,7 +172,7 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
                   className="text-sm font-semibold"
                   style={{ color: "var(--foreground)" }}
                 >
-                  Schedule Follow-up
+                  Schedule follow-up
                 </span>
               </div>
               <button
@@ -233,7 +233,7 @@ export function LeadFollowUpList({ followUps, leadId }: LeadFollowUpListProps) {
                     color: "var(--background)",
                   }}
                 >
-                  {createFollowUp.isPending ? "Saving..." : "Save Follow-up"}
+                  {createFollowUp.isPending ? "Saving..." : "Save follow-up"}
                 </button>
                 <button
                   type="button"

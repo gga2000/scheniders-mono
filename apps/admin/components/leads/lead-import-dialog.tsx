@@ -32,17 +32,17 @@ interface LeadImportDialogProps {
 type WizardStep = 1 | 2 | 3 | 4;
 
 const LEAD_FIELDS = [
-  { value: "merchant_name", label: "Merchant Name" },
+  { value: "merchant_name", label: "Merchant name" },
   { value: "platform", label: "Platform" },
   { value: "platform_url", label: "Platform URL" },
   { value: "handle", label: "Handle / Username" },
-  { value: "follower_count", label: "Follower Count" },
-  { value: "management_name", label: "Management Name" },
-  { value: "management_info", label: "Management Info" },
-  { value: "page_phone", label: "Page Phone" },
-  { value: "avg_view_count", label: "Avg View Count" },
-  { value: "avg_like_count", label: "Avg Like Count" },
-  { value: "avg_comments_count", label: "Avg Comments Count" },
+  { value: "follower_count", label: "Follower count" },
+  { value: "management_name", label: "Management name" },
+  { value: "management_info", label: "Management info" },
+  { value: "page_phone", label: "Page phone" },
+  { value: "avg_view_count", label: "Avg view count" },
+  { value: "avg_like_count", label: "Avg like count" },
+  { value: "avg_comments_count", label: "Avg comments count" },
   { value: "address", label: "Address" },
   { value: "city", label: "City" },
   { value: "priority", label: "Priority" },
@@ -449,7 +449,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-[200] bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 !m-0 z-[200] bg-black/40 backdrop-blur-sm"
             onClick={onClose}
           />
 
@@ -459,7 +459,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 24 }}
             transition={{ duration: 0.2, ease: EASE_CHROME }}
-            className="fixed inset-0 z-[201] flex items-center justify-center p-4 pointer-events-none"
+            className="fixed inset-0 !m-0 z-[201] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
               className="pointer-events-auto w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl overflow-hidden"
@@ -472,7 +472,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                     <Upload className="w-5 h-5 text-foreground" />
                   </div>
                   <h2 className="text-lg font-bold text-[var(--foreground)]">
-                    Import Leads
+                    Import leads
                   </h2>
                 </div>
                 <button
@@ -574,7 +574,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                               }}
                               className="px-4 py-2 rounded-xl text-sm font-semibold border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--foreground)]/5 transition-colors"
                             >
-                              Choose File
+                              Choose file
                             </button>
                           </>
                         )}
@@ -597,7 +597,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                       {/* Preview Table */}
                       <div>
                         <h3 className="text-xs font-semibold text-[var(--muted)] mb-2">
-                          Data Preview (first 3 rows)
+                          Data preview (first 3 rows)
                         </h3>
                         <div className="overflow-x-auto rounded-xl border border-[var(--card-border)]">
                           <table className="w-full text-xs">
@@ -634,7 +634,7 @@ export function LeadImportDialog({ isOpen, onClose }: LeadImportDialogProps) {
                       {/* Column Mapping */}
                       <div>
                         <h3 className="text-xs font-semibold text-[var(--muted)] mb-2">
-                          Column Mapping
+                          Column mapping
                         </h3>
                         <div className="space-y-2">
                           {headers.map((header, index) => (

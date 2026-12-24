@@ -81,7 +81,7 @@ export const MerchantColumnVisibility = memo(function MerchantColumnVisibility({
             onClick={onReset}
             className="w-full px-3 py-1.5 mt-1 text-xs text-[var(--primary)] hover:text-foreground font-medium text-center hover:bg-foreground/[0.03] transition-colors"
           >
-            {t("Show All", "بيّن الكل")}
+            {t("Show all", "بيّن الكل")}
           </button>
         )}
       </PopoverContent>

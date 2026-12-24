@@ -540,10 +540,10 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
               </div>
               <div>
                 <Dialog.Title className="text-lg font-bold leading-tight text-[var(--foreground)]">
-                  {isEdit ? "Edit Lead" : "Add New Lead"}
+                  {isEdit ? "Edit lead" : "Add a lead"}
                 </Dialog.Title>
                 <p className="mt-0.5 text-xs text-[var(--muted)]">
-                  {isEdit ? "Update this prospect's details" : "Just a name to start — add the rest as you go"}
+                  {isEdit ? "Update this prospect's details" : "Just a name to start. Add the rest as you go"}
                 </p>
               </div>
             </div>
@@ -650,7 +650,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                   )}
                   {analyzeSuccess && (
                     <p className="flex items-center gap-1 text-xs font-medium text-[var(--ink-green)]">
-                      <Check className="h-3 w-3" /> Profile loaded — the fields below are filled in.
+                      <Check className="h-3 w-3" /> Profile loaded: the fields below are filled in.
                     </p>
                   )}
                 </div>
@@ -659,7 +659,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-2">
                   <InputField
-                    label={<>Merchant Name</>}
+                    label={<>Merchant name</>}
                     required
                     icon={Store}
                     iconColor="text-[var(--ink-blue)]"
@@ -725,7 +725,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                       iconColor="text-[var(--ink-blue)]"
                       value={form.industry_detail}
                       onChange={(e) => update("industry_detail", e.target.value)}
-                      placeholder="Specify the niche — e.g. herbs & natural products"
+                      placeholder="Specify the niche, e.g. herbs & natural products"
                       onHide={() => {
                         setShowIndustryDetail(false);
                         update("industry_detail", "");
@@ -765,7 +765,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
 
               <div className="grid grid-cols-2 gap-3">
                 <InputField
-                  label="Follower Count"
+                  label="Follower count"
                   kind="number"
                   value={form.follower_count || ""}
                   onChange={(e) => update("follower_count", Number(e.target.value) || 0)}
@@ -809,7 +809,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
             >
               <div className="grid grid-cols-2 gap-3">
                 <InputField
-                  label="Management Name"
+                  label="Management name"
                   icon={UserPlus}
                   iconColor="text-[var(--ink-green)]"
                   value={form.management_name}
@@ -817,7 +817,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                   placeholder="Owner / Manager"
                 />
                 <div>
-                  <FieldLabel>Page Phone</FieldLabel>
+                  <FieldLabel>Page phone</FieldLabel>
                   {form.contact_via_dm ? (
                     <div
                       className={cn(
@@ -1031,7 +1031,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                   <div className="mb-2.5 flex items-center gap-2">
                     <TrendingUp className="h-3.5 w-3.5 text-[var(--ink-green)]" />
                     <span className="text-xs font-bold text-[var(--ink-green)]">
-                      Order Prediction
+                      Order prediction
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-3">
@@ -1099,7 +1099,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                       <option value="">Select governorate</option>
                       {IRAQ_GOVERNORATES.map((g) => (
                         <option key={g.code} value={g.code}>
-                          {g.name} — {g.name_en}
+                          {g.name} · {g.name_en}
                         </option>
                       ))}
                     </SelectField>
@@ -1136,8 +1136,8 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                     </div>
 
                     {form.branches.length === 0 ? (
-                      <p className="text-xs italic text-[var(--muted)]">
-                        Single location — the fields above are the main branch. Add more for
+                      <p className="text-xs text-[var(--muted)]">
+                        Single location: the fields above are the main branch. Add more for
                         multi-branch stores.
                       </p>
                     ) : (
@@ -1316,7 +1316,7 @@ export function LeadForm({ open, onOpenChange, onSubmit, initialData, onSaveDraf
                 ) : (
                   <UserPlus className="h-4 w-4" />
                 )}
-                {submitting ? "Saving…" : isEdit ? "Save Changes" : "Add Lead"}
+                {submitting ? "Saving…" : isEdit ? "Save changes" : "Add lead"}
               </button>
             </div>
           </div>

@@ -86,7 +86,7 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-[200] bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 !m-0 z-[200] bg-black/40 backdrop-blur-sm"
             onClick={onClose}
           />
 
@@ -96,7 +96,7 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 24 }}
             transition={{ duration: 0.2, ease: EASE_CHROME }}
-            className="fixed inset-0 z-[201] flex items-center justify-center p-4 pointer-events-none"
+            className="fixed inset-0 !m-0 z-[201] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
               className="pointer-events-auto w-full max-w-lg rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl overflow-hidden"
@@ -179,7 +179,7 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
                           <Trophy className="w-5 h-5 text-[var(--ink-green)]" />
                         </div>
                         <h2 className="text-lg font-bold text-[var(--foreground)]">
-                          Convert to Merchant
+                          Convert to merchant
                         </h2>
                       </div>
                       <button
@@ -306,7 +306,7 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
                         ) : (
                           <Trophy className="w-4 h-4" />
                         )}
-                        Convert Now
+                        Convert now
                       </button>
                     </div>
                   </motion.div>

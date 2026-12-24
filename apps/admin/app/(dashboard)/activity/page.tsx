@@ -124,10 +124,10 @@ export default function ActivityLogPage() {
             <thead>
               <tr className="border-b border-[var(--card-border)]">
                 <th className={cn(TABLE_HEAD, "w-[130px] pl-5")}>Time</th>
-                <th className={cn(TABLE_HEAD, "w-[30%]")}>Step</th>
+                <th className={cn(TABLE_HEAD, "w-[27%]")}>Step</th>
                 <th className={TABLE_HEAD}>Details</th>
-                <th className={cn(TABLE_HEAD, "w-[19%]")}>Shop</th>
-                <th className={cn(TABLE_HEAD, "w-[13%] pr-5")}>Who</th>
+                <th className={cn(TABLE_HEAD, "w-[18%]")}>Shop</th>
+                <th className={cn(TABLE_HEAD, "w-[11%] pr-5")}>Who</th>
               </tr>
             </thead>
             <tbody>

@@ -129,7 +129,7 @@ export function KeyboardShortcutsOverlay({
               {/* Header */}
               <div className="mb-6 flex items-center justify-between">
                 <h2 id="shortcuts-dialog-title" className="text-lg font-semibold text-foreground">
-                  {t("Keyboard Shortcuts", "اختصارات الكيبورد")}
+                  {t("Keyboard shortcuts", "اختصارات الكيبورد")}
                 </h2>
                 <button
                   onClick={onClose}

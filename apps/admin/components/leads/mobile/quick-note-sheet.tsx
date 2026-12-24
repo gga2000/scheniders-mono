@@ -39,7 +39,7 @@ export function QuickNoteSheet({ leadId, leadName, onClose }: QuickNoteSheetProp
       { leadId, activity_type: type, title: `${cfg?.label ?? type} added`, description: trimmed },
       {
         onSuccess: () => onClose(),
-        onError: () => toast.error("Couldn't save — please try again."),
+        onError: () => toast.error("Couldn't save. Try again."),
       },
     );
   };

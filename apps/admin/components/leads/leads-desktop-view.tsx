@@ -186,7 +186,7 @@ export function LeadsDesktopView() {
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-foreground text-background text-sm font-bold hover:opacity-90 transition-all shadow-sm"
           >
             <UserPlus className="w-4 h-4" />
-            Add Lead
+            Add lead
           </button>
       </PageHead>
 
@@ -334,7 +334,7 @@ export function LeadsDesktopView() {
               <div className="w-10 h-10 rounded-xl bg-[var(--card-bg)] flex items-center justify-center">
                 <UserPlus className="w-5 h-5" />
               </div>
-              <span className="text-sm font-semibold">Add Lead</span>
+              <span className="text-sm font-semibold">Add lead</span>
             </button>
           </div>
         ) : viewMode === "table" ? (

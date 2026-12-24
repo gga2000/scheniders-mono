@@ -15,11 +15,13 @@ const LABELS = [
 export function WeeklySkeleton() {
   return (
     <>
+      <SkeletonRows count={1} row="h-5" className="w-64" />
       <NumberStrip columns={4} label="This week's numbers">
-        {LABELS.map((label) => (
-          <NumberCell key={label} label={label} value="..." />
+        {LABELS.map((label, at) => (
+          <div key={label} className={at === LABELS.length - 1 ? "col-span-2 grid" : "grid"}>
+            <NumberCell label={label} value="..." />
+          </div>
         ))}
-        <div className="bg-[var(--card-bg)]" aria-hidden="true" />
       </NumberStrip>
       <div className="pastel-card p-4">
         <SkeletonRows count={8} row="h-9" />

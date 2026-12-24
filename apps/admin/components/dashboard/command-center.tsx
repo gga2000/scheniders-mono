@@ -184,7 +184,9 @@ export function CommandCenter() {
             isLoading={!data}
           />
           </div>
-          <MerchantWatchlistWidget />
+          <div className="lg:self-start">
+            <MerchantWatchlistWidget />
+          </div>
         </motion.div>
       </motion.div>
     </div>

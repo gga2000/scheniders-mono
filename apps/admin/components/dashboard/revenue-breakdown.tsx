@@ -58,8 +58,8 @@ function PieView({ slices }: { slices: RevenueSlice[] }) {
   const total = slices.reduce((s, sl) => s + sl.value, 0);
 
   return (
-    <div>
-      <div className="relative" style={{ height: 180 }}>
+    <div className="flex flex-1 flex-col justify-between">
+      <div className="relative my-auto" style={{ height: 180 }}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -72,6 +72,7 @@ function PieView({ slices }: { slices: RevenueSlice[] }) {
               dataKey="value"
               nameKey="label"
               strokeWidth={0}
+              isAnimationActive={false}
             >
               {slices.map((slice, idx) => (
                 <Cell key={idx} fill={slice.color} />
@@ -90,15 +91,16 @@ function PieView({ slices }: { slices: RevenueSlice[] }) {
         </div>
       </div>
       {/* Legend */}
-      <div className="mt-3 space-y-1.5">
+      <div className="mt-4 divide-y divide-[var(--card-border)] border-t border-[var(--card-border)]">
         {slices.map((slice) => (
-          <div key={slice.label} className="flex items-center gap-2 text-xs">
+          <div key={slice.label} className="flex items-center gap-2 py-2 text-[13px] tabular-nums">
             <span
               className="w-2.5 h-2.5 rounded-full flex-shrink-0"
               style={{ backgroundColor: slice.color }}
             />
             <span className="flex-1 text-foreground/70 truncate" title={slice.label}>{slice.label}</span>
             <span className="font-semibold text-foreground">{formatIQD(slice.value)}</span>
+            <span className="w-9 text-right text-foreground/70">{total > 0 ? Math.round((slice.value / total) * 100) : 0}%</span>
           </div>
         ))}
       </div>
@@ -143,7 +145,7 @@ export function RevenueBreakdown({ breakdown }: RevenueBreakdownProps) {
   const [tab, setTab] = useState<Tab>("byPlan");
 
   return (
-    <div className="pastel-card p-5">
+    <div className="pastel-card flex flex-col p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">

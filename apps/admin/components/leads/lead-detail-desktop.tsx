@@ -98,7 +98,14 @@ export function LeadDetailDesktop() {
   // Loading
   if (isLoading) {
     return (
-      <div className="p-4 md:p-6">
+      <div className="p-4 md:p-6 space-y-5">
+        <Link
+          href="/leads"
+          className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Leads
+        </Link>
         <LeadSkeleton />
       </div>
     );
@@ -270,7 +277,7 @@ export function LeadDetailDesktop() {
                   className={showConvert ? OUTLINE_BUTTON : MAIN_BUTTON}
                 >
                   <Store className="w-3.5 h-3.5" />
-                  Build Store
+                  Build store
                 </button>
               )}
               {showConvert && (
@@ -378,12 +385,7 @@ export function LeadDetailDesktop() {
           <p className="text-xl font-bold text-[var(--foreground)]">
             {formatCount(lead.follower_count)}
           </p>
-          <span
-            className="text-xs font-bold px-1.5 py-0.5 rounded mt-1 inline-block"
-            style={{ backgroundColor: LEAD_TIER_UI[lead.tier].soft, color: LEAD_TIER_UI[lead.tier].solid }}
-          >
-            {tierCfg.label}
-          </span>
+          <span className="mt-1 inline-block text-xs text-[var(--muted)]">{tierCfg.label} by followers</span>
         </div>
 
         {/* Engagement Rate */}
@@ -419,7 +421,7 @@ export function LeadDetailDesktop() {
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5">
         <h3 className="text-sm font-bold text-[var(--foreground)] mb-4">What the score is made of</h3>
         <div className="space-y-3">
-          {SCORE_KEYS.map(({ key, label, color }) => {
+          {SCORE_KEYS.map(({ key, label }) => {
             const value = lead.score_breakdown?.[key] ?? 0;
             return (
               <div key={key} className="flex items-center gap-3">
@@ -429,8 +431,7 @@ export function LeadDetailDesktop() {
                     initial={{ width: 0 }}
                     animate={{ width: `${value}%` }}
                     transition={{ duration: 0.6, ease: "easeOut" }}
-                    className="h-full rounded-full"
-                    style={{ backgroundColor: color }}
+                    className="h-full rounded-full bg-foreground/75"
                   />
                 </div>
                 <span className="text-xs font-bold text-[var(--foreground)] w-8 text-right">

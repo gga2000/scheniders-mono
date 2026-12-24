@@ -45,10 +45,10 @@ export function TeamActionFeed({ actions }: { actions: StaffAction[] }) {
           </h2>
           <ul>
             {steps.map((step) => (
-              <li key={step.id} className="flex items-baseline gap-3 border-b border-[var(--card-border)] px-5 py-2.5">
+              <li key={step.id} className="grid grid-cols-[2.75rem_auto_minmax(0,1.6fr)_minmax(0,1fr)] items-baseline gap-3 border-b border-[var(--card-border)] px-5 py-2.5">
                 <span className="w-11 shrink-0 text-[13px] tabular-nums text-foreground/70">{formatTime(step.created_at)}</span>
                 <span className={cn("h-2 w-2 shrink-0 self-center rounded-full", TONE[stepTone(step.action, null)].solid)} aria-hidden="true" />
-                <p className="name-dir min-w-0 flex-1 text-sm text-foreground">{step.text}</p>
+                <p className="name-dir min-w-0 text-sm text-foreground">{step.text}</p>
                 <StepShop step={step} />
               </li>
             ))}
@@ -69,7 +69,7 @@ function StepShop({ step }: { step: StaffAction }) {
     <Link
       href={`/merchants/${step.shop.id}`}
       title={step.shop.name}
-      className="name-dir max-w-[35%] shrink-0 truncate text-[13px] font-semibold text-foreground underline-offset-2 hover:underline"
+      className="name-dir block min-w-0 truncate text-[13px] font-semibold text-foreground underline-offset-2 hover:underline"
     >
       {step.shop.name}
     </Link>

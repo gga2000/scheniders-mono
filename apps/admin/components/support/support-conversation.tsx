@@ -127,6 +127,17 @@ function VoiceNote({ url }: { url: string }) {
   );
 }
 
+/** A pasted Arabic link arrives as eight lines of %D8%B9: said in its letters. A broken one stays as sent. */
+function readableLinks(body: string): string {
+  return body.replace(/https?:\/\/\S+/g, (url) => {
+    try {
+      return decodeURI(url);
+    } catch {
+      return url;
+    }
+  });
+}
+
 function MessageLine({ message }: { message: SupportMessageRow }) {
   const t = useT();
   const lang = useConsoleLang();
@@ -165,7 +176,7 @@ function MessageLine({ message }: { message: SupportMessageRow }) {
           <p className="mb-1 text-xs text-foreground/70">{t("The voice note is no longer stored.", "الفويس ما بقى محفوظ.")}</p>
         )}
         <p className="name-dir whitespace-pre-wrap break-words text-sm leading-relaxed">
-          {message.body}
+          {readableLinks(message.body)}
         </p>
       </div>
       {!fromStaff && <ContextChips message={message} />}

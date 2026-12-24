@@ -106,7 +106,7 @@ export function LeadFilterBar({ actions }: { actions?: ReactNode }) {
               }
               className={cn(SELECT, platformFilter && SELECT_ACTIVE)}
             >
-              <option value="">All Platforms</option>
+              <option value="">All platforms</option>
               {(Object.entries(PLATFORM_CONFIG) as [LeadSourcePlatform, (typeof PLATFORM_CONFIG)["instagram"]][]).map(
                 ([key, config]) => (
                   <option key={key} value={key}>
@@ -125,7 +125,7 @@ export function LeadFilterBar({ actions }: { actions?: ReactNode }) {
               onChange={(e) => setPriorityFilter((e.target.value || null) as LeadPriority | null)}
               className={cn(SELECT, priorityFilter && SELECT_ACTIVE)}
             >
-              <option value="">All Priorities</option>
+              <option value="">All priorities</option>
               {(Object.entries(LEAD_PRIORITY_CONFIG) as [LeadPriority, (typeof LEAD_PRIORITY_CONFIG)["low"]][]).map(
                 ([key, config]) => (
                   <option key={key} value={key}>
@@ -144,7 +144,7 @@ export function LeadFilterBar({ actions }: { actions?: ReactNode }) {
               onChange={(e) => setTierFilter((e.target.value || null) as LeadTier | null)}
               className={cn(SELECT, "max-w-[130px]", tierFilter && SELECT_ACTIVE)}
             >
-              <option value="">All Tiers</option>
+              <option value="">All tiers</option>
               {(Object.entries(LEAD_TIER_CONFIG) as [LeadTier, (typeof LEAD_TIER_CONFIG)["bronze"]][]).map(
                 ([key, config]) => (
                   <option key={key} value={key}>
@@ -169,7 +169,7 @@ export function LeadFilterBar({ actions }: { actions?: ReactNode }) {
               title={industriesFailed ? "Could not load the industries. Open the box to try again." : undefined}
               className={cn(SELECT, "max-w-[190px]", industryFilter && SELECT_ACTIVE, industriesFailed && "text-[var(--ink-red)]")}
             >
-              <option value="">{industriesFailed ? "Industries did not load" : "All Industries"}</option>
+              <option value="">{industriesFailed ? "Industries did not load" : "All industries"}</option>
               {/* Switched-off industries last, marked: leads that used one keep it, so staff can still find them. */}
               {[...(industries ?? [])]
                 .sort((a, b) => Number(b.is_active) - Number(a.is_active))

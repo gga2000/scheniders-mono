@@ -110,7 +110,7 @@ export function MerchantsDigestBanner() {
                 <span className="text-base font-black tabular-nums leading-none">
                   {card.count}
                 </span>
-                <span className="text-xs font-bold opacity-90">
+                <span className="name-dir text-xs font-bold opacity-90">
                   {card.label}
                 </span>
                 <ArrowRight className="w-3 h-3 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />

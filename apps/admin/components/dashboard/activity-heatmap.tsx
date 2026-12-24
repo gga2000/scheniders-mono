@@ -17,6 +17,8 @@ interface TooltipState {
 }
 
 const CELL_SIZE = 12;
+/** Taller than wide: the year is one short band beside a tall card. */
+const CELL_HEIGHT = 32;
 const MIN_WIDTH = 640;
 const GAP = 2;
 const DAY_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""];
@@ -34,13 +36,23 @@ function getColorLevel(count: number, max: number): string {
 function SkeletonContent() {
   return (
     <div className="animate-pulse">
-      <div className="h-[100px] w-full rounded-xl bg-foreground/[0.06]" />
+      <div className="h-[220px] w-full rounded-xl bg-foreground/[0.06]" />
     </div>
   );
 }
 
 export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+
+  const summary = useMemo(() => {
+    if (!days || days.length === 0) return null;
+    const busiest = days.reduce((top, day) => (day.count > top.count ? day : top));
+    return {
+      total: days.reduce((sum, day) => sum + day.count, 0),
+      busiest,
+      active: days.filter((day) => day.count > 0).length,
+    };
+  }, [days]);
 
   const { grid, weeks, maxCount, monthLabels } = useMemo(() => {
     if (!days || days.length === 0) {
@@ -122,7 +134,7 @@ export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
   const labelWidth = 34;
   const headerHeight = 20;
   const svgWidth = labelWidth + weeks * (CELL_SIZE + GAP);
-  const svgHeight = headerHeight + 7 * (CELL_SIZE + GAP);
+  const svgHeight = headerHeight + 7 * (CELL_HEIGHT + GAP);
 
   return (
     <div className="pastel-card flex flex-col p-5">
@@ -162,7 +174,7 @@ export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
           No activity data yet.
         </p>
       ) : (
-        <div ref={scrollRef} className="relative -mx-2 my-auto overflow-x-auto px-2">
+        <div ref={scrollRef} className="relative -mx-2 overflow-x-auto px-2">
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             width="100%"
@@ -188,7 +200,7 @@ export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
                 <text
                   key={i}
                   x={0}
-                  y={headerHeight + i * (CELL_SIZE + GAP) + CELL_SIZE - 2}
+                  y={headerHeight + i * (CELL_HEIGHT + GAP) + CELL_HEIGHT / 2 + 5}
                   className="fill-[var(--muted)]"
                   style={{ fontSize: 13 }}
                 >
@@ -202,9 +214,9 @@ export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
               <rect
                 key={cell.date}
                 x={labelWidth + cell.col * (CELL_SIZE + GAP)}
-                y={headerHeight + cell.row * (CELL_SIZE + GAP)}
+                y={headerHeight + cell.row * (CELL_HEIGHT + GAP)}
                 width={CELL_SIZE}
-                height={CELL_SIZE}
+                height={CELL_HEIGHT}
                 rx={2}
                 fill={getColorLevel(cell.count, maxCount)}
                 className="cursor-pointer transition-opacity hover:opacity-80"
@@ -240,6 +252,25 @@ export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
           )}
         </div>
       )}
+      {summary && summary.total > 0 && (
+        <dl className="mt-auto grid grid-cols-3 gap-4 pt-5">
+          <Fact label="Orders in the year" value={formatCount(summary.total)} />
+          <Fact label="Busiest day" value={formatCount(summary.busiest.count)} note={formatDateKey(summary.busiest.date)} />
+          <Fact label="Days with an order" value={formatCount(summary.active)} note={`of ${formatCount(days?.length ?? 0)}`} />
+        </dl>
+      )}
+    </div>
+  );
+}
+
+function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-foreground/70">{label}</dt>
+      <dd className="mt-0.5 text-xl font-bold tabular-nums tracking-tight text-foreground">
+        {value}
+        {note && <span className="ml-2 text-xs font-medium tracking-normal text-foreground/70">{note}</span>}
+      </dd>
     </div>
   );
 }

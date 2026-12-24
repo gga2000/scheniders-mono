@@ -12,7 +12,6 @@ import {
   ArrowUpDown,
   Star,
   ExternalLink,
-  MapPin,
   Heart,
   Flame,
 } from "lucide-react";
@@ -48,18 +47,24 @@ export function shopsAr(n: number): string {
 
 /** Each column's share of the row, for its header and its cells alike: chips and the shop's name need more than a count does. */
 const COLUMN_SHARE: Record<MerchantColumnId, number> = {
-  business: 2.55,
-  plan: 1.15,
-  status: 1.3,
-  city: 1,
-  balance: 1.3,
-  orders: 0.8,
+  business: 2.3,
+  plan: 1,
+  status: 1.4,
+  city: 1.15,
+  balance: 1.65,
+  orders: 0.85,
   health: 0.9,
-  revenue: 1.2,
+  revenue: 1.5,
   lastActive: 1,
-  tags: 1.1,
-  sparkline: 1.05,
-  actions: 0.7,
+  tags: 1.05,
+  sparkline: 1.1,
+  actions: 0.75,
+};
+
+/** Headers too long for their column, said short; the whole name is their hover title. */
+const HEADER_SHORT: Partial<Record<MerchantColumnId, { en: string; ar: string }>> = {
+  orders: { en: "Orders, 30\u00a0d", ar: "طلبات 30\u00a0يوم" },
+  revenue: { en: "Fees, 30\u00a0d", ar: "رسوم 30\u00a0يوم" },
 };
 
 const DENSITY_CONFIG: Record<TableDensity, { rowHeight: number; cellPy: string; fontSize: string }> = {
@@ -159,17 +164,18 @@ export function VirtualizedMerchantTable({
   return (
     <div ref={listRef} className="pastel-card overflow-hidden">
       <div className="sticky top-0 z-10 bg-[var(--card-bg)]/95 backdrop-blur-md border-b border-[var(--card-border)]">
-        <div className="flex items-center">
+        <div className="flex items-center pr-3">
           <div className="w-10 shrink-0 px-3 py-3" />
           <div className="w-10 shrink-0 px-1 py-3" />
 
           {visibleColumns.map((colId) => {
             const colDef = MERCHANT_COLUMNS.find((c) => c.id === colId);
             if (!colDef) return null;
+            const label = lang === "ar" ? (MERCHANT_COLUMN_LABEL_AR[colId] ?? colDef.label) : colDef.label;
             const sortInfo = getSortInfo(colId);
-            const isNumeric = ["balance", "orders", "health", "revenue"].includes(colId);
+            const isNumeric = ["balance", "orders", "health", "revenue", "actions"].includes(colId);
             const headerClass = cn(
-              "flex-1 min-w-0 px-2 py-3 text-xs font-black text-foreground/70 select-none flex items-center gap-1",
+              "flex-1 min-w-0 px-1.5 py-3 text-xs font-black text-foreground/70 select-none flex items-center gap-1",
               isNumeric && "justify-end",
             );
 
@@ -177,7 +183,7 @@ export function VirtualizedMerchantTable({
             if (!isSortableMerchantColumn(colId)) {
               return (
                 <div key={colId} className={headerClass} style={{ flexGrow: COLUMN_SHARE[colId] }}>
-                  <span>{lang === "ar" ? (MERCHANT_COLUMN_LABEL_AR[colDef.id] ?? colDef.label) : colDef.label}</span>
+                  <span title={label}>{t(HEADER_SHORT[colId]?.en ?? label, HEADER_SHORT[colId]?.ar ?? label)}</span>
                 </div>
               );
             }
@@ -190,7 +196,7 @@ export function VirtualizedMerchantTable({
                 style={{ flexGrow: COLUMN_SHARE[colId] }}
                 className={cn(headerClass, "group cursor-pointer hover:text-foreground/80 transition-colors")}
               >
-                <span>{lang === "ar" ? (MERCHANT_COLUMN_LABEL_AR[colDef.id] ?? colDef.label) : colDef.label}</span>
+                <span title={label}>{t(HEADER_SHORT[colId]?.en ?? label, HEADER_SHORT[colId]?.ar ?? label)}</span>
                 {sortInfo ? (
                   <span className="flex items-center gap-0.5">
                     {sortInfo.direction === "asc" ? (
@@ -229,7 +235,7 @@ export function VirtualizedMerchantTable({
               data-index={virtualRow.index}
               ref={virtualizer.measureElement}
               className={cn(
-                "absolute left-0 w-full flex items-center border-b border-[var(--card-border)]/60 transition-colors",
+                "absolute left-0 w-full flex items-center pr-3 border-b border-[var(--card-border)]/60 transition-colors",
                 isSelected && "bg-[var(--primary)]/[0.04] ring-2 ring-inset ring-[var(--primary)]",
                 isFocused && !isSelected && "ring-2 ring-inset ring-[var(--primary)]/40",
                 !isSelected && !isFocused && "hover:bg-foreground/[0.025]",
@@ -274,12 +280,12 @@ export function VirtualizedMerchantTable({
               </div>
 
               {visibleColumns.map((colId) => {
-                const isNumeric = ["balance", "orders", "health", "revenue"].includes(colId);
+                const isNumeric = ["balance", "orders", "health", "revenue", "actions"].includes(colId);
                 return (
                   <div
                     key={colId}
                     className={cn(
-                      "flex-1 min-w-0 px-2 flex items-center",
+                      "flex-1 min-w-0 px-1.5 flex items-center",
                       cfg.cellPy,
                       cfg.fontSize,
                       isNumeric && "justify-end",
@@ -369,10 +375,7 @@ function renderCell(
       return (
         <span className="text-foreground/70 flex min-w-0 items-center gap-1 font-medium">
           {m.city ? (
-            <>
-              <MapPin className="w-3 h-3 shrink-0 text-foreground/30" />
-              <span className="min-w-0 truncate name-dir" title={m.city}>{cityName(m.city, lang)}</span>
-            </>
+            <span className="min-w-0 truncate name-dir" title={m.city}>{cityName(m.city, lang)}</span>
           ) : (
             <span className="text-foreground/70">—</span>
           )}

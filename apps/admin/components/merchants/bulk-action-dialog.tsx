@@ -155,11 +155,11 @@ const DAY_PRESETS = [3, 7, 14, 30];
 const TOPUP_PRESETS = [5_000, 10_000, 25_000, 50_000];
 
 const ACTION_TITLES: Record<string, { en: string; ar: string }> = {
-  "change-plan": { en: "Change Plan", ar: "غيّر الباقة" },
+  "change-plan": { en: "Change plan", ar: "غيّر الباقة" },
   suspend: { en: "Put Merchants on Hold", ar: "وقّف المتاجر" },
   reactivate: { en: "Reactivate Merchants", ar: "رجّع تفعيل المتاجر" },
-  "extend-trial": { en: "Extend Trial", ar: "مدّد التجربة" },
-  "top-up": { en: "Top Up Wallets", ar: "اشحن المحافظ" },
+  "extend-trial": { en: "Extend trial", ar: "مدّد التجربة" },
+  "top-up": { en: "Top up wallets", ar: "اشحن المحافظ" },
 };
 
 // Map the UI action keys (kebab-case) to the API action values (snake_case)
@@ -414,7 +414,7 @@ export function BulkActionDialog({
             {action === "change-plan" && (
               <div className="space-y-3">
                 <label className="block text-sm font-semibold text-foreground/70">
-                  {t("New Plan", "الباقة الجديدة")}
+                  {t("New plan", "الباقة الجديدة")}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {PLAN_OPTIONS.map((opt) => (
@@ -546,7 +546,7 @@ export function BulkActionDialog({
             {action === "extend-trial" && (
               <div className="space-y-3">
                 <label className="block text-sm font-semibold text-foreground/70">
-                  {t("Extension Days", "أيام التمديد")}
+                  {t("Extension days", "أيام التمديد")}
                 </label>
                 <div className="flex items-center gap-2">
                   {DAY_PRESETS.map((d) => (

@@ -160,7 +160,7 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
             merchantName: m.business_name,
             message:
               lang === "ar"
-                ? `${fieldInfo.labelAr}: ${formatCount(val)} ${fieldInfo.unitAr} (${opInfo.symbol} ${formatCount(rule.value)})`
+                ? `${fieldInfo.labelAr}: \u2066${formatCount(val)}\u2069 ${fieldInfo.unitAr} \u2066(${opInfo.symbol} ${formatCount(rule.value)})\u2069`
                 : `${fieldInfo.label} is ${formatCount(val)} ${fieldInfo.unit} (${opInfo.symbol} ${formatCount(rule.value)})`,
           });
         }
@@ -221,13 +221,13 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
         <DialogWindowContent
           lang={lang}
           aria-describedby={undefined}
-          className="left-1/2 top-1/2 max-h-[80vh] w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[var(--card-border)] shadow-2xl"
+          className="left-1/2 top-1/2 max-h-[80vh] w-full max-w-2xl -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[var(--card-border)] shadow-2xl"
         >
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--card-border)]">
             <div className="flex items-center gap-2">
               <Settings className="w-4 h-4 text-foreground/50" />
-              <DialogTitle className="text-sm font-bold text-foreground">{t("Smart Alert Rules", "قواعد التنبيه الذكية")}</DialogTitle>
+              <DialogTitle className="text-sm font-bold text-foreground">{t("Smart alert rules", "قواعد التنبيه الذكية")}</DialogTitle>
               {alertCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-400">
                   {t(`${alertCount} triggered`, `${alertCount} اشتغل`)}
@@ -261,7 +261,7 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
                   onClick={addPresets}
                   className="px-4 py-2 rounded-xl text-xs font-semibold bg-foreground text-background hover:opacity-90 transition-all"
                 >
-                  {t("Add Default Rules", "ضيف القواعد الأساسية")}
+                  {t("Add default rules", "ضيف القواعد الأساسية")}
                 </button>
               </div>
             ) : (
@@ -344,7 +344,7 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
             {alerts.length > 0 && (
               <div className="mt-4 pt-4 border-t border-[var(--card-border)]">
                 <h3 className="text-xs font-semibold text-foreground/70 mb-2">
-                  {t(`Triggered Alerts (${alerts.length})`, `التنبيهات اللي اشتغلت (${alerts.length})`)}
+                  {t(`Triggered alerts (${alerts.length})`, `التنبيهات اللي اشتغلت (${alerts.length})`)}
                 </h3>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
                   {alerts.slice(0, 20).map((alert, idx) => (
@@ -357,7 +357,7 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
                         <p className="text-xs font-medium text-foreground name-dir truncate" title={alert.merchantName}>
                           {alert.merchantName}
                         </p>
-                        <p className="text-xs text-foreground/70 truncate" title={alert.message}>
+                        <p className="name-dir text-xs text-foreground/70 truncate" title={alert.message}>
                           {alert.message}
                         </p>
                       </div>
@@ -380,7 +380,7 @@ export function SmartAlertRules({ merchants, total, bare = false }: SmartAlertRu
               className="px-3 py-1.5 rounded-lg text-xs font-semibold text-foreground/70 hover:text-foreground border border-dashed border-[var(--card-border)] hover:border-foreground/30 transition-all flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
-              {t("Add Rule", "ضيف قاعدة")}
+              {t("Add rule", "ضيف قاعدة")}
             </button>
             <button
               onClick={() => setIsOpen(false)}

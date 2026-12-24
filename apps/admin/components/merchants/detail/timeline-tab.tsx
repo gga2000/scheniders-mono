@@ -123,7 +123,7 @@ export function TimelineTab({
                 "What should colleagues know before they call? Use @ to name someone.",
                 "شنو لازم يعرفون زملائك قبل ما يتصلون؟ اكتب @ حتى تذكر أحد.",
               )}
-              className="bg-transparent px-3 py-2.5 text-[15px] placeholder:text-foreground/60 focus:border-foreground/40 focus:ring-0"
+              className="name-dir bg-transparent px-3 py-2.5 text-[15px] placeholder:text-foreground/60 focus:border-foreground/40 focus:ring-0"
             />
           </div>
           <div className="mt-2 flex items-center justify-between gap-3">

@@ -19,7 +19,8 @@ import {
   type CommissionStatus,
   type EmployeeCommission,
 } from "@/types/leads";
-import { formatCount, formatDay, formatIQD } from "@/lib/format";
+import { formatCount, formatDateKey, formatIQD } from "@/lib/format";
+import { dayOf } from "@/lib/baghdad-day";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
@@ -28,6 +29,12 @@ import { roleLabel } from "@/lib/admin-access";
 
 const tabs = ["Steps", "Commissions", "Achievements", "Performance"] as const;
 type Tab = (typeof tabs)[number];
+
+/** "24 Nov", with the year only when it is not this one. */
+function periodDay(at: string): string {
+  const day = dayOf(at);
+  return formatDateKey(day, day.slice(0, 4) !== dayOf(Date.now()).slice(0, 4));
+}
 
 /** A commission is worked out first, agreed second, paid last. */
 const COMMISSION_STATUS: Record<CommissionStatus, { word: string; tone: Tone }> = {
@@ -177,7 +184,7 @@ export default function TeamMemberDetailPage() {
                     return (
                       <tr key={c.id} className="border-b border-[var(--card-border)] last:border-0 hover:bg-foreground/[0.02] transition-colors">
                         <td className="whitespace-nowrap py-3 pl-5 pr-4 text-foreground/80">
-                          {formatDay(c.period_start)} to {formatDay(c.period_end)}
+                          {periodDay(c.period_start)} to {periodDay(c.period_end)}
                         </td>
                         <td className="name-dir max-w-[260px] truncate px-4 py-3 font-medium text-foreground" title={shop}>
                           {shop}

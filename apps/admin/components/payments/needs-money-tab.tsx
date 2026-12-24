@@ -77,8 +77,8 @@ export function NeedsMoneyTab() {
     <div data-testid="needs-money-tab" className="space-y-3">
       <p className="text-[13px] text-foreground/70 max-w-2xl">
         {t(
-          "Shops that are locked, below zero, renewing without enough in the wallet, or about two days from empty. A shop that is on hold, paused or cancelled shows only while it owes money. The most urgent come first. Send a reminder on WhatsApp from a row; it is noted on the shop's timeline.",
-          "متاجر مقفولة، أو بالسالب، أو تتجدد والمحفظة ما تكفي، أو باقي يومين تقريباً وتخلص. المتجر الموقوف أو المتوقف مؤقتاً أو الملغي يطلع بس إذا عليه فلوس. الأهم يطلع أول. دز تذكير بالواتساب من السطر؛ ينكتب بسجل المتجر.",
+          "Locked, below zero, short for the renewal, or about two days from empty. A shop on hold, paused or cancelled shows only while it owes money. The most urgent come first.",
+          "مقفولة، أو بالسالب، أو ما تكفي للتجديد، أو باقي يومين تقريباً وتخلص. المتجر الموقوف أو الملغي يطلع بس إذا عليه فلوس. الأهم يطلع أول.",
         )}
       </p>
       <StaleLine read={read} what={t("the shops that need money", "المتاجر اللي تحتاج فلوس")} kept="list" />

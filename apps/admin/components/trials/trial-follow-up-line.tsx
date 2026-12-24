@@ -29,7 +29,7 @@ export function TrialFollowUpLine({ row, shopName, canLogCall, now }: TrialFollo
   const phone = row.follow_up?.owner_phone ? toIntlIraqi(row.follow_up.owner_phone) : null;
 
   return (
-    <div className="rounded-xl border border-dashed border-amber-500/35 bg-amber-500/[0.06] px-3.5 py-2.5">
+    <div className="rounded-xl bg-foreground/[0.03] px-3.5 py-2.5">
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground/80">
         {facts.map((fact) => (
           <span key={fact.label} className="name-dir inline-block">

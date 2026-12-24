@@ -97,7 +97,7 @@ export function AlertsPanel({ test }: { test?: TestAlertTools }) {
         <li className="flex items-start gap-3">
           <IconTile icon={Sunrise} tone="amber" size="sm" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">{t("Morning brief, 9:00 AM", "ملخص الصبح، الساعة 9")}</p>
+            <p className="text-sm font-semibold text-foreground">{t("Morning brief, at 09:00", "ملخص الصبح، الساعة 9")}</p>
             <p className="text-xs text-foreground/70">
               {t(
                 "Yesterday's new shops, orders, sales and money added, today's trials and receipts, and this page in one line.",
@@ -188,9 +188,9 @@ export function OffPanel({
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-foreground">{partName(o.part, lang)}</p>
                 <p className="text-xs text-foreground/70">
-                  {o.note ? `${o.note} · ` : ""}
-                  {t("since", "من")} {formatDayTime(o.off_since, new Date(nowMs), lang)}
+                  {t("Since", "من")} {formatDayTime(o.off_since, new Date(nowMs), lang)}
                 </p>
+                {o.note && <p className="text-xs text-foreground/70">{o.note}</p>}
               </div>
               {tools && (
                 <button

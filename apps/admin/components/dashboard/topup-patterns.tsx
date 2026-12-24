@@ -67,6 +67,17 @@ export function TopUpPatterns({ patterns }: TopUpPatternsProps) {
           No top-ups in the last 90 days.
         </p>
       ) : (
+        <>
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/70">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--pastel-blue)]" aria-hidden="true" />
+            Top-ups, left scale
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-0.5 w-4 rounded-full bg-[var(--ink-amber)]" aria-hidden="true" />
+            Average amount in IQD, right scale
+          </span>
+        </div>
         <div className="min-h-[220px] w-full flex-1">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
@@ -108,14 +119,15 @@ export function TopUpPatterns({ patterns }: TopUpPatternsProps) {
                 yAxisId="right"
                 type="monotone"
                 dataKey="avgAmount"
-                stroke="var(--pastel-yellow)"
-                strokeWidth={2.5}
-                dot={{ fill: "var(--pastel-yellow)", r: 3, strokeWidth: 0 }}
+                stroke="var(--ink-amber)"
+                strokeWidth={2}
+                dot={{ fill: "var(--ink-amber)", r: 3, strokeWidth: 0 }}
                 activeDot={{ r: 5 }}
               />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
+        </>
       )}
     </div>
   );
