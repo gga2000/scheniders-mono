@@ -26,6 +26,7 @@ import { PrimeArrivingCard } from "./prime-arriving-card";
 import { PrimeDayBatches } from "./prime-day-batches";
 import { PrimeMoneyStrip } from "./prime-money-strip";
 import { PrimePipeline } from "./prime-pipeline";
+import { PrimeNoRecordCard } from "./prime-no-record-card";
 import { PrimeNotBackCard } from "./prime-not-back-card";
 import { PrimeNotBackList } from "./prime-not-back-list";
 import { PrimeParcelList } from "./prime-parcel-list";
@@ -305,6 +306,7 @@ export function PrimePage() {
                                         goods={notBack.reduce((sum, p) => sum + (data.orders.get(p.orderId)?.price ?? 0), 0)}
                                         onOpen={() => setNotBackOpen(true)}
                                     />
+                                    <PrimeNoRecordCard />
                                     {openTickets > 0 && <PrimeTicketsCard tickets={tickets.data?.connected ? tickets.data.tickets : null} onOpen={() => setTab("tickets")} />}
                                     <PrimePickupCard waiting={waitingPickup} admin={admin} />
                                     {day && <PrimeDayCloseCard day={day} readAt={data.readAt} />}

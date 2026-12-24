@@ -81,7 +81,7 @@ describe("auto follow-up", () => {
     });
 
     it("keeps the discount's promise with the message", async () => {
-        const offer = { price_before: 29750, price_after: 26775, delivery_fee: 0, items: "[]" };
+        const offer = { order_price: 29750, order_discount: 0, delivery_fee: 0, offered_price: 26775 };
         H.send.mockResolvedValue({ success: true, offer });
         order({ contact_count: 2 });
         await run("discount");
@@ -129,5 +129,16 @@ describe("auto follow-up", () => {
         expect((await run("reminder")).status).toBe(500);
         expect(find().contact_count).toBe(1);
         expect(H.flag).toHaveBeenCalledWith(ORDER, expect.objectContaining({ success: false, error: "db down" }), "1001", "07700000000");
+    });
+
+    it("logs a refused send, and keeps the count staff raised meanwhile", async () => {
+        order();
+        H.send.mockImplementation(async () => {
+            find().contact_count = 3;
+            return { success: false, error: "no balance", statusCode: 402 };
+        });
+        expect((await run("reminder")).status).toBe(500);
+        expect(find().contact_count).toBe(3);
+        expect(db.rows("whatsapp_logs")).toMatchObject([{ status: "failed", tenant_id: SHOP, payload: { error: "no balance", statusCode: 402 } }]);
     });
 });

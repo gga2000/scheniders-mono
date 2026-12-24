@@ -72,6 +72,8 @@ export interface PrimeSyncOutcome {
     cancelsSettled: number;
     /** Returns the desk already took in whose step at Prime moved (readTakenInReturns). */
     takenInMoved: number;
+    /** Delivered orders Prime has since turned into a return; a person decides (readDeliveredOrders). */
+    deliveryReversed: number;
 }
 
 /** The columns a status read needs of a tracked shipment and its order. */
@@ -100,12 +102,13 @@ export async function syncPrimeTenant(
     const cleared = await settleClosedOrders(db, tenantId);
     const cancelsSettled = await settleRefusedCancels(db, client, tenantId, stepNames, now);
     const takenInMoved = await readTakenInReturns(db, client, tenantId, since, stepNames, now);
-    return { ...read, cleared, cancelsSettled, takenInMoved };
+    const deliveryReversed = await readDeliveredOrders(db, client, tenantId, since, stepNames, now);
+    return { ...read, cleared, cancelsSettled, takenInMoved, deliveryReversed };
 }
 
 /**
  * The same read for the cases Prime just told us about (its webhook), with
- * the same rules: only this tenant's open orders.
+ * the same rules: only this tenant's orders.
  */
 export async function syncPrimeCases(
     db: ServiceDb,
@@ -120,6 +123,7 @@ export async function syncPrimeCases(
     const now = new Date().toISOString();
     const counts = await readAndApply(db, client, tenantId, rows, stepNames, now);
     await readTakenInReturns(db, client, tenantId, since, stepNames, now, caseIds);
+    await readDeliveredOrders(db, client, tenantId, since, stepNames, now, caseIds);
     return counts;
 }
 
@@ -424,6 +428,9 @@ async function writeOrder(
     return (data?.length ?? 0) > 0;
 }
 
+/** What says a delivered order was not delivered after all. A failed attempt does not: the driver still holds the parcel. */
+const REVERSED_REASONS: ReadonlySet<PrimeAttentionReason> = new Set(["delivery_returning", "delivery_courier_cancelled"]);
+
 /** What Prime reports for a parcel coming back, or closed by Prime after a failed delivery. */
 const RETURN_STATUSES = [PRIME_RETURNING, "CNCL"];
 
@@ -492,4 +499,79 @@ async function readTakenInReturns(
         if (checkedError) throw new Error(checkedError.message);
     }
     return moved;
+}
+
+type DeliveredRow = {
+    id: string;
+    case_id: number;
+    shipment_status: string | null;
+    step_code: string | null;
+    orders: Pick<Order, "id" | "order_id" | "customer_name" | "city" | "version" | "attention_reasons">;
+};
+
+/**
+ * A delivered order is not final until Prime pays for it: Prime can correct a
+ * delivery to a return, and staff can mark an order delivered by hand while
+ * the parcel is still out. Those parcels are read here until they are on a
+ * payment. When Prime says one is coming back (or was cancelled), the order
+ * is flagged "wrong status" and staff are told; the sale itself is never
+ * undone by a read. The order is written first, so a write lost to a person's
+ * change is tried again next run.
+ */
+async function readDeliveredOrders(
+    db: ServiceDb,
+    client: PrimeClient,
+    tenantId: string,
+    since: string,
+    stepNames: Map<string, string>,
+    now: string,
+    caseIds?: readonly number[],
+): Promise<number> {
+    const rows = await allRows<DeliveredRow>((from, to) => {
+        const query = db
+            .from("prime_shipments")
+            .select("id, case_id, shipment_status, step_code, orders!inner(id, order_id, customer_name, city, version, attention_reasons)")
+            .eq("tenant_id", tenantId)
+            .eq("orders.tenant_id", tenantId)
+            .eq("orders.status", "delivered")
+            .is("cancelled_at", null)
+            .is("payment_id", null)
+            .gte("sent_at", since);
+        return (caseIds ? query.in("case_id", [...caseIds]) : query).order("id").range(from, to);
+    });
+
+    const byCase = new Map(rows.map((r) => [Number(r.case_id), r]));
+    let reversed = 0;
+    for (let i = 0; i < rows.length; i += PRIME_INFO_BATCH) {
+        const infos = await client.shipmentsInfo(rows.slice(i, i + PRIME_INFO_BATCH).map((r) => Number(r.case_id)));
+        for (const info of infos) {
+            const row = byCase.get(info.caseid);
+            if (!row) continue;
+            const status = info.shipmentStatus ?? null;
+            const step = info.stepCode ?? null;
+            if (status === row.shipment_status && step === row.step_code) continue;
+
+            const action = primeStatusAction(status, step);
+            const comingBack = action.kind === "flag" && REVERSED_REASONS.has(action.reason);
+            const patch = comingBack ? withAttention(row.orders.attention_reasons, "delivery_wrong_status") : null;
+            if (patch) {
+                if (!(await writeOrder(db, tenantId, row.orders, patch))) continue;
+                reversed += 1;
+                await noticeParcelFlag(db, tenantId, noticeOrder(row), "delivery_returning");
+            }
+            const { error } = await db
+                .from("prime_shipments")
+                .update({
+                    shipment_status: status,
+                    step_code: step,
+                    step_name: step ? (stepNames.get(step) ?? step) : null,
+                    status_changed_at: now,
+                    checked_at: now,
+                })
+                .eq("tenant_id", tenantId)
+                .eq("id", row.id);
+            if (error) throw new Error(error.message);
+        }
+    }
+    return reversed;
 }
