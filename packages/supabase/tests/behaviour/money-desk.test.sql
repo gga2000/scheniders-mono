@@ -1047,6 +1047,7 @@ DECLARE
   sara constant uuid := 'e3000000-0000-4000-8000-000000000002';
   gone constant uuid := 'e3000000-0000-4000-8000-000000000003';
   res jsonb;
+  bad text;
   bal_b numeric;
   n public.wallet_topup_notes%ROWTYPE;
 BEGIN
@@ -1073,6 +1074,39 @@ BEGIN
                         AND (SELECT outcome FROM public.wallet_topup_requests WHERE id = pg_temp.rid(2)) IS NULL
                         AND NOT EXISTS (SELECT 1 FROM public.notifications WHERE group_key = 'wallet.topup:' || pg_temp.rid(2)),
     'a refused repeat credited nothing and told the shop nothing');
+
+  -- Nor take the number off and credit it as new (20261224145058): clearing
+  -- or changing a number that was already credited is a super admin's.
+  FOREACH bad IN ARRAY ARRAY['', 'REP1002'] LOOP
+    SET LOCAL ROLE service_role;
+    res := public.admin_topup_set_transfer_no('d3000000-0000-4000-8000-000000000102', sara, bad);
+    RESET ROLE;
+    PERFORM pg_temp.check(res->>'success' = 'false' AND res->>'error' = 'repeat_needs_super_admin',
+      'support moved a credited number to "' || bad || '": ' || res::text);
+  END LOOP;
+  PERFORM pg_temp.check((SELECT transfer_no FROM public.wallet_topup_checks WHERE request_id = pg_temp.rid(2)) = 'REP1001',
+    'a refused change moved the number');
+  -- The same number again is no change: allowed, and no second row in the log.
+  res := public.admin_topup_set_transfer_no(pg_temp.rid(2), sara, 'rep 1001');
+  PERFORM pg_temp.check(res->>'success' = 'true', 'the same number refused: ' || res::text);
+  PERFORM pg_temp.check((SELECT count(*) FROM public.admin_activity_logs l
+                          WHERE l.action = 'set_transfer_number' AND l.details->>'request_id' = pg_temp.rid(2)::text) = 1,
+    'the number is logged once, by whoever typed it');
+  PERFORM pg_temp.check(EXISTS (SELECT 1 FROM public.admin_activity_logs l
+                          WHERE l.action = 'set_transfer_number' AND l.details->>'request_id' = pg_temp.rid(2)::text
+                            AND l.admin_user_id = sara AND l.tenant_id = b AND l.actor_email IS NOT NULL
+                            AND l.details->>'transfer_no' = 'REP1001' AND l.details->'from' = 'null'::jsonb
+                            AND (l.details->>'same_number_receipts')::int = 1 AND (l.details->>'other_shop_receipts')::int = 1),
+    'the log names the staff member, the shop and the number');
+  -- A super admin may, and the log keeps the old number.
+  res := public.admin_topup_set_transfer_no(pg_temp.rid(2), ali, '');
+  PERFORM pg_temp.check(res->>'success' = 'true', 'a super admin was refused: ' || res::text);
+  PERFORM pg_temp.check(EXISTS (SELECT 1 FROM public.admin_activity_logs l
+                          WHERE l.action = 'set_transfer_number' AND l.admin_user_id = ali
+                            AND l.details->>'request_id' = pg_temp.rid(2)::text
+                            AND l.details->>'from' = 'REP1001' AND l.details->'transfer_no' = 'null'::jsonb),
+    'the cleared number is not in the log');
+  PERFORM public.admin_topup_set_transfer_no(pg_temp.rid(2), sara, 'REP1001');
 
   -- Support cannot override. A super admin needs a reason of 3 to 300 characters.
   res := public.decide_wallet_topup_request(pg_temp.rid(2), true, sara, NULL, NULL, false, NULL, 'The bank app shows two transfers');

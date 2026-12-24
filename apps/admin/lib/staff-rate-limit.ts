@@ -39,6 +39,12 @@ export const STAFF_LIMITS = {
   "login-link": { limit: 10, windowSeconds: 600, whenCounterFails: "allow" },
   /** A shop owner's phone or login email changed: who can sign in to a shop. */
   "owner-contact": { limit: 10, windowSeconds: 600, whenCounterFails: "allow" },
+  /** A first message to a shop's owner, which rings their phone. */
+  "support-start": { limit: 20, windowSeconds: 600, whenCounterFails: "allow" },
+  /** A reply in a support chat, which rings the merchant's phone. */
+  "support-reply": { limit: 60, windowSeconds: 600, whenCounterFails: "allow" },
+  /** A notice every merchant sees at the top of their Help chat. */
+  "support-notice": { limit: 5, windowSeconds: 3_600, whenCounterFails: "allow" },
   /**
    * One product's images in a product import: up to 8 links fetched from the
    * internet at once (15 s and 5 MB each). One call per product, so a whole

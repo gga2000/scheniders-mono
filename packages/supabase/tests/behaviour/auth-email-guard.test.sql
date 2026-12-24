@@ -317,6 +317,12 @@ INSERT INTO auth.sessions (id, user_id) VALUES
 INSERT INTO auth.refresh_tokens (token, user_id, session_id) VALUES
   ('rt-promoted', 'a0000000-0000-4000-8000-000000000041', 'b0000000-0000-4000-8000-0000000041a0'),
   ('rt-bystander', 'a0000000-0000-4000-8000-000000000042', 'b0000000-0000-4000-8000-0000000042a0');
+INSERT INTO auth.one_time_tokens (user_id, token_hash) VALUES
+  ('a0000000-0000-4000-8000-000000000041', 'link-promoted'),
+  ('a0000000-0000-4000-8000-000000000042', 'link-bystander');
+INSERT INTO public.admin_push_subscriptions (admin_user_id, endpoint) VALUES
+  ('a0000000-0000-4000-8000-000000000041', 'https://push.example/promoted'),
+  ('a0000000-0000-4000-8000-000000000042', 'https://push.example/bystander');
 
 DO $promotion$
 DECLARE
@@ -343,6 +349,13 @@ BEGIN
     IF n <> 1 THEN RAISE EXCEPTION 'another identity stayed'; END IF;
     SELECT count(*) INTO n FROM public.user_passkeys WHERE user_id = promoted;
     IF n <> 0 THEN RAISE EXCEPTION 'a passkey stayed'; END IF;
+    -- A mailed link and a device with staff alerts go too, only theirs (20261224145058).
+    IF (SELECT array_agg(token_hash) FROM auth.one_time_tokens) IS DISTINCT FROM ARRAY['link-bystander'] THEN
+        RAISE EXCEPTION 'mailed links left: %', (SELECT array_agg(token_hash) FROM auth.one_time_tokens);
+    END IF;
+    IF (SELECT array_agg(endpoint) FROM public.admin_push_subscriptions) IS DISTINCT FROM ARRAY['https://push.example/bystander'] THEN
+        RAISE EXCEPTION 'staff alert devices left: %', (SELECT array_agg(endpoint) FROM public.admin_push_subscriptions);
+    END IF;
     -- Nobody else's.
     SELECT count(*) INTO n FROM auth.identities WHERE user_id = 'a0000000-0000-4000-8000-000000000042';
     IF n <> 2 THEN RAISE EXCEPTION 'another account lost an identity'; END IF;

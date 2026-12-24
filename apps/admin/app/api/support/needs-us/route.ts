@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
 import { logAdminActionOnce } from "@/lib/activity-logger";
+import { staffRateLimit } from "@/lib/staff-rate-limit";
 import { adminDisplayName } from "@/lib/support-admin-name";
 import {
   NeedsUsSchema,
@@ -48,6 +49,8 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
+  const limited = await staffRateLimit(admin.user.id, "support-start");
+  if (limited) return limited;
 
   try {
     const supabase = createAdminClient();
