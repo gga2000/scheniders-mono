@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, LogOut, Shield, X } from "lucide-react";
 import Link from "next/link";
@@ -226,7 +227,7 @@ function Avatar({ user, size }: { user: NonNullable<AdminSidebarProps["user"]>; 
       style={{ background: MARK }}
     >
       {user.avatar_url ? (
-        <img src={user.avatar_url} alt="" className="h-full w-full object-cover" />
+        <ThumbImg size={40} src={user.avatar_url} alt="" className="h-full w-full object-cover" />
       ) : (
         <span className="font-semibold text-[#1E1E1E]">{(user.full_name || user.email)?.charAt(0).toUpperCase()}</span>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import type { ReactNode } from "react";
 import { Package } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,7 @@ export const ICON_BTN =
 /** A product's photo, or a quiet box when it has none. */
 export function ProductThumb({ src, size = 40, className }: { src?: string | null; size?: number; className?: string }) {
     return src ? (
-        <img src={src} alt="" width={size} height={size} className={cn("shrink-0 rounded-xl object-cover", className)} style={{ width: size, height: size }} />
+        <ThumbImg size={size} src={src} alt="" className={cn("shrink-0 rounded-xl object-cover", className)} style={{ width: size, height: size }} />
     ) : (
         <span
             aria-hidden="true"

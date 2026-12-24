@@ -23,7 +23,7 @@ afterEach(() => {
 
 it("sends the first page load once, even when the shopper has moved on", async () => {
   const { SpeedBeacon } = await import("./speed-beacon");
-  window.__earlyForm = { fields: [], live: [], submits: [], taps: {}, aliveAt: 2900, early: true };
+  window.__earlyForm = { fields: [], live: new WeakSet(), submits: [], taps: {}, aliveAt: 2900, early: true };
   act(() => root.render(<SpeedBeacon page="product" />));
   act(() => root.render(<SpeedBeacon page="checkout" />));
   expect(send).not.toHaveBeenCalled();

@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { WaSender } from "@/lib/orders/whatsapp-steps";
@@ -17,7 +18,7 @@ export function WaAvatar({ sender, people, size }: { sender: WaSender; people: W
     }
     const person = people.of(sender);
     if (person?.avatar) {
-        return <img src={person.avatar} alt="" loading="lazy" decoding="async" className={cn("shrink-0 rounded-full border border-[var(--card-border)] bg-white object-cover", box)} />;
+        return <ThumbImg size={22} src={person.avatar} alt="" loading="lazy" decoding="async" className={cn("shrink-0 rounded-full border border-[var(--card-border)] bg-white object-cover", box)} />;
     }
     return (
         <span className={cn("flex shrink-0 items-center justify-center rounded-full border border-[var(--card-border)] bg-stone-100 font-extrabold text-stone-600 dark:bg-white/10 dark:text-stone-200", box)}>

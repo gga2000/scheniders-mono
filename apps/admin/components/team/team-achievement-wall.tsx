@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import {
@@ -135,7 +136,8 @@ export function TeamAchievementWall({ employees }: TeamAchievementWallProps) {
                         .charAt(0)
                         .toUpperCase();
                       return emp.avatar_url ? (
-                        <img
+                        <ThumbImg
+                          size={24}
                           key={emp.id}
                           src={emp.avatar_url}
                           alt={emp.display_name ?? ""}

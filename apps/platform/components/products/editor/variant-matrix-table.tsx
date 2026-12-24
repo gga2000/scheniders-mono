@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useRef, useCallback, useMemo } from "react";
 import {
     Grid3X3,
@@ -1398,7 +1399,8 @@ export function VariantMatrixTable({
                                                         className="w-8 h-8 rounded-lg border border-[var(--card-border)] bg-[var(--background)] overflow-hidden flex items-center justify-center hover:border-[var(--foreground)]/30 transition-colors disabled:opacity-50"
                                                     >
                                                         {variant.image_url ? (
-                                                            <img
+                                                            <ThumbImg
+                                                                size={32}
                                                                 src={variant.image_url}
                                                                 alt={variant.name}
                                                                 className="w-full h-full object-cover"

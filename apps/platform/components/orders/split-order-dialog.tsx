@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useEffect } from "react";
 import { calculateTotal } from "@/lib/order-utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@scheniders/ui/dialog";
@@ -141,9 +142,7 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
                                         <div className="flex items-center gap-3">
                                             {item.image_url && (
                                                 <picture>
-                                                    <source srcSet={`${item.image_url}?format=avif&width=40`} type="image/avif" />
-                                                    <source srcSet={`${item.image_url}?format=webp&width=40`} type="image/webp" />
-                                                    <img loading="lazy" decoding="async" fetchPriority="low" src={item.image_url} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
+                                                    <ThumbImg size={40} loading="lazy" decoding="async" fetchPriority="low" src={item.image_url} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
                                                 </picture>
                                             )}
                                             <div>
@@ -220,9 +219,7 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
                                             </div>
                                             {item.image_url && (
                                                 <picture>
-                                                    <source srcSet={`${item.image_url}?format=avif&width=40`} type="image/avif" />
-                                                    <source srcSet={`${item.image_url}?format=webp&width=40`} type="image/webp" />
-                                                    <img loading="lazy" decoding="async" fetchPriority="low" src={item.image_url} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
+                                                    <ThumbImg size={40} loading="lazy" decoding="async" fetchPriority="low" src={item.image_url} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
                                                 </picture>
                                             )}
                                         </div>

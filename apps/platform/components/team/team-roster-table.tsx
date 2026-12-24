@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { arIQ } from "@/lib/date-fns-iraqi";
@@ -170,8 +171,7 @@ export function TeamRosterTable({ members, activeUserIds, now, onSelect }: TeamR
                                                         idle && "opacity-60",
                                                     )}>
                                                         {m.avatar_url ? (
-                                                            // eslint-disable-next-line @next/next/no-img-element -- avatar URLs come from arbitrary storage hosts not configured for next/image
-                                                            <img src={m.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                                                            <ThumbImg size={36} src={m.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover" />
                                                         ) : (
                                                             displayName(m)[0]?.toUpperCase()
                                                         )}
