@@ -6372,6 +6372,57 @@ export type Database = {
           },
         ]
       }
+      product_questions: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          created_at: string
+          id: string
+          is_public: boolean
+          phone: string | null
+          product_id: string
+          question: string
+          tenant_id: string
+        }
+        Insert: {
+          answer?: string | null
+          answered_at?: string | null
+          created_at?: string
+          id?: string
+          is_public?: boolean
+          phone?: string | null
+          product_id: string
+          question: string
+          tenant_id: string
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string | null
+          created_at?: string
+          id?: string
+          is_public?: boolean
+          phone?: string | null
+          product_id?: string
+          question?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_questions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_questions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_related: {
         Row: {
           created_at: string
@@ -6825,6 +6876,44 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "prime_link_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_wishes: {
+        Row: {
+          created_at: string
+          handled_at: string | null
+          id: string
+          phone: string | null
+          searched: string | null
+          tenant_id: string
+          wanted: string
+        }
+        Insert: {
+          created_at?: string
+          handled_at?: string | null
+          id?: string
+          phone?: string | null
+          searched?: string | null
+          tenant_id: string
+          wanted: string
+        }
+        Update: {
+          created_at?: string
+          handled_at?: string | null
+          id?: string
+          phone?: string | null
+          searched?: string | null
+          tenant_id?: string
+          wanted?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_wishes_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -8237,6 +8326,42 @@ export type Database = {
           },
           {
             foreignKeyName: "storage_locations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_ad_products: {
+        Row: {
+          position: number
+          product_id: string
+          synced_at: string
+          tenant_id: string
+        }
+        Insert: {
+          position: number
+          product_id: string
+          synced_at?: string
+          tenant_id: string
+        }
+        Update: {
+          position?: number
+          product_id?: string
+          synced_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_ad_products_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_ad_products_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"

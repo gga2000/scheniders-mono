@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Plus, Settings, Star, ShoppingCart, Paintbrush } from "lucide-react";
+import { MessageCircleQuestion, Plus, Settings, Star, ShoppingCart, Paintbrush } from "lucide-react";
 import { normalizeArabic } from "@scheniders/shared/arabic-search";
 import type { NAV_SECTIONS } from "@/lib/nav-sections";
 import { SETTINGS_SEARCH, SETTINGS_SECTIONS, settingsHref } from "@/lib/settings-sections";
@@ -60,6 +60,7 @@ const PAGE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 const STORE_PAGES: readonly QuickFindEntry[] = [
     { id: "/store/edit", kind: "page", label: "nav.storeEditor", parent: "nav.store", href: "/store/edit", icon: Paintbrush, keywords: ["editor", "design", "تصميم", "تعديل المتجر"] },
     { id: "/store/reviews", kind: "page", label: "nav.reviews", parent: "nav.store", href: "/store/reviews", icon: Star, keywords: ["reviews", "ratings", "تقييم"] },
+    { id: "/store/questions", kind: "page", label: "nav.shopperMessages", parent: "nav.store", href: "/store/questions", icon: MessageCircleQuestion, keywords: ["questions", "requests", "سؤال", "اسئلة", "ما لكوه"] },
     { id: "/store/recovery", kind: "page", label: "nav.recovery", parent: "nav.store", href: "/store/recovery", icon: ShoppingCart, keywords: ["abandoned", "cart", "recovery", "سلة", "سلات"] },
 ];
 

@@ -58,6 +58,7 @@ const COMMERCE_AREAS: Record<string, EditorString> = {
     returns_policy: STRINGS.version_history.area_returns,
     // The store's delivery time («وقت التوصيل») is set on Delivery fees.
     delivery_promise: STRINGS.page_tree.setting_shipping,
+    finding: STRINGS.page_tree.setting_finding,
     contact: STRINGS.version_history.area_contact,
     referral: STRINGS.version_history.area_referral,
 };

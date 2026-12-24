@@ -157,6 +157,10 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     return t("notifications.msgReview",
                         "New {rating}★ review on {ref}", { rating: rating ?? "?", ref });
                 }
+                case "customer.question_asked":
+                    return t("notifications.msgQuestion", { ref, preview: payloadText(n, "preview") ?? "" });
+                case "customer.wish_left":
+                    return t("notifications.msgWish", { preview: payloadText(n, "preview") ?? "" });
                 case "customer.cart_recovered": {
                     // Since 7 Dec only real comebacks are written, with the buyer's name.
                     const name = payloadText(n, "customer");
