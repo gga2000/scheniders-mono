@@ -18,6 +18,7 @@ import { buildRuntimeContext, pickV2Page } from "@/lib/storefront-runtime";
 import { V2ProductPage } from "@/components/v2-product-page";
 import { getStorefrontBase, metaDescription, storeDisplayName } from "@/lib/seo";
 import { storeOffersOn } from "@/lib/offer-gate";
+import { optionalPart } from "@/lib/catalog-lookup";
 import { liveStoreExamples } from "@/lib/example-products";
 import { V2Page } from "@/components/v2-page";
 import { ExampleProductNotice } from "@/components/example-product-notice";
@@ -130,7 +131,7 @@ export default async function ProductPage({ params }: Props) {
   const template = tenant.store_config?.template ?? "schneiders";
 
   if (template === "schneiders") {
-    const related = (await listProducts(tenant.id, { limit: 6, withAttributes: true })).filter((p) => p.id !== product.id).slice(0, 4);
+    const related = (await optionalPart(listProducts(tenant.id, { limit: 6, withAttributes: true }), [])).filter((p) => p.id !== product.id).slice(0, 4);
     return (
       <SchneidersPageShell tenant={tenant} categories={categories} showBack hideBottomBar>
         <SchneidersProductDetailClient

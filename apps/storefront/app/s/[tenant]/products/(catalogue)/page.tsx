@@ -6,6 +6,7 @@ import {
   listCategories,
   listCategoryProductIds,
 } from "@/lib/queries";
+import { optionalPart } from "@/lib/catalog-lookup";
 import {
   buildRuntimeContext,
   deriveCatalogPage,
@@ -65,7 +66,7 @@ export default async function AllProductsPage({ params }: Props) {
       now: new Date(),
     });
     // A new store fills up with marked examples until it has its own.
-    const examples = await liveStoreExamples(tenant);
+    const examples = await optionalPart(liveStoreExamples(tenant), []);
     return (
       <V2Page
         v2={v2}
