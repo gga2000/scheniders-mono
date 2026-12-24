@@ -4,7 +4,7 @@ import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
 import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import type { PlanLimitsData, SubscriptionData, WalletTransaction } from "@/hooks/use-billing";
-import type { TenantSummary } from "@/hooks/use-tenant";
+import type { TenantRow } from "@/lib/frame-reads";
 import type { TopupPaymentDetails, TopupRequest } from "@/hooks/use-wallet-topup";
 import type { QiSavedCard } from "@/hooks/use-qi-topup";
 import { hasRoomForTopup, receiptProblem } from "@/hooks/use-wallet-topup";
@@ -13,7 +13,7 @@ import type { AddonChangeResult, AddonKind, PlanChangeResult } from "@/hooks/use
 import type { WhatsAppUsage } from "@/hooks/use-whatsapp-usage";
 
 const state: {
-    tenant: TenantSummary;
+    tenant: TenantRow;
     balance: number;
     transactions: WalletTransaction[];
     trialOrders: number;
@@ -205,7 +205,7 @@ vi.mock("next/navigation", () => ({
 
 const { BillingSettings } = await import("./billing-settings");
 
-function tenant(status: string, trialEndsAt: string | null): TenantSummary {
+function tenant(status: string, trialEndsAt: string | null): TenantRow {
     return { id: "t1", slug: "shop", status, trial_ends_at: trialEndsAt, plan: "starter", restrictions: null, display_id: 1, is_demo: false, created_at: "2026-01-01T00:00:00Z", business_types: [] };
 }
 

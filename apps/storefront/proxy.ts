@@ -199,7 +199,16 @@ function isPreviewPath(pathname: string): boolean {
   return pathname === "/_preview" || pathname.startsWith("/_preview/");
 }
 
+/**
+ * A file Meta's crawler asks every store for (about 210 times a day) and no
+ * store has. Answered with an empty 404: falling through, each ask rendered
+ * the whole "page not found" page (20 KB).
+ */
+const META_CRAWLER_FILE = "/meta.json";
+
 export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === META_CRAWLER_FILE) return new NextResponse(null, { status: 404 });
+
   const host = request.headers.get("host") || "";
   const { slug, isCustom } = extractSlug(host, ROOT_DOMAIN, LEGACY_ROOTS);
   const url = request.nextUrl.clone();

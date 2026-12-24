@@ -6,9 +6,8 @@ import { KeyRound, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { passwordReminderKey, readPasswordReminderDue } from "@/lib/frame-reads";
 import { supabase } from "@/lib/supabase";
-
-const reminderKey = (userId: string | null) => ["password-reminder", userId] as const;
 
 /**
  * A week after a weak password was accepted (lib/password-reminder.ts), a line
@@ -25,14 +24,10 @@ export function PasswordReminderBanner() {
     const [laterFailed, setLaterFailed] = useState(false);
 
     const { data: due } = useQuery({
-        queryKey: reminderKey(userId),
+        queryKey: passwordReminderKey(userId),
         enabled: userId !== null,
         staleTime: 10 * 60 * 1000,
-        queryFn: async () => {
-            const { data, error } = await supabase.from("password_reminders").select("remind_at").maybeSingle();
-            if (error) throw error;
-            return data !== null && Date.parse(data.remind_at) <= Date.now();
-        },
+        queryFn: () => readPasswordReminderDue(supabase),
     });
 
     const later = useMutation({
@@ -41,7 +36,7 @@ export function PasswordReminderBanner() {
             if (!res.ok) throw new Error(`password reminder snooze: ${res.status}`);
         },
         onMutate: () => setLaterFailed(false),
-        onSuccess: () => queryClient.setQueryData(reminderKey(userId), false),
+        onSuccess: () => queryClient.setQueryData(passwordReminderKey(userId), false),
         onError: () => setLaterFailed(true),
     });
 
