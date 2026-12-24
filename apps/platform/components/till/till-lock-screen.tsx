@@ -73,7 +73,7 @@ export function TillLockScreen({ shopId, cashiers, onUnlocked }: Props) {
                         <Lock className="h-4 w-4" aria-hidden="true" />
                         {t("till.lock.locked")}
                     </div>
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("till.lock.whoIs")}</h1>
+                    <h1 className="text-3xl font-bold tracking-tight text-foreground"><bdi>{t("till.lock.whoIs")}</bdi></h1>
                     {cashiers.length === 0 ? (
                         <p className="text-left text-sm text-muted" dir="auto">{t("till.lock.nobody")}</p>
                     ) : (

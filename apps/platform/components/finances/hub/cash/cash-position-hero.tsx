@@ -113,7 +113,7 @@ export function CashPositionHero({ data, primeHeld }: Props) {
                             className={cn("text-[22px] leading-none", valueTone(tile.id, tile.warning))}
                         />
                     </div>
-                    <div className="text-[11px] text-muted mt-1 truncate">{tile.sublabel}</div>
+                    <div className="text-[11px] text-muted mt-1 truncate"><bdi>{tile.sublabel}</bdi></div>
                     {"extra" in tile && tile.extra && (
                         <div className="text-[11px] text-muted mt-0.5 truncate" data-prime-held>{tile.extra}</div>
                     )}

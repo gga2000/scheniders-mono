@@ -8,6 +8,7 @@ import {
 } from "recharts";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
+import { FinanceValue } from "../primitives/finance-value";
 import { formatIqdCompact } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
@@ -142,7 +143,7 @@ function BarRows({ rows }: { rows: Array<{ label: string; value: number; seconda
                     <div key={r.label} className="group">
                         <div className="flex items-center justify-between text-[12px] mb-0.5">
                             <span className="truncate text-foreground font-medium">{r.label}</span>
-                            <span className="tabular-nums text-foreground font-semibold shrink-0 ml-2">{formatIqdCompact(r.value)} IQD</span>
+                            <span className="tabular-nums text-foreground font-semibold shrink-0 ml-2"><FinanceValue value={r.value} abbreviate compact /></span>
                         </div>
                         <div className="relative h-2 rounded-full bg-[var(--background)] overflow-hidden">
                             <div
@@ -150,7 +151,7 @@ function BarRows({ rows }: { rows: Array<{ label: string; value: number; seconda
                                 style={{ width: `${w}%` }}
                             />
                         </div>
-                        {r.secondary && <div className="text-[11px] text-muted mt-0.5">{r.secondary}</div>}
+                        {r.secondary && <div className="text-[11px] text-muted mt-0.5"><bdi>{r.secondary}</bdi></div>}
                     </div>
                 );
             })}

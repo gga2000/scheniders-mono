@@ -178,7 +178,7 @@ export function HeroStrip({ data, onTheRoad, onTileClick, activeTile }: HeroStri
                                 <span className="text-sm font-semibold text-muted tabular-nums">{tile.suffix}</span>
                             )}
                         </div>
-                        <div className="text-[11px] text-muted mt-1 truncate">{tile.sublabel}</div>
+                        <div className="text-[11px] text-muted mt-1 truncate"><bdi>{tile.sublabel}</bdi></div>
                         {tile.series.length > 0 && (
                             <div className={cn("mt-2 -mb-1", accentToText(tile.accent))}>
                                 <Sparkline

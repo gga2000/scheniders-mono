@@ -106,7 +106,7 @@ export function PairAnswer({ id }: { id: string }) {
         return (
             <div role="status" className="flex items-center justify-center gap-2 py-16 text-[14px] text-[#8A847A]">
                 <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-                {t("pair.loading")}
+                <bdi>{t("pair.loading")}</bdi>
             </div>
         );
     }
@@ -209,8 +209,8 @@ export function PairAnswer({ id }: { id: string }) {
             <div dir={dir} className="flex items-start gap-2.5 rounded-2xl bg-[#FFF6D6] px-4 py-3 text-left text-[13.5px] leading-relaxed text-[#5A4A10]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 <div className="grid gap-1">
-                    {abroad && d.country && <p className="font-semibold" data-testid="pair-abroad">{t("pair.abroad", { country: regionName(d.country, language) })}</p>}
-                    <p>{t("pair.warn")}</p>
+                    {abroad && d.country && <p className="font-semibold" data-testid="pair-abroad"><bdi>{t("pair.abroad", { country: regionName(d.country, language) })}</bdi></p>}
+                    <p><bdi>{t("pair.warn")}</bdi></p>
                 </div>
             </div>
 

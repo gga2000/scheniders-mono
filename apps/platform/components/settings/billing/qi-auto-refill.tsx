@@ -43,7 +43,7 @@ export function QiAutoRefill() {
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-foreground">{t("billing.qi.card.title")}</p>
                     <p className="text-xs text-muted-foreground tabular-nums">
-                        {ending ? t("billing.qi.card.ending", { brand, digits: ending }) : t("billing.qi.card.saved")}
+                        <bdi>{ending ? t("billing.qi.card.ending", { brand, digits: ending }) : t("billing.qi.card.saved")}</bdi>
                     </p>
                 </div>
                 <Switch
@@ -57,14 +57,14 @@ export function QiAutoRefill() {
 
             {stopped && (
                 <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
-                    {t("billing.qi.card.stopped")}
+                    <bdi>{t("billing.qi.card.stopped")}</bdi>
                 </p>
             )}
 
             {card.auto_refill && (
                 <>
                     <p className="text-xs leading-relaxed text-muted-foreground">
-                        {t("billing.qi.card.body", { below: formatIQD(card.refill_below_iqd), amount: formatIQD(card.refill_amount_iqd) })}
+                        <bdi>{t("billing.qi.card.body", { below: formatIQD(card.refill_below_iqd), amount: formatIQD(card.refill_amount_iqd) })}</bdi>
                     </p>
                     <div className="flex flex-wrap gap-2">
                         {REFILL_AMOUNTS.map((a) => (

@@ -2,7 +2,8 @@
 
 import { CheckCircle, RefreshCw, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useLanguage } from "@/hooks/use-language";
+import { InfoTip } from "@/components/finances/summary/info-tip";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { OrderAttributionMode, PeriodMode } from "@/hooks/use-salaries";
 
 interface SalariesCommandBarProps {
@@ -48,6 +49,7 @@ export function SalariesCommandBar({
     onPayAll,
 }: SalariesCommandBarProps) {
     const { t } = useLanguage();
+    const textDir = useTextDir();
 
     return (
         <div className="flex flex-wrap items-center gap-3">
@@ -67,7 +69,7 @@ export function SalariesCommandBar({
                     <input type="date" aria-label={t("payroll.period.to")} value={customEnd} min={customStart} onChange={(e) => onCustomEndChange(e.target.value)} className={dateInput} />
                 </div>
             ) : (
-                <p className="text-[13px] text-muted">{t("payroll.period.sinceLastHint")}</p>
+                <InfoTip text={t("payroll.period.sinceLastHint")} textDir={textDir} className="-ml-2" />
             )}
 
             <div className="flex-1" />

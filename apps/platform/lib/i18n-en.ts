@@ -14,6 +14,7 @@ import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
 import { androidAppTranslations } from "@/lib/i18n-android-app";
 import { manyItemsTranslations } from "@/lib/i18n-many-items";
 import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
+import { financeAdvancedTranslations } from "@/lib/i18n-finance-advanced";
 import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
 import { adsTranslations } from "@/lib/i18n-ads";
 import { planTranslations } from "@/lib/i18n-plans";
@@ -40,6 +41,7 @@ export const en: Record<string, string> = {
     ...androidAppTranslations("en"),
     ...manyItemsTranslations("en"),
     ...financeSummaryTranslations("en"),
+    ...financeAdvancedTranslations("en"),
     ...reportsSummaryTranslations("en"),
     ...adsTranslations("en"),
     ...planTranslations("en"),
@@ -6364,6 +6366,8 @@ export const en: Record<string, string> = {
     "billing.invoices.soFar": "so far",
     "billing.invoices.error": "Could not load this invoice. Try again.",
     "billing.tx.empty": "No movements yet",
+    "billing.tx.showAll": "Show all {count} movements",
+    "billing.tx.showLess": "Show less",
     "billing.tx.topup": "Top-up",
     "billing.tx.delivered": "Delivered order #{id}",
     "billing.tx.monthly": "Monthly plan",

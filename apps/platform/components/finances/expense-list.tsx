@@ -200,9 +200,9 @@ export function ExpenseList({ expenses, onEdit, onDelete, canEdit = true }: Expe
                                 onClick={() => setShowAllDays((v) => !v)}
                                 className="text-[12px] text-muted hover:text-foreground font-medium px-3 py-1.5 rounded-lg hover:bg-[var(--background)] transition-colors"
                             >
-                                {showAllDays
+                                <bdi>{showAllDays
                                     ? t("finances.expense.list.showLess")
-                                    : t("finances.expense.list.showMore", { count: sortedDates.length })}
+                                    : t("finances.expense.list.showMore", { count: sortedDates.length })}</bdi>
                             </button>
                         </div>
                     )}

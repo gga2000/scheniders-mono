@@ -162,18 +162,18 @@ export function StoreAddressField({
                 <span className="pe-4 font-mono text-[13px] text-[#8A847A] shrink-0">.{root}</span>
             </div>
             <div id="signup-store-address-status" aria-live="polite" dir={dir} className="mt-1.5 min-h-5 text-left text-xs" data-testid="signup-store-address-status">
-                {address.state === "empty" && <span className="text-[#8A847A]">{t("signup.addressHint")}</span>}
+                {address.state === "empty" && <span className="text-[#8A847A]"><bdi>{t("signup.addressHint")}</bdi></span>}
                 {address.state === "checking" && <Loader2 className="h-3 w-3 animate-spin text-[#8A847A]" aria-label={t("signup.addressChecking")} />}
                 {address.state === "available" && (
                     <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t("signup.addressFree", { address: storeAddress(address.slug, root) })}
+                        <bdi>{t("signup.addressFree", { address: storeAddress(address.slug, root) })}</bdi>
                     </span>
                 )}
-                {address.state === "invalid" && <span className="text-[#8A847A]">{t("signup.addressInvalid")}</span>}
+                {address.state === "invalid" && <span className="text-[#8A847A]"><bdi>{t("signup.addressInvalid")}</bdi></span>}
                 {(address.state === "taken" || address.state === "reserved") && (
                     <span className="text-rose-600">
-                        {t(address.state === "taken" ? "signup.addressTaken" : "signup.addressReserved")}
+                        <bdi>{t(address.state === "taken" ? "signup.addressTaken" : "signup.addressReserved")}</bdi>
                         {address.suggestion && (
                             <>
                                 {" "}
@@ -183,13 +183,13 @@ export function StoreAddressField({
                                     data-testid="signup-store-address-suggestion"
                                     className="font-semibold text-[#1E1E1E] underline"
                                 >
-                                    {t("signup.addressUse", { address: address.suggestion })}
+                                    <bdi>{t("signup.addressUse", { address: address.suggestion })}</bdi>
                                 </button>
                             </>
                         )}
                     </span>
                 )}
-                {address.state === "check_failed" && <span className="text-[#8A847A]">{t("signup.addressCheckFailed")}</span>}
+                {address.state === "check_failed" && <span className="text-[#8A847A]"><bdi>{t("signup.addressCheckFailed")}</bdi></span>}
             </div>
         </div>
     );

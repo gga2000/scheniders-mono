@@ -86,7 +86,7 @@ export function TillScentDialog({ sessionId, products, onClose }: { sessionId: s
                                 onlyEmpty ? `border-transparent ${INK_BUTTON}` : "border-[var(--card-border)] text-foreground",
                             )}
                         >
-                            {t("till.scent.onlyEmpty", { n: empty })}
+                            <bdi>{t("till.scent.onlyEmpty", { n: empty })}</bdi>
                         </button>
                     </div>
 

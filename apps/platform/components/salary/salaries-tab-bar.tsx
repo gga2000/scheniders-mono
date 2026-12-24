@@ -103,7 +103,7 @@ export function SalariesTabBar({
                     </select>
                     {hiddenCount > 0 && (
                         <button type="button" aria-pressed={showHidden} onClick={onToggleHidden} className={cn(quietButton, showHidden && "text-foreground border-[var(--ink)]/40")}>
-                            {showHidden ? t("payroll.hidden.hide") : t("payroll.hidden.show", { count: hiddenCount })}
+                            <bdi>{showHidden ? t("payroll.hidden.hide") : t("payroll.hidden.show", { count: hiddenCount })}</bdi>
                         </button>
                     )}
                     <button type="button" onClick={onExportCsv} disabled={exportDisabled} className={quietButton} title={t("payroll.exportCsv")}>

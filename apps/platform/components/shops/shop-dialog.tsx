@@ -75,7 +75,7 @@ export function ShopDialog({ shop, members, onClose }: Props) {
                     <span className="text-sm font-semibold text-foreground">{label}</span>
                     <span className="flex gap-2">
                         <label className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--card-border)] px-3 text-xs font-semibold text-foreground">
-                            {uploading === name ? t("till.shops.qrUploading") : url ? t("till.shops.qrChange") : t("till.shops.qrAdd")}
+                            <bdi>{uploading === name ? t("till.shops.qrUploading") : url ? t("till.shops.qrChange") : t("till.shops.qrAdd")}</bdi>
                             <input
                                 type="file"
                                 accept="image/*"
@@ -206,7 +206,7 @@ export function ShopDialog({ shop, members, onClose }: Props) {
                     <fieldset className="flex flex-col gap-2">
                         <legend className="mb-1.5 text-sm font-semibold text-foreground">{t("till.shops.whoWorks")}</legend>
                         {members.length === 0 ? (
-                            <p className="text-xs text-muted">{t("till.shops.noMembers")}</p>
+                            <p className="text-xs text-muted"><bdi>{t("till.shops.noMembers")}</bdi></p>
                         ) : (
                             <div className="flex flex-wrap gap-2">
                                 {members.map((m) => {
@@ -246,7 +246,7 @@ export function ShopDialog({ shop, members, onClose }: Props) {
                             disabled={save.isPending || uploading !== null}
                             className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-50 dark:bg-[#E5243B] dark:text-white"
                         >
-                            {save.isPending ? t("till.shops.saving") : t("till.shops.save")}
+                            <bdi>{save.isPending ? t("till.shops.saving") : t("till.shops.save")}</bdi>
                         </button>
                     </DialogFooter>
                 </form>
