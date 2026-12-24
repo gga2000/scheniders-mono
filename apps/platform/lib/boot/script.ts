@@ -1,5 +1,6 @@
 import { BOOT_GLOBAL } from "@/lib/boot/schema";
 import { BOOT_ORDERS_GLOBAL } from "@/lib/boot/orders";
+import { BOOT_REPORT_GLOBAL } from "@/lib/boot/report";
 import { BOOK_INDEX_KEY, BOOK_MAX_AGE_MS } from "@/lib/orders/persisted-book";
 import { FINANCE_PERIOD_STORAGE_KEY } from "@/lib/finance/period";
 
@@ -16,7 +17,8 @@ const SIGNED_OUT_PAGES = /^\/(login|forgot-password|reset-password|signup|join\/
  * On /orders it also asks for the list itself (lib/boot/orders.ts), with the
  * date filters saved in this browser, unless a copy of that list is saved here.
  * A link with a query (`?status=`, `?chat=`) opens on a list only the page can
- * work out, so none is asked for.
+ * work out, so none is asked for. On /reports it asks for the report's orders
+ * (lib/boot/report.ts), which every tab opens on.
  *
  * It never fails the page: a failed or timed-out request resolves to status 0,
  * and the app then reads as it always did.
@@ -42,6 +44,7 @@ export const BOOT_SCRIPT = `(function () {
       .catch(function () { return { status: 0, body: null, at: Date.now() }; });
   }
   window[${JSON.stringify(BOOT_GLOBAL)}] = ask("/api/boot?" + q.toString());
+  if (path === "/reports") window[${JSON.stringify(BOOT_REPORT_GLOBAL)}] = ask("/api/boot/report");
   if (path !== "/orders" || location.search) return;
   try {
     var saved = [], held = JSON.parse(localStorage.getItem(${JSON.stringify(BOOK_INDEX_KEY)}) || "{}"), day = 864e5, zone = 108e5;

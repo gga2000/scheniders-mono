@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { queriesOn, resetRecording } from "@/lib/__fixtures__/recording-supabase";
 
 vi.mock("@/lib/supabase", async () => (await import("@/lib/__fixtures__/recording-supabase")).recordingSupabaseModule());
-vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "shop-1", session: { access_token: "t" }, clientReady: true }) }));
+vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "shop-1", session: { access_token: "t", user: { id: "u-1" } }, clientReady: true }) }));
 vi.mock("@/components/providers/financial-visibility-provider", () => ({ useFinancialVisibility: () => ({ canReveal: true }) }));
 
 import { useReportOrders } from "@/hooks/use-report-orders";

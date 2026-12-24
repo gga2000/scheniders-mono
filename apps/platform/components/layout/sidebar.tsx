@@ -9,7 +9,6 @@ import {
     X,
     LogOut,
 } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
@@ -23,6 +22,7 @@ import { FermiMark, FermiName } from "./fermi-logo";
 import { NotificationCenter } from "@/components/ui/notification-center";
 import { useSettingsAttention } from "@/hooks/use-settings-attention";
 import { useScrollEdgeFade } from "@/hooks/use-scroll-edge-fade";
+import { QuietLink } from "./quiet-link";
 import { TransitionLink } from "./transition-link";
 import { NavInkIcon } from "./nav-ink-icon";
 import { RailStack, RailStackToggle, RailTip, railPageClass, useRailStacks } from "@scheniders/ui/rail-stack";
@@ -431,7 +431,7 @@ export function Sidebar({
                                     <NotificationCenter />
                                 </div>
                                 {canOpenSettings && !collapsed && <div className="w-px self-center h-5 bg-white/8" />}
-                                {canOpenSettings && <Link
+                                {canOpenSettings && <QuietLink
                                     href="/settings"
                                     className={cn(
                                         "relative flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/6 transition-all",
@@ -445,7 +445,7 @@ export function Sidebar({
                                             {settingsAttention}
                                         </span>
                                     )}
-                                </Link>}
+                                </QuietLink>}
                                 {!collapsed && <div className="w-px self-center h-5 bg-white/8" />}
                                 <button
                                     onClick={() => setShowLogoutConfirm(true)}
