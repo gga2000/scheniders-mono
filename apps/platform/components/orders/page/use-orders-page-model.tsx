@@ -753,9 +753,17 @@ export function useOrdersPageModel() {
     }, [previewing]);
 
     // Scroll to top when filters change to prevent empty list illusion
+    const scrolledFor = useRef({ filters, filterDuplicatesOnly, filterDueToday });
     useEffect(() => {
+        // Not on opening, nor for the saved filter that lands before the rows:
+        // the page is at its top, and asking to scroll there makes the browser
+        // lay the whole page out before its first rows.
+        const last = scrolledFor.current;
+        if (last.filters === filters && last.filterDuplicatesOnly === filterDuplicatesOnly && last.filterDueToday === filterDueToday) return;
+        scrolledFor.current = { filters, filterDuplicatesOnly, filterDueToday };
+        if (ordersPending) return;
         window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [filters, filterDuplicatesOnly, filterDueToday]);
+    }, [filters, filterDuplicatesOnly, filterDueToday, ordersPending]);
 
     /**
      * Confirming or shipping an order whose 48h twin is already committed sends
@@ -951,7 +959,9 @@ export function useOrdersPageModel() {
     const displayedOrders = showArchived ? archivedOrders : filteredOrders;
     // What the list renders: the preview while the window loads.
     const listOrders = previewOrders ?? displayedOrders;
-    const deferredDisplayedOrders = React.useDeferredValue(listOrders);
+    // The first rows are read at once, so the list is not drawn a second time for them.
+    const heldListOrders = React.useDeferredValue(listOrders);
+    const deferredDisplayedOrders = heldListOrders.length === 0 ? listOrders : heldListOrders;
 
     // Risk data by phone, built once. These lookups are called once per rendered
     // row, and each used to be a `.find()` over the whole list — O(rows x visible)
