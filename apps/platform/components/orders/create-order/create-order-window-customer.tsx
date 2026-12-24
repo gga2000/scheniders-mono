@@ -10,6 +10,7 @@ import { OrderWindowGovernorate } from "../order-window/order-window-governorate
 import { FIELD_TONE, SectionTitle } from "../order-window/order-window-section";
 import { OW_CARD, OW_FIELD, OW_LABEL } from "../order-window/ui";
 import type { CreateOrderModel } from "./use-create-order-model";
+import { describedByError, FieldError, invalidField } from "./field-error";
 import { PrimePhoneHint } from "./prime-phone-hint";
 import { FillMark } from "./fill-effect";
 
@@ -55,6 +56,7 @@ export function CreateOrderWindowCustomer({ m }: { m: CreateOrderModel }) {
                                 inputMode="tel"
                                 autoComplete="tel"
                                 data-error={!!errors.phone}
+                                {...invalidField("phone", errors.phone)}
                                 className={cn(OW_FIELD, "font-mono", errors.phone && REFUSED)}
                             />
                             <FillMark field="phone" />
@@ -73,6 +75,7 @@ export function CreateOrderWindowCustomer({ m }: { m: CreateOrderModel }) {
                                 placeholder={t("orders.create.namePlaceholder")}
                                 autoComplete="name"
                                 data-error={!!errors.customer_name}
+                                {...invalidField("customer_name", errors.customer_name)}
                                 className={cn(OW_FIELD, "pr-10", errors.customer_name && REFUSED)}
                             />
                             <FillMark field="customer_name" />
@@ -80,8 +83,8 @@ export function CreateOrderWindowCustomer({ m }: { m: CreateOrderModel }) {
                         </div>
                     </div>
                 </div>
-                {errors.phone && <p className="field-error-text">{errors.phone}</p>}
-                {errors.customer_name && <p className="field-error-text">{errors.customer_name}</p>}
+                <FieldError field="phone" error={errors.phone} />
+                <FieldError field="customer_name" error={errors.customer_name} />
                 {!errors.phone && <PrimePhoneHint phone={formData.phone} delivery={delivery} />}
                 {blacklisted && (
                     <div className="flex items-start gap-2 rounded-xl border border-red-300 bg-red-50 px-3 py-2.5 text-xs dark:border-red-800 dark:bg-red-950/40">
@@ -109,6 +112,7 @@ export function CreateOrderWindowCustomer({ m }: { m: CreateOrderModel }) {
                             </SectionTitle>
                             <div className={cn("rounded-xl", errors.city && "animate-shake ring-2 ring-red-300")}>
                                 <OrderWindowGovernorate
+                                    {...describedByError("city", errors.city)}
                                     value={formData.city ?? ""}
                                     onPick={(gov) => updateField("city", gov.nameAr)}
                                     placeholder={t("orders.create.pickGovernorate")}
@@ -127,7 +131,7 @@ export function CreateOrderWindowCustomer({ m }: { m: CreateOrderModel }) {
                             onChange={setPrimeDistrict}
                         />
                     </div>
-                    {errors.city && <p className="field-error-text">{errors.city}</p>}
+                    <FieldError field="city" error={errors.city} />
 
                     <label htmlFor="create-order-address" className={cn(OW_LABEL, "mb-0")}>{t("orders.create.fullAddress")}</label>
                     <div className="relative isolate">
@@ -138,12 +142,13 @@ export function CreateOrderWindowCustomer({ m }: { m: CreateOrderModel }) {
                             placeholder={t("orders.create.addressPlaceholder")}
                             rows={2}
                             data-error={!!errors.address_details}
+                            {...invalidField("address_details", errors.address_details)}
                             className={cn(OW_FIELD, "h-auto resize-none py-2 pr-10 leading-snug", errors.address_details && REFUSED)}
                         />
                         <FillMark field="address_details" />
                         <VoiceMicButton value={formData.address_details ?? ""} onValueChange={(next) => updateField("address_details", next)} className="right-1.5 top-1.5" />
                     </div>
-                    {errors.address_details && <p className="field-error-text">{errors.address_details}</p>}
+                    <FieldError field="address_details" error={errors.address_details} />
                 </div>
             )}
         </section>
